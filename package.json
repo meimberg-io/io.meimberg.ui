@@ -21,10 +21,11 @@
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./tokens": "./src/tokens/theme.css",
+    "./tokens": "./src/particles/tokens/theme.css",
     "./i18n/de": "./src/i18n/de/index.ts",
     "./providers": "./src/providers.tsx",
-    "./atoms/icons": "./src/atoms/icons.ts",
+    "./icons": "./src/particles/icons.ts",
+    "./atoms/icons": "./src/particles/icons.ts",
     "./organisms/markdown-editor": "./src/organisms/markdown-editor.tsx",
     "./molecules/markdown-renderer": "./src/molecules/markdown-renderer.tsx",
     "./molecules/icon-picker": "./src/molecules/IconPicker.tsx",

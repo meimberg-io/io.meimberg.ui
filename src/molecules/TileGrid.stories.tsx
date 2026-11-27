@@ -5,10 +5,10 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
 import {TileGrid, type TileDef} from './TileGrid'
-import {Cloud, Zap, FileText, Globe, Grid3x3, Mail, CheckSquare, Star} from '../atoms/icons'
+import {Cloud, Zap, FileText, Globe, Grid3x3, Mail, CheckSquare, Star} from '../particles/icons'
 
 const meta: Meta<typeof TileGrid> = {
-  title: 'Molecules/TileGrid',
+  title: '03 Molecules/TileGrid',
   component: TileGrid,
   parameters: {layout: 'padded'},
 }

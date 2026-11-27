@@ -19,7 +19,7 @@
 
 import {createContext, useContext, type ComponentPropsWithoutRef, type ReactNode, type Ref} from 'react'
 import * as SelectPrimitive from '@radix-ui/react-select'
-import {Check, ChevronDown} from './icons'
+import {Check, ChevronDown} from '../particles/icons'
 import {Tooltip, TooltipContent, TooltipTrigger} from '../ui/tooltip'
 import {useFormFieldId} from '../molecules/FormField'
 import {cn} from '../lib/cn'

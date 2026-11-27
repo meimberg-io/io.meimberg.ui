@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {render, screen} from '@testing-library/react'
 import {KpiTile, type KpiTone} from './KpiTile'
-import {Inbox} from '../atoms/icons'
+import {Inbox} from '../particles/icons'
 import {UiI18nProvider} from '../i18n/context'
 import {kpiTile as kpiTileDe} from '../i18n/de/kpiTile'
 

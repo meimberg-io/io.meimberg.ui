@@ -1,9 +1,9 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {TextField} from './TextField'
-import {Search, Loader2} from '../atoms/icons'
+import {Search, Loader2} from '../particles/icons'
 
 const meta: Meta<typeof TextField> = {
-  title: 'Atoms/TextField',
+  title: '02 Atoms/TextField',
   component: TextField,
   parameters: {layout: 'padded'},
 }

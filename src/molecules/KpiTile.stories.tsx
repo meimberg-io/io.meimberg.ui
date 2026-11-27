@@ -1,9 +1,9 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {KpiTile} from './KpiTile'
-import {Inbox, ListTodo, Radio} from '../atoms/icons'
+import {Inbox, ListTodo, Radio} from '../particles/icons'
 
 const meta: Meta<typeof KpiTile> = {
-  title: 'Molecules/KpiTile',
+  title: '03 Molecules/KpiTile',
   component: KpiTile,
   args: {
     label: 'Completed this week',

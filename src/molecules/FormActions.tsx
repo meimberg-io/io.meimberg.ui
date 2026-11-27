@@ -1,7 +1,7 @@
 'use client'
 
 import type { HTMLAttributes } from 'react'
-import { Loader2 } from '../atoms/icons'
+import { Loader2 } from '../particles/icons'
 import { Button, type ButtonProps } from '../atoms/Button'
 import { cn } from '../lib/cn'
 import { useLabels } from '../i18n/context'

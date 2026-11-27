@@ -1,10 +1,10 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {PageHeader} from './PageHeader'
 import {Button} from '../atoms/Button'
-import {Plus, Inbox, FolderKanban} from '../atoms/icons'
+import {Plus, Inbox, FolderKanban} from '../particles/icons'
 
 const meta: Meta<typeof PageHeader> = {
-  title: 'Molecules/PageHeader',
+  title: '03 Molecules/PageHeader',
   component: PageHeader,
   parameters: {layout: 'fullscreen'},
 }

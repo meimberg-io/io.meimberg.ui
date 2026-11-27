@@ -6,7 +6,7 @@
 
 import type {ComponentType} from 'react'
 import type {LucideProps} from 'lucide-react'
-import type {IconSize} from '../atoms/Icon'
+import type {IconSize} from '../particles/Icon'
 
 /** Control-Skala: xs 26 · sm 32 · md 36 · lg 40 px. */
 export type ControlSize = 'xs' | 'sm' | 'md' | 'lg'

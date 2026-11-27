@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {Sparkline} from './Sparkline'
 
 const meta: Meta<typeof Sparkline> = {
-  title: 'Atoms/Sparkline',
+  title: '02 Atoms/Sparkline',
   component: Sparkline,
   args: {
     values: [3, 5, 4, 8, 6, 9, 7, 10],

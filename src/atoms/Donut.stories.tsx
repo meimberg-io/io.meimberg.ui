@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {Donut} from './Donut'
 
 const meta: Meta<typeof Donut> = {
-  title: 'Atoms/Donut',
+  title: '02 Atoms/Donut',
   component: Donut,
 }
 

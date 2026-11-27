@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {InfoBanner} from './InfoBanner'
 
 const meta: Meta<typeof InfoBanner> = {
-  title: 'Atoms/InfoBanner',
+  title: '02 Atoms/InfoBanner',
   component: InfoBanner,
 }
 

@@ -12,7 +12,7 @@
 import {useEffect, useId, useMemo, useRef, useState} from 'react'
 import type {ComponentPropsWithoutRef, KeyboardEvent, ReactNode} from 'react'
 import * as PopoverPrimitive from '@radix-ui/react-popover'
-import {ChevronDown, Search} from './icons'
+import {ChevronDown, Search} from '../particles/icons'
 import {useFormFieldId} from '../molecules/FormField'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'

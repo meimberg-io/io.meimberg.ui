@@ -18,8 +18,8 @@ import type {ButtonHTMLAttributes, HTMLAttributes, ReactNode} from 'react'
 import {cn} from '../lib/cn'
 import {CONTROL_SIZE, SHOW_FROM, type Breakpoint, type IconComponent, type Tone} from '../lib/variants'
 import {useLabels} from '../i18n/context'
-import {Icon} from './Icon'
-import {CloseIcon} from './icons'
+import {Icon} from '../particles/Icon'
+import {CloseIcon} from '../particles/icons'
 
 export type ChipSize = 'xs' | 'sm'
 

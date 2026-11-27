@@ -3,7 +3,7 @@ import {DashboardCard} from './DashboardCard'
 import {SectionCardHeader} from './SectionCardHeader'
 
 const meta: Meta<typeof DashboardCard> = {
-  title: 'Molecules/DashboardCard',
+  title: '03 Molecules/DashboardCard',
   component: DashboardCard,
   parameters: {layout: 'padded'},
 }

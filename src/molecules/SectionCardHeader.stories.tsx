@@ -3,7 +3,7 @@ import type {ReactNode} from 'react'
 import {SectionCardHeader} from './SectionCardHeader'
 
 const meta: Meta<typeof SectionCardHeader> = {
-  title: 'Molecules/SectionCardHeader',
+  title: '03 Molecules/SectionCardHeader',
   component: SectionCardHeader,
   parameters: {layout: 'padded'},
 }

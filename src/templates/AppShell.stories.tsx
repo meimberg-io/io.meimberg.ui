@@ -1,12 +1,12 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {AppShell} from './AppShell'
-import {AppSidebar, type SidebarNavGroup} from './AppSidebar'
-import {Breadcrumbs} from './Breadcrumbs'
-import {House, FolderKanban, ListTodo, Settings} from '../atoms/icons'
+import {AppSidebar, type SidebarNavGroup} from '../organisms/AppSidebar'
+import {Breadcrumbs} from '../organisms/Breadcrumbs'
+import {House, FolderKanban, ListTodo, Settings} from '../particles/icons'
 import {ThemeToggle} from '../atoms/ThemeToggle'
 
 const meta: Meta<typeof AppShell> = {
-  title: 'Organisms/AppShell',
+  title: '05 Templates/AppShell',
   component: AppShell,
   parameters: {layout: 'fullscreen'},
 }

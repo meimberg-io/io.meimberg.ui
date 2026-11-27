@@ -18,7 +18,7 @@ import {
 } from '../ui/dropdown-menu'
 import {IconButton} from '../atoms/IconButton'
 import type {ControlSize} from '../lib/variants'
-import {MoreVertical} from '../atoms/icons'
+import {MoreVertical} from '../particles/icons'
 import {useLabels} from '../i18n/context'
 
 export interface ItemActionsMenuLabels {

@@ -7,8 +7,8 @@
 // — Daten-/Reorder-Logik gehört nicht in ein Atom.
 
 import type {ReactNode} from 'react'
-import {Pencil, Plus} from './icons'
-import {IconButton} from './IconButton'
+import {Pencil, Plus} from '../particles/icons'
+import {IconButton} from '../atoms/IconButton'
 import {cn} from '../lib/cn'
 import {useLabels} from '../i18n/context'
 

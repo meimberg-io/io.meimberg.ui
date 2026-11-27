@@ -10,7 +10,7 @@
 
 import type {ReactNode} from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import {Check, Info, Loader2, X} from '../atoms/icons'
+import {Check, Info, Loader2, X} from '../particles/icons'
 import {Button, type ButtonTone} from '../atoms/Button'
 import type {IconComponent} from '../lib/variants'
 import {useIsMobile} from '../hooks/use-mobile'

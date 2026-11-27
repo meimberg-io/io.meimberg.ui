@@ -31,7 +31,7 @@ const USAGE = `Usage: meimberg-ui-check-stories [options]
 Options:
   --root <dir>          Basisverzeichnis für alle relativen Pfade (Default: cwd)
   --src <dir>           Verzeichnis mit den Layer-Ordnern, relativ zu --root (Default: src)
-  --layers <list>       Kommagetrennte Layer-Ordner (Default: atoms,molecules,organisms)
+  --layers <list>       Kommagetrennte Layer-Ordner (Default: particles,atoms,molecules,organisms,templates)
   --ignore <list>       Kommagetrennte Dateinamen ohne Story-Pflicht (Default: index.ts,index.tsx,icons.ts)
   --ignore-dirs <list>  Kommagetrennte Ordnernamen, die übersprungen werden (Default: __tests__)
   --allowlist <file>    Allowlist-JSON {"files": [...]}, relativ zu --root; Einträge relativ zu --src
@@ -43,7 +43,7 @@ const {values: args} = parseArgs({
   options: {
     root: {type: 'string', default: process.cwd()},
     src: {type: 'string', default: 'src'},
-    layers: {type: 'string', default: 'atoms,molecules,organisms'},
+    layers: {type: 'string', default: 'particles,atoms,molecules,organisms,templates'},
     ignore: {type: 'string', default: 'index.ts,index.tsx,icons.ts'},
     'ignore-dirs': {type: 'string', default: '__tests__'},
     allowlist: {type: 'string'},

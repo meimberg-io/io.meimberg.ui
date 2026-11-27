@@ -5,7 +5,7 @@ import {FormRow} from './FormRow'
 import {TextField} from '../atoms/TextField'
 
 const meta: Meta<typeof FormSection> = {
-  title: 'Molecules/FormSection',
+  title: '03 Molecules/FormSection',
   component: FormSection,
   parameters: {layout: 'padded'},
 }

@@ -10,10 +10,10 @@ import {Select} from '../atoms/Select'
 import {DashboardCard} from '../molecules/DashboardCard'
 import {EmptyState} from '../molecules/EmptyState'
 import {KpiTile} from '../molecules/KpiTile'
-import {Download, LayoutGrid, List, ListTodo, Plus} from '../atoms/icons'
+import {Download, LayoutGrid, List, ListTodo, Plus} from '../particles/icons'
 
 const meta: Meta<typeof ListPage> = {
-  title: 'Organisms/ListPage',
+  title: '05 Templates/ListPage',
   component: ListPage,
   parameters: {layout: 'fullscreen'},
 }

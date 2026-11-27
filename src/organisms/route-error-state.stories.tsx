@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {RouteErrorState} from './route-error-state'
 
 const meta: Meta<typeof RouteErrorState> = {
-  title: 'Organisms/RouteErrorState',
+  title: '04 Organisms/RouteErrorState',
   component: RouteErrorState,
   parameters: {layout: 'fullscreen'},
 }

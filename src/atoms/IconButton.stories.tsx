@@ -1,13 +1,13 @@
 import {useState} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {IconButton, type IconButtonTone, type IconButtonVariant} from './IconButton'
-import {DeleteIcon, EditIcon, ExternalLink, Flag, MoreHorizontal, RefreshCw, SaveIcon, Star} from './icons'
+import {DeleteIcon, EditIcon, ExternalLink, Flag, MoreHorizontal, RefreshCw, SaveIcon, Star} from '../particles/icons'
 
 const VARIANTS: IconButtonVariant[] = ['quiet', 'ghost', 'outline', 'solid']
 const TONES: IconButtonTone[] = ['neutral', 'primary', 'success', 'warning', 'destructive']
 
 const meta: Meta<typeof IconButton> = {
-  title: 'Atoms/IconButton',
+  title: '02 Atoms/IconButton',
   component: IconButton,
   args: {'aria-label': 'Edit', children: <EditIcon />},
   argTypes: {

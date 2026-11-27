@@ -8,11 +8,11 @@ import {FormHelpText} from '../molecules/FormHelpText'
 import {TextField} from '../atoms/TextField'
 import {SegmentedControl, type SegmentedControlOption} from '../atoms/SegmentedControl'
 import {Button, type ButtonTone} from '../atoms/Button'
-import {Star} from '../atoms/icons'
+import {Star} from '../particles/icons'
 import type {IconComponent} from '../lib/variants'
 
 const meta: Meta<typeof FormDialog> = {
-  title: 'Organisms/FormDialog',
+  title: '04 Organisms/FormDialog',
   component: FormDialog,
   parameters: {layout: 'fullscreen'},
 }

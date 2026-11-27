@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {MarkdownRenderer} from './markdown-renderer'
 
 const meta: Meta<typeof MarkdownRenderer> = {
-  title: 'Molecules/MarkdownRenderer',
+  title: '03 Molecules/MarkdownRenderer',
   component: MarkdownRenderer,
   parameters: {layout: 'padded'},
 }

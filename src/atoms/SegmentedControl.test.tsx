@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import {useState} from 'react'
 import {describe, expect, it, vi} from 'vitest'
 import {SegmentedControl, type SegmentedControlOption, type SegmentedControlSize} from './SegmentedControl'
-import {Moon, Sun} from './icons'
+import {Moon, Sun} from '../particles/icons'
 
 type V = 'a' | 'b' | 'c'
 const OPTIONS: ReadonlyArray<SegmentedControlOption<V>> = [

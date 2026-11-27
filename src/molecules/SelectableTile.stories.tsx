@@ -1,10 +1,10 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
 import {SelectableTile} from './SelectableTile'
-import {Cloud, Zap, Star} from '../atoms/icons'
+import {Cloud, Zap, Star} from '../particles/icons'
 
 const meta: Meta<typeof SelectableTile> = {
-  title: 'Molecules/SelectableTile',
+  title: '03 Molecules/SelectableTile',
   component: SelectableTile,
   parameters: {layout: 'centered'},
 }

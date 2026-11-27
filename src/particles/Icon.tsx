@@ -1,6 +1,6 @@
 // Icon-Atom. Wrapper um Lucide mit einheitlicher Größen-Skala.
 //
-// Lucide-Icons werden separat via `@meimberg/ui/atoms/icons` re-exportiert
+// Lucide-Icons werden separat via `@meimberg/ui/icons` re-exportiert
 // (siehe icons.ts) — diese Datei enthält nur die `Icon`-Wrapper-Komponente.
 //
 // Call-Sites:
@@ -34,7 +34,7 @@ export interface IconProps extends Omit<ComponentProps<'svg'>, 'children'> {
  *
  * @example
  *   import { Icon } from '@meimberg/ui'
- *   import { Folder } from '@meimberg/ui/atoms/icons'
+ *   import { Folder } from '@meimberg/ui/icons'
  *   <Icon icon={Folder} size="md" />
  *   <Icon icon={Inbox} size="lg" className="text-primary" />
  */

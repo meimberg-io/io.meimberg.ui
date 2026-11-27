@@ -4,8 +4,8 @@
 // das Layout auch ohne echte Daten steht.
 
 import type {HTMLAttributes, ReactNode} from 'react'
-import {Icon} from './Icon'
-import {Sparkles} from './icons'
+import {Icon} from '../particles/Icon'
+import {Sparkles} from '../particles/icons'
 import {cn} from '../lib/cn'
 import {useLabels} from '../i18n/context'
 

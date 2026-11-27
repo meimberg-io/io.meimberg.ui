@@ -1,4 +1,4 @@
-import type {AppShellLabels} from '../../organisms/AppShell'
+import type {AppShellLabels} from '../../templates/AppShell'
 
 export const appShell: AppShellLabels = {
   toggleSidebar: 'Seitenleiste ein-/ausblenden',

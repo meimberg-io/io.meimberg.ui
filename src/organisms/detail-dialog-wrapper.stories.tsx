@@ -3,10 +3,10 @@ import {useState} from 'react'
 import {DetailDialogWrapper} from './detail-dialog-wrapper'
 import {Button} from '../atoms/Button'
 import {Badge} from '../atoms/Badge'
-import {Zap, Rocket, FileText} from '../atoms/icons'
+import {Zap, Rocket, FileText} from '../particles/icons'
 
 const meta: Meta<typeof DetailDialogWrapper> = {
-  title: 'Organisms/DetailDialogWrapper',
+  title: '04 Organisms/DetailDialogWrapper',
   component: DetailDialogWrapper,
   parameters: {layout: 'fullscreen'},
 }

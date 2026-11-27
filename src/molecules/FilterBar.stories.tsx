@@ -8,10 +8,10 @@ import {Chip} from '../atoms/Chip'
 import {SearchInput} from '../atoms/SearchInput'
 import {SegmentedControl} from '../atoms/SegmentedControl'
 import {Select} from '../atoms/Select'
-import {Download, LayoutGrid, List} from '../atoms/icons'
+import {Download, LayoutGrid, List} from '../particles/icons'
 
 const meta: Meta<typeof FilterBar> = {
-  title: 'Molecules/FilterBar',
+  title: '03 Molecules/FilterBar',
   component: FilterBar,
   parameters: {layout: 'padded'},
 }

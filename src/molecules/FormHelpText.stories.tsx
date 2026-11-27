@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {FormHelpText} from './FormHelpText'
 
 const meta: Meta<typeof FormHelpText> = {
-  title: 'Molecules/FormHelpText',
+  title: '03 Molecules/FormHelpText',
   component: FormHelpText,
   parameters: {layout: 'padded'},
 }

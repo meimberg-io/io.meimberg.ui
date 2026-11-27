@@ -27,7 +27,7 @@ import {
   Bold, Italic, Code, Code2, Heading1, Heading2, Heading3,
   List, ListOrdered, ListChecks, Quote, Link as LinkIcon, Image as ImageIcon,
   Minus, Table as TableIcon, Undo, Redo,
-} from '../atoms/icons'
+} from '../particles/icons'
 
 export interface MarkdownEditorLabels {
   bold: string

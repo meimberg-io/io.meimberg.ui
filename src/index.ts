@@ -9,7 +9,7 @@
 // Komponenten tragen sich im Barrel ihres Bereichs ein, nicht hier.
 //
 // Lucide-Icons sind bewusst NICHT hier, sondern im separaten Barrel
-// `@meimberg/ui/atoms/icons` (Namens-Kollisionen: Pill/Tag/Donut).
+// `@meimberg/ui/icons` (Namens-Kollisionen: Pill/Tag/Donut).
 // Schwere Bundles (markdown-editor = TipTap) sind NICHT hier, nur via Subpath.
 export * from './exports/core'
 export * from './exports/selects'

@@ -1,9 +1,9 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {UserMenu, type UserMenuItem} from './UserMenu'
-import {User, Settings, LogOut} from '../atoms/icons'
+import {User, Settings, LogOut} from '../particles/icons'
 
 const meta: Meta<typeof UserMenu> = {
-  title: 'Organisms/UserMenu',
+  title: '04 Organisms/UserMenu',
   component: UserMenu,
   parameters: {layout: 'padded'},
   decorators: [Story => <div style={{width: 240}}><Story /></div>],

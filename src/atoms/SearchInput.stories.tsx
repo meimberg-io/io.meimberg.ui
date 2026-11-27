@@ -3,7 +3,7 @@ import {useState} from 'react'
 import {SearchInput, type SearchInputSize} from './SearchInput'
 
 const meta: Meta<typeof SearchInput> = {
-  title: 'Atoms/SearchInput',
+  title: '02 Atoms/SearchInput',
   component: SearchInput,
   parameters: {layout: 'padded'},
 }

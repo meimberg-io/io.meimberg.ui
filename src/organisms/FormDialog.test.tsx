@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from 'vitest'
 import {render, screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {Star} from '../atoms/icons'
+import {Star} from '../particles/icons'
 import {UiI18nProvider} from '../i18n/context'
 import {formDialog as formDialogDe} from '../i18n/de/formDialog'
 import {FormDialog} from './FormDialog'

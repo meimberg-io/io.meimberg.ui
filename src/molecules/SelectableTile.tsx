@@ -7,7 +7,7 @@
 // passenden Glyph (Icon, Logo, Initialen).
 
 import type {ButtonHTMLAttributes, ReactNode} from 'react'
-import {Check} from '../atoms/icons'
+import {Check} from '../particles/icons'
 import {cn} from '../lib/cn'
 
 export interface SelectableTileProps

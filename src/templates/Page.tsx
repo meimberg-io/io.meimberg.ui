@@ -9,7 +9,7 @@
 // bleibt derselbe.
 
 import type {HTMLAttributes, ReactNode} from 'react'
-import {PageContainer} from '../atoms/PageContainer'
+import {PageContainer} from '../particles/PageContainer'
 import {PageHeader} from '../molecules/PageHeader'
 
 export interface PageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {

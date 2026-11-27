@@ -2,10 +2,10 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {SidebarProvider} from '../ui/sidebar'
 import {AppSidebar, type SidebarNavGroup} from './AppSidebar'
 import {Badge} from '../atoms/Badge'
-import {House, FolderKanban, ListTodo, Settings} from '../atoms/icons'
+import {House, FolderKanban, ListTodo, Settings} from '../particles/icons'
 
 const meta: Meta<typeof AppSidebar> = {
-  title: 'Organisms/AppSidebar',
+  title: '04 Organisms/AppSidebar',
   component: AppSidebar,
   parameters: {layout: 'fullscreen'},
   decorators: [

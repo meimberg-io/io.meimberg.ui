@@ -6,7 +6,7 @@ import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription,
 } from '../ui/dialog'
 import { Button } from '../atoms/Button'
-import { Loader2 } from '../atoms/icons'
+import { Loader2 } from '../particles/icons'
 import { cn } from '../lib/cn'
 import { Slider } from '../ui/slider'
 import { useLabels } from '../i18n/context'

@@ -4,7 +4,7 @@ import {IconUploadCropDialog} from './IconUploadCropDialog'
 import {Button} from '../atoms/Button'
 
 const meta: Meta<typeof IconUploadCropDialog> = {
-  title: 'Organisms/IconUploadCropDialog',
+  title: '04 Organisms/IconUploadCropDialog',
   component: IconUploadCropDialog,
   parameters: {layout: 'fullscreen'},
 }

@@ -19,7 +19,7 @@
  * Consumer-App alle Utility-Klassen, die nur in @meimberg/ui-Komponenten
  * vorkommen. Der Pfad ist relativ zu dieser Datei (src/tokens/ → src/) und
  * funktioniert daher unabhängig vom node-linker der App. */
-@source "../";
+@source "../../";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

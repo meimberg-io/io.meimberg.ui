@@ -18,7 +18,7 @@
 
 import type {HTMLAttributes, ReactNode} from 'react'
 import {Sparkline} from '../atoms/Sparkline'
-import {ArrowDown, ArrowRight, ArrowUp} from '../atoms/icons'
+import {ArrowDown, ArrowRight, ArrowUp} from '../particles/icons'
 import {cn} from '../lib/cn'
 import type {IconComponent, Tone} from '../lib/variants'
 import {useLabels} from '../i18n/context'

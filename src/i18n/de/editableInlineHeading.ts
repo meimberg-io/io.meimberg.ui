@@ -1,4 +1,4 @@
-import type {EditableInlineHeadingLabels} from '../../atoms/EditableInlineHeading'
+import type {EditableInlineHeadingLabels} from '../../molecules/EditableInlineHeading'
 
 export const editableInlineHeading: EditableInlineHeadingLabels = {
   save: 'Speichern',

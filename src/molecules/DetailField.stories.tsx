@@ -3,7 +3,7 @@ import {DetailField} from './DetailField'
 import {Badge} from '../atoms/Badge'
 
 const meta: Meta<typeof DetailField> = {
-  title: 'Molecules/DetailField',
+  title: '03 Molecules/DetailField',
   component: DetailField,
   parameters: {layout: 'padded'},
 }

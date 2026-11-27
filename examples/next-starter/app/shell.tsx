@@ -12,7 +12,7 @@ import {
   type BreadcrumbEntry,
   type SidebarNavGroup,
 } from '@meimberg/ui'
-import { House, Settings } from '@meimberg/ui/atoms/icons'
+import { House, Settings } from '@meimberg/ui/icons'
 
 const groups: SidebarNavGroup[] = [
   {

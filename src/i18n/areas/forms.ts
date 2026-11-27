@@ -2,8 +2,8 @@
 
 import type {ComingSoonLabels} from '../../atoms/ComingSoon'
 import type {DatePickerLabels} from '../../atoms/DatePicker'
-import type {EditableInlineHeadingLabels} from '../../atoms/EditableInlineHeading'
-import type {EditableSectionLabels} from '../../atoms/EditableSection'
+import type {EditableInlineHeadingLabels} from '../../molecules/EditableInlineHeading'
+import type {EditableSectionLabels} from '../../molecules/EditableSection'
 import type {FormActionsLabels} from '../../molecules/FormActions'
 import type {FormDialogLabels} from '../../organisms/FormDialog'
 import type {IconPickerLabels} from '../../molecules/IconPicker'

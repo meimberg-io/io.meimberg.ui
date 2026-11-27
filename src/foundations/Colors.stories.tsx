@@ -1,12 +1,12 @@
 // Foundations/Colors — the colour tokens of @meimberg/ui/tokens
-// (src/tokens/theme.css). Values are read live from the CSS variables, so the
+// (src/particles/tokens/theme.css). Values are read live from the CSS variables, so the
 // page follows the active theme (light/dark) and any brand override.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {PageHeader, Section, Swatch} from './_Swatch'
 
 const meta = {
-  title: 'Foundations/Colors',
+  title: '01 Particles/Tokens/Colors',
   parameters: {layout: 'padded'},
 } satisfies Meta
 

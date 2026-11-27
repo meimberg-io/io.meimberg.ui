@@ -8,7 +8,7 @@
 import type {ButtonHTMLAttributes, Ref} from 'react'
 import {cn} from '../lib/cn'
 import {useLabels} from '../i18n/context'
-import {GripVertical} from './icons'
+import {GripVertical} from '../particles/icons'
 
 export interface DragHandleLabels {
   /** A11y-Label des Griffs. */

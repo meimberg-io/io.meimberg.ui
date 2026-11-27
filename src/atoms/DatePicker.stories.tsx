@@ -3,7 +3,7 @@ import {useState} from 'react'
 import {DatePicker} from './DatePicker'
 
 const meta: Meta<typeof DatePicker> = {
-  title: 'Atoms/DatePicker',
+  title: '02 Atoms/DatePicker',
   component: DatePicker,
   parameters: {layout: 'centered'},
 }

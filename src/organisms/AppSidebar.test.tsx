@@ -2,7 +2,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 import {screen, waitFor, within} from '@testing-library/react'
 import {renderWithUi} from '../testing'
 import {SidebarProvider} from '../ui/sidebar'
-import {AppShell} from './AppShell'
+import {AppShell} from '../templates/AppShell'
 import {AppSidebar, type AppSidebarSlotContext, type SidebarNavGroup} from './AppSidebar'
 
 const groups: SidebarNavGroup[] = [

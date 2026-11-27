@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from 'vitest'
 import {screen, waitFor} from '@testing-library/react'
 import {renderWithUi} from '../testing'
-import {LogOut, Settings} from '../atoms/icons'
+import {LogOut, Settings} from '../particles/icons'
 import {UserMenu} from './UserMenu'
 
 describe('UserMenu', () => {

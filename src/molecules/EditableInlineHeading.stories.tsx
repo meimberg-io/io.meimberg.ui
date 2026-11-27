@@ -1,11 +1,11 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
 import {EditableInlineHeading} from './EditableInlineHeading'
-import {IconButton} from './IconButton'
-import {DeleteIcon} from './icons'
+import {IconButton} from '../atoms/IconButton'
+import {DeleteIcon} from '../particles/icons'
 
 const meta: Meta<typeof EditableInlineHeading> = {
-  title: 'Atoms/EditableInlineHeading',
+  title: '03 Molecules/EditableInlineHeading',
   parameters: {
     docs: {
       description: {

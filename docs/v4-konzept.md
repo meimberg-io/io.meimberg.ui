@@ -367,8 +367,6 @@ Die vier Referenzmasken und eine Zusatzmaske für `ST-04` als Seite liegen nach 
 
 **Urteil des Designers:** Ab `S-03` stehen die ersten Referenzmasken im privaten Repository. Der Designer bekommt einen Bildbogen und kann sie lokal starten. Nach `E-06` wartet v4.0.0 nicht auf sein Urteil: Befunde, die vor `S-06` eintreffen, gehen dort ein, spätere erscheinen als v4.x.
 
-**`docs/konsolidierung.md`:** Der Plan darin ist seit v2.1.0 umgesetzt. Die Datei entfällt mit `S-01`; ihre offenen Punkte wandern ins README.
-
 ## Was nicht dazugehört
 
 Diese Bausteine kommen, wenn eine Anwendung sie braucht.

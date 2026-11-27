@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import {describe, expect, it, vi} from 'vitest'
 import {createRef} from 'react'
 import {Button, buttonVariants} from './Button'
-import {AddIcon} from './icons'
+import {AddIcon} from '../particles/icons'
 
 describe('Button', () => {
   it('renders a button with md size and solid primary by default', () => {

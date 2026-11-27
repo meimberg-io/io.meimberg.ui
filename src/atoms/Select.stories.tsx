@@ -2,11 +2,11 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState, type ReactNode} from 'react'
 import {Select, type SelectOption} from './Select'
 import {FormField} from '../molecules/FormField'
-import {Archive, Building2, FileText, Folder, ListTodo, Tag, Users} from './icons'
+import {Archive, Building2, FileText, Folder, ListTodo, Tag, Users} from '../particles/icons'
 import type {ControlSize} from '../lib/variants'
 
 const meta: Meta<typeof Select> = {
-  title: 'Atoms/Select',
+  title: '02 Atoms/Select',
   parameters: {
     docs: {
       description: {

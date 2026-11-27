@@ -4,10 +4,10 @@ import {Combobox, type ComboboxItem} from './Combobox'
 import {FormField} from '../molecules/FormField'
 import {FormDialog} from '../organisms/FormDialog'
 import {Button} from './Button'
-import {Globe, Mail, MessageSquare, Users} from './icons'
+import {Globe, Mail, MessageSquare, Users} from '../particles/icons'
 
 const meta: Meta<typeof Combobox> = {
-  title: 'Atoms/Combobox',
+  title: '02 Atoms/Combobox',
   parameters: {
     docs: {
       description: {

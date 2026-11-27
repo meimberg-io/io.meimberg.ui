@@ -2,7 +2,7 @@
 
 import {useEffect, useMemo, useState} from 'react'
 import {useTheme} from 'next-themes'
-import {Sun, Moon, Monitor} from '../atoms/icons'
+import {Sun, Moon, Monitor} from '../particles/icons'
 import {SegmentedControl, type SegmentedControlOption} from './SegmentedControl'
 import {useLabels} from '../i18n/context'
 

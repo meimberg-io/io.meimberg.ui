@@ -1,10 +1,10 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {CardActions} from './CardActions'
 import {IconButton} from '../atoms/IconButton'
-import {DeleteIcon, EditIcon} from '../atoms/icons'
+import {DeleteIcon, EditIcon} from '../particles/icons'
 
 const meta: Meta<typeof CardActions> = {
-  title: 'Molecules/CardActions',
+  title: '03 Molecules/CardActions',
   component: CardActions,
   parameters: {layout: 'centered'},
 }

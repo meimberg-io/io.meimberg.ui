@@ -13,7 +13,7 @@
 import {useRef, type CSSProperties, type KeyboardEvent, type ReactNode} from 'react'
 import {cn} from '../lib/cn'
 import {CONTROL_SIZE, type IconComponent} from '../lib/variants'
-import {Icon} from './Icon'
+import {Icon} from '../particles/Icon'
 
 export type SegmentedControlSize = 'xs' | 'lg'
 

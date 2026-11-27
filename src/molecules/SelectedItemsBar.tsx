@@ -2,7 +2,7 @@
 
 import type {ReactNode} from 'react'
 import {Button} from '../atoms/Button'
-import {CloseIcon} from '../atoms/icons'
+import {CloseIcon} from '../particles/icons'
 import {cn} from '../lib/cn'
 import {useLabels} from '../i18n/context'
 

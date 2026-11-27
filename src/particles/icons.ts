@@ -4,11 +4,11 @@
 // Root-Barrel), weil Lucide einige Namen exportiert, die mit unseren Atoms
 // kollidieren würden (z. B. `Pill`, `Tag`, `Donut`). Durch die Trennung gehen
 // Atom-Imports über `@meimberg/ui`, Lucide-Icons über
-// `@meimberg/ui/atoms/icons`.
+// `@meimberg/ui/icons`.
 //
 // Call-Sites:
 //   import { Icon } from '@meimberg/ui'
-//   import { Folder, Star } from '@meimberg/ui/atoms/icons'
+//   import { Folder, Star } from '@meimberg/ui/icons'
 //   <Icon icon={Folder} size="md" />
 //
 // Tree-shaking durch Webpack/Next entfernt ungenutzte Icons am Build.

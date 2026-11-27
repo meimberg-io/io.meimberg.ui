@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {PageContainer} from './PageContainer'
 
 const meta: Meta<typeof PageContainer> = {
-  title: 'Atoms/PageContainer',
+  title: '01 Particles/PageContainer',
   component: PageContainer,
   parameters: {
     layout: 'fullscreen',

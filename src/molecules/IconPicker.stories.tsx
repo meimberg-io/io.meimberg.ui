@@ -3,7 +3,7 @@ import {useState} from 'react'
 import {IconPicker} from './IconPicker'
 
 const meta: Meta<typeof IconPicker> = {
-  title: 'Molecules/IconPicker',
+  title: '03 Molecules/IconPicker',
   component: IconPicker,
   parameters: {layout: 'centered'},
 }

@@ -1,10 +1,10 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
 import {SegmentedControl, type SegmentedControlOption, type SegmentedControlSize} from './SegmentedControl'
-import {LayoutGrid, List, Monitor, Moon, Sun} from './icons'
+import {LayoutGrid, List, Monitor, Moon, Sun} from '../particles/icons'
 
 const meta: Meta<typeof SegmentedControl> = {
-  title: 'Atoms/SegmentedControl',
+  title: '02 Atoms/SegmentedControl',
   component: SegmentedControl,
   parameters: {layout: 'padded'},
 }

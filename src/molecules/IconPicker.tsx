@@ -2,7 +2,7 @@
 
 import { useState, useMemo, createElement } from 'react'
 import { icons, Search } from 'lucide-react'
-import { CancelIcon } from '../atoms/icons'
+import { CancelIcon } from '../particles/icons'
 import { cn } from '../lib/cn'
 import {
   Popover, PopoverContent, PopoverTrigger,

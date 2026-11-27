@@ -4,7 +4,7 @@ import {describe, expect, it, vi} from 'vitest'
 import {renderWithUi} from '../testing'
 import {de} from '../i18n/de'
 import {Chip} from './Chip'
-import {Folder} from './icons'
+import {Folder} from '../particles/icons'
 
 describe('Chip — toggle', () => {
   it('renders a type=button with aria-pressed=false by default', () => {

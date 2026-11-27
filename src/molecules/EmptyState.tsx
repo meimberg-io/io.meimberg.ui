@@ -2,7 +2,7 @@
 
 import type { HTMLAttributes, ReactNode } from 'react';
 import { Button } from '../atoms/Button';
-import { AddIcon } from '../atoms/icons';
+import { AddIcon } from '../particles/icons';
 import { cn } from '../lib/cn';
 import type { IconComponent } from '../lib/variants';
 

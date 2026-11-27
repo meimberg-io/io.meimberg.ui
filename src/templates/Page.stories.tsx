@@ -4,12 +4,12 @@ import {SubNavLayout} from './SubNavLayout'
 import {Avatar} from '../atoms/Avatar'
 import {Badge} from '../atoms/Badge'
 import {Button} from '../atoms/Button'
-import {PageContainer} from '../atoms/PageContainer'
+import {PageContainer} from '../particles/PageContainer'
 import {DashboardCard} from '../molecules/DashboardCard'
-import {Bell, Plus, Settings, User} from '../atoms/icons'
+import {Bell, Plus, Settings, User} from '../particles/icons'
 
 const meta: Meta<typeof Page> = {
-  title: 'Organisms/Page',
+  title: '05 Templates/Page',
   component: Page,
   parameters: {layout: 'fullscreen'},
 }

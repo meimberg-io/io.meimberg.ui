@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {Avatar, type AvatarSize, type AvatarTone} from './Avatar'
 
 const meta: Meta<typeof Avatar> = {
-  title: 'Atoms/Avatar',
+  title: '02 Atoms/Avatar',
   component: Avatar,
   parameters: {layout: 'centered'},
   args: {initials: 'AC', colorSeed: 'acme', label: 'Acme Inc.'},

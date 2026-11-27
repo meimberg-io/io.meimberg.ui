@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import {describe, expect, it, vi} from 'vitest'
 import {createRef} from 'react'
 import {IconButton} from './IconButton'
-import {EditIcon} from './icons'
+import {EditIcon} from '../particles/icons'
 
 describe('IconButton', () => {
   it('renders type=button, sm box, quiet neutral by default', () => {

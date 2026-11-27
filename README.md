@@ -6,19 +6,24 @@ Produktneutrales Design-System (Komponenten) auf Basis von `@meimberg/ui/tokens`
 
 ## Struktur
 
-Atomic Design, geschnitten nach **Komposition**:
+Fünf Ebenen nach Atomic Design, geschnitten nach **Komposition**. Was eine Maske daraus macht, legt der [Pattern-Katalog](docs/patterns/katalog.md) fest.
 
-- `src/ui/` — reine shadcn-/Radix-Vendor-Primitives (Dialog, Popover, Sheet, Sidebar, Card, …). Eigenbauten liegen nie hier; Abweichungen von Upstream stehen unter „Vendor-Änderungen".
-- `src/atoms/` — **ein Element**: Controls (`Button`, `IconButton`, `DragHandle`, `Select`, `Combobox`, `TextField`, `DatePicker`, `SearchInput`, `SegmentedControl`, `Chip`, `ThemeToggle`, …), Anzeige (`Badge`, `Avatar`, `Icon`, `IconByName`, `Donut`, `Sparkline`, …), Layout-Primitives (`PageContainer`, `ScrollableContent`) und `atoms/icons` (Lucide-Re-Export plus semantische Aliase).
-- `src/molecules/` — **Kompositionen aus 2+ Elementen** (`FormField`/`FormRow`/`FormSection`, `FormActions`, `FilterBar`, `KpiTile`, `EmptyState`, `PageHeader`, `CardActions`, …).
-- `src/organisms/` — **App-Gerüst und große Kompositionen** (`AppShell`, `AppSidebar`, `Breadcrumbs`, `UserMenu`, `SubNavLayout`, `Page`, `ListPage`, `FormDialog`, `DataTable`, `IconUploadCropDialog`, `markdown-editor`, …).
+| Ebene | Ordner | Inhalt |
+| --- | --- | --- |
+| Particles | `src/particles/` | Tokens (`tokens/`) und Grundelemente ohne Bedienung: `Icon`, `IconByName`, `icons`, `PageContainer`, `ScrollableContent` |
+| Atoms | `src/atoms/` | Ein Element: Controls (`Button`, `IconButton`, `Select`, `Combobox`, `TextField`, `DatePicker`, `SearchInput`, `SegmentedControl`, `Chip`, …) und Anzeige (`Badge`, `Avatar`, `Donut`, `Sparkline`, …) |
+| Molecules | `src/molecules/` | Kompositionen aus mehreren Elementen: `FormField`, `FormRow`, `FormSection`, `FormActions`, `FilterBar`, `KpiTile`, `EmptyState`, `PageHeader`, `EditableSection`, … |
+| Organisms | `src/organisms/` | Große Kompositionen, die eine Zone füllen: `AppSidebar`, `Breadcrumbs`, `UserMenu`, `FormDialog`, `DataTable`, `IconUploadCropDialog`, `markdown-editor`, … |
+| Templates | `src/templates/` | Rahmen und Seitentypen: `AppShell`, `SubNavLayout`, `Page`, `ListPage` |
+
+`src/ui/` ist keine Ebene. Dort liegen nur die unveränderten shadcn- und Radix-Primitives (Dialog, Popover, Sheet, Sidebar, Card, …). Eigenbauten liegen nie dort; Abweichungen von Upstream stehen unter „Vendor-Änderungen".
 
 ## Import-Pfade
 
 | Import | Inhalt |
 | --- | --- |
 | `@meimberg/ui` | Root-Barrel: alle Atoms, Molecules und Organisms außer den schweren Subpaths unten, dazu `cn`, `useIsMobile`, `UiProviders`, die i18n-Hooks, `Toaster`/`toast` und die Vokabular-Typen (`ControlSize`, `Tone`, `Breakpoint`, `IconComponent`). |
-| `@meimberg/ui/atoms/icons` | Lucide-Icons plus semantische Aliase (`SaveIcon`, `DeleteIcon`, `EditIcon`, `AddIcon`, `CloseIcon`, `CancelIcon`, `OpenExternalIcon`); separates Barrel wegen Namens-Kollisionen. |
+| `@meimberg/ui/icons` | Lucide-Icons plus semantische Aliase (`SaveIcon`, `DeleteIcon`, `EditIcon`, `AddIcon`, `CloseIcon`, `CancelIcon`, `OpenExternalIcon`); separates Barrel wegen Namens-Kollisionen. Der frühere Pfad `@meimberg/ui/atoms/icons` bleibt als Alias gültig. |
 | `@meimberg/ui/organisms/markdown-editor` · `@meimberg/ui/molecules/markdown-renderer` · `@meimberg/ui/molecules/icon-picker` | Schwere Bundles (TipTap, react-markdown, komplette Lucide-Registry) — bewusst nur per Subpath. |
 | `@meimberg/ui/ui/*` | Einzelne Vendor-Primitives (`dialog`, `popover`, `card`, `alert-dialog`, …) für Fälle ohne eigene Komponente. |
 | `@meimberg/ui/providers` | Provider-Contract (`UiProviders`). |
@@ -158,7 +163,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { AppShell, AppSidebar, Breadcrumbs, ThemeToggle, UserMenu, type SidebarNavGroup } from '@meimberg/ui'
-import { House, Settings } from '@meimberg/ui/atoms/icons'
+import { House, Settings } from '@meimberg/ui/icons'
 
 const groups: SidebarNavGroup[] = [{
   label: 'Navigation',
@@ -262,7 +267,7 @@ Ein app-eigener Helper baut darauf auf und ergänzt nur, was die App zusätzlich
 | --- | --- |
 | `--root <dir>` | Aufruf-Verzeichnis; Basis aller relativen Pfade |
 | `--src <dir>` | `src` |
-| `--layers <liste>` | `atoms,molecules,organisms` (fehlende Ordner werden übersprungen, keiner vorhanden ist ein Fehler) |
+| `--layers <liste>` | `particles,atoms,molecules,organisms,templates` (fehlende Ordner werden übersprungen, keiner vorhanden ist ein Fehler) |
 | `--ignore <liste>` | `index.ts,index.tsx,icons.ts` |
 | `--ignore-dirs <liste>` | `__tests__` |
 | `--allowlist <datei>` | keine; JSON `{"files": ["molecules/Foo.tsx"]}`, Pfade relativ zu `--src`. Einträge, die inzwischen eine Story haben oder gelöscht sind, schlagen fehl. |
@@ -314,7 +319,7 @@ Eigene Skalen haben nur Anzeige-Elemente: `Icon` (`xs`–`lg`, 12–20 px), `Ava
 - **Texte:** nie hart kodiert — englische Defaults als `<Komponente>Labels`, aufgelöst über `useLabels`, überschreibbar per `labels`-Prop; deutsche Fassung in `src/i18n/de/`.
 - **Form und Rendering:** IconButton `shape` `rounded` (Default) | `circle`; `asChild` an Button und IconButton rendert das einzige Kind (z. B. `next/link`) mit derselben Optik, `type="button"` nur ohne `asChild`.
 - **Slots und Routing:** `children` = primärer Inhalt; benannte Slots (`leading`, `meta`, `header`/`footer`) für Zusatz-Regionen. Framework-Kopplung nie hart im Package — Pfad als Prop (`currentPath`), Links als `linkComponent`.
-- **Story-Pflicht:** jede Komponente in `atoms/`/`molecules/`/`organisms/` hat eine sibling `.stories.tsx` (`make check-stories`).
+- **Story-Pflicht:** jede Komponente in den fünf Ebenen-Ordnern hat eine sibling `.stories.tsx` (`make check-stories`).
 
 **Seiten und Listen-Seiten** (Seitenaufbau, den Apps nicht frei komponieren):
 
@@ -353,7 +358,7 @@ Unter `md` bricht alles um, die Suche nimmt die volle Breite. Jede Gruppe trägt
 
 | Export | Inhalt |
 | --- | --- |
-| `restrictedImportPaths` | Einträge für `no-restricted-imports` → `paths`: `lucide-react` (→ `@meimberg/ui/atoms/icons` + `Icon`), `@radix-ui/react-dialog` (→ `FormDialog`, `ui/dialog`, `ui/alert-dialog`), `@meimberg/ui/ui/avatar` (→ `Avatar`), `@meimberg/ui/ui/calendar` und `react-day-picker` (→ `DatePicker`), `@meimberg/ui/ui/sonner` (→ `Toaster`/`toast` aus dem Root-Barrel). |
+| `restrictedImportPaths` | Einträge für `no-restricted-imports` → `paths`: `lucide-react` (→ `@meimberg/ui/icons` + `Icon`), `@radix-ui/react-dialog` (→ `FormDialog`, `ui/dialog`, `ui/alert-dialog`), `@meimberg/ui/ui/avatar` (→ `Avatar`), `@meimberg/ui/ui/calendar` und `react-day-picker` (→ `DatePicker`), `@meimberg/ui/ui/sonner` (→ `Toaster`/`toast` aus dem Root-Barrel). |
 | `restrictedImportPatterns` | Einträge für `patterns`: pfadbasierte `KpiTile`-Importe (→ Root-Barrel), sonstige `@radix-ui/*` (→ `@meimberg/ui/ui/*`). |
 | `restrictedSyntax` | Selektoren für `no-restricted-syntax`: rohes `<input>`/`<textarea>`/`<select>` (→ `TextField`, `Select`, `Combobox`), `<h1 className="heading-1">` (→ `Page`/`ListPage`), `max-w-[1440px]` (→ `Page`/`ListPage` bzw. `PageContainer`), Inline-Card-Frame `bg-card border rounded-lg shadow-card` (→ `Card`/`DashboardCard`), `hover-lift` (→ `Card interactive`), `setTheme(...)` (→ `ThemeToggle`). |
 | `recommended` (auch Default-Export) | Fertiges Flat-Config-Array für `**/*.{ts,tsx}` aus allen drei Listen. |
@@ -404,6 +409,12 @@ Apps mit eigenen Listen spreaden `pageCompositionPaths` in den `paths` ihres Sei
 
 Source of Truth pro Komponente ist **Storybook** — veröffentlicht unter https://meimberg-io.github.io/io.meimberg.ui/ (Stand des letzten Release-Tags), lokal mit `make storybook` (http://localhost:6007) — Varianten, States, Props live. Foundations (Colors/Spacing/Typography/Radius/Responsive) dokumentieren `@meimberg/ui/tokens` app-agnostisch. Alle Entwicklungs-Befehle (Checks, Changeset, Release): `make help`.
 
+## Bekannte offene Punkte
+
+- `Select.TriggerIcon` gibt seinen Kindern die Pixelgröße nicht weiter; ein Kind mit numerischer Größe muss die Tabelle der Größen selbst kennen.
+- `EditableInlineHeading.size` nutzt die Typografie-Skala und nicht die Größenskala der Controls.
+- `sonner` lässt sich in einer Anwendung noch direkt importieren; die Lint-Regel sperrt nur `@meimberg/ui/ui/sonner`.
+
 ## Vendor-Kuration (`ui/`)
 
 `ui/` enthält nur die **real genutzten** shadcn-/Radix-Primitives. Wird ein weiteres gebraucht, aus Upstream nach `src/ui/` kopieren und an die Tokens anpassen — die `./ui/*`-Export-Map nimmt es automatisch auf.
@@ -412,7 +423,7 @@ Source of Truth pro Komponente ist **Storybook** — veröffentlicht unter https
 
 Abweichungen von Upstream, damit Updates aus shadcn nachvollziehbar bleiben:
 
-- Alle Primitives: Typografie-Rollen (`body`/`body-sm`/`caption`) statt Tailwind-Textgrößen, Tap-Target `pointer-coarse:min-h-tap`, Close-/Aktions-Icons aus `atoms/icons`, Screenreader-Texte über `useLabels`.
+- Alle Primitives: Typografie-Rollen (`body`/`body-sm`/`caption`) statt Tailwind-Textgrößen, Tap-Target `pointer-coarse:min-h-tap`, Close-/Aktions-Icons aus `particles/icons`, Screenreader-Texte über `useLabels`.
 - `card`: `interactive` (Hover-Akzent + Pointer).
 - `alert-dialog`: `AlertDialogAction` nimmt `variant`/`tone`/`size` des Buttons.
 - `dialog`: Bottom-Sheet auf Mobile (`disableMobileSheet` schaltet es ab).

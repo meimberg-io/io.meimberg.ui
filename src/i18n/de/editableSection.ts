@@ -1,4 +1,4 @@
-import type {EditableSectionLabels} from '../../atoms/EditableSection'
+import type {EditableSectionLabels} from '../../molecules/EditableSection'
 
 export const editableSection: EditableSectionLabels = {
   add: 'Hinzufügen',

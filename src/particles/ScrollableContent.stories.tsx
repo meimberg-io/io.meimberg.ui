@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {ScrollableContent} from './ScrollableContent'
 
 const meta: Meta<typeof ScrollableContent> = {
-  title: 'Atoms/ScrollableContent',
+  title: '01 Particles/ScrollableContent',
   component: ScrollableContent,
 }
 

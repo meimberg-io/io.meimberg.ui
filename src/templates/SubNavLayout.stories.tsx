@@ -1,10 +1,10 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
 import {SubNavLayout, type SubNavItem} from './SubNavLayout'
-import {Bell, KeyRound, User, Users} from '../atoms/icons'
+import {Bell, KeyRound, User, Users} from '../particles/icons'
 
 const meta: Meta<typeof SubNavLayout> = {
-  title: 'Organisms/SubNavLayout',
+  title: '05 Templates/SubNavLayout',
   component: SubNavLayout,
   parameters: {layout: 'padded'},
 }

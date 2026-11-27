@@ -1,6 +1,6 @@
 import {describe, expect, it, vi} from 'vitest'
 import {screen} from '@testing-library/react'
-import {Inbox} from '../atoms/icons'
+import {Inbox} from '../particles/icons'
 import {renderWithUi} from '../testing'
 import {EmptyState} from './EmptyState'
 

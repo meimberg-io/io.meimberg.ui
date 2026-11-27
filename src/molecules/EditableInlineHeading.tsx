@@ -2,9 +2,9 @@
 
 import {useState, type FocusEvent, type KeyboardEvent, type ReactNode} from 'react'
 import {cn} from '../lib/cn'
-import {IconButton} from './IconButton'
-import {TextField} from './TextField'
-import {SaveIcon, CancelIcon, EditIcon} from './icons'
+import {IconButton} from '../atoms/IconButton'
+import {TextField} from '../atoms/TextField'
+import {SaveIcon, CancelIcon, EditIcon} from '../particles/icons'
 import {useLabels} from '../i18n/context'
 
 export interface EditableInlineHeadingLabels {

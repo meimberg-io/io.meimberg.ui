@@ -7,10 +7,10 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from '../ui/dropdown-menu'
-import {ArrowRight, DeleteIcon, EditIcon, FolderKanban} from '../atoms/icons'
+import {ArrowRight, DeleteIcon, EditIcon, FolderKanban} from '../particles/icons'
 
 const meta: Meta<typeof ItemActionsMenu> = {
-  title: 'Molecules/ItemActionsMenu',
+  title: '03 Molecules/ItemActionsMenu',
   component: ItemActionsMenu,
   parameters: {layout: 'centered'},
 }

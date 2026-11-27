@@ -3,7 +3,7 @@
 import * as React from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { ChevronRight, Circle } from "lucide-react";
-import { SaveIcon } from "../atoms/icons";
+import { SaveIcon } from "../particles/icons";
 
 import { cn } from "../lib/cn";
 

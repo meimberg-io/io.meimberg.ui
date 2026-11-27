@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { AlertTriangle } from '../atoms/icons'
+import { AlertTriangle } from '../particles/icons'
 import { Button } from '../atoms/Button'
 import { useLabels } from '../i18n/context'
 import { cn } from '../lib/cn'

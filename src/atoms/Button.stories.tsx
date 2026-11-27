@@ -1,9 +1,9 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {Button} from './Button'
-import {AddIcon, Loader2, RefreshCw, SaveIcon} from './icons'
+import {AddIcon, Loader2, RefreshCw, SaveIcon} from '../particles/icons'
 
 const meta: Meta<typeof Button> = {
-  title: 'Atoms/Button',
+  title: '02 Atoms/Button',
   component: Button,
   args: {children: 'Button'},
   argTypes: {

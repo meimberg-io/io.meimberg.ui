@@ -23,7 +23,7 @@ export const restrictedImportPaths = [
   {
     name: 'lucide-react',
     message:
-      'Import icons from `@meimberg/ui/atoms/icons` (Lucide re-export plus semantic aliases) and render them via `<Icon icon={X} size="…" />` from `@meimberg/ui`.',
+      'Import icons from `@meimberg/ui/icons` (Lucide re-export plus semantic aliases) and render them via `<Icon icon={X} size="…" />` from `@meimberg/ui`.',
   },
   {
     name: '@radix-ui/react-dialog',

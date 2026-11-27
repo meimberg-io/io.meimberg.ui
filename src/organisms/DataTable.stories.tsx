@@ -8,7 +8,7 @@ import {Button} from '../atoms/Button'
 import {Badge} from '../atoms/Badge'
 
 const meta: Meta<typeof DataTable> = {
-  title: 'Organisms/DataTable',
+  title: '04 Organisms/DataTable',
   component: DataTable,
   parameters: {layout: 'padded'},
 }

@@ -1,9 +1,9 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {EmptyState} from './EmptyState'
-import {Inbox, Search, FolderKanban, Zap} from '../atoms/icons'
+import {Inbox, Search, FolderKanban, Zap} from '../particles/icons'
 
 const meta: Meta<typeof EmptyState> = {
-  title: 'Molecules/EmptyState',
+  title: '03 Molecules/EmptyState',
   component: EmptyState,
   parameters: {layout: 'fullscreen'},
   args: {

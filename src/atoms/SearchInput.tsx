@@ -12,7 +12,7 @@
 import {useEffect, useState, type ChangeEvent, type InputHTMLAttributes} from 'react'
 import {Input} from '../ui/input'
 import {IconButton} from './IconButton'
-import {CloseIcon, Search} from './icons'
+import {CloseIcon, Search} from '../particles/icons'
 import {cn} from '../lib/cn'
 import {useLabels} from '../i18n/context'
 
