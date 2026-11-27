@@ -150,7 +150,7 @@ export const WithHeroTint: Story = {
             onOpenChange={setOpen}
             caption="New project"
             title="Website relaunch"
-            heroTint="220 100% 50%"
+            heroTint="hsl(220 100% 50%)"
             hero={
               <div className="rounded-lg border border-border bg-card p-3 caption text-muted-foreground">
                 Preview slot — e.g. a live preview card.

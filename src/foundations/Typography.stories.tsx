@@ -48,26 +48,26 @@ export const All: Story = {
             key={r.className}
             style={{
               padding: 16,
-              border: '1px solid hsl(var(--border))',
+              border: '1px solid var(--border)',
               borderRadius: 8,
-              background: 'hsl(var(--card))',
+              background: 'var(--card)',
             }}
           >
             <div style={{display: 'flex', justifyContent: 'space-between', gap: 16, marginBottom: 8}}>
-              <code style={{fontSize: 13, fontWeight: 600, color: 'hsl(var(--primary))'}}>
+              <code style={{fontSize: 13, fontWeight: 600, color: 'var(--primary)'}}>
                 .{r.className}
               </code>
-              <span style={{fontFamily: 'monospace', fontSize: 11, color: 'hsl(var(--muted-foreground))'}}>
+              <span style={{fontFamily: 'monospace', fontSize: 11, color: 'var(--muted-foreground)'}}>
                 {r.varPrefix}-size / -leading · default {r.spec}
               </span>
             </div>
             <div className={r.className} style={{marginBottom: 8}}>{SAMPLE_TEXT}</div>
-            <div style={{fontSize: 12, color: 'hsl(var(--muted-foreground))'}}>{r.purpose}</div>
+            <div style={{fontSize: 12, color: 'var(--muted-foreground)'}}>{r.purpose}</div>
           </div>
         ))}
       </div>
 
-      <div style={{marginTop: 32, padding: 16, background: 'hsl(var(--surface-2))', borderRadius: 8, fontSize: 13, lineHeight: '20px'}}>
+      <div style={{marginTop: 32, padding: 16, background: 'var(--surface-2)', borderRadius: 8, fontSize: 13, lineHeight: '20px'}}>
         <strong>Anti-pattern:</strong> <code>text-sm</code>, <code>text-base</code>, <code>text-lg</code>{' '}
         directly in page or feature code. Either an existing role fits, or the role is missing and
         should be added to the tokens and documented here.

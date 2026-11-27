@@ -45,18 +45,18 @@ export const All: Story = {
             <div style={{minWidth: 80, fontFamily: 'monospace', fontSize: 13, fontWeight: 600}}>
               {b.prefix}
             </div>
-            <div style={{minWidth: 70, fontFamily: 'monospace', fontSize: 11, color: 'hsl(var(--muted-foreground))'}}>
+            <div style={{minWidth: 70, fontFamily: 'monospace', fontSize: 11, color: 'var(--muted-foreground)'}}>
               {b.px === 0 ? '0px' : `≥ ${b.px}px`}
             </div>
             <div
               style={{
-                background: 'hsl(var(--primary))',
+                background: 'var(--primary)',
                 height: 14,
                 width: `${Math.max(b.px / 1280 * 240, 8)}px`,
                 borderRadius: 4,
               }}
             />
-            <div style={{fontSize: 13, color: 'hsl(var(--foreground))'}}>{b.note}</div>
+            <div style={{fontSize: 13, color: 'var(--foreground)'}}>{b.note}</div>
           </div>
         ))}
       </div>
@@ -68,19 +68,19 @@ export const All: Story = {
             width: 44,
             height: 44,
             flexShrink: 0,
-            border: '1.5px dashed hsl(var(--primary))',
+            border: '1.5px dashed var(--primary)',
             borderRadius: 8,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             fontFamily: 'monospace',
             fontSize: 11,
-            color: 'hsl(var(--primary))',
+            color: 'var(--primary)',
           }}
         >
           44
         </div>
-        <div style={{fontSize: 13, color: 'hsl(var(--foreground))', lineHeight: '20px'}}>
+        <div style={{fontSize: 13, color: 'var(--foreground)', lineHeight: '20px'}}>
           <code style={{fontFamily: 'monospace', fontSize: 12}}>--spacing-tap</code> = 44 px
           (WCAG minimum target size). Generates <code style={{fontFamily: 'monospace', fontSize: 12}}>min-h-tap</code> /{' '}
           <code style={{fontFamily: 'monospace', fontSize: 12}}>min-w-tap</code> /{' '}
@@ -90,7 +90,7 @@ export const All: Story = {
         </div>
       </div>
 
-      <div style={{marginTop: 40, padding: 16, background: 'hsl(var(--surface-2))', borderRadius: 8, fontSize: 13, lineHeight: '20px'}}>
+      <div style={{marginTop: 40, padding: 16, background: 'var(--surface-2)', borderRadius: 8, fontSize: 13, lineHeight: '20px'}}>
         <strong>Convention:</strong> fixed widths (<code style={{fontFamily: 'monospace', fontSize: 12}}>min-w-[…px]</code> /{' '}
         <code style={{fontFamily: 'monospace', fontSize: 12}}>w-[…px]</code> / inline <code style={{fontFamily: 'monospace', fontSize: 12}}>minWidth</code>)
         in layouts outside the atoms are the most common mobile breakage. Default to flexible widths

@@ -9,7 +9,8 @@
  *
  * Die Palette ist bewusst neutral (Slate-Grautöne, blaues Primary). Eine App
  * setzt ihre Marke, indem sie die Farb-Tokens nach diesem Import in `:root`
- * und `.dark` überschreibt (Format: HSL-Kanäle ohne `hsl()`). Typografie und
+ * und `.dark` überschreibt. Ein Token ist ein vollständiger CSS-Farbwert,
+ * verwendet als `var(--token)`; Transparenz entsteht mit `color-mix()`. Typografie und
  * Radius hängen an `--type-*` bzw. `--radius`.
  *
  * Token-Änderung = Foundations-Story-Update im selben Changeset.
@@ -17,7 +18,7 @@
 
 /* Tailwind v4 scannt `node_modules` nicht. Ohne diese Zeile fehlen in der
  * Consumer-App alle Utility-Klassen, die nur in @meimberg/ui-Komponenten
- * vorkommen. Der Pfad ist relativ zu dieser Datei (src/tokens/ → src/) und
+ * vorkommen. Der Pfad ist relativ zu dieser Datei (src/particles/tokens/ → src/) und
  * funktioniert daher unabhängig vom node-linker der App. */
 @source "../../";
 
@@ -55,98 +56,98 @@
 }
 
 :root {
-  --background: 220 14% 98%;
-  --foreground: 222 20% 12%;
+  --background: hsl(220 14% 98%);
+  --foreground: hsl(222 20% 12%);
 
-  --card: 0 0% 100%;
-  --card-foreground: 222 20% 12%;
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(222 20% 12%);
 
-  --popover: 0 0% 100%;
-  --popover-foreground: 222 20% 12%;
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(222 20% 12%);
 
-  --primary: 221 83% 53%;
-  --primary-foreground: 0 0% 100%;
+  --primary: hsl(221 83% 53%);
+  --primary-foreground: hsl(0 0% 100%);
 
-  --secondary: 220 14% 95%;
-  --secondary-foreground: 222 20% 20%;
+  --secondary: hsl(220 14% 95%);
+  --secondary-foreground: hsl(222 20% 20%);
 
-  --muted: 220 14% 95%;
-  --muted-foreground: 220 9% 44%;
+  --muted: hsl(220 14% 95%);
+  --muted-foreground: hsl(220 9% 44%);
 
-  --accent: 220 14% 95%;
-  --accent-foreground: 222 20% 20%;
+  --accent: hsl(220 14% 95%);
+  --accent-foreground: hsl(222 20% 20%);
 
-  --destructive: 0 72% 51%;
-  --destructive-foreground: 0 0% 100%;
+  --destructive: hsl(0 72% 51%);
+  --destructive-foreground: hsl(0 0% 100%);
 
-  --border: 220 13% 89%;
-  --input: 220 13% 89%;
-  --ring: 221 83% 53%;
+  --border: hsl(220 13% 89%);
+  --input: hsl(220 13% 89%);
+  --ring: hsl(221 83% 53%);
 
-  --success: 142 64% 36%;
-  --success-foreground: 0 0% 100%;
-  --warning: 38 92% 50%;
-  --warning-foreground: 26 83% 14%;
-  --info: 199 89% 48%;
-  --info-foreground: 0 0% 100%;
+  --success: hsl(142 64% 36%);
+  --success-foreground: hsl(0 0% 100%);
+  --warning: hsl(38 92% 50%);
+  --warning-foreground: hsl(26 83% 14%);
+  --info: hsl(199 89% 48%);
+  --info-foreground: hsl(0 0% 100%);
 
-  --elev-card: 0 1px 2px hsl(var(--foreground) / 0.05),
-               0 1px 1px hsl(var(--foreground) / 0.04);
-  --elev-floating: 0 4px 12px hsl(var(--foreground) / 0.10),
-                   0 2px 4px hsl(var(--foreground) / 0.05);
-  --elev-modal: 0 16px 48px hsl(var(--foreground) / 0.20),
-                0 4px 12px hsl(var(--foreground) / 0.10);
+  --elev-card: 0 1px 2px color-mix(in srgb, var(--foreground) 5%, transparent),
+               0 1px 1px color-mix(in srgb, var(--foreground) 4%, transparent);
+  --elev-floating: 0 4px 12px color-mix(in srgb, var(--foreground) 10%, transparent),
+                   0 2px 4px color-mix(in srgb, var(--foreground) 5%, transparent);
+  --elev-modal: 0 16px 48px color-mix(in srgb, var(--foreground) 20%, transparent),
+                0 4px 12px color-mix(in srgb, var(--foreground) 10%, transparent);
 
-  --surface-0: 220 14% 98%;
-  --surface-1: 0 0% 100%;
-  --surface-2: 220 14% 96%;
-  --surface-3: 220 13% 91%;
+  --surface-0: hsl(220 14% 98%);
+  --surface-1: hsl(0 0% 100%);
+  --surface-2: hsl(220 14% 96%);
+  --surface-3: hsl(220 13% 91%);
 
-  --sidebar-background: 220 14% 96%;
-  --sidebar-foreground: 220 9% 35%;
-  --sidebar-primary: 221 83% 53%;
-  --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 220 14% 92%;
-  --sidebar-accent-foreground: 222 20% 15%;
-  --sidebar-border: 220 13% 89%;
-  --sidebar-ring: 221 83% 53%;
+  --sidebar-background: hsl(220 14% 96%);
+  --sidebar-foreground: hsl(220 9% 35%);
+  --sidebar-primary: hsl(221 83% 53%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(220 14% 92%);
+  --sidebar-accent-foreground: hsl(222 20% 15%);
+  --sidebar-border: hsl(220 13% 89%);
+  --sidebar-ring: hsl(221 83% 53%);
 }
 
 .dark {
-  --background: 222 14% 5%;
-  --foreground: 220 13% 91%;
+  --background: hsl(222 14% 5%);
+  --foreground: hsl(220 13% 91%);
 
-  --card: 222 12% 9%;
-  --card-foreground: 220 13% 91%;
+  --card: hsl(222 12% 9%);
+  --card-foreground: hsl(220 13% 91%);
 
-  --popover: 222 12% 11%;
-  --popover-foreground: 220 13% 91%;
+  --popover: hsl(222 12% 11%);
+  --popover-foreground: hsl(220 13% 91%);
 
-  --primary: 217 91% 60%;
-  --primary-foreground: 222 47% 11%;
+  --primary: hsl(217 91% 60%);
+  --primary-foreground: hsl(222 47% 11%);
 
-  --secondary: 222 10% 17%;
-  --secondary-foreground: 220 13% 91%;
+  --secondary: hsl(222 10% 17%);
+  --secondary-foreground: hsl(220 13% 91%);
 
-  --muted: 222 10% 17%;
-  --muted-foreground: 220 9% 55%;
+  --muted: hsl(222 10% 17%);
+  --muted-foreground: hsl(220 9% 55%);
 
-  --accent: 222 10% 17%;
-  --accent-foreground: 220 13% 91%;
+  --accent: hsl(222 10% 17%);
+  --accent-foreground: hsl(220 13% 91%);
 
-  --destructive: 0 63% 55%;
-  --destructive-foreground: 0 0% 100%;
+  --destructive: hsl(0 63% 55%);
+  --destructive-foreground: hsl(0 0% 100%);
 
-  --border: 222 10% 19%;
-  --input: 222 10% 19%;
-  --ring: 217 91% 60%;
+  --border: hsl(222 10% 19%);
+  --input: hsl(222 10% 19%);
+  --ring: hsl(217 91% 60%);
 
-  --success: 142 55% 45%;
-  --success-foreground: 142 60% 8%;
-  --warning: 38 90% 55%;
-  --warning-foreground: 26 83% 10%;
-  --info: 199 89% 58%;
-  --info-foreground: 199 80% 10%;
+  --success: hsl(142 55% 45%);
+  --success-foreground: hsl(142 60% 8%);
+  --warning: hsl(38 90% 55%);
+  --warning-foreground: hsl(26 83% 10%);
+  --info: hsl(199 89% 58%);
+  --info-foreground: hsl(199 80% 10%);
 
   /* Dark-Mode: Schatten sind schwarz-basiert, NICHT foreground-basiert.
    * `--foreground` ist im Dark-Mode nahezu weiß — als Schatten ergäbe das
@@ -160,70 +161,70 @@
   --elev-modal: 0 16px 48px hsl(0 0% 0% / 0.60),
                 0 4px 12px hsl(0 0% 0% / 0.40);
 
-  --surface-0: 222 14% 5%;
-  --surface-1: 222 12% 9%;
-  --surface-2: 222 10% 13%;
-  --surface-3: 222 10% 17%;
+  --surface-0: hsl(222 14% 5%);
+  --surface-1: hsl(222 12% 9%);
+  --surface-2: hsl(222 10% 13%);
+  --surface-3: hsl(222 10% 17%);
 
-  --sidebar-background: 222 14% 7%;
-  --sidebar-foreground: 220 9% 70%;
-  --sidebar-primary: 217 91% 60%;
-  --sidebar-primary-foreground: 222 47% 11%;
-  --sidebar-accent: 222 10% 13%;
-  --sidebar-accent-foreground: 220 13% 91%;
-  --sidebar-border: 222 10% 15%;
-  --sidebar-ring: 217 91% 60%;
+  --sidebar-background: hsl(222 14% 7%);
+  --sidebar-foreground: hsl(220 9% 70%);
+  --sidebar-primary: hsl(217 91% 60%);
+  --sidebar-primary-foreground: hsl(222 47% 11%);
+  --sidebar-accent: hsl(222 10% 13%);
+  --sidebar-accent-foreground: hsl(220 13% 91%);
+  --sidebar-border: hsl(222 10% 15%);
+  --sidebar-ring: hsl(217 91% 60%);
 }
 
 @theme inline {
   --font-sans: var(--font-inter), Inter, system-ui, -apple-system, sans-serif;
 
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 
   /* Produkt-eigene Farb-Tokens definiert die App in einer eigenen Datei mit
    * eigenem `@theme inline` (siehe README § Eigene Marke und Produkt-Tokens). */
-  --color-success: hsl(var(--success));
-  --color-success-foreground: hsl(var(--success-foreground));
-  --color-warning: hsl(var(--warning));
-  --color-warning-foreground: hsl(var(--warning-foreground));
-  --color-info: hsl(var(--info));
-  --color-info-foreground: hsl(var(--info-foreground));
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
 
   --shadow-card: var(--elev-card);
   --shadow-floating: var(--elev-floating);
   --shadow-modal: var(--elev-modal);
 
-  --color-surface-0: hsl(var(--surface-0));
-  --color-surface-1: hsl(var(--surface-1));
-  --color-surface-2: hsl(var(--surface-2));
-  --color-surface-3: hsl(var(--surface-3));
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
 
-  --color-sidebar: hsl(var(--sidebar-background));
-  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
-  --color-sidebar-primary: hsl(var(--sidebar-primary));
-  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
-  --color-sidebar-accent: hsl(var(--sidebar-accent));
-  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
-  --color-sidebar-border: hsl(var(--sidebar-border));
-  --color-sidebar-ring: hsl(var(--sidebar-ring));
+  --color-sidebar: var(--sidebar-background);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
@@ -281,12 +282,12 @@
 
 @layer base {
   * {
-    border-color: hsl(var(--border));
+    border-color: var(--border);
   }
 
   body {
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
+    background-color: var(--background);
+    color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -297,14 +298,14 @@
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: hsl(var(--surface-0));
+    background: var(--surface-0);
   }
   ::-webkit-scrollbar-thumb {
-    background: hsl(var(--surface-3));
+    background: var(--surface-3);
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground));
+    background: var(--muted-foreground);
   }
 }
 
@@ -354,8 +355,8 @@
   &[data-state="open"],
   &[data-open="true"] {
     outline: none;
-    border-color: hsl(var(--primary));
-    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.15);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
   }
 }
 
@@ -373,15 +374,15 @@
   padding-left: 12px;
   padding-right: 12px;
   border-radius: var(--radius);
-  border: 1.5px solid hsl(var(--border));
-  background: hsl(var(--card));
-  color: hsl(var(--foreground));
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
   font-size: var(--type-body-sm-size);
   line-height: 1.4;
   transition: border-color .25s, box-shadow .25s, background-color .25s;
   text-align: left;
-  &:hover { border-color: hsl(var(--muted-foreground) / 0.4); }
-  &::placeholder { color: hsl(var(--muted-foreground)); }
+  &:hover { border-color: color-mix(in srgb, var(--muted-foreground) 40%, transparent); }
+  &::placeholder { color: var(--muted-foreground); }
   &:is(textarea) {
     height: auto;
     min-height: 72px;
@@ -398,7 +399,7 @@
    * `getByLabelText('Title')` (textContent) gegen "Title*". */
   &::after {
     content: ' *';
-    color: hsl(var(--destructive));
+    color: var(--destructive);
     font-weight: 600;
   }
 }
@@ -410,18 +411,18 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
   &::after {
     content: '';
     flex: 1;
     height: 1px;
-    background: hsl(var(--border));
+    background: var(--border);
   }
 }
 @utility form-dialog-overlay {
   position: fixed;
   inset: 0;
-  background: hsl(var(--foreground) / 0.4);
+  background: color-mix(in srgb, var(--foreground) 40%, transparent);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -433,11 +434,11 @@
   animation: dlg-fade-in .15s ease-out;
 }
 @utility form-dialog-shell {
-  background: hsl(var(--card));
+  background: var(--card);
   border-radius: calc(var(--radius) + 6px);
   box-shadow:
-    0 24px 48px hsl(var(--foreground) / 0.25),
-    0 4px 12px hsl(var(--foreground) / 0.10);
+    0 24px 48px color-mix(in srgb, var(--foreground) 25%, transparent),
+    0 4px 12px color-mix(in srgb, var(--foreground) 10%, transparent);
   width: 100%;
   max-height: calc(100vh - 160px);
   display: flex;
@@ -498,7 +499,7 @@
 @utility hover-card {
   transition: border-color 150ms ease-out, box-shadow 200ms ease-out;
   &:hover {
-    border-color: hsl(var(--foreground) / 0.2);
+    border-color: color-mix(in srgb, var(--foreground) 20%, transparent);
     box-shadow: var(--elev-floating);
   }
 }
@@ -507,9 +508,9 @@
 @utility skeleton-shimmer {
   background-image: linear-gradient(
     90deg,
-    hsl(var(--muted)) 0%,
-    hsl(var(--surface-3)) 50%,
-    hsl(var(--muted)) 100%
+    var(--muted) 0%,
+    var(--surface-3) 50%,
+    var(--muted) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.6s ease-in-out infinite;

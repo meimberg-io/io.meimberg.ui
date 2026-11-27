@@ -49,12 +49,12 @@ export const All: Story = {
               gap: 16,
               alignItems: 'center',
               padding: 12,
-              border: '1px solid hsl(var(--border))',
+              border: '1px solid var(--border)',
               borderRadius: 8,
-              background: 'hsl(var(--card))',
+              background: 'var(--card)',
             }}
           >
-            <code style={{fontSize: 13, fontWeight: 600, color: 'hsl(var(--primary))'}}>
+            <code style={{fontSize: 13, fontWeight: 600, color: 'var(--primary)'}}>
               {s.className}
             </code>
             <div
@@ -62,12 +62,12 @@ export const All: Story = {
               style={{
                 width: 56,
                 height: 56,
-                background: 'hsl(var(--surface-3))',
-                border: '1px solid hsl(var(--border))',
+                background: 'var(--surface-3)',
+                border: '1px solid var(--border)',
               }}
             />
-            <div style={{fontSize: 13, color: 'hsl(var(--foreground))'}}>{s.purpose}</div>
-            <div style={{fontFamily: 'monospace', fontSize: 11, color: 'hsl(var(--muted-foreground))'}}>
+            <div style={{fontSize: 13, color: 'var(--foreground)'}}>{s.purpose}</div>
+            <div style={{fontFamily: 'monospace', fontSize: 11, color: 'var(--muted-foreground)'}}>
               {s.cssVar} → {s.computed}
             </div>
           </div>

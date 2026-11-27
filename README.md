@@ -88,7 +88,7 @@ export default { plugins: { '@tailwindcss/postcss': {} } }
 
 ### 4. Eigene Marke und Produkt-Tokens
 
-Die mitgelieferte Palette ist neutral: Slate-Grautöne und ein blaues Primary. Eine App setzt ihre Marke, indem sie Tokens nach dem Tokens-Import überschreibt. Farb-Tokens sind HSL-Kanäle ohne `hsl()` (`--primary: 262 70% 50%`), jeweils in `:root` (hell) und `.dark`.
+Die mitgelieferte Palette ist neutral: Slate-Grautöne und ein blaues Primary. Eine App setzt ihre Marke, indem sie Tokens nach dem Tokens-Import überschreibt. Ein Farb-Token ist ein vollständiger CSS-Farbwert in beliebiger Schreibweise (`--primary: hsl(262 70% 50%)`), jeweils in `:root` (hell) und `.dark`, verwendet als `var(--primary)`. Transparenz entsteht mit `color-mix(in srgb, var(--primary) 15%, transparent)` oder in Klassen mit `bg-primary/15`.
 
 | Was | Tokens |
 | --- | --- |
@@ -101,13 +101,13 @@ Die mitgelieferte Palette ist neutral: Slate-Grautöne und ein blaues Primary. E
 
 ```css
 /* app/brand.css */
-:root { --primary: 262 70% 50%; --ring: 262 70% 50%; --sidebar-primary: 262 70% 50%; --sidebar-ring: 262 70% 50%; --radius: 0.375rem; }
-.dark { --primary: 262 80% 68%; --ring: 262 80% 68%; --sidebar-primary: 262 80% 68%; --sidebar-ring: 262 80% 68%; }
+:root { --primary: hsl(262 70% 50%); --ring: hsl(262 70% 50%); --sidebar-primary: hsl(262 70% 50%); --sidebar-ring: hsl(262 70% 50%); --radius: 0.375rem; }
+.dark { --primary: hsl(262 80% 68%); --ring: hsl(262 80% 68%); --sidebar-primary: hsl(262 80% 68%); --sidebar-ring: hsl(262 80% 68%); }
 ```
 
 Dark Mode hängt an der Klasse `.dark` auf `<html>`; `UiProviders` konfiguriert next-themes entsprechend. Im DS-Storybook zeigt der Theme-Switch neben hell/dunkel eine Demo-Marke.
 
-Eigene semantische Tokens (bei Pulse z. B. Prioritäts- und Stage-Farben) gehören nicht ins Package. Die App legt sie in einer eigenen Datei an: Werte in `:root`/`.dark`, dazu ein `@theme inline`-Block, der sie als Tailwind-Farben verfügbar macht (`--color-p1: hsl(var(--p1));`). Diese Datei per `@import` einbinden: Ein zweiter `@theme inline`-Block direkt in der Einstiegsdatei wird von Tailwind v4 nicht zuverlässig gemergt.
+Eigene semantische Tokens (bei Pulse z. B. Prioritäts- und Stage-Farben) gehören nicht ins Package. Die App legt sie in einer eigenen Datei an: Werte in `:root`/`.dark`, dazu ein `@theme inline`-Block, der sie als Tailwind-Farben verfügbar macht (`--color-p1: var(--p1);`). Diese Datei per `@import` einbinden: Ein zweiter `@theme inline`-Block direkt in der Einstiegsdatei wird von Tailwind v4 nicht zuverlässig gemergt.
 
 ### 5. Root-Layout, Font und Provider
 
@@ -222,6 +222,22 @@ Einzelne Texte lassen sich an zwei Stellen überschreiben, die spätere gewinnt:
 2. Pro Instanz: jede Komponente mit Text hat eine `labels`-Prop, z. B. `<DatePicker labels={{ placeholder: 'Fälligkeit wählen' }} />`.
 
 Die Label-Typen heißen `<Komponente>Labels` (z. B. `DatePickerLabels`), der Gesamt-Typ ist `UiMessages`. Eigene Komponenten einer App können denselben Mechanismus über `useLabels`, `useUiLocale` und `useDateLocale` nutzen.
+
+## Von v3 auf v4: Farb-Tokens umstellen
+
+Bis v3 war ein Farb-Token ein HSL-Kanal-Tripel ohne Funktion (`--primary: 221 83% 53%`, verwendet als `hsl(var(--primary))`). Seit v4 ist es ein vollständiger Farbwert. Das Bin `meimberg-ui-codemod-colors` stellt eine Anwendung um:
+
+```bash
+pnpm exec meimberg-ui-codemod-colors --dry src
+```
+
+| Vorher | Nachher |
+| --- | --- |
+| `--token: 221 83% 53%;` | `--token: hsl(221 83% 53%);` |
+| `hsl(var(--token))` | `var(--token)` |
+| `hsl(var(--token) / 0.4)` | `color-mix(in srgb, var(--token) 40%, transparent)` |
+
+Ohne `--dry` schreibt es die Dateien. Stellen, an denen `hsl()` aus einem Laufzeitwert zusammengesetzt wird, etwa `` `hsl(${tint} / .12)` ``, meldet es und lässt sie stehen. Dort wird ein vollständiger Farbwert übergeben und mit `color-mix()` gemischt. `FormDialog.heroTint` erwartet seit v4 einen solchen Farbwert.
 
 ## Testen in Apps
 

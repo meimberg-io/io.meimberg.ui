@@ -22,7 +22,7 @@ export interface SparklineProps extends Omit<SVGProps<SVGSVGElement>, 'children'
  *
  * @example
  *   <Sparkline values={[3, 5, 4, 8, 6, 9]} />
- *   <Sparkline values={data} color="hsl(var(--success))" width={88} height={32} fill={false} />
+ *   <Sparkline values={data} color="var(--success)" width={88} height={32} fill={false} />
  */
 export function Sparkline({
   values,

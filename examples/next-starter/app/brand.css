@@ -1,15 +1,15 @@
-/* Eigene Marke: Tokens aus @meimberg/ui/tokens überschreiben (HSL-Kanäle ohne
- * `hsl()`). Die Markenfarbe steckt in primary, ring und den Sidebar-Pendants. */
+/* Eigene Marke: Tokens aus @meimberg/ui/tokens überschreiben. Ein Token ist ein
+ * vollständiger CSS-Farbwert. Die Markenfarbe steckt in primary, ring und den Sidebar-Pendants. */
 :root {
-  --primary: 262 70% 50%;
-  --ring: 262 70% 50%;
-  --sidebar-primary: 262 70% 50%;
-  --sidebar-ring: 262 70% 50%;
+  --primary: hsl(262 70% 50%);
+  --ring: hsl(262 70% 50%);
+  --sidebar-primary: hsl(262 70% 50%);
+  --sidebar-ring: hsl(262 70% 50%);
 }
 
 .dark {
-  --primary: 262 80% 68%;
-  --ring: 262 80% 68%;
-  --sidebar-primary: 262 80% 68%;
-  --sidebar-ring: 262 80% 68%;
+  --primary: hsl(262 80% 68%);
+  --ring: hsl(262 80% 68%);
+  --sidebar-primary: hsl(262 80% 68%);
+  --sidebar-ring: hsl(262 80% 68%);
 }

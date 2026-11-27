@@ -48,24 +48,24 @@ export const All: Story = {
             <div style={{minWidth: 80, fontFamily: 'monospace', fontSize: 13, fontWeight: 600}}>
               gap-{s.step}
             </div>
-            <div style={{minWidth: 60, fontFamily: 'monospace', fontSize: 11, color: 'hsl(var(--muted-foreground))'}}>
+            <div style={{minWidth: 60, fontFamily: 'monospace', fontSize: 11, color: 'var(--muted-foreground)'}}>
               {s.step * 4}px
             </div>
             <div
               style={{
-                background: 'hsl(var(--primary))',
+                background: 'var(--primary)',
                 height: 24,
                 width: `${s.step * 4 * 4}px`,
                 maxWidth: 240,
                 borderRadius: 4,
               }}
             />
-            <div style={{fontSize: 13, color: 'hsl(var(--foreground))'}}>{s.note}</div>
+            <div style={{fontSize: 13, color: 'var(--foreground)'}}>{s.note}</div>
           </div>
         ))}
       </div>
 
-      <div style={{marginTop: 40, padding: 16, background: 'hsl(var(--surface-2))', borderRadius: 8, fontSize: 13, lineHeight: '20px'}}>
+      <div style={{marginTop: 40, padding: 16, background: 'var(--surface-2)', borderRadius: 8, fontSize: 13, lineHeight: '20px'}}>
         <strong>Convention:</strong> steps above 12 (= 48 px) are rare — most page layouts use
         gap-2 to gap-6. Larger values (gap-16, gap-24) are a signal to rethink the layout itself
         (split into page sections instead of huge margins).

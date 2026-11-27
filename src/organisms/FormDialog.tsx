@@ -39,8 +39,8 @@ export interface FormDialogProps {
   caption?: ReactNode
   /** Heading in the hero. */
   title: ReactNode
-  /** HSL channel string (without `hsl()`), e.g. `"4 55% 50%"` — renders the
-   *  radial gradient at the top right of the hero. */
+  /** Any CSS colour, e.g. `"hsl(4 55% 50%)"` or `"var(--primary)"` — renders
+   *  the radial gradient at the top right of the hero. */
   heroTint?: string | null
   /** Arbitrary slot below the hero header (e.g. a live preview card). */
   hero?: ReactNode
@@ -123,9 +123,9 @@ export function FormDialog({
 
   const heroStyle = heroTint
     ? {
-        background: `radial-gradient(600px 200px at 100% 0%, hsl(${heroTint} / .12), transparent 70%), linear-gradient(180deg, hsl(var(--surface-2)) 0%, hsl(var(--card)) 100%)`,
+        background: `radial-gradient(600px 200px at 100% 0%, color-mix(in srgb, ${heroTint} 12%, transparent), transparent 70%), linear-gradient(180deg, var(--surface-2) 0%, var(--card) 100%)`,
       }
-    : {background: 'linear-gradient(180deg, hsl(var(--surface-2)) 0%, hsl(var(--card)) 100%)'}
+    : {background: 'linear-gradient(180deg, var(--surface-2) 0%, var(--card) 100%)'}
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>

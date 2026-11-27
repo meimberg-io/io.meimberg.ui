@@ -94,7 +94,7 @@ export const FiltersAndSearch: Story = {
 }
 
 export const Tinted: Story = {
-  render: () => <TaskFilterBar tint="hsl(var(--primary))" />,
+  render: () => <TaskFilterBar tint="var(--primary)" />,
 }
 
 export const WithBelowRow: Story = {

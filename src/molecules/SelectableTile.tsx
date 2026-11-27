@@ -48,12 +48,12 @@ export function SelectableTile({
       // `group` + `group-data-[on=true]:`-Varianten stylen Label und
       // Checkmark aus dem Aktiv-Zustand des Buttons.
       className={cn(
-        'group relative flex min-h-[52px] cursor-pointer items-stretch overflow-hidden rounded-[calc(var(--radius)+2px)] border-[1.5px] border-border bg-card text-left transition-[border-color,box-shadow,background-color] duration-150 hover:border-muted-foreground/40 hover:shadow-[0_4px_12px_-6px_hsl(var(--foreground)/0.1)] data-[on=true]:border-primary data-[on=true]:shadow-[0_0_0_3px_hsl(var(--primary)/0.1),0_4px_12px_-6px_hsl(var(--primary)/0.2)] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-55',
+        'group relative flex min-h-[52px] cursor-pointer items-stretch overflow-hidden rounded-[calc(var(--radius)+2px)] border-[1.5px] border-border bg-card text-left transition-[border-color,box-shadow,background-color] duration-150 hover:border-muted-foreground/40 hover:shadow-[0_4px_12px_-6px_color-mix(in_srgb,var(--foreground)_10%,transparent)] data-[on=true]:border-primary data-[on=true]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_10%,transparent),0_4px_12px_-6px_color-mix(in_srgb,var(--primary)_20%,transparent)] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-55',
         className,
       )}
     >
       <span
-        className="flex w-[50px] shrink-0 items-center justify-center border-r border-[hsl(var(--foreground)/0.06)]"
+        className="flex w-[50px] shrink-0 items-center justify-center border-r border-[color-mix(in_srgb,var(--foreground)_6%,transparent)]"
         style={{
           background: glyphBackground,
           color: glyphColor,

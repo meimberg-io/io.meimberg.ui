@@ -38,7 +38,8 @@
     "./styles.css": "./src/styles.css"
   },
   "bin": {
-    "meimberg-ui-check-stories": "./bin/check-stories.mjs"
+    "meimberg-ui-check-stories": "./bin/check-stories.mjs",
+    "meimberg-ui-codemod-colors": "./bin/codemod-color-tokens.mjs"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

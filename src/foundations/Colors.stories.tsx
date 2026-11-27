@@ -19,7 +19,7 @@ export const All: Story = {
     <div style={{maxWidth: 1100}}>
       <PageHeader
         title="Colors"
-        lead="Neutral default palette: slate greys with a blue primary. Tokens are HSL channels without hsl() and are defined for :root (light) and .dark. To apply a brand, override the tokens after importing @meimberg/ui/tokens — the primary colour lives in --primary, --ring, --sidebar-primary and --sidebar-ring."
+        lead="Neutral default palette: slate greys with a blue primary. A token holds a complete CSS colour and is defined for :root (light) and .dark. To apply a brand, override the tokens after importing @meimberg/ui/tokens — the primary colour lives in --primary, --ring, --sidebar-primary and --sidebar-ring."
       />
 
       <Section
