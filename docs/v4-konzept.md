@@ -4,13 +4,13 @@ validity: living
 
 # Konzept: `@meimberg/ui` v4
 
-Stand 27.11.2026, Entwurf zur Freigabe. Ausgangspunkt ist v3.2.0 mit grünem Gate, 419 Tests und 262 Stories.
+Stand 27.11.2026. Alle sechs Entscheidungen sind getroffen. Ausgangspunkt ist v3.2.0 mit grünem Gate, 419 Tests und 262 Stories.
 
 **Ziel:** v4 setzt den [Pattern-Katalog](patterns/katalog.md) um. Eine Maske wird danach zugeordnet und mit Feldern, Daten und Aktionen gefüllt. Filtern, Gruppieren, Auswählen, Ansichten speichern und Tastaturbedienung liegen in der Bibliothek und nicht mehr in der Anwendung.
 
 **Art des Vorhabens:** Ausbau, kein Neuanfang. Die Lücken stehen in der [Lückenanalyse](patterns/2026-11-27_lueckenanalyse.md). Rahmen, Basis-Eingaben, Rückmeldungen und Übersetzungen bleiben, wie sie sind.
 
-**Freigabe:** Dieses Dokument wird als Ganzes freigegeben. Offen sind die Entscheidungen im nächsten Abschnitt. Die Antwort „alle wie empfohlen" genügt. Danach läuft die Lieferung Scheibe für Scheibe ohne Rückfrage bis v4.0.0.
+**Freigabe:** Die Entscheidungen im nächsten Abschnitt sind getroffen. Die Lieferung läuft Scheibe für Scheibe ohne Rückfrage bis v4.0.0.
 
 **Eine Einschränkung vorab:** Der Auftrag verlangt, dass die Lint-Regeln die Verstöße aus dem Pulse-Abgleich melden würden. Das geht nicht für jeden Befund. Ein Teil lässt sich nur durch die Bauweise ausschließen, ein Teil gar nicht statisch erkennen. Der Abschnitt „Durchsetzung" sagt je Befund, was gilt.
 
@@ -23,9 +23,9 @@ Jede Entscheidung hat eine Kennung. Sie bleibt nach der Antwort mit dem Vermerk 
 | `E-01` | Bleibt die alte Listen-API in v4 als Übergang erhalten? | Ja, unter `@meimberg/ui/legacy`, bis v5 | entschieden am 27.11.2026: nein, Option A |
 | `E-02` | Was darf im öffentlichen Repository liegen? | Referenzmasken und Marken-Theme mit erfundenen Daten | entschieden am 27.11.2026: nichts, was eine bestimmte Anwendung oder Marke zeigt |
 | `E-03` | Wechseln die Farb-Tokens von HSL-Kanälen auf vollständige Farbwerte? | Ja | entschieden am 27.11.2026: ja, Option B |
-| `E-04` | Womit laufen die Screenshot-Vergleiche? | Playwright im eigenen Repository, ohne fremden Dienst | offen |
-| `E-05` | Wie speichert die Referenzmaske für `ST-03`? | Je Feld sofort | offen; wird mit den Referenzmasken im privaten Repository geführt |
-| `E-06` | Erscheint v4.0.0, bevor der Designer geurteilt hat? | Ja, seine Befunde folgen als v4.x | offen |
+| `E-04` | Womit laufen die Screenshot-Vergleiche? | Playwright im eigenen Repository, ohne fremden Dienst | entschieden am 27.11.2026: Playwright, Option A |
+| `E-05` | Wie speichert die Referenzmaske für `ST-03`? | Je Feld sofort | entschieden am 27.11.2026: ausdrücklich; die Bibliothek unterstützt beide Arten |
+| `E-06` | Erscheint v4.0.0, bevor der Designer geurteilt hat? | Ja, seine Befunde folgen als v4.x | entschieden am 27.11.2026: ja, Option A |
 
 ### E-01 Übergang für Pulse
 
@@ -67,11 +67,15 @@ Heute ist ein Farb-Token ein HSL-Kanal-Tripel ohne Funktion, etwa `--primary: 22
 | A: Playwright im Repository | Die Vergleichsbilder liegen im Repository. Vergleiche laufen lokal und in GitHub Actions im selben Container. Keine Kosten, kein fremder Dienst. Die Prüfoberfläche ist der Bericht von Playwright als Artefakt des CI-Laufs. |
 | B: Chromatic | Bequeme Prüfoberfläche im Browser mit Freigabe je Bild. Ein fremder Dienst bekommt jede Story und jede Referenzmaske. Oberhalb des Freikontingents kostet er je Bild. |
 
-**Empfehlung: A.**
+**Entschieden: A.**
 
 ### E-05 Speicherweise einer Referenzmaske
 
-Die Bibliothek liefert beide Wege aus `R-17 Speichern`: die Datensatzseite, die je Feld speichert, und das Formular, das ausdrücklich speichert. Welche davon eine Referenzmaske zeigt, betrifft nur die Maske und wird im privaten Repository entschieden.
+Die Frage war, ob die Referenzmaske für `ST-03` je Feld sofort speichert oder ausdrücklich.
+
+**Entschieden: ausdrücklich.** Die Anwendung hinter der Maske schreibt je Speichern eine Version und einen Historieneintrag und prüft auf dem Server. Sie speichert deshalb nur, wenn der Benutzer „Speichern" drückt.
+
+**Folge für die Bibliothek:** Die Art zu speichern gehört zum Datensatz und nicht zum Seitentyp. `RecordPage` unterstützt beide Arten, siehe „ST-02, ST-03, ST-04". `R-17 Speichern` im Katalog ist entsprechend geändert. Die Referenzmaske prüft das ausdrückliche Speichern, die Datensatzseite im Starter das Speichern je Feld.
 
 ### E-06 Release und Urteil des Designers
 
@@ -82,7 +86,7 @@ Entschieden ist, dass ein Designer die Referenzmasken beurteilt. Offen ist, ob v
 | A: v4.0.0 erscheint ohne sein Urteil | Die ersten Masken stehen ab `S-03` bereit. Befunde, die vor `S-06` eintreffen, gehen dort ein. Spätere erscheinen als v4.x; Änderungen am Aussehen sind keine Brüche. |
 | B: Sein Urteil ist Bedingung für v4.0.0 | Die Lieferung hält vor dem Release an, bis er geurteilt hat und die Befunde eingearbeitet sind. Das braucht einen Termin mit ihm. |
 
-**Empfehlung: A.** Anwendungen können mit v4.0.0 beginnen; Feinschliff am Aussehen erreicht sie mit dem nächsten Tag.
+**Entschieden: A.** v4.0.0 wartet nicht auf das Urteil. Anwendungen können mit v4.0.0 beginnen; Feinschliff am Aussehen erreicht sie mit dem nächsten Tag.
 
 ## Schon entschieden
 
@@ -209,7 +213,7 @@ Die Ansichtsarten `AA-02 Zeilenliste` und `AA-03 Kartenraster` lesen dieselbe Sa
 | Feste Spalten | Angeheftete Spalten links, der Rest scrollt in der Tabelle |
 | Spaltenwahl | Ein- und Ausblenden im Anzeige-Menü, Breite durch Ziehen am Spaltenrand |
 | Virtualisierung | Nur sichtbare Zeilen im DOM, auch mit Gruppen. Prüfgröße: 10.000 Zeilen. |
-| Bearbeiten in der Zelle | Editor nach Feldtyp. Eingabe oder F2 öffnet, Escape verwirft, Tab springt weiter. Speichert je Feld, zeigt den Fehler an der Zelle. Felder mit Abhängigkeiten öffnen das Detail. |
+| Bearbeiten in der Zelle | Nur bei Datensätzen, die je Feld speichern. Editor nach Feldtyp. Eingabe oder F2 öffnet, Escape verwirft, Tab springt weiter. Speichert je Feld, zeigt den Fehler an der Zelle. Felder mit Abhängigkeiten öffnen das Detail. |
 | Zahlen und Einheiten | Feste Formate für Zahl, Währung, Prozent, Dauer; rechtsbündig; Färbung nach Schwellen über die Töne |
 | Zeilenaktionen | Eine direkte Aktion, weitere im Menü; dasselbe Menü als Kontextmenü |
 | Schmale Bildschirme | Karte je Zeile wie heute |
@@ -234,7 +238,14 @@ Die Reihenfolge der Spalten legt die Ansicht fest. Umsortieren durch Ziehen komm
 | `ST-03 Datensatzseite` | Template `RecordPage` | Datensatzkopf mit Kennung, Titel, Status, Aktionen und Blättern nach `R-15`. Hauptbereich in Abschnitten, ab dem achten in Tabs nach `R-16`. Eigenschaftenspalte, schmal unter dem Hauptbereich. Verlauf mit Mitteilungen und Änderungen. Aktion mit Eingabe nach `R-18`. |
 | `ST-04 Formular` | Template `FormPage`, Organism `FormDialog` | Abschnitte, Fuß mit Speichern und Abbrechen, Abfrage bei ungespeicherten Änderungen, Fehlerübersicht mit Sprung zum Feld. |
 
-Felder der Datensatzseite speichern je Feld nach `R-17`, mit Fehler am Feld. Ein Feld hat Platz für höchstens zwei Schnellaktionen nach `R-19`. Abhängige Felder folgen `R-27`.
+**Speichern nach `R-17`.** `RecordPage` und `DetailPanel` kennen zwei Arten; die Anwendung legt je Datensatz eine fest.
+
+| Art | Verhalten |
+| --- | --- |
+| Je Feld | Jedes Feld speichert beim Verlassen oder Bestätigen und zeigt Erfolg oder Fehler an sich selbst. Es gibt keinen Speichern-Knopf. |
+| Ausdrücklich | Die Seite sammelt Änderungen. Eine Speicherleiste zeigt, dass etwas geändert ist, und bietet Speichern und Verwerfen. Fehler aus der Prüfung auf dem Server erscheinen am Feld und in einer Übersicht. Beim Verlassen mit Änderungen wird gefragt. |
+
+Die ausdrückliche Art nutzt denselben Formularzustand wie `FormPage`. Vorgänge nach `R-18` speichern in beiden Arten für sich. Ein Feld hat Platz für höchstens zwei Schnellaktionen nach `R-19`. Abhängige Felder folgen `R-27`.
 
 **Kind-Sammlung nach `R-20`.** Der Organism `CollectionSection` ist die verkleinerte `ST-01` als Abschnitt: eigene Sammlung, lesend, ohne Ansichtenleiste und Einstieg, mit Werkzeugleiste nur, wenn sie gesetzt wird. Er ist der erlaubte Ort für eine Werkzeugleiste außerhalb einer Listenseite; Pulses Mitgliederliste am Cluster ist dieser Fall.
 
@@ -318,14 +329,14 @@ Die vier Referenzmasken und eine Zusatzmaske für `ST-04` als Seite liegen nach 
 | --- | --- |
 | `ST-01 Liste` | zwei Masken: eine breite Auswertung in der dichten Stufe, eine bequeme Zeilenliste |
 | `ST-02 Liste mit Detail` | eine Maske: dichte Tabelle mit Vorschau, im Server-Betrieb |
-| `ST-03 Datensatzseite` | eine Maske mit Abschnitten, Eigenschaftenspalte, Verlauf und Kind-Sammlung |
+| `ST-03 Datensatzseite` | eine Maske mit Abschnitten, Eigenschaftenspalte, Verlauf und Kind-Sammlung; speichert ausdrücklich |
 | `ST-04 Formular` als Seite | die Zusatzmaske |
 
 **Maßstab „ohne eigene Mechanik":** Eine Maske enthält Felddefinitionen, Daten, Aktionen und Fachinhalt. Sie hält keinen eigenen Zustand für Filter, Sortierung, Gruppierung, Auswahl oder Ansichten und besteht alle Lint-Regeln ohne Ausnahme-Kommentar.
 
 **Varianten:** Jede Maske steht in zwei Themes, in Hell und Dunkel, bequem und dicht.
 
-**Was in diesem Repository bleibt:** Die Bibliothek prüft sich ohne das private Repository. Jedes Template hat Stories mit einem erfundenen Datensatz. Der Starter unter `examples/next-starter/` bekommt eine erfundene Liste mit Datensatzseite und Formular als Integrationstest, im Client- und im Server-Betrieb. Sie ist die Vorlage für eine neue Anwendung und keine Referenzmaske.
+**Was in diesem Repository bleibt:** Die Bibliothek prüft sich ohne das private Repository. Jedes Template hat Stories mit einem erfundenen Datensatz. Der Starter unter `examples/next-starter/` bekommt eine erfundene Liste mit Datensatzseite und Formular als Integrationstest, im Client- und im Server-Betrieb. Seine Datensatzseite speichert je Feld, damit beide Arten geprüft sind. Sie ist die Vorlage für eine neue Anwendung und keine Referenzmaske.
 
 ### Screenshot-Vergleiche
 
@@ -347,13 +358,13 @@ Die vier Referenzmasken und eine Zusatzmaske für `ST-04` als Seite liegen nach 
 | `S-01` | Fundament | Screenshot-Vergleiche und axe in der CI. Fünf Ebenen mit Umsortierung. Tokens für Bewegung und Dichte. Farbformat nach `E-03`. Demo-Theme als zweites Theme. Neue Particles. Bewegungskonzept im Bestand. Vorschau unter `/next/`. Zweig `v3`. Privates Repository für die Referenzmasken. | Die Vergleichsbilder entstehen zuerst am unveränderten v3.2.0. Umsortierung und Farbformat müssen danach ohne ein geändertes Bild durchlaufen. |
 | `S-02` | Tabelle und Felder | Felddefinition und Formate. Die neuen Felder ohne Formularbindung. Aktionen als Daten. `DataTable` auf TanStack Table mit allen Fähigkeiten aus „AA-01 Tabelle". | Story mit 10.000 Zeilen; ein Playwright-Test an der Story prüft, dass die Zahl der Zeilen im DOM begrenzt bleibt. Story mit verzögerter Server-Antwort. Tastaturtests für Auswahl und Zellbearbeitung. |
 | `S-03` | Liste | Sammlung, Filtermodell, Ansichten, Adresse. Alle Zonen aus `ST-01`. `RowList`, `TileGrid` an der Sammlung. `CollectionSection`. Neue `ListPage`; die alte Fassung, `FilterBar` und die alte `DataTable` entfallen. Lint-Regeln zur Liste. Erfundene Liste im Starter. Im privaten Repository die drei Listen-Masken. | Test: Adresse laden ergibt denselben Zustand, im Client und in einer Server-Komponente. Test: Ansicht speichern, abweichen, zurücksetzen. Starter und Referenzmasken in den Screenshot-Vergleichen. |
-| `S-04` | Datensatz und Formular | Formularzustand mit Prüfung und Bindung der Felder. `FormPage`, `RecordPage`, `ListDetailPage` mit allen Zonen. Datensatzseite und Formular im Starter. Im privaten Repository die Maske für `ST-03`, die Vorschau für `ST-02` und die Zusatzmaske. | Tests für Speichern je Feld mit Fehlerfall, abhängige Felder, Abfrage beim Verlassen, Blättern im Listenkontext. Formulare gegen zod 3 und zod 4. |
+| `S-04` | Datensatz und Formular | Formularzustand mit Prüfung und Bindung der Felder. `FormPage`, `RecordPage`, `ListDetailPage` mit allen Zonen. Datensatzseite und Formular im Starter. Im privaten Repository die Maske für `ST-03`, die Vorschau für `ST-02` und die Zusatzmaske. | Tests für beide Arten zu speichern: je Feld mit Fehlerfall; ausdrücklich mit Speicherleiste, Fehlern vom Server und Abfrage beim Verlassen. Dazu abhängige Felder und Blättern im Listenkontext. Formulare gegen zod 3 und zod 4. |
 | `S-05` | Bedienung | Command-Palette, feste Kürzel der Seitentypen, Listen ohne Maus, Kürzel-Übersicht. | Die Seiten des Starters werden in einem Playwright-Test einmal vollständig ohne Maus bedient: filtern, auswählen, Sammelaktion, öffnen, blättern, Feld ändern. Derselbe Test läuft im privaten Repository über die Referenzmasken. |
 | `S-06` | Durchsetzung und Release | Restliche Lint-Regeln mit der Probe an Pulse. Feinschliff an den Referenzmasken. README für v4, Migrationsdokument für Pulse, Katalog mit aktuellem Stand. v4.0.0 nach dem Release-Ablauf. | Bildbogen aller Referenzmasken in allen Varianten aus dem privaten Repository als Grundlage für das Urteil des Designers. Lint-Lauf über Pulse dokumentiert. |
 
 **Reihenfolge:** `S-01` zuerst, weil die Screenshot-Vergleiche jede spätere Scheibe absichern. `S-02` vor `S-03`, weil die Liste Tabelle und Felder braucht. `S-04` nach `S-03`, weil Detail und Kind-Sammlung auf der Liste aufsetzen.
 
-**Urteil des Designers:** Ab `S-03` stehen die ersten Referenzmasken im privaten Repository. Der Designer bekommt einen Bildbogen und kann sie lokal starten. Was danach gilt, entscheidet `E-06`.
+**Urteil des Designers:** Ab `S-03` stehen die ersten Referenzmasken im privaten Repository. Der Designer bekommt einen Bildbogen und kann sie lokal starten. Nach `E-06` wartet v4.0.0 nicht auf sein Urteil: Befunde, die vor `S-06` eintreffen, gehen dort ein, spätere erscheinen als v4.x.
 
 **`docs/konsolidierung.md`:** Der Plan darin ist seit v2.1.0 umgesetzt. Die Datei entfällt mit `S-01`; ihre offenen Punkte wandern ins README.
 
