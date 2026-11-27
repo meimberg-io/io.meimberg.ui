@@ -1,0 +1,420 @@
+---
+validity: living
+---
+
+# Konzept: `@meimberg/ui` v4
+
+Stand 27.11.2026, Entwurf zur Freigabe. Ausgangspunkt ist v3.2.0 mit grünem Gate, 419 Tests und 262 Stories.
+
+**Ziel:** v4 setzt den [Pattern-Katalog](patterns/katalog.md) um. Eine Maske wird danach zugeordnet und mit Feldern, Daten und Aktionen gefüllt. Filtern, Gruppieren, Auswählen, Ansichten speichern und Tastaturbedienung liegen in der Bibliothek und nicht mehr in der Anwendung.
+
+**Art des Vorhabens:** Ausbau, kein Neuanfang. Die Lücken stehen in der [Lückenanalyse](patterns/2026-11-27_lueckenanalyse.md). Rahmen, Basis-Eingaben, Rückmeldungen und Übersetzungen bleiben, wie sie sind.
+
+**Freigabe:** Dieses Dokument wird als Ganzes freigegeben. Offen sind die Entscheidungen im nächsten Abschnitt. Die Antwort „alle wie empfohlen" genügt. Danach läuft die Lieferung Scheibe für Scheibe ohne Rückfrage bis v4.0.0.
+
+**Eine Einschränkung vorab:** Der Auftrag verlangt, dass die Lint-Regeln die Verstöße aus dem Pulse-Abgleich melden würden. Das geht nicht für jeden Befund. Ein Teil lässt sich nur durch die Bauweise ausschließen, ein Teil gar nicht statisch erkennen. Der Abschnitt „Durchsetzung" sagt je Befund, was gilt.
+
+## Entscheidungen
+
+Jede Entscheidung hat eine Kennung. Sie bleibt nach der Antwort mit dem Vermerk „entschieden" in dieser Tabelle stehen.
+
+| Kennung | Frage | Empfehlung | Stand |
+| --- | --- | --- | --- |
+| `E-01` | Bleibt die alte Listen-API in v4 als Übergang erhalten? | Ja, unter `@meimberg/ui/legacy`, bis v5 | entschieden am 27.11.2026: nein, Option A |
+| `E-02` | Was darf im öffentlichen Repository liegen? | Referenzmasken und Marken-Theme mit erfundenen Daten | entschieden am 27.11.2026: nichts, was eine bestimmte Anwendung oder Marke zeigt |
+| `E-03` | Wechseln die Farb-Tokens von HSL-Kanälen auf vollständige Farbwerte? | Ja | entschieden am 27.11.2026: ja, Option B |
+| `E-04` | Womit laufen die Screenshot-Vergleiche? | Playwright im eigenen Repository, ohne fremden Dienst | offen |
+| `E-05` | Wie speichert die Referenzmaske für `ST-03`? | Je Feld sofort | offen; wird mit den Referenzmasken im privaten Repository geführt |
+| `E-06` | Erscheint v4.0.0, bevor der Designer geurteilt hat? | Ja, seine Befunde folgen als v4.x | offen |
+
+### E-01 Übergang für Pulse
+
+v4 ersetzt die freien Slots von `ListPage` und `FilterBar` und die Spalten-API von `DataTable`. Pulse rendert `ListPage` in 13 Dateien auf sieben Routen.
+
+| Option | Folge |
+| --- | --- |
+| A: Alte API entfernen | v4 ist ohne Altlast. Pulse bleibt auf v3.2.0, bis alle Listenseiten migriert sind, und bekommt bis dahin nichts aus v4. |
+| B: Alte API nach `@meimberg/ui/legacy` verschieben | Pulse hebt mit geänderten Importpfaden auf v4 und migriert Seite für Seite. Eine Lint-Regel meldet jede Nutzung. In v4 gibt es so lange zwei `ListPage`. Die drei alten Dateien haben zusammen rund 230 Zeilen und entfallen in v5. |
+
+**Entschieden: A.** Die alte API entfällt mit v4. Die Umstellung von Pulse ist ein geschlossener Auftrag: Fünf der sieben Listen sind leicht, der Aufwand liegt bei Todo und Inbox. Sie kann auf einem Zweig beginnen, sobald mit `S-03` der erste Vorab-Tag vorliegt.
+
+### E-02 Öffentlichkeit
+
+Dieses Repository und sein Storybook auf GitHub Pages sind öffentlich. Was einmal hier liegt, lässt sich nicht mehr zurückholen.
+
+**Entschieden:** Hier liegt nichts, was eine bestimmte Anwendung oder Marke zeigt.
+
+- **Referenzmasken** liegen mit ihren Beispieldaten in einem privaten Repository, das die Bibliothek als Abhängigkeit zieht. Es dient dazu, die Konzeption zu prüfen, und darf danach verworfen werden.
+- **Marken-Themes** liegen bei der jeweiligen Anwendung oder Marke. Die Bibliothek liefert den Theme-Mechanismus, das neutrale Theme und ein erfundenes Demo-Theme.
+- **Belege im Katalog** nennen eine Bestandsanwendung ohne Namen.
+- **Beispiele in diesem Repository** sind erfunden und haben kein Vorbild in einer eigenen Anwendung.
+
+### E-03 Format der Farb-Tokens
+
+Heute ist ein Farb-Token ein HSL-Kanal-Tripel ohne Funktion, etwa `--primary: 221 83% 53%`, verwendet als `hsl(var(--primary))`. Die Frage betrifft die Verpackung, nicht die Schreibweise: Auch als vollständiger Wert bleibt eine Farbe in HSL geschrieben, etwa `--primary: hsl(221 83% 53%)`. Ein Kanal-Tripel kann keine Transparenz tragen, etwa einen Rahmen in Weiß mit 14 % Deckkraft, und lässt keine andere Schreibweise zu.
+
+| Option | Folge |
+| --- | --- |
+| A: HSL-Kanäle behalten | Kein Bruch für Pulse. Ein Theme kann keine Transparenz festlegen; das entscheidet dann jede Komponente für sich. Jeder Baustein, der neu aus shadcn übernommen wird, muss auf Kanal-Tripel umgeschrieben werden. |
+| B: Vollständige Farbwerte | Ein Token ist eine fertige Farbe, verwendet als `var(--primary)`. Das Theme entscheidet allein über die Farbe, einschließlich Transparenz; die Komponenten kennen das Format nicht. In der Bibliothek ändern sich 115 Stellen, in Pulse 93 Stellen in 21 Dateien. Die meisten sind reines Ersetzen und laufen über ein mitgeliefertes Skript. Je rund ein Dutzend Stellen mit Transparenz werden zu `color-mix`. Die Props `heroTint` und `tint` nehmen danach einen Farbwert. |
+
+**Entschieden: B.** Maßgeblich ist, welcher Weg der sauberere ist; der Aufwand der Umstellung zählt dabei nicht. Die Farben des neutralen Themes bleiben in HSL geschrieben. Die Screenshot-Vergleiche zeigen, ob sich bei der Umstellung ein Bild ändert.
+
+### E-04 Werkzeug für Screenshot-Vergleiche
+
+| Option | Folge |
+| --- | --- |
+| A: Playwright im Repository | Die Vergleichsbilder liegen im Repository. Vergleiche laufen lokal und in GitHub Actions im selben Container. Keine Kosten, kein fremder Dienst. Die Prüfoberfläche ist der Bericht von Playwright als Artefakt des CI-Laufs. |
+| B: Chromatic | Bequeme Prüfoberfläche im Browser mit Freigabe je Bild. Ein fremder Dienst bekommt jede Story und jede Referenzmaske. Oberhalb des Freikontingents kostet er je Bild. |
+
+**Empfehlung: A.**
+
+### E-05 Speicherweise einer Referenzmaske
+
+Die Bibliothek liefert beide Wege aus `R-17 Speichern`: die Datensatzseite, die je Feld speichert, und das Formular, das ausdrücklich speichert. Welche davon eine Referenzmaske zeigt, betrifft nur die Maske und wird im privaten Repository entschieden.
+
+### E-06 Release und Urteil des Designers
+
+Entschieden ist, dass ein Designer die Referenzmasken beurteilt. Offen ist, ob v4.0.0 darauf wartet.
+
+| Option | Folge |
+| --- | --- |
+| A: v4.0.0 erscheint ohne sein Urteil | Die ersten Masken stehen ab `S-03` bereit. Befunde, die vor `S-06` eintreffen, gehen dort ein. Spätere erscheinen als v4.x; Änderungen am Aussehen sind keine Brüche. |
+| B: Sein Urteil ist Bedingung für v4.0.0 | Die Lieferung hält vor dem Release an, bis er geurteilt hat und die Befunde eingearbeitet sind. Das braucht einen Termin mit ihm. |
+
+**Empfehlung: A.** Anwendungen können mit v4.0.0 beginnen; Feinschliff am Aussehen erreicht sie mit dem nächsten Tag.
+
+## Schon entschieden
+
+Diese Punkte stehen seit dem 27.11.2026 fest und werden hier nicht neu gestellt.
+
+1. `@meimberg/ui` ist die eine Bibliothek für Anwendungen. Eine Marke bekommt ein Theme und keine eigene Bibliothek.
+2. Die Bibliothek hat fünf Ebenen: `particles`, `atoms`, `molecules`, `organisms`, `templates`.
+3. Radix bleibt der Unterbau. Dazu kommen TanStack Table für das Grid und react-hook-form mit zod für Formulare.
+4. Maßstab für das Aussehen sind vier Referenzmasken aus zwei bestehenden Anwendungen. Ein Designer beurteilt sie. Nach `E-02` liegen sie in einem privaten Repository.
+
+## Festlegungen dieses Konzepts
+
+Technische Festlegungen, die aus den Entscheidungen folgen. Sie werden mit dem Konzept freigegeben.
+
+- **Abhängigkeiten.** Neu als Abhängigkeit: `@tanstack/react-table`, `@tanstack/react-virtual`, `cmdk`, `@radix-ui/react-tabs`, `@radix-ui/react-context-menu`.
+- **Peers.** `react-hook-form`, `zod` und `@hookform/resolvers` werden Peers, weil Anwendung und Bibliothek dieselbe Instanz brauchen. Die Bereiche schließen Pulses heutige Versionen ein: `react-hook-form ^7.61`, `zod ^3.25` oder `^4`, `@hookform/resolvers ^3.10` oder `^5`. `S-04` prüft beide zod-Hauptversionen. Hält das nicht, steht der Bruch im Migrationsdokument.
+- **Daten bleiben Sache der Anwendung.** Die Bibliothek hält den Zustand einer Liste und zeigt ihn an. Sie kennt zwei Betriebsarten. Client: Die Anwendung übergibt alle Zeilen, die Bibliothek filtert, sortiert und gruppiert. Server: Die Anwendung liest den Zustand und liefert die passende Seite samt Summen.
+- **Der Zustand ist auf dem Server lesbar.** Lesen und Schreiben der Adresse sind reine Funktionen ohne Hook. Eine Felddefinition hat einen Datenteil, den Server und Client importieren, und einen Darstellungsteil für den Client. Pulse filtert heute auf dem Server; das bleibt möglich.
+- **Ansichten speichert die Anwendung.** Die Bibliothek definiert die Schnittstelle. Im Client-Betrieb genügt die mitgelieferte Ablage im Browser. Im Server-Betrieb liest der Server die Ablage der Anwendung, etwa eine Tabelle je Benutzer.
+- **Routing bleibt außen.** Der Kern importiert weiterhin nichts aus `next/*`. Den Zustand in der Adresse verbindet ein kleiner Adapter unter `@meimberg/ui/next`. Er ist der einzige Ort mit Next-Importen.
+- **Bewegung nur mit CSS.** Kein Animations-Framework. Übergänge laufen über Tokens, `tw-animate-css` und die Zustände von Radix.
+- **Texte.** Englische Vorgaben, deutsches Paket, wie bisher.
+- **Vorab-Versionen.** Am Ende von `S-03`, `S-04` und `S-05` entsteht ein Tag `v4.0.0-next.N`. Ein neues Frontend und die Umstellung von Pulse können damit beginnen, bevor v4.0.0 erscheint.
+- **Korrekturen an v3.** Mit `S-01` entsteht der Zweig `v3` ab dem Tag `v3.2.0`. Ein Fix für Pulse erscheint von dort als v3.2.x.
+
+## Ebenen
+
+| Ebene | Inhalt | Ordner |
+| --- | --- | --- |
+| Particles | Tokens und Grundelemente ohne Bedienung | `src/particles` |
+| Atoms | Ein Bedienelement oder ein Anzeigeelement | `src/atoms` |
+| Molecules | Komposition aus mehreren Elementen | `src/molecules` |
+| Organisms | Große Kompositionen, die eine Zone füllen | `src/organisms` |
+| Templates | Rahmen und Seitentypen | `src/templates` |
+
+`src/ui` bleibt die Ablage der unveränderten Radix- und shadcn-Bausteine und ist keine Ebene.
+
+### Zuordnung alt nach neu
+
+Was hier nicht steht, bleibt in seiner Ebene. Das gilt auch für `FormDialog`: Er bleibt ein Organism.
+
+| Heute | Künftig | Anmerkung |
+| --- | --- | --- |
+| `src/tokens/theme.css` | `src/particles/tokens/` | Aufgeteilt in Farbe, Typografie, Bewegung, Dichte, Themes. Der Import `@meimberg/ui/tokens` bleibt. |
+| `atoms/Icon`, `atoms/IconByName`, `atoms/icons.ts` | `particles/` | Neuer Pfad `@meimberg/ui/icons`. Der alte Pfad `@meimberg/ui/atoms/icons` bleibt als Alias. |
+| `atoms/PageContainer`, `atoms/ScrollableContent` | `particles/` | Layout ohne Bedienung. |
+| neu | `particles/Text`, `Heading`, `Surface`, `Stack`, `Grid`, `Logo` | Ersetzen frei gesetzte Typografie- und Flächenklassen. `Logo` nimmt die Marke der Anwendung auf und bringt keine eigene mit. |
+| `atoms/EditableInlineHeading`, `atoms/EditableSection` | `molecules/` | Beide sind Kompositionen. |
+| `molecules/FilterBar` | entfällt | Nachfolger ist der Organism `Toolbar`. |
+| `organisms/DataTable` | `organisms/DataTable` auf TanStack Table | Die alte Fassung entfällt. |
+| `organisms/Page`, `organisms/ListPage` | `templates/` | `ListPage` bekommt die Zonen aus `ST-01`. Die alte Fassung mit freien Slots entfällt. |
+| `organisms/AppShell`, `organisms/SubNavLayout` | `templates/` | Rahmen und Unterrahmen. |
+| neu | `templates/ListDetailPage`, `RecordPage`, `FormPage`, `WorkspacePage` | `ST-02`, `ST-03`, `ST-04` und die erklärte Ausnahme `ST-07`. |
+
+**Die Umsortierung bricht keinen Import.** Pulse importiert aus dem Root-Barrel, aus `@meimberg/ui/atoms/icons` und aus `@meimberg/ui/ui/*`. Alle drei bleiben, ebenso die Unterpfade für Markdown-Editor, Markdown-Renderer und Icon-Auswahl. Der Story-Check und die Storybook-Gliederung bekommen die fünf Ebenen.
+
+**Slots und freier Inhalt.** `ListPage`, `ListDetailPage`, `RecordPage` und `FormPage` haben nur Slots. `Page` behält freien Inhalt, weil `ST-06 Übersicht` und `ST-08 Inhaltsseite` ihn brauchen; `WorkspacePage` ebenso. Eine Sammlung auf einer `Page` ist damit weiter möglich und wird vom Linter gemeldet, siehe „Durchsetzung".
+
+## Tragende Bausteine
+
+Drei Bausteine tragen alle Seitentypen. Sie sind der Grund, warum eine Maske ohne eigene Mechanik auskommt.
+
+**Felddefinition.** Eine Sammlung beschreibt ihre Felder einmal: Kennung, Beschriftung, Typ, Werte, Format. Aus derselben Definition entstehen der Filter mit seinen Operatoren, die Tabellenspalte mit Ausrichtung und Editor, das Feld in der Eigenschaftenspalte und das Formularfeld. Feldtypen sind Text, Zahl, Währung, Prozent, Dauer, Datum, Zeitraum, Auswahl, Mehrfachauswahl, Verweis, Person, Ja/Nein. Jede Stelle darf die Darstellung überschreiben; das ist Fachinhalt nach `R-30`.
+
+**Sammlung.** Ein Hook hält den Zustand einer Liste: aktive Ansicht, Filter, Suche, Sortierung, Gruppierung, sichtbare Spalten, Dichte, Ansichtsart, Auswahl. Alle Zonen lesen und schreiben nur diesen Zustand. So kann es keinen zweiten Filterort geben.
+
+**Aktion.** Eine Aktion ist ein Datensatz aus Kennung, Beschriftung, Icon, Kürzel, Ton und Funktion. Seitenkopf, Zeilenmenü, Kontextmenü, Auswahlleiste und Command-Palette zeigen dieselben Aktionen aus derselben Quelle.
+
+So sieht eine Liste in der Anwendung aus:
+
+```tsx
+const tickets = useCollection({
+  id: 'tickets',
+  fields: ticketFields,
+  views: ticketViews,
+  viewStore,
+  state: useUrlState(),
+  rows,
+})
+
+<ListPage
+  title="Tickets"
+  actions={[newTicket]}
+  collection={tickets}
+  intro={<TicketKpis />}
+  rowActions={row => [open(row), assign(row), close(row)]}
+  bulkActions={rows => [assignAll(rows), closeAll(rows)]}
+  content={{table: <DataTable pinned={['number', 'title']} />}}
+/>
+```
+
+## Umfang
+
+### ST-01 Liste
+
+| Zone | Baustein | Regeln |
+| --- | --- | --- |
+| Seitenkopf | `Page` mit Aktionen als Daten | `R-24` |
+| Banner | Slot `banner` unter dem Seitenkopf für einen Zustand der Seite; Ergebnisse von Aktionen bleiben Toasts | `R-23` |
+| Ansichtenleiste | `ViewTabs`: Ansichten als Tabs, Markierung bei Abweichung, Speichern, Speichern als, Umbenennen, Löschen | `R-07`, `R-08`, `R-21` |
+| Einstieg | Slot `intro`; `KpiTile` filtert über eine Bindung an die Sammlung | `R-06` |
+| Werkzeugleiste | `Toolbar` mit vier festen Gruppen: `FilterMenu`, `DisplayMenu`, Suche, Aktionen; schmal als Blatt | `R-01`, `R-02`, `R-03`, `R-09`, `R-26` |
+| Filterzeile | `FilterRow`: Chips je Bedingung, Chip für die Sortierung, „Alle entfernen" | `R-05`, `R-21` |
+| Inhalt | `DataTable`, `RowList`, `TileGrid` | `R-10` bis `R-14`, `R-25`, `R-26` |
+| Auswahlleiste | `BulkActionBar`: Anzahl, Sammelaktionen, „Auswahl aufheben" | `R-11` |
+| Fuß | `ListFooter`: Anzahl, Summen, Blättern oder Nachladen | `R-10` |
+| Seitenleiste | `ListAside`: Auswertung nach einem Merkmal, eingeklappt im Ruhezustand | `R-21` |
+
+Den Slot `banner` haben auch `ListDetailPage`, `RecordPage` und `FormPage`.
+
+Das `DisplayMenu` stellt Ansichtsart, Gruppierung, Sortierung, Spalten und Dichte ein. Eine Anwendung kann eigene Anzeige-Optionen ergänzen, etwa ein Zeitformat für Dauern; sie werden mit der Ansicht gespeichert.
+
+Die Ansichtsarten `AA-02 Zeilenliste` und `AA-03 Kartenraster` lesen dieselbe Sammlung wie die Tabelle. Gruppierung, Auswahl und Zeilenaktionen verhalten sich in allen drei gleich.
+
+### AA-01 Tabelle
+
+`DataTable` wird auf TanStack Table neu umgesetzt und mit TanStack Virtual virtualisiert.
+
+| Fähigkeit | Umsetzung |
+| --- | --- |
+| Sortierung | Klick auf den Spaltenkopf und Anzeige-Menü, mehrere Spalten mit Umschalt-Klick |
+| Auswahl | Kästchen je Zeile und im Kopf, Bereich mit Umschalt-Klick, Auswahl je Gruppe |
+| Gruppierung mit Summen | Eine Ebene. Gruppenkopf mit Anzahl und Summen der Zahlenspalten, einklappbar. Der Spaltenkopf steht einmal und bleibt stehen. |
+| Feste Spalten | Angeheftete Spalten links, der Rest scrollt in der Tabelle |
+| Spaltenwahl | Ein- und Ausblenden im Anzeige-Menü, Breite durch Ziehen am Spaltenrand |
+| Virtualisierung | Nur sichtbare Zeilen im DOM, auch mit Gruppen. Prüfgröße: 10.000 Zeilen. |
+| Bearbeiten in der Zelle | Editor nach Feldtyp. Eingabe oder F2 öffnet, Escape verwirft, Tab springt weiter. Speichert je Feld, zeigt den Fehler an der Zelle. Felder mit Abhängigkeiten öffnen das Detail. |
+| Zahlen und Einheiten | Feste Formate für Zahl, Währung, Prozent, Dauer; rechtsbündig; Färbung nach Schwellen über die Töne |
+| Zeilenaktionen | Eine direkte Aktion, weitere im Menü; dasselbe Menü als Kontextmenü |
+| Schmale Bildschirme | Karte je Zeile wie heute |
+| Leer, Laden, Fehler | Einheitlich in der Zone, auch beim Nachladen einer Seite vom Server |
+
+Die Reihenfolge der Spalten legt die Ansicht fest. Umsortieren durch Ziehen kommt mit `AA-04 Board`, weil erst dort eine Bibliothek für Ziehen und Ablegen dazukommt.
+
+### Filter, Ansichten, Adresse
+
+- **Modell.** Ein Filter ist eine Bedingung aus Feld, Operator und Werten. Die Operatoren folgen dem Feldtyp: „ist eines von" und „ist keines von" bei Auswahl, „enthält" bei Text, Vergleiche bei Zahl und Datum, „ist leer" überall. Jede Auswahl nimmt mehrere Werte.
+- **Überlauf nach `R-03`.** Sichtbar sind die angehefteten Filter der Ansicht. Weitere kommen über „Filter hinzufügen" und stehen in der Filterzeile. Die Werkzeugleiste bleibt einzeilig.
+- **Abhängige Filter nach `R-04`.** Ein Filter nennt das Feld, von dem er abhängt, und ist gesperrt, bis es gesetzt ist.
+- **Ansichten nach `R-07` und `R-08`.** Eine Ansicht speichert Filter, Anzeige und Ansichtsart. Mitgelieferte Ansichten sind schreibgeschützt.
+- **Adresse nach `R-29`.** Die Adresse trägt die Ansicht und jede Abweichung davon in lesbarer Form, etwa `?view=offen&f.status=in:neu,arbeit&q=drucker&sort=-deadline`.
+- **Erweiterter Filter nach `R-28`.** Das Modell sieht Gruppen mit UND und ODER vor. Der Dialog dazu gehört nicht zu v4; der Katalog vermerkt das an der Regel.
+
+### ST-02, ST-03, ST-04
+
+| Seitentyp | Baustein | Inhalt |
+| --- | --- | --- |
+| `ST-02 Liste mit Detail` | Template `ListDetailPage` | Alle Zonen aus `ST-01`, dazu `DetailPanel` neben der Liste, schmal als Blatt. „Vollständig öffnen", Hinweis bei Mehrfachauswahl, Variante Abarbeiten mit Sprung zum nächsten Eintrag. |
+| `ST-03 Datensatzseite` | Template `RecordPage` | Datensatzkopf mit Kennung, Titel, Status, Aktionen und Blättern nach `R-15`. Hauptbereich in Abschnitten, ab dem achten in Tabs nach `R-16`. Eigenschaftenspalte, schmal unter dem Hauptbereich. Verlauf mit Mitteilungen und Änderungen. Aktion mit Eingabe nach `R-18`. |
+| `ST-04 Formular` | Template `FormPage`, Organism `FormDialog` | Abschnitte, Fuß mit Speichern und Abbrechen, Abfrage bei ungespeicherten Änderungen, Fehlerübersicht mit Sprung zum Feld. |
+
+Felder der Datensatzseite speichern je Feld nach `R-17`, mit Fehler am Feld. Ein Feld hat Platz für höchstens zwei Schnellaktionen nach `R-19`. Abhängige Felder folgen `R-27`.
+
+**Kind-Sammlung nach `R-20`.** Der Organism `CollectionSection` ist die verkleinerte `ST-01` als Abschnitt: eigene Sammlung, lesend, ohne Ansichtenleiste und Einstieg, mit Werkzeugleiste nur, wenn sie gesetzt wird. Er ist der erlaubte Ort für eine Werkzeugleiste außerhalb einer Listenseite; Pulses Mitgliederliste am Cluster ist dieser Fall.
+
+### Formularzustand und Felder
+
+- **Zustand und Prüfung.** `Form` verbindet react-hook-form mit einem zod-Schema. `FormField` bindet sich über den Feldnamen und zeigt Fehler aus dem Schema. Die bisherige gesteuerte Nutzung bleibt möglich.
+- **Neue Felder.** `MultiSelect`, `Combobox` mit Suche gegen den Server und Nachladen, `NumberField`, `CurrencyField`, `PercentField`, `DurationField` für Stunden und Minuten, `DateRangePicker` mit Voreinstellungen.
+- **Formate.** Eingabe und Anzeige nutzen dieselben Funktionen wie die Tabelle und folgen der Sprache aus `UiProviders`.
+
+Die neuen Felder entstehen mit der Tabelle in `S-02`, weil Zellbearbeitung und Filter sie brauchen. `S-04` bringt den Formularzustand und die Bindung.
+
+### Command-Palette und Tastatur
+
+- **Command-Palette** auf `cmdk`. Sie kennt die Navigation aus der `AppSidebar`, die Aktionen der Seite und der Auswahl und sucht über Datensätze. Die Suche über Datensätze liefert die Anwendung als Funktion.
+- **Feste Kürzel der Seitentypen.** Jede Hauptaktion eines Templates hat ein Kürzel, das die Anwendung nicht vergeben muss. Startwerte, festgehalten im Katalog mit `S-05`:
+
+| Aktion | Kürzel |
+| --- | --- |
+| Command-Palette | Cmd+K oder Strg+K |
+| Suche fokussieren | `/` |
+| Filter hinzufügen | `F` |
+| Anlegen | `C` |
+| Zeile vor und zurück, auch Blättern auf der Datensatzseite | `J` und `K` |
+| Zeile auswählen | `X` |
+| Öffnen, vollständig öffnen | Eingabe, Cmd+Eingabe |
+| Zurück zur Liste, Detail schließen | Escape |
+| Formular speichern | Cmd+S |
+| Übersicht der Kürzel | `?` |
+
+- **Eigene Aktionen.** Eine Aktion der Anwendung kann ein Kürzel tragen. Menüs und Tooltips zeigen es an.
+
+### Tokens, Bewegung, Dichte, Themes
+
+- **Bewegung.** Tokens für vier Dauern und drei Kurven, dazu benannte Rollen: Rückmeldung auf Zeiger und Druck, Erscheinen und Verschwinden von Menüs und Dialogen, Ein- und Ausfahren von Blättern und Bereichen, Umbau von Layout. Regeln: Bewegt werden nur Deckkraft und Lage. Verschwinden ist schneller als Erscheinen. Nichts im Arbeitsfluss dauert länger als 300 ms. Daten erscheinen ohne Effekt. Die heutigen `duration-*` in den Komponenten weichen den Rollen. `prefers-reduced-motion` bleibt berücksichtigt.
+- **Dichte.** Zwei Stufen, bequem und dicht, als Attribut `data-density` an jedem Bereich setzbar. Die Stufe gehört nach `R-22` zur Ansicht. Die Größenskala mit 26, 32, 36 und 40 px bleibt ohne Zwischengrößen. Dichte verschiebt Rollen auf eine vorhandene Stufe: Feldhöhe und Zeilenhöhe von 40 auf 32 px, dazu engere Zellabstände und Abstände zwischen Abschnitten. Technisch lesen Feld, Zeile und Abschnitt ihre Maße aus Rollen-Tokens. Eine ausdrücklich gesetzte Prop `size` gewinnt. Bequem entspricht den heutigen Maßen.
+- **Themes.** Das neutrale Theme bleibt Vorgabe. Ein Theme ist eine CSS-Datei, die Farben, Radien, Typografie und Schrift setzt, in Hell und Dunkel. Das erfundene Demo-Theme im Storybook wird zum vollwertigen zweiten Theme: dunkel als Ausgangspunkt, halbtransparente Linien, eigene Typografie. Es prüft, dass jeder Baustein einem fremden Theme folgt. Marken-Themes liegen nach `E-02` außerhalb.
+
+**Offen für den Designer:** Die Startwerte für Dichte, Bewegung, Tabellenschrift und Zustandsfarben setzt v4 selbst und begründet sie. Sie stehen am Ende auf der Liste für sein Urteil.
+
+### Durchsetzung
+
+Drei Mittel, in dieser Reihenfolge: Was die Bauweise ausschließt, braucht keine Regel. Was sie nicht ausschließt, meldet der Linter, soweit es am Quelltext erkennbar ist. Der Rest steht als Prüfpunkt im Katalog.
+
+| Mittel | Was es abdeckt |
+| --- | --- |
+| Bauweise | Die Listen-, Datensatz- und Formular-Templates haben nur Slots. Filter, Sortierung, Gruppierung und Ansichten haben keinen Slot mehr; sie entstehen aus Feldern und Sammlung. Typen begrenzen Zeilenaktionen auf eine direkte (`R-12`) und Schnellaktionen am Feld auf zwei (`R-19`). |
+| Lint-Regeln | Siehe unten. |
+| Sichtbare Ausnahme | Eine Seite ohne passenden Seitentyp nutzt `WorkspacePage` und nennt den Grund als Prop. |
+
+Neue Regeln unter `@meimberg/ui/eslint`. Sie gelten wie `pageComposition` für die Dateien, die die Anwendung als Seiten und Ansichten benennt. Die bestehende Regel zur Seiten-Komposition bleibt.
+
+| Regel | Meldet | Katalog |
+| --- | --- | --- |
+| `meimberg/no-free-list-slots` | Die Props `filters`, `view`, `search`, `filterActions`, `filterBelow`, `filterTint` an `ListPage` und `FilterBar`, auch als Typ über `ListPageProps`. Greift am heutigen Pulse und zeigt dort, was umzustellen ist; in v4 gibt es diese Props nicht mehr. | `R-03`, `R-04`, `R-09` |
+| `meimberg/intro-is-passive` | Im Slot `intro` jedes Element mit einer `on…`-Prop, außer `KpiTile` mit Bindung an die Sammlung. | `R-06`, `R-08`, `R-09` |
+| `meimberg/collection-needs-list` | `DataTable`, `RowList` oder `TileGrid` in einer Datei, die `Page` rendert, außerhalb von `CollectionSection` | `R-02` |
+| `meimberg/toolbar-only-in-list` | `Toolbar`, `FilterMenu`, `DisplayMenu`, `ViewTabs` und `Select variant="pill"` außerhalb von Listen-Template und `CollectionSection` | `R-01`, `R-02` |
+| `meimberg/no-raw-number-format` | `toFixed` und `Intl.NumberFormat` in Komponenten | `R-14` |
+| `meimberg/no-raw-motion` | `duration-*`, `ease-*` und `transition-all` als Klasse | Bewegung |
+
+**Grenzen.** Die Regeln lesen eine Datei, nicht den Datenfluss. `intro-is-passive` ist mit einer Hülle ohne Props umgehbar. Eine Filterzeile aus `div`, eigenem Wrapper und Formularfeldern erkennt keine Regel, solange sie weder ein Filter-Bauteil der Bibliothek noch einen Inhalt-Baustein nutzt.
+
+**Probe an Pulse.** Für jeden Befund aus dem [Abgleich](patterns/2026-11-27_abgleich-pulse-linear-twenty-attio.md) liegt ein Beispiel im Test der Regel, das die Stelle aus Pulse nachstellt. Zusätzlich laufen die Regeln einmal lesend über den Quelltext von Pulse; das Ergebnis steht im Migrationsdokument.
+
+| Befund in Pulse | Was v4 damit macht |
+| --- | --- |
+| Kontext-Kacheln und Inbox-Kacheln filtern mit eigenem Zustand (`R-06`) | `intro-is-passive` meldet die Stelle |
+| `ShortcutTabs` als eigene Ansichten-Tabs (`R-08`) | `intro-is-passive` meldet die Stelle |
+| Zwei Gruppierungs-Umschalter im Einstieg (`R-09`) | `intro-is-passive` meldet die Stelle |
+| Sortierung im Filter-Slot (`R-09`), bedingt gezeigter Status-Filter (`R-04`), Todo-Leiste mit drei Gruppen (`R-03`) | `no-free-list-slots` meldet die Seite, nicht den einzelnen Verstoß. Die neue Bauweise schließt alle drei aus. |
+| Eigene Filterzeile in den Bucket-Einstellungen (`R-02`) | `toolbar-only-in-list` meldet `Select variant="pill"` |
+| Eigene Filterzeile bei Mails und in den Evolution-Einstellungen (`R-02`) | Keine Regel erkennt sie sicher. Prüfpunkt bei der Migration; `collection-needs-list` greift, sobald der Inhalt ein Baustein der Bibliothek ist. |
+| Eigener `PrioFilterChip` neben `Chip` (`R-30`) | Keine Regel erkennt den Baustein. Er entfällt, wenn die Todo-Liste ihre Filter aus Feldern bezieht. |
+| Missions-Kennzahlen filtern mit eigenem Zustand (`R-06`) | Im Quelltext nicht bestätigt: Die Kacheln haben keinen Klick. Der Abgleich hatte das nur am Screenshot gesehen. |
+
+### Referenzmasken
+
+Die vier Referenzmasken und eine Zusatzmaske für `ST-04` als Seite liegen nach `E-02` in einem privaten Repository. Es zieht die Bibliothek als Abhängigkeit, lokal aus dem Nachbarordner. Was sie zeigen und prüfen, steht dort.
+
+| Seitentyp | Abgedeckt durch |
+| --- | --- |
+| `ST-01 Liste` | zwei Masken: eine breite Auswertung in der dichten Stufe, eine bequeme Zeilenliste |
+| `ST-02 Liste mit Detail` | eine Maske: dichte Tabelle mit Vorschau, im Server-Betrieb |
+| `ST-03 Datensatzseite` | eine Maske mit Abschnitten, Eigenschaftenspalte, Verlauf und Kind-Sammlung |
+| `ST-04 Formular` als Seite | die Zusatzmaske |
+
+**Maßstab „ohne eigene Mechanik":** Eine Maske enthält Felddefinitionen, Daten, Aktionen und Fachinhalt. Sie hält keinen eigenen Zustand für Filter, Sortierung, Gruppierung, Auswahl oder Ansichten und besteht alle Lint-Regeln ohne Ausnahme-Kommentar.
+
+**Varianten:** Jede Maske steht in zwei Themes, in Hell und Dunkel, bequem und dicht.
+
+**Was in diesem Repository bleibt:** Die Bibliothek prüft sich ohne das private Repository. Jedes Template hat Stories mit einem erfundenen Datensatz. Der Starter unter `examples/next-starter/` bekommt eine erfundene Liste mit Datensatzseite und Formular als Integrationstest, im Client- und im Server-Betrieb. Sie ist die Vorlage für eine neue Anwendung und keine Referenzmaske.
+
+### Screenshot-Vergleiche
+
+- **Storybook.** Jede Story im neutralen Theme in Hell und Dunkel. Bausteine, die auf Dichte reagieren, zusätzlich dicht. Templates und Organisms zusätzlich im Demo-Theme.
+- **Starter.** Die erfundenen Seiten des Starters in Hell und Dunkel, bequem und dicht, dazu einmal schmal.
+- **Referenzmasken.** Ihre Vergleiche laufen im privaten Repository mit demselben Befehl und denselben Einstellungen.
+- **Barrierefreiheit im selben Lauf.** Jede Story wird mit axe geprüft. Bekannte Befunde stehen in einer Liste, die nur kürzer werden darf.
+- **Ablauf.** Ein Befehl `make visual` läuft lokal und in der CI im selben Playwright-Container. Eine gewollte Änderung aktualisiert die Vergleichsbilder im selben Commit; das Diff der Bilder ist Teil der Prüfung.
+- **Gleiche Architektur.** Der Entwicklungsrechner ist arm64, die CI läuft heute auf amd64. Der Vergleichslauf zieht in der CI auf einen arm64-Runner. Der erste Arbeitsschritt von `S-01` belegt, dass lokal und CI dieselben Bilder liefern. Gelingt das nicht, erzeugt ein Workflow die Bilder und schreibt sie in den Zweig zurück; die Regel „im selben Commit" wird dann zu „im selben Push".
+- **Ablage.** Die Vergleichsbilder liegen im Repository und sind per `export-ignore` vom Archiv ausgenommen, das Anwendungen bei der Installation laden.
+- **Vorschau.** GitHub Pages zeigt unter `/next/` das Storybook vom Stand `main`, daneben wie bisher den Stand des letzten Release. Dafür baut ein Lauf beide Stände in ein Artefakt, und Vorab-Tags lösen keine Veröffentlichung des Release-Stands aus.
+
+## Scheiben
+
+**Gate jeder Scheibe:** Stories und Tests für alles Neue, `make check` grün, `make visual` grün, Starter gebaut, Katalog und README im selben Commit nachgezogen, Changeset für jeden Bruch. Jedes Template bringt sein Verhalten auf schmalen Bildschirmen nach `R-26` und seine Zustände nach `R-25` in der eigenen Scheibe mit. Jede Scheibe endet mit einem Commit oder wenigen thematischen Commits auf `main`.
+
+| Kennung | Scheibe | Liefert | Zusätzliche Prüfung |
+| --- | --- | --- | --- |
+| `S-01` | Fundament | Screenshot-Vergleiche und axe in der CI. Fünf Ebenen mit Umsortierung. Tokens für Bewegung und Dichte. Farbformat nach `E-03`. Demo-Theme als zweites Theme. Neue Particles. Bewegungskonzept im Bestand. Vorschau unter `/next/`. Zweig `v3`. Privates Repository für die Referenzmasken. | Die Vergleichsbilder entstehen zuerst am unveränderten v3.2.0. Umsortierung und Farbformat müssen danach ohne ein geändertes Bild durchlaufen. |
+| `S-02` | Tabelle und Felder | Felddefinition und Formate. Die neuen Felder ohne Formularbindung. Aktionen als Daten. `DataTable` auf TanStack Table mit allen Fähigkeiten aus „AA-01 Tabelle". | Story mit 10.000 Zeilen; ein Playwright-Test an der Story prüft, dass die Zahl der Zeilen im DOM begrenzt bleibt. Story mit verzögerter Server-Antwort. Tastaturtests für Auswahl und Zellbearbeitung. |
+| `S-03` | Liste | Sammlung, Filtermodell, Ansichten, Adresse. Alle Zonen aus `ST-01`. `RowList`, `TileGrid` an der Sammlung. `CollectionSection`. Neue `ListPage`; die alte Fassung, `FilterBar` und die alte `DataTable` entfallen. Lint-Regeln zur Liste. Erfundene Liste im Starter. Im privaten Repository die drei Listen-Masken. | Test: Adresse laden ergibt denselben Zustand, im Client und in einer Server-Komponente. Test: Ansicht speichern, abweichen, zurücksetzen. Starter und Referenzmasken in den Screenshot-Vergleichen. |
+| `S-04` | Datensatz und Formular | Formularzustand mit Prüfung und Bindung der Felder. `FormPage`, `RecordPage`, `ListDetailPage` mit allen Zonen. Datensatzseite und Formular im Starter. Im privaten Repository die Maske für `ST-03`, die Vorschau für `ST-02` und die Zusatzmaske. | Tests für Speichern je Feld mit Fehlerfall, abhängige Felder, Abfrage beim Verlassen, Blättern im Listenkontext. Formulare gegen zod 3 und zod 4. |
+| `S-05` | Bedienung | Command-Palette, feste Kürzel der Seitentypen, Listen ohne Maus, Kürzel-Übersicht. | Die Seiten des Starters werden in einem Playwright-Test einmal vollständig ohne Maus bedient: filtern, auswählen, Sammelaktion, öffnen, blättern, Feld ändern. Derselbe Test läuft im privaten Repository über die Referenzmasken. |
+| `S-06` | Durchsetzung und Release | Restliche Lint-Regeln mit der Probe an Pulse. Feinschliff an den Referenzmasken. README für v4, Migrationsdokument für Pulse, Katalog mit aktuellem Stand. v4.0.0 nach dem Release-Ablauf. | Bildbogen aller Referenzmasken in allen Varianten aus dem privaten Repository als Grundlage für das Urteil des Designers. Lint-Lauf über Pulse dokumentiert. |
+
+**Reihenfolge:** `S-01` zuerst, weil die Screenshot-Vergleiche jede spätere Scheibe absichern. `S-02` vor `S-03`, weil die Liste Tabelle und Felder braucht. `S-04` nach `S-03`, weil Detail und Kind-Sammlung auf der Liste aufsetzen.
+
+**Urteil des Designers:** Ab `S-03` stehen die ersten Referenzmasken im privaten Repository. Der Designer bekommt einen Bildbogen und kann sie lokal starten. Was danach gilt, entscheidet `E-06`.
+
+**`docs/konsolidierung.md`:** Der Plan darin ist seit v2.1.0 umgesetzt. Die Datei entfällt mit `S-01`; ihre offenen Punkte wandern ins README.
+
+## Was nicht dazugehört
+
+Diese Bausteine kommen, wenn eine Anwendung sie braucht. Vorgezogen wird nichts.
+
+| Baustein | Warum nicht jetzt | Was v4 dafür schon mitbringt |
+| --- | --- | --- |
+| `AA-04 Board` | Keine der Referenzmasken braucht es. Pulse hat ein eigenes Board, das bis dahin bleibt. | Sammlung und Gruppierung mit Summen gelten für jede Ansichtsart. |
+| `AA-05 Kalender`, `AA-06 Zeitachse` | Erst ein Abwesenheitsplaner oder Phasenplan braucht sie. | Ansichtsart als Eintrag im Anzeige-Menü. |
+| `ST-05 Assistent` | Erst ein Import mit Datei, Prüfung und Übernahme braucht ihn. | `FormPage` und Formularzustand. |
+| Datei-Upload | Keine der Referenzmasken lädt Dateien hoch. | nichts |
+| Bearbeitbare Kind-Zeilen | Erst eine Maske mit Positionen, etwa ein Auftrag, braucht sie. | `CollectionSection` als lesender Abschnitt und Bearbeiten in der Zelle. |
+| Erweiterter Filter nach `R-28` | Keine der Referenzmasken braucht ihn. | Das Filtermodell sieht Gruppen vor. |
+| Uhrzeit, Monat und Jahr als Feld | Erst eine Zeiterfassung braucht sie. | Feldtypen sind erweiterbar. |
+
+**Abgrenzung bei den Kind-Zeilen:** Eine lesende Kind-Sammlung gehört zu `ST-03` und ist enthalten. Eine neue Zeile entsteht dort über einen Vorgang nach `R-18` und nicht durch Bearbeiten in der Tabelle.
+
+## Der Weg für Pulse
+
+Die Migration ist ein eigener Auftrag. v4 liefert dafür `docs/migration-v4.md` mit jeder Zuordnung alt nach neu.
+
+### Brüche
+
+| Bruch | Betrifft in Pulse | Abhilfe |
+| --- | --- | --- |
+| `ListPage` ohne freie Slots `filters`, `view`, `search`, `filterActions`, `filterBelow`, `filterTint` | 13 Dateien auf sieben Routen, dazu vier Filterleisten, die ihre Slots über den Typ `ListPageProps` liefern | Jede Liste auf Felder und Sammlung umstellen, bevor Pulse auf v4 hebt |
+| `FilterBar` entfällt zugunsten von `Toolbar` | eine direkte Nutzung über der Mitgliederliste am Cluster | `CollectionSection` |
+| `DataTable` mit neuer Spalten-API | eine Nutzung | Spalten aus Felddefinitionen |
+| Farb-Tokens als vollständige Werte nach `E-03` | 93 Stellen in 21 Dateien, darunter die Token-Dateien; ein Dutzend davon mit Transparenz; die Props `heroTint` und `tint` | Mitgeliefertes Skript, Transparenz von Hand, danach Sichtprüfung |
+| Peers für Formulare | Pulse hat alle drei in passenden Versionen | nichts, solange die Bereiche aus den Festlegungen halten |
+| Aktionen im Seitenkopf als Daten | 24 Dateien mit `Page` oder `ListPage` | Die bisherige Form bleibt in v4 gültig; solche Aktionen fehlen aber in der Command-Palette |
+| Neue Lint-Regeln | Pulse spreizt die Listen der Bibliothek in eigene Blöcke und bekommt Plugin-Regeln nicht von selbst | Regeln einhängen, zunächst als Warnung, mit der Migration schärfen |
+
+Kein Bruch: die Umsortierung der Ebenen, das neutrale Theme, die bequeme Dichte, die bestehenden Formular-Bausteine, die Übersetzungen, `Page` mit freiem Inhalt.
+
+### Ablauf der Migration
+
+Pulse bleibt auf v3.2.0, bis alle Listen umgestellt sind. Die Arbeit läuft auf einem Zweig gegen den Vorab-Tag.
+
+1. Zweig anlegen, auf `v4.0.0-next.1` heben, Farb-Skript laufen lassen, neue Lint-Regeln einhängen.
+2. Die Felder der Sammlungen definieren: Todos, Inbox, Signals, Garden, Missions, Tags. Datenteil für den Server, Darstellung für den Client.
+3. Die Ablage der Ansichten an `user_view_prefs` anschließen und bestehende Einträge zuordnen. Die Filter auf dem Server lesen das neue Format der Adresse.
+4. Die Listen umstellen. Todo und Inbox zuerst, weil dort der Aufwand liegt: fünf und zwei eigene Leisten und Umschalter, eigenes Adress-Format, gespeicherte Einstellungen. Dabei entfallen `ShortcutTabs`, beide Gruppierungs-Umschalter, `PrioFilterChip` und die eigenen Filterleisten samt ihren Tests.
+5. Kacheln im Einstieg an die Sammlung binden. Die Filterzeilen bei Mails und in den Einstellungen von Hand auf `ListPage` bringen. Die Mitgliederliste am Cluster wird eine `CollectionSection`.
+6. Auf v4.0.0 heben, Command-Palette und Kürzel einschalten, Lint-Regeln als Fehler schalten, Zweig übernehmen.
+
+## Risiken
+
+| Risiko | Gegenmittel |
+| --- | --- |
+| Gruppierung, feste Spalten, Virtualisierung und Zellbearbeitung zusammen sind die schwierigste Stelle der Tabelle. | Jede Kombination hat eine Story und ein Vergleichsbild. Eine Referenzmaske prüft drei davon gemeinsam. |
+| Agenten liefern Breite schnell und beurteilen Feinschliff schlecht. | Referenzmasken, Vergleichsbilder, Bildbogen für den Designer. Sein Urteil ersetzt nichts davon. |
+| Die Prüfung hängt an einem privaten Repository, das verworfen werden darf. | Die Bibliothek prüft sich mit Stories und Starter allein. Die Referenzmasken prüfen das Aussehen und die Konzeption, nicht die Funktion. |
+| Vergleichsbilder schwanken zwischen Rechnern. | Ein Container und eine Architektur für lokal und CI, feste Schrift, festes Datum, Animationen im Test abgeschaltet. Der Ausweg steht unter „Screenshot-Vergleiche". |
+| Die Felddefinition wird zu starr für Fachinhalt. | Jede Stelle erlaubt eine eigene Darstellung. Eine Referenzmaske mit eigenen Zeilen ist der Prüffall. |
+| Der Server-Betrieb wird erst spät erprobt. | Eine Referenzmaske und die Liste im Starter laufen von Anfang an im Server-Betrieb. |
+
+## Was am Ende berichtet wird
+
+- Die Punkte, bei denen das Urteil des Designers noch aussteht: Werte für Dichte und Bewegung, Typografie in Tabellen und Formularen, Zustandsfarben.
+- Was Pulse für die Migration braucht: das Migrationsdokument, das Ergebnis des Lint-Laufs, die Reihenfolge der Seiten.
+- Was eine Regel anderen vorbehält, als eine kurze Liste.
