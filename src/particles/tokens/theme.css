@@ -16,6 +16,9 @@
  * Token-Änderung = Foundations-Story-Update im selben Changeset.
  * ==========================================================================*/
 
+@import "./motion.css";
+@import "./density.css";
+
 /* Tailwind v4 scannt `node_modules` nicht. Ohne diese Zeile fehlen in der
  * Consumer-App alle Utility-Klassen, die nur in @meimberg/ui-Komponenten
  * vorkommen. Der Pfad ist relativ zu dieser Datei (src/particles/tokens/ → src/) und
@@ -364,7 +367,7 @@
  * Rich-Select-Trigger und Tag-Trigger. */
 @utility field-shell {
   width: 100%;
-  height: 40px;
+  height: var(--density-field-height);
   display: flex;
   align-items: center;
   gap: 8px;

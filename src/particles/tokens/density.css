@@ -1,0 +1,41 @@
+/* ============================================================================
+ * Density — two tiers, comfortable and compact.
+ *
+ * Set `data-density="compact"` on any element; everything inside follows.
+ * `data-density="comfortable"` switches back inside a compact area.
+ *
+ * Density never creates sizes between the steps of the control scale
+ * (26, 32, 36, 40 px). It moves a role to an existing step: a field or a row
+ * goes from 40 to 32 px. A component with an explicit `size` keeps it.
+ * ==========================================================================*/
+
+:root,
+[data-density="comfortable"] {
+  --density-field-height: 2.5rem;
+  --density-row-height: 2.5rem;
+  --density-header-height: 3rem;
+  --density-cell-padding-x: 1rem;
+  --density-cell-padding-y: 1rem;
+  --density-gap: 1rem;
+  --density-section-gap: 1.5rem;
+}
+
+[data-density="compact"] {
+  --density-field-height: 2rem;
+  --density-row-height: 2rem;
+  --density-header-height: 2rem;
+  --density-cell-padding-x: 0.75rem;
+  --density-cell-padding-y: 0.375rem;
+  --density-gap: 0.75rem;
+  --density-section-gap: 1rem;
+}
+
+@theme inline {
+  --spacing-field: var(--density-field-height);
+  --spacing-row: var(--density-row-height);
+  --spacing-row-head: var(--density-header-height);
+  --spacing-cell-x: var(--density-cell-padding-x);
+  --spacing-cell-y: var(--density-cell-padding-y);
+  --spacing-density: var(--density-gap);
+  --spacing-section: var(--density-section-gap);
+}

@@ -93,6 +93,9 @@
   "datepicker--with-clear": [
     "nested-interactive"
   ],
+  "density--tiers": [
+    "scrollable-region-focusable"
+  ],
   "detailfield--multiline-value": [
     "color-contrast"
   ],
