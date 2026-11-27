@@ -248,12 +248,12 @@ Die Reihenfolge der Spalten legt die Ansicht fest. Umsortieren durch Ziehen komm
 
 Die ausdrückliche Art nutzt denselben Formularzustand wie `FormPage`. Vorgänge nach `R-18` speichern in beiden Arten für sich. Ein Feld hat Platz für höchstens zwei Schnellaktionen nach `R-19`. Abhängige Felder folgen `R-27`.
 
-**Kind-Sammlung nach `R-20`.** Der Organism `CollectionSection` ist die verkleinerte `ST-01` als Abschnitt: eigene Sammlung, lesend, ohne Ansichtenleiste und Einstieg, mit Werkzeugleiste nur, wenn sie gesetzt wird. Er ist der erlaubte Ort für eine Werkzeugleiste außerhalb einer Listenseite; Pulses Mitgliederliste am Cluster ist dieser Fall.
+**Kind-Sammlung nach `R-20`.** Der Organism `CollectionSection` ist die verkleinerte `ST-01` als Abschnitt: eigene Sammlung, ohne Ansichtenleiste und Einstieg, mit Werkzeugleiste nur, wenn sie gesetzt wird. Gehören die Zeilen zum Datensatz selbst, etwa Positionen, sind sie in der Tabelle bearbeitbar: Zeile anlegen, ändern, löschen, mit Summen im Fuß. Sie speichern wie ihr Datensatz, je Zeile sofort oder mit der Speicherleiste. Er ist der erlaubte Ort für eine Werkzeugleiste außerhalb einer Listenseite; Pulses Mitgliederliste am Cluster ist dieser Fall.
 
 ### Formularzustand und Felder
 
 - **Zustand und Prüfung.** `Form` verbindet react-hook-form mit einem zod-Schema. `FormField` bindet sich über den Feldnamen und zeigt Fehler aus dem Schema. Die bisherige gesteuerte Nutzung bleibt möglich.
-- **Neue Felder.** `MultiSelect`, `Combobox` mit Suche gegen den Server und Nachladen, `NumberField`, `CurrencyField`, `PercentField`, `DurationField` für Stunden und Minuten, `DateRangePicker` mit Voreinstellungen.
+- **Neue Felder.** `MultiSelect`, `Combobox` mit Suche gegen den Server und Nachladen, `NumberField`, `CurrencyField`, `PercentField`, `DurationField` für Stunden und Minuten, `TimeField`, `MonthPicker`, `DateRangePicker` mit Voreinstellungen.
 - **Formate.** Eingabe und Anzeige nutzen dieselben Funktionen wie die Tabelle und folgen der Sprache aus `UiProviders`.
 
 Die neuen Felder entstehen mit der Tabelle in `S-02`, weil Zellbearbeitung und Filter sie brauchen. `S-04` bringt den Formularzustand und die Bindung.
@@ -359,9 +359,9 @@ Die vier Referenzmasken und eine Zusatzmaske für `ST-04` als Seite liegen nach 
 | `S-01` | Fundament | Screenshot-Vergleiche und axe in der CI. Fünf Ebenen mit Umsortierung. Tokens für Bewegung und Dichte. Farbformat nach `E-03`. Demo-Theme als zweites Theme. Neue Particles. Bewegungskonzept im Bestand. Vorschau unter `/next/`. Privates Repository für die Referenzmasken. | Die Vergleichsbilder entstehen zuerst am unveränderten v3.2.0. Umsortierung und Farbformat müssen danach ohne ein geändertes Bild durchlaufen. | in Arbeit |
 | `S-02` | Tabelle und Felder | Felddefinition und Formate. Die neuen Felder ohne Formularbindung. Aktionen als Daten. `DataTable` auf TanStack Table mit allen Fähigkeiten aus „AA-01 Tabelle". | Story mit 10.000 Zeilen; ein Playwright-Test an der Story prüft, dass die Zahl der Zeilen im DOM begrenzt bleibt. Story mit verzögerter Server-Antwort. Tastaturtests für Auswahl und Zellbearbeitung. | offen |
 | `S-03` | Liste | Sammlung, Filtermodell, Ansichten, Adresse. Alle Zonen aus `ST-01`. `RowList`, `TileGrid` an der Sammlung. `CollectionSection`. Neue `ListPage`; die alte Fassung, `FilterBar` und die alte `DataTable` entfallen. Lint-Regeln zur Liste. Erfundene Liste im Starter. Im privaten Repository die drei Listen-Masken. | Test: Adresse laden ergibt denselben Zustand, im Client und in einer Server-Komponente. Test: Ansicht speichern, abweichen, zurücksetzen. Starter und Referenzmasken in den Screenshot-Vergleichen. | offen |
-| `S-04` | Datensatz und Formular | Formularzustand mit Prüfung und Bindung der Felder. `FormPage`, `RecordPage`, `ListDetailPage` mit allen Zonen. Datensatzseite und Formular im Starter. Im privaten Repository die Maske für `ST-03`, die Vorschau für `ST-02` und die Zusatzmaske. | Tests für beide Arten zu speichern: je Feld mit Fehlerfall; ausdrücklich mit Speicherleiste, Fehlern vom Server und Abfrage beim Verlassen. Dazu abhängige Felder und Blättern im Listenkontext. Formulare gegen zod 3 und zod 4. | offen |
+| `S-04` | Datensatz und Formular | Formularzustand mit Prüfung und Bindung der Felder. `FormPage`, `RecordPage`, `ListDetailPage` mit allen Zonen. Bearbeitbare Kind-Zeilen. Datensatzseite und Formular im Starter. Im privaten Repository die Maske für `ST-03`, die Vorschau für `ST-02` und die Zusatzmaske. | Tests für beide Arten zu speichern: je Feld mit Fehlerfall; ausdrücklich mit Speicherleiste, Fehlern vom Server und Abfrage beim Verlassen. Dazu abhängige Felder und Blättern im Listenkontext. Formulare gegen zod 3 und zod 4. | offen |
 | `S-05` | Bedienung | Command-Palette, feste Kürzel der Seitentypen, Listen ohne Maus, Kürzel-Übersicht. | Die Seiten des Starters werden in einem Playwright-Test einmal vollständig ohne Maus bedient: filtern, auswählen, Sammelaktion, öffnen, blättern, Feld ändern. Derselbe Test läuft im privaten Repository über die Referenzmasken. | offen |
-| `S-06` | Durchsetzung und Release | Restliche Lint-Regeln mit der Probe an Pulse. Feinschliff an den Referenzmasken. README für v4, Migrationsdokument für Pulse, Katalog mit aktuellem Stand. v4.0.0 nach dem Release-Ablauf. | Bildbogen aller Referenzmasken in allen Varianten aus dem privaten Repository als Grundlage für das Urteil des Designers. Lint-Lauf über Pulse dokumentiert. | offen |
+| `S-06` | Durchsetzung und Release | Restliche Lint-Regeln mit der Probe an Pulse. Feinschliff an den Referenzmasken. README für v4, Migrationsdokument für Pulse mit der Abdeckung je Maske, Katalog mit aktuellem Stand. v4.0.0 nach dem Release-Ablauf. | Bildbogen aller Referenzmasken in allen Varianten aus dem privaten Repository als Grundlage für das Urteil des Designers. Lint-Lauf über Pulse dokumentiert. | offen |
 
 **Reihenfolge:** `S-01` zuerst, weil die Screenshot-Vergleiche jede spätere Scheibe absichern. `S-02` vor `S-03`, weil die Liste Tabelle und Felder braucht. `S-04` nach `S-03`, weil Detail und Kind-Sammlung auf der Liste aufsetzen.
 
@@ -371,7 +371,9 @@ Die vier Referenzmasken und eine Zusatzmaske für `ST-04` als Seite liegen nach 
 
 ## Was nicht dazugehört
 
-Diese Bausteine kommen, wenn eine Anwendung sie braucht. Vorgezogen wird nichts.
+Diese Bausteine kommen, wenn eine Anwendung sie braucht.
+
+**Vorgezogen sind zwei Dinge,** weil ohne sie gängige Masken einer Geschäftsanwendung nicht umsetzbar wären: bearbeitbare Kind-Zeilen, etwa Positionen an einem Auftrag, und die Felder für Uhrzeit und Monat.
 
 | Baustein | Warum nicht jetzt | Was v4 dafür schon mitbringt |
 | --- | --- | --- |
@@ -379,11 +381,7 @@ Diese Bausteine kommen, wenn eine Anwendung sie braucht. Vorgezogen wird nichts.
 | `AA-05 Kalender`, `AA-06 Zeitachse` | Erst ein Abwesenheitsplaner oder Phasenplan braucht sie. | Ansichtsart als Eintrag im Anzeige-Menü. |
 | `ST-05 Assistent` | Erst ein Import mit Datei, Prüfung und Übernahme braucht ihn. | `FormPage` und Formularzustand. |
 | Datei-Upload | Keine der Referenzmasken lädt Dateien hoch. | nichts |
-| Bearbeitbare Kind-Zeilen | Erst eine Maske mit Positionen, etwa ein Auftrag, braucht sie. | `CollectionSection` als lesender Abschnitt und Bearbeiten in der Zelle. |
 | Erweiterter Filter nach `R-28` | Keine der Referenzmasken braucht ihn. | Das Filtermodell sieht Gruppen vor. |
-| Uhrzeit, Monat und Jahr als Feld | Erst eine Zeiterfassung braucht sie. | Feldtypen sind erweiterbar. |
-
-**Abgrenzung bei den Kind-Zeilen:** Eine lesende Kind-Sammlung gehört zu `ST-03` und ist enthalten. Eine neue Zeile entsteht dort über einen Vorgang nach `R-18` und nicht durch Bearbeiten in der Tabelle.
 
 ## Der Weg für Pulse
 
@@ -413,6 +411,10 @@ Pulse bleibt auf v3.2.0, bis alle Listen umgestellt sind. Die Arbeit läuft auf 
 4. Die Listen umstellen. Todo und Inbox zuerst, weil dort der Aufwand liegt: fünf und zwei eigene Leisten und Umschalter, eigenes Adress-Format, gespeicherte Einstellungen. Dabei entfallen `ShortcutTabs`, beide Gruppierungs-Umschalter, `PrioFilterChip` und die eigenen Filterleisten samt ihren Tests.
 5. Kacheln im Einstieg an die Sammlung binden. Die Filterzeilen bei Mails und in den Einstellungen von Hand auf `ListPage` bringen. Die Mitgliederliste am Cluster wird eine `CollectionSection`.
 6. Auf v4.0.0 heben, Command-Palette und Kürzel einschalten, Lint-Regeln als Fehler schalten, Zweig übernehmen.
+
+### Abdeckung als Abnahme
+
+Die Bibliothek gilt nur als fertig, wenn eine Anwendung ihren Seitenaufbau vollständig aus ihr bezieht. Das Migrationsdokument führt deshalb jede Maske von Pulse mit drei Angaben: das Template, das sie trägt; die Zonen, die sie füllt; und was eigen bleibt. Eigen bleiben darf nur Fachinhalt nach `R-30`, etwa die Karte einer Mission. Steht dort Mechanik oder Seitenaufbau, fehlt der Bibliothek etwas, und es wird vor v4.0.0 ergänzt.
 
 ## Risiken
 
