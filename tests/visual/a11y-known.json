@@ -192,6 +192,9 @@
   "select--pill-required": [
     "button-name"
   ],
+  "text--tones": [
+    "color-contrast"
+  ],
   "textfield--disabled": [
     "label"
   ],

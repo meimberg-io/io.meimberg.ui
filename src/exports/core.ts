@@ -23,3 +23,22 @@ export * from '../atoms/DragHandle'
 export { Icon } from '../particles/Icon'
 export type { IconProps, IconSize } from '../particles/Icon'
 export * from '../particles/IconByName'
+
+export { Text } from '../particles/Text'
+export type { TextProps, TextElement, TextVariant, TextTone, TextWeight, TextAlign } from '../particles/Text'
+export { Heading } from '../particles/Heading'
+export type { HeadingProps, HeadingLevel, HeadingElement, HeadingTone } from '../particles/Heading'
+export { Surface } from '../particles/Surface'
+export type {
+  SurfaceProps,
+  SurfaceLevel,
+  SurfaceRadius,
+  SurfaceElevation,
+  SurfacePadding,
+} from '../particles/Surface'
+export { Stack } from '../particles/Stack'
+export type { StackProps, StackDirection, StackGap, StackAlign, StackJustify } from '../particles/Stack'
+export { Grid } from '../particles/Grid'
+export type { GridProps, GridColumns, GridGap } from '../particles/Grid'
+export { Logo } from '../particles/Logo'
+export type { LogoProps, LogoSize } from '../particles/Logo'

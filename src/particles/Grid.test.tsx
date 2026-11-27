@@ -1,0 +1,48 @@
+import {createRef} from 'react'
+import {describe, expect, it} from 'vitest'
+import {renderWithUi} from '../testing'
+import {Grid, GRID_COLUMNS} from './Grid'
+import {STACK_GAP} from './Stack'
+
+describe('Grid particle', () => {
+  it('renders a grid div with gap md by default', () => {
+    const {getByTestId} = renderWithUi(<Grid data-testid="g" />)
+    const el = getByTestId('g')
+    expect(el.tagName).toBe('DIV')
+    expect(el).toHaveClass('grid', STACK_GAP.md)
+  })
+
+  it('honours `as`', () => {
+    const {getByTestId} = renderWithUi(<Grid as="ul" data-testid="g" />)
+    expect(getByTestId('g').tagName).toBe('UL')
+  })
+
+  it('maps every column count', () => {
+    for (const columns of [1, 2, 3, 4, 6, 12] as const) {
+      const {getByTestId, unmount} = renderWithUi(<Grid columns={columns} data-testid="g" />)
+      expect(getByTestId('g')).toHaveClass(GRID_COLUMNS[columns])
+      unmount()
+    }
+  })
+
+  it('maps gap', () => {
+    const {getByTestId} = renderWithUi(<Grid gap="section" data-testid="g" />)
+    expect(getByTestId('g')).toHaveClass(STACK_GAP.section)
+  })
+
+  it('sets auto-fill columns inline for minItemWidth and adds no column class', () => {
+    const {getByTestId} = renderWithUi(<Grid minItemWidth="12rem" data-testid="g" />)
+    const el = getByTestId('g')
+    expect(el.style.gridTemplateColumns).toBe('repeat(auto-fill, minmax(12rem, 1fr))')
+    expect(el.className).not.toContain('grid-cols')
+  })
+
+  it('merges className, forwards ref and sets data-slot', () => {
+    const ref = createRef<HTMLElement>()
+    const {getByTestId} = renderWithUi(<Grid ref={ref} className="p-2" data-testid="g" />)
+    const el = getByTestId('g')
+    expect(el).toHaveClass('p-2')
+    expect(el).toHaveAttribute('data-slot', 'grid')
+    expect(ref.current).toBe(el)
+  })
+})
