@@ -21,7 +21,7 @@ Jede Entscheidung hat eine Kennung. Sie bleibt nach der Antwort mit dem Vermerk 
 | Kennung | Frage | Empfehlung | Stand |
 | --- | --- | --- | --- |
 | `E-01` | Bleibt die alte Listen-API in v4 als Übergang erhalten? | Ja, unter `@meimberg/ui/legacy`, bis v5 | entschieden am 27.11.2026: nein, Option A |
-| `E-02` | Was darf im öffentlichen Repository liegen? | Referenzmasken und Marken-Theme mit erfundenen Daten | entschieden am 27.11.2026: nichts, was eine bestimmte Anwendung oder Marke zeigt |
+| `E-02` | Was darf im öffentlichen Repository liegen? | Referenzmasken und Marken-Theme mit erfundenen Daten | entschieden am 27.11.2026, am 28.11.2026 gefasst: Masken als neutrale Beispiel-Stories ja, Namen von Anwendungen und Marken-Themes nein |
 | `E-03` | Wechseln die Farb-Tokens von HSL-Kanälen auf vollständige Farbwerte? | Ja | entschieden am 27.11.2026: ja, Option B |
 | `E-04` | Womit laufen die Screenshot-Vergleiche? | Playwright im eigenen Repository, ohne fremden Dienst | entschieden am 27.11.2026: Playwright, Option A |
 | `E-05` | Wie speichert die Referenzmaske für `ST-03`? | Je Feld sofort | entschieden am 27.11.2026: ausdrücklich; die Bibliothek unterstützt beide Arten |
@@ -42,12 +42,13 @@ v4 ersetzt die freien Slots von `ListPage` und `FilterBar` und die Spalten-API v
 
 Dieses Repository und sein Storybook auf GitHub Pages sind öffentlich. Was einmal hier liegt, lässt sich nicht mehr zurückholen.
 
-**Entschieden:** Hier liegt nichts, was eine bestimmte Anwendung oder Marke zeigt.
+**Entschieden:**
 
-- **Referenzmasken** liegen mit ihren Beispieldaten in einem privaten Repository, das die Bibliothek als Abhängigkeit zieht. Es dient dazu, die Konzeption zu prüfen, und darf danach verworfen werden.
+- **Referenzmasken** liegen als Beispiel-Stories im Storybook dieser Bibliothek. Sie tragen neutrale Namen wie „Ticketliste" und zeigen erfundene Daten. Aufbau, Spalten und Felder folgen der Vorlage; welche Anwendung die Vorlage ist, steht nirgends.
+- **Namen und Interna** einer bestimmten Anwendung stehen hier nicht. Belege im Katalog nennen eine Bestandsanwendung ohne Namen.
 - **Marken-Themes** liegen bei der jeweiligen Anwendung oder Marke. Die Bibliothek liefert den Theme-Mechanismus, das neutrale Theme und ein erfundenes Demo-Theme.
-- **Belege im Katalog** nennen eine Bestandsanwendung ohne Namen.
-- **Beispiele in diesem Repository** sind erfunden und haben kein Vorbild in einer eigenen Anwendung.
+
+Die erste Fassung vom 27.11.2026 hielt alle Masken aus dem Repository heraus. Sie ist ersetzt: Die Bibliothek soll sich an echten Masken dort beweisen, wo jeder Entwickler sie sieht.
 
 ### E-03 Format der Farb-Tokens
 
@@ -75,7 +76,7 @@ Die Frage war, ob die Referenzmaske für `ST-03` je Feld sofort speichert oder a
 
 **Entschieden: ausdrücklich.** Die Anwendung hinter der Maske schreibt je Speichern eine Version und einen Historieneintrag und prüft auf dem Server. Sie speichert deshalb nur, wenn der Benutzer „Speichern" drückt.
 
-**Folge für die Bibliothek:** Die Art zu speichern gehört zum Datensatz und nicht zum Seitentyp. `RecordPage` unterstützt beide Arten, siehe „ST-02, ST-03, ST-04". `R-17 Speichern` im Katalog ist entsprechend geändert. Die Referenzmaske prüft das ausdrückliche Speichern, die Datensatzseite im Starter das Speichern je Feld.
+**Folge für die Bibliothek:** Die Art zu speichern gehört zum Datensatz und nicht zum Seitentyp. `RecordPage` unterstützt beide Arten, siehe „ST-02, ST-03, ST-04". `R-17 Speichern` im Katalog ist entsprechend geändert. Die Referenzmaske prüft das ausdrückliche Speichern, eine eigene Story und die Datensatzseite im Starter das Speichern je Feld.
 
 ### E-06 Release und Urteil des Designers
 
@@ -95,7 +96,7 @@ Diese Punkte stehen seit dem 27.11.2026 fest und werden hier nicht neu gestellt.
 1. `@meimberg/ui` ist die eine Bibliothek für Anwendungen. Eine Marke bekommt ein Theme und keine eigene Bibliothek.
 2. Die Bibliothek hat fünf Ebenen: `particles`, `atoms`, `molecules`, `organisms`, `templates`.
 3. Radix bleibt der Unterbau. Dazu kommen TanStack Table für das Grid und react-hook-form mit zod für Formulare.
-4. Maßstab für das Aussehen sind vier Referenzmasken aus zwei bestehenden Anwendungen. Ein Designer beurteilt sie. Nach `E-02` liegen sie in einem privaten Repository.
+4. Maßstab für das Aussehen sind vier Referenzmasken aus zwei bestehenden Anwendungen. Ein Designer beurteilt sie. Nach `E-02` liegen sie als neutral benannte Beispiel-Stories im Storybook und nicht im Starter.
 
 ## Festlegungen dieses Konzepts
 
@@ -324,26 +325,32 @@ Neue Regeln unter `@meimberg/ui/eslint`. Sie gelten wie `pageComposition` für d
 
 ### Referenzmasken
 
-Die vier Referenzmasken und eine Zusatzmaske für `ST-04` als Seite liegen nach `E-02` in einem privaten Repository. Es zieht die Bibliothek als Abhängigkeit, lokal aus dem Nachbarordner. Was sie zeigen und prüfen, steht dort.
+Die Referenzmasken liegen als Beispiel-Stories unter `src/examples/` und erscheinen im Storybook im Abschnitt „06 Beispiele". Jede ist eine vollständige Seite im Rahmen der Anwendung, mit festen erfundenen Daten und festem Tagesdatum.
 
-| Seitentyp | Abgedeckt durch |
-| --- | --- |
-| `ST-01 Liste` | zwei Masken: eine breite Auswertung in der dichten Stufe, eine bequeme Zeilenliste |
-| `ST-02 Liste mit Detail` | eine Maske: dichte Tabelle mit Vorschau, im Server-Betrieb |
-| `ST-03 Datensatzseite` | eine Maske mit Abschnitten, Eigenschaftenspalte, Verlauf und Kind-Sammlung; speichert ausdrücklich |
-| `ST-04 Formular` als Seite | die Zusatzmaske |
+| Beispiel | Seitentyp | Was es prüft |
+| --- | --- | --- |
+| Ticketliste | `ST-02` mit `AA-01` | Dichte Tabelle, gruppiert nach Deadline, gespeicherte Ansichten, viele Filter mit Überlauf, Sammelaktionen, Banner, Vorschau als Detail; Server-Betrieb gegen eine nachgestellte Schnittstelle |
+| Ticket | `ST-03`, speichert ausdrücklich | Sieben Abschnitte, Eigenschaftenspalte, Verlauf, Blättern, Speicherleiste mit Fehlern vom Server, zwei Vorgänge mit Eingabe, Arbeitszeiten als Kind-Sammlung |
+| Auftragsliste | `ST-01`, Variante Auswertung | Breite Tabelle mit festen Spalten; Stunden, Euro und Quoten mit Schwellenfarben; Summen je Gruppe und im Fuß |
+| Auftrag | `ST-03`, speichert ausdrücklich | Positionen als bearbeitbare Kind-Zeilen mit Summen |
+| Aufgabenliste | `ST-01` mit `AA-02` | Bequeme Zeilenliste, gruppiert, Voreinstellungen als Ansichten, Kennzahl-Kacheln als Filter, Bearbeiten im Dialog; Client-Betrieb |
+| Ticket anlegen | `ST-04` als Seite | Formularzustand, Prüfung, alle neuen Felder, Abfrage beim Verlassen |
 
-**Maßstab „ohne eigene Mechanik":** Eine Maske enthält Felddefinitionen, Daten, Aktionen und Fachinhalt. Sie hält keinen eigenen Zustand für Filter, Sortierung, Gruppierung, Auswahl oder Ansichten und besteht alle Lint-Regeln ohne Ausnahme-Kommentar.
+Die vier Masken aus der Entscheidung sind Ticketliste, Ticket, Auftragsliste und Aufgabenliste. Auftrag und „Ticket anlegen" kommen dazu, weil sonst bearbeitbare Kind-Zeilen und `ST-04` als Seite an keiner echten Maske geprüft wären. Tabs auf der Datensatzseite zeigt eine eigene Story: Das Ticket bleibt mit sieben Abschnitten unter der Schwelle aus `R-16`.
 
-**Varianten:** Jede Maske steht in zwei Themes, in Hell und Dunkel, bequem und dicht.
+**Maßstab „ohne eigene Mechanik":** Ein Beispiel enthält Felddefinitionen, Daten, Aktionen und Fachinhalt. Es hält keinen eigenen Zustand für Filter, Sortierung, Gruppierung, Auswahl oder Ansichten und besteht alle Lint-Regeln ohne Ausnahme-Kommentar. Die Lint-Regeln für Anwendungen laufen dafür auch über `src/examples/`.
 
-**Was in diesem Repository bleibt:** Die Bibliothek prüft sich ohne das private Repository. Jedes Template hat Stories mit einem erfundenen Datensatz. Der Starter unter `examples/next-starter/` bekommt eine erfundene Liste mit Datensatzseite und Formular als Integrationstest, im Client- und im Server-Betrieb. Seine Datensatzseite speichert je Feld, damit beide Arten geprüft sind. Sie ist die Vorlage für eine neue Anwendung und keine Referenzmaske.
+**Varianten:** Jedes Beispiel wird in beiden Themes, in Hell und Dunkel, bequem und dicht verglichen, dazu einmal schmal.
+
+**Beispiele sind kein Teil des Pakets.** Das Root-Barrel exportiert sie nicht. Eine Anwendung kann sie lesen und kopieren, aber nicht importieren.
+
+**Starter:** `examples/next-starter/` bleibt die Vorlage für eine neue Anwendung und der Integrationstest mit Next. Er bekommt eine Liste mit Datensatzseite und Formular auf Basis derselben erfundenen Daten und prüft den Zustand in der Adresse im Client und in einer Server-Komponente.
 
 ### Screenshot-Vergleiche
 
 - **Storybook.** Jede Story im neutralen Theme in Hell und Dunkel. Bausteine, die auf Dichte reagieren, zusätzlich dicht. Templates und Organisms zusätzlich im Demo-Theme.
-- **Starter.** Die erfundenen Seiten des Starters in Hell und Dunkel, bequem und dicht, dazu einmal schmal.
-- **Referenzmasken.** Ihre Vergleiche laufen im privaten Repository mit demselben Befehl und denselben Einstellungen.
+- **Beispiele.** Jedes Beispiel in beiden Themes, Hell und Dunkel, bequem und dicht, dazu einmal schmal.
+- **Starter.** Seine Seiten in Hell und Dunkel gegen den gestarteten Starter.
 - **Barrierefreiheit im selben Lauf.** Jede Story wird mit axe geprüft. Bekannte Befunde stehen in einer Liste, die nur kürzer werden darf.
 - **Ablauf.** Ein Befehl `make visual` läuft lokal und in der CI im selben Playwright-Container. Eine gewollte Änderung aktualisiert die Vergleichsbilder im selben Commit; das Diff der Bilder ist Teil der Prüfung.
 - **Gleiche Architektur.** Der Entwicklungsrechner ist arm64, die CI läuft heute auf amd64. Der Vergleichslauf zieht in der CI auf einen arm64-Runner. Der erste Arbeitsschritt von `S-01` belegt, dass lokal und CI dieselben Bilder liefern. Gelingt das nicht, erzeugt ein Workflow die Bilder und schreibt sie in den Zweig zurück; die Regel „im selben Commit" wird dann zu „im selben Push".
@@ -356,16 +363,16 @@ Die vier Referenzmasken und eine Zusatzmaske für `ST-04` als Seite liegen nach 
 
 | Kennung | Scheibe | Liefert | Zusätzliche Prüfung | Stand |
 | --- | --- | --- | --- | --- |
-| `S-01` | Fundament | Screenshot-Vergleiche und axe in der CI. Fünf Ebenen mit Umsortierung. Tokens für Bewegung und Dichte. Farbformat nach `E-03`. Demo-Theme als zweites Theme. Neue Particles. Bewegungskonzept im Bestand. Vorschau unter `/next/`. Privates Repository für die Referenzmasken. | Die Vergleichsbilder entstehen zuerst am unveränderten v3.2.0. Umsortierung und Farbformat müssen danach ohne ein geändertes Bild durchlaufen. | in Arbeit |
+| `S-01` | Fundament | Screenshot-Vergleiche und axe in der CI. Fünf Ebenen mit Umsortierung. Tokens für Bewegung und Dichte. Farbformat nach `E-03`. Demo-Theme als zweites Theme. Neue Particles. Bewegungskonzept im Bestand. Vorschau unter `/next/`. | Die Vergleichsbilder entstehen zuerst am unveränderten v3.2.0. Umsortierung und Farbformat müssen danach ohne ein geändertes Bild durchlaufen. | in Arbeit |
 | `S-02` | Tabelle und Felder | Felddefinition und Formate. Die neuen Felder ohne Formularbindung. Aktionen als Daten. `DataTable` auf TanStack Table mit allen Fähigkeiten aus „AA-01 Tabelle". | Story mit 10.000 Zeilen; ein Playwright-Test an der Story prüft, dass die Zahl der Zeilen im DOM begrenzt bleibt. Story mit verzögerter Server-Antwort. Tastaturtests für Auswahl und Zellbearbeitung. | offen |
-| `S-03` | Liste | Sammlung, Filtermodell, Ansichten, Adresse. Alle Zonen aus `ST-01`. `RowList`, `TileGrid` an der Sammlung. `CollectionSection`. Neue `ListPage`; die alte Fassung, `FilterBar` und die alte `DataTable` entfallen. Lint-Regeln zur Liste. Erfundene Liste im Starter. Im privaten Repository die drei Listen-Masken. | Test: Adresse laden ergibt denselben Zustand, im Client und in einer Server-Komponente. Test: Ansicht speichern, abweichen, zurücksetzen. Starter und Referenzmasken in den Screenshot-Vergleichen. | offen |
-| `S-04` | Datensatz und Formular | Formularzustand mit Prüfung und Bindung der Felder. `FormPage`, `RecordPage`, `ListDetailPage` mit allen Zonen. Bearbeitbare Kind-Zeilen. Datensatzseite und Formular im Starter. Im privaten Repository die Maske für `ST-03`, die Vorschau für `ST-02` und die Zusatzmaske. | Tests für beide Arten zu speichern: je Feld mit Fehlerfall; ausdrücklich mit Speicherleiste, Fehlern vom Server und Abfrage beim Verlassen. Dazu abhängige Felder und Blättern im Listenkontext. Formulare gegen zod 3 und zod 4. | offen |
-| `S-05` | Bedienung | Command-Palette, feste Kürzel der Seitentypen, Listen ohne Maus, Kürzel-Übersicht. | Die Seiten des Starters werden in einem Playwright-Test einmal vollständig ohne Maus bedient: filtern, auswählen, Sammelaktion, öffnen, blättern, Feld ändern. Derselbe Test läuft im privaten Repository über die Referenzmasken. | offen |
-| `S-06` | Durchsetzung und Release | Restliche Lint-Regeln mit der Probe an Pulse. Feinschliff an den Referenzmasken. README für v4, Migrationsdokument für Pulse mit der Abdeckung je Maske, Katalog mit aktuellem Stand. v4.0.0 nach dem Release-Ablauf. | Bildbogen aller Referenzmasken in allen Varianten aus dem privaten Repository als Grundlage für das Urteil des Designers. Lint-Lauf über Pulse dokumentiert. | offen |
+| `S-03` | Liste | Sammlung, Filtermodell, Ansichten, Adresse. Alle Zonen aus `ST-01`. `RowList`, `TileGrid` an der Sammlung. `CollectionSection`. Neue `ListPage`; die alte Fassung, `FilterBar` und die alte `DataTable` entfallen. Lint-Regeln zur Liste. Beispiele Ticketliste, Auftragsliste und Aufgabenliste. Liste im Starter. | Test: Adresse laden ergibt denselben Zustand, im Client und in einer Server-Komponente. Test: Ansicht speichern, abweichen, zurücksetzen. Beispiele und Starter in den Screenshot-Vergleichen. | offen |
+| `S-04` | Datensatz und Formular | Formularzustand mit Prüfung und Bindung der Felder. `FormPage`, `RecordPage`, `ListDetailPage` mit allen Zonen. Bearbeitbare Kind-Zeilen. Beispiele Ticket, Auftrag und „Ticket anlegen", dazu die Vorschau an der Ticketliste. Datensatzseite und Formular im Starter. | Tests für beide Arten zu speichern: je Feld mit Fehlerfall; ausdrücklich mit Speicherleiste, Fehlern vom Server und Abfrage beim Verlassen. Dazu abhängige Felder und Blättern im Listenkontext. Formulare gegen zod 3 und zod 4. | offen |
+| `S-05` | Bedienung | Command-Palette, feste Kürzel der Seitentypen, Listen ohne Maus, Kürzel-Übersicht. | Jedes Beispiel wird in einem Playwright-Test einmal vollständig ohne Maus bedient: filtern, auswählen, Sammelaktion, öffnen, blättern, Feld ändern. | offen |
+| `S-06` | Durchsetzung und Release | Restliche Lint-Regeln mit der Probe an Pulse. Feinschliff an den Referenzmasken. README für v4, Migrationsdokument für Pulse mit der Abdeckung je Maske, Katalog mit aktuellem Stand. v4.0.0 nach dem Release-Ablauf. | Die Beispiele unter `/next/` als Grundlage für das Urteil des Designers. Lint-Lauf über Pulse dokumentiert. | offen |
 
 **Reihenfolge:** `S-01` zuerst, weil die Screenshot-Vergleiche jede spätere Scheibe absichern. `S-02` vor `S-03`, weil die Liste Tabelle und Felder braucht. `S-04` nach `S-03`, weil Detail und Kind-Sammlung auf der Liste aufsetzen.
 
-**Urteil des Designers:** Ab `S-03` stehen die ersten Referenzmasken im privaten Repository. Der Designer bekommt einen Bildbogen und kann sie lokal starten. Nach `E-06` wartet v4.0.0 nicht auf sein Urteil: Befunde, die vor `S-06` eintreffen, gehen dort ein, spätere erscheinen als v4.x.
+**Urteil des Designers:** Ab `S-03` stehen die ersten Beispiele im Storybook unter `/next/`. Der Designer sieht sie dort im neutralen und im Demo-Theme; das Marken-Theme legt er lokal darüber. Nach `E-06` wartet v4.0.0 nicht auf sein Urteil: Befunde, die vor `S-06` eintreffen, gehen dort ein, spätere erscheinen als v4.x.
 
 ## Was nicht dazugehört
 
@@ -418,12 +425,11 @@ Die Bibliothek gilt nur als fertig, wenn eine Anwendung ihren Seitenaufbau volls
 
 | Risiko | Gegenmittel |
 | --- | --- |
-| Gruppierung, feste Spalten, Virtualisierung und Zellbearbeitung zusammen sind die schwierigste Stelle der Tabelle. | Jede Kombination hat eine Story und ein Vergleichsbild. Eine Referenzmaske prüft drei davon gemeinsam. |
+| Gruppierung, feste Spalten, Virtualisierung und Zellbearbeitung zusammen sind die schwierigste Stelle der Tabelle. | Jede Kombination hat eine Story und ein Vergleichsbild. Das Beispiel Auftragsliste prüft drei davon gemeinsam. |
 | Agenten liefern Breite schnell und beurteilen Feinschliff schlecht. | Referenzmasken, Vergleichsbilder, Bildbogen für den Designer. Sein Urteil ersetzt nichts davon. |
-| Die Prüfung hängt an einem privaten Repository, das verworfen werden darf. | Die Bibliothek prüft sich mit Stories und Starter allein. Die Referenzmasken prüfen das Aussehen und die Konzeption, nicht die Funktion. |
 | Vergleichsbilder schwanken zwischen Rechnern. | Ein Container und eine Architektur für lokal und CI, feste Schrift, festes Datum, Animationen im Test abgeschaltet. Der Ausweg steht unter „Screenshot-Vergleiche". |
-| Die Felddefinition wird zu starr für Fachinhalt. | Jede Stelle erlaubt eine eigene Darstellung. Eine Referenzmaske mit eigenen Zeilen ist der Prüffall. |
-| Der Server-Betrieb wird erst spät erprobt. | Eine Referenzmaske und die Liste im Starter laufen von Anfang an im Server-Betrieb. |
+| Die Felddefinition wird zu starr für Fachinhalt. | Jede Stelle erlaubt eine eigene Darstellung. Das Beispiel Aufgabenliste mit eigenen Zeilen ist der Prüffall. |
+| Der Server-Betrieb wird erst spät erprobt. | Das Beispiel Ticketliste und die Liste im Starter laufen von Anfang an im Server-Betrieb. |
 
 ## Was am Ende berichtet wird
 
