@@ -4,6 +4,12 @@
 @import "../src/styles.css";
 @plugin "@tailwindcss/typography";
 
+/* The tokens expect the app to provide the font; Storybook bundles Inter so
+ * that stories and baseline screenshots render in the real typeface. */
+:root {
+  --font-inter: "Inter Variable";
+}
+
 /* Demo-Marke für den Theme-Switch: zeigt, dass Komponenten einem Marken-
  * Override folgen (Primary, Ring, Sidebar, Radius). */
 .theme-demo {

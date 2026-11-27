@@ -14,6 +14,13 @@ type Story = StoryObj<typeof meta>
 const SIZES: AvatarSize[] = ['xs', 'sm', 'md', 'lg', 'xl', '2xl']
 const TONES: AvatarTone[] = ['auto', 'primary', 'neutral']
 
+// Inline image: stories and their baseline screenshots must not depend on the network.
+const AVATAR_IMAGE =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#4f6bed"/><circle cx="40" cy="30" r="14" fill="#fff"/><path d="M12 80c2-18 14-28 28-28s26 10 28 28z" fill="#fff"/></svg>',
+  )
+
 export const Default: Story = {}
 
 export const Sizes: Story = {
@@ -51,7 +58,7 @@ export const HashColors: Story = {
 }
 
 export const Image: Story = {
-  args: {src: 'https://avatars.githubusercontent.com/u/9919?s=160', label: 'GitHub', initials: 'GH', size: 'xl'},
+  args: {src: AVATAR_IMAGE, label: 'GitHub', initials: 'GH', size: 'xl'},
 }
 
 export const BrokenImageFallback: Story = {

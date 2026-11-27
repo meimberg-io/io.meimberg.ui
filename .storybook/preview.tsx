@@ -5,17 +5,21 @@ import type {Decorator, Preview} from '@storybook/react-vite'
 import {withThemeByClassName} from '@storybook/addon-themes'
 import {UiI18nProvider} from '../src/i18n/context'
 import {de} from '../src/i18n/de'
+import {TooltipProvider} from '../src/ui/tooltip'
 
+import '@fontsource-variable/inter'
 import './preview.css'
 
-const withLocale: Decorator = (Story, context) =>
-  context.globals.locale === 'de' ? (
-    <UiI18nProvider {...de}>
+// Mirrors what `UiProviders` gives an app, minus the theme provider: the
+// theme class comes from the toolbar switch below.
+const withProviders: Decorator = (Story, context) => {
+  const story = (
+    <TooltipProvider>
       <Story />
-    </UiI18nProvider>
-  ) : (
-    <Story />
+    </TooltipProvider>
   )
+  return context.globals.locale === 'de' ? <UiI18nProvider {...de}>{story}</UiI18nProvider> : story
+}
 
 const preview: Preview = {
   parameters: {
@@ -47,7 +51,7 @@ const preview: Preview = {
   },
   initialGlobals: {locale: 'en'},
   decorators: [
-    withLocale,
+    withProviders,
     withThemeByClassName({
       themes: {
         light: 'light',

@@ -1,0 +1,219 @@
+{
+  "appshell--default": [
+    "color-contrast",
+    "list",
+    "listitem"
+  ],
+  "appsidebar--default": [
+    "color-contrast"
+  ],
+  "avatar--broken-image-fallback": [
+    "color-contrast"
+  ],
+  "avatar--circle": [
+    "color-contrast"
+  ],
+  "avatar--default": [
+    "color-contrast"
+  ],
+  "avatar--hash-colors": [
+    "color-contrast"
+  ],
+  "avatar--sizes": [
+    "color-contrast"
+  ],
+  "avatar--tones": [
+    "color-contrast"
+  ],
+  "badge--compact": [
+    "color-contrast"
+  ],
+  "badge--leading-and-trailing": [
+    "color-contrast"
+  ],
+  "badge--tone-variant-matrix": [
+    "color-contrast"
+  ],
+  "breadcrumbs--two-levels": [
+    "list",
+    "listitem"
+  ],
+  "breadcrumbs--without-root": [
+    "list",
+    "listitem"
+  ],
+  "button--busy": [
+    "color-contrast"
+  ],
+  "button--variants-and-tones": [
+    "color-contrast"
+  ],
+  "button--with-icon": [
+    "color-contrast"
+  ],
+  "chip--active": [
+    "color-contrast"
+  ],
+  "chip--compact-below": [
+    "color-contrast"
+  ],
+  "chip--removable": [
+    "color-contrast"
+  ],
+  "chip--sizes": [
+    "color-contrast"
+  ],
+  "chip--tones": [
+    "color-contrast"
+  ],
+  "chip--with-icon-and-count": [
+    "color-contrast"
+  ],
+  "colors--all": [
+    "color-contrast"
+  ],
+  "combobox--empty": [
+    "button-name"
+  ],
+  "comingsoon--custom-description": [
+    "color-contrast"
+  ],
+  "comingsoon--default": [
+    "color-contrast"
+  ],
+  "comingsoon--sizes": [
+    "color-contrast"
+  ],
+  "comingsoon--without-title": [
+    "color-contrast"
+  ],
+  "datepicker--sm-compact": [
+    "nested-interactive"
+  ],
+  "datepicker--with-clear": [
+    "nested-interactive"
+  ],
+  "detailfield--multiline-value": [
+    "color-contrast"
+  ],
+  "detailfield--stack": [
+    "color-contrast"
+  ],
+  "detailfield--with-badge": [
+    "color-contrast"
+  ],
+  "filterbar--with-below-row": [
+    "color-contrast"
+  ],
+  "formactions--custom-labels": [
+    "color-contrast"
+  ],
+  "formactions--default": [
+    "color-contrast"
+  ],
+  "formfield--combined": [
+    "color-contrast"
+  ],
+  "formfield--with-description": [
+    "color-contrast"
+  ],
+  "formfield--with-hint": [
+    "color-contrast"
+  ],
+  "formsection--multiple-fields": [
+    "color-contrast"
+  ],
+  "formsection--with-description": [
+    "color-contrast"
+  ],
+  "kpitile--custom-comparison": [
+    "color-contrast"
+  ],
+  "kpitile--default": [
+    "color-contrast"
+  ],
+  "kpitile--flat": [
+    "color-contrast"
+  ],
+  "kpitile--hero-kpi": [
+    "color-contrast"
+  ],
+  "kpitile--tone-neutral": [
+    "color-contrast"
+  ],
+  "kpitile--tone-success": [
+    "color-contrast"
+  ],
+  "kpitile--tone-warning": [
+    "color-contrast"
+  ],
+  "kpitile--variant-default": [
+    "color-contrast"
+  ],
+  "kpitile--variant-emphasis": [
+    "color-contrast"
+  ],
+  "kpitile--variant-muted": [
+    "color-contrast"
+  ],
+  "kpitile--with-sparkline-and-delta": [
+    "color-contrast"
+  ],
+  "listpage--default": [
+    "color-contrast"
+  ],
+  "listpage--with-intro-kpis": [
+    "color-contrast"
+  ],
+  "listpage--without-filters": [
+    "color-contrast"
+  ],
+  "markdownrenderer--code-and-links": [
+    "color-contrast"
+  ],
+  "markdownrenderer--table-and-task-list": [
+    "label"
+  ],
+  "page--with-leading-and-meta": [
+    "color-contrast"
+  ],
+  "pageheader--with-jsx-description": [
+    "color-contrast"
+  ],
+  "responsive--all": [
+    "heading-order"
+  ],
+  "scrollablecontent--overflowing": [
+    "scrollable-region-focusable"
+  ],
+  "select--pill-required": [
+    "button-name"
+  ],
+  "textfield--disabled": [
+    "label"
+  ],
+  "textfield--filled": [
+    "label"
+  ],
+  "textfield--textarea-filled": [
+    "label"
+  ],
+  "textfield--with-trailing": [
+    "label"
+  ],
+  "usermenu--collapsed": [
+    "color-contrast",
+    "label-content-name-mismatch"
+  ],
+  "usermenu--expanded": [
+    "color-contrast",
+    "label-content-name-mismatch"
+  ],
+  "usermenu--with-action-items": [
+    "color-contrast",
+    "label-content-name-mismatch"
+  ],
+  "usermenu--with-avatar-image": [
+    "label-content-name-mismatch"
+  ]
+}

@@ -267,6 +267,24 @@ Ein app-eigener Helper baut darauf auf und ergänzt nur, was die App zusätzlich
 | `--ignore-dirs <liste>` | `__tests__` |
 | `--allowlist <datei>` | keine; JSON `{"files": ["molecules/Foo.tsx"]}`, Pfade relativ zu `--src`. Einträge, die inzwischen eine Story haben oder gelöscht sind, schlagen fehl. |
 
+## Screenshot-Vergleiche und Barrierefreiheit
+
+`make visual` rendert jede Story des gebauten Storybooks in Hell und Dunkel, vergleicht sie mit den Vergleichsbildern unter `tests/visual/__screenshots__/` und prüft sie mit axe. Der Lauf braucht Docker: Er startet den Playwright-Container, damit lokal und in der CI dieselben Bilder entstehen. Die CI fährt ihn auf einem arm64-Runner, passend zu Entwicklungsrechnern mit Apple Silicon.
+
+| Befehl | Wofür |
+| --- | --- |
+| `make visual` | Vergleichen und mit axe prüfen. Schlägt bei jeder Abweichung fehl; der Bericht liegt danach unter `tests/visual/report/`. |
+| `make visual-update` | Vergleichsbilder nach einer gewollten Änderung neu schreiben. Die geänderten Bilder gehören in denselben Commit wie die Änderung. |
+| `make visual-a11y-update` | Liste der bekannten axe-Befunde in `tests/visual/a11y-known.json` neu schreiben. |
+
+**Regeln:**
+
+- Eine Story hängt nicht am Netz und nicht an der Uhrzeit. Der Lauf sperrt fremde Adressen und hält die Uhr auf einem festen Datum an.
+- Ein Bild heißt nach Komponente und Story, ohne die Ebene. Zieht eine Komponente in eine andere Ebene, bleibt ihr Vergleichsbild gültig.
+- `a11y-known.json` darf nur kürzer werden. Ein neuer Befund schlägt fehl, ein behobener Befund, der noch in der Liste steht, ebenfalls.
+- Die axe-Regel `region` ist abgeschaltet: Sie verlangt Seiten-Landmarken, die eine einzelne Komponente nicht hat.
+- Die Version von `@playwright/test` in `package.json` und das Image im `Makefile` müssen übereinstimmen.
+
 ## API-Konventionen
 
 Verbindlich für alle Komponenten.

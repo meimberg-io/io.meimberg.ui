@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "isolatedModules": true
   },
-  "include": ["src", "vitest.setup.ts", "vitest.config.ts"]
+  "include": ["src", "tests", "vitest.setup.ts", "vitest.config.ts"]
 }

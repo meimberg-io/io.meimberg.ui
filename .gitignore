@@ -3,3 +3,6 @@ storybook-static/
 *.tsbuildinfo
 .DS_Store
 .turbo/
+tests/visual/results/
+tests/visual/results-a11y/
+tests/visual/report/

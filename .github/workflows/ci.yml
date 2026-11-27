@@ -24,6 +24,30 @@ jobs:
       - run: make check
       - run: make storybook-build
 
+  visual:
+    name: Screenshot-Vergleiche und axe
+    # arm64 wie der Entwicklungsrechner: Die Vergleichsbilder entstehen lokal im
+    # selben Container und stimmen nur bei gleicher Architektur Pixel für Pixel.
+    runs-on: ubuntu-24.04-arm
+    needs: check
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: make visual
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: visual-report
+          path: |
+            tests/visual/report
+            tests/visual/results
+          retention-days: 14
+
   starter:
     name: Next-Starter bauen (Integrationstest)
     runs-on: ubuntu-latest
