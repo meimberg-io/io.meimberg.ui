@@ -79,7 +79,7 @@ export function WeightDots({
             }}
             className={cn(
               'inline-flex items-center justify-center shrink-0',
-              'h-3 w-3 rounded-full border transition-[background-color,border-color,transform] duration-150',
+              'h-3 w-3 rounded-full border transition-[background-color,border-color,transform]',
               interactive && 'cursor-pointer hover:scale-110',
               !interactive && 'cursor-default disabled:opacity-100',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',

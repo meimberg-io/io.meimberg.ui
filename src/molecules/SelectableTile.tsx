@@ -48,7 +48,7 @@ export function SelectableTile({
       // `group` + `group-data-[on=true]:`-Varianten stylen Label und
       // Checkmark aus dem Aktiv-Zustand des Buttons.
       className={cn(
-        'group relative flex min-h-[52px] cursor-pointer items-stretch overflow-hidden rounded-[calc(var(--radius)+2px)] border-[1.5px] border-border bg-card text-left transition-[border-color,box-shadow,background-color] duration-150 hover:border-muted-foreground/40 hover:shadow-[0_4px_12px_-6px_color-mix(in_srgb,var(--foreground)_10%,transparent)] data-[on=true]:border-primary data-[on=true]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_10%,transparent),0_4px_12px_-6px_color-mix(in_srgb,var(--primary)_20%,transparent)] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-55',
+        'group relative flex min-h-[52px] cursor-pointer items-stretch overflow-hidden rounded-[calc(var(--radius)+2px)] border-[1.5px] border-border bg-card text-left transition-[border-color,box-shadow,background-color] hover:border-muted-foreground/40 hover:shadow-[0_4px_12px_-6px_color-mix(in_srgb,var(--foreground)_10%,transparent)] data-[on=true]:border-primary data-[on=true]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_10%,transparent),0_4px_12px_-6px_color-mix(in_srgb,var(--primary)_20%,transparent)] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-55',
         className,
       )}
     >
@@ -65,7 +65,7 @@ export function SelectableTile({
         {label}
       </span>
       <span
-        className="-ml-1 mr-2.5 flex size-4 shrink-0 scale-50 items-center justify-center self-center rounded-full bg-primary text-white opacity-0 transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.4,1.4,0.5,1)] group-data-[on=true]:scale-100 group-data-[on=true]:opacity-100"
+        className="-ml-1 mr-2.5 flex size-4 shrink-0 scale-50 items-center justify-center self-center rounded-full bg-primary text-white opacity-0 motion-move group-data-[on=true]:scale-100 group-data-[on=true]:opacity-100"
         aria-hidden="true"
       >
         <Check className="size-2.5" strokeWidth={3.5} />

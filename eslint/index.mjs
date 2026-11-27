@@ -224,10 +224,45 @@ const noServerIconProps = {
   },
 }
 
+
+// Raw timings bypass the motion tokens: a `duration-200` or `ease-in-out` in a
+// class list decides the speed of one component on its own. Components name a
+// role (`motion-feedback`, `motion-overlay`, `motion-panel`, `motion-layout`,
+// `motion-move`) and the tokens decide. `transition-all` is reported as well:
+// it animates properties nobody chose.
+const RAW_MOTION = /(?:^|[\s:])(duration-(?:\d+|\[[^\]\s]*\])|ease-(?:in-out|linear|in|out|\[[^\]\s]*\])|transition-all)(?=$|\s)/g
+
+const noRawMotion = {
+  meta: {
+    type: 'suggestion',
+    docs: {description: 'Disallow raw duration, easing and transition-all classes; use the motion roles.'},
+    schema: [],
+    messages: {
+      rawMotion:
+        '`{{token}}` sets a raw timing. Use a motion role instead: `motion-feedback`, `motion-overlay`, `motion-panel`, `motion-layout` or `motion-move` (plain `transition-colors` / `transition-opacity` already follow the tokens).',
+    },
+  },
+  create(context) {
+    function check(node, text) {
+      for (const match of text.matchAll(RAW_MOTION)) {
+        context.report({node, messageId: 'rawMotion', data: {token: match[1]}})
+      }
+    }
+    return {
+      Literal(node) {
+        if (typeof node.value === 'string') check(node, node.value)
+      },
+      TemplateElement(node) {
+        check(node, node.value.cooked ?? node.value.raw)
+      },
+    }
+  },
+}
+
 /** ESLint-Plugin mit den DS-eigenen Regeln (`meimberg/<regel>`). */
 export const plugin = {
   meta: {name: '@meimberg/ui'},
-  rules: {'no-server-icon-props': noServerIconProps},
+  rules: {'no-server-icon-props': noServerIconProps, 'no-raw-motion': noRawMotion},
 }
 
 /**
@@ -247,16 +282,39 @@ export function serverComponentRules(files, {ignores = [], props} = {}) {
   ]
 }
 
+/**
+ * Flat-config block for the motion rule: reports raw `duration-*`, `ease-*`
+ * and `transition-all` classes.
+ *
+ *   ...motionRules(['src/**\/*.{ts,tsx}'], {ignores: ['src/legacy/**']})
+ *
+ * @param {string[]} files Globs of the files to check.
+ * @param {{ignores?: string[]}} [options] Globs exempt from the rule.
+ */
+export function motionRules(files, {ignores = []} = {}) {
+  return [
+    {
+      name: '@meimberg/ui/motion',
+      files,
+      ignores,
+      plugins: {meimberg: plugin},
+      rules: {'meimberg/no-raw-motion': 'error'},
+    },
+  ]
+}
+
 export const recommended = [
   {
     name: '@meimberg/ui/recommended',
     files: ['**/*.{ts,tsx}'],
+    plugins: {meimberg: plugin},
     rules: {
       'no-restricted-imports': [
         'error',
         {paths: restrictedImportPaths, patterns: restrictedImportPatterns},
       ],
       'no-restricted-syntax': ['error', ...restrictedSyntax],
+      'meimberg/no-raw-motion': 'warn',
     },
   },
 ]

@@ -103,7 +103,7 @@ export function SegmentedControl<T extends string>({
         aria-hidden
         data-slot="thumb"
         className={cn(
-          'absolute translate-x-[calc(var(--seg-index)*100%)] bg-card shadow-[var(--elev-card)] transition-transform duration-[250ms] ease-[cubic-bezier(0.4,1.2,0.5,1)]',
+          'absolute translate-x-[calc(var(--seg-index)*100%)] bg-card shadow-[var(--elev-card)] motion-move',
           s.thumb,
         )}
       />
@@ -124,7 +124,7 @@ export function SegmentedControl<T extends string>({
             disabled={disabled}
             onClick={() => select(i)}
             className={cn(
-              'relative z-[1] flex min-w-0 cursor-pointer items-center justify-center whitespace-nowrap border-0 bg-transparent font-medium text-muted-foreground transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring data-[on=true]:text-foreground disabled:cursor-not-allowed disabled:opacity-50',
+              'relative z-[1] flex min-w-0 cursor-pointer items-center justify-center whitespace-nowrap border-0 bg-transparent font-medium text-muted-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring data-[on=true]:text-foreground disabled:cursor-not-allowed disabled:opacity-50',
               s.segment,
             )}
           >

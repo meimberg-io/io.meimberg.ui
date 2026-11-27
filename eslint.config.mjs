@@ -8,6 +8,7 @@
 // Upstream portiert, analog zum `src/components/ui/**`-Block der App-Config).
 import tseslint from 'typescript-eslint'
 import reactHooks from 'eslint-plugin-react-hooks'
+import {motionRules} from './eslint/index.mjs'
 
 export default tseslint.config(
   {ignores: ['storybook-static/**', 'examples/**']},
@@ -52,6 +53,8 @@ export default tseslint.config(
       '@typescript-eslint/no-empty-object-type': 'off',
     },
   },
+  // Motion roles instead of raw timings (see src/particles/tokens/motion.css).
+  ...motionRules(['src/**/*.{ts,tsx}']),
   // PUL-397/PUL-464: Whitelist — der Date-Wrapper darf sein Vendor-Primitive
   // importieren. Domain-Grenze (@/*, app/src) bleibt via der globalen Regel
   // bestehen; hier wird `no-restricted-imports` nur ohne die calendar-Sperre

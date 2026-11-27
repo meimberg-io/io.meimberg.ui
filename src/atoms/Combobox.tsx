@@ -246,7 +246,7 @@ export function Combobox<T extends ComboboxItem>({
           className={cn(
             'z-60 flex flex-col overflow-hidden rounded-[calc(var(--radius)+2px)] border border-border bg-card shadow-floating outline-none',
             'w-(--radix-popover-trigger-width) max-h-[min(320px,var(--radix-popover-content-available-height))]',
-            'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+            'motion-overlay data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
             'data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2',
           )}
         >
@@ -291,7 +291,7 @@ export function Combobox<T extends ComboboxItem>({
                   data-active={index === activeIndex || undefined}
                   data-disabled={item.disabled || undefined}
                   className={cn(
-                    'flex cursor-pointer items-center gap-2.5 px-3 py-2 transition-colors duration-100',
+                    'flex cursor-pointer items-center gap-2.5 px-3 py-2 transition-colors',
                     'data-active:bg-accent aria-selected:not-data-active:bg-accent/60',
                     'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
                   )}
