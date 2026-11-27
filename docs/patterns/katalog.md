@@ -1,0 +1,237 @@
+---
+validity: living
+---
+
+# Pattern-Katalog für Business-Anwendungen
+
+Der Katalog legt fest, aus welchen Seitentypen, Zonen und Regeln eine Anwendung auf `@meimberg/ui` besteht. Er beschreibt Aufbau und Verhalten, nicht das Aussehen. Farben, Abstände und Bewegung kommen aus den Tokens.
+
+**Zweck:** Eine Maske wird zugeordnet, nicht entworfen. Wer eine neue Liste braucht, wählt den Seitentyp und füllt dessen Zonen. Was nicht hineinpasst, wird hier als Regel entschieden und nicht in der einzelnen App.
+
+**Abnahme:** Der Katalog gilt als ausreichend, wenn sich die Masken einer Bestandsanwendung, von Pulse, Linear und Twenty zuordnen lassen und die Ausnahmen dabei benannt und begründet sind. Attio ist als weiterer Fall an zwei Masken geprüft. Die Abgleiche liegen als Momentaufnahmen neben diesem Dokument, siehe [README](README.md); der Abgleich der Bestandsanwendung liegt nicht in diesem Repository.
+
+## Begriffe
+
+| Begriff | Bedeutung |
+| --- | --- |
+| Sammlung | Eine Menge gleichartiger Datensätze, etwa alle Tickets oder alle Aufträge. |
+| Seitentyp | Der feste Grundriss einer Seite. Er bestimmt, welche Zonen es gibt. |
+| Zone | Ein benannter Bereich eines Seitentyps mit festem Platz und festem Inhalt. |
+| Ansichtsart | Die Darstellung einer Sammlung, etwa Tabelle oder Board. Sie wechselt, ohne dass sich Filter oder Seitentyp ändern. |
+| Ansicht | Ein gespeicherter Zustand aus Filtern, Anzeige-Einstellungen und Ansichtsart. |
+| Regel | Eine Festlegung, die über alle Seitentypen gilt oder den Überlauf einer Zone entscheidet. |
+| Bestandsanwendung | Eine große Geschäftsanwendung, die als Prüffall diente. Sie wird hier nicht benannt. |
+
+Kennungen sind laufende Nummern mit Typ-Präfix: `ST` für Seitentypen, `AA` für Ansichtsarten, `R` für Regeln. Eine vergebene Nummer wird nicht neu vergeben. Neue Einträge kommen ans Ende; die Tabellen unten sind nach Thema gruppiert, nicht nach Nummer.
+
+## Ebenen
+
+Der Katalog ergänzt Atomic Design um die oberste Ebene und um Regeln. Atomic Design sagt, wo ein Baustein liegt. Der Katalog sagt, wie sich eine Seite verhält.
+
+| Ebene | Inhalt | Ort in `@meimberg/ui` |
+| --- | --- | --- |
+| Particles | Tokens für Farbe, Abstand, Schrift, Bewegung und Dichte, dazu Grundelemente ohne Bedienung: Text, Überschrift, Icon, Logo, Fläche, Raster | Tokens in `src/tokens`; die Grundelemente liegen heute in `src/atoms`, etwa `Icon` und `PageContainer` |
+| Atoms | Ein Bedienelement | `src/atoms` |
+| Molecules | Komposition aus mehreren Elementen | `src/molecules` |
+| Organisms | Große Kompositionen, die eine Zone füllen | `src/organisms` |
+| Templates | Seitentypen mit festen Zonen | fehlt als Ebene; `Page`, `ListPage` und `AppShell` liegen heute in `src/organisms` |
+
+**Nicht Teil des Katalogs:** Datenhaltung, Abgleich mit dem Server und sofortige Rückmeldung vor der Serverantwort. Das entscheidet die Architektur der Anwendung. Der Katalog setzt nur voraus, dass eine Änderung sofort sichtbar ist.
+
+## Seitentyp wählen
+
+Die Datenform entscheidet, nicht der Geschmack.
+
+| Frage | Seitentyp |
+| --- | --- |
+| Zeigt die Seite viele Datensätze derselben Art, und öffnet ein Datensatz als eigene Seite oder gar nicht? | `ST-01 Liste` |
+| Zeigt die Seite viele Datensätze, und soll einer angesehen werden, ohne die Liste zu verlassen? | `ST-02 Liste mit Detail` |
+| Zeigt die Seite einen einzelnen Datensatz vollständig? | `ST-03 Datensatzseite` |
+| Wird ein Datensatz angelegt oder in einem Zug geändert und dann gespeichert? | `ST-04 Formular` |
+| Braucht die Eingabe mehrere Schritte, die aufeinander aufbauen? | `ST-05 Assistent` |
+| Fasst die Seite Kennzahlen und Ausschnitte mehrerer Sammlungen zusammen? | `ST-06 Übersicht` |
+| Ist der Inhalt ein Editor oder eine Zeichenfläche? | `ST-07 Arbeitsfläche` |
+| Ist der Inhalt Lesetext ohne Datensatz dahinter? | `ST-08 Inhaltsseite` |
+
+Die Fragen gelten in dieser Reihenfolge; die erste, die zutrifft, entscheidet.
+
+**Schwelle zwischen Detail und Datensatzseite:** Das Detail aus `ST-02` genügt bis etwa sechs Felder ohne Kind-Sammlung und ohne Verlauf. Darüber öffnet der Datensatz als `ST-03`. Der Wert ist ein Startwert, angelehnt an die Form Patterns von Dynamics 365, und am ersten Pilotmodul zu prüfen.
+
+## Rahmen der Anwendung
+
+Der Rahmen umgibt jeden Seitentyp und gehört zu keinem.
+
+| Zone | Inhalt | Stand in `@meimberg/ui` |
+| --- | --- | --- |
+| Navigation | Bereiche der Anwendung, Favoriten, Arbeitsbereichswechsel | `AppSidebar` |
+| Kopfzeile | Brotkrumen links, globale Aktionen und Benutzermenü rechts | `AppShell`, `Breadcrumbs`, `UserMenu` |
+| Globale Suche | Suche über alle Sammlungen und alle Aktionen, siehe `R-24 Tastatur und Command-Palette` | fehlt |
+| Unterrahmen | Zweite Navigationsebene für Einstellungen | `SubNavLayout` |
+
+Einstellungen sind kein eigener Seitentyp. Sie bestehen aus dem Unterrahmen und darin aus `ST-01 Liste` oder `ST-04 Formular`.
+
+## Seitentypen
+
+### ST-01 Liste
+
+Zeigt eine Sammlung. Die Zonen stehen in dieser Reihenfolge von oben nach unten.
+
+| Zone | Inhalt | Ruhezustand | Stand in `@meimberg/ui` |
+| --- | --- | --- | --- |
+| Seitenkopf | Titel, Beschreibung, rechts die Anlegen-Aktion | sichtbar | `Page`, `PageHeader` |
+| Ansichtenleiste | Gespeicherte Ansichten als Tabs | sichtbar ab der zweiten Ansicht oder sobald der Zustand von der gespeicherten Ansicht abweicht | fehlt |
+| Einstieg | Kennzahlen zur Sammlung | ausgeblendet, wenn leer | `ListPage` Slot `intro` |
+| Werkzeugleiste | Vier Gruppen in fester Reihenfolge: Filter, Anzeige, Suche, Aktionen | sichtbar | `FilterBar` Slots `filters`, `view`, `search`, `actions` |
+| Filterzeile | Teil der Werkzeugleiste: aktive Filter als entfernbare Chips, dazu die aktive Sortierung | ausgeblendet, wenn leer | `FilterBar` Slot `below` |
+| Inhalt | Die Sammlung in einer Ansichtsart | sichtbar | `DataTable`, `TileGrid` |
+| Auswahlleiste | Anzahl der gewählten Datensätze und Sammelaktionen | nur bei Auswahl | fehlt, `SelectedItemsBar` ist eine Chip-Leiste |
+| Fuß | Anzahl, Summen, Blättern oder Nachladen | sichtbar | fehlt |
+| Seitenleiste | Auswertung der Sammlung nach Merkmalen | eingeklappt | fehlt |
+
+**Variante Auswertung:** Eine Liste mit vielen Zahlenspalten und Summen bleibt `ST-01`. Sie nutzt `AA-01 Tabelle` in der dichten Stufe, siehe `R-13 Breite Tabellen` und `R-22 Dichte`.
+
+### ST-02 Liste mit Detail
+
+Wie `ST-01`, dazu ein Detailbereich neben der Liste. Die Liste bleibt sichtbar und behält Auswahl, Filter und Position.
+
+| Zone | Inhalt | Stand in `@meimberg/ui` |
+| --- | --- | --- |
+| Alle Zonen aus `ST-01` | unverändert | siehe oben |
+| Detail | Der gewählte Datensatz als Seitenbereich, auf schmalen Bildschirmen als Blatt von der Seite | `ui/sheet`, `DetailDialogWrapper` als Dialog |
+
+**Überlauf:** Braucht das Detail mehr als die Schwelle aus „Seitentyp wählen", öffnet es als `ST-03 Datensatzseite`. Der Detailbereich bietet dafür eine Aktion „Vollständig öffnen".
+
+**Mehrfachauswahl:** Sind mehrere Datensätze gewählt, zeigt das Detail einen Hinweis und keine Felder.
+
+**Variante Abarbeiten:** Eine Eingangsliste, deren Einträge einzeln entschieden werden, ist `ST-02` mit Aktionen am Detail, etwa Annehmen, Ablehnen, Zurückstellen. Nach der Aktion springt die Auswahl zum nächsten Eintrag. Jede Aktion hat ein Kürzel.
+
+### ST-03 Datensatzseite
+
+Zeigt einen Datensatz vollständig.
+
+| Zone | Inhalt | Stand in `@meimberg/ui` |
+| --- | --- | --- |
+| Datensatzkopf | Kennung, Titel, Status als Anzeige, Aktionen, Blättern im Listenkontext | `PageHeader` mit `leading`, `meta`, Aktionen |
+| Kennzahlen | Wenige Kacheln zum Datensatz, nur wenn er selbst etwas zusammenfasst | `KpiTile` |
+| Hauptbereich | Inhalt in Abschnitten, etwa Beschreibung, Felder nach Thema, Kind-Sammlungen | `EditableSection`, `DetailField`; Tabs fehlen |
+| Eigenschaftenspalte | Kurze Felder, die den Datensatz einordnen: Status, Zuständige, Termine, Verknüpfungen | fehlt als Zone |
+| Verlauf | Mitteilungen und Änderungen in zeitlicher Folge | fehlt |
+
+**Überlauf:** Bis sieben Abschnitte stehen untereinander. Ab dem achten werden sie in Tabs gruppiert, siehe `R-16 Abschnitte der Datensatzseite`.
+
+### ST-04 Formular
+
+Legt einen Datensatz an oder ändert ihn in einem Zug.
+
+| Form | Wann | Stand in `@meimberg/ui` |
+| --- | --- | --- |
+| Dialog | Wenige Felder, kein Seitenwechsel nötig | `FormDialog`, `FormSection`, `FormRow`, `FormField`, `FormActions` |
+| Seite | Viele Felder, Kind-Zeilen wie Positionen, oder ein Vorgang, der Zeit braucht | fehlt |
+
+**Speichern:** Ein Formular speichert ausdrücklich, siehe `R-17 Speichern`. Ungespeicherte Änderungen werden beim Verlassen abgefragt.
+
+**Variante Sofort anlegen:** Hat ein Datensatz keine Pflichtfelder außer dem Titel, wird er ohne Formular angelegt und öffnet als Detail oder als `ST-03 Datensatzseite`. Die weitere Eingabe folgt dann den Regeln der Datensatzseite.
+
+### ST-05 Assistent
+
+Führt in Schritten durch eine Eingabe, deren spätere Schritte von früheren abhängen. Zonen: Schrittfolge, Schrittinhalt, Fuß mit Zurück und Weiter. In `@meimberg/ui` fehlt er. Er wird erst entwickelt, wenn ein Modul ihn verlangt; Kandidaten sind Importe mit Datei, Prüfung und Übernahme.
+
+### ST-06 Übersicht
+
+Fasst Kennzahlen und Ausschnitte zusammen.
+
+| Zone | Inhalt | Stand in `@meimberg/ui` |
+| --- | --- | --- |
+| Seitenkopf | Titel, Zeitraum oder Kontext | `Page` |
+| Kennzahlen | Kacheln mit Wert und Vergleich | `KpiTile` |
+| Karten | Ausschnitte von Sammlungen, Diagramme | `DashboardCard`, `Donut`, `Sparkline` |
+
+**Verweis auf die Liste:** Eine Karte zeigt einen Ausschnitt und verlinkt auf die Liste mit demselben Filter. Sie ersetzt die Liste nicht.
+
+### ST-07 Arbeitsfläche
+
+Erklärte Ausnahme für Editoren, Zeichenflächen, Regel-Baukästen und Auswertungen mit frei wählbaren Achsen. Der Rahmen und ein Seitenkopf sind fest, der Inhalt ist frei. Jede Nutzung wird im Abgleich der Anwendung einzeln genannt. So bleibt sichtbar, wie viel einer Anwendung außerhalb des Katalogs liegt.
+
+### ST-08 Inhaltsseite
+
+Zeigt Lesetext: Hilfe, Neuigkeiten, rechtliche Hinweise, Dokumente. Zonen: Seitenkopf, Text in Lesebreite, bei langen Texten ein Inhaltsverzeichnis am Rand. In `@meimberg/ui` deckt `Page` mit `markdown-renderer` das ab.
+
+## Ansichtsarten
+
+Eine Sammlung hat eine oder mehrere Ansichtsarten. Der Wechsel steht in der Gruppe Anzeige der Werkzeugleiste. Filter, Suche und Auswahl bleiben beim Wechsel erhalten.
+
+| Kennung | Ansichtsart | Wann | Stand in `@meimberg/ui` |
+| --- | --- | --- | --- |
+| `AA-01` | Tabelle | Viele Felder je Datensatz, Vergleich über Spalten, Summen | `DataTable` ohne Sortierung, Auswahl, Gruppierung |
+| `AA-02` | Zeilenliste | Ein Titel und wenige Merkmale je Datensatz | über `DataTable` oder eigene Zeilen |
+| `AA-03` | Kartenraster | Bild oder Vorschau zählt mehr als Vergleich | `TileGrid`, `SelectableTile` |
+| `AA-04` | Board | Datensätze wandern durch Zustände | fehlt |
+| `AA-05` | Kalender | Datensätze haben einen Termin | fehlt |
+| `AA-06` | Zeitachse | Datensätze haben Beginn und Ende | fehlt |
+
+## Regeln
+
+### Filter und Ansichten
+
+| Kennung | Regel | Beleg |
+| --- | --- | --- |
+| `R-01` | **Vier Dinge getrennt.** Ansicht, Filter, Anzeige und Aktion haben je einen eigenen Ort. Die Ansicht steht in der Ansichtenleiste, die anderen drei in getrennten Gruppen der Werkzeugleiste. | Die Bestandsanwendung mischt alle vier in einem Panel; Linear trennt sie. |
+| `R-02` | **Eine Filterleiste je Sammlung.** Alle Filter und die Suche gehören zur Werkzeugleiste und haben nur dort ihren Zustand. Die Filterzeile zeigt, was gesetzt ist. Kacheln nach `R-06` und der Dialog nach `R-28` setzen Filter dieser Leiste und führen keine eigenen. | Fiori Filter Bar; Pulse hat auf Todo und Inbox mehrere Filterorte. |
+| `R-03` | **Überlauf der Filter.** Die Werkzeugleiste bleibt einzeilig. Sichtbar sind die angehefteten Filter der Ansicht; weitere kommen über „Filter hinzufügen" und erscheinen in der Filterzeile. | Die Ticketliste der Bestandsanwendung bricht in zwei Zeilen um; Fiori „Filter anpassen". |
+| `R-04` | **Abhängige Filter.** Ein Filter, der von einem anderen abhängt, steht in derselben Leiste. Er ist gesperrt, bis der andere gesetzt ist, und schränkt dann nur seine Werteliste ein. Ändert sich der andere, gilt `R-27 Abhängige Felder` sinngemäß. | Pulse Garden: Status erscheint erst nach der Stage. |
+| `R-05` | **Mehrfachwerte.** Jeder Auswahlfilter nimmt mehrere Werte. Ein Zusatzknopf für einen zweiten Wert entfällt. | Die Bestandsanwendung hat „+" neben fast jedem Filter. |
+| `R-06` | **Kennzahl als Filter.** Eine Kachel im Einstieg darf filtern. Sie setzt dann einen Filter der Werkzeugleiste und erscheint in der Filterzeile. Einen eigenen Filterzustand hat sie nicht. | Pulse `ContextCardsStrip` und `InboxStatsBar`. |
+| `R-07` | **Gespeicherte Ansicht.** Eine Ansicht speichert Filter, Anzeige-Einstellungen und Ansichtsart gemeinsam. Weicht der aktuelle Zustand ab, zeigt die Ansichtenleiste das an und bietet Speichern an. | „Report" in der Bestandsanwendung; Fiori Variant Management; Linear View-Tabs. |
+| `R-08` | **Voreinstellungen sind Ansichten.** Mitgelieferte Schnellzugriffe sind schreibgeschützte Ansichten und kein dritter Mechanismus. | Pulse `ShortcutTabs`. |
+| `R-09` | **Sortierung und Gruppierung sind Anzeige.** Eingestellt werden sie im Anzeige-Menü, nicht bei den Filtern und nicht im Einstieg. Die aktive Sortierung darf in der Filterzeile als Chip sichtbar sein. | Pulse hat Sortierung im Filter-Slot und Gruppierung im Einstieg; Attio und Twenty zeigen die Sortierung als Chip. |
+| `R-28` | **Erweiterter Filter.** Bedingungen mit UND und ODER in Gruppen werden in einem eigenen Dialog zusammengestellt und erscheinen in der Filterzeile als ein Chip. | Twenty „advanced rules"; Linear „Advanced filter". |
+| `R-29` | **Zustand in der Adresse.** Ansicht, Filter und Suche stehen in der Adresse der Seite. Ein Link öffnet dieselbe Liste im selben Zustand. | Linear; Pulse hält Filter teils in der Adresse, teils je Benutzer gespeichert. |
+
+### Sammlung und Tabelle
+
+| Kennung | Regel | Beleg |
+| --- | --- | --- |
+| `R-10` | **Gruppierung mit Summen.** Gruppiert wird auf einer Ebene. Eine gruppierte Sammlung zeigt je Gruppe Kopf, Anzahl und bei Zahlenfeldern eine Summe. Das gilt in jeder Ansichtsart, im Board je Spalte. In der Tabelle steht der Spaltenkopf einmal und bleibt beim Scrollen stehen. | Bestandsanwendung: Ticketliste nach Deadline, Auftragsliste nach Auftragsart; Attio „Add calculation" je Board-Spalte. |
+| `R-11` | **Auswahl und Sammelaktionen.** Die Auswahl sitzt an der Zeile und im Kopf. Sobald etwas gewählt ist, erscheint die Auswahlleiste mit den Aktionen; „Auswahl aufheben" ist immer dabei. | PatternFly Bulk Selection; Pulse Cluster-Board. |
+| `R-12` | **Zeilenaktionen.** Eine Zeile zeigt höchstens eine Aktion direkt, weitere im Menü. Sprünge zu verknüpften Sammlungen stehen im selben Menü. | Die Auftragsliste der Bestandsanwendung zeigt fünf Icons je Zeile. |
+| `R-13` | **Breite Tabellen.** Die erste Spalte mit Kennung und Titel bleibt stehen, der Rest scrollt innerhalb der Tabelle. Welche Spalten sichtbar sind, legt das Anzeige-Menü fest. | Auftragsliste der Bestandsanwendung; dort auch „Spalten" im Filterpanel. |
+| `R-14` | **Zahlen und Einheiten.** Dauer, Währung und Prozent haben je ein festes Format und stehen rechtsbündig. Eine Färbung nach Schwellen nutzt die Töne des Design-Systems. | Auftragsliste der Bestandsanwendung: Stunden, Euro, Quoten in Rot und Grün. |
+| `R-31` | **Bearbeiten in der Zelle.** In `AA-01 Tabelle` ist eine Zelle direkt bearbeitbar, wenn der Datensatz je Feld speichert, siehe `R-17 Speichern`. Felder mit Abhängigkeiten oder Pflichtprüfung über mehrere Felder öffnen stattdessen das Detail. | Twenty bearbeitet in der Tabellenzelle; die Bestandsanwendung bearbeitet nur in der Maske. |
+| `R-15` | **Blättern im Listenkontext.** Wer aus einer Liste einen Datensatz öffnet, kann zum vorigen und nächsten wechseln und sieht die Position. Zurück führt in die Liste mit unverändertem Zustand. | Linear „6 / 49". |
+
+### Datensatz und Formular
+
+| Kennung | Regel | Beleg |
+| --- | --- | --- |
+| `R-16` | **Abschnitte der Datensatzseite.** Felder stehen in benannten Abschnitten. Kurze, einordnende Felder gehören in die Eigenschaftenspalte, alles andere in den Hauptbereich. Bis sieben Abschnitte stehen untereinander, ab dem achten werden sie in Tabs gruppiert. | Das Ticket der Bestandsanwendung hat sieben Panels; Linear hat eine Eigenschaftenspalte. |
+| `R-17` | **Speichern.** Die Datensatzseite speichert je Feld sofort und meldet Fehler am Feld. Das Detail aus `ST-02` speichert wie die Datensatzseite. Das Formular speichert ausdrücklich. Ein Seitentyp mischt beides nicht. | Linear speichert je Eigenschaft; offen ist, wie die Bestandsanwendung es hält. |
+| `R-18` | **Aktion mit Eingabe.** Ein Vorgang am Datensatz, der Eingaben braucht, öffnet ein kleines Formular aus dem Datensatzkopf. Wird er ständig gebraucht, darf er als Abschnitt angeheftet sein. | Bestandsanwendung: „Workflow" mit Mitteilung und „Buchen". |
+| `R-19` | **Feld mit Schnellaktionen.** Ein Feld hat einen festen Platz für höchstens zwei Aktionen am rechten Rand, weitere im Menü. | Bestandsanwendung: Deadline mit drei Icons, Release und Auftragsposition mit je einem. |
+| `R-20` | **Kind-Sammlungen.** Eine verknüpfte Sammlung erscheint als Abschnitt mit einer verkleinerten `ST-01 Liste` ohne Ansichtenleiste und Einstieg; eine Werkzeugleiste hat sie nur, wenn sie gefiltert werden muss. Gehören die Zeilen zum Datensatz selbst, etwa Positionen eines Auftrags, sind sie in der Tabelle bearbeitbar und speichern wie ihr Seitentyp: auf der Datensatzseite je Zeile sofort, im Formular mit dem Formular. | Die Bestandsanwendung bettet in etwa 25 Masken Unterlisten ein, etwa Positionen im Auftrag. |
+| `R-27` | **Abhängige Felder.** Ein Feld, dessen Werte von einem anderen abhängen, ist gesperrt, bis das andere gesetzt ist. Ändert sich das andere, wird der Wert geprüft und bei Ungültigkeit geleert, mit Hinweis am Feld. | Die Bestandsanwendung lädt Felder und Panels bei Änderung neu. |
+
+### Querschnitt
+
+| Kennung | Regel | Beleg |
+| --- | --- | --- |
+| `R-21` | **Ruhezustand.** Jede Zone mit wahlfreiem Inhalt hat einen Zustand für „nichts zu zeigen" und ist dann ausgeblendet oder eingeklappt. Seitenkopf, Werkzeugleiste, Inhalt und Fuß bleiben stehen; ein leerer Inhalt folgt `R-25 Leer, Laden, Fehler`. Sichtbar ist, was die Ansicht anheftet. | Linear zeigt kein Filterpanel, solange kein Filter gesetzt ist. |
+| `R-22` | **Dichte.** Es gibt zwei Stufen, bequem und dicht. Die Stufe gehört zur Ansicht und wirkt auf Zeilenhöhe, Feldhöhe und Abstände. | Die Bestandsanwendung braucht die dichte Stufe, Linear und Pulse die bequeme. |
+| `R-23` | **Meldungen.** Das Ergebnis einer Aktion erscheint als vergängliche Meldung. Ein Zustand der Seite steht als Banner an einem festen Platz unter dem Seitenkopf oder Datensatzkopf. Meldungen stapeln sich nicht dauerhaft über dem Inhalt. | Die Bestandsanwendung zeigt zwei Banner über der Ticketliste. |
+| `R-24` | **Tastatur und Command-Palette.** Jede Hauptaktion eines Seitentyps hat ein Kürzel. Die Command-Palette kennt jede Navigation und jede Aktion der aktuellen Seite und der aktuellen Auswahl und sucht über die Datensätze aller Sammlungen. Zeilenmenü, Kontextmenü und Command-Palette zeigen dieselben Aktionen. | Linear, Twenty, Attio; in Pulse und `@meimberg/ui` fehlt beides. |
+| `R-25` | **Leer, Laden, Fehler.** Jede Zone mit Daten hat diese drei Zustände in einheitlicher Form. | `EmptyState`, `Skeleton`, `RouteErrorState` sind vorhanden, aber nicht an die Zonen gebunden. |
+| `R-26` | **Schmale Bildschirme.** Die Tabelle wird zur Kartenliste, die Werkzeugleiste zu einem Blatt, die Eigenschaftenspalte rutscht unter den Hauptbereich. | `DataTable` setzt den ersten Teil um. |
+| `R-30` | **Eigene Bausteine der Anwendung.** Fachinhalt gehört in die Anwendung: wie eine Karte, eine Kachel oder ein Fortschritt aussieht. Mechanik gehört in die Bibliothek: filtern, gruppieren, auswählen, Ansichten speichern. Ein eigener Baustein besteht aus Atoms und Molecules der Bibliothek, füllt eine Zone und verändert sie nicht. Braucht eine zweite Anwendung ihn genauso, wandert er in die Bibliothek. | Pulse hat eigene Karten für Missions und Kontexte, aber auch zwei eigene Gruppierungs-Umschalter und eigene Ansichten-Tabs. |
+
+## Wie der Katalog durchgesetzt wird
+
+- **Slots statt freier Kinder.** Ein Seitentyp ist eine Komponente mit festen Slots je Zone. `ListPage` und `FilterBar` arbeiten seit v3.0.0 so.
+- **Lint-Regeln.** Was eine Regel verbietet, meldet `@meimberg/ui/eslint`, etwa eine zweite `FilterBar` für dieselbe Sammlung.
+- **Ausnahmen sind sichtbar.** Eine Maske, die keinen Seitentyp trifft, nutzt `ST-07 Arbeitsfläche` und steht im Abgleich der Anwendung.
+
+## Quellen
+
+Die Methode folgt veröffentlichten Regelwerken. Übernommen sind die Ideen, nicht Texte oder Aussehen.
+
+- [SAP Fiori: List Report](https://www.sap.com/design-system/fiori-design-web/v1-148/page-types/floorplans/list-report-floorplan-sap-fiori-element/usage), [Filter Bar](https://www.sap.com/design-system/fiori-design-web/v1-148/ui-elements/filter-bar/usage), [Variant Management](https://www.sap.com/design-system/fiori-design-web/v1-139/ui-elements/variant-management/usage)
+- [Dynamics 365 Finance & Operations: Form styles and patterns](https://learn.microsoft.com/en-ca/dynamics365/fin-ops-core/dev-itpro/user-interface/form-styles-patterns)
+- [PatternFly: Filters](https://www.patternfly.org/patterns/filters/design-guidelines), [Bulk selection](https://www.patternfly.org/patterns/bulk-selection/), [Primary-detail](https://www.patternfly.org/patterns/primary-detail/design-guidelines)
