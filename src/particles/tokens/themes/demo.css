@@ -1,0 +1,122 @@
+/* ============================================================================
+ * Demo theme — an invented brand that exercises everything a theme can set:
+ * every colour token in light and dark, translucent borders, radius and the
+ * type scale. It proves that components follow a foreign theme; it is not
+ * meant for a product.
+ *
+ * A theme is a CSS file imported after `@meimberg/ui/tokens`. It is scoped by
+ * a class on `<html>` (here `.theme-demo`), so the neutral theme stays the
+ * default and `.dark` keeps switching the colour scheme.
+ * ==========================================================================*/
+
+.theme-demo {
+  --radius: 0.75rem;
+
+  --type-heading-1-size: 26px;
+  --type-heading-1-leading: 34px;
+  --type-heading-2-size: 21px;
+  --type-heading-2-leading: 28px;
+  --type-heading-3-size: 17px;
+  --type-heading-3-leading: 24px;
+
+  --background: hsl(40 24% 97%);
+  --foreground: hsl(250 24% 12%);
+
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(250 24% 12%);
+
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(250 24% 12%);
+
+  --primary: hsl(262 70% 50%);
+  --primary-foreground: hsl(0 0% 100%);
+
+  --secondary: hsl(250 20% 94%);
+  --secondary-foreground: hsl(250 24% 20%);
+
+  --muted: hsl(250 20% 94%);
+  --muted-foreground: hsl(250 8% 40%);
+
+  --accent: hsl(262 60% 95%);
+  --accent-foreground: hsl(262 50% 30%);
+
+  --destructive: hsl(350 75% 46%);
+  --destructive-foreground: hsl(0 0% 100%);
+
+  /* Translucent lines keep their weight on every surface level. */
+  --border: hsl(250 24% 12% / 0.12);
+  --input: hsl(250 24% 12% / 0.2);
+  --ring: hsl(262 70% 50%);
+
+  --success: hsl(160 72% 28%);
+  --success-foreground: hsl(0 0% 100%);
+  --warning: hsl(35 92% 50%);
+  --warning-foreground: hsl(26 83% 14%);
+  --info: hsl(205 85% 42%);
+  --info-foreground: hsl(0 0% 100%);
+
+  --surface-0: hsl(40 24% 97%);
+  --surface-1: hsl(0 0% 100%);
+  --surface-2: hsl(250 20% 96%);
+  --surface-3: hsl(250 18% 91%);
+
+  --sidebar-background: hsl(250 20% 96%);
+  --sidebar-foreground: hsl(250 10% 34%);
+  --sidebar-primary: hsl(262 70% 50%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(250 20% 92%);
+  --sidebar-accent-foreground: hsl(250 24% 15%);
+  --sidebar-border: hsl(250 24% 12% / 0.1);
+  --sidebar-ring: hsl(262 70% 50%);
+}
+
+.theme-demo.dark {
+  --background: hsl(250 22% 6%);
+  --foreground: hsl(40 20% 94%);
+
+  --card: hsl(250 18% 10%);
+  --card-foreground: hsl(40 20% 94%);
+
+  --popover: hsl(250 18% 12%);
+  --popover-foreground: hsl(40 20% 94%);
+
+  --primary: hsl(262 85% 74%);
+  --primary-foreground: hsl(250 30% 10%);
+
+  --secondary: hsl(250 14% 17%);
+  --secondary-foreground: hsl(40 20% 94%);
+
+  --muted: hsl(250 14% 17%);
+  --muted-foreground: hsl(250 10% 64%);
+
+  --accent: hsl(262 30% 20%);
+  --accent-foreground: hsl(262 80% 88%);
+
+  --destructive: hsl(350 80% 62%);
+  --destructive-foreground: hsl(350 60% 8%);
+
+  --border: hsl(0 0% 100% / 0.12);
+  --input: hsl(0 0% 100% / 0.18);
+  --ring: hsl(262 85% 74%);
+
+  --success: hsl(160 60% 48%);
+  --success-foreground: hsl(160 60% 8%);
+  --warning: hsl(38 90% 58%);
+  --warning-foreground: hsl(26 83% 10%);
+  --info: hsl(205 85% 62%);
+  --info-foreground: hsl(205 80% 10%);
+
+  --surface-0: hsl(250 22% 6%);
+  --surface-1: hsl(250 18% 10%);
+  --surface-2: hsl(250 16% 14%);
+  --surface-3: hsl(250 14% 18%);
+
+  --sidebar-background: hsl(250 20% 8%);
+  --sidebar-foreground: hsl(250 10% 72%);
+  --sidebar-primary: hsl(262 85% 74%);
+  --sidebar-primary-foreground: hsl(250 30% 10%);
+  --sidebar-accent: hsl(250 16% 14%);
+  --sidebar-accent-foreground: hsl(40 20% 94%);
+  --sidebar-border: hsl(0 0% 100% / 0.1);
+  --sidebar-ring: hsl(262 85% 74%);
+}

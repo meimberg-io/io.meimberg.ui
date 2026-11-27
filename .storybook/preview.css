@@ -2,7 +2,14 @@
  * MarkdownRenderer/-Editor (`prose`) brauchen. Bewusst nicht in src/styles.css,
  * damit Consumer ohne Markdown das Plugin nicht installieren müssen. */
 @import "../src/styles.css";
+@import "../src/particles/tokens/themes/demo.css";
 @plugin "@tailwindcss/typography";
+
+/* The tokens expect the app to provide the font; Storybook bundles Inter so
+ * that stories and baseline screenshots render in the real typeface. */
+:root {
+  --font-inter: "Inter Variable";
+}
 
 /* The tokens expect the app to provide the font; Storybook bundles Inter so
  * that stories and baseline screenshots render in the real typeface. */

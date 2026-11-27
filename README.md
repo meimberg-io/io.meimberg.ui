@@ -10,7 +10,7 @@ Fünf Ebenen nach Atomic Design, geschnitten nach **Komposition**. Was eine Mask
 
 | Ebene | Ordner | Inhalt |
 | --- | --- | --- |
-| Particles | `src/particles/` | Tokens (`tokens/`) und Grundelemente ohne Bedienung: `Icon`, `IconByName`, `icons`, `PageContainer`, `ScrollableContent` |
+| Particles | `src/particles/` | Tokens (`tokens/`) und Grundelemente ohne Bedienung: `Text`, `Heading`, `Icon`, `IconByName`, `icons`, `Logo`, `Surface`, `Stack`, `Grid`, `PageContainer`, `ScrollableContent` |
 | Atoms | `src/atoms/` | Ein Element: Controls (`Button`, `IconButton`, `Select`, `Combobox`, `TextField`, `DatePicker`, `SearchInput`, `SegmentedControl`, `Chip`, …) und Anzeige (`Badge`, `Avatar`, `Donut`, `Sparkline`, …) |
 | Molecules | `src/molecules/` | Kompositionen aus mehreren Elementen: `FormField`, `FormRow`, `FormSection`, `FormActions`, `FilterBar`, `KpiTile`, `EmptyState`, `PageHeader`, `EditableSection`, … |
 | Organisms | `src/organisms/` | Große Kompositionen, die eine Zone füllen: `AppSidebar`, `Breadcrumbs`, `UserMenu`, `FormDialog`, `DataTable`, `IconUploadCropDialog`, `markdown-editor`, … |
@@ -29,6 +29,7 @@ Fünf Ebenen nach Atomic Design, geschnitten nach **Komposition**. Was eine Mask
 | `@meimberg/ui/providers` | Provider-Contract (`UiProviders`). |
 | `@meimberg/ui/i18n/de` | Deutsches Sprachpaket (`de` für `<UiProviders {...de}>`). |
 | `@meimberg/ui/tokens` | Foundations/Preset (Tailwind-v4-Tokens, Custom-Variants, Base-Resets, Utilities) — als CSS `@import`. |
+| `@meimberg/ui/themes/demo` | Erfundenes Demo-Theme als Vorlage für ein eigenes Theme (siehe „Themes, Dichte, Bewegung"). |
 | `@meimberg/ui/eslint` | ESLint-Regeln für Apps (siehe § ESLint-Regeln für Apps). |
 | `@meimberg/ui/styles.css` | Stylesheet des DS-Storybooks (Tailwind + Tokens + Radix-Animationen). |
 | `@meimberg/ui/testing` · `@meimberg/ui/testing/setup` | Test-Helper (`renderWithUi`) und Vitest-Setup (jest-dom + jsdom-Polyfills), siehe „Testen in Apps". |
@@ -223,6 +224,33 @@ Einzelne Texte lassen sich an zwei Stellen überschreiben, die spätere gewinnt:
 
 Die Label-Typen heißen `<Komponente>Labels` (z. B. `DatePickerLabels`), der Gesamt-Typ ist `UiMessages`. Eigene Komponenten einer App können denselben Mechanismus über `useLabels`, `useUiLocale` und `useDateLocale` nutzen.
 
+## Themes, Dichte, Bewegung
+
+**Theme.** Ein Theme ist eine CSS-Datei, die nach `@meimberg/ui/tokens` importiert wird und Tokens unter einer Klasse auf `<html>` setzt: Farben in Hell und Dunkel, Radius, Typografie. Das neutrale Theme ist die Vorgabe ohne Klasse. `@meimberg/ui/themes/demo` ist ein erfundenes zweites Theme unter `.theme-demo`; es setzt jeden Farb-Token, nutzt halbtransparente Linien und dient als Vorlage. Die Screenshot-Vergleiche rendern Organisms und Templates zusätzlich darin, damit auffällt, wenn eine Komponente einen Token umgeht. Marken-Themes gehören zur jeweiligen Anwendung und nicht in dieses Repository.
+
+**Dichte.** Zwei Stufen, bequem und dicht. `data-density="compact"` an einem beliebigen Element schaltet alles darin um, `data-density="comfortable"` schaltet innerhalb zurück. Die Stufe verschiebt Rollen auf eine vorhandene Größe und erzeugt keine Zwischengrößen: Feld und Zeile gehen von 40 auf 32 px. Eine ausdrücklich gesetzte `size` bleibt.
+
+| Token | Klasse | Bequem | Dicht |
+| --- | --- | --- | --- |
+| `--density-field-height` | `h-field` | 40 px | 32 px |
+| `--density-row-height` | `h-row` | 40 px | 32 px |
+| `--density-header-height` | `h-row-head` | 48 px | 32 px |
+| `--density-cell-padding-x` / `-y` | `px-cell-x` / `py-cell-y` | 16 px / 16 px | 12 px / 6 px |
+| `--density-gap` | `gap-density` | 16 px | 12 px |
+| `--density-section-gap` | `gap-section` | 24 px | 16 px |
+
+**Bewegung.** Komponenten nutzen Rollen und keine rohen Zeiten. Die Regeln: Bewegt werden nur Deckkraft und Lage. Verschwinden ist schneller als Erscheinen. Nichts im Arbeitsfluss dauert länger als 300 ms. Daten erscheinen ohne Effekt.
+
+| Rolle | Wofür |
+| --- | --- |
+| `motion-feedback` | Farbe, Rahmen, Schatten und Deckkraft bei Zeiger, Fokus und Druck |
+| `motion-overlay` | Menüs, Popover, Tooltips und Dialoge; die Zeiten folgen `data-state` |
+| `motion-panel` | Blätter und Seitenbereiche |
+| `motion-layout` | Layout, das sich an Ort und Stelle ändert, etwa eine einklappende Spalte |
+| `motion-move` | Etwas, das sich dreht oder verschiebt, etwa ein Chevron |
+
+Einfache `transition-*`-Klassen folgen der Rolle für Rückmeldung. Die Tokens stehen in `src/particles/tokens/motion.css`.
+
 ## Von v3 auf v4: Farb-Tokens umstellen
 
 Bis v3 war ein Farb-Token ein HSL-Kanal-Tripel ohne Funktion (`--primary: 221 83% 53%`, verwendet als `hsl(var(--primary))`). Seit v4 ist es ein vollständiger Farbwert. Das Bin `meimberg-ui-codemod-colors` stellt eine Anwendung um:
@@ -290,7 +318,7 @@ Ein app-eigener Helper baut darauf auf und ergänzt nur, was die App zusätzlich
 
 ## Screenshot-Vergleiche und Barrierefreiheit
 
-`make visual` rendert jede Story des gebauten Storybooks in Hell und Dunkel, vergleicht sie mit den Vergleichsbildern unter `tests/visual/__screenshots__/` und prüft sie mit axe. Der Lauf braucht Docker: Er startet den Playwright-Container, damit lokal und in der CI dieselben Bilder entstehen. Die CI fährt ihn auf einem arm64-Runner, passend zu Entwicklungsrechnern mit Apple Silicon.
+`make visual` rendert jede Story des gebauten Storybooks in Hell und Dunkel, Organisms und Templates zusätzlich im Demo-Theme, vergleicht sie mit den Vergleichsbildern unter `tests/visual/__screenshots__/` und prüft sie mit axe. Der Lauf braucht Docker: Er startet den Playwright-Container, damit lokal und in der CI dieselben Bilder entstehen. Die CI fährt ihn auf einem arm64-Runner, passend zu Entwicklungsrechnern mit Apple Silicon.
 
 | Befehl | Wofür |
 | --- | --- |
@@ -380,6 +408,7 @@ Unter `md` bricht alles um, die Suche nimmt die volle Breite. Jede Gruppe trägt
 | `recommended` (auch Default-Export) | Fertiges Flat-Config-Array für `**/*.{ts,tsx}` aus allen drei Listen. |
 | `pageCompositionPaths` | Opt-in-Einträge für `paths`: `PageHeader` und `PageContainer` aus `@meimberg/ui` (per `importNames`) → `Page`/`ListPage`. `FilterBar` bleibt erlaubt, seine Slots legen die Reihenfolge fest. |
 | `pageComposition(files, {ignores?})` | Flat-Config-Array, das `pageCompositionPaths` plus die Basis-Listen für `files` setzt; nach `recommended` einhängen. |
+| `meimberg/no-raw-motion` · `motionRules(files, {ignores?})` | Regel im Plugin `plugin`: meldet in String- und Template-Literalen die Klassen `duration-<n>`, `duration-[…]`, `ease-linear`/`-in`/`-out`/`-in-out`, `ease-[…]` und `transition-all` (auch mit Varianten-Präfix) und verweist auf die Bewegungsrollen `motion-feedback`, `motion-overlay`, `motion-panel`, `motion-layout`, `motion-move`. `recommended` setzt sie auf `warn`; `motionRules` setzt sie für `files` auf `error`. |
 
 Einfache App (Parser kommt aus `eslint-config-next`), vollständig in `examples/next-starter/eslint.config.mjs`:
 
@@ -423,7 +452,7 @@ Apps mit eigenen Listen spreaden `pageCompositionPaths` in den `paths` ihres Sei
 
 ## Komponenten-Inventar
 
-Source of Truth pro Komponente ist **Storybook** — veröffentlicht unter https://meimberg-io.github.io/io.meimberg.ui/ (Stand des letzten Release-Tags), lokal mit `make storybook` (http://localhost:6007) — Varianten, States, Props live. Foundations (Colors/Spacing/Typography/Radius/Responsive) dokumentieren `@meimberg/ui/tokens` app-agnostisch. Alle Entwicklungs-Befehle (Checks, Changeset, Release): `make help`.
+Source of Truth pro Komponente ist **Storybook** — veröffentlicht unter https://meimberg-io.github.io/io.meimberg.ui/ (Stand des letzten Release-Tags) und unter https://meimberg-io.github.io/io.meimberg.ui/next/ (Stand `main`), lokal mit `make storybook` (http://localhost:6007) — Varianten, States, Props live. Foundations (Colors/Spacing/Typography/Radius/Responsive) dokumentieren `@meimberg/ui/tokens` app-agnostisch. Alle Entwicklungs-Befehle (Checks, Changeset, Release): `make help`.
 
 ## Bekannte offene Punkte
 
@@ -440,6 +469,7 @@ Source of Truth pro Komponente ist **Storybook** — veröffentlicht unter https
 Abweichungen von Upstream, damit Updates aus shadcn nachvollziehbar bleiben:
 
 - Alle Primitives: Typografie-Rollen (`body`/`body-sm`/`caption`) statt Tailwind-Textgrößen, Tap-Target `pointer-coarse:min-h-tap`, Close-/Aktions-Icons aus `particles/icons`, Screenreader-Texte über `useLabels`.
+- Alle Primitives: Zeiten und Kurven über die Bewegungsrollen (`motion-overlay`, `motion-panel`, `motion-layout`, `motion-move`) statt `duration-*`/`ease-*`/`transition-all`.
 - `card`: `interactive` (Hover-Akzent + Pointer).
 - `alert-dialog`: `AlertDialogAction` nimmt `variant`/`tone`/`size` des Buttons.
 - `dialog`: Bottom-Sheet auf Mobile (`disableMobileSheet` schaltet es ab).

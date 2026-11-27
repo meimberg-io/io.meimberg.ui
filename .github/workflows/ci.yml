@@ -25,11 +25,15 @@ jobs:
       - run: make storybook-build
 
   visual:
-    name: Screenshot-Vergleiche und axe
+    name: Screenshot-Vergleiche und axe (${{ matrix.shard }}/4)
     # arm64 wie der Entwicklungsrechner: Die Vergleichsbilder entstehen lokal im
     # selben Container und stimmen nur bei gleicher Architektur Pixel für Pixel.
     runs-on: ubuntu-24.04-arm
     needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -38,11 +42,11 @@ jobs:
           node-version: '24'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
-      - run: make visual
+      - run: make visual VISUAL_ARGS="--shard=${{ matrix.shard }}/4 --workers=100%"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: visual-report
+          name: visual-report-${{ matrix.shard }}
           path: |
             tests/visual/report
             tests/visual/results

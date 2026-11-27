@@ -38,8 +38,9 @@ PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v1.65.1-noble
 VISUAL_DOCKER := docker run --rm --ipc=host -v "$(CURDIR)":/work -w /work
 VISUAL_TEST := npx playwright test -c tests/visual/playwright.config.ts
 
+# VISUAL_ARGS passes extra arguments to Playwright, e.g. VISUAL_ARGS="--shard=1/4".
 visual: storybook-build ## Compare every story with its baseline screenshot and run axe (needs Docker)
-	$(VISUAL_DOCKER) $(PLAYWRIGHT_IMAGE) $(VISUAL_TEST)
+	$(VISUAL_DOCKER) $(PLAYWRIGHT_IMAGE) $(VISUAL_TEST) $(VISUAL_ARGS)
 
 visual-update: storybook-build ## Rewrite the baseline screenshots after an intended change
 	$(VISUAL_DOCKER) $(PLAYWRIGHT_IMAGE) $(VISUAL_TEST) --grep-invert "a11y$$" --update-snapshots

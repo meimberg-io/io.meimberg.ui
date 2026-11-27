@@ -18,6 +18,14 @@ const FOUND_A11Y_DIR = path.join(HERE, 'results-a11y')
 const FIXED_NOW = new Date('2026-06-15T09:00:00+02:00')
 const SCHEMES = ['light', 'dark'] as const
 
+// Compositions also render in the demo theme: that is where a component that
+// ignores a token shows.
+const THEMED_LAYERS = ['04 Organisms/', '05 Templates/']
+const DEMO_SCHEMES = [
+  {suffix: 'demo-light', theme: 'demo brand'},
+  {suffix: 'demo-dark', theme: 'demo brand dark'},
+] as const
+
 const index = JSON.parse(readFileSync(path.join(ROOT, 'storybook-static/index.json'), 'utf8')) as {
   entries: Record<string, StoryEntry>
 }
@@ -55,7 +63,7 @@ test.beforeEach(async ({context}) => {
 
 async function openStory(page: Page, story: StoryEntry, scheme: string) {
   await page.clock.setFixedTime(FIXED_NOW)
-  await page.goto(`/iframe.html?id=${story.id}&viewMode=story&globals=theme:${scheme}`)
+  await page.goto(`/iframe.html?id=${story.id}&viewMode=story&globals=theme:${encodeURIComponent(scheme)}`)
   await page.waitForSelector('body.sb-show-main:not(.sb-show-preparing-story)')
   await expect(page.locator('body.sb-show-errordisplay')).toHaveCount(0)
   await page.evaluate(() => document.fonts.ready)
@@ -96,6 +104,15 @@ for (const story of stories) {
       await openStory(page, story, scheme)
       await expect(page).toHaveScreenshot(`${key}--${scheme}.png`, {fullPage: true})
     })
+  }
+
+  if (THEMED_LAYERS.some(layer => story.title.startsWith(layer))) {
+    for (const {suffix, theme} of DEMO_SCHEMES) {
+      test(`${story.title} › ${story.name} › ${suffix}`, async ({page}) => {
+        await openStory(page, story, theme)
+        await expect(page).toHaveScreenshot(`${key}--${suffix}.png`, {fullPage: true})
+      })
+    }
   }
 
   test(`${story.title} › ${story.name} › a11y`, async ({page}) => {

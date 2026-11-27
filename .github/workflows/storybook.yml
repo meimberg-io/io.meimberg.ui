@@ -1,11 +1,14 @@
 name: Storybook
 
-# Veröffentlicht das DS-Storybook auf GitHub Pages — bei jedem Release-Tag,
-# damit die Doku dem zuletzt veröffentlichten Stand entspricht, und manuell.
+# Veröffentlicht das DS-Storybook auf GitHub Pages in zwei Ständen: unter `/`
+# den Stand des letzten Release-Tags, unter `/next/` den Stand von `main`.
+# Vorab-Tags (`v4.0.0-next.1`) lösen keinen Lauf aus und ersetzen den
+# Release-Stand nicht.
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 
 permissions:
@@ -22,17 +25,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: 'pnpm'
-      - run: pnpm install --frozen-lockfile
-      - run: make storybook-build
+      - name: Storybook des letzten Release bauen
+        run: |
+          release=$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -Ev -- '-' | head -n 1)
+          echo "Release: $release"
+          git worktree add ../release "$release"
+          (cd ../release && pnpm install --frozen-lockfile && pnpm run build-storybook)
+          mkdir -p site
+          cp -R ../release/storybook-static/. site/
+      - name: Storybook vom Stand main bauen
+        run: |
+          git worktree add ../next origin/main
+          (cd ../next && pnpm install --frozen-lockfile && pnpm run build-storybook)
+          mkdir -p site/next
+          cp -R ../next/storybook-static/. site/next/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: storybook-static
+          path: site
 
   deploy:
     needs: build
