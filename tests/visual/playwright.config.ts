@@ -14,7 +14,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list'], ['html', {outputFolder: './report', open: 'never'}]],
   expect: {
-    toHaveScreenshot: {animations: 'disabled', caret: 'hide', maxDiffPixels: 0},
+    toHaveScreenshot: {animations: 'disabled', caret: 'hide', maxDiffPixels: 0, threshold: 0},
   },
   use: {
     ...devices['Desktop Chrome'],

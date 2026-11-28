@@ -15,6 +15,8 @@ const USAGE = `Usage: meimberg-ui-codemod-colors [--dry] <file-or-directory>...
 
 Rewrites, in .css/.ts/.tsx/.js/.jsx/.mjs/.mdx files:
   --token: 221 83% 53%;             ->  --token: hsl(221 83% 53%);
+  --token: 0 0% 0% / 0.8;           ->  --token: hsl(0 0% 0% / 0.8);
+  '--token': '221 83% 53%'          ->  '--token': 'hsl(221 83% 53%)'   (a token in a JS style object)
   hsl(var(--token))                  ->  var(--token)
   hsl(var(--token) / 0.4)            ->  color-mix(in srgb, var(--token) 40%, transparent)
 
@@ -22,8 +24,12 @@ Options:
   --dry       Report what would change, write nothing
   -h, --help  This help
 
-Not rewritten, but reported: hsl() calls built from a runtime value, such as
-\`hsl(\${tint} / .12)\`. Pass a full colour there and mix it with color-mix().`
+A token name may contain template placeholders: hsl(var(--prio-\${n})) is rewritten too.
+
+Not rewritten, but reported: every remaining hsl()/hsla() call that contains var() or a
+template placeholder standing for more than the channels, such as
+\`hsl(var(--primary) / \${alpha})\`, \`hsl(var(--x, 0 0% 50%))\` or \`hsl(\${tint} / .12)\`.
+Pass a full colour there and mix it with color-mix().`
 
 const EXTENSIONS = new Set(['.css', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.mdx'])
 const SKIPPED_DIRS = new Set(['node_modules', '.next', '.git', 'dist', 'build', 'storybook-static'])
@@ -31,16 +37,42 @@ const SKIPPED_DIRS = new Set(['node_modules', '.next', '.git', 'dist', 'build', 
 const NUMBER = String.raw`-?(?:\d+\.?\d*|\.\d+)`
 const TRIPLE = String.raw`${NUMBER}(?:deg)?\s+${NUMBER}%\s+${NUMBER}%`
 // A custom property whose whole value is an HSL channel triple.
-const DECLARATION = new RegExp(String.raw`(--[\w-]+\s*:\s*)(${TRIPLE})(\s*(?:!important\s*)?[;}])`, 'g')
-// `--token` or a template placeholder that resolves to one, e.g. `${token}`.
-const TOKEN = String.raw`(?:--[\w-]+|\$\{[^}]+\})`
+const ALPHA = String.raw`(?:\s*\/\s*${NUMBER}%?)?`
+const DECLARATION = new RegExp(String.raw`(--[\w-]+\s*:\s*)(${TRIPLE}${ALPHA})(\s*(?:!important\s*)?[;}])`, 'g')
+// A token set in a JS style object: `'--tint': '221 83% 53%'`, either quote style.
+const STYLE_ENTRY = new RegExp(String.raw`(['"]--[\w-]+['"]\s*:\s*)(['"])(${TRIPLE}${ALPHA})\2`, 'g')
+// `--token` (the name may contain template placeholders, e.g. `--prio-${n}`) or a
+// template placeholder that resolves to a whole token, e.g. `${token}`.
+const TOKEN = String.raw`(?:--(?:[\w-]|\$\{[^}]+\})*|\$\{[^}]+\})`
 const WRAPPED = new RegExp(String.raw`hsl\(\s*var\(\s*(${TOKEN})\s*\)\s*(?:\/\s*(${NUMBER}%?)\s*)?\)`, 'g')
-// `hsl(${tint} / .12)` or `hsl(${channels})`: the placeholder stands for all three channels.
-const RUNTIME = /hsl\(\s*\$\{[^}]+\}\s*(?=[/)])/g
+const COLOR_CALL = /\bhsla?\(/g
 
 function toPercent(alpha) {
   const value = alpha.endsWith('%') ? Number(alpha.slice(0, -1)) : Number(alpha) * 100
   return `${Number(value.toFixed(4))}%`
+}
+
+/** Text of the call that opens at `open` (the index of its `(`), up to the matching `)`. */
+function callBody(text, open) {
+  let depth = 0
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '(') depth++
+    else if (text[i] === ')' && --depth === 0) return text.slice(open + 1, i)
+    else if (text[i] === '\n') break
+  }
+  return text.slice(open + 1, text.indexOf('\n', open) === -1 ? undefined : text.indexOf('\n', open))
+}
+
+/**
+ * True when an hsl() call cannot be rewritten mechanically: it reads a custom
+ * property, or a placeholder stands for fewer than the three channels.
+ * `hsl(${hue} 60% 45%)` is a plain colour and passes.
+ */
+function needsManualChange(body) {
+  if (body.includes('var(')) return true
+  if (!body.includes('${')) return false
+  const channels = body.replace(/\$\{[^}]*\}/g, 'X').split('/')[0].split(/[\s,]+/).filter(Boolean)
+  return channels.length < 3
 }
 
 /** Inside a Tailwind arbitrary value (`border-[...]`) spaces are written as underscores. */
@@ -67,6 +99,11 @@ export function transform(text) {
     return `${head}hsl(${triple})${tail}`
   })
 
+  next = next.replace(STYLE_ENTRY, (_match, head, quote, value) => {
+    declarations++
+    return `${head}${quote}hsl(${value})${quote}`
+  })
+
   next = next.replace(WRAPPED, (match, token, alpha, offset, whole) => {
     usages++
     if (alpha === undefined) return `var(${token})`
@@ -74,10 +111,14 @@ export function transform(text) {
     return isInArbitraryValue(whole, offset) ? mixed.replaceAll(', ', ',').replaceAll(' ', '_') : mixed
   })
 
-  const leftovers = [...next.matchAll(RUNTIME)].map(match => {
+  const leftovers = []
+  for (const match of next.matchAll(COLOR_CALL)) {
+    const open = match.index + match[0].length - 1
+    const body = callBody(next, open)
+    if (!needsManualChange(body)) continue
     const line = next.slice(0, match.index).split('\n').length
-    return `line ${line}: ${match[0]}…`
-  })
+    leftovers.push(`line ${line}: ${match[0]}${body}…`)
+  }
 
   return {text: next, declarations, usages, leftovers}
 }
@@ -128,7 +169,7 @@ function main() {
   const verb = values.dry ? 'would change' : 'changed'
   console.log(`[codemod-colors] ${verb} ${files} file(s): ${declarations} token declaration(s), ${usages} usage(s).`)
   if (leftovers.length > 0) {
-    console.log(`[codemod-colors] ${leftovers.length} place(s) need a manual change (hsl() built from a runtime value):`)
+    console.log(`[codemod-colors] ${leftovers.length} place(s) need a manual change (hsl() that reads a custom property or a runtime value):`)
     for (const leftover of leftovers) console.log(`  ${leftover}`)
   }
 }

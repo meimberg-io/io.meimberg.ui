@@ -43,12 +43,12 @@ visual: storybook-build ## Compare every story with its baseline screenshot and 
 	$(VISUAL_DOCKER) $(PLAYWRIGHT_IMAGE) $(VISUAL_TEST) $(VISUAL_ARGS)
 
 visual-update: storybook-build ## Rewrite the baseline screenshots after an intended change
-	$(VISUAL_DOCKER) $(PLAYWRIGHT_IMAGE) $(VISUAL_TEST) --grep-invert "a11y$$" --update-snapshots
+	$(VISUAL_DOCKER) $(PLAYWRIGHT_IMAGE) $(VISUAL_TEST) --grep-invert "a11y (light|dark)$$" --update-snapshots
 
-visual-a11y-update: storybook-build ## Rewrite the list of known accessibility findings (it may only shrink)
+visual-a11y-update: storybook-build ## Rewrite the list of known accessibility findings (it may only shrink; ALLOW_NEW=1 admits new findings)
 	node tests/visual/merge-a11y.mjs --reset
-	$(VISUAL_DOCKER) -e A11Y_UPDATE=1 $(PLAYWRIGHT_IMAGE) $(VISUAL_TEST) --grep "a11y$$"
-	node tests/visual/merge-a11y.mjs
+	$(VISUAL_DOCKER) -e A11Y_UPDATE=1 $(PLAYWRIGHT_IMAGE) $(VISUAL_TEST) --grep "a11y (light|dark)$$"
+	node tests/visual/merge-a11y.mjs $(if $(ALLOW_NEW),--allow-new)
 
 # --- Release ---
 

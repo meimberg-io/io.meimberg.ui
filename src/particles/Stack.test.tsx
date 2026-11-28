@@ -40,6 +40,33 @@ describe('Stack particle', () => {
     expect(STACK_GAP.section).toBe('gap-section')
   })
 
+  it('maps its lookup tables to literal class names', () => {
+    expect(STACK_DIRECTION).toEqual({vertical: 'flex-col', horizontal: 'flex-row'})
+    expect(STACK_GAP).toEqual({
+      none: 'gap-0',
+      xs: 'gap-1',
+      sm: 'gap-2',
+      md: 'gap-3',
+      lg: 'gap-4',
+      xl: 'gap-6',
+      density: 'gap-density',
+      section: 'gap-section',
+    })
+    expect(STACK_ALIGN).toEqual({
+      start: 'items-start',
+      center: 'items-center',
+      end: 'items-end',
+      stretch: 'items-stretch',
+      baseline: 'items-baseline',
+    })
+    expect(STACK_JUSTIFY).toEqual({
+      start: 'justify-start',
+      center: 'justify-center',
+      end: 'justify-end',
+      between: 'justify-between',
+    })
+  })
+
   it('merges className, forwards ref and sets data-slot', () => {
     const ref = createRef<HTMLElement>()
     const {getByTestId} = renderWithUi(<Stack ref={ref} className="p-2" data-testid="s" />)

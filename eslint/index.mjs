@@ -1,7 +1,9 @@
 // @meimberg/ui/eslint — DS usage rules for consuming apps.
 //
-// Plain ESM, no build step, no plugin dependency: the rules are expressed
-// with ESLint core rules (`no-restricted-imports`, `no-restricted-syntax`).
+// Plain ESM, no build step, no npm dependency. The import and syntax rules are
+// ESLint core rules (`no-restricted-imports`, `no-restricted-syntax`); the rules
+// that need more logic live in the exported `plugin`, which `recommended`
+// registers under the name `meimberg` (`meimberg/no-raw-motion`).
 //
 // ESLint flat config does not merge rule options: a later config object that
 // sets `no-restricted-imports` / `no-restricted-syntax` for the same files
@@ -229,13 +231,48 @@ const noServerIconProps = {
 // class list decides the speed of one component on its own. Components name a
 // role (`motion-feedback`, `motion-overlay`, `motion-panel`, `motion-layout`,
 // `motion-move`) and the tokens decide. `transition-all` is reported as well:
-// it animates properties nobody chose.
-const RAW_MOTION = /(?:^|[\s:])(duration-(?:\d+|\[[^\]\s]*\])|ease-(?:in-out|linear|in|out|\[[^\]\s]*\])|transition-all)(?=$|\s)/g
+// it animates properties nobody chose. The important modifier may stand before
+// or after the class (`!duration-200`, `duration-200!`); `duration-(--x)` is the
+// v4 variable form.
+const RAW_MOTION =
+  /(?:^|[\s:])!?(duration-(?:\d+|\[[^\]\s]*\]|\(--[^)\s]*\))|ease-(?:in-out|linear|in|out|\[[^\]\s]*\]|\(--[^)\s]*\))|transition-all)!?(?=$|\s)/g
+
+// Only class contexts are checked: literals inside a `className` / `class`
+// attribute and inside the arguments of these class helpers, at any depth.
+const CLASS_ATTRIBUTES = new Set(['className', 'class'])
+const CLASS_HELPERS = new Set(['cn', 'clsx', 'cva', 'twMerge', 'twJoin'])
+
+function isClassContext(node, ancestors) {
+  let child = node
+  for (let i = ancestors.length - 1; i >= 0; i--) {
+    const ancestor = ancestors[i]
+    if (
+      ancestor.type === 'JSXAttribute' &&
+      ancestor.name.type === 'JSXIdentifier' &&
+      CLASS_ATTRIBUTES.has(ancestor.name.name)
+    ) {
+      return true
+    }
+    if (
+      ancestor.type === 'CallExpression' &&
+      ancestor.callee.type === 'Identifier' &&
+      CLASS_HELPERS.has(ancestor.callee.name) &&
+      ancestor.arguments.includes(child)
+    ) {
+      return true
+    }
+    child = ancestor
+  }
+  return false
+}
 
 const noRawMotion = {
   meta: {
     type: 'suggestion',
-    docs: {description: 'Disallow raw duration, easing and transition-all classes; use the motion roles.'},
+    docs: {
+      description:
+        'Disallow raw duration, easing and transition-all classes in class contexts (className, cn/clsx/cva/twMerge/twJoin); use the motion roles.',
+    },
     schema: [],
     messages: {
       rawMotion:
@@ -244,7 +281,9 @@ const noRawMotion = {
   },
   create(context) {
     function check(node, text) {
-      for (const match of text.matchAll(RAW_MOTION)) {
+      const matches = [...text.matchAll(RAW_MOTION)]
+      if (matches.length === 0 || !isClassContext(node, context.sourceCode.getAncestors(node))) return
+      for (const match of matches) {
         context.report({node, messageId: 'rawMotion', data: {token: match[1]}})
       }
     }

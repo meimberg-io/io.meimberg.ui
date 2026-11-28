@@ -8,7 +8,7 @@ const meta: Meta<typeof Heading> = {
   args: {level: 1, children: 'Project overview'},
   argTypes: {
     level: {control: 'inline-radio', options: [1, 2, 3]},
-    tone: {control: 'inline-radio', options: ['default', 'muted']},
+    tone: {control: 'inline-radio', options: [undefined, 'neutral']},
   },
 }
 
@@ -30,8 +30,8 @@ export const Levels: Story = {
 export const Tones: Story = {
   render: () => (
     <Stack gap="sm">
-      <Heading level={2} tone="default">Default</Heading>
-      <Heading level={2} tone="muted">Muted</Heading>
+      <Heading level={2} >No tone</Heading>
+      <Heading level={2} tone="neutral">Neutral</Heading>
     </Stack>
   ),
 }

@@ -26,8 +26,9 @@ jobs:
 
   visual:
     name: Screenshot-Vergleiche und axe (${{ matrix.shard }}/4)
-    # arm64 wie der Entwicklungsrechner: Die Vergleichsbilder entstehen lokal im
-    # selben Container und stimmen nur bei gleicher Architektur Pixel für Pixel.
+    # arm64 like the development machine: the reference images are created
+    # locally in the same container and match pixel for pixel only on the same
+    # architecture.
     runs-on: ubuntu-24.04-arm
     needs: check
     strategy:
@@ -67,9 +68,9 @@ jobs:
           node-version: '24'
           cache: 'pnpm'
           cache-dependency-path: examples/next-starter/pnpm-lock.yaml
-      # Nicht frozen: das Beispiel soll immer gegen den aktuellen DS-Stand
-      # (file:../..) bauen, auch wenn sich dessen Dependencies geändert haben.
+      # Not frozen: the example always builds against the current DS state
+      # (file:../..), even when the DS dependencies have changed.
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm lint
-      # next build läuft inklusive TypeScript-Check über App und DS-Quelle.
+      # next build includes the TypeScript check over the app and the DS sources.
       - run: pnpm build

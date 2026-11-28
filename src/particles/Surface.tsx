@@ -1,5 +1,6 @@
-import {createElement, forwardRef, type ElementType, type HTMLAttributes} from 'react'
+import {createElement, forwardRef, type HTMLAttributes} from 'react'
 import {cn} from '../lib/cn'
+import type {LayoutElement} from './Stack'
 
 export type SurfaceLevel = 0 | 1 | 2 | 3
 export type SurfaceRadius = 'none' | 'sm' | 'md' | 'lg' | 'xl'
@@ -38,7 +39,7 @@ export const SURFACE_PADDING: Record<SurfacePadding, string> = {
 
 export interface SurfaceProps extends HTMLAttributes<HTMLElement> {
   /** Rendered element. Default: `div`. */
-  as?: ElementType
+  as?: LayoutElement
   /** Surface level 0–3. Default: `1`. */
   level?: SurfaceLevel
   /** Draws a border. */

@@ -1,5 +1,20 @@
-import {createElement, forwardRef, type ElementType, type HTMLAttributes} from 'react'
+import {createElement, forwardRef, type HTMLAttributes} from 'react'
 import {cn} from '../lib/cn'
+
+/** Elements a layout particle can render as. */
+export type LayoutElement =
+  | 'div'
+  | 'section'
+  | 'article'
+  | 'aside'
+  | 'header'
+  | 'footer'
+  | 'main'
+  | 'nav'
+  | 'ul'
+  | 'ol'
+  | 'li'
+  | 'span'
 
 export type StackDirection = 'vertical' | 'horizontal'
 export type StackGap = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'density' | 'section'
@@ -40,7 +55,7 @@ export const STACK_JUSTIFY: Record<StackJustify, string> = {
 
 export interface StackProps extends HTMLAttributes<HTMLElement> {
   /** Rendered element. Default: `div`. */
-  as?: ElementType
+  as?: LayoutElement
   /** Main axis. Default: `vertical`. */
   direction?: StackDirection
   /** Space between children. Default: `md`. */

@@ -15,12 +15,12 @@ describe('Text particle', () => {
 
   it('maps variant, tone, weight and align to their classes', () => {
     const {getByText} = renderWithUi(
-      <Text variant="caption" tone="muted" weight="semibold" align="center">
+      <Text variant="caption" tone="neutral" weight="semibold" align="center">
         Hello
       </Text>,
     )
     const el = getByText('Hello')
-    expect(el).toHaveClass(TEXT_VARIANT.caption, TEXT_TONE.muted, TEXT_WEIGHT.semibold, TEXT_ALIGN.center)
+    expect(el).toHaveClass(TEXT_VARIANT.caption, TEXT_TONE.neutral, TEXT_WEIGHT.semibold, TEXT_ALIGN.center)
   })
 
   it('maps every tone', () => {
@@ -29,6 +29,55 @@ describe('Text particle', () => {
       expect(getByText(tone)).toHaveClass(cls)
       unmount()
     }
+  })
+
+  it('uses the foreground colour without a tone', () => {
+    const {getByText} = renderWithUi(<Text>Hello</Text>)
+    expect(getByText('Hello')).toHaveClass('text-foreground')
+  })
+
+  it('passes htmlFor on a label', () => {
+    const {getByText} = renderWithUi(
+      <Text as="label" htmlFor="field">
+        Hello
+      </Text>,
+    )
+    expect(getByText('Hello')).toHaveAttribute('for', 'field')
+  })
+
+  it('adds block to a truncated inline element only', () => {
+    const {getByText, rerender} = renderWithUi(
+      <Text as="span" truncate>
+        Hello
+      </Text>,
+    )
+    expect(getByText('Hello')).toHaveClass('block', 'truncate')
+    rerender(
+      <Text as="label" truncate>
+        Hello
+      </Text>,
+    )
+    expect(getByText('Hello')).toHaveClass('block', 'truncate')
+    rerender(
+      <Text as="p" truncate>
+        Hello
+      </Text>,
+    )
+    expect(getByText('Hello')).not.toHaveClass('block')
+  })
+
+  it('maps its lookup tables to literal class names', () => {
+    expect(TEXT_VARIANT).toEqual({body: 'body', 'body-sm': 'body-sm', caption: 'caption'})
+    expect(TEXT_TONE).toEqual({
+      neutral: 'text-muted-foreground',
+      primary: 'text-primary',
+      success: 'text-success',
+      warning: 'text-warning',
+      info: 'text-info',
+      destructive: 'text-destructive',
+    })
+    expect(TEXT_WEIGHT).toEqual({regular: 'font-normal', medium: 'font-medium', semibold: 'font-semibold'})
+    expect(TEXT_ALIGN).toEqual({start: 'text-start', center: 'text-center', end: 'text-end'})
   })
 
   it('applies truncate and numeric', () => {

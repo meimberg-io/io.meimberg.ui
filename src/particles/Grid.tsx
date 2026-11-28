@@ -1,6 +1,6 @@
-import {createElement, forwardRef, type CSSProperties, type ElementType, type HTMLAttributes} from 'react'
+import {createElement, forwardRef, type CSSProperties, type HTMLAttributes} from 'react'
 import {cn} from '../lib/cn'
-import {STACK_GAP, type StackGap} from './Stack'
+import {STACK_GAP, type LayoutElement, type StackGap} from './Stack'
 
 export type GridColumns = 1 | 2 | 3 | 4 | 6 | 12
 export type GridGap = StackGap
@@ -16,7 +16,7 @@ export const GRID_COLUMNS: Record<GridColumns, string> = {
 
 interface GridBaseProps extends HTMLAttributes<HTMLElement> {
   /** Rendered element. Default: `div`. */
-  as?: ElementType
+  as?: LayoutElement
   /** Space between cells; same scale as `Stack`. Default: `md`. */
   gap?: GridGap
 }
@@ -50,7 +50,7 @@ export const Grid = forwardRef<HTMLElement, GridProps>(function Grid(
   const autoStyle: CSSProperties | undefined =
     minItemWidth === undefined
       ? undefined
-      : {gridTemplateColumns: `repeat(auto-fill, minmax(${minItemWidth}, 1fr))`}
+      : {gridTemplateColumns: `repeat(auto-fill, minmax(min(${minItemWidth}, 100%), 1fr))`}
   return createElement(as, {
     ref,
     'data-slot': 'grid',

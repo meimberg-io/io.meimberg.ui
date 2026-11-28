@@ -1,225 +1,509 @@
 {
-  "appshell--default": [
-    "color-contrast",
-    "list",
-    "listitem"
-  ],
-  "appsidebar--default": [
-    "color-contrast"
-  ],
-  "avatar--broken-image-fallback": [
-    "color-contrast"
-  ],
-  "avatar--circle": [
-    "color-contrast"
-  ],
-  "avatar--default": [
-    "color-contrast"
-  ],
-  "avatar--hash-colors": [
-    "color-contrast"
-  ],
-  "avatar--sizes": [
-    "color-contrast"
-  ],
-  "avatar--tones": [
-    "color-contrast"
-  ],
-  "badge--compact": [
-    "color-contrast"
-  ],
-  "badge--leading-and-trailing": [
-    "color-contrast"
-  ],
-  "badge--tone-variant-matrix": [
-    "color-contrast"
-  ],
-  "breadcrumbs--two-levels": [
-    "list",
-    "listitem"
-  ],
-  "breadcrumbs--without-root": [
-    "list",
-    "listitem"
-  ],
-  "button--busy": [
-    "color-contrast"
-  ],
-  "button--variants-and-tones": [
-    "color-contrast"
-  ],
-  "button--with-icon": [
-    "color-contrast"
-  ],
-  "chip--active": [
-    "color-contrast"
-  ],
-  "chip--compact-below": [
-    "color-contrast"
-  ],
-  "chip--removable": [
-    "color-contrast"
-  ],
-  "chip--sizes": [
-    "color-contrast"
-  ],
-  "chip--tones": [
-    "color-contrast"
-  ],
-  "chip--with-icon-and-count": [
-    "color-contrast"
-  ],
-  "colors--all": [
-    "color-contrast"
-  ],
-  "combobox--empty": [
-    "button-name"
-  ],
-  "comingsoon--custom-description": [
-    "color-contrast"
-  ],
-  "comingsoon--default": [
-    "color-contrast"
-  ],
-  "comingsoon--sizes": [
-    "color-contrast"
-  ],
-  "comingsoon--without-title": [
-    "color-contrast"
-  ],
-  "datepicker--sm-compact": [
-    "nested-interactive"
-  ],
-  "datepicker--with-clear": [
-    "nested-interactive"
-  ],
-  "density--tiers": [
-    "scrollable-region-focusable"
-  ],
-  "detailfield--multiline-value": [
-    "color-contrast"
-  ],
-  "detailfield--stack": [
-    "color-contrast"
-  ],
-  "detailfield--with-badge": [
-    "color-contrast"
-  ],
-  "filterbar--with-below-row": [
-    "color-contrast"
-  ],
-  "formactions--custom-labels": [
-    "color-contrast"
-  ],
-  "formactions--default": [
-    "color-contrast"
-  ],
-  "formfield--combined": [
-    "color-contrast"
-  ],
-  "formfield--with-description": [
-    "color-contrast"
-  ],
-  "formfield--with-hint": [
-    "color-contrast"
-  ],
-  "formsection--multiple-fields": [
-    "color-contrast"
-  ],
-  "formsection--with-description": [
-    "color-contrast"
-  ],
-  "kpitile--custom-comparison": [
-    "color-contrast"
-  ],
-  "kpitile--default": [
-    "color-contrast"
-  ],
-  "kpitile--flat": [
-    "color-contrast"
-  ],
-  "kpitile--hero-kpi": [
-    "color-contrast"
-  ],
-  "kpitile--tone-neutral": [
-    "color-contrast"
-  ],
-  "kpitile--tone-success": [
-    "color-contrast"
-  ],
-  "kpitile--tone-warning": [
-    "color-contrast"
-  ],
-  "kpitile--variant-default": [
-    "color-contrast"
-  ],
-  "kpitile--variant-emphasis": [
-    "color-contrast"
-  ],
-  "kpitile--variant-muted": [
-    "color-contrast"
-  ],
-  "kpitile--with-sparkline-and-delta": [
-    "color-contrast"
-  ],
-  "listpage--default": [
-    "color-contrast"
-  ],
-  "listpage--with-intro-kpis": [
-    "color-contrast"
-  ],
-  "listpage--without-filters": [
-    "color-contrast"
-  ],
-  "markdownrenderer--code-and-links": [
-    "color-contrast"
-  ],
-  "markdownrenderer--table-and-task-list": [
-    "label"
-  ],
-  "page--with-leading-and-meta": [
-    "color-contrast"
-  ],
-  "pageheader--with-jsx-description": [
-    "color-contrast"
-  ],
-  "responsive--all": [
-    "heading-order"
-  ],
-  "scrollablecontent--overflowing": [
-    "scrollable-region-focusable"
-  ],
-  "select--pill-required": [
-    "button-name"
-  ],
-  "text--tones": [
-    "color-contrast"
-  ],
-  "textfield--disabled": [
-    "label"
-  ],
-  "textfield--filled": [
-    "label"
-  ],
-  "textfield--textarea-filled": [
-    "label"
-  ],
-  "textfield--with-trailing": [
-    "label"
-  ],
-  "usermenu--collapsed": [
-    "color-contrast",
-    "label-content-name-mismatch"
-  ],
-  "usermenu--expanded": [
-    "color-contrast",
-    "label-content-name-mismatch"
-  ],
-  "usermenu--with-action-items": [
-    "color-contrast",
-    "label-content-name-mismatch"
-  ],
-  "usermenu--with-avatar-image": [
-    "label-content-name-mismatch"
-  ]
+  "appshell--default": {
+    "dark": {
+      "color-contrast": 2,
+      "list": 1,
+      "listitem": 1
+    },
+    "light": {
+      "color-contrast": 2,
+      "list": 1,
+      "listitem": 1
+    }
+  },
+  "appsidebar--default": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 2
+    }
+  },
+  "avatar--broken-image-fallback": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "avatar--circle": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "avatar--default": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "avatar--hash-colors": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "avatar--sizes": {
+    "dark": {
+      "color-contrast": 6
+    },
+    "light": {
+      "color-contrast": 6
+    }
+  },
+  "avatar--tones": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 2
+    }
+  },
+  "badge--compact": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "badge--leading-and-trailing": {
+    "light": {
+      "color-contrast": 2
+    }
+  },
+  "badge--tone-variant-matrix": {
+    "dark": {
+      "color-contrast": 4
+    },
+    "light": {
+      "color-contrast": 13
+    }
+  },
+  "breadcrumbs--two-levels": {
+    "dark": {
+      "list": 1,
+      "listitem": 2
+    },
+    "light": {
+      "list": 1,
+      "listitem": 2
+    }
+  },
+  "breadcrumbs--without-root": {
+    "dark": {
+      "list": 1,
+      "listitem": 2
+    },
+    "light": {
+      "list": 1,
+      "listitem": 2
+    }
+  },
+  "button--busy": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "button--variants-and-tones": {
+    "dark": {
+      "color-contrast": 4
+    },
+    "light": {
+      "color-contrast": 4
+    }
+  },
+  "button--with-icon": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "chip--active": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "chip--compact-below": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "chip--removable": {
+    "light": {
+      "color-contrast": 6
+    }
+  },
+  "chip--sizes": {
+    "light": {
+      "color-contrast": 2
+    }
+  },
+  "chip--tones": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 5
+    }
+  },
+  "chip--with-icon-and-count": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "colors--all": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 2
+    }
+  },
+  "combobox--empty": {
+    "dark": {
+      "button-name": 1
+    },
+    "light": {
+      "button-name": 1
+    }
+  },
+  "comingsoon--custom-description": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "comingsoon--default": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "comingsoon--sizes": {
+    "dark": {
+      "color-contrast": 3
+    },
+    "light": {
+      "color-contrast": 3
+    }
+  },
+  "comingsoon--without-title": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "datepicker--sm-compact": {
+    "dark": {
+      "nested-interactive": 1
+    },
+    "light": {
+      "nested-interactive": 1
+    }
+  },
+  "datepicker--with-clear": {
+    "dark": {
+      "nested-interactive": 1
+    },
+    "light": {
+      "nested-interactive": 1
+    }
+  },
+  "density--tiers": {
+    "dark": {
+      "scrollable-region-focusable": 1
+    },
+    "light": {
+      "scrollable-region-focusable": 1
+    }
+  },
+  "detailfield--multiline-value": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "detailfield--stack": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "detailfield--with-badge": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "filterbar--with-below-row": {
+    "light": {
+      "color-contrast": 4
+    }
+  },
+  "formactions--custom-labels": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "formactions--default": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "formfield--combined": {
+    "dark": {
+      "color-contrast": 3
+    },
+    "light": {
+      "color-contrast": 2
+    }
+  },
+  "formfield--with-description": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "formfield--with-error": {
+    "dark": {
+      "color-contrast": 1
+    }
+  },
+  "formfield--with-hint": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "formsection--multiple-fields": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 2
+    }
+  },
+  "formsection--with-description": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "kpitile--custom-comparison": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "kpitile--default": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "kpitile--flat": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "kpitile--hero-kpi": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "kpitile--tone-destructive": {
+    "dark": {
+      "color-contrast": 1
+    }
+  },
+  "kpitile--tone-neutral": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "kpitile--tone-success": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "kpitile--tone-warning": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "kpitile--variant-default": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "kpitile--variant-emphasis": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "kpitile--variant-muted": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "kpitile--with-sparkline-and-delta": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "listpage--default": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "listpage--with-intro-kpis": {
+    "light": {
+      "color-contrast": 2
+    }
+  },
+  "listpage--without-filters": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "markdownrenderer--code-and-links": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "markdownrenderer--table-and-task-list": {
+    "dark": {
+      "label": 3
+    },
+    "light": {
+      "label": 3
+    }
+  },
+  "page--with-leading-and-meta": {
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "pageheader--with-jsx-description": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "responsive--all": {
+    "dark": {
+      "heading-order": 1
+    },
+    "light": {
+      "heading-order": 1
+    }
+  },
+  "scrollablecontent--overflowing": {
+    "dark": {
+      "scrollable-region-focusable": 1
+    },
+    "light": {
+      "scrollable-region-focusable": 1
+    }
+  },
+  "select--pill-required": {
+    "dark": {
+      "button-name": 1
+    },
+    "light": {
+      "button-name": 1
+    }
+  },
+  "text--tones": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 3
+    }
+  },
+  "textfield--disabled": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "textfield--filled": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "textfield--textarea-filled": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "textfield--with-trailing": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "usermenu--collapsed": {
+    "dark": {
+      "label-content-name-mismatch": 1
+    },
+    "light": {
+      "color-contrast": 1,
+      "label-content-name-mismatch": 1
+    }
+  },
+  "usermenu--expanded": {
+    "dark": {
+      "label-content-name-mismatch": 1
+    },
+    "light": {
+      "color-contrast": 1,
+      "label-content-name-mismatch": 1
+    }
+  },
+  "usermenu--with-action-items": {
+    "dark": {
+      "label-content-name-mismatch": 1
+    },
+    "light": {
+      "color-contrast": 1,
+      "label-content-name-mismatch": 1
+    }
+  },
+  "usermenu--with-avatar-image": {
+    "dark": {
+      "label-content-name-mismatch": 1
+    },
+    "light": {
+      "label-content-name-mismatch": 1
+    }
+  }
 }

@@ -1,8 +1,8 @@
-/* @meimberg/ui — DS-Stylesheet.
- * Tailwind v4 + Design-System-Tokens (@meimberg/ui/tokens) + Radix-Animationen.
- * Konsumiert vom DS-Storybook (Preview) und potenziell von App 2 als
- * Basis-Stylesheet. Den `@source` auf die Package-Quelle bringt particles/tokens/theme.css mit.
- * Tokens package-intern relativ importiert (gleiches Package). */
+/* @meimberg/ui — design-system stylesheet.
+ * Tailwind v4 + design tokens (@meimberg/ui/tokens) + Radix animations.
+ * Used by the DS Storybook preview and usable as a base stylesheet by an app.
+ * The `@source` for the package sources comes with particles/tokens/theme.css.
+ * The tokens are imported by relative path (same package). */
 @import "tailwindcss";
 @import "./particles/tokens/theme.css";
 @import "tw-animate-css";

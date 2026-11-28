@@ -10,25 +10,3 @@
 :root {
   --font-inter: "Inter Variable";
 }
-
-/* The tokens expect the app to provide the font; Storybook bundles Inter so
- * that stories and baseline screenshots render in the real typeface. */
-:root {
-  --font-inter: "Inter Variable";
-}
-
-/* Demo-Marke für den Theme-Switch: zeigt, dass Komponenten einem Marken-
- * Override folgen (Primary, Ring, Sidebar, Radius). */
-.theme-demo {
-  --primary: hsl(262 70% 50%);
-  --ring: hsl(262 70% 50%);
-  --sidebar-primary: hsl(262 70% 50%);
-  --sidebar-ring: hsl(262 70% 50%);
-  --radius: 0.25rem;
-}
-.theme-demo.dark {
-  --primary: hsl(262 80% 68%);
-  --ring: hsl(262 80% 68%);
-  --sidebar-primary: hsl(262 80% 68%);
-  --sidebar-ring: hsl(262 80% 68%);
-}

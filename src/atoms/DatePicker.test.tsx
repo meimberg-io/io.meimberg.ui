@@ -115,8 +115,11 @@ describe('DatePicker', () => {
     expect(root).toHaveClass('relative')
   })
 
-  it('defaults to size lg (40 px, full width) and supports sm (32 px)', () => {
+  it('follows the density height without a size, fixes 40 px for lg and 32 px for sm', () => {
     const {rerender} = render(<DatePicker value={null} onChange={() => {}} />)
+    expect(screen.getByRole('button')).toHaveClass('h-field', 'w-full')
+    expect(screen.getByRole('button')).not.toHaveClass('h-10')
+    rerender(<DatePicker value={null} onChange={() => {}} size="lg" />)
     expect(screen.getByRole('button')).toHaveClass('h-10', 'w-full')
     rerender(<DatePicker value={null} onChange={() => {}} size="sm" />)
     expect(screen.getByRole('button')).toHaveClass('h-8', 'w-auto')

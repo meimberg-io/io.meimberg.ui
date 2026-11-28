@@ -3,8 +3,8 @@
 // und Consumer-Apps.
 //
 // Jede Komponenten-Datei (`*.tsx`) in den Layer-Verzeichnissen (Default
-// `atoms/`, `molecules/`, `organisms/` unter `src/`) braucht eine sibling
-// `<Component>.stories.tsx`. Umgekehrt darf keine Story ohne Komponenten-
+// `particles/`, `atoms/`, `molecules/`, `organisms/`, `templates/` unter `src/`)
+// braucht eine sibling `<Component>.stories.tsx`. Umgekehrt darf keine Story ohne Komponenten-
 // Sibling existieren (Orphan-Check).
 //
 // Server-Components sind von der Story-Pflicht ausgenommen — sie haben keinen

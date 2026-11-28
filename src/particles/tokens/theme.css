@@ -1,28 +1,27 @@
 /* ============================================================================
- * @meimberg/ui/tokens — Design-System-Foundations (Tailwind-v4-Preset)
+ * @meimberg/ui/tokens — design-system foundations (Tailwind v4 preset)
  *
- * Teilbare "Optik": Design-Tokens (:root/.dark), Theme-Bridge (@theme inline),
- * foundationale Custom-Variants, DS-Animationen, Reduced-Motion und Base-Resets.
- * Kein Component-CSS und keine Produkt-Fachlichkeit — die bleiben in der App.
- * Konsum: `@import "@meimberg/ui/tokens";` NACH `@import "tailwindcss";` in der
- * globals.css der jeweiligen App.
+ * The shareable look: design tokens (:root/.dark), the theme bridge
+ * (@theme inline), foundational custom variants, DS animations, reduced
+ * motion and base resets. No component CSS and no product-specific content;
+ * those stay in the app.
+ * Consume with `@import "@meimberg/ui/tokens";` AFTER `@import "tailwindcss";`
+ * in the app's globals.css.
  *
- * Die Palette ist bewusst neutral (Slate-Grautöne, blaues Primary). Eine App
- * setzt ihre Marke, indem sie die Farb-Tokens nach diesem Import in `:root`
- * und `.dark` überschreibt. Ein Token ist ein vollständiger CSS-Farbwert,
- * verwendet als `var(--token)`; Transparenz entsteht mit `color-mix()`. Typografie und
- * Radius hängen an `--type-*` bzw. `--radius`.
- *
- * Token-Änderung = Foundations-Story-Update im selben Changeset.
+ * The palette is deliberately neutral (slate greys, blue primary). An app sets
+ * its brand by overriding the colour tokens in `:root` and `.dark` after this
+ * import. A token is a complete CSS colour value used as `var(--token)`;
+ * transparency comes from `color-mix()`. Typography and radius hang on
+ * `--type-*` and `--radius`.
  * ==========================================================================*/
 
 @import "./motion.css";
 @import "./density.css";
 
-/* Tailwind v4 scannt `node_modules` nicht. Ohne diese Zeile fehlen in der
- * Consumer-App alle Utility-Klassen, die nur in @meimberg/ui-Komponenten
- * vorkommen. Der Pfad ist relativ zu dieser Datei (src/particles/tokens/ → src/) und
- * funktioniert daher unabhängig vom node-linker der App. */
+/* Tailwind v4 does not scan `node_modules`. Without this line the consuming
+ * app lacks every utility class that only occurs in @meimberg/ui components.
+ * The path is relative to this file (src/particles/tokens/ to src/), so it
+ * works regardless of the app's node-linker. */
 @source "../../";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -242,21 +241,11 @@
    * Desktop-Dichte unangetastet bleibt. */
   --spacing-tap: 2.75rem;
 
-  --animate-accordion-down: accordion-down var(--motion-duration-base) var(--motion-ease-out);
-  --animate-accordion-up: accordion-up var(--motion-duration-fast) var(--motion-ease-in);
   --animate-fade-in: fade-in var(--motion-duration-slow) var(--motion-ease-out);
   --animate-pulse-glow: pulse-glow 2s ease-in-out infinite;
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
 }
 
-@keyframes accordion-down {
-  from { height: 0; }
-  to { height: var(--radix-accordion-content-height); }
-}
-@keyframes accordion-up {
-  from { height: var(--radix-accordion-content-height); }
-  to { height: 0; }
-}
 @keyframes fade-in {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
@@ -363,8 +352,8 @@
   }
 }
 
-/* Form-Field-Shell — geteilte 40-px-Geometrie für Inputs,
- * Rich-Select-Trigger und Tag-Trigger. */
+/* Form-field shell — shared geometry for inputs, rich-select triggers and tag
+ * triggers; the height follows the density tier. */
 @utility field-shell {
   width: 100%;
   height: var(--density-field-height);

@@ -33,8 +33,19 @@ describe('Grid particle', () => {
   it('sets auto-fill columns inline for minItemWidth and adds no column class', () => {
     const {getByTestId} = renderWithUi(<Grid minItemWidth="12rem" data-testid="g" />)
     const el = getByTestId('g')
-    expect(el.style.gridTemplateColumns).toBe('repeat(auto-fill, minmax(12rem, 1fr))')
+    expect(el.style.gridTemplateColumns).toBe('repeat(auto-fill, minmax(min(12rem, 100%), 1fr))')
     expect(el.className).not.toContain('grid-cols')
+  })
+
+  it('maps its column table to literal class names', () => {
+    expect(GRID_COLUMNS).toEqual({
+      1: 'grid-cols-1',
+      2: 'grid-cols-2',
+      3: 'grid-cols-3',
+      4: 'grid-cols-4',
+      6: 'grid-cols-6',
+      12: 'grid-cols-12',
+    })
   })
 
   it('merges className, forwards ref and sets data-slot', () => {

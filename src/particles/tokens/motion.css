@@ -40,6 +40,16 @@
   transition-timing-function: var(--motion-ease-in-out);
 }
 
+/* Registered so the timing of an overlay does not leak into its descendants. */
+@property --tw-duration {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ease {
+  syntax: "*";
+  inherits: false;
+}
+
 /* Menus, popovers, tooltips and dialogs: sets the timing of the `animate-in`
  * and `animate-out` keyframes by state. */
 @utility motion-overlay {
@@ -70,7 +80,7 @@
 
 /* Something that moves or turns in place: a chevron, a handle, a thumb. */
 @utility motion-move {
-  transition-property: transform, opacity;
+  transition-property: transform, translate, scale, rotate, opacity;
   transition-duration: var(--motion-duration-base);
   transition-timing-function: var(--motion-ease-in-out);
 }

@@ -29,7 +29,8 @@ import {useDateLocale, useLabels, useUiLocale} from '../i18n/context'
 
 /**
  * Trigger-Größe auf der Control-Skala:
- *   - `lg` (Default): 40 px, `w-full` — Formularfelder mit Label darüber.
+ *   - no `size` (default): `w-full`, height follows the density tier (40 px comfortable) — form fields with a label above.
+ *   - `lg`: fixed 40 px, `w-full`.
  *   - `sm`: 32 px, `w-auto` — Property-Bars in Dialogen neben
  *     `<Chip size="sm">` / `<Select size="sm">`.
  */
@@ -39,6 +40,9 @@ const SIZE_CLASS: Record<DatePickerSize, string> = {
   sm: cn(CONTROL_SIZE.sm.height, CONTROL_SIZE.sm.text, 'w-auto gap-1.5 px-2.5'),
   lg: cn(CONTROL_SIZE.lg.height, CONTROL_SIZE.lg.text, 'w-full gap-2 px-3'),
 }
+
+// Default size: the height follows the density tier instead of a fixed step.
+const DEFAULT_SIZE_CLASS = cn('h-field', CONTROL_SIZE.lg.text, 'w-full gap-2 px-3')
 
 export interface DatePickerLabels {
   placeholder: string
@@ -140,7 +144,7 @@ export function DatePicker({
   locale,
   allowClear,
   showShortcuts = true,
-  size = 'lg',
+  size,
   labels,
   className,
   id: ownId,
@@ -187,7 +191,7 @@ export function DatePicker({
         disabled={disabled}
         className={cn(
           'focus-ring inline-flex items-center rounded-md border border-input bg-background text-left transition-colors cursor-pointer',
-          SIZE_CLASS[size],
+          size === undefined ? DEFAULT_SIZE_CLASS : SIZE_CLASS[size],
           'hover:bg-accent/50 focus:outline-none',
           'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-background',
           className,

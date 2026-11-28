@@ -20,8 +20,14 @@ describe('Select', () => {
       </FormField>,
     )
     const trigger = screen.getByRole('combobox', {name: 'Status'})
-    expect(trigger).toHaveClass('field-shell', 'focus-ring', 'h-10')
+    expect(trigger).toHaveClass('field-shell', 'focus-ring')
+    expect(trigger).not.toHaveClass('h-10')
     expect(trigger).toHaveTextContent('Pick a status')
+  })
+
+  it('adds the lg height only for an explicit size', () => {
+    renderWithUi(<Select<Status> value="open" onChange={() => {}} options={OPTIONS} size="lg" />)
+    expect(screen.getByRole('combobox')).toHaveClass('h-10')
   })
 
   it('maps size onto the control scale for both variants', () => {

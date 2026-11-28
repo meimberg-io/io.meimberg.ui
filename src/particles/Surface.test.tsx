@@ -37,6 +37,24 @@ describe('Surface particle', () => {
     )
   })
 
+  it('maps its lookup tables to literal class names', () => {
+    expect(SURFACE_LEVEL).toEqual({0: 'bg-surface-0', 1: 'bg-surface-1', 2: 'bg-surface-2', 3: 'bg-surface-3'})
+    expect(SURFACE_RADIUS).toEqual({
+      none: 'rounded-none',
+      sm: 'rounded-sm',
+      md: 'rounded-md',
+      lg: 'rounded-lg',
+      xl: 'rounded-xl',
+    })
+    expect(SURFACE_ELEVATION).toEqual({
+      none: '',
+      card: 'shadow-card',
+      floating: 'shadow-floating',
+      modal: 'shadow-modal',
+    })
+    expect(SURFACE_PADDING).toEqual({none: '', sm: 'p-3', md: 'p-4', lg: 'p-6'})
+  })
+
   it('merges className, forwards ref and sets data-slot', () => {
     const ref = createRef<HTMLElement>()
     const {getByTestId} = renderWithUi(<Surface ref={ref} className="mt-2" data-testid="s" />)

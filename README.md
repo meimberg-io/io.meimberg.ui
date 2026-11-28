@@ -264,8 +264,11 @@ pnpm exec meimberg-ui-codemod-colors --dry src
 | `--token: 221 83% 53%;` | `--token: hsl(221 83% 53%);` |
 | `hsl(var(--token))` | `var(--token)` |
 | `hsl(var(--token) / 0.4)` | `color-mix(in srgb, var(--token) 40%, transparent)` |
+| `--token: 0 0% 0% / 0.8;` | `--token: hsl(0 0% 0% / 0.8);` |
+| `'--token': '221 83% 53%'` (JS-Style-Objekt) | `'--token': 'hsl(221 83% 53%)'` |
 
-Ohne `--dry` schreibt es die Dateien. Stellen, an denen `hsl()` aus einem Laufzeitwert zusammengesetzt wird, etwa `` `hsl(${tint} / .12)` ``, meldet es und lässt sie stehen. Dort wird ein vollständiger Farbwert übergeben und mit `color-mix()` gemischt. `FormDialog.heroTint` erwartet seit v4 einen solchen Farbwert.
+Der Token-Name darf Template-Platzhalter enthalten: `` `hsl(var(--prio-${n}) / 0.5)` `` wird zu `` `color-mix(in srgb, var(--prio-${n}) 50%, transparent)` ``.
+Ohne `--dry` schreibt es die Dateien. Jeden verbleibenden `hsl()`-/`hsla()`-Aufruf, der `var(` oder einen Platzhalter für weniger als die drei Kanäle enthält, meldet es und lässt ihn stehen, etwa `` `hsl(${tint} / .12)` ``, `hsl(var(--x) / ${alpha})` oder `hsl(var(--x, 0 0% 50%))`. Ein Aufruf wie `` `hsl(${hue} 60% 45%)` `` ist ein gewöhnlicher Farbwert und wird nicht gemeldet. Dort wird ein vollständiger Farbwert übergeben und mit `color-mix()` gemischt. `FormDialog.heroTint` erwartet seit v4 einen solchen Farbwert.
 
 ## Testen in Apps
 
@@ -318,19 +321,19 @@ Ein app-eigener Helper baut darauf auf und ergänzt nur, was die App zusätzlich
 
 ## Screenshot-Vergleiche und Barrierefreiheit
 
-`make visual` rendert jede Story des gebauten Storybooks in Hell und Dunkel, Organisms und Templates zusätzlich im Demo-Theme, vergleicht sie mit den Vergleichsbildern unter `tests/visual/__screenshots__/` und prüft sie mit axe. Der Lauf braucht Docker: Er startet den Playwright-Container, damit lokal und in der CI dieselben Bilder entstehen. Die CI fährt ihn auf einem arm64-Runner, passend zu Entwicklungsrechnern mit Apple Silicon.
+`make visual` rendert jede Story des gebauten Storybooks in Hell und Dunkel, Organisms und Templates zusätzlich im Demo-Theme, die dichteabhängigen Komponenten (`TextField`, `Select`, `Combobox`, `DatePicker`, `FormField`, `FormRow`, `FormSection`, `FormDialog`, `DataTable`, `Density`) außerdem in der dichten Stufe (`<Schlüssel>--compact-light.png`). Es vergleicht die Bilder pixelgenau (`threshold: 0`) mit den Vergleichsbildern unter `tests/visual/__screenshots__/` und prüft jede Story in Hell und Dunkel mit axe. Der Lauf braucht Docker: Er startet den Playwright-Container, damit lokal und in der CI dieselben Bilder entstehen. Die CI fährt ihn auf einem arm64-Runner, passend zu Entwicklungsrechnern mit Apple Silicon.
 
 | Befehl | Wofür |
 | --- | --- |
 | `make visual` | Vergleichen und mit axe prüfen. Schlägt bei jeder Abweichung fehl; der Bericht liegt danach unter `tests/visual/report/`. |
 | `make visual-update` | Vergleichsbilder nach einer gewollten Änderung neu schreiben. Die geänderten Bilder gehören in denselben Commit wie die Änderung. |
-| `make visual-a11y-update` | Liste der bekannten axe-Befunde in `tests/visual/a11y-known.json` neu schreiben. |
+| `make visual-a11y-update` | Liste der bekannten axe-Befunde in `tests/visual/a11y-known.json` neu schreiben. Schlägt mit Exit-Code 1 und einer Liste fehl, wenn ein Eintrag neu ist oder eine Zahl gewachsen ist; `make visual-a11y-update ALLOW_NEW=1` nimmt solche Befunde bewusst auf. |
 
 **Regeln:**
 
 - Eine Story hängt nicht am Netz und nicht an der Uhrzeit. Der Lauf sperrt fremde Adressen und hält die Uhr auf einem festen Datum an.
 - Ein Bild heißt nach Komponente und Story, ohne die Ebene. Zieht eine Komponente in eine andere Ebene, bleibt ihr Vergleichsbild gültig.
-- `a11y-known.json` darf nur kürzer werden. Ein neuer Befund schlägt fehl, ein behobener Befund, der noch in der Liste steht, ebenfalls.
+- `a11y-known.json` hält je Story, Farbschema (`light`, `dark`) und axe-Regel die Zahl der betroffenen Knoten: `{"<schlüssel>": {"light": {"<regel>": <anzahl>}, "dark": {…}}}`. Die Liste darf nur kürzer werden: Eine Regel, die nicht aufgeführt ist, oder eine höhere Zahl schlägt fehl („new accessibility violations"). Eine aufgeführte Regel, die verschwunden ist, oder eine niedrigere Zahl schlägt ebenfalls fehl („a11y-known.json lists more than was found"); `make visual-a11y-update` schreibt das Schrumpfen immer.
 - Die axe-Regel `region` ist abgeschaltet: Sie verlangt Seiten-Landmarken, die eine einzelne Komponente nicht hat.
 - Die Version von `@playwright/test` in `package.json` und das Image im `Makefile` müssen übereinstimmen.
 
@@ -398,17 +401,17 @@ Unter `md` bricht alles um, die Suche nimmt die volle Breite. Jede Gruppe trägt
 
 ## ESLint-Regeln für Apps
 
-`@meimberg/ui/eslint` liefert die Regeln, die korrekte DS-Nutzung erzwingen — als ESLint-Core-Regeln (`no-restricted-imports`, `no-restricted-syntax`), ohne Plugin und ohne Build-Step.
+`@meimberg/ui/eslint` liefert die Regeln, die korrekte DS-Nutzung erzwingen — ohne Build-Step. Die Import- und Syntax-Regeln sind ESLint-Core-Regeln (`no-restricted-imports`, `no-restricted-syntax`); Regeln mit mehr Logik stecken im exportierten `plugin`. `recommended` registriert es unter dem Namen `meimberg`, die Regeln heißen daher `meimberg/<regel>`.
 
 | Export | Inhalt |
 | --- | --- |
 | `restrictedImportPaths` | Einträge für `no-restricted-imports` → `paths`: `lucide-react` (→ `@meimberg/ui/icons` + `Icon`), `@radix-ui/react-dialog` (→ `FormDialog`, `ui/dialog`, `ui/alert-dialog`), `@meimberg/ui/ui/avatar` (→ `Avatar`), `@meimberg/ui/ui/calendar` und `react-day-picker` (→ `DatePicker`), `@meimberg/ui/ui/sonner` (→ `Toaster`/`toast` aus dem Root-Barrel). |
 | `restrictedImportPatterns` | Einträge für `patterns`: pfadbasierte `KpiTile`-Importe (→ Root-Barrel), sonstige `@radix-ui/*` (→ `@meimberg/ui/ui/*`). |
 | `restrictedSyntax` | Selektoren für `no-restricted-syntax`: rohes `<input>`/`<textarea>`/`<select>` (→ `TextField`, `Select`, `Combobox`), `<h1 className="heading-1">` (→ `Page`/`ListPage`), `max-w-[1440px]` (→ `Page`/`ListPage` bzw. `PageContainer`), Inline-Card-Frame `bg-card border rounded-lg shadow-card` (→ `Card`/`DashboardCard`), `hover-lift` (→ `Card interactive`), `setTheme(...)` (→ `ThemeToggle`). |
-| `recommended` (auch Default-Export) | Fertiges Flat-Config-Array für `**/*.{ts,tsx}` aus allen drei Listen. |
+| `recommended` (auch Default-Export) | Fertiges Flat-Config-Array für `**/*.{ts,tsx}` aus allen drei Listen; registriert das Plugin als `meimberg` und setzt `meimberg/no-raw-motion` auf `warn`. |
 | `pageCompositionPaths` | Opt-in-Einträge für `paths`: `PageHeader` und `PageContainer` aus `@meimberg/ui` (per `importNames`) → `Page`/`ListPage`. `FilterBar` bleibt erlaubt, seine Slots legen die Reihenfolge fest. |
 | `pageComposition(files, {ignores?})` | Flat-Config-Array, das `pageCompositionPaths` plus die Basis-Listen für `files` setzt; nach `recommended` einhängen. |
-| `meimberg/no-raw-motion` · `motionRules(files, {ignores?})` | Regel im Plugin `plugin`: meldet in String- und Template-Literalen die Klassen `duration-<n>`, `duration-[…]`, `ease-linear`/`-in`/`-out`/`-in-out`, `ease-[…]` und `transition-all` (auch mit Varianten-Präfix) und verweist auf die Bewegungsrollen `motion-feedback`, `motion-overlay`, `motion-panel`, `motion-layout`, `motion-move`. `recommended` setzt sie auf `warn`; `motionRules` setzt sie für `files` auf `error`. |
+| `meimberg/no-raw-motion` · `motionRules(files, {ignores?})` | Regel im Plugin `plugin`: meldet die Klassen `duration-<n>`, `duration-[…]`, `duration-(--x)`, `ease-linear`/`-in`/`-out`/`-in-out`, `ease-[…]`, `ease-(--x)` und `transition-all` (auch mit Varianten-Präfix und mit `!` davor oder danach). Geprüft werden nur Klassen-Kontexte: String- und Template-Literale in einem JSX-`className`/`class` und in den Argumenten von `cn`, `clsx`, `cva`, `twMerge` und `twJoin` (in beliebiger Tiefe, auch Objekt-Schlüssel und Array-Elemente). Literale an anderer Stelle (`{easing: 'ease-in-out'}`, `animationEasing="ease-out"`) bleiben unberührt und verweist auf die Bewegungsrollen `motion-feedback`, `motion-overlay`, `motion-panel`, `motion-layout`, `motion-move`. `recommended` setzt sie auf `warn`; `motionRules` setzt sie für `files` auf `error`. |
 
 Einfache App (Parser kommt aus `eslint-config-next`), vollständig in `examples/next-starter/eslint.config.mjs`:
 

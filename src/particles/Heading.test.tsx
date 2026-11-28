@@ -1,7 +1,7 @@
 import {createRef} from 'react'
 import {describe, expect, it} from 'vitest'
 import {renderWithUi} from '../testing'
-import {Heading, HEADING_LEVEL, HEADING_TONE} from './Heading'
+import {Heading, HEADING_ELEMENT, HEADING_LEVEL, HEADING_TONE} from './Heading'
 
 describe('Heading particle', () => {
   it('renders h1-h3 for the level and applies the matching role class', () => {
@@ -26,15 +26,35 @@ describe('Heading particle', () => {
 
   it('maps tone and truncate', () => {
     const {getByRole} = renderWithUi(
-      <Heading level={1} tone="muted" truncate>
+      <Heading level={1} tone="neutral" truncate>
         Title
       </Heading>,
     )
-    expect(getByRole('heading')).toHaveClass(HEADING_TONE.muted, 'truncate')
+    expect(getByRole('heading')).toHaveClass(HEADING_TONE.neutral, 'truncate')
+  })
+
+  it('uses the foreground colour without a tone', () => {
+    const {getByRole} = renderWithUi(<Heading level={1}>Title</Heading>)
+    expect(getByRole('heading')).toHaveClass('text-foreground')
+  })
+
+  it('adds block to a truncated span', () => {
+    const {getByText} = renderWithUi(
+      <Heading level={1} as="span" truncate>
+        Title
+      </Heading>,
+    )
+    expect(getByText('Title')).toHaveClass('block', 'truncate')
+  })
+
+  it('maps its lookup tables to literal class names', () => {
+    expect(HEADING_LEVEL).toEqual({1: 'heading-1', 2: 'heading-2', 3: 'heading-3'})
+    expect(HEADING_ELEMENT).toEqual({1: 'h1', 2: 'h2', 3: 'h3'})
+    expect(HEADING_TONE).toEqual({neutral: 'text-muted-foreground'})
   })
 
   it('merges className, forwards ref and sets data-slot', () => {
-    const ref = createRef<HTMLHeadingElement>()
+    const ref = createRef<HTMLElement>()
     const {getByRole} = renderWithUi(
       <Heading level={1} ref={ref} className="mb-2" data-testid="h">
         Title

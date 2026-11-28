@@ -11,7 +11,7 @@ const meta: Meta<typeof Text> = {
     variant: {control: 'inline-radio', options: ['body', 'body-sm', 'caption']},
     tone: {
       control: 'select',
-      options: ['default', 'muted', 'primary', 'success', 'warning', 'info', 'destructive'],
+      options: [undefined, 'neutral', 'primary', 'success', 'warning', 'info', 'destructive'],
     },
     weight: {control: 'inline-radio', options: ['regular', 'medium', 'semibold']},
     align: {control: 'inline-radio', options: ['start', 'center', 'end']},
@@ -36,8 +36,8 @@ export const Variants: Story = {
 export const Tones: Story = {
   render: () => (
     <Stack gap="sm">
-      <Text tone="default">Default</Text>
-      <Text tone="muted">Muted</Text>
+      <Text>No tone</Text>
+      <Text tone="neutral">Neutral</Text>
       <Text tone="primary">Primary</Text>
       <Text tone="success">Success</Text>
       <Text tone="warning">Warning</Text>

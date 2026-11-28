@@ -1,5 +1,5 @@
-/* Eigene Marke: Tokens aus @meimberg/ui/tokens überschreiben. Ein Token ist ein
- * vollständiger CSS-Farbwert. Die Markenfarbe steckt in primary, ring und den Sidebar-Pendants. */
+/* Own brand: overrides tokens from @meimberg/ui/tokens. A token is a complete
+ * CSS colour value. The brand colour sits in primary, ring and the sidebar counterparts. */
 :root {
   --primary: hsl(262 70% 50%);
   --ring: hsl(262 70% 50%);

@@ -15,7 +15,13 @@ import './preview.css'
 const withProviders: Decorator = (Story, context) => {
   const story = (
     <TooltipProvider>
-      <Story />
+      {context.globals.density === 'compact' ? (
+        <div data-density="compact">
+          <Story />
+        </div>
+      ) : (
+        <Story />
+      )}
     </TooltipProvider>
   )
   return context.globals.locale === 'de' ? <UiI18nProvider {...de}>{story}</UiI18nProvider> : story
@@ -48,8 +54,20 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    density: {
+      description: 'Density tier',
+      toolbar: {
+        title: 'Density',
+        icon: 'component',
+        items: [
+          {value: 'comfortable', title: 'Comfortable'},
+          {value: 'compact', title: 'Compact'},
+        ],
+        dynamicTitle: true,
+      },
+    },
   },
-  initialGlobals: {locale: 'en'},
+  initialGlobals: {locale: 'en', density: 'comfortable'},
   decorators: [
     withProviders,
     withThemeByClassName({

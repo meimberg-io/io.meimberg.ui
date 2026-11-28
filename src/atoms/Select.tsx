@@ -1,7 +1,7 @@
 'use client'
 
 // Select — Einzelauswahl auf Radix Select, zwei Optiken:
-//   • `field` — Formularfeld (`field-shell`, volle Breite, Default `lg` = 40 px),
+//   • `field` — Formularfeld (`field-shell`, volle Breite, Höhe folgt der Dichtestufe),
 //   • `pill`  — Filter-/Property-Pill (border-bündiger Icon-Slot, Label-Tail,
 //               Chevron; Default `xs` = 26 px).
 //
@@ -43,8 +43,9 @@ const PILL: Record<ControlSize, {tail: string; chevron: string; surface: string}
   lg: {tail: 'gap-2 px-3 max-w-[200px]', chevron: 'size-3.5', surface: 'bg-transparent'},
 }
 
-// Field: `field-shell` liefert Border, Fläche, Padding und 40 px; kleinere
-// Größen überschreiben Höhe und Padding (Utilities sortieren nach der Shell).
+// Field: `field-shell` supplies border, surface, padding and the height of the
+// density tier; an explicit size overrides height and padding (utilities sort
+// after the shell). Without an explicit size only the shell's height applies.
 const FIELD: Record<ControlSize, string> = {
   xs: cn(CONTROL_SIZE.xs.height, CONTROL_SIZE.xs.text, 'px-2.5 gap-1.5'),
   sm: cn(CONTROL_SIZE.sm.height, 'px-2.5 gap-1.5'),
@@ -116,7 +117,7 @@ function SelectTrigger({
           className={cn(
             'field-shell focus-ring cursor-pointer hover:bg-accent/40',
             'disabled:cursor-not-allowed disabled:opacity-50',
-            FIELD[effectiveSize],
+            size !== undefined && FIELD[size],
             className,
           )}
           {...rest}

@@ -1,9 +1,8 @@
 name: Storybook
 
-# Veröffentlicht das DS-Storybook auf GitHub Pages in zwei Ständen: unter `/`
-# den Stand des letzten Release-Tags, unter `/next/` den Stand von `main`.
-# Vorab-Tags (`v4.0.0-next.1`) lösen keinen Lauf aus und ersetzen den
-# Release-Stand nicht.
+# Publishes the DS Storybook to GitHub Pages in two states: `/` serves the
+# last release tag, `/next/` serves `main`. Pre-release tags
+# (`v4.0.0-next.1`) trigger no run and do not replace the release state.
 
 on:
   push:
