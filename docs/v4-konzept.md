@@ -336,8 +336,12 @@ Die Referenzmasken liegen als Beispiel-Stories unter `src/examples/` und erschei
 | Auftrag | `ST-03`, speichert ausdrücklich | Positionen als bearbeitbare Kind-Zeilen mit Summen |
 | Aufgabenliste | `ST-01` mit `AA-02` | Bequeme Zeilenliste, gruppiert, Voreinstellungen als Ansichten, Kennzahl-Kacheln als Filter, Bearbeiten im Dialog; Client-Betrieb |
 | Ticket anlegen | `ST-04` als Seite | Formularzustand, Prüfung, alle neuen Felder, Abfrage beim Verlassen |
+| Vorhaben | `ST-01` mit `AA-03` | Kartenraster in zwei Gruppen, Kennzahl-Kacheln als Filter, angeheftete Filter, Suche mit Trefferzahl; die Karte selbst ist Fachinhalt des Beispiels |
+| Übersicht | `ST-06` | Umschalter aus wählbaren Kacheln, Kennzahlen mit Verlauf und Veränderung, Abschnitte mit Zähler und Aktion, Panels mit Zeilen in zwei Spalten |
+| Aufgabe bearbeiten | `ST-04` als Dialog | Zwei Felder für formatierten Text, abhängige Auswahlen, Eigenschaftenzeile aus kompakten Feldern, Nebenaktion im Fuß |
+| Vorhaben, Detail | `ST-03`, speichert je Feld | Kennzahlen, gewichteter Fortschritt, zwei Kind-Sammlungen mit Eingriffen in der Zeile |
 
-Die vier Masken aus der Entscheidung sind Ticketliste, Ticket, Auftragsliste und Aufgabenliste. Auftrag und „Ticket anlegen" kommen dazu, weil sonst bearbeitbare Kind-Zeilen und `ST-04` als Seite an keiner echten Maske geprüft wären. Tabs auf der Datensatzseite zeigt eine eigene Story: Das Ticket bleibt mit sieben Abschnitten unter der Schwelle aus `R-16`.
+Die vier Masken aus der Entscheidung sind Ticketliste, Ticket, Auftragsliste und Aufgabenliste. Auftrag und „Ticket anlegen" kommen dazu, weil sonst bearbeitbare Kind-Zeilen und `ST-04` als Seite an keiner echten Maske geprüft wären. Vorhaben, Übersicht, „Aufgabe bearbeiten" und das Detail eines Vorhabens kommen dazu, weil der Inhaber diese Masken zur Abnahme sehen will: Sie stellen Seiten aus Pulse nach. Vorhaben und Übersicht entstehen in `S-03`, die beiden anderen in `S-04`. Tabs auf der Datensatzseite zeigt eine eigene Story: Das Ticket bleibt mit sieben Abschnitten unter der Schwelle aus `R-16`.
 
 **Maßstab „ohne eigene Mechanik":** Ein Beispiel enthält Felddefinitionen, Daten, Aktionen und Fachinhalt. Es hält keinen eigenen Zustand für Filter, Sortierung, Gruppierung, Auswahl oder Ansichten und besteht alle Lint-Regeln ohne Ausnahme-Kommentar. Die Lint-Regeln für Anwendungen laufen dafür auch über `src/examples/`.
 
@@ -393,40 +397,58 @@ Was beim Umsetzen auffällt und nicht sofort behoben wird, steht hier, bis es er
 
 Die drei Listen-Beispiele sind mit dem Auftrag entstanden, nichts zu umgehen: Was die Bibliothek nicht ohne eigene Mechanik kann, blieb im Beispiel weg und steht hier. Jede Lücke wird vor v4.0.0 geschlossen, es sei denn, die Spalte „Entscheidung" sagt etwas anderes.
 
-| Nr. | Lücke | Entscheidung |
-| --- | --- | --- |
-| 1 | Eine Summe kann nur Summe, Mittel, Minimum, Maximum oder Anzahl sein; eine Quote als Verhältnis zweier Summen geht nicht. | Eigene Summenfunktion je Feld. |
-| 2 | Schwellenfarben gelten in Zellen, nicht in Gruppen- und Fußsummen. | Auch an Summen anwenden. |
-| 3 | Schwellen sind feste Bereiche; eine Färbung gegen einen Wert derselben Zeile fehlt. Ein Datumsfeld lässt sich gar nicht färben. | Ton als Funktion von Wert und Zeile, für Zahlen und Datum. |
-| 4 | Auf der Listenseite stehen die Summen als Liste im Fuß und nicht unter ihren Spalten. | In der Tabelle zeigt die Summenzeile der Tabelle die Summen; der Fuß zeigt dann nur Anzahl und Blättern. |
-| 5 | Der Spaltenkopf kennt kein Kurzlabel und keine Erklärung. | Kurzlabel und Beschreibung am Feld, Beschreibung als Tooltip am Kopf. |
-| 6 | Eine eigene Zelle ersetzt die Standardzelle ganz; die Standarddarstellung ist nicht wiederverwendbar. | Standardzelle als Baustein exportieren. |
-| 7 | Ein Datumsfeld gruppiert nur je Tag; Gruppen wie „Überfällig" und „Diese Woche" brauchen ein abgeleitetes Feld, das dann als Spalte und Filter auftaucht. | Gruppierung eines Datumsfelds nach Tag, Woche, Monat oder Fälligkeit; Felder, die nie Spalte sind. |
-| 8 | Die Spalte, nach der gruppiert ist, lässt sich nicht automatisch ausblenden. | Option an der Tabelle, Vorgabe an. |
-| 9 | Der Inhalt kann die Resthöhe der Seite nicht füllen; eine feste Höhe führt zu verschachteltem Scrollen. | Listenseite mit füllendem Inhalt als Vorgabe für Tabelle und Zeilenliste. |
-| 10 | Blättern im Client schneidet die Zeilen nicht. | Fehler, beheben. |
-| 11 | Spaltenbreiten sind nicht Teil der Ansicht. | In den Zustand der Sammlung aufnehmen. |
-| 12 | Die Sammlung hat keine Startauswahl, keine steuerbare Auswahl und keinen Startzustand ohne Steuerung. | Alle drei ergänzen. |
-| 13 | Ein Filter kann nicht „ich" sagen; eine Ansicht „Meine offenen" trägt eine feste Benutzer-Kennung. | Wert `@me`, aufgelöst gegen den Benutzer der Sammlung. |
-| 14 | Beim Überlauf der angehefteten Filter zeigt nichts, wie viele fehlen. | Zähler am Filter-Knopf. Anheften in der Oberfläche kommt später. |
-| 15 | Das Anzeige-Menü zeigt „Spalten" auch bei Ansichtsarten ohne Spalten. | Ansichtsart sagt, ob sie Spalten hat. |
-| 16 | Das Zeitformat muss jede Anwendung selbst als Anzeige-Option deklarieren. | Eingebaute Option, sobald ein sichtbares Feld eine Dauer ist. |
-| 17 | Eine Aktion hat kein Untermenü; „Status setzen" ist je Zielstatus eine eigene Aktion. | Aktionen mit Unteraktionen. Der Eingabeschritt folgt mit `R-18` in `S-04`. |
-| 18 | Zeilenliste und Kartenraster haben keinen Platz im Gruppenkopf. | Beschriftung und Aktionen je Gruppe wie in der Tabelle. |
-| 19 | `KpiTile` hat keinen Platz für eigenen Inhalt. | Slot ergänzen. |
-| 20 | `Grid` kennt keine Spaltenzahl je Breite. | Spaltenzahl je Breakpoint. |
-| 21 | Checkbox und Schalter fehlen als Atoms im Root-Barrel. | `Checkbox` und `Switch` mit Beschriftung. |
-| 22 | `DatePicker` kennt kein festes Heute. | Ergänzen. |
-| 23 | `InfoBanner` hat weder Ton noch Icon noch Aktion. | Ergänzen; der Banner-Platz der Templates nutzt ihn. |
-| 24 | `UserMenu` passt nur in den Fuß der Seitenleiste; der Katalog sieht es rechts in der Kopfzeile. | Form für die Kopfzeile. |
-| 25 | Die Suche schrumpft schmal auf wenige Zeichen; `Breadcrumbs` haben keine schmale Form. | Beides beheben. |
-| 26 | Für den Server-Betrieb fehlen öffentliche reine Funktionen zum Sortieren, Gruppieren und Summieren. | Unter `@meimberg/ui/collection` exportieren. |
-| 27 | Im Server-Betrieb stehen beim Blättern die Köpfe aller Gruppen auf jeder Seite. | Nur Gruppen mit Zeilen auf der Seite. |
-| 28 | Der Rahmen der Anwendung bringt drei axe-Befunde in jede Seite: Listenstruktur der Navigation und der Name des Benutzermenüs. | Beheben. |
-| 29 | Ansichtenleiste, Werkzeugleiste und Fuß folgen der Dichte der Ansicht nicht. | Die ganze Listenfläche folgt der Dichte der Ansicht: Abstände und Höhen der Leisten gehen mit, die Bedienelemente der Werkzeugleiste bleiben auf ihrer kleinen Stufe. |
-| 30 | Bei 1280 px lassen Auswahlspalte, feste Spalten und Aktionsspalte nur ein Drittel der Breite für die übrigen Spalten. | Auswahl- und Aktionsspalte schmaler fassen; die Beispiele heften nur an, was beim Scrollen stehen bleiben muss. |
+| Nr. | Lücke | Entscheidung | Stand |
+| --- | --- | --- | --- |
+| 1 | Eine Summe kann nur Summe, Mittel, Minimum, Maximum oder Anzahl sein; eine Quote als Verhältnis zweier Summen geht nicht. | Eigene Summenfunktion je Feld. | geschlossen |
+| 2 | Schwellenfarben gelten in Zellen, nicht in Gruppen- und Fußsummen. | Auch an Summen anwenden. | geschlossen |
+| 3 | Schwellen sind feste Bereiche; eine Färbung gegen einen Wert derselben Zeile fehlt. Ein Datumsfeld lässt sich gar nicht färben. | Ton als Funktion von Wert und Zeile, für Zahlen und Datum. | geschlossen |
+| 4 | Auf der Listenseite stehen die Summen als Liste im Fuß und nicht unter ihren Spalten. | In der Tabelle zeigt die Summenzeile der Tabelle die Summen; der Fuß zeigt dann nur Anzahl und Blättern. | geschlossen |
+| 5 | Der Spaltenkopf kennt kein Kurzlabel und keine Erklärung. | Kurzlabel und Beschreibung am Feld, Beschreibung als Tooltip am Kopf. | geschlossen |
+| 6 | Eine eigene Zelle ersetzt die Standardzelle ganz; die Standarddarstellung ist nicht wiederverwendbar. | Standardzelle als Baustein exportieren. | geschlossen |
+| 7 | Ein Datumsfeld gruppiert nur je Tag; Gruppen wie „Überfällig" und „Diese Woche" brauchen ein abgeleitetes Feld, das dann als Spalte und Filter auftaucht. | Gruppierung eines Datumsfelds nach Tag, Woche, Monat oder Fälligkeit; Felder, die nie Spalte sind. | geschlossen |
+| 8 | Die Spalte, nach der gruppiert ist, lässt sich nicht automatisch ausblenden. | Option an der Tabelle, Vorgabe an. | geschlossen |
+| 9 | Der Inhalt kann die Resthöhe der Seite nicht füllen; eine feste Höhe führt zu verschachteltem Scrollen. | Listenseite mit füllendem Inhalt als Vorgabe für Tabelle und Zeilenliste. | geschlossen |
+| 10 | Blättern im Client schneidet die Zeilen nicht. | Fehler, beheben. | geschlossen |
+| 11 | Spaltenbreiten sind nicht Teil der Ansicht. | In den Zustand der Sammlung aufnehmen. | geschlossen |
+| 12 | Die Sammlung hat keine Startauswahl, keine steuerbare Auswahl und keinen Startzustand ohne Steuerung. | Alle drei ergänzen. | geschlossen |
+| 13 | Ein Filter kann nicht „ich" sagen; eine Ansicht „Meine offenen" trägt eine feste Benutzer-Kennung. | Wert `@me`, aufgelöst gegen den Benutzer der Sammlung. | geschlossen |
+| 14 | Beim Überlauf der angehefteten Filter zeigt nichts, wie viele fehlen. | Zähler am Filter-Knopf. Anheften in der Oberfläche kommt später. | geschlossen |
+| 15 | Das Anzeige-Menü zeigt „Spalten" auch bei Ansichtsarten ohne Spalten. | Ansichtsart sagt, ob sie Spalten hat. | geschlossen |
+| 16 | Das Zeitformat muss jede Anwendung selbst als Anzeige-Option deklarieren. | Eingebaute Option, sobald ein sichtbares Feld eine Dauer ist. | geschlossen |
+| 17 | Eine Aktion hat kein Untermenü; „Status setzen" ist je Zielstatus eine eigene Aktion. | Aktionen mit Unteraktionen. Der Eingabeschritt folgt mit `R-18` in `S-04`. | geschlossen |
+| 18 | Zeilenliste und Kartenraster haben keinen Platz im Gruppenkopf. | Beschriftung und Aktionen je Gruppe wie in der Tabelle. | geschlossen |
+| 19 | `KpiTile` hat keinen Platz für eigenen Inhalt. | Slot ergänzen. | geschlossen |
+| 20 | `Grid` kennt keine Spaltenzahl je Breite. | Spaltenzahl je Breakpoint. | geschlossen |
+| 21 | Checkbox und Schalter fehlen als Atoms im Root-Barrel. | `Checkbox` und `Switch` mit Beschriftung. | geschlossen |
+| 22 | `DatePicker` kennt kein festes Heute. | Ergänzen. | geschlossen |
+| 23 | `InfoBanner` hat weder Ton noch Icon noch Aktion. | Ergänzen; der Banner-Platz der Templates nutzt ihn. | geschlossen |
+| 24 | `UserMenu` passt nur in den Fuß der Seitenleiste; der Katalog sieht es rechts in der Kopfzeile. | Form für die Kopfzeile. | geschlossen |
+| 25 | Die Suche schrumpft schmal auf wenige Zeichen; `Breadcrumbs` haben keine schmale Form. | Beides beheben. | geschlossen |
+| 26 | Für den Server-Betrieb fehlen öffentliche reine Funktionen zum Sortieren, Gruppieren und Summieren. | Unter `@meimberg/ui/collection` exportieren. | geschlossen |
+| 27 | Im Server-Betrieb stehen beim Blättern die Köpfe aller Gruppen auf jeder Seite. | Nur Gruppen mit Zeilen auf der Seite. | geschlossen |
+| 28 | Der Rahmen der Anwendung bringt drei axe-Befunde in jede Seite: Listenstruktur der Navigation und der Name des Benutzermenüs. | Beheben. | geschlossen |
+| 29 | Ansichtenleiste, Werkzeugleiste und Fuß folgen der Dichte der Ansicht nicht. | Die ganze Listenfläche folgt der Dichte der Ansicht: Abstände und Höhen der Leisten gehen mit, die Bedienelemente der Werkzeugleiste bleiben auf ihrer kleinen Stufe. | in Arbeit |
+| 30 | Bei 1280 px lassen Auswahlspalte, feste Spalten und Aktionsspalte nur ein Drittel der Breite für die übrigen Spalten. | Auswahl- und Aktionsspalte schmaler fassen; die Beispiele heften nur an, was beim Scrollen stehen bleiben muss. | in Arbeit |
 
-Aus der Umsetzung der Zonen kommen drei weitere Punkte dazu: Das Löschen einer Ansicht braucht eine Rückfrage. Die Auswertung in der Seitenleiste soll ohne den eigenen Filter zählen. Ein Filter-Chip auf einen Verweis zeigt nach einem Neuladen im Server-Betrieb die Kennung statt des Namens.
+Aus der Umsetzung der Zonen kamen drei weitere Punkte dazu, alle drei sind geschlossen: Das Löschen einer Ansicht fragt nach. Die Auswertung in der Seitenleiste zählt ohne den eigenen Filter. Ein Filter-Chip auf einen Verweis zeigt auch nach einem Neuladen im Server-Betrieb den Namen.
+
+### Lücken aus dem Abgleich mit den Vorlagen
+
+Die Beispiele werden Zone für Zone mit Bildschirmfotos der Masken abgeglichen, die sie nachstellen. Was eine Vorlage zeigt und die Bibliothek nicht kann, steht hier.
+
+| Nr. | Lücke | Entscheidung | Stand |
+| --- | --- | --- | --- |
+| 31 | Die Ansichtenleiste zeigt nicht, wie viele Zeilen eine Ansicht hat. | Zähler je Ansicht: im Client gerechnet, im Server-Betrieb von der Anwendung geliefert. | in Arbeit |
+| 32 | Ein angehefteter Filter ist immer eine Auswahl. Die Vorlagen zeigen Filter mit wenigen Werten als Schalter nebeneinander, je mit Trefferzahl. | Darstellung als Chips mit Zähler; ein Ja-Nein-Feld als ein einzelner Schalter. Zustand und Adresse bleiben gleich. | in Arbeit |
+| 33 | Eine Zelle schneidet langen Text ab. Die Vorlagen zeigen Titel über zwei Zeilen. | Umbruch bis zu einer Zeilenzahl je Feld; die Tabelle misst die Höhe ihrer Zeilen. | in Arbeit |
+| 34 | Der Gruppenkopf hat Beschriftung, Anzahl und Summen, aber keinen Hinweistext und keine eigenen Zähler. | Beschreibung und passive Zusammenfassung je Gruppe, in Tabelle, Zeilenliste und Kartenraster. | in Arbeit |
+| 35 | Die Kartenliste der Tabelle auf schmalen Bildschirmen rendert jede Zeile; mit 10.000 Zeilen ist die Seite nicht mehr bedienbar. | Wie in der Tabelle nur der sichtbare Ausschnitt. | in Arbeit |
+| 36 | In der schmalen Werkzeugleiste bleibt der Suche gut ein Viertel der Breite. | Die Suche bekommt mindestens die halbe Breite. | in Arbeit |
+| 37 | Formatierter Text ist kein Feld: Der Editor ist ein eigener Baustein ohne Bindung an Formular und Lesedarstellung. | Feld für formatierten Text mit Lese- und Bearbeitungszustand. | `S-04` |
+| 38 | Dateien lassen sich an einen Datensatz nicht anhängen. | Feld zur Auswahl von Dateien mit Liste und Entfernen. Das Hochladen bleibt Sache der Anwendung. | `S-04` |
+| 39 | Schlagwörter lassen sich nicht frei eingeben. | Eingabe mit Vorschlägen und neuen Werten. | `S-04` |
+| 40 | Ein Feld hat keinen Platz für Aktionen an seinem Rand, etwa „jetzt", „leeren" oder „anlegen". | Aktionen am Feld als Daten. | `S-04` |
+| 41 | Der Dialog zum Bearbeiten kennt keine Eigenschaftenzeile aus kompakten Feldern für Status, Priorität, Termin und Schlagwörter. | Kompakte Darstellung eines Felds als Chip mit Auswahl. | `S-04` |
 
 ## Was nicht dazugehört
 
@@ -439,7 +461,7 @@ Diese Bausteine kommen, wenn eine Anwendung sie braucht.
 | `AA-04 Board` | Keine der Referenzmasken braucht es. Pulse hat ein eigenes Board, das bis dahin bleibt. | Sammlung und Gruppierung mit Summen gelten für jede Ansichtsart. |
 | `AA-05 Kalender`, `AA-06 Zeitachse` | Erst ein Abwesenheitsplaner oder Phasenplan braucht sie. | Ansichtsart als Eintrag im Anzeige-Menü. |
 | `ST-05 Assistent` | Erst ein Import mit Datei, Prüfung und Übernahme braucht ihn. | `FormPage` und Formularzustand. |
-| Datei-Upload | Keine der Referenzmasken lädt Dateien hoch. | nichts |
+| Hochladen von Dateien | Die Auswahl von Dateien ist ein Feld (Lücke 38). Übertragung, Fortschritt und Ablage hängen am Server der Anwendung. | Feld zur Auswahl mit Liste und Entfernen. |
 | Erweiterter Filter nach `R-28` | Keine der Referenzmasken braucht ihn. | Das Filtermodell sieht Gruppen vor. |
 
 ## Der Weg für Pulse
@@ -456,6 +478,7 @@ Die Umstellung von Pulse gehört seit dem 28.11.2026 zu diesem Vorhaben: Sie ist
 | Farb-Tokens als vollständige Werte nach `E-03` | 93 Stellen in 21 Dateien, darunter die Token-Dateien; ein Dutzend davon mit Transparenz; die Props `heroTint` und `tint` | Mitgeliefertes Skript, Transparenz von Hand, danach Sichtprüfung |
 | Peers für Formulare | Pulse hat alle drei in passenden Versionen | nichts, solange die Bereiche aus den Festlegungen halten |
 | Aktionen im Seitenkopf als Daten | 24 Dateien mit `Page` oder `ListPage` | Die bisherige Form bleibt in v4 gültig; solche Aktionen fehlen aber in der Command-Palette |
+| `AppShell` hat die Höhe des Fensters; der Hauptbereich scrollt, nicht das Dokument | jede Seite; Code, der die Scrollposition des Dokuments liest oder setzt | Bei der Umstellung prüfen: Sprungmarken, „nach oben", wiederhergestellte Scrollposition |
 | Neue Lint-Regeln | Pulse spreizt die Listen der Bibliothek in eigene Blöcke und bekommt Plugin-Regeln nicht von selbst | Regeln einhängen, zunächst als Warnung, mit der Migration schärfen |
 
 Kein Bruch: die Umsortierung der Ebenen, das neutrale Theme, die bequeme Dichte, die bestehenden Formular-Bausteine, die Übersetzungen, `Page` mit freiem Inhalt.
