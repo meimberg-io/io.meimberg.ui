@@ -1,0 +1,22 @@
+{
+  "mode": "pre",
+  "tag": "next",
+  "initialVersions": {
+    "@meimberg/ui": "3.2.0"
+  },
+  "changesets": [
+    "v4-collection",
+    "v4-color-tokens",
+    "v4-contrast",
+    "v4-data-table",
+    "v4-fields-formats-actions",
+    "v4-five-layers",
+    "v4-frame-and-atoms",
+    "v4-list-details",
+    "v4-list-page",
+    "v4-list-polish",
+    "v4-list-zones",
+    "v4-motion-density",
+    "v4-particles-demo-theme"
+  ]
+}

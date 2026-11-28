@@ -1,5 +1,165 @@
 # @meimberg/ui
 
+## 4.0.0-next.0
+
+### Major Changes
+
+- 8777d37: Farb-Tokens sind vollständige Farbwerte. Bisher war ein Token ein HSL-Kanal-Tripel ohne Funktion (`--primary: 221 83% 53%`, verwendet als `hsl(var(--primary))`); jetzt ist es ein CSS-Farbwert in beliebiger Schreibweise (`--primary: hsl(221 83% 53%)`, verwendet als `var(--primary)`). Ein Theme kann damit auch Transparenz und andere Schreibweisen als HSL festlegen.
+
+  **Umstellung einer Anwendung:** `pnpm exec meimberg-ui-codemod-colors src` schreibt Token-Deklarationen und Verwendungen um; Transparenz wird zu `color-mix(in srgb, var(--token) 40%, transparent)`. Stellen, an denen `hsl()` aus einem Laufzeitwert zusammengesetzt wird, meldet das Skript.
+
+  **Geänderte Prop:** `FormDialog.heroTint` erwartet einen vollständigen Farbwert statt eines Kanal-Tripels.
+
+- 27289f6: `DataTable` ist auf TanStack Table neu umgesetzt und rendert Zeilen aus Felddefinitionen. Die bisherige Spalten-API (`DataTableColumn` mit `header`, `cell`, `cardLabel`, `hideOnCard`) entfällt.
+
+  **Neu:** Sortierung mit mehreren Spalten, Auswahl mit Bereich und je Gruppe, Gruppierung mit Summen, feste Spalten, Spaltenbreite, Virtualisierung, Server-Betrieb, Zustände für Laden, Fehler und Leer, Bedienung mit der Tastatur.
+
+  **Umstellung:** Die Spalten werden zu Feldern (`defineFields`), `columns={…}` zu `fields={…}`, `getRowKey` zu `getRowId`. Eine eigene Zelldarstellung wandert aus `cell` in die Prop `cells` unter der Kennung des Feldes.
+
+- 5734c5e: `ListPage` ist der Seitentyp `ST-01` mit festen Zonen und liest eine Sammlung. Die freien Slots `filters`, `view`, `search`, `filterActions`, `filterTint`, `filterBelow` und `children` entfallen, ebenso `FilterBar` mit `FilterBarProps`.
+
+  **Neu an `ListPage`:** `collection` (aus `useCollection`), `content` mit einem Inhalt-Baustein je Ansichtsart, `intro`, `toolbarActions`, `viewTypes`, `displayOptions`, `rowActions`, `onRowOpen`, `bulkActions`, `aside`, `asideTitle`, `pageSize`, `totals`, `searchPlaceholder`. Die Seite zeigt Ansichtenleiste, Werkzeugleiste, Filterzeile, Inhalt, Auswahlleiste, Fuß und Seitenleiste in fester Reihenfolge; eine Zone ohne Inhalt blendet sich aus.
+
+  **Neue Inhalt-Bausteine an der Sammlung:** `CollectionTable` (`DataTable`), `CollectionList` (Zeilenliste mit `renderRow`), `CollectionTiles` (Kartenraster mit `renderTile`). Sortierung, Gruppierung mit Summen, Auswahl, Zeilenaktionen, Dichte und die Zustände Laden, Leer und Fehler verhalten sich in allen drei gleich. `RowList` ist die Zeilenliste ohne Sammlung. `CollectionSection` ist eine Sammlung innerhalb einer anderen Seite, mit Werkzeugleiste nur auf Wunsch.
+
+  **Neu an `Page`:** `actions` nimmt neben `ReactNode` auch `Action[]` (erste Aktion als Hauptknopf, bis zu zwei weitere als Knöpfe, der Rest im Menü), dazu `linkComponent` für Aktionen mit `href` und der Slot `banner` unter dem Seitenkopf. Die bisherige Nutzung von `Page` bleibt gültig.
+
+  **Umstellung:** Die Felder der Liste einmal mit `defineFields` beschreiben, den Zustand mit `useCollection` halten und an `ListPage` geben. Filter, Sortierung, Suche und Ansichtsumschalter aus den alten Slots entfallen ersatzlos, sie entstehen aus Feldern und Sammlung. Die bisherigen `children` werden zu `content`: eine Tabelle zu `CollectionTable`, eigene Zeilen zu `CollectionList` mit `renderRow`, eigene Karten zu `CollectionTiles` mit `renderTile`. Eine `FilterBar` über einer Liste innerhalb einer Seite wird eine `CollectionSection` mit `toolbar`.
+
+### Minor Changes
+
+- 8f1f7d4: Die Sammlung: der eine Zustand einer Liste, den jede Zone liest und schreibt.
+
+  **Zustand und Ansichten:** `CollectionState` hält Filter, Suche, Sortierung, Gruppierung, sichtbare Spalten, Spaltenbreiten, Dichte, Ansichtsart und Anzeigeoptionen. `CollectionView` ist ein gespeicherter Zustand, mitgelieferte Ansichten sind `readonly`. `useCollection` hält den Zustand und liefert die Zeilen, die zu Filter und Suche passen (`collection.rows`); sortiert und gruppiert werden sie im Inhalt-Baustein. Mit `pageSize` ist `collection.rows` die aktuelle Seite, geschnitten aus den sortierten und gruppierten Zeilen. Im Server-Betrieb bleiben die Zeilen, wie die Anwendung sie übergibt. Eine Seite hinter der letzten wird zur letzten, im Snapshot und in der Adresse. `fields`, `rows`, `views`, `userViews`, `viewTypes` und `selection` sind `readonly`-Listen; `DEFAULT_COLLECTION_STATE` ist eingefroren. Eine gespeicherte Ansicht wird ohne Bedingungen auf Felder aufgelöst, die es nicht mehr gibt. `CollectionProvider` und `useCollectionContext` reichen die Sammlung an die Zonen, `useLocalStorageViews` speichert eigene Ansichten im Browser.
+
+  **Filter:** `FilterCondition` aus Feld, Operator und Werten; die Operatoren je Feldart stehen in `FILTER_OPERATORS`. Ein Datumswert darf ein Zeitraum-Kürzel sein (`@thisWeek`), ein Personen- oder Verweiswert `@me` für den angemeldeten Benutzer. Beide werden beim Anwenden aufgelöst, eine gespeicherte Ansicht bleibt also am nächsten Tag und für jeden Benutzer richtig. Ein Datums-Kürzel gilt nur, wenn es eine der Voreinstellungen ist (`DATE_RANGE_PRESET_IDS`). Der Wert eines Personen- oder Verweisfelds ist genau ein Datensatz; Filter, Suche, Sortierung und Gruppierung lesen ihn gleich. Ein Datum mit Zeitanteil zählt überall zu seinem Tag. `applyFilters`, `applySearch`, `sortRows`, `groupRows` und `pageRows` rechnen ohne React.
+
+  **Adresse:** `serializeCollection` und `parseCollection` schreiben und lesen den Zustand als Parameter (`view`, `q`, `f.<feld>`, `sort`, `group`, `cols`, `w.<feld>`, `density`, `as`, `d.<option>`, `page`). Von einer mitgelieferten Ansicht (`readonly: true`) steht nur die Abweichung in der Adresse. Eine Ansicht eines Benutzers steht mit ihrer Kennung und dem ganzen Zustand darin, damit ein Link auch bei jemandem dieselbe Liste öffnet, der die Ansicht nicht hat. `parseCollection` nimmt `viewTypes` und liest dann nur angebotene Ansichtsarten; `sort` und `group` nehmen nur sortierbare und gruppierbare Felder. `serializeCollection` nimmt `fields` und lässt dann eine Spaltenliste mit allen Feldern weg, wie die Sammlung sie nicht als Abweichung zählt. Die Präfixe `f`, `d` und `w` werden mit einem Fehler abgelehnt.
+
+  **Neue Einstiege:**
+
+  - `@meimberg/ui/collection`: Felder, Zustand, Adresse, Filter und Formate ohne React und ohne Client-Module. Eine Server-Komponente liest die Adresse mit demselben Code wie der Client.
+  - `@meimberg/ui/next`: `useUrlCollection` hält den Zustand einer Sammlung in der Adresse einer Next.js-App. Der einzige Einstieg, der `next/*` importiert.
+
+  **Suche:** `applySearch` und die Suche der Sammlung finden Zahlen und Daten auch so, wie die Tabelle sie in der Sprache zeigt (`06.05.2026`, `1.234,50`). Ein Feld sagt mit `searchable`, ob die Suche hineinschaut; die Vorgabe folgt `filterable`.
+
+  **Woche und Tag:** Die Sammlung liest den Wochenanfang aus der Datums-Locale, die reinen Funktionen beginnen ohne Angabe am Montag. `weekStartOf(dateLocale)` liefert den Wert für einen Server. Eine Anwendung, die auf dem Server rendert, übergibt `today`.
+
+  **Next.js:** `useUrlCollection` nimmt `userViews` als eigene Option. Beide Hooks lesen eine gemeinsame Konfiguration: `const config = {fields, views, userViews, defaults, defaultView, viewTypes}`, dann `useUrlCollection(config)` und `useCollection({...config, id, rows, getRowId, ...address})`. Zwei Sammlungen in einer Adresse bauen ihre Änderungen aufeinander auf, auch wenn eine Navigation noch unterwegs ist.
+
+  **Gesteuerter Zustand:** Übernimmt der Besitzer eines gesteuerten Snapshots eine Änderung nicht, baut die nächste Änderung auf seinem Snapshot auf und nicht auf der abgelehnten.
+
+  **Öffentliche Namen:** `@meimberg/ui` und `@meimberg/ui/collection` exportieren aus dem Zustand der Sammlung eine feste Liste von Namen. Für den Datensatz eines Verweises gibt es `getFieldReference(value)`.
+
+- c058b34: Jede Schrift erreicht in beiden Themes, hell und dunkel, den Kontrast von WCAG AA (4,5 zu 1). axe meldet in keiner Story mehr einen Befund der Regel `color-contrast`.
+
+  **Neue Tokens:** `--primary-text`, `--success-text`, `--warning-text`, `--info-text` und `--destructive-text`, als Klassen `text-primary-text` bis `text-destructive-text`. Sie sind der Ton als Schrift oder Icon auf neutralen Flächen und auf der getönten Fläche desselben Tons (`bg-success/10 text-success-text`). `--<ton>` bleibt die Füllfarbe für Flächen, Tönungen, Rahmen, Punkte und Balken, `--<ton>-foreground` die Schrift auf der gefüllten Fläche. Die Komponenten setzen die Füllfarbe nicht mehr als Schrift.
+
+  **Geänderte Werte im neutralen Theme:** `--muted-foreground` ist dunkler (hell) beziehungsweise heller (dunkel). `--primary`, `--destructive` und `--success` sind in Hell dunkler, damit weiße Schrift auf der gefüllten Fläche auch im Hover hält; in Dunkel ist `--primary` heller und `--destructive` dunkler. `--info-foreground` ist in Hell dunkel statt weiß. Das Demo-Theme ist entsprechend angepasst.
+
+  **Was ein App-Theme festlegen muss:** Ein Theme, das die Füllfarbe eines Tons überschreibt, setzt `--<ton>-foreground` und `--<ton>-text` mit, in `:root` und in `.dark`. `--<ton>-text` braucht 4,5 zu 1 auf jeder neutralen Fläche und auf deren Tönung mit bis zu 20 % der Füllfarbe, `--<ton>-foreground` 4,5 zu 1 auf der Füllfarbe und auf `bg-<ton>/90`, `--muted-foreground` 4,5 zu 1 auf jeder neutralen Fläche. Ohne eigene Werte gelten die blauen, grünen, gelben und roten Vorgaben des neutralen Themes.
+
+  **Umstellung einer Anwendung:** `text-primary`, `text-success`, `text-warning`, `text-info` und `text-destructive` an Schrift und Icons durch `text-<ton>-text` ersetzen. Abgeschwächte Schrift über Deckkraft (`text-muted-foreground/60`, `opacity-60` an Text) entfällt; die Stufe unter `--foreground` ist `--muted-foreground`.
+
+  **Geändertes Aussehen:** Die Initialen-Fläche von `Avatar` mit `tone="auto"` ist bei gelben und grünen Farbtönen dunkler, damit die weiße Schrift lesbar bleibt. Hinweis und Beschreibung in `FormField`, der Zusatz in `FormSection`, Gruppen-Labels der Seitenleiste, Tastenkürzel in Menüs, der Zähler in `Chip` und der Griff von `DragHandle` stehen in `--muted-foreground` beziehungsweise in voller Deckkraft. Punkte, Icons und Sparklines in einem Ton nutzen `--<ton>-text` und sind damit in Hell dunkler als die Füllfarbe. Codeblöcke in `MarkdownRenderer` und `MarkdownEditor` stehen in `--foreground`; in Hell war die Schrift dort hellgrau auf hellem Grund.
+
+  **Laden mit vorhandenen Zeilen:** `DataTable`, `RowList` und die Kartenansichten blenden die Zeilen beim Nachladen nicht mehr auf 60 % ab, weil die Schrift darin unter AA fiel. Die Zeilen behalten den vollen Kontrast und zeigen den Warte-Mauszeiger; `aria-busy` und die Statusmeldung für Screenreader sind unverändert.
+
+- 27289f6: Felddefinition, Formate und Aktionen als gemeinsame Verträge: `defineFields` mit den Feldtypen Text, Zahl, Währung, Prozent, Dauer, Datum, Uhrzeit, Monat, Zeitraum, Auswahl, Mehrfachauswahl, Verweis, Person und Ja/Nein; `formatNumber`, `formatCurrency`, `formatPercent`, `formatDuration`, `parseNumber`, `parseDuration`; `Action` und `RowActions` mit `ActionButton` und `ActionMenu`.
+
+  Neue Felder: `NumberField`, `CurrencyField`, `PercentField`, `DurationField`, `TimeField`, `MonthPicker`, `DateRangePicker` mit Voreinstellungen und `MultiSelect`. `Combobox` sucht mit `loadItems` gegen den Server, mit Zuständen für Laden, Leer und Fehler.
+
+- 0519812: Fünf Ebenen: `particles` und `templates` kommen zu `atoms`, `molecules` und `organisms` dazu. `Icon`, `IconByName`, `icons`, `PageContainer` und `ScrollableContent` liegen in `particles`, `EditableInlineHeading` und `EditableSection` in `molecules`, `AppShell`, `SubNavLayout`, `Page` und `ListPage` in `templates`. Die Tokens liegen unter `src/particles/tokens`.
+
+  Kein Import bricht: Das Root-Barrel exportiert alle Namen wie bisher, `@meimberg/ui/tokens` bleibt. Die Icons haben den neuen Pfad `@meimberg/ui/icons`; `@meimberg/ui/atoms/icons` bleibt als Alias. `meimberg-ui-check-stories` prüft ohne `--layers` jetzt alle fünf Ordner.
+
+- 8f1f7d4: Lücken aus den Beispielen: Rahmen, Banner und Formular-Atoms.
+
+  **Neu:** `Checkbox` und `Switch` im Root-Barrel (`checked` + `onChange(next)`, `label`, `description`, `invalid`, `indeterminate` bzw. `size`). `InfoBanner` mit `tone`, `icon`, `title`, `actions` und `onDismiss`. `UserMenu` mit `placement="header"` für die Kopfzeile. `KpiTile` mit `children` für eigenen Inhalt, `accentBar` und allen Tönen. `Grid` mit `columns` je Breakpoint. `DatePicker` mit `referenceDate`. `Breadcrumbs` zeigen unter `md` einen Zurück-Link und die aktuelle Seite. `SearchInput size="xs"` behält unter `md` eine Inhaltsbreite von 9rem.
+
+  **Geändertes Verhalten:**
+
+  - `UserMenu`: Der Auslöser hat kein `aria-label` mehr. Sein Name ist der sichtbare Text, gefolgt vom Label `trigger`, zum Beispiel „Ada Lovelace ada@example.com Benutzermenü". Tests, die den Knopf mit dem genauen Namen „Benutzermenü" suchen, suchen jetzt mit `/Benutzermenü$/`.
+  - `InfoBanner` hat die Rolle `status` und ist eine Client-Komponente.
+  - `DatePickerLabels` hat den neuen Schlüssel `dialog`, den Namen des Popovers.
+  - `Breadcrumbs` rendern ihre Einträge direkt in der Liste, ohne umschließendes `span`.
+
+- c058b34: Die Bausteine der Liste schließen ihre Lücken aus den Beispielen.
+
+  **Zahlen an den Tabs:** `useCollection({viewCounts})` zählt im Client-Betrieb die Zeilen jeder Ansicht mit deren eigenen Filtern und deren eigener Suche; im Server-Betrieb übergibt die Anwendung die Zahlen als Objekt. `collection.viewCounts` trägt sie, `ViewTabs` zeigt sie am Tab und im Menü „Mehr"; die Zahl gehört zum zugänglichen Namen.
+
+  **Angeheftete Filter als Chips:** Ein Feld mit `filterAs: 'chips'` (Auswahl, Person, Verweis, Ja/Nein, Datum) steht in der Werkzeugleiste als Reihe von Schalt-Chips. Neu sind der Baustein `FilterChips`, `filterChips` am Datumsfeld, `options` am Personen- und Verweisfeld und `useCollection({filterCounts})` für die Zahl der Zeilen je Chip. Ein Chip schreibt eine gewöhnliche Bedingung; Zustand und Adresse bleiben, wie sie sind.
+
+  **Tabelle:** `wrap` am Textfeld lässt eine Zelle auf bis zu N Zeilen umbrechen; die virtualisierte Tabelle misst jede Zeile. `<FieldValue wrap />` macht dasselbe in einer eigenen Zelle. Die Auswahlspalte ist 40 statt 48 px breit, die Aktionsspalte 80 statt 104 px, bei grobem Zeiger 44 und 104 px; die ganze Zelle der Auswahlspalte schaltet. Die Kartenliste auf schmalen Bildschirmen hält ab 60 Karten nur die sichtbaren im DOM.
+
+  **Gruppenkopf:** `groupDescription` und `groupSummary` an `DataTable`, `CollectionTable`, `RowList`, `CollectionList` und `CollectionTiles`. `renderRow` und `renderTile` bekommen im Kontext die Gruppe des Eintrags (`group`). Im Kartenraster ist die Beschriftung einer Gruppe eine Überschrift.
+
+  **Behoben:** Die Beschriftung von Gruppenkopf und Summenzeile der Tabelle bleibt beim seitlichen Scrollen stehen; bisher scrollte sie mit den Spalten weg. Eine Werkzeugleiste, deren Zeile keinen Platz mehr hat, blendet alle angehefteten Filter aus, statt sie übereinander zu zeichnen.
+
+  **Dichte:** Ansichtenleiste, Werkzeugleiste, Filterzeile, Auswahlleiste, Fuß, Seitenleiste und die Abstände der `ListPage` folgen der Dichte der Sammlung, nicht nur der Inhalt.
+
+  **Werkzeugleiste auf dem Handy:** Der Knopf für Filter und Anzeige zeigt unter `sm` nur Icon und Zähler, die Suche behält ihre Breite. Der zugängliche Name des Knopfes trennt die Zahl der Filter jetzt mit einem Komma ab.
+
+  **Werkzeugleiste in zwei Zeilen:** Angeheftete Filter fließen in eine zweite Zeile, bevor einer hinter das Filter-Menü rückt; Anzeige, Suche und Aktionen bleiben in der ersten Zeile.
+
+  **Datumsfilter:** Datums-, Monats- und Zeitfelder haben die Operatoren `lte` („bis einschließlich") und `gte` („ab einschließlich"); mit einem Zeitraum-Kürzel meint `lte` das Ende und `gte` den Anfang des Zeitraums. Neu ist das Kürzel `@nextWeek` („Nächste Woche"), auch in `DateRangePicker`. Der Datums-Chip „Überfällig" lässt sich mit einem Zeitraum zusammen drücken, der heute enthält (`today`, `thisWeek`, `thisMonth`, `thisQuarter`, `thisYear`, `last30Days`), und schreibt dann `lte @<Zeitraum>`; „Heute und überfällig" ist damit eine gewöhnliche Bedingung. Mit jedem anderen Zeitraum schließen sich die beiden Chips aus.
+
+  **Chips und Ansicht:** Ein Chip, der eingeschaltet wird, nimmt „ist leer" und „ist nicht leer" vom selben Feld weg. Lässt ein Chip sein Feld ohne Wert zurück, fällt das Feld auf die Bedingung der aktiven Ansicht zurück, statt den Filter ganz zu entfernen. Bedingungen, die denen der Ansicht gleichen, schreibt jede Filter-Zone in der Reihenfolge der Ansicht; Zustand und Adresse weichen dann nicht ab.
+
+  **Neuladen:** Tabelle, Zeilenliste, Kartenraster und Kartenliste zeigen beim Neuladen mit vorhandenen Zeilen eine dünne laufende Linie.
+
+  **Umbruch:** Eine einzeilige Zeile einer Spalte mit `wrap` hat die Zeilenhöhe der Dichte, auch mit einem Titel, der die Zeile öffnet.
+
+  **Geändert:** Das Sprachpaket hat weitere neue Texte: `filterOperators.onOrBefore`, `filterOperators.onOrAfter` und `dateRangePicker.nextWeek`. `RowListItemContext` hat das neue Feld `group` und einen Typparameter für die Zeile (Vorgabe `unknown`). Das Sprachpaket hat neue Texte unter `viewTabs` (`rowCount`, `rowCountOne`) und `filterMenu` (`chipCount`, `chipCountOne`, `chipOverdue`, `chipNoDate`); ein eigenes vollständiges Sprachpaket ergänzt sie. Das Anzeige-Menü zählt ein Feld mit `column: false` nicht mehr als sichtbare Spalte, auch wenn eine gespeicherte Ansicht es nennt.
+
+- b8e7051: Die Liste schließt die Befunde ihrer Durchsicht: Darstellung, Layout, Bedienung und Zugänglichkeit.
+
+  **Behoben, Absturz:** Die Auswahlleiste und jede andere Leiste, die Einträge hinter ein Menü schiebt, konnte bei bestimmten Breiten in eine Endlosschleife geraten („Maximum update depth exceeded"), etwa die `ListPage` mit Sammelaktionen bei 426 bis 432 px nach dem Ankreuzen einer Zeile. Der Abstand zwischen den Einträgen wird jetzt von einem Element gelesen, das immer da ist (`data-overflow-list`).
+
+  **Werkzeugleiste:** Eine Chip-Gruppe, die breiter als eine Zeile ist, bricht zwischen ihren Chips um und nimmt ganze Zeilen ein; die Einträge danach beginnen in der Zeile darunter und werden weiter gemessen. Bisher verschwanden dann alle angehefteten Filter. Der Knopf des Filter-Menüs steht mit Anzeige, Suche und Aktionen in der ersten Zeile. Der Schalter der Seitenleiste einer `ListPage` steht am Ende der Aktionen der Werkzeugleiste (Symbolknopf mit dem Titel als Namen und `aria-pressed`); die geschlossene Seitenleiste nimmt ab `md` keine eigene Spalte mehr ein.
+
+  **Ja/Nein als Chips:** Ein Ja/Nein-Feld mit `filterAs: 'chips'` zeigt zwei Chips, die einander ausschließen, beschriftet mit `labels.true`/`labels.false` des Feldes oder „Ja"/„Nein" der Sprache, mit der Beschriftung des Feldes davor und als Name der Gruppe. Eine Bedingung `is false` zeigt den Nein-Chip gedrückt; jeder Chip hat seine Zahl.
+
+  **Filterzeile:** Sie wiederholt keine Bedingung, die ein sichtbarer angehefteter Filter der Werkzeugleiste schon zeigt; was hinter den Filter-Knopf gerückt ist oder von Chips nicht dargestellt werden kann, bleibt. Die Sortierung erscheint nur, wenn sie von der der Ansicht abweicht, und ihr Kreuz führt zur Sortierung der Ansicht zurück.
+
+  **Höhe:** Der Inhalt einer füllenden `ListPage` ist mindestens 320 px hoch. In einem niedrigeren Fenster behält er diese Höhe, die Seite wächst und der Hauptbereich scrollt (`data-too-low`).
+
+  **Tabelle:** Die fokussierte Zeile bleibt im DOM, wenn das Mausrad sie aus dem Fenster scrollt, und behält den Fokus; ebenso der fokussierte Eintrag der Zeilenliste. Zahlen, Summen und Gruppensummen schneiden mit Auslassungspunkten ab statt mitten in der Zahl, und eine Spalte mit Summen ist nie schmaler als ihre breiteste Summe der Seite (gemessen in der Schrift der Summe). Der Fokusring einer Zeile läuft über angeheftete Spalten. Der Pfeil der Sortierung steht neben der Beschriftung im Innenabstand der Zelle, die Beschriftung behält ihre Breite. Eine Spalte, die nicht sortiert, aber eine Beschreibung oder Kurzbeschriftung hat, ist per Tastatur und Tippen erreichbar und zeigt ihren Tooltip. Bei grobem Zeiger klappt ein Tipp auf den ganzen Gruppenkopf die Gruppe auf und zu. Die Knöpfe der Zeilenaktionen folgen der Dichte (32 oder 26 px, neues Token `--density-row-control`); eine kompakte Zeile mit Aktionen ist 32 px hoch.
+
+  **Auswahlleiste:** `returnFocus` an `BulkActionBar` gibt den Fokus weiter, wenn die Leiste mit dem Fokus darin verschwindet; die `ListPage` gibt ihn der aktiven Zeile, sonst dem Inhalt.
+
+  **KPI-Kachel:** Die Beschriftung bricht in eine zweite Zeile um, bevor sie abschneidet; die Sparkline gibt zuerst Breite ab (bis 40 px) und entfällt in einer Kachel, deren Inhalt schmaler als 8rem ist.
+
+  **Geändert:** `ListAside` hat `open`, `onOpenChange` und `toggle` (`always` oder `narrow`). Der Inhaltsbereich der `ListPage` ist ein Fokusziel (`tabIndex={-1}`), kein Tab-Stopp. Ein Ja/Nein-Feld mit Chips zählt unter den Schlüsseln `true` und `false`.
+
+- 8f1f7d4: Listenseite und ihre Zonen: Lücken aus den Beispielen geschlossen.
+
+  **Höhe:** `ListPage` hat `layout` (`'fill'` als Vorgabe, `'flow'`). Mit `fill` nimmt die Seite die Höhe ihres Containers, der Inhalt nimmt den Rest und scrollt in sich; Tabelle und Zeilenliste virtualisieren gegen diese Höhe. `CollectionTable`, `CollectionList` und `RowList` nehmen dafür `maxHeight="fill"`. Der Rahmen von `AppShell` hat die Höhe des Viewports, es scrollt der Hauptbereich und nicht mehr das Dokument. Unter `md` fließt die Seite.
+
+  **Summen:** In der Tabelle stehen die Summen unter ihren Spalten in der Summenzeile, der Fuß der Seite zeigt dann nur Anzahl und Blättern. Bei Zeilenliste und Kartenraster zeigt der Fuß die Summen. `CollectionSection` zeigt unter einer Tabelle keinen eigenen Fuß mehr.
+
+  **Blättern:** Der Fuß blättert nach `pageSize` der Sammlung, die im Client-Betrieb auch die Zeilen schneidet. `pageSize` an `ListPage` und `ListFooter` gilt nur noch im Server-Betrieb für eine Sammlung ohne eigene Seitengröße.
+
+  **Aktionen:** `Action` hat `children` für Unteraktionen (Untermenü im Menü und Kontextmenü, Menü am Knopf) und `primary` für die eine Aktion, die im Gruppenkopf als Knopf steht.
+
+  **Gruppenkopf:** `RowList`, `CollectionList` und `CollectionTiles` nehmen `groupLabel` und `groupActions`.
+
+  **Filter und Anzeige:** Der Filter-Knopf zählt angeheftete Filter, die keinen Platz haben. Der Editor eines Personenfelds bietet „Ich" und schreibt `@me`, sobald die Sammlung den Benutzer kennt. Chips und angeheftete Filter fragen `collection.referenceLabel`. Das Anzeige-Menü zeigt „Spalten" nur bei Ansichtsarten mit Spalten (`columns` an `DisplayViewType`) und bietet „Zeitformat" von selbst, sobald ein sichtbares Feld eine Dauer ist.
+
+  **Ansichten und Auswertung:** Das Löschen einer Ansicht fragt nach. `CollectionBreakdown` zählt ohne den Filter auf dem eigenen Feld und nimmt im Server-Betrieb `counts`; ein Filterwert `@me` markiert die Zeile des angemeldeten Benutzers, ein Datums-Kürzel für einen Tag diesen Tag. Der Text-Filter schreibt auch, wenn das Feld den Fokus verliert oder der Editor schließt. `CollectionTable` schreibt Spaltenbreiten in den Zustand der Sammlung.
+
+- a36b7cc: Tokens für Bewegung und Dichte.
+
+  **Bewegung:** vier Dauern (`--motion-duration-instant`, `-fast`, `-base`, `-slow`) und drei Kurven (`--motion-ease-out`, `-in`, `-in-out`), dazu die Rollen `motion-feedback`, `motion-overlay`, `motion-panel`, `motion-layout` und `motion-move` als Utilities. Die einfachen `transition-*`-Klassen folgen der Rolle für Rückmeldung.
+
+  **Dichte:** zwei Stufen, bequem und dicht, gesetzt mit `data-density="compact"` an einem beliebigen Element. Feldhöhe, Zeilenhöhe, Kopfhöhe und Zellabstand folgen der Stufe; `field-shell` und die Tabellenzellen lesen sie. Bequem entspricht den bisherigen Maßen.
+
+- 59f6c57: Neue Particles `Text`, `Heading`, `Surface`, `Stack`, `Grid` und `Logo`: Grundelemente ohne Bedienung, die frei gesetzte Typografie-, Flächen- und Layoutklassen ersetzen. `Logo` nimmt die Marke der Anwendung auf und bringt keine eigene mit.
+
+  `@meimberg/ui/themes/demo` ist ein erfundenes zweites Theme unter `.theme-demo` und dient als Vorlage für ein eigenes Theme.
+
+  Die bestehenden Komponenten nutzen die Bewegungsrollen statt roher Zeiten. Die neue Lint-Regel `meimberg/no-raw-motion` meldet `duration-*`, `ease-*` und `transition-all`; `recommended` schaltet sie als Warnung.
+
 ## 3.2.0
 
 ### Minor Changes
