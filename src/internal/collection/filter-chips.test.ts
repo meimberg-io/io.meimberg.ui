@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from 'vitest'
 import type {FilterCondition} from '../../lib/collection'
 import {defineFields, type FieldDefinition} from '../../lib/fields'
-import {filterChipSet, isChipActive, toggleChip, type FilterChipContext} from './filter-chips'
+import {filterChipSet, isChipActive, toggleChip, type FilterChipContext, type FilterChipModel} from './filter-chips'
 import {filterWriter} from './filters'
 
 interface Task {
@@ -18,7 +18,7 @@ const rows: Task[] = [
   {id: '3', status: 'open', owner: {id: 'p-2', label: 'Mira'}, due: '2026-05-20', done: false},
 ]
 
-const context: FilterChipContext<Task> = {rows, locale: 'en', labels: {overdue: 'Overdue', noDate: 'No date', presets: {today: 'Today', thisWeek: 'This week', thisMonth: 'This month'}}}
+const context: FilterChipContext<Task> = {rows, locale: 'en', labels: {overdue: 'Overdue', noDate: 'No date', yes: 'Yes', no: 'No', presets: {today: 'Today', thisWeek: 'This week', thisMonth: 'This month'}}}
 
 const STATUS_OPTIONS = [
   {value: 'open', label: 'Open'},
@@ -99,9 +99,17 @@ describe('filterChipSet', () => {
     expect(set.chips.map(chip => chip.label)).toEqual(['Noah'])
   })
 
-  it('offers one chip with the label of a yes/no field', () => {
+  it('offers a yes and a no chip for a yes/no field, with the labels of the field where it names them', () => {
     const set = filterChipSet(field({id: 'done', label: 'Done', type: 'boolean', filterAs: 'chips'}), context)!
-    expect(set).toEqual({kind: 'toggle', chips: [{key: 'true', label: 'Done', condition: {field: 'done', operator: 'is', values: ['true']}}]})
+    expect(set).toEqual({
+      kind: 'either',
+      chips: [
+        {key: 'true', label: 'Yes', condition: {field: 'done', operator: 'is', values: ['true']}},
+        {key: 'false', label: 'No', condition: {field: 'done', operator: 'is', values: ['false']}},
+      ],
+    })
+    const named = filterChipSet(field({id: 'done', label: 'Done', type: 'boolean', filterAs: 'chips', labels: {true: 'Done', false: 'Open'}}), context)!
+    expect(named.chips.map(chip => chip.label)).toEqual(['Done', 'Open'])
   })
 
   it('offers the date chips of the field, with overdue for a field grouped by due', () => {
@@ -185,16 +193,21 @@ describe('toggleChip', () => {
     expect(collection.state.filters).toEqual([])
   })
 
-  it('switches the one chip of a yes/no field on and off', () => {
+  it('lets the yes and the no chip of a yes/no field exclude each other', () => {
     const done = field({id: 'done', label: 'Done', type: 'boolean', filterAs: 'chips'})
     const set = filterChipSet(done, context)!
+    const [yes, no] = set.chips as [FilterChipModel, FilterChipModel]
     const collection = writable(done, [{field: 'done', operator: 'is', values: ['false']}])
-    const press = () => toggleChip(set, set.chips[0]!, {filters: collection.state.filters}, filterWriter(collection))
-    expect(isChipActive(set, set.chips[0]!, collection.state.filters)).toBe(false)
-    press()
+    const press = (chip: FilterChipModel) => toggleChip(set, chip, {filters: collection.state.filters}, filterWriter(collection))
+    expect(isChipActive(set, no, collection.state.filters)).toBe(true)
+    expect(isChipActive(set, yes, collection.state.filters)).toBe(false)
+    press(yes)
     expect(collection.state.filters).toEqual([{field: 'done', operator: 'is', values: ['true']}])
-    press()
+    expect(isChipActive(set, no, collection.state.filters)).toBe(false)
+    press(yes)
     expect(collection.state.filters).toEqual([])
+    press(no)
+    expect(collection.state.filters).toEqual([{field: 'done', operator: 'is', values: ['false']}])
   })
 
   describe('date chips', () => {
@@ -320,12 +333,14 @@ describe('toggleChip', () => {
     it('returns a yes/no field to the condition of the view when its chip is switched off', () => {
       const collection = writable(done, [notDone])
       const press = () => toggleChip(doneSet, doneSet.chips[0]!, {filters: collection.state.filters, viewFilters: [notDone]}, filterWriter(collection))
+      expect(isChipActive(doneSet, doneSet.chips[1]!, collection.state.filters)).toBe(true)
       press()
       expect(collection.state.filters).toEqual([{field: 'done', operator: 'is', values: ['true']}])
       expect(isChipActive(doneSet, doneSet.chips[0]!, collection.state.filters)).toBe(true)
       press()
       expect(collection.state.filters).toEqual([notDone])
       expect(isChipActive(doneSet, doneSet.chips[0]!, collection.state.filters)).toBe(false)
+      expect(isChipActive(doneSet, doneSet.chips[1]!, collection.state.filters)).toBe(true)
     })
 
     it('writes the conditions of the view in the order of the view, so nothing deviates', () => {

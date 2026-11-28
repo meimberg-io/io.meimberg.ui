@@ -18,10 +18,13 @@
 // Height: with `layout="fill"` the page takes the height of its container (the
 // main area of the app frame), every zone keeps its own height and the content
 // takes the rest and scrolls inside, so header, toolbar and footer stay in
-// view. The container needs a definite height for that. With `layout="flow"`,
-// and below `md` in either layout, the page grows and its container scrolls.
+// view. The container needs a definite height for that. The rest is at least
+// `MIN_CONTENT_HEIGHT`: in a container too low for that the content keeps this
+// height, the page grows below it and the container scrolls. With
+// `layout="flow"`, and below `md` in either layout, the page grows and its
+// container scrolls.
 
-import {useMemo, type ReactNode} from 'react'
+import {useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from 'react'
 import {CollectionProvider} from '../hooks/collection-context'
 import {ListPageProvider, type ListPageContextValue} from '../hooks/list-page-context'
 import type {Collection} from '../hooks/use-collection'
@@ -47,6 +50,11 @@ export interface ListPageLabels {
 const defaultLabels: ListPageLabels = {
   aside: 'Breakdown',
 }
+
+/** The least height in px the content of a filling page keeps; below it the page grows and its container scrolls. */
+const MIN_CONTENT_HEIGHT = 320
+/** `MIN_CONTENT_HEIGHT` as the fixed height of the content from `md` on. */
+const MIN_CONTENT_CLASS = 'md:h-[320px] md:flex-none'
 
 export interface ListPageProps<Row> extends Omit<PageProps, 'children' | 'content'> {
   collection: Collection<Row>
@@ -110,18 +118,51 @@ export function ListPage<Row>({
   // The classes switch at `md` in CSS; the content components learn it here, at the same width.
   const contentFills = fill && !isMobile
   const {sumsInContent, claimSums} = useSumsClaim()
+  const hasAside = aside != null && aside !== false
+  const title = asideTitle ?? l.aside
+  const [asideOpen, setAsideOpen] = useState(false)
+  const asideState = useMemo(() => (hasAside ? {title, open: asideOpen, setOpen: setAsideOpen} : undefined), [hasAside, title, asideOpen])
   const context = useMemo<ListPageContextValue<Row>>(
-    () => ({rowActions, onRowOpen, bulkActions, totals, fill: contentFills, sumsInContent, claimSums}),
-    [rowActions, onRowOpen, bulkActions, totals, contentFills, sumsInContent, claimSums],
+    () => ({rowActions, onRowOpen, bulkActions, totals, fill: contentFills, sumsInContent, claimSums, aside: asideState}),
+    [rowActions, onRowOpen, bulkActions, totals, contentFills, sumsInContent, claimSums, asideState],
   )
   const {viewType, density} = collection.state
   const compact = density === 'compact'
   const activeKey = Object.hasOwn(content, viewType) ? viewType : Object.keys(content)[0]
-  const hasAside = aside != null && aside !== false
   const {linkComponent} = page
 
+  const frameRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  // The container leaves the content less than its least height: the page grows instead of filling.
+  const [tooLow, setTooLow] = useState(false)
+  useLayoutEffect(() => {
+    const frame = frameRef.current
+    const content = contentRef.current
+    const container = frame?.parentElement
+    const pageElement = frame?.firstElementChild
+    if (!fill || !frame || !content || !container || !(pageElement instanceof HTMLElement)) return
+    const measure = () => {
+      // Nothing is laid out (jsdom): the page fills.
+      if (container.clientHeight === 0) return
+      // What the zones around the content take is the same whether the page fills or grows.
+      const zones = pageElement.offsetHeight - content.offsetHeight
+      setTooLow(container.clientHeight - zones < MIN_CONTENT_HEIGHT)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    for (const element of [container, pageElement, content]) observer.observe(element)
+    return () => observer.disconnect()
+  }, [fill])
+  const fills = fill && !tooLow
+  // When the bulk action bar goes with the focus in it: the active row of the content, else the content itself.
+  const returnFocus = useCallback(() => {
+    const content = contentRef.current
+    return content?.querySelector<HTMLElement>('[data-key][tabindex="0"], [data-key] [tabindex="0"]') ?? content
+  }, [])
+
   const pageElement = (
-    <Page {...page} data-layout={layout} className={cn(fill && 'md:flex md:h-full md:flex-col', className)}>
+    <Page {...page} data-layout={layout} data-too-low={(fill && tooLow) || undefined} className={cn(fill && 'md:flex md:flex-col', fills && 'md:h-full', className)}>
       <div data-slot="list-page" data-density={density} className={cn('flex flex-col', compact ? 'gap-3' : 'gap-4', fill && 'md:min-h-0 md:flex-1')}>
         <ViewTabs />
         {intro != null && intro !== false && (
@@ -146,17 +187,20 @@ export function ListPage<Row>({
               area is positioned, so what is positioned inside the content scrolls with it.
             */}
             <div
+              ref={contentRef}
               data-slot="content"
               data-view-type={activeKey}
-              className={cn(fill && 'md:relative md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto')}
+              // A target for the focus, not a stop of the Tab key.
+              tabIndex={-1}
+              className={cn('outline-none', fill && 'md:relative md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto', fill && tooLow && MIN_CONTENT_CLASS)}
             >
               {activeKey !== undefined ? content[activeKey] : null}
             </div>
-            {bulkActions && <BulkActionBar actions={bulkActions} linkComponent={linkComponent} />}
+            {bulkActions && <BulkActionBar actions={bulkActions} linkComponent={linkComponent} returnFocus={returnFocus} />}
             <ListFooter pageSize={pageSize} totals={totals} />
           </div>
           {hasAside && (
-            <ListAside title={asideTitle ?? l.aside} className={cn(fill && 'md:max-h-full md:overflow-y-auto')}>
+            <ListAside title={title} open={asideOpen} onOpenChange={setAsideOpen} toggle="narrow" className={cn(fill && 'md:max-h-full md:overflow-y-auto')}>
               {aside}
             </ListAside>
           )}
@@ -170,7 +214,7 @@ export function ListPage<Row>({
       <ListPageProvider value={context}>
         {/* The page is exactly as high as its container: the frame keeps the slide of its mount animation from scrolling it. */}
         {fill ? (
-          <div data-slot="list-page-frame" className="md:h-full md:overflow-hidden">
+          <div ref={frameRef} data-slot="list-page-frame" className={cn(fills && 'md:h-full md:overflow-hidden')}>
             {pageElement}
           </div>
         ) : (

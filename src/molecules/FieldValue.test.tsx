@@ -82,8 +82,11 @@ describe('FieldValue', () => {
     expect(slot()).not.toHaveClass('block')
     expect(slot().firstElementChild).not.toHaveClass('text-right')
     rerender(<FieldValue field={field('budget')} row={order} align />)
-    expect(slot()).toHaveClass('block')
-    expect(slot().firstElementChild).toHaveClass('block', 'text-right')
+    // The element aligns and cuts off; the number inside stays inline, so it ends in an ellipsis, not a cut digit.
+    expect(slot()).toHaveClass('block', 'truncate', 'text-right')
+    expect(slot().firstElementChild).not.toHaveClass('block')
+    rerender(<FieldValue field={field('title')} row={order} align />)
+    expect(slot()).not.toHaveClass('text-right')
   })
 
   it('renders the primary text as a button with onOpen', async () => {

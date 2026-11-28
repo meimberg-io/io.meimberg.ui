@@ -1,5 +1,5 @@
 import {useCallback, useLayoutEffect, useState, type RefObject} from 'react'
-import {useVirtualizer, type Virtualizer} from '@tanstack/react-virtual'
+import {defaultRangeExtractor, useVirtualizer, type Virtualizer} from '@tanstack/react-virtual'
 
 const DEFAULT_ROW_HEIGHT_REM = 2.5
 const DEFAULT_HEADER_HEIGHT_REM = 3
@@ -28,6 +28,8 @@ export interface VirtualRows {
   /** Height of the rows before and after the rendered ones. */
   paddingTop: number
   paddingBottom: number
+  /** Height of the rows left out before a rendered row, by its index: the rows between the kept row and the window. */
+  gapBefore: ReadonlyMap<number, number>
 }
 
 interface VirtualRowsOptions {
@@ -39,6 +41,8 @@ interface VirtualRowsOptions {
   initialHeight: number
   /** Whether a sticky header row stands above the rows. Default true; a list without a table header passes false. */
   header?: boolean
+  /** Index of a row that stays rendered outside the window, e.g. the one that has the focus. */
+  keep?: number
 }
 
 /**
@@ -46,8 +50,11 @@ interface VirtualRowsOptions {
  * row; a row that is measured (`virtualizer.measureElement`) counts with its
  * own height. Rows are padded by spacers instead of being positioned
  * absolutely, so the table keeps its layout and sticky cells keep working.
+ * The row `keep` stays rendered when the window moves away from it, so the
+ * focus it holds is not lost; `gapBefore` says how much room the rows between
+ * it and the window take.
  */
-export function useVirtualRows({enabled, count, getKey, scrollRef, initialHeight, header = true}: VirtualRowsOptions): VirtualRows {
+export function useVirtualRows({enabled, count, getKey, scrollRef, initialHeight, header = true, keep}: VirtualRowsOptions): VirtualRows {
   const [heights, setHeights] = useState({
     row: DEFAULT_ROW_HEIGHT_REM * DEFAULT_ROOT_FONT_SIZE,
     header: header ? DEFAULT_HEADER_HEIGHT_REM * DEFAULT_ROOT_FONT_SIZE : 0,
@@ -64,6 +71,11 @@ export function useVirtualRows({enabled, count, getKey, scrollRef, initialHeight
     getItemKey: getKey,
     overscan: OVERSCAN,
     initialRect: {width: 0, height: initialHeight},
+    rangeExtractor: range => {
+      const indexes = defaultRangeExtractor(range)
+      if (keep === undefined || keep < 0 || keep >= range.count || indexes.includes(keep)) return indexes
+      return [...indexes, keep].sort((a, b) => a - b)
+    },
   })
 
   useLayoutEffect(() => {
@@ -93,11 +105,17 @@ export function useVirtualRows({enabled, count, getKey, scrollRef, initialHeight
   const total = enabled ? virtualizer.getTotalSize() : 0
   const first = items[0]
   const last = items[items.length - 1]
+  const gapBefore = new Map<number, number>()
+  for (let position = 1; position < items.length; position += 1) {
+    const gap = items[position]!.start - items[position - 1]!.end
+    if (gap > 0) gapBefore.set(items[position]!.index, gap)
+  }
   return {
     virtualizer,
     indexes: items.map(item => item.index),
     paddingTop: first ? first.start - heights.header : 0,
     paddingBottom: last ? Math.max(0, total - (last.end - heights.header)) : 0,
+    gapBefore,
   }
 }
 

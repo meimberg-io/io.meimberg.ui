@@ -59,10 +59,10 @@ describe('Ticketliste', () => {
     expect(screen.getByRole('columnheader', {name: /Aufwand gebucht/})).toBe(header('booked'))
   })
 
-  it('reads "my" tickets from the signed-in user and says so in the filter row', () => {
+  it('reads "my" tickets from the signed-in user and says so at the pinned filter, not again in the filter row', () => {
     render(<Ticketliste />)
-    expect(document.querySelector('[data-slot="filter-row"]')).toHaveTextContent('Bearbeiter ist Ich')
     expect(toolbar().getByRole('button', {name: 'Bearbeiter: Ich'})).toBeInTheDocument()
+    expect(document.querySelector('[data-slot="filter-row"]')?.textContent ?? '').not.toContain('Bearbeiter')
   })
 
   it('shows the sums of the list under their columns', () => {

@@ -4,6 +4,7 @@
 // filter row, content and footer need no props for it.
 
 import {createContext, useContext, type ReactNode} from 'react'
+import {ShownFiltersProvider} from '../internal/collection/shown-filters'
 import type {Collection} from './use-collection'
 
 const CollectionContext = createContext<Collection<unknown> | null>(null)
@@ -15,7 +16,11 @@ export interface CollectionProviderProps<Row> {
 
 export function CollectionProvider<Row>({collection, children}: CollectionProviderProps<Row>) {
   // The context holds collections of any row type; `useCollectionContext<Row>()` names the type again.
-  return <CollectionContext.Provider value={collection as unknown as Collection<unknown>}>{children}</CollectionContext.Provider>
+  return (
+    <CollectionContext.Provider value={collection as unknown as Collection<unknown>}>
+      <ShownFiltersProvider>{children}</ShownFiltersProvider>
+    </CollectionContext.Provider>
+  )
 }
 
 /** The collection of the nearest `CollectionProvider`, or `null` outside of one. */

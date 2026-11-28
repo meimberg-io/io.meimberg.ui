@@ -161,6 +161,13 @@ export const chipServiceRequestViews: CollectionView[] = [
     pinnedFilters: ['status', 'due', 'billable'],
   },
   {id: 'by-owner', label: 'By owner', readonly: true, state: {grouping: 'owner'}, pinnedFilters: ['owner', 'priority']},
+  {
+    id: 'not-billable',
+    label: 'Not billable',
+    readonly: true,
+    state: {filters: [{field: 'billable', operator: 'is', values: ['false']}]},
+    pinnedFilters: ['billable', 'priority'],
+  },
 ]
 
 export const serviceRequestViews: CollectionView[] = [

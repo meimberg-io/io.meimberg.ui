@@ -16,7 +16,7 @@ export const taskDefaults: Partial<CollectionState> = {
 }
 
 const open: FilterCondition = {field: 'done', operator: 'is', values: ['false']}
-// In this order the five fill two rows of the toolbar at 1280 px: the chips of the priority with the two selects, then the chips of date and "done".
+// The order of the toolbar: what does not fit in two rows moves behind the filter button, from the end.
 const PINNED = ['priority', 'context', 'list', 'due', 'done']
 
 export const taskViews: CollectionView[] = [

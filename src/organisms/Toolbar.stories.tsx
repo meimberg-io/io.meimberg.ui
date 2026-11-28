@@ -87,20 +87,39 @@ export const Compact: Story = {
 }
 
 /**
- * The pinned filters flow into a second row before one of them moves behind the filter menu; display, search and
- * actions stay on the first row. Here three groups of chips share 900 px with the search and one action.
+ * The pinned filters flow into a second row before one of them moves behind the filter menu; the filter menu,
+ * display, search and actions stay on the first row. Here three groups of chips share 1240 px with the search and
+ * one action: the first group fills row one, the other two share row two.
  */
 export const PinnedFiltersInTwoRows: Story = {
   render: () => (
+    <Bar width={1240} fields={chipServiceRequestFields} views={chipServiceRequestViews} initialView="open" filterCounts toolbar={{actions: ACTIONS.slice(0, 1)}} />
+  ),
+}
+
+/**
+ * A chip group wider than a row breaks between its chips and takes whole rows. In 900 px the status chips take both
+ * rows; the two groups after them move behind the filter menu, whose button counts them.
+ */
+export const ChipGroupWiderThanARow: Story = {
+  render: () => (
     <Bar width={900} fields={chipServiceRequestFields} views={chipServiceRequestViews} initialView="open" filterCounts toolbar={{actions: ACTIONS.slice(0, 1)}} />
   ),
+}
+
+/**
+ * A yes/no field shown as chips: a yes and a no chip that exclude each other, named by the field's group. The view
+ * filters `is false`, so "No" is pressed; releasing "Yes" returns to it.
+ */
+export const PinnedYesNoChips: Story = {
+  render: () => <Bar fields={chipServiceRequestFields} views={chipServiceRequestViews} initialView="not-billable" filterCounts />,
 }
 
 /** The same rule in the compact density. */
 export const PinnedFiltersInTwoRowsCompact: Story = {
   render: () => (
     <Bar
-      width={900}
+      width={1240}
       fields={chipServiceRequestFields}
       views={chipServiceRequestViews}
       initialView="open"

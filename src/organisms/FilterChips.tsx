@@ -1,8 +1,8 @@
 'use client'
 
 // A pinned filter as a row of toggle chips (R-03): one chip per option of a
-// choice, per record of a person or reference field, per date preset, or one
-// chip for a yes/no field. A field asks for it with `filterAs: 'chips'`; the
+// choice, per record of a person or reference field, per date preset, or a yes
+// and a no chip for a yes/no field, which exclude each other. A field asks for it with `filterAs: 'chips'`; the
 // toolbar then shows the chips where it would show the pill of `FilterControl`.
 //
 // A chip writes an ordinary condition (`in`, `is`, `between`, `lt`, `empty`)
@@ -27,7 +27,7 @@ import {filterChipSet, isChipActive, toggleChip} from '../internal/collection/fi
 import {filterWriter, lockingField} from '../internal/collection/filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from '../internal/collection/labels'
 import {cn} from '../lib/cn'
-import {applyFilters} from '../lib/collection'
+import {applyFilters, defaultFilterOperatorLabels} from '../lib/collection'
 import {formatNumber} from '../lib/format'
 import type {Tone} from '../lib/variants'
 import {FilterControl} from './FilterMenu'
@@ -46,7 +46,7 @@ export interface FilterChipsProps {
   field: string
   /**
    * The number of rows per chip. `true`: counted in the client. A record: the numbers of the app by filter value
-   * (option value, record id, `true`, or the key of a date chip such as `overdue`). `false`: no numbers. Default:
+   * (option value, record id, `true` or `false`, or the key of a date chip such as `overdue`). `false`: no numbers. Default:
    * what the collection carries for the field (`filterCounts` of `useCollection`).
    */
   counts?: boolean | Record<string, number>
@@ -62,6 +62,7 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
   const collection = useCollectionContext<Row>()
   const l = useLabels('filterMenu', defaultFilterMenuLabels, labels)
   const presetLabels = useLabels('dateRangePicker', defaultDatePresetLabels)
+  const operatorLabels = useLabels('filterOperators', defaultFilterOperatorLabels)
   const locale = useUiLocale()
   const {fields, allRows, rowsIgnoringFilter, today, weekStartsOn, referenceLabel} = collection
   const me = collection.currentUser?.id
@@ -76,11 +77,11 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
     return filterChipSet(field, {
       rows: allRows,
       locale,
-      labels: {overdue: l.chipOverdue, noDate: l.chipNoDate, presets: {...presetLabels}},
+      labels: {overdue: l.chipOverdue, noDate: l.chipNoDate, yes: operatorLabels.true, no: operatorLabels.false, presets: {...presetLabels}},
       countedIds: given === undefined ? undefined : Object.keys(given),
       referenceLabel: id => referenceLabel(fieldId, id),
     })
-  }, [field, allRows, locale, l.chipOverdue, l.chipNoDate, presetLabels, given, referenceLabel, fieldId])
+  }, [field, allRows, locale, l.chipOverdue, l.chipNoDate, operatorLabels.true, operatorLabels.false, presetLabels, given, referenceLabel, fieldId])
 
   const counts = useMemo<Record<string, number> | undefined>(() => {
     if (given !== undefined) return given
@@ -123,22 +124,15 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
     )
   })
 
-  // One chip that carries the label of the field needs no group around it.
-  if (set.kind === 'toggle') {
-    return (
-      <span data-slot="filter-chips" data-field={fieldId} className={cn('inline-flex shrink-0', className)}>
-        {chips}
-      </span>
-    )
-  }
   return (
     <div data-slot="filter-chips" data-field={fieldId} className={cn('flex min-w-0 gap-1.5', showLabel ? 'flex-col' : 'items-center', className)}>
-      {showLabel && (
-        <span aria-hidden className="caption font-medium text-muted-foreground">
+      {/* "Yes" and "No" say nothing without the field: their label stands before them also in a row. */}
+      {(showLabel || set.kind === 'either') && (
+        <span aria-hidden data-slot="filter-chips-label" className="caption shrink-0 font-medium text-muted-foreground">
           {field.label}
         </span>
       )}
-      <div role="group" aria-label={field.label} className={cn('flex items-center gap-1.5', wrap && 'flex-wrap')}>
+      <div role="group" aria-label={field.label} data-overflow-parts className={cn('flex items-center gap-1.5', wrap && 'flex-wrap')}>
         {chips}
       </div>
     </div>

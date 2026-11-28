@@ -192,11 +192,11 @@ Beide Hooks lesen dieselbe Konfiguration. Die mitgelieferten Ansichten in `ticke
 | Ansichtenleiste | `ViewTabs`: Ansichten als Tabs, Markierung bei Abweichung, Speichern, Speichern als, Umbenennen, Löschen | `R-07`, `R-08`, `R-21` |
 | Einstieg | Slot `intro`; `KpiTile` filtert über eine Bindung an die Sammlung | `R-06` |
 | Werkzeugleiste | `Toolbar` mit vier festen Gruppen: `FilterMenu`, `DisplayMenu`, Suche, Aktionen; schmal als Blatt | `R-01`, `R-02`, `R-03`, `R-09`, `R-26` |
-| Filterzeile | `FilterRow`: Chips je Bedingung, Chip für die Sortierung, „Alle entfernen" | `R-05`, `R-21` |
+| Filterzeile | `FilterRow`: Chips je Bedingung, die kein sichtbarer angehefteter Filter zeigt; Chip für eine Sortierung, die von der Ansicht abweicht; „Alle entfernen" | `R-05`, `R-21` |
 | Inhalt | `DataTable`, `RowList`, `TileGrid` | `R-10` bis `R-14`, `R-25`, `R-26` |
 | Auswahlleiste | `BulkActionBar`: Anzahl, Sammelaktionen, „Auswahl aufheben" | `R-11` |
 | Fuß | `ListFooter`: Anzahl, Summen, Blättern oder Nachladen | `R-10` |
-| Seitenleiste | `ListAside`: Auswertung nach einem Merkmal, eingeklappt im Ruhezustand | `R-21` |
+| Seitenleiste | `ListAside`: Auswertung nach einem Merkmal, eingeklappt im Ruhezustand; ihr Schalter steht in der Werkzeugleiste | `R-21` |
 
 Den Slot `banner` haben auch `ListDetailPage`, `RecordPage` und `FormPage`.
 
@@ -227,7 +227,7 @@ Die Reihenfolge der Spalten legt die Ansicht fest. Umsortieren durch Ziehen komm
 ### Filter, Ansichten, Adresse
 
 - **Modell.** Ein Filter ist eine Bedingung aus Feld, Operator und Werten. Die Operatoren folgen dem Feldtyp: „ist eines von" und „ist keines von" bei Auswahl, „enthält" bei Text, Vergleiche bei Zahl und Datum, „ist leer" überall. Jede Auswahl nimmt mehrere Werte.
-- **Überlauf nach `R-03`.** Sichtbar sind die angehefteten Filter der Ansicht, in höchstens zwei Zeilen; was dann nicht passt, steht hinter dem Filter-Knopf mit Zähler. Weitere kommen über „Filter hinzufügen" und stehen in der Filterzeile.
+- **Überlauf nach `R-03`.** Sichtbar sind die angehefteten Filter der Ansicht, in höchstens zwei Zeilen; was dann nicht passt, steht hinter dem Filter-Knopf mit Zähler. Der Filter-Knopf steht in der ersten Zeile. Weitere kommen über „Filter hinzufügen" und stehen in der Filterzeile.
 - **Abhängige Filter nach `R-04`.** Ein Filter nennt das Feld, von dem er abhängt, und ist gesperrt, bis es gesetzt ist.
 - **Ansichten nach `R-07` und `R-08`.** Eine Ansicht speichert Filter, Anzeige und Ansichtsart. Mitgelieferte Ansichten sind schreibgeschützt.
 - **Adresse nach `R-29`.** Die Adresse trägt die Ansicht und jede Abweichung davon in lesbarer Form, etwa `?view=offen&f.status=in:neu,arbeit&q=drucker&sort=-deadline`.
@@ -409,7 +409,7 @@ Die drei Listen-Beispiele sind mit dem Auftrag entstanden, nichts zu umgehen: Wa
 | 6 | Eine eigene Zelle ersetzt die Standardzelle ganz; die Standarddarstellung ist nicht wiederverwendbar. | Standardzelle als Baustein exportieren. | geschlossen |
 | 7 | Ein Datumsfeld gruppiert nur je Tag; Gruppen wie „Überfällig" und „Diese Woche" brauchen ein abgeleitetes Feld, das dann als Spalte und Filter auftaucht. | Gruppierung eines Datumsfelds nach Tag, Woche, Monat oder Fälligkeit; Felder, die nie Spalte sind. | geschlossen |
 | 8 | Die Spalte, nach der gruppiert ist, lässt sich nicht automatisch ausblenden. | Option an der Tabelle, Vorgabe an. | geschlossen |
-| 9 | Der Inhalt kann die Resthöhe der Seite nicht füllen; eine feste Höhe führt zu verschachteltem Scrollen. | Listenseite mit füllendem Inhalt als Vorgabe für Tabelle und Zeilenliste. | geschlossen |
+| 9 | Der Inhalt kann die Resthöhe der Seite nicht füllen; eine feste Höhe führt zu verschachteltem Scrollen. | Listenseite mit füllendem Inhalt als Vorgabe für Tabelle und Zeilenliste. Bleiben dem Inhalt weniger als 320 px, fließt die Seite und der Hauptbereich scrollt. | geschlossen |
 | 10 | Blättern im Client schneidet die Zeilen nicht. | Fehler, beheben. | geschlossen |
 | 11 | Spaltenbreiten sind nicht Teil der Ansicht. | In den Zustand der Sammlung aufnehmen. | geschlossen |
 | 12 | Die Sammlung hat keine Startauswahl, keine steuerbare Auswahl und keinen Startzustand ohne Steuerung. | Alle drei ergänzen. | geschlossen |
@@ -468,7 +468,7 @@ Die Beispiele werden Zone für Zone mit Bildschirmfotos der Masken abgeglichen, 
 | 56 | `SelectableTile` hat keine zweite Zeile. | Unterzeile als Eigenschaft. | offen |
 | 57 | `CollectionSection` rahmt Titel, Unterzeile, Aktionen und Zeilen nicht gemeinsam; eine Aktion lässt sich nicht als Verweis zeigen. | Gerahmte Variante mit Unterzeile; Aktion in Verweis-Form. | offen |
 | 58 | Über dem Seitenkopf ist kein Platz für einen Umschalter des Kontexts. | Zone über dem Seitenkopf an `Page`. | offen |
-| 59 | Die Sortierung, die eine Ansicht selbst mitbringt, erscheint als Chip. | Die Filterzeile zeigt nur, was von der aktiven Ansicht abweicht. | offen |
+| 59 | Die Sortierung, die eine Ansicht selbst mitbringt, erscheint als Chip. | Die Filterzeile zeigt nur, was von der aktiven Ansicht abweicht. | geschlossen |
 | 60 | Navigation, Pfad, Benutzermenü und Aktionen nehmen je eine eigene Verweis-Komponente. | Eine Verweis-Komponente, einmal am Provider gesetzt; die Eigenschaft am Baustein bleibt als Ausnahme. | offen |
 
 ## Was nicht dazugehört

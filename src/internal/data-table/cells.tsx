@@ -45,7 +45,7 @@ function MissingValue() {
 
 export function FieldCell<Row>({field, row, value, format, override, onOpen, tabbable, lines}: FieldCellProps<Row>): ReactNode {
   if (override) return override({row, value, field})
-  return <FieldValueContent field={field} row={row} value={value} format={format} align onOpen={onOpen} tabbable={tabbable} lines={lines} />
+  return <FieldValueContent field={field} row={row} value={value} format={format} onOpen={onOpen} tabbable={tabbable} lines={lines} />
 }
 
 export interface FieldValueContentProps<Row> {
@@ -54,21 +54,22 @@ export interface FieldValueContentProps<Row> {
   row: Row | undefined
   value: unknown
   format: CellFormatOptions
-  /** Right-aligns a number across the width it is given, as a table column does. */
-  align: boolean
   onOpen?: () => void
   tabbable: boolean
   /** A text breaks into lines: up to this many, or `all` of them. Default: one line, cut off where the place is too narrow. */
   lines?: number | 'all'
 }
 
-/** What a field shows for a value: the default content of a table cell. */
-export function FieldValueContent<Row>({field, row, value, format, align, onOpen, tabbable, lines}: FieldValueContentProps<Row>): ReactNode {
+/**
+ * What a field shows for a value: the default content of a table cell. A number stays inline: the place around it
+ * aligns it and cuts it off with an ellipsis.
+ */
+export function FieldValueContent<Row>({field, row, value, format, onOpen, tabbable, lines}: FieldValueContentProps<Row>): ReactNode {
   if (isMissingValue(value)) return <MissingValue />
   const tone = getFieldTone(field, value, row)
 
   if (isNumericField(field)) {
-    return <span className={cn(align && 'block text-right', 'tabular-nums', tone && TONE_TEXT[tone])}>{formatFieldText(field, value, format)}</span>
+    return <span className={cn('tabular-nums', tone && TONE_TEXT[tone])}>{formatFieldText(field, value, format)}</span>
   }
 
   switch (field.type) {

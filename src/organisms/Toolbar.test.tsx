@@ -26,19 +26,19 @@ const slots = (container: HTMLElement) => [...container.querySelectorAll('[data-
 
 describe('Toolbar', () => {
   describe('groups', () => {
-    it('has the four groups in fixed order: filters, display, search, actions', () => {
+    it('has the four groups in fixed order: filters with the filter menu, display, search, actions', () => {
       const {container} = renderZone(<Toolbar actions={makeActions()} />)
-      expect(slots(container)).toEqual(['filters', 'display', 'end'])
+      expect(slots(container)).toEqual(['filters', 'filter-menu', 'display', 'end'])
       const end = container.querySelector('[data-slot="end"]')!
       expect([...end.children].map(group => group.getAttribute('data-slot'))).toEqual(['search', 'actions'])
-      expect(within(screen.getByRole('group', {name: 'Filters'})).getByRole('button', {name: 'Filter'})).toBeInTheDocument()
+      expect(within(container.querySelector<HTMLElement>('[data-slot="filter-menu"]')!).getByRole('button', {name: 'Filter'})).toBeInTheDocument()
       expect(screen.getByRole('button', {name: 'Display'})).toBeInTheDocument()
       expect(within(screen.getByRole('search')).getByRole('textbox', {name: 'Search…'})).toBeInTheDocument()
     })
 
     it('leaves out the search and the actions when there are none', () => {
       const {container} = renderZone(<Toolbar search={false} />)
-      expect(slots(container)).toEqual(['filters', 'display'])
+      expect(slots(container)).toEqual(['filters', 'filter-menu', 'display'])
       expect(screen.queryByRole('search')).not.toBeInTheDocument()
     })
 
@@ -53,9 +53,12 @@ describe('Toolbar', () => {
 
   describe('filters', () => {
     it('shows the filter controls the active view pins, before the filter menu', () => {
-      renderZone(<Toolbar />, {initialView: 'open'})
-      const buttons = within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button').map(button => button.textContent)
-      expect(buttons).toEqual(['Status: New, Planned, In progress, Waiting', 'Priority', 'Owner', 'Filter11 active'])
+      const {container} = renderZone(<Toolbar />, {initialView: 'open'})
+      const group = screen.getByRole('group', {name: 'Filters'})
+      const buttons = within(group).getAllByRole('button').map(button => button.textContent)
+      expect(buttons).toEqual(['Status: New, Planned, In progress, Waiting', 'Priority', 'Owner'])
+      expect(group.nextElementSibling).toBe(container.querySelector('[data-slot="filter-menu"]'))
+      expect(screen.getByRole('button', {name: 'Filter1 active'})).toBeInTheDocument()
     })
 
     it('follows the pinned filters of the view that becomes active', async () => {
@@ -81,11 +84,12 @@ describe('Toolbar', () => {
         expect(group).toHaveClass('flex-wrap')
         expect(within(group).getAllByRole('button')[0]).toHaveTextContent('Status: New, Planned, In progress, Waiting')
         expect(within(group).getAllByRole('button')[1]).toHaveTextContent('Priority')
-        expect(within(group).getAllByRole('button')).toHaveLength(3)
-        const menu = within(group).getByRole('button', {name: 'Filter1 active1 more pinned filters in the menu'})
+        expect(within(group).getAllByRole('button')).toHaveLength(2)
+        const menu = screen.getByRole('button', {name: 'Filter1 active1 more pinned filters in the menu'})
         expect(within(menu).getByText('+1').closest('[aria-hidden="true"]')).not.toBeNull()
-        // Display, search and actions are no part of the wrapping group: they keep their place on the first row.
+        // The filter menu, display, search and actions are no part of the wrapping group: they keep their place on the first row.
         expect(container.querySelector('[data-slot="toolbar"]')).toHaveClass('items-start')
+        expect(group).not.toContainElement(menu)
         expect(group).not.toContainElement(container.querySelector<HTMLElement>('[data-slot="display"]'))
         expect(group).not.toContainElement(container.querySelector<HTMLElement>('[data-slot="end"]'))
       } finally {
@@ -94,11 +98,11 @@ describe('Toolbar', () => {
     })
 
     it('keeps every pinned control when two rows hold them all', () => {
-      // Rows of 240 px: two controls in the first row, the third and the filter menu in the second.
+      // Rows of 240 px: two controls in the first row, the third in the second.
       const restore = mockLayout({containerWidth: 240, itemWidth: 100})
       try {
         renderZone(<Toolbar />, {initialView: 'open'})
-        expect(within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button')).toHaveLength(4)
+        expect(within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button')).toHaveLength(3)
         expect(document.querySelector('[data-slot="hidden-pinned"]')).toBeNull()
       } finally {
         restore()
@@ -110,8 +114,8 @@ describe('Toolbar', () => {
       try {
         renderZone(<Toolbar />, {initialView: 'open'})
         const group = screen.getByRole('group', {name: 'Filters'})
-        expect(within(group).getAllByRole('button')).toHaveLength(1)
-        expect(within(group).getByRole('button', {name: /3 more pinned filters in the menu/})).toBeInTheDocument()
+        expect(within(group).queryAllByRole('button')).toHaveLength(0)
+        expect(screen.getByRole('button', {name: /3 more pinned filters in the menu/})).toBeInTheDocument()
       } finally {
         restore()
       }
@@ -122,8 +126,8 @@ describe('Toolbar', () => {
       try {
         renderZone(<Toolbar />, {initialView: 'open', initialState: {density: 'compact'}})
         const group = screen.getByRole('group', {name: 'Filters'})
-        expect(within(group).getAllByRole('button')).toHaveLength(3)
-        expect(within(group).getByRole('button', {name: /1 more pinned filters in the menu/})).toBeInTheDocument()
+        expect(within(group).getAllByRole('button')).toHaveLength(2)
+        expect(screen.getByRole('button', {name: /1 more pinned filters in the menu/})).toBeInTheDocument()
       } finally {
         restore()
       }
@@ -131,7 +135,7 @@ describe('Toolbar', () => {
 
     it('shows no count of hidden filters while every pinned control fits', () => {
       renderZone(<Toolbar />, {initialView: 'open'})
-      expect(within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button')).toHaveLength(4)
+      expect(within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button')).toHaveLength(3)
       expect(document.querySelector('[data-slot="hidden-pinned"]')).toBeNull()
     })
   })
@@ -143,7 +147,7 @@ describe('Toolbar', () => {
       renderZone(<Toolbar />, chips)
       const group = screen.getByRole('group', {name: 'Filters'})
       expect(within(group).getByRole('group', {name: 'Status'})).toBeInTheDocument()
-      expect(within(group).getByRole('button', {name: 'Billable'})).toHaveAttribute('aria-pressed', 'false')
+      expect(within(within(group).getByRole('group', {name: 'Billable'})).getByRole('button', {name: 'Yes'})).toHaveAttribute('aria-pressed', 'false')
       expect(within(group).getByRole('button', {name: 'Team'})).toHaveAttribute('data-slot', 'filter-control')
     })
 
@@ -158,15 +162,15 @@ describe('Toolbar', () => {
     })
 
     it('wraps and leaves out a row of chips as one item', () => {
-      // One item per row: the chips of the status and the chip "Billable" stay, the pill of the team moves to the menu.
+      // One item per row: the chips of the status and those of "Billable" stay, the pill of the team moves to the menu.
       const restore = mockLayout({containerWidth: 150, itemWidth: 100})
       try {
         renderZone(<Toolbar />, chips)
         const group = screen.getByRole('group', {name: 'Filters'})
         expect(within(group).getByRole('group', {name: 'Status'})).toBeInTheDocument()
-        expect(within(group).getByRole('button', {name: 'Billable'})).toBeInTheDocument()
+        expect(within(group).getByRole('group', {name: 'Billable'})).toBeInTheDocument()
         expect(within(group).queryByRole('button', {name: 'Team'})).toBeNull()
-        expect(within(group).getByRole('button', {name: /1 more pinned filters in the menu/})).toBeInTheDocument()
+        expect(screen.getByRole('button', {name: /1 more pinned filters in the menu/})).toBeInTheDocument()
       } finally {
         restore()
       }
@@ -294,9 +298,9 @@ describe('Toolbar', () => {
       await user.click(screen.getByRole('button', {name: /^Filter and display/}))
       const sheet = await screen.findByRole('dialog', {name: 'Filter and display'})
       const pinned = sheet.querySelector<HTMLElement>('[data-slot="pinned-chips"]')!
-      expect(within(pinned).getAllByRole('group').map(group => group.getAttribute('aria-label'))).toEqual(['Status', 'Due'])
+      expect(within(pinned).getAllByRole('group').map(group => group.getAttribute('aria-label'))).toEqual(['Status', 'Due', 'Billable'])
       expect(within(pinned).getByRole('group', {name: 'Status'})).toHaveClass('flex-wrap')
-      expect(within(pinned).getByRole('button', {name: /^Billable/})).toHaveAttribute('aria-pressed', 'false')
+      expect(within(within(pinned).getByRole('group', {name: 'Billable'})).getByRole('button', {name: /^Yes/})).toHaveAttribute('aria-pressed', 'false')
 
       await user.click(within(pinned).getByRole('button', {name: /^Overdue/}))
       expect(collection().state.filters).toContainEqual({field: 'due', operator: 'lt', values: ['@today']})

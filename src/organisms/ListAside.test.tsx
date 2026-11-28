@@ -58,4 +58,26 @@ describe('ListAside', () => {
     expect(screen.getByRole('button', {name: 'Show By status'})).toHaveClass('px-2', 'py-1.5')
     expect(document.querySelector('[data-slot="list-aside"] [data-slot="content"]')).toHaveClass('p-2')
   })
+
+  it('leaves its toggle to someone else from `md` on and takes no room there while closed', async () => {
+    const changes: boolean[] = []
+    const {rerender} = render(
+      <ListAside title="By status" toggle="narrow" open={false} onOpenChange={open => changes.push(open)}>
+        <p>Breakdown</p>
+      </ListAside>,
+    )
+    const aside = screen.getByRole('complementary', {name: 'By status'})
+    expect(aside).toHaveClass('md:hidden')
+    const own = screen.getByRole('button', {name: 'Show By status'})
+    expect(own).toHaveClass('md:hidden')
+    await userEvent.setup().click(own)
+    expect(changes).toEqual([true])
+    rerender(
+      <ListAside title="By status" toggle="narrow" open onOpenChange={open => changes.push(open)}>
+        <p>Breakdown</p>
+      </ListAside>,
+    )
+    expect(aside).not.toHaveClass('md:hidden')
+    expect(screen.getByText('Breakdown')).toBeVisible()
+  })
 })

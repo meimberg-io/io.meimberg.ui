@@ -25,6 +25,14 @@ export interface ListPageContextValue<Row> {
   sumsInContent?: boolean
   /** Called by a content component while it shows the sums itself; returns the release. */
   claimSums?: () => () => void
+  /** The side panel of the page; the toolbar holds its toggle from `md` on. */
+  aside?: ListPageAside
+}
+
+export interface ListPageAside {
+  title: string
+  open: boolean
+  setOpen: (open: boolean) => void
 }
 
 const NO_LIST_PAGE: ListPageContextValue<unknown> = {}

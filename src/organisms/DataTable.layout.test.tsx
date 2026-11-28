@@ -306,3 +306,112 @@ describe('findScrollParent', () => {
     }
   })
 })
+
+describe('numbers and sums', () => {
+  const budgetColumn = () => [...document.querySelectorAll<HTMLElement>('thead th')].findIndex(th => th.dataset.column === 'budget')
+  const colWidth = () => document.querySelectorAll<HTMLElement>('colgroup col')[budgetColumn()]!.style.width
+
+  it('keeps a number inline in its cell, which aligns it and cuts it off with an ellipsis', () => {
+    render(<Table />)
+    const cell = cellOf('A', budgetColumn())
+    expect(cell).toHaveClass('text-right', 'truncate')
+    const value = cell.querySelector('span')!
+    expect(value).not.toHaveClass('block')
+  })
+
+  it('keeps the sums inline in cells that align them', () => {
+    render(<Table grouping="status" />)
+    for (const row of [groupRow('done'), document.querySelector<HTMLElement>('tfoot tr')!]) {
+      const cell = [...row.querySelectorAll<HTMLElement>('td')].find(td => td.textContent?.startsWith('€'))!
+      expect(cell).toHaveClass('text-right', 'truncate')
+      expect(cell.querySelector('span')).not.toHaveClass('block')
+    }
+  })
+
+  it('makes a column with sums at least as wide as its widest sum and the padding of its cells', () => {
+    // 20 px per character of the text the probe holds; the padding of a cell is 16 px on either side.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const width = this.dataset.slot === 'sum-probe' ? (this.textContent ?? '').length * 20 : 0
+      return {width, height: 0, top: 0, left: 0, right: width, bottom: 0, x: 0, y: 0, toJSON: () => ({})} as DOMRect
+    })
+    render(<Table grouping="status" />)
+    const sums = [...document.querySelectorAll<HTMLElement>('tfoot td, tbody tr[data-key^="group:"] td')].filter(td => td.textContent?.startsWith('€'))
+    const widest = Math.max(...sums.map(td => (td.textContent ?? '').length))
+    expect(widest * 20 + 32).toBeGreaterThan(128)
+    expect(Number.parseFloat(colWidth())).toBe(widest * 20 + 32)
+  })
+})
+
+describe('focus across pinned cells', () => {
+  it('draws the focus ring of a row across its pinned cells, the first one with its outer edge', () => {
+    render(<Table selection={[]} onSelectionChange={() => {}} pinned={['title']} grouping="status" />)
+    for (const row of [rowOf('A'), groupRow('done')]) {
+      expect(row).toHaveClass('group', 'focus-visible:ring-2')
+      const [first] = row.querySelectorAll<HTMLElement>('td')
+      expect(first!.className).toContain('group-focus-visible:shadow-[inset_2px_0_0_var(--ring),inset_0_2px_0_var(--ring),inset_0_-2px_0_var(--ring)]')
+    }
+    const title = [...rowOf('A').querySelectorAll<HTMLElement>('td')].find(cell => cell.textContent?.startsWith(LONG_TITLE.slice(0, 10)))!
+    expect(title.className).toContain('group-focus-visible:shadow-[inset_0_2px_0_var(--ring),inset_0_-2px_0_var(--ring)]')
+  })
+})
+
+describe('header that explains its column', () => {
+  const explained = workOrderFields.map(field => (field.id === 'owner' ? {...field, sortable: false, description: 'Who carries the order out'} : field))
+
+  it('lets the keyboard and a tap reach the description of a column that does not sort', async () => {
+    const user = userEvent.setup()
+    render(<Table fields={explained} />)
+    const header = document.querySelector<HTMLElement>('th[data-column="owner"]')!
+    const trigger = within(header).getByRole('button', {name: 'Owner'})
+    await user.click(trigger)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Who carries the order out')
+  })
+
+  it('adds no control to the label of a column that neither sorts nor explains itself', () => {
+    const plain = workOrderFields.map(field => (field.id === 'owner' ? {...field, sortable: false} : field))
+    render(<Table fields={plain} />)
+    expect(within(document.querySelector<HTMLElement>('th[data-column="owner"]')!).queryByRole('button')).toBeNull()
+  })
+})
+
+describe('group header with a coarse pointer', () => {
+  it('toggles the group with a tap anywhere in the header but on its controls', async () => {
+    mockPointer(true)
+    const user = userEvent.setup()
+    const changes: string[][] = []
+    render(<Table grouping="status" selection={[]} onSelectionChange={() => {}} onCollapsedGroupsChange={keys => changes.push(keys)} />)
+    const header = groupRow('done')
+    await user.click(within(header).getByText(/^Done$/))
+    expect(changes.at(-1)).toEqual(['done'])
+    const count = changes.length
+    await user.click(header.querySelector<HTMLElement>('[data-slot="select-cell"]')!)
+    await user.click(within(header).getByRole('checkbox'))
+    expect(changes).toHaveLength(count)
+    // The toggle keeps its name.
+    expect(within(header).getByRole('button', {name: 'Expand group'})).toBeInTheDocument()
+  })
+
+  it('leaves the header to its toggle with a fine pointer', async () => {
+    mockPointer(false)
+    const user = userEvent.setup()
+    const changes: string[][] = []
+    render(<Table grouping="status" onCollapsedGroupsChange={keys => changes.push(keys)} />)
+    await user.click(within(groupRow('done')).getByText(/^Done$/))
+    expect(changes).toEqual([])
+  })
+})
+
+describe('sort indicator', () => {
+  it('stands outside the label, after a text label and before a number, sorted and unsorted', () => {
+    render(<Table sort={[{field: 'title', direction: 'asc'}]} onSortChange={() => {}} />)
+    const indicator = (column: string) => document.querySelector<HTMLElement>(`th[data-column="${column}"] [data-slot="sort-indicator"]`)!
+    for (const column of ['title', 'due', 'budget']) {
+      expect(indicator(column)).toHaveClass('absolute', 'pointer-events-none')
+      expect(indicator(column).parentElement).toHaveAttribute('data-slot', 'header-label')
+    }
+    expect(indicator('title')).toHaveClass('left-full')
+    expect(indicator('title')).not.toHaveClass('hover-reveal')
+    expect(indicator('due')).toHaveClass('left-full', 'hover-reveal')
+    expect(indicator('budget')).toHaveClass('right-full')
+  })
+})

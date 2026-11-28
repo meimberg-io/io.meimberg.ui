@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {expect, test, type Locator, type Page} from '@playwright/test'
+import {makeWorkOrders, workOrderFields} from '../../src/internal/data-table/story-data'
 
 interface StoryEntry {
   id: string
@@ -39,10 +40,22 @@ test.beforeEach(async ({context}) => {
   await context.route(url => url.hostname !== '127.0.0.1', route => route.abort())
 })
 
-async function openStory(page: Page, exportName: string) {
-  await page.goto(`/iframe.html?id=${storyId(TITLE, exportName)}&viewMode=story`)
+async function openStory(page: Page, exportName: string, title = TITLE) {
+  await page.goto(`/iframe.html?id=${encodeURIComponent(storyId(title, exportName))}&viewMode=story`)
   await page.waitForSelector('body.sb-show-main:not(.sb-show-preparing-story)')
   await expect(page.locator('body.sb-show-errordisplay')).toHaveCount(0)
+}
+
+/** Collects the errors React reports for an update loop while `run` works. */
+async function updateLoops(page: Page, run: () => Promise<void>): Promise<string[]> {
+  const loops: string[] = []
+  const listen = (text: string) => {
+    if (/Maximum update depth/.test(text)) loops.push(text)
+  }
+  page.on('console', message => listen(message.text()))
+  page.on('pageerror', error => listen(error.message))
+  await run()
+  return loops
 }
 
 /** The data rows, without header, group headers, spacers and footer. */
@@ -244,13 +257,20 @@ test.describe('narrow screens', () => {
     expect(await cards(page).count()).toBeLessThan(MAX_RENDERED_CARDS)
     expect(await elementCount(page)).toBeLessThan(MAX_ELEMENTS)
 
+    // The cards stand in groups by status, in the order of the options: the end is the last row of the last group.
+    const orders = makeWorkOrders(TOTAL_ROWS)
+    const statusField = workOrderFields.find(field => field.id === 'status')
+    if (statusField?.type !== 'select') throw new Error('The work orders have no status choice')
+    const lastStatus = statusField.options.map(option => option.value).filter(status => orders.some(order => order.status === status)).at(-1)
+    const lastOrder = orders.filter(order => order.status === lastStatus).at(-1)!
     // Measured cards differ from the estimate, so the end moves while the last cards render: scroll until it holds.
     await expect
       .poll(async () => {
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-        return story(page).locator('[data-key="row:WO-11000"]').count()
+        return story(page).locator(`[data-key="row:${lastOrder.id}"]`).count()
       })
       .toBe(1)
+    await expect(cards(page).last()).toHaveAttribute('data-key', `row:${lastOrder.id}`)
     await expect(story(page).getByText('10000 rows')).toBeVisible()
     expect(await cards(page).count()).toBeLessThan(MAX_RENDERED_CARDS)
     expect(await elementCount(page)).toBeLessThan(MAX_ELEMENTS)
@@ -393,7 +413,7 @@ test.describe('app frame', () => {
 
   for (const story of pages) {
     for (const viewport of VIEWPORTS) {
-      test(`${story.title} at ${viewport.width} px: the main area scrolls, the document never does`, async ({page}) => {
+      test(`${story.title} at ${viewport.width} px: the main area scrolls, the document never does, the end of the page is reachable`, async ({page}) => {
         await page.setViewportSize(viewport)
         await page.goto(`/iframe.html?id=${encodeURIComponent(story.id)}&viewMode=story`)
         await page.waitForSelector('body.sb-show-main:not(.sb-show-preparing-story)')
@@ -405,13 +425,177 @@ test.describe('app frame', () => {
             width: document.documentElement.scrollWidth - window.innerWidth,
           }))
         expect(await overflow()).toEqual({height: 0, width: 0})
+        const scrolls = await main.evaluate(element => element.scrollHeight > element.clientHeight + 1)
+        if (viewport.width < 768) {
+          // A phone shows every page as it flows: the main area scrolls it.
+          expect(scrolls).toBe(true)
+          expect(await main.getAttribute('tabindex')).toBe('0')
+        }
         await main.evaluate(element => {
           element.scrollTop = element.scrollHeight
         })
         // Scrolling brings rows into the window that were not rendered before.
         await page.waitForTimeout(300)
         expect(await overflow()).toEqual({height: 0, width: 0})
+        if (scrolls) expect(await main.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
+        // The footer of a list page, the end of the page, stands inside the main area once it is scrolled to the end.
+        const footer = page.locator('main [data-slot="list-footer"]').last()
+        if ((await footer.count()) > 0) {
+          const [footerBox, mainBox] = await Promise.all([footer.boundingBox(), main.boundingBox()])
+          expect(footerBox!.y + footerBox!.height).toBeLessThanOrEqual(mainBox!.y + mainBox!.height + 1)
+          expect(footerBox!.y).toBeGreaterThanOrEqual(mainBox!.y)
+        }
       })
     }
   }
+
+  test('a filling list page keeps 320 px for its content in a low window and lets the main area scroll', async ({page}) => {
+    const ticketList = stories.find(story => story.title === '06 Beispiele/Ticketliste' && story.id.endsWith('--default'))!
+    const open = async (height: number) => {
+      await page.setViewportSize({width: 1280, height})
+      await page.goto(`/iframe.html?id=${encodeURIComponent(ticketList.id)}&viewMode=story`)
+      await page.waitForSelector('body.sb-show-main:not(.sb-show-preparing-story)')
+      await expect(page.locator('main [data-slot="content"][data-view-type]')).toBeVisible()
+      return page.evaluate(() => {
+        const main = document.querySelector('main')!
+        const content = document.querySelector<HTMLElement>('main [data-slot="content"][data-view-type]')!
+        return {content: content.clientHeight, mainScrolls: main.scrollHeight > main.clientHeight + 1, low: document.querySelector('[data-too-low]') !== null}
+      })
+    }
+    const low = await open(700)
+    expect(low).toEqual({content: 320, mainScrolls: true, low: true})
+    const tall = await open(1000)
+    expect(tall.low).toBe(false)
+    expect(tall.mainScrolls).toBe(false)
+    expect(tall.content).toBeGreaterThan(320)
+  })
+})
+
+test.describe('focus in a virtualised list', () => {
+  test('Virtualised: the focused row keeps the focus when the wheel scrolls it out of the window', async ({page}) => {
+    await openStory(page, 'Virtualised')
+    const first = page.locator('tbody tr[data-key="row:WO-1001"]')
+    await first.focus()
+    await page.keyboard.press('ArrowDown')
+    const second = page.locator('tbody tr[data-key="row:WO-1002"]')
+    await expect(second).toBeFocused()
+    const box = (await scrollArea(page).boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    for (let step = 0; step < 10; step += 1) await page.mouse.wheel(0, 800)
+    await expect.poll(() => scrollArea(page).evaluate(element => element.scrollTop)).toBeGreaterThan(4000)
+    await expect(second).toBeFocused()
+    expect(await dataRows(page).count()).toBeLessThan(MAX_RENDERED_ROWS)
+    await page.keyboard.press('ArrowDown')
+    await expect(page.locator('tbody tr[data-key="row:WO-1003"]')).toBeFocused()
+  })
+
+  test('RowList, virtualised: the focused entry keeps the focus when the wheel scrolls it out of the window', async ({page}) => {
+    await openStory(page, 'Virtualised', '04 Organisms/RowList')
+    const entries = page.locator('[data-slot="entry"]')
+    await entries.first().focus()
+    await page.keyboard.press('ArrowDown')
+    const second = entries.nth(1)
+    const key = await second.getAttribute('data-key')
+    await expect(second).toBeFocused()
+    const box = (await second.boundingBox())!
+    await page.mouse.move(box.x + 100, box.y + 10)
+    for (let step = 0; step < 10; step += 1) await page.mouse.wheel(0, 800)
+    await page.waitForTimeout(300)
+    await expect(page.locator(`[data-slot="entry"][data-key="${key}"]`)).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(page.locator('[data-slot="entry"]:focus')).not.toHaveAttribute('data-key', key!)
+  })
+})
+
+test.describe('list page zones', () => {
+  test('WithBulkActions: "Clear selection" gives the focus back to the active row', async ({page}) => {
+    await openStory(page, 'WithBulkActions', '05 Templates/ListPage')
+    const row = page.locator('tbody tr[data-key^="row:"]').first()
+    await row.focus()
+    await page.keyboard.press(' ')
+    const clear = page.getByRole('button', {name: 'Clear selection'})
+    await clear.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('[data-slot="bulk-action-bar"]')).toHaveCount(0)
+    await expect(row).toBeFocused()
+  })
+
+  test('the bulk action bar settles at every width between 330 and 460 px', async ({page}) => {
+    await page.setViewportSize({width: 460, height: 844})
+    const unsettled: number[] = []
+    const loops = await updateLoops(page, async () => {
+      await openStory(page, 'WithBulkActions', '05 Templates/ListPage')
+      await page.getByRole('checkbox', {name: 'Select row'}).first().click()
+      const bar = page.locator('[data-slot="bulk-action-bar"]')
+      await expect(bar).toBeVisible()
+      // The bar measures again whenever its width changes: every width from 460 down to 330 px, one by one.
+      for (let width = 460; width >= 330; width -= 1) {
+        await page.setViewportSize({width, height: 844})
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+        if (!(await bar.isVisible())) unsettled.push(width)
+      }
+    })
+    expect(loops).toEqual([])
+    expect(unsettled).toEqual([])
+  })
+
+  test('BulkActionBar, selected, at 390 px: the bar renders and leaves out what does not fit', async ({page}) => {
+    await page.setViewportSize({width: 390, height: 844})
+    const loops = await updateLoops(page, () => openStory(page, 'Selected', '04 Organisms/BulkActionBar'))
+    expect(loops).toEqual([])
+    const bar = page.locator('[data-slot="bulk-action-bar"]')
+    await expect(bar).toBeVisible()
+    await expect(bar.getByRole('button', {name: 'Clear selection'})).toBeVisible()
+    const box = (await bar.boundingBox())!
+    expect(box.x + box.width).toBeLessThanOrEqual(390)
+  })
+
+  /** The tops of the pinned filters, the boxes of the other groups and whether a pinned filter overlaps one. */
+  const toolbarLayout = (page: Page) =>
+    page.evaluate(() => {
+      const toolbar = document.querySelector('#storybook-root [data-slot="toolbar"]')!
+      const filters = toolbar.querySelector('[data-slot="filters"]')!
+      const items = [...filters.children].map(child => child.getBoundingClientRect())
+      const others = [...toolbar.children].filter(child => child !== filters).map(child => child.getBoundingClientRect())
+      const overlap = items.some(item => others.some(other => item.right > other.left + 0.5 && item.left < other.right - 0.5 && item.bottom > other.top && item.top < other.bottom))
+      const lines = new Set([...filters.querySelectorAll('[data-slot="filter-choice"]')].map(chip => Math.round(chip.getBoundingClientRect().top)))
+      return {items: items.length, lines: lines.size, overlap, hidden: toolbar.querySelector('[data-slot="hidden-pinned"]')?.textContent ?? null}
+    })
+
+  test('PinnedFiltersInTwoRows: three groups of chips share two rows beside the first row of the other groups', async ({page}) => {
+    await openStory(page, 'PinnedFiltersInTwoRows', '04 Organisms/Toolbar')
+    expect(await toolbarLayout(page)).toEqual({items: 3, lines: 2, overlap: false, hidden: null})
+  })
+
+  test('ChipGroupWiderThanARow: a chip group wider than a row breaks into two rows and the rest moves behind the menu', async ({page}) => {
+    await openStory(page, 'ChipGroupWiderThanARow', '04 Organisms/Toolbar')
+    const layout = await toolbarLayout(page)
+    expect(layout).toMatchObject({items: 1, lines: 2, overlap: false})
+    expect(layout.hidden).toContain('2')
+  })
+})
+
+test.describe('rows and headers', () => {
+  for (const [density, height] of [
+    ['Default', 40],
+    ['Compact', 32],
+  ] as const) {
+    test(`CollectionTable, ${density}: a row with row actions keeps the ${height} px of its tier`, async ({page}) => {
+      await openStory(page, density === 'Default' ? 'RowActions' : 'Compact', '04 Organisms/CollectionTable')
+      const rows = page.locator('tbody tr[data-key^="row:"]')
+      await expect(rows.first().locator('[data-slot="row-actions"] button').first()).toBeAttached()
+      const heights = await rows.evaluateAll(elements => [...new Set(elements.map(element => Math.round(element.getBoundingClientRect().height)))])
+      expect(heights).toEqual([height])
+    })
+  }
+
+  test('Default: a header label keeps its width when the column is sorted', async ({page}) => {
+    await openStory(page, 'Default')
+    const label = page.locator('th[data-column="due"] [data-slot="header-label"]')
+    const before = await label.evaluate(element => element.getBoundingClientRect().width)
+    await page.locator('th[data-column="due"] button').click()
+    await expect(page.locator('th[data-column="due"]')).toHaveAttribute('aria-sort', 'ascending')
+    expect(await label.evaluate(element => element.getBoundingClientRect().width)).toBe(before)
+    await expect(page.locator('th[data-column="due"] [data-slot="sort-indicator"]')).toBeVisible()
+  })
 })

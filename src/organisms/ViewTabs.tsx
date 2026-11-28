@@ -114,7 +114,7 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
     <div data-slot="view-tabs" data-density={collection.state.density} className={cn('flex items-center border-b border-border', compact ? 'gap-2' : 'gap-3', className)}>
       <div ref={containerRef} className="flex min-w-0 flex-1 items-center gap-1">
         {views.length > 0 && (
-          <div role="tablist" aria-label={l.tabs} className="flex min-w-0 items-center gap-1 overflow-hidden">
+          <div role="tablist" aria-label={l.tabs} data-overflow-list className="flex min-w-0 items-center gap-1 overflow-hidden">
             {views.map((view, index) => {
               if (visible !== null && !visible.includes(index)) return null
               const active = index === activeIndex

@@ -129,9 +129,11 @@ interface EntryProps<Row> extends EntryShared<Row> {
   active: boolean
   focused: boolean
   group: RowListGroup<Row> | null
+  /** Room for the entries left out before this one, between the kept entry and the window. */
+  gapBefore?: number
 }
 
-function Entry<Row>({item, index, active, focused, group, layout, labels, selectable, selection, measureRef, onActivate, props}: EntryProps<Row>) {
+function Entry<Row>({item, index, active, focused, group, gapBefore, layout, labels, selectable, selection, measureRef, onActivate, props}: EntryProps<Row>) {
   const {rowActions, onRowOpen, renderItem} = props
   const selected = selection.isSelected(item.id)
   const actions = rowActions?.(item.row)
@@ -186,6 +188,7 @@ function Entry<Row>({item, index, active, focused, group, layout, labels, select
     'data-index': index,
     'data-selected': selected || undefined,
     tabIndex: active ? 0 : -1,
+    style: gapBefore === undefined ? undefined : {marginTop: gapBefore},
     onFocus: () => onActivate(item.key),
     onClick,
   }
@@ -239,6 +242,7 @@ interface GroupHeaderProps<Row> extends EntryShared<Row> {
   labelId: string
   descriptionId: string
   onToggle: (key: string) => void
+  gapBefore?: number
 }
 
 /** The sentence a list shows about one group; `undefined` when it has none. */
@@ -246,7 +250,7 @@ function groupDescriptionOf<Row>(props: Pick<RecordListProps<Row>, 'groupDescrip
   return props.groupDescription?.({key: item.groupKey, rows: item.group.rows}) || undefined
 }
 
-function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, layout, labels, selectable, selection, measureRef, onActivate, onToggle, props}: GroupHeaderProps<Row>) {
+function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, gapBefore, layout, labels, selectable, selection, measureRef, onActivate, onToggle, props}: GroupHeaderProps<Row>) {
   const {collapsed, groupKey} = item
   const ids = item.group.rows.map(props.getRowId)
   const label = props.groupLabel ? props.groupLabel({key: groupKey, rows: item.group.rows}) : (group?.label ?? groupKey)
@@ -267,6 +271,7 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, l
       data-index={index}
       data-state={collapsed ? 'collapsed' : 'expanded'}
       tabIndex={active ? 0 : -1}
+      style={gapBefore === undefined ? undefined : {marginTop: gapBefore}}
       className={cn(
         'flex min-h-row flex-wrap items-center gap-x-2 gap-y-1 py-1 font-medium',
         layout === 'rows' ? 'border-b bg-surface-2 px-cell-x' : 'rounded-md border-b px-1',
@@ -390,6 +395,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   const virtualised = layout === 'rows' && maxHeight !== undefined && (maxHeight !== 'fill' || hasLayout)
 
   const getKey = useCallback((index: number) => items[index]?.key ?? String(index), [items])
+  const [activeKey, setActiveKey] = useState<string | null>(null)
   const virtual = useVirtualRows({
     enabled: virtualised && showItems,
     count: items.length,
@@ -397,11 +403,12 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
     scrollRef,
     initialHeight: typeof maxHeight === 'number' ? maxHeight : FALLBACK_AREA_HEIGHT,
     header: false,
+    // The active entry stays in the DOM while the list scrolls away from it: it may hold the focus.
+    keep: activeKey === null ? undefined : indexByKey.get(activeKey),
   })
   const renderedIndexes = useMemo(() => (virtualised ? virtual.indexes : items.map((_, index) => index)), [virtualised, virtual.indexes, items])
   const blocks = useMemo(() => toBlocks(items, renderedIndexes), [items, renderedIndexes])
 
-  const [activeKey, setActiveKey] = useState<string | null>(null)
   const [focusWithin, setFocusWithin] = useState(false)
   const firstRendered = renderedIndexes[0] !== undefined ? items[renderedIndexes[0]]?.key : undefined
   const tabbableKey = activeKey !== null && renderedIndexes.some(index => items[index]?.key === activeKey) ? activeKey : firstRendered
@@ -499,6 +506,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
         active={item.key === tabbableKey}
         focused={focusWithin && item.key === activeKey}
         group={group}
+        gapBefore={virtualised ? virtual.gapBefore.get(index) : undefined}
         {...shared}
       />
     ))
@@ -539,6 +547,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
                 group={groupsByKey.get(block.groupKey)}
                 labelId={labelId}
                 descriptionId={descriptionId}
+                gapBefore={virtualised ? virtual.gapBefore.get(header.index) : undefined}
                 onToggle={toggleGroup}
                 {...shared}
               />

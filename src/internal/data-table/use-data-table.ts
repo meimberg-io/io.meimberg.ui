@@ -96,7 +96,11 @@ export interface DataTableModel<Row extends object> {
   hasActions: boolean
 }
 
-function buildColumnViews<Row extends object>(table: TableInstance<Row>, fieldsById: Map<string, FieldDefinition<Row>>): ColumnView<Row>[] {
+function buildColumnViews<Row extends object>(
+  table: TableInstance<Row>,
+  fieldsById: Map<string, FieldDefinition<Row>>,
+  minWidths: Readonly<Record<string, number>>,
+): ColumnView<Row>[] {
   const start = table.getStartLeafColumns()
   const center = table.getCenterLeafColumns()
   const end = table.getEndLeafColumns()
@@ -110,8 +114,8 @@ function buildColumnViews<Row extends object>(table: TableInstance<Row>, fieldsB
       kind: column.id === SELECT_COLUMN_ID ? 'select' : column.id === ACTIONS_COLUMN_ID ? 'actions' : 'field',
       field,
       size: column.getSize(),
-      minSize: field ? minSizeOf(field) : column.getSize(),
-      maxSize: field ? maxSizeOf(field) : column.getSize(),
+      minSize: field ? minSizeOf(field, minWidths[column.id]) : column.getSize(),
+      maxSize: field ? maxSizeOf(field, minWidths[column.id]) : column.getSize(),
       pin,
       offset: pin === 'start' ? column.getStart('start') : pin === 'end' ? column.getAfter('end') : 0,
       edge: isStartEdge || isEndEdge,
@@ -139,7 +143,10 @@ function buildColumnViews<Row extends object>(table: TableInstance<Row>, fieldsB
   return firstEnd === -1 ? [...views, filler] : [...views.slice(0, firstEnd), filler, ...views.slice(firstEnd)]
 }
 
-export function useDataTable<Row extends object>(props: DataTableProps<Row>): DataTableModel<Row> {
+const NO_MIN_WIDTHS: Readonly<Record<string, number>> = {}
+
+/** `minWidths`: widths in px the content of a column needs, by column id, such as that of its sums. */
+export function useDataTable<Row extends object>(props: DataTableProps<Row>, minWidths: Readonly<Record<string, number>> = NO_MIN_WIDTHS): DataTableModel<Row> {
   const {fields: allFields, rows, getRowId, columns, pinned, mode = 'client', grouping = null, rowActions, showFooter} = props
   const {hideGroupedColumn = true} = props
   const locale = useUiLocale()
@@ -175,7 +182,7 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>): Da
 
   const clampSize = (columnId: string, size: number) => {
     const field = fieldsById.get(columnId)
-    return field ? Math.min(maxSizeOf(field), Math.max(minSizeOf(field), Math.round(size))) : Math.max(0, Math.round(size))
+    return field ? Math.min(maxSizeOf(field, minWidths[columnId]), Math.max(minSizeOf(field, minWidths[columnId]), Math.round(size))) : Math.max(0, Math.round(size))
   }
 
   const table = useTableModel<Row>({
@@ -190,6 +197,7 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>): Da
     selectable,
     hasActions,
     coarsePointer,
+    minWidths,
   })
 
   // Every field sorts, also one that is no column: a hidden grouping field keeps the order of its groups.
@@ -219,7 +227,7 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>): Da
   const shownIds = useMemo(() => rowItems(items).map(item => item.id), [items])
   const rowSelection = useRowSelection({selection, onChange: setSelection, allIds, shownIds})
 
-  const columnViews = buildColumnViews(table, fieldsById)
+  const columnViews = buildColumnViews(table, fieldsById, minWidths)
 
   return {
     labels,

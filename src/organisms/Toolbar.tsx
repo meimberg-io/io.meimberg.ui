@@ -5,15 +5,17 @@
 //
 //   filters → display → [end: search → actions]
 //
-// The filter group shows the filter controls the active view pins and the
+// The filter group shows the filter controls the active view pins, then the
 // filter menu. The pinned controls flow into a second row before any of them
-// is left out; display, search and actions stay on the first row. What does
-// not fit into two rows is left out, its field stays reachable through the
-// filter menu, and the button of the menu says how many are missing. Of the
-// actions the first `maxActions` are buttons, the rest sits in a menu.
+// is left out; the filter menu, display, search and actions stay on the first
+// row. What does not fit into two rows is left out, its field stays reachable
+// through the filter menu, and the button of the menu says how many are
+// missing. Of the actions the first `maxActions` are buttons, the rest sits in
+// a menu.
 //
 // A pinned field that asks for chips (`filterAs: 'chips'`) stands as a row of
-// toggles instead of a pill; it wraps and overflows as one item.
+// toggles instead of a pill. A chip group wider than a row breaks between its
+// chips and takes whole rows; it is left out as one item.
 //
 // Below `md` the toolbar is the search and one button that opens a sheet with
 // the filter and display settings (R-26); the actions move into a menu. The
@@ -27,14 +29,17 @@
 import {useState} from 'react'
 import {Badge} from '../atoms/Badge'
 import {Button} from '../atoms/Button'
+import {IconButton} from '../atoms/IconButton'
 import {SearchInput} from '../atoms/SearchInput'
 import {useCollectionContext} from '../hooks/collection-context'
+import {useListPageContext} from '../hooks/list-page-context'
 import {useIsMobile} from '../hooks/use-mobile'
 import {useLabels} from '../i18n/context'
 import {DisplayPanel} from '../internal/collection/DisplayPanel'
 import {FilterPanel} from '../internal/collection/FilterPanel'
 import {filterableFields} from '../internal/collection/filters'
 import {defaultFilterMenuLabels, defaultToolbarLabels, fillLabel, type ToolbarLabels} from '../internal/collection/labels'
+import {useReportShownFilterFields} from '../internal/collection/shown-filters'
 import {useOverflow} from '../internal/collection/use-overflow'
 import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
@@ -42,7 +47,7 @@ import type {CollectionDensity} from '../lib/collection'
 import {filterPresentationOf} from '../lib/fields'
 import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
 import {ActionMenu} from '../molecules/ActionMenu'
-import {SlidersHorizontal} from '../particles/icons'
+import {PanelRight, SlidersHorizontal} from '../particles/icons'
 import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger} from '../ui/sheet'
 import {DisplayMenu, type DisplayOption, type DisplayViewType} from './DisplayMenu'
 import {FilterChips} from './FilterChips'
@@ -56,8 +61,6 @@ const FRAME_CLASS = 'flex rounded-lg border-[1.5px] border-border bg-card shadow
 const FIRST_ROW_CLASS = 'flex h-6.5 shrink-0 items-center pointer-coarse:h-tap'
 /** Rows the pinned filters may take before one of them moves behind the filter menu. */
 const FILTER_ROWS = 2
-/** Width in px the counter of hidden pinned filters adds to the button of the filter menu. */
-const HIDDEN_COUNTER_WIDTH = 32
 const FRAME_DENSITY: Record<CollectionDensity, string> = {comfortable: 'gap-x-3 p-3', compact: 'gap-x-2 p-2'}
 
 export interface ToolbarProps {
@@ -108,7 +111,6 @@ function WideToolbar({
     // The filter menu is always there and holds every field: nothing is added when a control is left out.
     more: false,
     rows: FILTER_ROWS,
-    hiddenExtra: HIDDEN_COUNTER_WIDTH,
     available: row => {
       const style = getComputedStyle(row)
       const rowGap = parseFloat(style.columnGap) || 0
@@ -122,29 +124,42 @@ function WideToolbar({
     },
   })
 
+  // The filter row leaves out the conditions of the pinned controls that stand here.
+  useReportShownFilterFields(visible === null ? pinned : pinned.filter((_, index) => visible.includes(index)))
+
   const shown = visibleActions(actions)
   const direct = shown.slice(0, Math.max(0, maxActions))
   const rest = shown.slice(direct.length)
+  const {aside} = useListPageContext()
 
   return (
     // The groups align at the top, so display, search and actions stay on the first row when the filters take two.
     <div ref={containerRef} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-start', FRAME_DENSITY[density], className)}>
-      <div role="group" aria-label={l.filters} data-slot="filters" className="flex min-w-0 flex-wrap items-center gap-2">
-        {pinned.map((fieldId, index) =>
-          visible === null || visible.includes(index) ? (
-            <span key={fieldId} data-overflow-item={index} className="inline-flex shrink-0">
-              {asChips(fieldId) ? <FilterChips field={fieldId} /> : <FilterControl field={fieldId} />}
-            </span>
-          ) : null,
-        )}
-        <span data-overflow-keep className="inline-flex shrink-0">
-          <FilterMenu hiddenPinned={hidden.length} />
-        </span>
+      {pinned.length > 0 && (
+        <div role="group" aria-label={l.filters} data-slot="filters" data-overflow-list className="flex min-w-0 flex-wrap items-center gap-2">
+          {pinned.map((fieldId, index) =>
+            visible === null || visible.includes(index) ? (
+              asChips(fieldId) ? (
+                // A chip group wider than a row breaks between its chips and takes whole rows.
+                <span key={fieldId} data-overflow-item={index} className="flex min-w-0 max-w-full">
+                  <FilterChips field={fieldId} wrap />
+                </span>
+              ) : (
+                <span key={fieldId} data-overflow-item={index} className="inline-flex shrink-0">
+                  <FilterControl field={fieldId} />
+                </span>
+              )
+            ) : null,
+          )}
+        </div>
+      )}
+      <div data-slot="filter-menu" className={FIRST_ROW_CLASS}>
+        <FilterMenu hiddenPinned={hidden.length} />
       </div>
       <div data-slot="display" className={FIRST_ROW_CLASS}>
         <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
       </div>
-      {(search || shown.length > 0) && (
+      {(search || shown.length > 0 || aside !== undefined) && (
         <div data-slot="end" className={cn(FIRST_ROW_CLASS, 'ml-auto', density === 'compact' ? 'gap-2' : 'gap-3')}>
           {search && (
             <div role="search" data-slot="search">
@@ -164,6 +179,12 @@ function WideToolbar({
               ))}
               <ActionMenu actions={rest} size="xs" linkComponent={linkComponent} />
             </div>
+          )}
+          {aside !== undefined && (
+            // The side panel opens beside the content; the toggle keeps its name and says whether it is open.
+            <IconButton size="xs" variant="ghost" data-slot="aside-toggle" aria-label={aside.title} title={aside.title} pressed={aside.open} onClick={() => aside.setOpen(!aside.open)}>
+              <PanelRight aria-hidden />
+            </IconButton>
           )}
         </div>
       )}

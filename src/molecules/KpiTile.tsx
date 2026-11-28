@@ -179,7 +179,7 @@ export function KpiTile({
       data-tone={tone}
       data-variant={variant}
       className={cn(
-        'rounded-lg border border-border bg-card p-4 flex flex-col gap-2',
+        '@container/kpi rounded-lg border border-border bg-card p-4 flex flex-col gap-2',
         isEmphasis && 'ring-1 ring-success/30',
         accentBar && 'relative overflow-hidden',
         bound &&
@@ -193,7 +193,8 @@ export function KpiTile({
     >
       {accentBar && <span aria-hidden data-slot="accent-bar" className={cn('absolute inset-y-0 left-0 w-1', TONE_BAR[tone])} />}
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+        {/* The label takes the width it needs first; the sparkline takes what is left, down to its least width. */}
+        <div className="flex items-start gap-2 min-w-0">
           {chip && (
             <span
               aria-hidden
@@ -206,19 +207,22 @@ export function KpiTile({
             </span>
           )}
           <div
-            className="text-xs font-medium uppercase tracking-wide text-muted-foreground truncate"
+            className="text-xs font-medium uppercase tracking-wide text-muted-foreground line-clamp-2 break-words"
             title={label}
           >
             {label}
           </div>
         </div>
         {showSpark && (
-          <Sparkline
-            values={sparklineValues!}
-            width={70}
-            height={28}
-            className={cn('shrink-0', TONE_SPARK[tone])}
-          />
+          // Shrinks to 40 px before the label wraps; a tile too narrow for both drops it.
+          <div data-slot="sparkline" className="flex min-w-10 max-w-[70px] flex-1 basis-0 justify-end @max-[8rem]/kpi:hidden">
+            <Sparkline
+              values={sparklineValues!}
+              width={70}
+              height={28}
+              className={cn('h-7 w-full', TONE_SPARK[tone])}
+            />
+          </div>
         )}
       </div>
       <div className="flex items-baseline gap-2">

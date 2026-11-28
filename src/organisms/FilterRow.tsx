@@ -1,23 +1,31 @@
 'use client'
 
-// The filter row below the toolbar (R-02, R-21): what is set, in words. One
-// removable chip per filter condition ("Status is one of Open, In progress";
-// its text reopens the editor), one for the active sorting (R-09), one for the
-// search term, and "Clear all". The row shows the collection's state and keeps
-// none of its own.
+// The filter row below the toolbar (R-02, R-21): what is set and not shown
+// elsewhere, in words. One removable chip per filter condition ("Status is one
+// of Open, In progress"; its text reopens the editor), one for a sorting that
+// deviates from the view's (R-09), one for the search term, and "Clear all".
+// The row shows the collection's state and keeps none of its own.
 //
-// Resting state: without a filter, a sorting and a search term the row renders
-// nothing. The gaps follow the density of the collection's state.
+// A condition on a field whose pinned control stands visible in the toolbar is
+// not repeated: the pill shows it, and so do chips as long as one of them is
+// pressed. A condition the chips cannot show, such as a period of its own on a
+// field with date chips, stays in the row; so does a condition whose control
+// has moved behind the filter menu.
+//
+// Resting state: with nothing left to show the row renders nothing. The gaps
+// follow the density of the collection's state.
 
 import {useState, type ReactNode} from 'react'
 import {Button} from '../atoms/Button'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {FilterEditor} from '../internal/collection/FilterEditor'
+import {filterChipSet, isChipActive} from '../internal/collection/filter-chips'
 import {descriptionText, filterDescriber, filterWriter} from '../internal/collection/filters'
-import {defaultDatePresetLabels, defaultFilterRowLabels, fillLabel, type FilterRowLabels} from '../internal/collection/labels'
+import {useShownFilterFields} from '../internal/collection/shown-filters'
+import {defaultDatePresetLabels, defaultFilterMenuLabels, defaultFilterRowLabels, fillLabel, type FilterRowLabels} from '../internal/collection/labels'
 import {cn} from '../lib/cn'
-import {defaultFilterOperatorLabels, diffState} from '../lib/collection'
+import {defaultFilterOperatorLabels, diffState, type FilterCondition} from '../lib/collection'
 import {CloseIcon} from '../particles/icons'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 
@@ -33,8 +41,24 @@ export function FilterRow<Row>({className, labels}: FilterRowProps) {
   const l = useLabels('filterRow', defaultFilterRowLabels, labels)
   const operatorLabels = useLabels('filterOperators', defaultFilterOperatorLabels)
   const presetLabels = useLabels('dateRangePicker', defaultDatePresetLabels)
+  const menuLabels = useLabels('filterMenu', defaultFilterMenuLabels)
   const locale = useUiLocale()
+  const shownFields = useShownFilterFields()
   const {state, baseState, fields} = collection
+
+  /** Whether the toolbar shows the condition: its field's pill, or one pressed chip of its field. */
+  const shownInToolbar = (condition: FilterCondition) => {
+    if (!shownFields.has(condition.field)) return false
+    const field = fields.find(candidate => candidate.id === condition.field)
+    if (field === undefined) return false
+    const set = filterChipSet(field, {
+      rows: collection.allRows,
+      locale,
+      labels: {overdue: menuLabels.chipOverdue, noDate: menuLabels.chipNoDate, yes: operatorLabels.true, no: operatorLabels.false, presets: {...presetLabels}},
+      referenceLabel: id => collection.referenceLabel(condition.field, id),
+    })
+    return set === null || set.chips.some(chip => isChipActive(set, chip, state.filters, collection.currentUser?.id))
+  }
 
   const describe = filterDescriber({
     collectionId: collection.id,
@@ -46,9 +70,11 @@ export function FilterRow<Row>({className, labels}: FilterRowProps) {
     referenceLabel: collection.referenceLabel,
   })
   const chips = state.filters.flatMap(condition => {
-    const description = describe(condition)
+    const description = shownInToolbar(condition) ? null : describe(condition)
     return description === null ? [] : [{condition, description}]
   })
+  // The view's own sorting is no deviation worth a chip.
+  const sortDeviates = state.sort.length > 0 && diffState(state, baseState).sort !== undefined
   const sortText = state.sort
     .map(entry => {
       const field = fields.find(candidate => candidate.id === entry.field)
@@ -57,7 +83,7 @@ export function FilterRow<Row>({className, labels}: FilterRowProps) {
     .join(', ')
   const search = state.search.trim()
 
-  if (chips.length === 0 && state.sort.length === 0 && search === '') return null
+  if (chips.length === 0 && !sortDeviates && search === '') return null
 
   const writer = filterWriter(collection)
   const clearAll = () => {
@@ -95,8 +121,8 @@ export function FilterRow<Row>({className, labels}: FilterRowProps) {
           )}
         </RowChip>
       ))}
-      {state.sort.length > 0 && (
-        <RowChip slot="sort-chip" removeLabel={l.removeSort} onRemove={() => collection.setSort([])}>
+      {sortDeviates && (
+        <RowChip slot="sort-chip" removeLabel={l.removeSort} onRemove={() => collection.setSort(baseState.sort)}>
           <span className="text-muted-foreground">{l.sort}</span> <span className="font-medium">{sortText}</span>
         </RowChip>
       )}
@@ -105,7 +131,7 @@ export function FilterRow<Row>({className, labels}: FilterRowProps) {
           <span className="text-muted-foreground">{l.search}:</span> <span className="font-medium">{search}</span>
         </RowChip>
       )}
-      {(chips.length > 0 || search !== '') && (
+      {(state.filters.length > 0 || search !== '') && (
         <Button variant="ghost" size="xs" onClick={clearAll}>
           {l.clearAll}
         </Button>

@@ -9,6 +9,7 @@
 // Resting state: without a selection only an empty live region is rendered,
 // so a screen reader hears the count when the first row is selected.
 
+import {useLayoutEffect, useRef} from 'react'
 import {useCollectionContext} from '../hooks/collection-context'
 import type {Collection} from '../hooks/use-collection'
 import {Button} from '../atoms/Button'
@@ -25,6 +26,11 @@ export type {BulkActionBarLabels}
 export interface BulkActionBarProps<Row> {
   /** The actions for the selected rows. In server mode `rows` holds the selected rows that are loaded. */
   actions: (rows: Row[]) => Action[]
+  /**
+   * Where the focus goes when the bar disappears with the focus in it, after "Clear selection" or an action that
+   * empties the selection; e.g. the active row of the list. Without it the focus is left to the browser.
+   */
+  returnFocus?: () => HTMLElement | null
   /** Renders `href` actions; default a plain anchor. */
   linkComponent?: ActionLinkComponent
   className?: string
@@ -36,6 +42,21 @@ export function BulkActionBar<Row>(props: BulkActionBarProps<Row>) {
   const l = useLabels('bulkActionBar', defaultBulkActionBarLabels, props.labels)
   const count = collection.selection.length
   const countText = count === 0 ? '' : fillLabel(l.selected, {count})
+  const {returnFocus} = props
+  const previousCount = useRef(count)
+  useLayoutEffect(() => {
+    const disappeared = previousCount.current > 0 && count === 0
+    previousCount.current = count
+    if (!disappeared || returnFocus === undefined) return
+    // The focus was in the bar when nothing holds it any more; a menu of the bar may give it back a moment later.
+    const settle = () => {
+      const active = document.activeElement
+      if (active === null || active === document.body) returnFocus()?.focus()
+    }
+    settle()
+    const frame = requestAnimationFrame(settle)
+    return () => cancelAnimationFrame(frame)
+  }, [count, returnFocus])
   return (
     <>
       <div aria-live="polite" role="status" className="sr-only">

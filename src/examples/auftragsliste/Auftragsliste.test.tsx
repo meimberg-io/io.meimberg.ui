@@ -45,7 +45,9 @@ describe('Auftragsliste', () => {
     expect(footerCount()).toBe(`${mine.length} von 60 Zeilen`)
     expect(tableGroupLabels()).toEqual(TYPE_OPTIONS.filter(option => mine.some(order => order.type === option.value)).map(option => option.label))
     expect(document.querySelector('[data-slot="collection-table"]')).toHaveAttribute('data-density', 'compact')
-    expect(document.querySelector('[data-slot="filter-row"]')).toHaveTextContent('Verantwortlich ist Ich')
+    // The pinned control shows the condition, so the filter row does not repeat it.
+    expect(toolbar().getByRole('button', {name: 'Verantwortlich: Ich'})).toBeInTheDocument()
+    expect(document.querySelector('[data-slot="filter-row"]')?.textContent ?? '').not.toContain('Verantwortlich')
   })
 
   it('pins the number and shows short labels with the full label as the name of the column', () => {

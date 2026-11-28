@@ -67,9 +67,42 @@ describe('visibleInRows', () => {
     expect(visibleInRows({...base, widths: [300, 300], available: 390})).toEqual([0, 1])
   })
 
-  it('never keeps an item that is wider than a row, nor the items after it', () => {
+  it('never keeps an item that is wider than a row and cannot break into lines, nor the items after it', () => {
     expect(visibleInRows({...base, widths: [100, 600, 50], available: 400})).toEqual([0])
     expect(visibleInRows({...base, widths: [600, 50], available: 400})).toEqual([])
+  })
+
+  describe('an item that breaks into lines', () => {
+    // Five chips of 110 px with gaps of 6 px: 574 px on one line, two lines of 350 px.
+    const chips = {widths: [110, 110, 110, 110, 110], gap: 6}
+    const free = {...base, trailingWidth: 0, hiddenExtra: 0}
+
+    it('takes whole rows when it is wider than a row', () => {
+      expect(visibleInRows({...free, widths: [574], available: 350, parts: [chips]})).toEqual([0])
+    })
+
+    it('lets the next item start the row after it, and measures it there', () => {
+      expect(visibleInRows({...free, widths: [574, 50], available: 350, parts: [chips]})).toEqual([0])
+      expect(visibleInRows({...free, rows: 3, widths: [574, 50, 400], available: 350, parts: [chips]})).toEqual([0, 1])
+    })
+
+    it('starts a row of its own after the items before it', () => {
+      expect(visibleInRows({...free, rows: 3, widths: [100, 574], available: 350, parts: [undefined, chips]})).toEqual([0, 1])
+      expect(visibleInRows({...free, widths: [100, 574], available: 350, parts: [undefined, chips]})).toEqual([0])
+    })
+
+    it('needs a row after its own for a trailing part', () => {
+      expect(visibleInRows({...base, widths: [574], available: 350, parts: [chips]})).toEqual([])
+      expect(visibleInRows({...base, rows: 3, widths: [574], available: 350, parts: [chips]})).toEqual([0])
+    })
+
+    it('stays one item on one line while it fits into a row', () => {
+      expect(visibleInRows({...free, widths: [574, 50], available: 700, parts: [chips]})).toEqual([0, 1])
+    })
+
+    it('does not fit when one of its parts is wider than a row', () => {
+      expect(visibleInRows({...free, widths: [574], available: 100, parts: [chips]})).toEqual([])
+    })
   })
 
   it('keeps the trailing part whatever its width', () => {

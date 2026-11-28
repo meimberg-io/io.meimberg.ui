@@ -14,7 +14,7 @@
 // TanStack Table (column model, sorting, sizes, pinning offsets) and TanStack
 // Virtual (row windowing) do the headless work; the markup is the table's own.
 
-import {useMemo} from 'react'
+import {useMemo, useState} from 'react'
 import {useIsMobile} from '../hooks/use-mobile'
 import type {CellFormatOptions} from '../internal/data-table/cell-format'
 import {DesktopTable} from '../internal/data-table/DesktopTable'
@@ -36,11 +36,15 @@ export type {
   DataTableTotals,
 } from '../internal/data-table/types'
 
+const NO_SUM_WIDTHS: Readonly<Record<string, number>> = {}
+
 export function DataTable<Row extends object>(props: DataTableProps<Row>) {
   const isMobile = useIsMobile()
-  const model = useDataTable(props)
+  // The widths the sums of a column need; the table measures them and no column gets narrower.
+  const [sumWidths, setSumWidths] = useState(NO_SUM_WIDTHS)
+  const model = useDataTable(props, sumWidths)
   const {locale, labels} = model
   const {durationDisplay} = props
   const format = useMemo<CellFormatOptions>(() => ({locale, durationDisplay, labels}), [locale, durationDisplay, labels])
-  return isMobile ? <MobileList model={model} props={props} format={format} /> : <DesktopTable model={model} props={props} format={format} />
+  return isMobile ? <MobileList model={model} props={props} format={format} /> : <DesktopTable model={model} props={props} format={format} onSumWidths={setSumWidths} />
 }

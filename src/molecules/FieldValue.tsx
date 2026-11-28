@@ -10,7 +10,7 @@ import {useLabels, useUiLocale} from '../i18n/context'
 import {FieldValueContent} from '../internal/data-table/cells'
 import {defaultLabels, type DataTableLabels} from '../internal/data-table/labels'
 import {cn} from '../lib/cn'
-import {getFieldValue, wrapLinesOf, type FieldDefinition} from '../lib/fields'
+import {getFieldValue, isNumericField, wrapLinesOf, type FieldDefinition} from '../lib/fields'
 import type {DurationDisplay} from '../lib/format'
 
 export type FieldValueLabels = Pick<DataTableLabels, 'yes' | 'no'>
@@ -40,13 +40,13 @@ export function FieldValue<Row>({field, row, value, align = false, wrap = false,
   const tableLabels = useLabels('dataTable', defaultLabels, labels)
   const shown = value !== undefined ? value : row !== undefined ? getFieldValue(field, row) : undefined
   return (
-    <span data-slot="field-value" className={cn(align && 'block', className)} {...rest}>
+    // Aligned as a table cell aligns it: the number stays inline, so a place too narrow cuts it off with an ellipsis.
+    <span data-slot="field-value" className={cn(align && 'block', align && isNumericField(field) && 'truncate text-right', className)} {...rest}>
       <FieldValueContent
         field={field}
         row={row}
         value={shown}
         format={{locale, durationDisplay, labels: tableLabels}}
-        align={align}
         onOpen={onOpen}
         tabbable
         lines={wrap && wrapLinesOf(field) > 1 ? wrapLinesOf(field) : undefined}

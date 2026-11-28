@@ -69,6 +69,8 @@ export function Sparkline({
         fill="none"
         stroke={color}
         strokeWidth="1.75"
+        // The line keeps its width when the sparkline is drawn narrower than its view box.
+        vectorEffect="non-scaling-stroke"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

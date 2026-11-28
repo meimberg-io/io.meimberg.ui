@@ -1,6 +1,6 @@
 'use client'
 
-import {useId, type ReactNode} from 'react'
+import {useId, type MouseEvent, type ReactNode} from 'react'
 import {ActionButton} from '../../molecules/ActionButton'
 import {ActionMenu, ActionMenuItems} from '../../molecules/ActionMenu'
 import {Badge} from '../../atoms/Badge'
@@ -17,8 +17,9 @@ import {defaultGroupLabel} from './group-label'
 import {rowCountLabel} from './labels'
 import type {GroupItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
+import {useCoarsePointer} from './use-coarse-pointer'
 import {summaryCells, type SummaryCell} from './summary'
-import {bodyCellClass, cellPaddingClass, edgeClass, pinStyle, wrapLinesOfView} from './table-styles'
+import {bodyCellClass, cellPaddingClass, edgeClass, focusLinesClass, pinStyle, wrapLinesOfView} from './table-styles'
 import type {DataTableProps} from './types'
 import type {ColumnView, DataTableModel} from './use-data-table'
 
@@ -36,6 +37,9 @@ const ROW_INDEX_OFFSET = 2
 
 const ROW_FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
 
+/** What in a group header acts on its own: a click there does not toggle the group. */
+const ROW_CONTROLS = 'a[href], button, input, [role="checkbox"], [role="menuitem"], [data-slot="select-cell"]'
+
 /** The actions of the context menu of a row: the primary action first, then the menu. */
 export function contextMenuActions<Row>(props: Pick<DataTableProps<Row>, 'rowActions'>, row: Row): Action[] {
   const actions = props.rowActions?.(row)
@@ -46,7 +50,8 @@ function RowActionsCell<Row extends object>({row, ctx, tabbable}: {row: Row; ctx
   const actions = ctx.props.rowActions?.(row) ?? {}
   const primary = actions.primary && !actions.primary.hidden ? actions.primary : undefined
   return (
-    <div className="flex items-center justify-end gap-1">
+    // The buttons take the control size of the tier, so a row with actions keeps the height of the tier.
+    <div data-slot="row-actions" className="flex items-center justify-end gap-1 [&_button]:size-row-control">
       {primary && (
         <span className="hover-reveal inline-flex">
           <ActionButton action={primary} iconOnly size="sm" tabIndex={tabbable ? 0 : -1} />
@@ -86,7 +91,7 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
       className={cn('group hover:bg-surface-2 aria-selected:bg-surface-2', ROW_FOCUS)}
       onFocus={() => onActivate(item.key)}
     >
-      {model.columnViews.map(view => {
+      {model.columnViews.map((view, position) => {
         let content: ReactNode = null
         if (view.kind === 'select') {
           content = (
@@ -120,7 +125,12 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
             key={view.id}
             aria-hidden={view.kind === 'filler' || undefined}
             style={pinStyle(view)}
-            className={cn(bodyCellClass(view, ctx.scroll), view.kind === 'actions' && 'overflow-visible', view.kind === 'select' && 'cursor-pointer')}
+            className={cn(
+              bodyCellClass(view, ctx.scroll),
+              focusLinesClass(view, position, model.columnViews.length),
+              view.kind === 'actions' && 'overflow-visible',
+              view.kind === 'select' && 'cursor-pointer',
+            )}
             // The whole cell of the select column toggles the row; a click on the checkbox itself does not reach it.
             onClick={view.kind === 'select' ? event => model.toggleRow(item.id, event.shiftKey) : undefined}
           >
@@ -150,7 +160,7 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
 function AggregateText<Row extends object>({view, value, ctx}: {view: ColumnView<Row>; value: number | null | undefined; ctx: RowContext<Row>}) {
   if (!view.field) return null
   const tone = getAggregateTone(view.field, value)
-  return <span className={cn('block text-right font-medium tabular-nums', tone && TONE_TEXT[tone])}>{formatAggregate(view.field, value, ctx.format)}</span>
+  return <span className={cn('font-medium tabular-nums', tone && TONE_TEXT[tone])}>{formatAggregate(view.field, value, ctx.format)}</span>
 }
 
 function summaryCellElement<Row extends object>(
@@ -165,6 +175,8 @@ function summaryCellElement<Row extends object>(
     summary?: ReactNode
     /** Toggles what the checkbox of the select cell toggles; the whole cell is its click target. */
     onSelect?: () => void
+    /** The focus lines of a pinned cell, for a row that takes the focus. */
+    focusLines?: string
   },
 ): ReactNode {
   const frame = 'border-b align-middle bg-surface-2'
@@ -176,8 +188,9 @@ function summaryCellElement<Row extends object>(
       return (
         <td
           key={cell.key}
+          data-slot="select-cell"
           style={pinStyle(cell.view)}
-          className={cn('h-row', base, cellPaddingClass(cell.view), stickyClass, 'z-20', edgeClass(cell.view, ctx.scroll), options.onSelect && 'cursor-pointer')}
+          className={cn('h-row', base, cellPaddingClass(cell.view), stickyClass, 'z-20', edgeClass(cell.view, ctx.scroll), options.focusLines, options.onSelect && 'cursor-pointer')}
           onClick={options.onSelect}
         >
           {options.selectCell}
@@ -188,7 +201,7 @@ function summaryCellElement<Row extends object>(
         <td
           key={cell.key}
           style={pinStyle(cell.view)}
-          className={cn('h-row', base, cellPaddingClass(cell.view), stickyClass, 'z-20', edgeClass(cell.view, ctx.scroll))}
+          className={cn('h-row', base, cellPaddingClass(cell.view), stickyClass, 'z-20', edgeClass(cell.view, ctx.scroll), options.focusLines)}
         />
       )
     case 'filler':
@@ -228,12 +241,13 @@ function summaryCellElement<Row extends object>(
     }
     case 'aggregate':
       return (
-        <td key={cell.key} style={pinStyle(cell.view)} className={cn('h-row', padded, stickyClass, cell.view.pin && 'z-10')}>
+        // The sum is inline, so a cell too narrow for it cuts it off with an ellipsis.
+        <td key={cell.key} style={pinStyle(cell.view)} className={cn('h-row text-right', padded, stickyClass, cell.view.pin && 'z-10', options.focusLines)}>
           <AggregateText view={cell.view} value={options.aggregates[cell.view.id]} ctx={ctx} />
         </td>
       )
     case 'empty':
-      return <td key={cell.key} style={pinStyle(cell.view)} className={cn('h-row', padded, stickyClass, cell.view.pin && 'z-10')} />
+      return <td key={cell.key} style={pinStyle(cell.view)} className={cn('h-row', padded, stickyClass, cell.view.pin && 'z-10', options.focusLines)} />
   }
 }
 
@@ -260,6 +274,15 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
   const groupContext = field === null ? null : {field, key: group.key, rows: group.rows}
   const description = groupContext === null ? undefined : props.groupDescription?.(groupContext) || undefined
   const summary = groupContext === null ? undefined : props.groupSummary?.(groupContext)
+  // A finger finds the small toggle hard to hit: with a coarse pointer the whole header toggles.
+  const coarsePointer = useCoarsePointer()
+  const onRowClick = coarsePointer
+    ? (event: MouseEvent<HTMLTableRowElement>) => {
+        const target = event.target as HTMLElement
+        if (!event.currentTarget.contains(target) || target.closest(ROW_CONTROLS)) return
+        model.toggleGroup(group.key)
+      }
+    : undefined
 
   return (
     <tr
@@ -270,11 +293,13 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
       aria-describedby={description ? descriptionId : undefined}
       data-state={collapsed ? 'collapsed' : 'expanded'}
       tabIndex={active ? 0 : -1}
-      className={cn('bg-surface-2 font-medium', ROW_FOCUS)}
+      className={cn('group bg-surface-2 font-medium', ROW_FOCUS, coarsePointer && 'cursor-pointer')}
       onFocus={() => onActivate(item.key)}
+      onClick={onRowClick}
     >
-      {cells.map(cell =>
+      {cells.map((cell, position) =>
         summaryCellElement(cell, ctx, {
+          focusLines: cell.kind === 'label' || cell.kind === 'filler' ? undefined : focusLinesClass(cell.view, position, cells.length),
           label: (
             <>
               <button

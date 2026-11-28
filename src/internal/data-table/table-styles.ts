@@ -45,6 +45,23 @@ const PINNED_BODY = 'z-10 bg-card group-hover:bg-surface-2 group-aria-selected:b
 const PINNED_SUMMARY = 'z-10 bg-surface-2'
 
 /**
+ * The focus ring of a row across a pinned cell, whose background covers the ring of the row: the lines above and
+ * below, and the outer edge of the first or the last column. It replaces the shadow of a pinned edge while the row
+ * has the focus. The row carries `group`.
+ */
+const FOCUS_LINES = {
+  middle: 'group-focus-visible:shadow-[inset_0_2px_0_var(--ring),inset_0_-2px_0_var(--ring)]',
+  first: 'group-focus-visible:shadow-[inset_2px_0_0_var(--ring),inset_0_2px_0_var(--ring),inset_0_-2px_0_var(--ring)]',
+  last: 'group-focus-visible:shadow-[inset_-2px_0_0_var(--ring),inset_0_2px_0_var(--ring),inset_0_-2px_0_var(--ring)]',
+} as const
+
+/** The focus lines of a pinned cell at `position` in its row; nothing for a cell that does not cover the ring. */
+export function focusLinesClass<Row>(view: ColumnView<Row>, position: number, count: number): string | undefined {
+  if (!view.pin) return undefined
+  return FOCUS_LINES[position === 0 ? 'first' : position === count - 1 ? 'last' : 'middle']
+}
+
+/**
  * A cell whose text breaks into lines. The padding above and below is what the row height of the density tier
  * leaves around one line of text and the row's border, so a one-line row is exactly as high as any other row and
  * every further line adds one line height.

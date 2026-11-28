@@ -1,10 +1,10 @@
 'use client'
 
-import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent} from 'react'
+import {Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent} from 'react'
 import {cn} from '../../lib/cn'
 import {getFieldValue, type FieldDefinition} from '../../lib/fields'
 import {acceptsTypedStart, adjacentColumn, adjacentEditableColumn, cellId, editorKindOf, isCellEditable, isPrintableKey, sameValue} from './cell-edit'
-import type {CellFormatOptions} from './cell-format'
+import {formatAggregate, type CellFormatOptions} from './cell-format'
 import {DataRow, FooterRow, GroupRow, SkeletonRow, contextMenuActions, type RowContext} from './BodyRows'
 import type {EditMove, EditResult} from './CellEditor'
 import type {GridEditing} from './GridCell'
@@ -17,7 +17,7 @@ import {EmptyBlock, ErrorBlock} from './StateBlocks'
 import type {DataTableProps} from './types'
 import {useCellEditing} from './use-cell-editing'
 import type {DataTableModel} from './use-data-table'
-import {useScrollState, useVirtualRows} from './virtual'
+import {readDensityLength, useScrollState, useVirtualRows} from './virtual'
 
 const SKELETON_ROWS = 8
 const FALLBACK_AREA_HEIGHT = 480
@@ -26,13 +26,44 @@ interface DesktopTableProps<Row extends object> {
   model: DataTableModel<Row>
   props: DataTableProps<Row>
   format: CellFormatOptions
+  /** Reports the width in px each column with sums needs for its widest sum, padding included. */
+  onSumWidths?: (update: (current: Readonly<Record<string, number>>) => Readonly<Record<string, number>>) => void
 }
 
-export function DesktopTable<Row extends object>({model, props, format}: DesktopTableProps<Row>) {
+function sameWidths(a: Readonly<Record<string, number>>, b: Readonly<Record<string, number>>): boolean {
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every(key => a[key] === b[key])
+}
+
+export function DesktopTable<Row extends object>({model, props, format, onSumWidths}: DesktopTableProps<Row>) {
   const {maxHeight, loading = false, error = null, className} = props
   const {items, columnViews, labels} = model
   const scrollRef = useRef<HTMLDivElement>(null)
   const scroll = useScrollState(scrollRef)
+  const sumProbeRef = useRef<HTMLSpanElement>(null)
+  const {aggregateFields, totals, groups, showFooter} = model
+
+  // Every sum of the page, those of groups out of the window included, is measured in the font of a sum: a column
+  // is never narrower than its widest sum, so no sum is cut.
+  useLayoutEffect(() => {
+    const probe = sumProbeRef.current
+    const frame = scrollRef.current
+    if (onSumWidths === undefined || probe === null || frame === null) return
+    const padding = readDensityLength(frame, '--density-cell-padding-x', 1) * 2
+    const next: Record<string, number> = {}
+    for (const field of aggregateFields) {
+      const values = [...(showFooter ? [totals.aggregates[field.id]] : []), ...(groups ?? []).map(group => group.aggregates[field.id])]
+      let widest = 0
+      for (const value of values) {
+        if (value === undefined) continue
+        probe.textContent = formatAggregate(field, value, format)
+        widest = Math.max(widest, probe.getBoundingClientRect().width)
+      }
+      if (widest > 0) next[field.id] = Math.ceil(widest + padding)
+    }
+    probe.textContent = ''
+    onSumWidths(current => (sameWidths(current, next) ? current : next))
+  }, [onSumWidths, aggregateFields, totals, groups, showFooter, format])
   const [activeKey, setActiveKey] = useState<string | null>(null)
   const [activeColumn, setActiveColumn] = useState<string | null>(null)
   const pendingFocus = useRef<{key: string; columnId?: string} | null>(null)
@@ -61,6 +92,8 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
     getKey,
     scrollRef,
     initialHeight: typeof maxHeight === 'number' ? maxHeight : FALLBACK_AREA_HEIGHT,
+    // The active row stays in the DOM while the rows scroll away from it: it may hold the focus.
+    keep: activeKey === null ? undefined : indexByKey.get(activeKey),
   })
   const renderedIndexes = useMemo(
     () => (virtualised ? virtual.indexes : items.map((_, index) => index)),
@@ -278,6 +311,7 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
     <div className={cn('relative overflow-hidden rounded-lg border bg-card', className)} {...dataAttributes(props)} data-slot="data-table">
       {/* Outside the scroll area, so it stays under the header row while the rows scroll. */}
       <LoadingLine active={loading && showRows} className="top-row-head" />
+      <span ref={sumProbeRef} aria-hidden data-slot="sum-probe" className="pointer-events-none invisible absolute top-0 left-0 font-medium whitespace-nowrap tabular-nums" />
       {/* `relative`: the visually hidden texts of cells are positioned against the scroll area and scroll with the rows. */}
       <div
         ref={scrollRef}
@@ -324,7 +358,14 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
                   ctx,
                   onActivate: setActiveKey,
                 }
-                return item.kind === 'group' ? <GroupRow key={item.key} item={item} {...shared} /> : <DataRow key={item.key} item={item} {...shared} />
+                const gap = virtualised ? virtual.gapBefore.get(index) : undefined
+                // One fragment per item whether a gap stands before it or not: the row is not mounted again when the gap goes.
+                return (
+                  <Fragment key={item.key}>
+                    {gap !== undefined && <SpacerRow key="gap" height={gap} span={columnViews.length} />}
+                    {item.kind === 'group' ? <GroupRow key="row" item={item} {...shared} /> : <DataRow key="row" item={item} {...shared} />}
+                  </Fragment>
+                )
               })}
             {showRows && virtual.paddingBottom > 0 && <SpacerRow height={virtual.paddingBottom} span={columnViews.length} />}
           </tbody>

@@ -155,6 +155,25 @@ describe('ListPage', () => {
       expect(follows(slot('main')!, aside)).toBe(true)
     })
 
+    it('puts the toggle of the aside into the toolbar: the closed aside takes no column from `md` on', async () => {
+      const user = userEvent.setup()
+      setup({aside: <p>Breakdown by status</p>, asideTitle: 'By status'})
+      const aside = screen.getByRole('complementary', {name: 'By status'})
+      expect(aside).toHaveClass('md:hidden')
+      const toggle = within(slot('toolbar')!).getByRole('button', {name: 'By status'})
+      expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      // The own toggle of the aside is for narrow screens only.
+      expect(within(aside).getByRole('button', {name: 'Show By status'})).toHaveClass('md:hidden')
+      await user.click(toggle)
+      expect(toggle).toHaveAttribute('aria-pressed', 'true')
+      expect(aside).toHaveAttribute('data-state', 'open')
+      expect(aside).not.toHaveClass('md:hidden')
+      expect(aside).toHaveClass('md:w-72')
+      expect(screen.getByText('Breakdown by status')).toBeVisible()
+      await user.click(toggle)
+      expect(aside).toHaveAttribute('data-state', 'closed')
+    })
+
     it('names the aside from the labels without a title', () => {
       const {unmount} = setup({aside: <p>Breakdown</p>})
       expect(screen.getByRole('complementary', {name: 'Breakdown'})).toBeInTheDocument()
@@ -328,6 +347,40 @@ describe('ListPage', () => {
       expect(slot('list-footer')).not.toHaveClass('md:flex-1')
     })
 
+    describe('in a container too low for the least height of the content', () => {
+      /** A container of `height` px; the zones around the content take 400 px of it. */
+      function layOut(height: number) {
+        vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+          return this.firstElementChild?.getAttribute('data-slot') === 'list-page-frame' ? height : 0
+        })
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+          if (this.dataset.slot === 'page') return height
+          if (this.dataset.slot === 'content') return height - 400
+          return 0
+        })
+      }
+
+      it('keeps 320 px for the content and lets the page grow below it', () => {
+        withLayout()
+        layOut(700)
+        setup()
+        expect(slot('page')).toHaveAttribute('data-too-low', 'true')
+        expect(slot('page')).not.toHaveClass('md:h-full')
+        expect(slot('list-page-frame')).not.toHaveClass('md:h-full', 'md:overflow-hidden')
+        expect(slot('content')).toHaveClass('md:h-[320px]', 'md:flex-none')
+      })
+
+      it('fills while the container leaves the content its least height', () => {
+        withLayout()
+        layOut(720)
+        setup()
+        expect(slot('page')).not.toHaveAttribute('data-too-low')
+        expect(slot('page')).toHaveClass('md:h-full')
+        expect(slot('list-page-frame')).toHaveClass('md:h-full', 'md:overflow-hidden')
+        expect(slot('content')).not.toHaveClass('md:h-[320px]')
+      })
+    })
+
     it('lets the table scroll inside the height it is given, without a fixed height', () => {
       withLayout()
       setup()
@@ -431,6 +484,37 @@ describe('ListPage', () => {
       await user.click(within(bar).getByRole('button', {name: 'Clear selection'}))
       expect(collection().selection).toEqual([])
       expect(slot('bulk-action-bar')).toBeNull()
+    })
+
+    it('give the focus to the active row when the bar goes with it: after "Clear selection" and after an action that empties the selection', async () => {
+      const user = userEvent.setup()
+      let collectionOf: () => Collection<Ticket> = () => {
+        throw new Error('not rendered')
+      }
+      const emptying = (rows: Ticket[]) => [{id: 'archive', label: `Archive ${rows.length}`, run: () => collectionOf().setSelection([])}]
+      const view = setup({bulkActions: emptying})
+      collectionOf = view.collection
+      const row = screen.getByText('Move phone').closest('tr')!
+      await user.click(within(row).getByRole('checkbox'))
+      expect(row).toHaveAttribute('tabindex', '0')
+      await user.click(screen.getByRole('button', {name: 'Clear selection'}))
+      expect(slot('bulk-action-bar')).toBeNull()
+      expect(row).toHaveFocus()
+
+      await user.click(within(row).getByRole('checkbox'))
+      await user.click(screen.getByRole('button', {name: 'Archive 1'}))
+      expect(slot('bulk-action-bar')).toBeNull()
+      expect(row).toHaveFocus()
+    })
+
+    it('give the focus to the content when no row is active', async () => {
+      const user = userEvent.setup()
+      const {collection} = setup({bulkActions, options: {defaults: {viewType: 'tiles'}}})
+      act(() => collection().setSelection(['A']))
+      act(() => screen.getByRole('button', {name: 'Clear selection'}).focus())
+      await user.keyboard('{Enter}')
+      const focused = document.activeElement as HTMLElement
+      expect(slot('content')!.contains(focused)).toBe(true)
     })
 
     it('offer selection in every view type', async () => {

@@ -6,13 +6,15 @@
  *
  * Density never creates sizes between the steps of the control scale
  * (26, 32, 36, 40 px). It moves a role to an existing step: a field or a row
- * goes from 40 to 32 px. A component with an explicit `size` keeps it.
+ * goes from 40 to 32 px, a control inside a row from 32 to 26 px. A component
+ * with an explicit `size` keeps it.
  * ==========================================================================*/
 
 :root,
 [data-density="comfortable"] {
   --density-field-height: 2.5rem;
   --density-row-height: 2.5rem;
+  --density-row-control: 2rem;
   --density-header-height: 3rem;
   --density-cell-padding-x: 1rem;
   --density-cell-padding-y: 1rem;
@@ -23,6 +25,7 @@
 [data-density="compact"] {
   --density-field-height: 2rem;
   --density-row-height: 2rem;
+  --density-row-control: 1.625rem;
   --density-header-height: 2rem;
   --density-cell-padding-x: 0.75rem;
   --density-cell-padding-y: 0.375rem;
@@ -33,6 +36,7 @@
 @theme inline {
   --spacing-field: var(--density-field-height);
   --spacing-row: var(--density-row-height);
+  --spacing-row-control: var(--density-row-control);
   --spacing-row-head: var(--density-header-height);
   --spacing-cell-x: var(--density-cell-padding-x);
   --spacing-cell-y: var(--density-cell-padding-y);

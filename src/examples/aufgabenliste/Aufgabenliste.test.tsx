@@ -104,7 +104,6 @@ describe('Aufgabenliste', () => {
     const sales = current.filter(task => task.context === 'sales')
     expect(tile('Vertrieb')).toHaveAttribute('aria-pressed', 'true')
     expect(listEntries()).toHaveLength(sales.length)
-    expect(document.querySelector('[data-slot="filter-row"]')).toHaveTextContent('Bereich ist Vertrieb')
     expect(toolbar().getByRole('button', {name: 'Bereich: Vertrieb'})).toBeInTheDocument()
 
     await user.click(tile('Vertrieb'))
@@ -144,17 +143,20 @@ describe('Aufgabenliste', () => {
     expect(listEntries()).toHaveLength(open.filter(task => dueWithin(task, 0)).length)
   })
 
-  it('shows finished tasks through the chip "Erledigt" and returns to the open ones without it', async () => {
+  it('shows the open tasks of the view as the pressed chip "Nein", finished ones through "Ja", and returns to the view', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
-    const done = toolbar().getByRole('button', {name: /^Erledigt, /})
-    await user.click(done)
-    expect(done).toHaveAttribute('aria-pressed', 'true')
+    expect(chip('Erledigt', 'Nein')).toHaveAttribute('aria-pressed', 'true')
+    expect(chip('Erledigt', 'Ja')).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(chip('Erledigt', 'Ja'))
+    expect(chip('Erledigt', 'Ja')).toHaveAttribute('aria-pressed', 'true')
+    expect(chip('Erledigt', 'Nein')).toHaveAttribute('aria-pressed', 'false')
     expect(listEntries().length).toBeGreaterThan(0)
     for (const entry of listEntries()) expect(within(entry).getByRole('checkbox')).toBeChecked()
 
-    await user.click(done)
-    expect(done).toHaveAttribute('aria-pressed', 'false')
+    await user.click(chip('Erledigt', 'Ja'))
+    expect(chip('Erledigt', 'Nein')).toHaveAttribute('aria-pressed', 'true')
     expect(listEntries()).toHaveLength(current.length)
   })
 

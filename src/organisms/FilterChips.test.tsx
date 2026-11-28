@@ -104,17 +104,27 @@ describe('FilterChips', () => {
   })
 
   describe('a yes/no field', () => {
-    it('is one toggle with the label of the field that writes `is true`', async () => {
+    it('is a yes and a no chip in a group named by the field, with a number each, that exclude each other', async () => {
       const {user, collection} = setup({field: 'billable'}, {filterCounts: true})
       const billable = serviceRequests.filter(request => request.billable).length
-      const toggle = chip(/^Billable/)
-      expect(screen.queryByRole('group')).toBeNull()
-      expect(toggle).toHaveAccessibleName(`Billable, ${billable} rows`)
-      await user.click(toggle)
+      const group = screen.getByRole('group', {name: 'Billable'})
+      expect(within(group).getAllByRole('button').map(button => button.getAttribute('data-value'))).toEqual(['true', 'false'])
+      expect(chip(/^Yes/)).toHaveAccessibleName(`Yes, ${billable} rows`)
+      expect(chip(/^No/)).toHaveAccessibleName(`No, ${serviceRequests.length - billable} rows`)
+      await user.click(chip(/^Yes/))
       expect(collection().state.filters).toEqual([{field: 'billable', operator: 'is', values: ['true']}])
-      expect(toggle).toHaveAttribute('aria-pressed', 'true')
-      await user.click(toggle)
+      expect(pressed()).toEqual([expect.stringMatching(/^Yes/)])
+      await user.click(chip(/^No/))
+      expect(collection().state.filters).toEqual([{field: 'billable', operator: 'is', values: ['false']}])
+      expect(pressed()).toEqual([expect.stringMatching(/^No/)])
+      await user.click(chip(/^No/))
       expect(collection().state.filters).toEqual([])
+    })
+
+    it('takes the labels of the field and of the language', () => {
+      setup({field: 'billable'}, {german: true})
+      expect(chip('Ja')).toBeInTheDocument()
+      expect(chip('Nein')).toBeInTheDocument()
     })
   })
 
@@ -233,8 +243,9 @@ describe('FilterChips', () => {
 
     it('returns to the condition of the view when the chip is switched off, and the view is unchanged again', async () => {
       const {user, collection} = renderZone(zone, {fields: chipServiceRequestFields, views})
-      const toggle = chip('Billable')
+      const toggle = chip('Yes')
       expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      expect(chip('No')).toHaveAttribute('aria-pressed', 'true')
       expect(collection().dirty).toBe(false)
       expect(rowTexts()).toEqual(['Status is New', 'Billable is No'])
 
@@ -248,6 +259,7 @@ describe('FilterChips', () => {
       // Not both kinds of rows: the list is back at what the view shows.
       expect(collection().state.filters).toBe(collection().baseState.filters)
       expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      expect(chip('No')).toHaveAttribute('aria-pressed', 'true')
       expect(collection().dirty).toBe(false)
       expect(rowTexts()).toEqual(['Status is New', 'Billable is No'])
       expect(collection().rows.every(row => !row.billable && row.status === 'new')).toBe(true)
@@ -260,14 +272,14 @@ describe('FilterChips', () => {
       expect(collection().state.filters).toContainEqual({field: 'status', operator: 'in', values: ['done']})
       await user.click(chip('Done'))
       expect(collection().state.filters).toBe(collection().baseState.filters)
-      expect(pressed()).toEqual(['New'])
+      expect(pressed()).toEqual(['No', 'New'])
       expect(collection().dirty).toBe(false)
     })
 
     it('removes the condition where the view sets none', async () => {
       const {user, collection} = setup({field: 'billable'})
-      await user.click(chip('Billable'))
-      await user.click(chip('Billable'))
+      await user.click(chip('Yes'))
+      await user.click(chip('Yes'))
       expect(collection().state.filters).toEqual([])
       expect(collection().dirty).toBe(false)
     })

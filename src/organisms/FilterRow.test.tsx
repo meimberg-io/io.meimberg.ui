@@ -1,9 +1,10 @@
 import {describe, expect, it} from 'vitest'
 import {act, screen, within} from '@testing-library/react'
-import {renderZone} from '../internal/collection/test-harness'
+import {mockLayout, renderZone} from '../internal/collection/test-harness'
 import type {FilterCondition} from '../lib/collection'
-import {dependentServiceRequestFields} from './collection-story-data'
+import {chipServiceRequestFields, chipServiceRequestViews, dependentServiceRequestFields} from './collection-story-data'
 import {FilterRow} from './FilterRow'
+import {Toolbar} from './Toolbar'
 
 const FILTERS: FilterCondition[] = [
   {field: 'status', operator: 'in', values: ['new', 'active']},
@@ -166,5 +167,52 @@ describe('FilterRow', () => {
     act(() => collection().setDensity('compact'))
     expect(row()).toHaveAttribute('data-density', 'compact')
     expect(row()).toHaveClass('gap-1.5')
+  })
+
+  describe('beside the toolbar', () => {
+    const zone = (
+      <>
+        <Toolbar />
+        <FilterRow />
+      </>
+    )
+    const rowChipTexts = () =>
+      [...document.querySelectorAll<HTMLElement>('[data-slot="filter-row"] [data-slot="filter-chip"]')].map(chip => within(chip).getAllByRole('button')[0].textContent)
+
+    it('does not repeat a condition whose pinned control stands in the toolbar', () => {
+      // The view "open" pins status, priority and owner; its status condition shows in the pill.
+      renderZone(zone, {initialView: 'open', initialState: {filters: [{field: 'status', operator: 'in', values: ['new']}, {field: 'team', operator: 'in', values: ['workplace']}]}})
+      expect(rowChipTexts()).toEqual(['Team is Workplace'])
+    })
+
+    it('shows the condition of a pinned control that has moved behind the filter menu', () => {
+      // Rows of 150 px for controls of 100 px: status and priority stay, the owner moves to the menu.
+      const restore = mockLayout({containerWidth: 150, itemWidth: 100})
+      try {
+        renderZone(zone, {initialView: 'open', initialState: {filters: [{field: 'status', operator: 'in', values: ['new']}, {field: 'owner', operator: 'in', values: ['p-03']}]}})
+        expect(within(screen.getByRole('group', {name: 'Filters'})).queryByRole('button', {name: /^Owner/})).toBeNull()
+        expect(rowChipTexts()).toEqual(['Owner is Mira Solberg'])
+      } finally {
+        restore()
+      }
+    })
+
+    it('keeps a condition the pinned chips cannot show, and leaves out one they show pressed', () => {
+      const chips = {fields: chipServiceRequestFields, views: chipServiceRequestViews, initialView: 'open'}
+      renderZone(zone, {...chips, initialState: {filters: [{field: 'due', operator: 'between', values: ['@lastMonth']}, {field: 'billable', operator: 'is', values: ['false']}]}})
+      expect(rowChipTexts()).toEqual(['Due is Last month'])
+    })
+
+    it('shows the sorting only when it deviates from the view, and its cross returns to the view', async () => {
+      const {user, collection} = renderZone(zone, {initialView: 'open'})
+      // The view sorts by due date itself.
+      expect(collection().state.sort).toEqual([{field: 'due', direction: 'asc'}])
+      expect(document.querySelector('[data-slot="sort-chip"]')).toBeNull()
+      act(() => collection().setSort([{field: 'cost', direction: 'desc'}]))
+      expect(document.querySelector('[data-slot="sort-chip"]')).toHaveTextContent('Sorted by Cost (descending)')
+      await user.click(screen.getByRole('button', {name: 'Remove sorting'}))
+      expect(collection().state.sort).toEqual([{field: 'due', direction: 'asc'}])
+      expect(document.querySelector('[data-slot="sort-chip"]')).toBeNull()
+    })
   })
 })

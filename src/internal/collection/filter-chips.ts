@@ -29,10 +29,10 @@ export interface FilterChipModel {
 
 export interface FilterChipSet {
   /**
-   * `many`: the chips are the values of one `in` condition and combine. `one`: at most one chip is set at a time.
-   * `toggle`: a single chip that is on or off.
+   * `many`: the chips are the values of one `in` condition and combine. `one`: the date chips, at most one period at
+   * a time. `either`: the two chips of a yes/no field, which exclude each other.
    */
-  kind: 'many' | 'one' | 'toggle'
+  kind: 'many' | 'one' | 'either'
   chips: FilterChipModel[]
 }
 
@@ -42,6 +42,9 @@ const DATE_CHIPS: DateFilterChip[] = ['today', 'thisWeek', 'thisMonth']
 export interface FilterChipLabels {
   overdue: string
   noDate: string
+  /** Labels of the chips of a yes/no field that names none of its own. */
+  yes: string
+  no: string
   /** Labels of the date presets by id. */
   presets: Record<string, string>
 }
@@ -104,7 +107,14 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
       }
       break
     case 'boolean':
-      set = {kind: 'toggle', chips: [{key: 'true', label: field.label, condition: {field: field.id, operator: 'is', values: ['true']}}]}
+      set = {
+        kind: 'either',
+        chips: (['true', 'false'] as const).map(value => ({
+          key: value,
+          label: field.labels?.[value] ?? (value === 'true' ? context.labels.yes : context.labels.no),
+          condition: {field: field.id, operator: 'is', values: [value]},
+        })),
+      }
       break
     case 'date': {
       const listed = field.filterChips ?? (field.groupBy === 'due' ? DUE_CHIPS : DATE_CHIPS)
@@ -187,7 +197,7 @@ function writeDateChips(fieldId: string, state: DateChipState): FilterCondition[
 /** Whether the state carries the filter of the chip. */
 export function isChipActive(set: FilterChipSet, chip: FilterChipModel, filters: FilterCondition[], me?: string): boolean {
   const fieldId = chip.condition.field
-  if (set.kind === 'toggle') return filters.some(condition => sameCondition(condition, chip.condition))
+  if (set.kind === 'either') return filters.some(condition => sameCondition(condition, chip.condition))
   if (set.kind === 'one') {
     const state = readDateChips(set, filters.filter(condition => condition.field === fieldId))
     if (chip.key === OVERDUE) return state.overdue
@@ -216,7 +226,8 @@ function switchedConditions(set: FilterChipSet, chip: FilterChipModel, filters: 
   }
   // A chip that is switched on names values; "is empty" and "is not empty" on the same field would contradict or repeat it.
   const withoutPresence = (conditions: FilterCondition[]) => conditions.filter(condition => condition.operator !== 'empty' && condition.operator !== 'notEmpty')
-  if (set.kind === 'toggle') {
+  if (set.kind === 'either') {
+    // The chips exclude each other: a chip switched on takes the place of the other.
     const others = own.filter(condition => condition.operator !== 'is')
     return isChipActive(set, chip, filters, me) ? others : [...withoutPresence(others), chip.condition]
   }

@@ -54,18 +54,24 @@ function defaultSize<Row>(field: FieldDefinition<Row>): number {
   return isNumericField(field) ? DEFAULT_NUMERIC_SIZE : DEFAULT_COLUMN_SIZE
 }
 
-export function minSizeOf<Row>(field: FieldDefinition<Row>): number {
-  return field.minWidth ?? DEFAULT_MIN_COLUMN_SIZE
+/** The narrowest the column of `field` gets; `floor` is a width its content needs, such as that of its sums. */
+export function minSizeOf<Row>(field: FieldDefinition<Row>, floor = 0): number {
+  return Math.max(field.minWidth ?? DEFAULT_MIN_COLUMN_SIZE, floor)
 }
 
-export function maxSizeOf<Row>(field: FieldDefinition<Row>): number {
-  return Math.max(MAX_COLUMN_SIZE, defaultSize(field), field.minWidth ?? 0)
+export function maxSizeOf<Row>(field: FieldDefinition<Row>, floor = 0): number {
+  return Math.max(MAX_COLUMN_SIZE, defaultSize(field), minSizeOf(field, floor))
 }
 
 /** Column definitions of the visible fields. A column needs an accessor to be sortable; cells read the value from the field. */
 export function buildColumnDefs<Row extends object>(
   fields: readonly FieldDefinition<Row>[],
-  {selectable, hasActions, coarsePointer = false}: {selectable: boolean; hasActions: boolean; coarsePointer?: boolean},
+  {
+    selectable,
+    hasActions,
+    coarsePointer = false,
+    minWidths = {},
+  }: {selectable: boolean; hasActions: boolean; coarsePointer?: boolean; minWidths?: Readonly<Record<string, number>>},
 ): ColumnDef<Features, Row>[] {
   const columns: ColumnDef<Features, Row>[] = []
   const selectSize = coarsePointer ? SELECT_COLUMN_SIZE_COARSE : SELECT_COLUMN_SIZE
@@ -81,8 +87,8 @@ export function buildColumnDefs<Row extends object>(
       enableSorting: field.sortable ?? true,
       sortDescFirst: false,
       size: defaultSize(field),
-      minSize: minSizeOf(field),
-      maxSize: maxSizeOf(field),
+      minSize: minSizeOf(field, minWidths[field.id]),
+      maxSize: maxSizeOf(field, minWidths[field.id]),
     })
   }
   if (hasActions) {
@@ -104,6 +110,8 @@ export interface TableModelOptions<Row extends object> {
   hasActions: boolean
   /** The pointer is coarse (touch): the control columns are as wide as a tap target needs. */
   coarsePointer: boolean
+  /** Widths in px the content of a column needs, by column id, e.g. that of its sums; a column is never narrower. */
+  minWidths?: Readonly<Record<string, number>>
 }
 
 export function useTableModel<Row extends object>({
@@ -118,8 +126,12 @@ export function useTableModel<Row extends object>({
   selectable,
   hasActions,
   coarsePointer,
+  minWidths,
 }: TableModelOptions<Row>): TableInstance<Row> {
-  const columns = useMemo(() => buildColumnDefs(fields, {selectable, hasActions, coarsePointer}), [fields, selectable, hasActions, coarsePointer])
+  const columns = useMemo(
+    () => buildColumnDefs(fields, {selectable, hasActions, coarsePointer, minWidths}),
+    [fields, selectable, hasActions, coarsePointer, minWidths],
+  )
   const sorting = useMemo(() => toSortingState(sort), [sort])
   const pinnedKey = pinned.join('\u0000')
   const columnPinning = useMemo<ColumnPinningState>(

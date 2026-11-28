@@ -288,4 +288,17 @@ describe('KpiTile as a filter (R-06)', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
     expect(collection().state.filters).toEqual([])
   })
+
+  it('lets its label wrap into a second line before it cuts it, and its sparkline yield width first', () => {
+    const {container} = render(<KpiTile label="Überfällige Aufträge" value={2} sparklineValues={[1, 3, 2, 4]} />)
+    const label = screen.getByTitle('Überfällige Aufträge')
+    expect(label).toHaveClass('line-clamp-2', 'break-words')
+    expect(label).not.toHaveClass('truncate')
+    const sparkline = container.querySelector<HTMLElement>('[data-slot="sparkline"]')!
+    // Between 40 and 70 px, taking what the label leaves; dropped in a tile whose content is narrower than 8rem.
+    expect(sparkline).toHaveClass('min-w-10', 'max-w-[70px]', 'flex-1', 'basis-0', '@max-[8rem]/kpi:hidden')
+    expect(sparkline.querySelector('svg')).toHaveClass('w-full')
+    expect(container.firstElementChild).toHaveClass('@container/kpi')
+  })
 })
+
