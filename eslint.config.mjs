@@ -10,6 +10,33 @@ import tseslint from 'typescript-eslint'
 import reactHooks from 'eslint-plugin-react-hooks'
 import {motionRules} from './eslint/index.mjs'
 
+const domainBoundary = [
+  {
+    group: ['@/*', '@/**'],
+    message:
+      'PUL-462 (AK 6): @meimberg/ui ist domain-frei — kein Import aus dem App-Baum (`@/*`). Package-relative Pfade nutzen oder @meimberg/ui/tokens.',
+  },
+  {
+    group: ['**/app/src/**', '**/app/src/*'],
+    message: 'PUL-462 (AK 6): kein Import aus dem App-Baum (app/src) ins DS-Package.',
+  },
+]
+
+// PUL-397/PUL-462: shadcn-<Calendar> ist ein Vendor-Primitive — Konsumenten
+// nutzen `<DatePicker>` (atoms/). Nur die Wrapper dürfen das rohe Primitive
+// importieren (Override unten).
+const calendarPrimitive = {
+  group: ['**/ui/calendar'],
+  message:
+    'PUL-397/PUL-464: `ui/calendar` ist ein Vendor-Primitive — nutze `<DatePicker>` (atoms/). Whitelist: atoms/DatePicker.tsx, atoms/DateRangePicker.tsx.',
+}
+
+const nextFramework = {
+  regex: '^next(/|$)',
+  message:
+    '@meimberg/ui does not depend on Next.js: only the adapter in `src/next/` (`@meimberg/ui/next`) imports from `next` or `next/*`. Take paths and links as props instead.',
+}
+
 export default tseslint.config(
   {ignores: ['storybook-static/**', 'examples/**']},
   ...tseslint.configs.recommended,
@@ -19,31 +46,7 @@ export default tseslint.config(
   {
     files: ['**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@/*', '@/**'],
-              message:
-                'PUL-462 (AK 6): @meimberg/ui ist domain-frei — kein Import aus dem App-Baum (`@/*`). Package-relative Pfade nutzen oder @meimberg/ui/tokens.',
-            },
-            {
-              group: ['**/app/src/**', '**/app/src/*'],
-              message:
-                'PUL-462 (AK 6): kein Import aus dem App-Baum (app/src) ins DS-Package.',
-            },
-            {
-              // PUL-397/PUL-462: shadcn-<Calendar> ist ein Vendor-Primitive —
-              // Konsumenten nutzen `<DatePicker>` (atoms/). Nur der Wrapper
-              // darf das rohe Primitive importieren (Override unten).
-              group: ['**/ui/calendar'],
-              message:
-                'PUL-397/PUL-464: `ui/calendar` ist ein Vendor-Primitive — nutze `<DatePicker>` (atoms/). Whitelist: atoms/DatePicker.tsx, atoms/DateRangePicker.tsx.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', {patterns: [...domainBoundary, calendarPrimitive]}],
       // shadcn-Primitives (as-is portiert) — Relaxations analog App-Config.
       'react-hooks/set-state-in-effect': 'off',
       'react-hooks/purity': 'off',
@@ -55,30 +58,24 @@ export default tseslint.config(
   },
   // Motion roles instead of raw timings (see src/particles/tokens/motion.css).
   ...motionRules(['src/**/*.{ts,tsx}']),
+  // ESLint does not merge rule options: every block below declares the whole
+  // list for its files, and a later block wins over an earlier one.
+  //
+  // The package source stays free of Next.js; `src/next/**` is the adapter and
+  // keeps the list of the block above.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/next/**'],
+    rules: {
+      'no-restricted-imports': ['error', {patterns: [...domainBoundary, calendarPrimitive, nextFramework]}],
+    },
+  },
   // PUL-397/PUL-464: Whitelist — der Date-Wrapper darf sein Vendor-Primitive
-  // importieren. Domain-Grenze (@/*, app/src) bleibt via der globalen Regel
-  // bestehen; hier wird `no-restricted-imports` nur ohne die calendar-Sperre
-  // neu deklariert (ESLint merged Rule-Optionen nicht).
+  // importieren.
   {
     files: ['src/atoms/DatePicker.tsx', 'src/atoms/DateRangePicker.tsx'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@/*', '@/**'],
-              message:
-                'PUL-462 (AK 6): @meimberg/ui ist domain-frei — kein Import aus dem App-Baum (`@/*`).',
-            },
-            {
-              group: ['**/app/src/**', '**/app/src/*'],
-              message:
-                'PUL-462 (AK 6): kein Import aus dem App-Baum (app/src) ins DS-Package.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', {patterns: [...domainBoundary, nextFramework]}],
     },
   },
 )

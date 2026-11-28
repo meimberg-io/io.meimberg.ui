@@ -120,3 +120,12 @@ export const FILTER_OPERATORS: Record<FieldType, readonly FilterOperator[]> = {
 export function filterOperators<Row>(field: FieldDefinition<Row>): readonly FilterOperator[] {
   return field.filterable === false ? [] : FILTER_OPERATORS[field.type]
 }
+
+// The functions on this contract. Their modules read the constants above
+// inside functions only, never while a module is evaluated, so the mutual
+// import holds in any load order.
+export * from './collection-state'
+export * from './collection-url'
+export * from './collection-filter'
+export * from './collection-describe'
+export * from './date-presets'

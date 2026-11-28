@@ -160,13 +160,16 @@ Drei Bausteine tragen alle Seitentypen. Sie sind der Grund, warum eine Maske ohn
 So sieht eine Liste in der Anwendung aus:
 
 ```tsx
+const [userViews, setUserViews] = useLocalStorageViews('tickets')
 const tickets = useCollection({
   id: 'tickets',
   fields: ticketFields,
-  views: ticketViews,
-  viewStore,
-  state: useUrlState(),
   rows,
+  getRowId: ticket => ticket.id,
+  views: ticketViews,
+  userViews,
+  onUserViewsChange: setUserViews,
+  ...useUrlCollection({fields: ticketFields, views: ticketViews}),
 })
 
 <ListPage
@@ -174,9 +177,9 @@ const tickets = useCollection({
   actions={[newTicket]}
   collection={tickets}
   intro={<TicketKpis />}
-  rowActions={row => [open(row), assign(row), close(row)]}
-  bulkActions={rows => [assignAll(rows), closeAll(rows)]}
-  content={{table: <DataTable pinned={['number', 'title']} />}}
+  rowActions={ticket => ({primary: open(ticket), menu: [assign(ticket), close(ticket)]})}
+  bulkActions={tickets => [assignAll(tickets), closeAll(tickets)]}
+  content={{table: <CollectionTable pinned={['number', 'title']} />}}
 />
 ```
 
@@ -385,6 +388,7 @@ Was beim Umsetzen auffällt und nicht sofort behoben wird, steht hier, bis es er
 | Der Vergleichslauf der CI braucht in vier Teilen knapp 13 Minuten für 1329 Prüfungen. Mit jeder Scheibe kommen Stories dazu. | `S-01` | Ab etwa 20 Minuten die Zahl der Teile erhöhen. |
 | Tippt jemand in einer Sprache mit Komma als Dezimaltrenner `1.5`, gilt die Eingabe als ungültig und nicht als 1,5. Das verhindert, dass aus `1.5` still 15 wird. | `S-02` | Bei Rückmeldung aus der Nutzung überdenken. |
 | Die Auswahl mit Suche gegen den Server lässt die bisherige Liste sichtbar, solange die neue Antwort aussteht. Per Tastatur ist sie dann nicht wählbar, per Maus schon. | `S-02` | Kein Handlungsbedarf. |
+| Liegen zwei Sammlungen mit Präfix auf einer Seite und ändern sich beide innerhalb derselben Navigation, überschreibt die zweite die Änderung der ersten in der Adresse. | `S-03` | Beheben, sobald eine Seite zwei Sammlungen in der Adresse führt. |
 | Farbverläufe weichen seit der Umstellung der Farb-Tokens um höchstens eine von 255 Stufen je Kanal ab, weil der Build Farbwerte auf Hex rundet. Flächenfarben sind unverändert. | `S-01` | Kein Handlungsbedarf. |
 
 ## Was nicht dazugehört

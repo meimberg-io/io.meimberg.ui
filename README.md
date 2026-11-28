@@ -30,6 +30,7 @@ Fünf Ebenen nach Atomic Design, geschnitten nach **Komposition**. Was eine Mask
 | `@meimberg/ui/i18n/de` | Deutsches Sprachpaket (`de` für `<UiProviders {...de}>`). |
 | `@meimberg/ui/tokens` | Foundations/Preset (Tailwind-v4-Tokens, Custom-Variants, Base-Resets, Utilities) — als CSS `@import`. |
 | `@meimberg/ui/themes/demo` | Erfundenes Demo-Theme als Vorlage für ein eigenes Theme (siehe „Themes, Dichte, Bewegung"). |
+| `@meimberg/ui/next` | Next.js-Adapter: `useUrlCollection` hält den Zustand einer Sammlung in der Adresse (`next/navigation`). Der einzige Pfad mit Next-Importen; `next` ist dafür optionaler Peer (`>=15`). |
 | `@meimberg/ui/eslint` | ESLint-Regeln für Apps (siehe § ESLint-Regeln für Apps). |
 | `@meimberg/ui/styles.css` | Stylesheet des DS-Storybooks (Tailwind + Tokens + Radix-Animationen). |
 | `@meimberg/ui/testing` · `@meimberg/ui/testing/setup` | Test-Helper (`renderWithUi`) und Vitest-Setup (jest-dom + jsdom-Polyfills), siehe „Testen in Apps". |

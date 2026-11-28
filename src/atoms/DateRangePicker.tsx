@@ -15,15 +15,12 @@
 
 import {useMemo, useState} from 'react'
 import type {ButtonHTMLAttributes, ReactNode} from 'react'
-import {
-  endOfMonth, endOfQuarter, endOfWeek, endOfYear, format, parseISO, startOfDay, startOfMonth, startOfQuarter,
-  startOfWeek, startOfYear, subDays, subMonths, subWeeks,
-} from 'date-fns'
-import type {Day} from 'date-fns'
+import {format, parseISO, startOfDay} from 'date-fns'
 import {CalendarDays, X} from '../particles/icons'
 import {Calendar} from '../ui/calendar'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {cn} from '../lib/cn'
+import {dateRangePresetRanges, type WeekStart} from '../lib/date-presets'
 import {formatAbsoluteDate} from '../lib/datetime'
 import type {FieldDateRange} from '../lib/fields'
 import {useIsMobile} from '../hooks/use-mobile'
@@ -81,41 +78,13 @@ export interface DateRangePreset {
 
 const ISO_DAY = 'yyyy-MM-dd'
 
-function span(from: Date, to: Date): FieldDateRange {
-  return {from: format(from, ISO_DAY), to: format(to, ISO_DAY)}
-}
-
 /**
  * The default presets: today, this week, last week, this month, last month,
  * this quarter, this year and the last 30 days (today and the 29 days before).
  * `weekStartsOn` sets the first day of the week (0 Sunday … 6 Saturday); default Monday.
  */
-export function defaultDateRangePresets(labels: DateRangePresetLabels, weekStartsOn: Day = 1): DateRangePreset[] {
-  const week = {weekStartsOn}
-  return [
-    {id: 'today', label: labels.today, range: today => span(today, today)},
-    {id: 'thisWeek', label: labels.thisWeek, range: today => span(startOfWeek(today, week), endOfWeek(today, week))},
-    {
-      id: 'lastWeek',
-      label: labels.lastWeek,
-      range: today => {
-        const previous = subWeeks(today, 1)
-        return span(startOfWeek(previous, week), endOfWeek(previous, week))
-      },
-    },
-    {id: 'thisMonth', label: labels.thisMonth, range: today => span(startOfMonth(today), endOfMonth(today))},
-    {
-      id: 'lastMonth',
-      label: labels.lastMonth,
-      range: today => {
-        const previous = subMonths(today, 1)
-        return span(startOfMonth(previous), endOfMonth(previous))
-      },
-    },
-    {id: 'thisQuarter', label: labels.thisQuarter, range: today => span(startOfQuarter(today), endOfQuarter(today))},
-    {id: 'thisYear', label: labels.thisYear, range: today => span(startOfYear(today), endOfYear(today))},
-    {id: 'last30Days', label: labels.last30Days, range: today => span(subDays(today, 29), today)},
-  ]
+export function defaultDateRangePresets(labels: DateRangePresetLabels, weekStartsOn: WeekStart = 1): DateRangePreset[] {
+  return dateRangePresetRanges(weekStartsOn).map(preset => ({...preset, label: labels[preset.id]}))
 }
 
 export interface DateRangePickerProps

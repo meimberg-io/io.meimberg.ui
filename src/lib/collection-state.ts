@@ -1,0 +1,297 @@
+// Resolving, comparing and changing the state of a collection: what a view
+// resolves to, where a state deviates from it, whether a filter condition is
+// well-formed, and the small edits a filter control makes.
+
+import {DEFAULT_COLLECTION_STATE, filterOperators} from './collection'
+import type {CollectionSort, CollectionState, CollectionView, FilterCondition, FilterOperator} from './collection'
+import type {FieldDefinition} from './fields'
+
+const STATE_KEYS = ['filters', 'search', 'sort', 'grouping', 'columns', 'density', 'viewType', 'display'] as const
+
+function withoutUndefined<T extends object>(value: T | undefined): Partial<T> {
+  if (value === undefined) return {}
+  return Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as Partial<T>
+}
+
+/** The full state of a view: `DEFAULT_COLLECTION_STATE`, overridden by `defaults`, overridden by the view's own state. */
+export function resolveViewState(
+  view: CollectionView | null | undefined,
+  defaults?: Partial<CollectionState>,
+): CollectionState {
+  return {...DEFAULT_COLLECTION_STATE, ...withoutUndefined(defaults), ...withoutUndefined(view?.state)}
+}
+
+/** The id of the view a collection opens with: `defaultView` when it names one of `views`, else the first view, else `null`. */
+export function defaultViewId(views: readonly CollectionView[], defaultView?: string | null): string | null {
+  if (defaultView != null && views.some(view => view.id === defaultView)) return defaultView
+  return views[0]?.id ?? null
+}
+
+/** The values of `in` and `notIn` are a set; every other operator reads its values by position. */
+function conditionKey(condition: FilterCondition): string {
+  const values = condition.operator === 'in' || condition.operator === 'notIn' ? [...condition.values].sort() : condition.values
+  return JSON.stringify([condition.field, condition.operator, values])
+}
+
+function sameFilters(a: FilterCondition[], b: FilterCondition[]): boolean {
+  if (a.length !== b.length) return false
+  const left = a.map(conditionKey).sort()
+  const right = b.map(conditionKey).sort()
+  return left.every((key, index) => key === right[index])
+}
+
+function sameSort(a: CollectionSort[], b: CollectionSort[]): boolean {
+  return a.length === b.length && a.every((entry, index) => entry.field === b[index].field && entry.direction === b[index].direction)
+}
+
+function sameList(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((entry, index) => entry === b[index])
+}
+
+function sameColumns(a: string[] | null, b: string[] | null, allColumns: string[] | undefined): boolean {
+  const left = a ?? allColumns ?? null
+  const right = b ?? allColumns ?? null
+  if (left === null || right === null) return left === right
+  return sameList(left, right)
+}
+
+function sameDisplay(a: Record<string, string>, b: Record<string, string>): boolean {
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every(key => Object.hasOwn(b, key) && a[key] === b[key])
+}
+
+export interface StateComparisonOptions {
+  /**
+   * The collection's fields in definition order. With them a column list
+   * naming every field in that order equals `columns: null`; without them
+   * `null` only equals `null`.
+   */
+  fields?: readonly {id: string}[]
+}
+
+/**
+ * The keys in which `state` differs from `base`, with the values of `state`.
+ * The order of filters does not matter, the order of sort entries and columns does.
+ */
+export function diffState(
+  state: CollectionState,
+  base: CollectionState,
+  options: StateComparisonOptions = {},
+): Partial<CollectionState> {
+  const allColumns = options.fields?.map(field => field.id)
+  const same: Record<(typeof STATE_KEYS)[number], boolean> = {
+    filters: sameFilters(state.filters, base.filters),
+    search: state.search === base.search,
+    sort: sameSort(state.sort, base.sort),
+    grouping: state.grouping === base.grouping,
+    columns: sameColumns(state.columns, base.columns, allColumns),
+    density: state.density === base.density,
+    viewType: state.viewType === base.viewType,
+    display: sameDisplay(state.display, base.display),
+  }
+  return Object.fromEntries(STATE_KEYS.filter(key => !same[key]).map(key => [key, state[key]])) as Partial<CollectionState>
+}
+
+export function isStateDirty(state: CollectionState, base: CollectionState, options?: StateComparisonOptions): boolean {
+  return Object.keys(diffState(state, base, options)).length > 0
+}
+
+const NUMBER = /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i
+const ISO_DATE = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/
+const ISO_MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/
+const CLOCK_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/
+const PRESET_TOKEN = /^@[A-Za-z][A-Za-z0-9]*$/
+
+/** The preset id of a date value `@<id>`, or `null` for any other value. */
+export function datePresetId(value: string): string | null {
+  return PRESET_TOKEN.test(value) ? value.slice(1) : null
+}
+
+function valuePattern(field: FieldDefinition<never>): RegExp | null {
+  switch (field.type) {
+    case 'number':
+    case 'currency':
+    case 'percent':
+    case 'duration':
+      return NUMBER
+    case 'month':
+      return ISO_MONTH
+    case 'time':
+      return CLOCK_TIME
+    default:
+      return null
+  }
+}
+
+/**
+ * Whether the field offers the condition's operator and the values have the
+ * number and notation that operator needs for the field's type. Option values
+ * and reference ids are not looked up: a value nothing carries matches no row.
+ */
+export function isFilterValid<Row>(condition: FilterCondition, field: FieldDefinition<Row>): boolean {
+  const plain = field as unknown as FieldDefinition<never>
+  if (condition.field !== plain.id || !filterOperators(plain).includes(condition.operator)) return false
+  const {operator, values} = condition
+  switch (operator) {
+    case 'empty':
+    case 'notEmpty':
+      return values.length === 0
+    case 'in':
+    case 'notIn':
+      return values.length > 0
+    case 'is':
+      return values.length === 1 && (values[0] === 'true' || values[0] === 'false')
+    case 'contains':
+    case 'notContains':
+      return values.length === 1
+    default:
+      break
+  }
+  if (plain.type === 'date') {
+    const dateOrPreset = (value: string) => ISO_DATE.test(value) || PRESET_TOKEN.test(value)
+    if (operator === 'between') {
+      return (values.length === 1 && PRESET_TOKEN.test(values[0])) || (values.length === 2 && values.every(dateOrPreset))
+    }
+    return values.length === 1 && dateOrPreset(values[0])
+  }
+  if (values.length !== (operator === 'between' ? 2 : 1)) return false
+  const pattern = valuePattern(plain)
+  return pattern === null || values.every(value => pattern.test(value))
+}
+
+/**
+ * The operators of one field that replace each other: a field carries at most
+ * one condition per group. A lower and an upper bound are separate groups, so
+ * `gt` and `lt` on one field stand side by side.
+ */
+export type FilterOperatorGroup = 'set' | 'text' | 'value' | 'lower' | 'upper' | 'presence'
+
+const OPERATOR_GROUPS: Record<FilterOperator, FilterOperatorGroup> = {
+  in: 'set',
+  notIn: 'set',
+  contains: 'text',
+  notContains: 'text',
+  eq: 'value',
+  neq: 'value',
+  between: 'value',
+  is: 'value',
+  gt: 'lower',
+  gte: 'lower',
+  lt: 'upper',
+  lte: 'upper',
+  empty: 'presence',
+  notEmpty: 'presence',
+}
+
+export function filterOperatorGroup(operator: FilterOperator): FilterOperatorGroup {
+  return OPERATOR_GROUPS[operator]
+}
+
+/** The values of the field's condition with this operator; empty when there is none. */
+export function filterValues(filters: FilterCondition[], fieldId: string, operator: FilterOperator = 'in'): string[] {
+  return filters.find(condition => condition.field === fieldId && condition.operator === operator)?.values ?? []
+}
+
+/**
+ * Adds `value` to the field's condition with this operator, or removes it when
+ * it is there. The condition is created with the first value and removed with
+ * the last.
+ */
+export function toggleFilterValue(
+  filters: FilterCondition[],
+  fieldId: string,
+  value: string,
+  operator: FilterOperator = 'in',
+): FilterCondition[] {
+  const index = filters.findIndex(condition => condition.field === fieldId && condition.operator === operator)
+  if (index < 0) return [...filters, {field: fieldId, operator, values: [value]}]
+  const current = filters[index]
+  const values = current.values.includes(value) ? current.values.filter(entry => entry !== value) : [...current.values, value]
+  if (values.length === 0) return filters.filter((_, position) => position !== index)
+  return filters.map((condition, position) => (position === index ? {...condition, values} : condition))
+}
+
+/**
+ * Sets a condition: it takes the place of the field's condition in the same
+ * operator group (`filterOperatorGroup`), or is appended when there is none.
+ */
+export function setFilter(filters: FilterCondition[], condition: FilterCondition): FilterCondition[] {
+  const group = filterOperatorGroup(condition.operator)
+  const replaces = (entry: FilterCondition) => entry.field === condition.field && filterOperatorGroup(entry.operator) === group
+  const index = filters.findIndex(replaces)
+  if (index < 0) return [...filters, condition]
+  return filters.flatMap((entry, position) => (position === index ? [condition] : replaces(entry) ? [] : [entry]))
+}
+
+/** Removes the condition at `target`, or the first condition equal to it. */
+export function removeFilter(filters: FilterCondition[], target: number | FilterCondition): FilterCondition[] {
+  const index =
+    typeof target === 'number'
+      ? target
+      : filters.findIndex(
+          entry => entry.field === target.field && entry.operator === target.operator && sameList(entry.values, target.values),
+        )
+  if (!Number.isInteger(index) || index < 0 || index >= filters.length) return filters
+  return filters.filter((_, position) => position !== index)
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isStringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(entry => typeof entry === 'string')
+}
+
+const OPERATORS = new Set<string>(Object.keys(OPERATOR_GROUPS))
+
+/**
+ * Reads a stored state of unknown shape, e.g. from a browser storage or a
+ * database column: keeps every key that has the type the contract names and
+ * drops the rest. Never throws.
+ */
+export function sanitizeCollectionState(value: unknown): Partial<CollectionState> {
+  if (!isRecord(value)) return {}
+  const state: Partial<CollectionState> = {}
+  if (Array.isArray(value.filters)) {
+    state.filters = value.filters.flatMap((entry: unknown): FilterCondition[] =>
+      isRecord(entry) && typeof entry.field === 'string' && typeof entry.operator === 'string' && OPERATORS.has(entry.operator) && isStringList(entry.values)
+        ? [{field: entry.field, operator: entry.operator as FilterOperator, values: [...entry.values]}]
+        : [],
+    )
+  }
+  if (typeof value.search === 'string') state.search = value.search
+  if (Array.isArray(value.sort)) {
+    state.sort = value.sort.flatMap((entry: unknown): CollectionSort[] =>
+      isRecord(entry) && typeof entry.field === 'string' && (entry.direction === 'asc' || entry.direction === 'desc')
+        ? [{field: entry.field, direction: entry.direction}]
+        : [],
+    )
+  }
+  if (value.grouping === null || typeof value.grouping === 'string') state.grouping = value.grouping
+  if (value.columns === null) state.columns = null
+  else if (isStringList(value.columns)) state.columns = [...value.columns]
+  if (value.density === 'comfortable' || value.density === 'compact') state.density = value.density
+  if (typeof value.viewType === 'string' && value.viewType !== '') state.viewType = value.viewType
+  if (isRecord(value.display)) {
+    state.display = Object.fromEntries(
+      Object.entries(value.display).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+    )
+  }
+  return state
+}
+
+/** Reads a stored list of views of unknown shape and keeps the well-formed ones. Never throws. */
+export function sanitizeCollectionViews(value: unknown): CollectionView[] {
+  if (!Array.isArray(value)) return []
+  const seen = new Set<string>()
+  return value.flatMap((entry: unknown): CollectionView[] => {
+    if (!isRecord(entry) || typeof entry.id !== 'string' || entry.id === '' || typeof entry.label !== 'string') return []
+    if (seen.has(entry.id)) return []
+    seen.add(entry.id)
+    const view: CollectionView = {id: entry.id, label: entry.label, state: sanitizeCollectionState(entry.state)}
+    if (entry.readonly === true) view.readonly = true
+    if (isStringList(entry.pinnedFilters)) view.pinnedFilters = [...entry.pinnedFilters]
+    return [view]
+  })
+}
