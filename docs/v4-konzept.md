@@ -383,7 +383,7 @@ Was beim Umsetzen auffällt und nicht sofort behoben wird, steht hier, bis es er
 | Die Zustandsfarben haben als Textfarbe zu wenig Kontrast: Erfolg, Warnung und Info liegen im hellen Theme unter 4,5 zu 1. Die Liste der bekannten axe-Befunde führt dazu 102 Stellen in Hell und 46 in Dunkel. | `S-01` | Für das Urteil des Designers: eigene Text-Tokens je Zustand oder dunklere Töne. |
 | Die Hülle der Tabelle ist ein scrollbarer Bereich ohne Tastaturfokus. | `S-01` | Mit der neuen `DataTable` in `S-02` beheben. |
 | Die Story von `Donut` nutzt die Tokens `--p1` bis `--p4`, die es in der Bibliothek nicht gibt; die Segmente bleiben farblos. | `S-01` | In `S-02` auf Töne der Bibliothek umstellen. |
-| Der Vergleichslauf der CI brauchte als ein Job 29 Minuten. Er läuft seitdem in vier Teilen; die Wirkung ist am ersten Lauf zu prüfen. | `S-01` | Bei Bedarf mehr Teile. |
+| Der Vergleichslauf der CI braucht in vier Teilen knapp 13 Minuten für 1329 Prüfungen. Mit jeder Scheibe kommen Stories dazu. | `S-01` | Ab etwa 20 Minuten die Zahl der Teile erhöhen. |
 | Farbverläufe weichen seit der Umstellung der Farb-Tokens um höchstens eine von 255 Stufen je Kanal ab, weil der Build Farbwerte auf Hex rundet. Flächenfarben sind unverändert. | `S-01` | Kein Handlungsbedarf. |
 
 ## Was nicht dazugehört

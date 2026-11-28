@@ -39,7 +39,7 @@ export default tseslint.config(
               // darf das rohe Primitive importieren (Override unten).
               group: ['**/ui/calendar'],
               message:
-                'PUL-397/PUL-464: `ui/calendar` ist ein Vendor-Primitive — nutze `<DatePicker>` (atoms/). Whitelist: atoms/DatePicker.tsx.',
+                'PUL-397/PUL-464: `ui/calendar` ist ein Vendor-Primitive — nutze `<DatePicker>` (atoms/). Whitelist: atoms/DatePicker.tsx, atoms/DateRangePicker.tsx.',
             },
           ],
         },
@@ -60,7 +60,7 @@ export default tseslint.config(
   // bestehen; hier wird `no-restricted-imports` nur ohne die calendar-Sperre
   // neu deklariert (ESLint merged Rule-Optionen nicht).
   {
-    files: ['src/atoms/DatePicker.tsx'],
+    files: ['src/atoms/DatePicker.tsx', 'src/atoms/DateRangePicker.tsx'],
     rules: {
       'no-restricted-imports': [
         'error',

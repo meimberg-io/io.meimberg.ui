@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest'
-import {screen, within} from '@testing-library/react'
+import {act, screen, waitFor, within} from '@testing-library/react'
 import {renderWithUi} from '../testing'
 import {deMessages} from '../i18n/de'
 import {Dialog, DialogContent, DialogTitle} from '../ui/dialog'
@@ -213,5 +213,156 @@ describe('Combobox', () => {
     expect(onChange).toHaveBeenCalledWith('d', items[3])
     expect(onOpenChange).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+})
+
+interface Deferred {
+  query: string
+  signal: AbortSignal
+  resolve: (items: ComboboxItem[]) => void
+  reject: (error: Error) => void
+}
+
+/** A loader whose requests stay pending until the test settles them. */
+function createDeferredLoader() {
+  const calls: Deferred[] = []
+  const loadItems = vi.fn((query: string, signal: AbortSignal) =>
+    new Promise<ComboboxItem[]>((resolve, reject) => {
+      calls.push({query, signal, resolve, reject})
+    }),
+  )
+  return {calls, loadItems}
+}
+
+describe('Combobox with loadItems', () => {
+  it('loads with an empty query when the popover opens and shows the loading row', async () => {
+    const {calls, loadItems} = createDeferredLoader()
+    const {user} = renderWithUi(<Combobox items={[]} value={null} onChange={() => {}} loadItems={loadItems} />)
+    await user.click(screen.getByRole('combobox'))
+    expect(loadItems).toHaveBeenCalledTimes(1)
+    expect(calls[0].query).toBe('')
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…')
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true')
+
+    await act(async () => calls[0].resolve([items[0], items[2]]))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['AlphaFirst letter', 'Charlie'])
+  })
+
+  it('shows the initial items while the first request is pending', async () => {
+    const {loadItems} = createDeferredLoader()
+    const {user} = renderWithUi(<Combobox items={items} value={null} onChange={() => {}} loadItems={loadItems} />)
+    await user.click(screen.getByRole('combobox'))
+    expect(screen.getAllByRole('option')).toHaveLength(4)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('debounces query changes', async () => {
+    const {calls, loadItems} = createDeferredLoader()
+    const {user} = renderWithUi(
+      <Combobox items={[]} value={null} onChange={() => {}} loadItems={loadItems} loadDelay={60} />,
+    )
+    await user.click(screen.getByRole('combobox'))
+    await user.keyboard('abc')
+    expect(loadItems).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(loadItems).toHaveBeenCalledTimes(2))
+    expect(calls.map(c => c.query)).toEqual(['', 'abc'])
+  })
+
+  it('aborts the previous request when the query changes', async () => {
+    const {calls, loadItems} = createDeferredLoader()
+    const {user} = renderWithUi(
+      <Combobox items={[]} value={null} onChange={() => {}} loadItems={loadItems} loadDelay={20} />,
+    )
+    await user.click(screen.getByRole('combobox'))
+    expect(calls[0].signal.aborted).toBe(false)
+    await user.keyboard('a')
+    expect(calls[0].signal.aborted).toBe(true)
+    await waitFor(() => expect(loadItems).toHaveBeenCalledTimes(2))
+    expect(calls[1].signal.aborted).toBe(false)
+  })
+
+  it('ignores a stale response', async () => {
+    const {calls, loadItems} = createDeferredLoader()
+    const {user} = renderWithUi(
+      <Combobox items={[]} value={null} onChange={() => {}} loadItems={loadItems} loadDelay={20} />,
+    )
+    await user.click(screen.getByRole('combobox'))
+    await user.keyboard('c')
+    await waitFor(() => expect(loadItems).toHaveBeenCalledTimes(2))
+    await act(async () => calls[1].resolve([items[2]]))
+    await act(async () => calls[0].resolve([items[0], items[3]]))
+    expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['Charlie'])
+  })
+
+  it('shows the empty label', async () => {
+    const {calls, loadItems} = createDeferredLoader()
+    const {user} = renderWithUi(<Combobox items={[]} value={null} onChange={() => {}} loadItems={loadItems} />)
+    await user.click(screen.getByRole('combobox'))
+    await act(async () => calls[0].resolve([]))
+    expect(screen.getByText('No options')).toBeInTheDocument()
+  })
+
+  it('shows the error label and retries the last query', async () => {
+    const {calls, loadItems} = createDeferredLoader()
+    const {user} = renderWithUi(
+      <Combobox items={[]} value={null} onChange={() => {}} loadItems={loadItems} loadDelay={20} />,
+    )
+    await user.click(screen.getByRole('combobox'))
+    await user.keyboard('x')
+    await waitFor(() => expect(loadItems).toHaveBeenCalledTimes(2))
+    await act(async () => calls[1].reject(new Error('offline')))
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load the list')
+
+    await user.click(screen.getByRole('button', {name: 'Retry'}))
+    expect(loadItems).toHaveBeenCalledTimes(3)
+    expect(calls[2].query).toBe('x')
+    await act(async () => calls[2].resolve([items[3]]))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('option', {name: 'Delta'})).toBeInTheDocument()
+  })
+
+  it('selects a loaded item and closes', async () => {
+    const onChange = vi.fn()
+    const {calls, loadItems} = createDeferredLoader()
+    const {user} = renderWithUi(<Combobox items={[]} value={null} onChange={onChange} loadItems={loadItems} />)
+    await user.click(screen.getByRole('combobox'))
+    await act(async () => calls[0].resolve([items[2], items[3]]))
+    await user.click(screen.getByRole('option', {name: 'Delta'}))
+    expect(onChange).toHaveBeenCalledWith('d', items[3])
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('shows the narrowing hint when the list has exactly pageSize items', async () => {
+    const {calls, loadItems} = createDeferredLoader()
+    const {user} = renderWithUi(
+      <Combobox items={[]} value={null} onChange={() => {}} loadItems={loadItems} pageSize={2} />,
+    )
+    await user.click(screen.getByRole('combobox'))
+    await act(async () => calls[0].resolve([items[0], items[2]]))
+    expect(screen.getByText('Type to narrow the results')).toBeInTheDocument()
+  })
+
+  it('omits the narrowing hint below pageSize', async () => {
+    const {calls, loadItems} = createDeferredLoader()
+    const {user} = renderWithUi(
+      <Combobox items={[]} value={null} onChange={() => {}} loadItems={loadItems} pageSize={3} />,
+    )
+    await user.click(screen.getByRole('combobox'))
+    await act(async () => calls[0].resolve([items[0], items[2]]))
+    expect(screen.queryByText('Type to narrow the results')).not.toBeInTheDocument()
+  })
+
+  it('shows selectedItem in the trigger although it is not in items', () => {
+    renderWithUi(
+      <Combobox
+        items={[]}
+        value="z"
+        onChange={() => {}}
+        loadItems={async () => []}
+        selectedItem={{id: 'z', label: 'Zulu'}}
+      />,
+    )
+    expect(screen.getByRole('combobox')).toHaveTextContent('Zulu')
   })
 })

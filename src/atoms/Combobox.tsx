@@ -13,9 +13,12 @@ import {useEffect, useId, useMemo, useRef, useState} from 'react'
 import type {ComponentPropsWithoutRef, KeyboardEvent, ReactNode} from 'react'
 import * as PopoverPrimitive from '@radix-ui/react-popover'
 import {ChevronDown, Search} from '../particles/icons'
+import {Skeleton} from '../ui/skeleton'
 import {useFormFieldId} from '../molecules/FormField'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
+import {filterItems, findEnabled} from './internal/itemList'
+import {DEFAULT_LOAD_DELAY, DEFAULT_PAGE_SIZE, useAsyncItems, type AsyncItemsLoader} from './internal/useAsyncItems'
 
 export interface ComboboxLabels {
   /** Trigger ohne Auswahl. */
@@ -25,6 +28,14 @@ export interface ComboboxLabels {
   noResults: string
   /** Leere Item-Liste ohne Suche. */
   noOptions: string
+  /** Zeile während `loadItems` läuft. */
+  loading: string
+  /** Zeile, wenn `loadItems` fehlschlägt. */
+  loadError: string
+  /** Button neben `loadError`. */
+  retry: string
+  /** Hinweis, wenn `loadItems` genau `pageSize` Einträge liefert. */
+  narrow: string
 }
 
 const defaultLabels: ComboboxLabels = {
@@ -32,6 +43,10 @@ const defaultLabels: ComboboxLabels = {
   searchPlaceholder: 'Search…',
   noResults: 'No results',
   noOptions: 'No options',
+  loading: 'Loading…',
+  loadError: 'Could not load the list',
+  retry: 'Retry',
+  narrow: 'Type to narrow the results',
 }
 
 export interface ComboboxItem {
@@ -51,6 +66,19 @@ export interface ComboboxProps<T extends ComboboxItem>
   /** Suchfeld über der Liste. Default-Filter: Substring auf `label` + `sub`. */
   searchable?: boolean
   filterItem?: (item: T, query: string) => boolean
+  /**
+   * Lädt die Liste vom Server statt `items` lokal zu filtern (impliziert die
+   * Suche). Läuft beim Öffnen (leere Query) und bei jeder Query-Änderung
+   * (entprellt); eine neuere Anfrage bricht die vorige über das Signal ab.
+   * `items` dient dann als Anfangsliste und zum Auflösen des gewählten Eintrags.
+   */
+  loadItems?: AsyncItemsLoader<T>
+  /** Entprellung für `loadItems` in ms. Default 250. */
+  loadDelay?: number
+  /** Listengröße einer Server-Seite; bei genau so vielen Treffern erscheint der Eingrenzen-Hinweis. Default 50. */
+  pageSize?: number
+  /** Der gewählte Eintrag, falls er nicht in `items` bzw. der geladenen Liste steht. */
+  selectedItem?: T | null
   /** Trigger-Inhalt bei Auswahl (Default: Label). */
   renderSelected?: (item: T) => ReactNode
   /** Zeilen-Inhalt (Default: Label + Sub). */
@@ -68,33 +96,16 @@ export interface ComboboxProps<T extends ComboboxItem>
   labels?: Partial<ComboboxLabels>
 }
 
-function defaultFilter<T extends ComboboxItem>(item: T, query: string): boolean {
-  const haystack = `${String(item.label ?? '')} ${String(item.sub ?? '')}`.toLowerCase()
-  return haystack.includes(query.toLowerCase())
-}
-
-function filterItems<T extends ComboboxItem>(
-  items: ReadonlyArray<T>, query: string, searchable: boolean, filterItem?: (item: T, query: string) => boolean,
-): ReadonlyArray<T> {
-  if (!searchable || query.trim() === '') return items
-  const f = filterItem ?? defaultFilter
-  return items.filter(item => f(item, query))
-}
-
-/** Nächster aktivierbarer Index ab `from` in Richtung `step`; bleibt an den Enden stehen. */
-function findEnabled<T extends ComboboxItem>(list: ReadonlyArray<T>, from: number, step: 1 | -1): number {
-  for (let i = from; i >= 0 && i < list.length; i += step) {
-    if (!list[i].disabled) return i
-  }
-  return -1
-}
-
 export function Combobox<T extends ComboboxItem>({
   items,
   value,
   onChange,
   searchable = false,
   filterItem,
+  loadItems,
+  loadDelay = DEFAULT_LOAD_DELAY,
+  pageSize = DEFAULT_PAGE_SIZE,
+  selectedItem,
   renderSelected,
   renderItem,
   leading,
@@ -118,19 +129,24 @@ export function Combobox<T extends ComboboxItem>({
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
+  const remote = loadItems !== undefined
+  const isSearchable = searchable || remote
+  const remoteList = useAsyncItems({loadItems, active: open, query, delay: loadDelay, initialItems: items})
   const filtered = useMemo(
-    () => filterItems(items, query, searchable, filterItem),
-    [items, query, searchable, filterItem],
+    () => (remote ? remoteList.items : filterItems(items, query, isSearchable, filterItem)),
+    [remote, remoteList.items, items, query, isSearchable, filterItem],
   )
-  const selected = value != null ? items.find(item => item.id === value) ?? null : null
+  const selected = value != null
+    ? [selectedItem, ...items, ...(remote ? remoteList.items : [])].find(item => item != null && item.id === value) ?? null
+    : null
 
   const handleOpenChange = (next: boolean) => {
     if (disabled && next) return
     setOpen(next)
     if (next) {
       // Beim Öffnen: gewählter Eintrag, sonst erster aktivierbarer.
-      const selectedIndex = items.findIndex(item => item.id === value && !item.disabled)
-      setActiveIndex(selectedIndex >= 0 ? selectedIndex : findEnabled(items, 0, 1))
+      const selectedIndex = filtered.findIndex(item => item.id === value && !item.disabled)
+      setActiveIndex(selectedIndex >= 0 ? selectedIndex : findEnabled(filtered, 0, 1))
     } else {
       setQuery('')
     }
@@ -141,6 +157,11 @@ export function Combobox<T extends ComboboxItem>({
     onChange(item.id, item)
     handleOpenChange(false)
   }
+
+  // A new server list starts on its first enabled item.
+  useEffect(() => {
+    if (open && remote) setActiveIndex(findEnabled(remoteList.items, 0, 1))
+  }, [open, remote, remoteList.items])
 
   useEffect(() => {
     if (!open || activeIndex < 0) return
@@ -187,11 +208,14 @@ export function Combobox<T extends ComboboxItem>({
 
   const handleQueryChange = (next: string) => {
     setQuery(next)
-    setActiveIndex(findEnabled(filterItems(items, next, searchable, filterItem), 0, 1))
+    if (!remote) setActiveIndex(findEnabled(filterItems(items, next, isSearchable, filterItem), 0, 1))
   }
 
   const activeDescendant = open && activeIndex >= 0 && activeIndex < filtered.length ? optionId(activeIndex) : undefined
-  const emptyText = searchable && query.trim() !== '' ? l.noResults : l.noOptions
+  const emptyText = isSearchable && query.trim() !== '' ? l.noResults : l.noOptions
+  const showLoading = remote && remoteList.status === 'loading' && filtered.length === 0
+  const showError = remote && remoteList.status === 'error'
+  const showNarrow = remote && remoteList.status === 'success' && filtered.length > 0 && filtered.length >= pageSize
 
   return (
     // modal: eigener Scroll-Lock am Popup. Ohne ihn blockiert der Scroll-Lock
@@ -239,7 +263,7 @@ export function Combobox<T extends ComboboxItem>({
           data-slot="combobox-content"
           onOpenAutoFocus={event => {
             event.preventDefault()
-            if (searchable) inputRef.current?.focus()
+            if (isSearchable) inputRef.current?.focus()
             else listRef.current?.focus()
           }}
           // `z-60` liegt über Dialog-Overlay und -Content (beide z-50).
@@ -250,7 +274,7 @@ export function Combobox<T extends ComboboxItem>({
             'data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2',
           )}
         >
-          {searchable && (
+          {isSearchable && (
             <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
               <Search className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
               <input
@@ -273,12 +297,31 @@ export function Combobox<T extends ComboboxItem>({
             ref={listRef}
             id={listId}
             role="listbox"
-            tabIndex={searchable ? undefined : 0}
-            aria-activedescendant={searchable ? undefined : activeDescendant}
-            onKeyDown={searchable ? undefined : handleListKeyDown}
+            tabIndex={isSearchable ? undefined : 0}
+            aria-activedescendant={isSearchable ? undefined : activeDescendant}
+            onKeyDown={isSearchable ? undefined : handleListKeyDown}
+            aria-busy={(remote && remoteList.status === 'loading') || undefined}
             className="min-h-0 flex-1 overflow-y-auto outline-none"
           >
-            {filtered.length === 0 ? (
+            {showError ? (
+              <div role="alert" className="flex items-center gap-2 px-3 py-3">
+                <span className="caption flex-1 text-destructive">{l.loadError}</span>
+                <button
+                  type="button"
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={remoteList.retry}
+                  className="caption cursor-pointer rounded-md px-2 py-1 text-foreground hover:bg-accent focus-ring"
+                >
+                  {l.retry}
+                </button>
+              </div>
+            ) : showLoading ? (
+              <div role="status" className="flex flex-col gap-2 px-3 py-3">
+                <span className="caption text-muted-foreground">{l.loading}</span>
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+              </div>
+            ) : filtered.length === 0 ? (
               <div className="px-3 py-3 caption text-muted-foreground">{emptyText}</div>
             ) : (
               filtered.map((item, index) => (
@@ -307,6 +350,7 @@ export function Combobox<T extends ComboboxItem>({
               ))
             )}
           </div>
+          {showNarrow && <div className="shrink-0 border-t border-border px-3 py-2 caption text-muted-foreground">{l.narrow}</div>}
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </PopoverPrimitive.Root>

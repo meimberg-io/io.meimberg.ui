@@ -1,5 +1,14 @@
 import {describe, expect, it} from 'vitest'
-import {EMPTY_VALUE, formatCurrency, formatDuration, formatNumber, formatPercent, parseDuration, parseNumber} from './format'
+import {
+  EMPTY_VALUE,
+  formatCurrency,
+  formatDuration,
+  formatNumber,
+  formatPercent,
+  getCurrencySymbol,
+  parseDuration,
+  parseNumber,
+} from './format'
 
 const nbsp = (text: string) => text.replace(/[  ]/g, ' ')
 
@@ -90,5 +99,18 @@ describe('parseDuration', () => {
     expect(parseDuration('', 'en-US')).toBeNull()
     expect(parseDuration('soon', 'en-US')).toBeNaN()
     expect(parseDuration('1:75', 'en-US')).toBeNaN()
+  })
+})
+
+describe('getCurrencySymbol', () => {
+  it('returns the symbol of the currency', () => {
+    expect(getCurrencySymbol('en-US', 'EUR')).toBe('€')
+    expect(getCurrencySymbol('de-DE', 'EUR')).toBe('€')
+    expect(getCurrencySymbol('en-US', 'USD')).toBe('$')
+  })
+
+  it('follows the locale for currencies it writes differently', () => {
+    expect(getCurrencySymbol('de-DE', 'USD')).toBe('$')
+    expect(getCurrencySymbol('en-US', 'CHF')).toBe('CHF')
   })
 })

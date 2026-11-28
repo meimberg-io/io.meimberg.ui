@@ -162,7 +162,7 @@ Eine Sammlung hat eine oder mehrere Ansichtsarten. Der Wechsel steht in der Grup
 
 | Kennung | Ansichtsart | Wann | Stand in `@meimberg/ui` |
 | --- | --- | --- | --- |
-| `AA-01` | Tabelle | Viele Felder je Datensatz, Vergleich über Spalten, Summen | `DataTable` ohne Sortierung, Auswahl, Gruppierung |
+| `AA-01` | Tabelle | Viele Felder je Datensatz, Vergleich über Spalten, Summen | `DataTable` mit Sortierung, Auswahl, Gruppierung mit Summen, festen Spalten und Virtualisierung |
 | `AA-02` | Zeilenliste | Ein Titel und wenige Merkmale je Datensatz | über `DataTable` oder eigene Zeilen |
 | `AA-03` | Kartenraster | Bild oder Vorschau zählt mehr als Vergleich | `TileGrid`, `SelectableTile` |
 | `AA-04` | Board | Datensätze wandern durch Zustände | fehlt |

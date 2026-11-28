@@ -1,4 +1,12 @@
 {
+  "actionbutton--tones": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 1
+    }
+  },
   "appshell--default": {
     "dark": {
       "color-contrast": 2,
@@ -161,6 +169,37 @@
       "color-contrast": 2
     }
   },
+  "combobox--async-empty": {
+    "dark": {
+      "aria-dialog-name": 1,
+      "aria-required-children": 1
+    },
+    "light": {
+      "aria-dialog-name": 1,
+      "aria-required-children": 1
+    }
+  },
+  "combobox--async-error": {
+    "dark": {
+      "aria-dialog-name": 1,
+      "aria-required-children": 1,
+      "color-contrast": 1
+    },
+    "light": {
+      "aria-dialog-name": 1,
+      "aria-required-children": 1
+    }
+  },
+  "combobox--async-loading": {
+    "dark": {
+      "aria-dialog-name": 1,
+      "aria-required-children": 1
+    },
+    "light": {
+      "aria-dialog-name": 1,
+      "aria-required-children": 1
+    }
+  },
   "combobox--empty": {
     "dark": {
       "button-name": 1
@@ -201,6 +240,182 @@
       "color-contrast": 1
     }
   },
+  "currencyfield--default": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "currencyfield--disabled": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "currencyfield--german-notation": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "currencyfield--invalid": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "currencyfield--read-only": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "currencyfield--with-value": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "datatable--compact": {
+    "dark": {
+      "color-contrast": 18
+    },
+    "light": {
+      "color-contrast": 42
+    }
+  },
+  "datatable--custom-cells": {
+    "dark": {
+      "color-contrast": 9
+    },
+    "light": {
+      "color-contrast": 22
+    }
+  },
+  "datatable--default": {
+    "dark": {
+      "color-contrast": 11
+    },
+    "light": {
+      "color-contrast": 24
+    }
+  },
+  "datatable--german-locale": {
+    "dark": {
+      "color-contrast": 14
+    },
+    "light": {
+      "color-contrast": 26
+    }
+  },
+  "datatable--grouped": {
+    "dark": {
+      "color-contrast": 35
+    },
+    "light": {
+      "color-contrast": 85
+    }
+  },
+  "datatable--grouped-collapsed": {
+    "dark": {
+      "color-contrast": 18
+    },
+    "light": {
+      "color-contrast": 38
+    }
+  },
+  "datatable--loading-more": {
+    "dark": {
+      "color-contrast": 36
+    },
+    "light": {
+      "color-contrast": 119
+    }
+  },
+  "datatable--multi-sort": {
+    "dark": {
+      "color-contrast": 11
+    },
+    "light": {
+      "color-contrast": 24
+    }
+  },
+  "datatable--pinned": {
+    "dark": {
+      "color-contrast": 8
+    },
+    "light": {
+      "color-contrast": 15
+    }
+  },
+  "datatable--row-actions": {
+    "dark": {
+      "color-contrast": 8
+    },
+    "light": {
+      "color-contrast": 15
+    }
+  },
+  "datatable--selection": {
+    "dark": {
+      "color-contrast": 8
+    },
+    "light": {
+      "color-contrast": 15
+    }
+  },
+  "datatable--server-mode": {
+    "dark": {
+      "color-contrast": 4
+    },
+    "light": {
+      "color-contrast": 12
+    }
+  },
+  "datatable--sorted": {
+    "dark": {
+      "color-contrast": 11
+    },
+    "light": {
+      "color-contrast": 24
+    }
+  },
+  "datatable--thresholds": {
+    "dark": {
+      "color-contrast": 3
+    },
+    "light": {
+      "color-contrast": 13
+    }
+  },
+  "datatable--virtualised": {
+    "dark": {
+      "color-contrast": 9
+    },
+    "light": {
+      "color-contrast": 21
+    }
+  },
+  "datatable--virtualised-grouped": {
+    "dark": {
+      "color-contrast": 5
+    },
+    "light": {
+      "color-contrast": 14
+    }
+  },
   "datepicker--sm-compact": {
     "dark": {
       "nested-interactive": 1
@@ -210,6 +425,28 @@
     }
   },
   "datepicker--with-clear": {
+    "dark": {
+      "nested-interactive": 1
+    },
+    "light": {
+      "nested-interactive": 1
+    }
+  },
+  "daterangepicker--with-presets": {
+    "dark": {
+      "aria-dialog-name": 1,
+      "color-contrast": 6,
+      "label-content-name-mismatch": 77,
+      "nested-interactive": 1
+    },
+    "light": {
+      "aria-dialog-name": 1,
+      "color-contrast": 6,
+      "label-content-name-mismatch": 77,
+      "nested-interactive": 1
+    }
+  },
+  "daterangepicker--with-value": {
     "dark": {
       "nested-interactive": 1
     },
@@ -394,6 +631,84 @@
       "label": 3
     }
   },
+  "monthpicker--default": {
+    "dark": {
+      "aria-dialog-name": 1,
+      "label-content-name-mismatch": 11
+    },
+    "light": {
+      "aria-dialog-name": 1,
+      "label-content-name-mismatch": 11
+    }
+  },
+  "monthpicker--min-max": {
+    "dark": {
+      "aria-dialog-name": 1,
+      "label-content-name-mismatch": 11,
+      "nested-interactive": 1
+    },
+    "light": {
+      "aria-dialog-name": 1,
+      "label-content-name-mismatch": 11,
+      "nested-interactive": 1
+    }
+  },
+  "monthpicker--with-value": {
+    "dark": {
+      "nested-interactive": 1
+    },
+    "light": {
+      "nested-interactive": 1
+    }
+  },
+  "numberfield--default": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "numberfield--disabled": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "numberfield--german-notation": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "numberfield--invalid": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "numberfield--read-only": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "numberfield--with-value": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
   "page--with-leading-and-meta": {
     "light": {
       "color-contrast": 1
@@ -405,6 +720,54 @@
     },
     "light": {
       "color-contrast": 1
+    }
+  },
+  "percentfield--default": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "percentfield--disabled": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "percentfield--german-notation": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "percentfield--invalid": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "percentfield--read-only": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
+    }
+  },
+  "percentfield--with-value": {
+    "dark": {
+      "label": 1
+    },
+    "light": {
+      "label": 1
     }
   },
   "responsive--all": {

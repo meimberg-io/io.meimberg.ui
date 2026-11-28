@@ -1,0 +1,134 @@
+import {useCallback, useLayoutEffect, useState, type RefObject} from 'react'
+import {useVirtualizer, type Virtualizer} from '@tanstack/react-virtual'
+
+const DEFAULT_ROW_HEIGHT_REM = 2.5
+const DEFAULT_HEADER_HEIGHT_REM = 3
+const DEFAULT_ROOT_FONT_SIZE = 16
+const OVERSCAN = 8
+
+/** `2.5rem` or `40px` as pixels; `undefined` for anything else. */
+export function cssLengthToPx(value: string, rootFontSize: number): number | undefined {
+  const match = /^\s*(-?\d*\.?\d+)\s*(rem|em|px)?\s*$/.exec(value)
+  if (!match) return undefined
+  const number = Number(match[1])
+  return match[2] === 'rem' || match[2] === 'em' ? number * rootFontSize : number
+}
+
+/** A length of the density tier at `element` in px, e.g. `--density-row-height`. */
+export function readDensityLength(element: Element, property: string, fallbackRem: number): number {
+  const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || DEFAULT_ROOT_FONT_SIZE
+  const fromTier = cssLengthToPx(getComputedStyle(element).getPropertyValue(property), rootFontSize)
+  return fromTier ?? fallbackRem * rootFontSize
+}
+
+export interface VirtualRows {
+  virtualizer: Virtualizer<HTMLDivElement, Element>
+  /** Indexes into the item list that are rendered. */
+  indexes: number[]
+  /** Height of the rows before and after the rendered ones. */
+  paddingTop: number
+  paddingBottom: number
+}
+
+interface VirtualRowsOptions {
+  enabled: boolean
+  count: number
+  getKey: (index: number) => string
+  scrollRef: RefObject<HTMLDivElement | null>
+  /** Height of the scroll area, used until the area is measured. */
+  initialHeight: number
+}
+
+/**
+ * Windows a list of equally tall rows. Rows are padded by spacer rows instead
+ * of being positioned absolutely, so the table keeps its layout and sticky
+ * cells keep working.
+ */
+export function useVirtualRows({enabled, count, getKey, scrollRef, initialHeight}: VirtualRowsOptions): VirtualRows {
+  const [heights, setHeights] = useState({
+    row: DEFAULT_ROW_HEIGHT_REM * DEFAULT_ROOT_FONT_SIZE,
+    header: DEFAULT_HEADER_HEIGHT_REM * DEFAULT_ROOT_FONT_SIZE,
+  })
+  // The virtualizer is used only inside this hook; no memoised component receives its functions.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const virtualizer = useVirtualizer({
+    count: enabled ? count : 0,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => heights.row,
+    scrollMargin: heights.header,
+    scrollPaddingStart: heights.header,
+    scrollPaddingEnd: heights.row,
+    getItemKey: getKey,
+    overscan: OVERSCAN,
+    initialRect: {width: 0, height: initialHeight},
+  })
+
+  useLayoutEffect(() => {
+    if (!enabled || !scrollRef.current) return
+    const element = scrollRef.current
+    const next = {
+      row: readDensityLength(element, '--density-row-height', DEFAULT_ROW_HEIGHT_REM),
+      header: readDensityLength(element, '--density-header-height', DEFAULT_HEADER_HEIGHT_REM),
+    }
+    setHeights(previous => (previous.row === next.row && previous.header === next.header ? previous : next))
+  }, [enabled, count, scrollRef])
+
+  useLayoutEffect(() => {
+    virtualizer.measure()
+  }, [virtualizer, heights])
+
+  const items = enabled ? virtualizer.getVirtualItems() : []
+  const total = enabled ? virtualizer.getTotalSize() : 0
+  const first = items[0]
+  const last = items[items.length - 1]
+  return {
+    virtualizer,
+    indexes: items.map(item => item.index),
+    paddingTop: first ? first.start - heights.header : 0,
+    paddingBottom: last ? Math.max(0, total - (last.end - heights.header)) : 0,
+  }
+}
+
+export interface ScrollState {
+  /** The area scrolls horizontally or vertically. */
+  scrolls: boolean
+  /** Scrolled to the left edge. */
+  atStart: boolean
+  /** Scrolled to the right edge. */
+  atEnd: boolean
+}
+
+const INITIAL_SCROLL_STATE: ScrollState = {scrolls: false, atStart: true, atEnd: true}
+
+/** Tracks whether `ref` scrolls and where it is scrolled to horizontally. */
+export function useScrollState(ref: RefObject<HTMLElement | null>): ScrollState & {measure: () => void} {
+  const [state, setState] = useState(INITIAL_SCROLL_STATE)
+
+  const measure = useCallback(() => {
+    const element = ref.current
+    if (!element) return
+    const next: ScrollState = {
+      scrolls: element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1,
+      atStart: element.scrollLeft <= 0,
+      atEnd: element.scrollLeft + element.clientWidth >= element.scrollWidth - 1,
+    }
+    setState(previous =>
+      previous.scrolls === next.scrolls && previous.atStart === next.atStart && previous.atEnd === next.atEnd ? previous : next,
+    )
+  }, [ref])
+
+  useLayoutEffect(() => {
+    measure()
+  })
+
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    for (const child of Array.from(element.children)) observer.observe(child)
+    return () => observer.disconnect()
+  }, [ref, measure])
+
+  return {...state, measure}
+}

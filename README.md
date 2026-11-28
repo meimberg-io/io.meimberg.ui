@@ -224,6 +224,71 @@ Einzelne Texte lassen sich an zwei Stellen überschreiben, die spätere gewinnt:
 
 Die Label-Typen heißen `<Komponente>Labels` (z. B. `DatePickerLabels`), der Gesamt-Typ ist `UiMessages`. Eigene Komponenten einer App können denselben Mechanismus über `useLabels`, `useUiLocale` und `useDateLocale` nutzen.
 
+## Felder, Formate, Aktionen, Tabelle
+
+**Felddefinition.** Eine Sammlung beschreibt ihre Felder einmal mit `defineFields`. Aus derselben Definition entstehen die Tabellenspalte und, mit den folgenden Scheiben von v4, Filter, Eigenschaftsfeld und Formularfeld. Das Modul enthält nur Daten und Typen und lässt sich auf dem Server wie im Client importieren. Wie ein Feld an einer Stelle aussieht, wird dort gesetzt, in der Tabelle über `cells`.
+
+```ts
+import {defineFields} from '@meimberg/ui'
+
+export const orderFields = defineFields<Order>([
+  {id: 'number', label: 'Nr.', type: 'text', primary: true},
+  {id: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS},
+  {id: 'owner', label: 'Zuständig', type: 'person'},
+  {id: 'due', label: 'Fällig', type: 'date'},
+  {id: 'hours', label: 'Stunden', type: 'duration', aggregate: 'sum'},
+  {id: 'budget', label: 'Budget', type: 'currency', currency: 'EUR', aggregate: 'sum'},
+  {id: 'utilisation', label: 'Auslastung', type: 'percent', thresholds: [{to: 0.8, tone: 'success'}, {from: 1, tone: 'destructive'}]},
+])
+```
+
+| Feldtyp | Wert | Eingabe |
+| --- | --- | --- |
+| `text` | `string` | `TextField` |
+| `number`, `currency`, `percent` | `number` | `NumberField`, `CurrencyField`, `PercentField` |
+| `duration` | Minuten als `number` | `DurationField` |
+| `date`, `time`, `month` | `YYYY-MM-DD`, `HH:mm`, `YYYY-MM` | `DatePicker`, `TimeField`, `MonthPicker` |
+| `dateRange` | `{from, to}` | `DateRangePicker` mit Voreinstellungen |
+| `select`, `multiSelect` | `string`, `string[]` | `Select`, `MultiSelect` |
+| `reference`, `person` | `{id, label, imageUrl?}` | `Combobox` mit `loadItems` (Suche gegen den Server) |
+| `boolean` | `boolean` | Checkbox, Schalter |
+
+**Formate.** `formatNumber`, `formatCurrency`, `formatPercent` und `formatDuration` sind reine Funktionen mit der Sprache als Argument; Tabelle und Felder nutzen dieselben. `parseNumber` und `parseDuration` lesen die Schreibweise der Sprache (`1.234,5`, `1:30`, `1h 30m`). Anwendungen rufen in Komponenten weder `toFixed` noch `Intl.NumberFormat` auf.
+
+**Aktion.** Eine Aktion ist ein Datensatz (`Action`: `id`, `label`, `icon`, `shortcut`, `tone`, `disabled`, `run` oder `href`). `ActionButton` rendert eine, `ActionMenu` eine Liste. Eine Zeile hat nach `RowActions` höchstens eine direkte Aktion (`primary`) und ein Menü (`menu`).
+
+**Tabelle.** `DataTable` rendert Zeilen aus Felddefinitionen:
+
+```tsx
+<DataTable
+  fields={orderFields}
+  rows={orders}
+  getRowId={order => order.id}
+  pinned={['number']}
+  grouping="status"
+  selection={selection}
+  onSelectionChange={setSelection}
+  rowActions={order => ({primary: openOrder(order), menu: [assign(order), archive(order)]})}
+  onRowOpen={order => router.push(`/orders/${order.id}`)}
+  maxHeight={640}
+/>
+```
+
+| Fähigkeit | Wie |
+| --- | --- |
+| Sortierung | Klick auf den Spaltenkopf, Umschalt-Klick für eine zweite Sortierung; `sort` und `onSortChange` |
+| Auswahl | Kästchen je Zeile, im Kopf und je Gruppe, Bereich mit Umschalt-Klick; `selection` und `onSelectionChange` |
+| Gruppierung mit Summen | `grouping`; Gruppenkopf mit Anzahl und den Summen der Felder mit `aggregate`, einklappbar; Summenzeile im Fuß |
+| Feste Spalten | `pinned`; die Auswahlspalte steht immer links, die Aktionen rechts |
+| Spaltenbreite | Ziehen am Spaltenrand oder Pfeiltasten am Griff, mit `onColumnSizeChange` |
+| Virtualisierung | mit `maxHeight` stehen nur die sichtbaren Zeilen im DOM, auch mit Gruppen |
+| Server-Betrieb | `mode="server"`: Die Zeilen kommen sortiert, `groups` und `totals` liefern Anzahl und Summen |
+| Zustände | `loading`, `error`, `empty`; beim Nachladen bleiben die Zeilen stehen |
+| Tastatur | Pfeile, Pos1 und Ende wechseln die Zeile, Eingabe öffnet, Leertaste wählt aus |
+| Schmale Bildschirme | eine Karte je Zeile |
+
+Jeder Zustand lässt sich von außen steuern oder der Tabelle überlassen. Die Höhe der Zeilen folgt der Dichte.
+
 ## Themes, Dichte, Bewegung
 
 **Theme.** Ein Theme ist eine CSS-Datei, die nach `@meimberg/ui/tokens` importiert wird und Tokens unter einer Klasse auf `<html>` setzt: Farben in Hell und Dunkel, Radius, Typografie. Das neutrale Theme ist die Vorgabe ohne Klasse. `@meimberg/ui/themes/demo` ist ein erfundenes zweites Theme unter `.theme-demo`; es setzt jeden Farb-Token, nutzt halbtransparente Linien und dient als Vorlage. Die Screenshot-Vergleiche rendern Organisms und Templates zusätzlich darin, damit auffällt, wenn eine Komponente einen Token umgeht. Marken-Themes gehören zur jeweiligen Anwendung und nicht in dieses Repository.

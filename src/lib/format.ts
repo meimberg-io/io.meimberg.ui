@@ -76,6 +76,12 @@ export function formatDuration(minutes: number | null | undefined, {locale, disp
   return `${sign}${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
+/** The symbol of a currency in the locale's notation (`€`, `$`), or the ISO code when there is none. */
+export function getCurrencySymbol(locale: string, currency: string): string {
+  const parts = new Intl.NumberFormat(locale, {style: 'currency', currency}).formatToParts(0)
+  return parts.find(part => part.type === 'currency')?.value ?? currency
+}
+
 function separators(locale: string): {group: string; decimal: string} {
   const parts = new Intl.NumberFormat(locale).formatToParts(12345.6)
   return {

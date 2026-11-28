@@ -1,5 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
+import {userEvent, within} from 'storybook/test'
 import {Combobox, type ComboboxItem} from './Combobox'
 import {FormField} from '../molecules/FormField'
 import {FormDialog} from '../organisms/FormDialog'
@@ -149,4 +150,71 @@ function InDialogDemo() {
 export const InsideFormDialog: Story = {
   name: 'Inside FormDialog',
   render: () => <InDialogDemo />,
+}
+
+const CITIES: ComboboxItem[] = [
+  'Amsterdam', 'Barcelona', 'Copenhagen', 'Dublin', 'Edinburgh', 'Florence', 'Geneva', 'Helsinki', 'Istanbul', 'Lisbon',
+].map(name => ({id: name.toLowerCase(), label: name, sub: 'City'}))
+
+/** Fake server: resolves the matching cities after `delay` ms. */
+function createFakeLoader(delay: number) {
+  return (query: string, signal: AbortSignal) =>
+    new Promise<ComboboxItem[]>((resolve, reject) => {
+      const timer = setTimeout(
+        () => resolve(CITIES.filter(item => String(item.label).toLowerCase().includes(query.trim().toLowerCase()))),
+        delay,
+      )
+      signal.addEventListener('abort', () => {
+        clearTimeout(timer)
+        reject(new DOMException('Aborted', 'AbortError'))
+      })
+    })
+}
+
+function AsyncDemo({loadItems}: {loadItems: (query: string, signal: AbortSignal) => Promise<ComboboxItem[]>}) {
+  const [value, setValue] = useState<string | null>(null)
+  const [selected, setSelected] = useState<ComboboxItem | null>(null)
+  return (
+    <div className="h-80 w-80">
+      <FormField label="City">
+        <Combobox
+          items={[]}
+          value={value}
+          onChange={(id, item) => {
+            setValue(id)
+            setSelected(item)
+          }}
+          selectedItem={selected}
+          loadItems={loadItems}
+          placeholder="Search cities"
+        />
+      </FormField>
+    </div>
+  )
+}
+
+export const Async: StoryObj<{delay: number}> = {
+  args: {delay: 300},
+  argTypes: {delay: {control: {type: 'number'}, description: 'Response time of the fake server in ms.'}},
+  render: ({delay}) => <AsyncDemo loadItems={createFakeLoader(delay)} />,
+}
+
+async function openList({canvasElement}: {canvasElement: HTMLElement}) {
+  await userEvent.click(within(canvasElement).getByRole('combobox'))
+}
+
+// Never resolves: the screenshot of the open list shows the loading row.
+export const AsyncLoading: Story = {
+  play: openList,
+  render: () => <AsyncDemo loadItems={() => new Promise<ComboboxItem[]>(() => {})} />,
+}
+
+export const AsyncEmpty: Story = {
+  play: openList,
+  render: () => <AsyncDemo loadItems={async () => []} />,
+}
+
+export const AsyncError: Story = {
+  play: openList,
+  render: () => <AsyncDemo loadItems={() => Promise.reject(new Error('offline'))} />,
 }

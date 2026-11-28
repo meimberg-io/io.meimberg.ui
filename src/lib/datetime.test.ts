@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatAbsoluteDate } from './datetime'
+import { formatAbsoluteDate, formatDateValue, formatMonthValue, formatTimeValue } from './datetime'
 
 describe('formatAbsoluteDate', () => {
   it('list mode in German', () => {
@@ -20,5 +20,21 @@ describe('formatAbsoluteDate', () => {
   })
   it('accepts ISO strings', () => {
     expect(formatAbsoluteDate('2026-05-04T10:00:00', 'list', 'de-DE')).toBe('4. Mai 2026')
+  })
+})
+
+describe('date value formats', () => {
+  it('formats a date, a month and a time per locale', () => {
+    expect(formatDateValue('2026-05-19', 'en-US')).toBe('05/19/2026')
+    expect(formatDateValue('2026-05-19', 'de-DE')).toBe('19.05.2026')
+    expect(formatMonthValue('2026-05', 'de-DE')).toBe('Mai 2026')
+    expect(formatTimeValue('14:30', 'en-US')).toBe('02:30 PM')
+    expect(formatTimeValue('14:30', 'de-DE')).toBe('14:30')
+  })
+
+  it('returns text that is not a value of the type unchanged', () => {
+    expect(formatDateValue('soon', 'en-US')).toBe('soon')
+    expect(formatMonthValue('2026-05-19', 'en-US')).toBe('2026-05-19')
+    expect(formatTimeValue('noon', 'en-US')).toBe('noon')
   })
 })

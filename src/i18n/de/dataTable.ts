@@ -1,0 +1,27 @@
+import type {DataTableLabels} from '../../organisms/DataTable'
+
+export const dataTable: DataTableLabels = {
+  region: 'Datentabelle',
+  selectAll: 'Alle Zeilen auswählen',
+  selectRow: 'Zeile auswählen',
+  selectGroup: 'Gruppe auswählen',
+  sortAscending: 'Aufsteigend sortieren',
+  sortDescending: 'Absteigend sortieren',
+  sortClear: 'Sortierung aufheben',
+  groupExpand: 'Gruppe aufklappen',
+  groupCollapse: 'Gruppe zuklappen',
+  rowCount: '{count} Zeilen',
+  totals: 'Summe',
+  loading: 'Lädt',
+  emptyTitle: 'Noch nichts da',
+  emptyDescription: 'Es gibt keine Zeilen zum Anzeigen.',
+  errorTitle: 'Die Daten konnten nicht geladen werden',
+  errorDescription: 'Versuche es gleich noch einmal.',
+  retry: 'Erneut versuchen',
+  resizeColumn: 'Spalte {field} in der Breite ändern',
+  actionsColumn: 'Aktionen',
+  moreActions: 'Weitere Aktionen',
+  noValue: 'Kein Wert',
+  yes: 'Ja',
+  no: 'Nein',
+}

@@ -1,106 +1,42 @@
 'use client'
 
-// Responsive data grid. On `≥ md` a classic table (ui/table), on `< md` one
-// card per row with a label:value list. Generic via column definitions —
-// consumers pass `columns` + `rows` + `getRowKey`.
+// DataTable — the collection as a table, built from field definitions.
 //
-// This is the mobile pattern "tables → stacked cards": use it for data grids
-// instead of `ui/table` directly.
+// On `md` and wider a table with sortable headers, selection, one level of
+// grouping with sums, pinned and resizable columns, row actions and a totals
+// row; with `maxHeight` the rows are virtualised. Below `md` one card per row
+// (rule R-26). Every state (sort, collapsed groups, selection, column sizes)
+// is controlled with value and callback, or held inside when only the callback
+// is given. In `server` mode the rows arrive sorted and grouped and the sums
+// come from `groups` and `totals`.
+//
+// TanStack Table (column model, sorting, sizes, pinning offsets) and TanStack
+// Virtual (row windowing) do the headless work; the markup is the table's own.
 
-import type {ReactNode} from 'react'
+import {useMemo} from 'react'
 import {useIsMobile} from '../hooks/use-mobile'
-import {Card} from '../ui/card'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../ui/table'
-import {cn} from '../lib/cn'
+import type {CellFormatOptions} from '../internal/data-table/cell-format'
+import {DesktopTable} from '../internal/data-table/DesktopTable'
+import {MobileList} from '../internal/data-table/MobileList'
+import type {DataTableProps} from '../internal/data-table/types'
+import {useDataTable} from '../internal/data-table/use-data-table'
 
-export interface DataTableColumn<Row> {
-  /** Stable column key (React key + mobile card row key). */
-  key: string
-  /** Column header (desktop) + default label in the mobile card. */
-  header: ReactNode
-  /** Cell renderer for a row. */
-  cell: (row: Row) => ReactNode
-  /** Different label in the mobile card (default: `header`). */
-  cardLabel?: ReactNode
-  /** No label in the mobile card, value only (e.g. an actions column). */
-  hideOnCard?: boolean
-  /** Optional classes for `<TableHead>` (desktop). */
-  headerClassName?: string
-  /** Optional classes for `<TableCell>` (desktop). */
-  cellClassName?: string
-}
+export type {DataTableLabels} from '../internal/data-table/labels'
+export type {
+  DataTableCellContext,
+  DataTableError,
+  DataTableGroupLabelContext,
+  DataTableProps,
+  DataTableServerGroup,
+  DataTableSort,
+  DataTableTotals,
+} from '../internal/data-table/types'
 
-interface DataTableProps<Row> {
-  columns: DataTableColumn<Row>[]
-  rows: Row[]
-  getRowKey: (row: Row) => string
-  className?: string
-}
-
-export function DataTable<Row>({
-  columns,
-  rows,
-  getRowKey,
-  className,
-}: DataTableProps<Row>) {
+export function DataTable<Row extends object>(props: DataTableProps<Row>) {
   const isMobile = useIsMobile()
-
-  if (isMobile) {
-    return (
-      <div className={cn('flex flex-col gap-3', className)}>
-        {rows.map(row => (
-          <Card key={getRowKey(row)} className="flex flex-col gap-2 p-4">
-            {columns.map(col =>
-              col.hideOnCard ? (
-                <div key={col.key} className="flex justify-end">
-                  {col.cell(row)}
-                </div>
-              ) : (
-                <div key={col.key} className="flex items-start justify-between gap-3">
-                  <span className="caption text-muted-foreground shrink-0">
-                    {col.cardLabel ?? col.header}
-                  </span>
-                  <span className="body-sm min-w-0 text-right">{col.cell(row)}</span>
-                </div>
-              ),
-            )}
-          </Card>
-        ))}
-      </div>
-    )
-  }
-
-  return (
-    <div className={cn('bg-card rounded-lg border', className)}>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {columns.map(col => (
-              <TableHead key={col.key} className={col.headerClassName}>
-                {col.header}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map(row => (
-            <TableRow key={getRowKey(row)}>
-              {columns.map(col => (
-                <TableCell key={col.key} className={col.cellClassName}>
-                  {col.cell(row)}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  )
+  const model = useDataTable(props)
+  const {locale, labels} = model
+  const {durationDisplay} = props
+  const format = useMemo<CellFormatOptions>(() => ({locale, durationDisplay, labels}), [locale, durationDisplay, labels])
+  return isMobile ? <MobileList model={model} props={props} format={format} /> : <DesktopTable model={model} props={props} format={format} />
 }

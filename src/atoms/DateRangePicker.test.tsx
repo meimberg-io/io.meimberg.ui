@@ -1,0 +1,263 @@
+import {describe, expect, it, vi} from 'vitest'
+import {screen, within} from '@testing-library/react'
+import {renderWithUi} from '../testing'
+import {de as deLocale, enUS} from 'date-fns/locale'
+import {dateRangePicker as dateRangePickerDe} from '../i18n/de/dateRangePicker'
+import type {FieldDateRange} from '../lib/fields'
+import {DateRangePicker, defaultDateRangePresets, type DateRangePickerLabels} from './DateRangePicker'
+
+const EMPTY: FieldDateRange = {from: null, to: null}
+// Wednesday.
+const reference = new Date(2026, 4, 20)
+const german = {locale: 'de-DE', dateLocale: deLocale, messages: {dateRangePicker: dateRangePickerDe}}
+
+const presetLabels: Pick<DateRangePickerLabels, 'today' | 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth' | 'thisQuarter' | 'thisYear' | 'last30Days'> = {
+  today: 'Today',
+  thisWeek: 'This week',
+  lastWeek: 'Last week',
+  thisMonth: 'This month',
+  lastMonth: 'Last month',
+  thisQuarter: 'This quarter',
+  thisYear: 'This year',
+  last30Days: 'Last 30 days',
+}
+
+function rangesOf(today: Date, weekStartsOn?: 0 | 1 | 6): Record<string, FieldDateRange> {
+  return Object.fromEntries(defaultDateRangePresets(presetLabels, weekStartsOn).map(p => [p.id, p.range(today)]))
+}
+
+function trigger(): HTMLElement {
+  return document.querySelector('button[aria-haspopup="dialog"]') as HTMLElement
+}
+
+function day(name: RegExp): HTMLElement {
+  return screen.getAllByRole('button', {name}).filter(el => el.closest('td'))[0]
+}
+
+describe('defaultDateRangePresets', () => {
+  it('lists the eight presets with their labels', () => {
+    expect(defaultDateRangePresets(presetLabels).map(p => [p.id, p.label])).toEqual([
+      ['today', 'Today'],
+      ['thisWeek', 'This week'],
+      ['lastWeek', 'Last week'],
+      ['thisMonth', 'This month'],
+      ['lastMonth', 'Last month'],
+      ['thisQuarter', 'This quarter'],
+      ['thisYear', 'This year'],
+      ['last30Days', 'Last 30 days'],
+    ])
+  })
+
+  it('computes the ranges in the middle of a month, weeks starting on Monday', () => {
+    expect(rangesOf(reference)).toEqual({
+      today: {from: '2026-05-20', to: '2026-05-20'},
+      thisWeek: {from: '2026-05-18', to: '2026-05-24'},
+      lastWeek: {from: '2026-05-11', to: '2026-05-17'},
+      thisMonth: {from: '2026-05-01', to: '2026-05-31'},
+      lastMonth: {from: '2026-04-01', to: '2026-04-30'},
+      thisQuarter: {from: '2026-04-01', to: '2026-06-30'},
+      thisYear: {from: '2026-01-01', to: '2026-12-31'},
+      last30Days: {from: '2026-04-21', to: '2026-05-20'},
+    })
+  })
+
+  it('starts weeks on Sunday when asked to', () => {
+    const ranges = rangesOf(reference, 0)
+    expect(ranges.thisWeek).toEqual({from: '2026-05-17', to: '2026-05-23'})
+    expect(ranges.lastWeek).toEqual({from: '2026-05-10', to: '2026-05-16'})
+  })
+
+  it('crosses the year boundary on the first day of the year', () => {
+    expect(rangesOf(new Date(2026, 0, 1))).toEqual({
+      today: {from: '2026-01-01', to: '2026-01-01'},
+      thisWeek: {from: '2025-12-29', to: '2026-01-04'},
+      lastWeek: {from: '2025-12-22', to: '2025-12-28'},
+      thisMonth: {from: '2026-01-01', to: '2026-01-31'},
+      lastMonth: {from: '2025-12-01', to: '2025-12-31'},
+      thisQuarter: {from: '2026-01-01', to: '2026-03-31'},
+      thisYear: {from: '2026-01-01', to: '2026-12-31'},
+      last30Days: {from: '2025-12-03', to: '2026-01-01'},
+    })
+  })
+
+  it('ends the quarter and the year on the last day of the year', () => {
+    const ranges = rangesOf(new Date(2026, 11, 31))
+    expect(ranges.thisQuarter).toEqual({from: '2026-10-01', to: '2026-12-31'})
+    expect(ranges.lastMonth).toEqual({from: '2026-11-01', to: '2026-11-30'})
+    expect(ranges.thisWeek).toEqual({from: '2026-12-28', to: '2027-01-03'})
+  })
+
+  it('handles the leap day and the second quarter boundary', () => {
+    const leap = rangesOf(new Date(2028, 2, 1))
+    expect(leap.lastMonth).toEqual({from: '2028-02-01', to: '2028-02-29'})
+    expect(leap.last30Days).toEqual({from: '2028-02-01', to: '2028-03-01'})
+    expect(rangesOf(new Date(2026, 6, 1)).thisQuarter).toEqual({from: '2026-07-01', to: '2026-09-30'})
+  })
+})
+
+describe('DateRangePicker', () => {
+  it('shows the placeholder for an empty range', () => {
+    renderWithUi(<DateRangePicker value={EMPTY} onChange={() => {}} />)
+    expect(trigger()).toHaveTextContent('Pick a date range…')
+  })
+
+  it('shows from – to for a manual range', () => {
+    renderWithUi(<DateRangePicker value={{from: '2026-05-19', to: '2026-06-02'}} onChange={() => {}} referenceDate={reference} />)
+    expect(trigger()).toHaveTextContent('May 19, 2026 – June 2, 2026')
+  })
+
+  it('shows an open end while only from is set', () => {
+    renderWithUi(<DateRangePicker value={{from: '2026-05-19', to: null}} onChange={() => {}} referenceDate={reference} />)
+    expect(trigger()).toHaveTextContent('May 19, 2026 – …')
+  })
+
+  it('shows the preset label when the range equals a preset', () => {
+    renderWithUi(<DateRangePicker value={{from: '2026-05-01', to: '2026-05-31'}} onChange={() => {}} referenceDate={reference} />)
+    expect(trigger()).toHaveTextContent('This month')
+  })
+
+  it('applies a preset, reports both dates and closes', async () => {
+    const onChange = vi.fn()
+    const {user} = renderWithUi(<DateRangePicker value={EMPTY} onChange={onChange} referenceDate={reference} />)
+    await user.click(trigger())
+    const group = screen.getByRole('group', {name: 'Quick ranges'})
+    expect(within(group).getAllByRole('button')).toHaveLength(8)
+    await user.click(within(group).getByRole('button', {name: 'Last month'}))
+    expect(onChange).toHaveBeenCalledWith({from: '2026-04-01', to: '2026-04-30'})
+    expect(screen.queryByRole('group')).not.toBeInTheDocument()
+  })
+
+  it('applies every default preset with the weeks of the date locale (Sunday for en-US)', async () => {
+    const expected = rangesOf(reference, 0)
+    for (const preset of defaultDateRangePresets(presetLabels, 0)) {
+      const onChange = vi.fn()
+      const {user, unmount} = renderWithUi(
+        <DateRangePicker value={EMPTY} onChange={onChange} referenceDate={reference} />,
+        {dateLocale: enUS},
+      )
+      await user.click(trigger())
+      await user.click(screen.getByRole('button', {name: preset.label}))
+      expect(onChange).toHaveBeenCalledWith(expected[preset.id])
+      unmount()
+    }
+  })
+
+  it('starts weeks on Monday with the German date locale and labels', async () => {
+    const onChange = vi.fn()
+    const {user} = renderWithUi(<DateRangePicker value={EMPTY} onChange={onChange} referenceDate={reference} />, {providers: german})
+    expect(trigger()).toHaveTextContent('Zeitraum wählen…')
+    await user.click(trigger())
+    await user.click(screen.getByRole('button', {name: 'Diese Woche'}))
+    expect(onChange).toHaveBeenCalledWith({from: '2026-05-18', to: '2026-05-24'})
+  })
+
+  it('marks the matching preset as pressed', async () => {
+    const {user} = renderWithUi(
+      <DateRangePicker value={{from: '2026-05-20', to: '2026-05-20'}} onChange={() => {}} referenceDate={reference} />,
+    )
+    await user.click(trigger())
+    expect(screen.getByRole('button', {name: 'Today', pressed: true})).toBeInTheDocument()
+  })
+
+  it('picks a manual range: from first, then to, which closes the popover', async () => {
+    const onChange = vi.fn()
+    const {user, rerender} = renderWithUi(<DateRangePicker value={EMPTY} onChange={onChange} referenceDate={reference} />)
+    await user.click(trigger())
+    expect(screen.getAllByRole('grid')).toHaveLength(2)
+    await user.click(day(/May 12th, 2026/))
+    expect(onChange).toHaveBeenLastCalledWith({from: '2026-05-12', to: null})
+    expect(screen.getAllByRole('grid')).toHaveLength(2)
+
+    rerender(<DateRangePicker value={{from: '2026-05-12', to: null}} onChange={onChange} referenceDate={reference} />)
+    await user.click(day(/June 3rd, 2026/))
+    expect(onChange).toHaveBeenLastCalledWith({from: '2026-05-12', to: '2026-06-03'})
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+  })
+
+  it('restarts the range when the second click is before from', async () => {
+    const onChange = vi.fn()
+    const {user} = renderWithUi(
+      <DateRangePicker value={{from: '2026-05-12', to: null}} onChange={onChange} referenceDate={reference} />,
+    )
+    await user.click(trigger())
+    await user.click(day(/May 5th, 2026/))
+    expect(onChange).toHaveBeenLastCalledWith({from: '2026-05-05', to: null})
+    expect(screen.getAllByRole('grid')).toHaveLength(2)
+  })
+
+  it('starts a new range when a complete range is open', async () => {
+    const onChange = vi.fn()
+    const {user} = renderWithUi(
+      <DateRangePicker value={{from: '2026-05-12', to: '2026-05-14'}} onChange={onChange} referenceDate={reference} />,
+    )
+    await user.click(trigger())
+    await user.click(day(/May 20th, 2026/))
+    expect(onChange).toHaveBeenLastCalledWith({from: '2026-05-20', to: null})
+  })
+
+  it('clears with the X button without opening the popover', async () => {
+    const onChange = vi.fn()
+    const {user} = renderWithUi(<DateRangePicker value={{from: '2026-05-12', to: '2026-05-14'}} onChange={onChange} />)
+    await user.click(screen.getByRole('button', {name: 'Clear range'}))
+    expect(onChange).toHaveBeenCalledWith({from: null, to: null})
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+  })
+
+  it('offers no clear button when clearable is false or the range is empty', () => {
+    const {rerender} = renderWithUi(<DateRangePicker value={{from: '2026-05-12', to: '2026-05-14'}} onChange={() => {}} clearable={false} />)
+    expect(screen.queryByRole('button', {name: 'Clear range'})).not.toBeInTheDocument()
+    rerender(<DateRangePicker value={EMPTY} onChange={() => {}} />)
+    expect(screen.queryByRole('button', {name: 'Clear range'})).not.toBeInTheDocument()
+  })
+
+  it('disables days and presets outside min and max', async () => {
+    const onChange = vi.fn()
+    const {user} = renderWithUi(
+      <DateRangePicker value={EMPTY} onChange={onChange} referenceDate={reference} min="2026-05-10" max="2026-05-25" />,
+    )
+    await user.click(trigger())
+    expect(day(/May 9th, 2026/)).toBeDisabled()
+    expect(day(/May 26th, 2026/)).toBeDisabled()
+    expect(day(/May 10th, 2026/)).toBeEnabled()
+    expect(screen.getByRole('button', {name: 'This month'})).toBeDisabled()
+    expect(screen.getByRole('button', {name: 'Today'})).toBeEnabled()
+    await user.click(screen.getByRole('button', {name: 'This month'}))
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('uses custom presets instead of the defaults', async () => {
+    const onChange = vi.fn()
+    const presets = [{id: 'sprint', label: 'Sprint', range: () => ({from: '2026-05-04', to: '2026-05-15'})}]
+    const {user} = renderWithUi(<DateRangePicker value={EMPTY} onChange={onChange} presets={presets} referenceDate={reference} />)
+    await user.click(trigger())
+    const group = screen.getByRole('group', {name: 'Quick ranges'})
+    expect(within(group).getAllByRole('button')).toHaveLength(1)
+    await user.click(within(group).getByRole('button', {name: 'Sprint'}))
+    expect(onChange).toHaveBeenCalledWith({from: '2026-05-04', to: '2026-05-15'})
+  })
+
+  it('hides the preset column for an empty preset list', async () => {
+    const {user} = renderWithUi(<DateRangePicker value={EMPTY} onChange={() => {}} presets={[]} referenceDate={reference} />)
+    await user.click(trigger())
+    expect(screen.queryByRole('group')).not.toBeInTheDocument()
+  })
+
+  it('does not open when disabled', async () => {
+    const {user} = renderWithUi(<DateRangePicker value={EMPTY} onChange={() => {}} disabled />)
+    expect(trigger()).toBeDisabled()
+    await user.click(trigger())
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+  })
+
+  it('follows the density tier without size and uses fixed heights with size', () => {
+    const {rerender} = renderWithUi(<DateRangePicker value={EMPTY} onChange={() => {}} />)
+    expect(trigger()).toHaveClass('h-field', 'w-full')
+    rerender(<DateRangePicker value={EMPTY} onChange={() => {}} size="sm" />)
+    expect(trigger()).toHaveClass('h-8', 'w-auto')
+  })
+
+  it('opens on mount with defaultOpen', () => {
+    renderWithUi(<DateRangePicker value={EMPTY} onChange={() => {}} referenceDate={reference} defaultOpen />)
+    expect(screen.getByRole('group', {name: 'Quick ranges'})).toBeInTheDocument()
+  })
+})
