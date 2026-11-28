@@ -300,31 +300,32 @@ Drei Mittel, in dieser Reihenfolge: Was die Bauweise ausschließt, braucht keine
 | Lint-Regeln | Siehe unten. |
 | Sichtbare Ausnahme | Eine Seite ohne passenden Seitentyp nutzt `WorkspacePage` und nennt den Grund als Prop. |
 
-Neue Regeln unter `@meimberg/ui/eslint`. Sie gelten wie `pageComposition` für die Dateien, die die Anwendung als Seiten und Ansichten benennt. Die bestehende Regel zur Seiten-Komposition bleibt.
+Neue Regeln unter `@meimberg/ui/eslint`. `recommended` setzt sie auf `warn`; `listRules(files)` setzt sie für den Code, den die Anwendung benennt, auf `error`. Die bestehende Regel zur Seiten-Komposition bleibt.
 
 | Regel | Meldet | Katalog |
 | --- | --- | --- |
-| `meimberg/no-free-list-slots` | Die Props `filters`, `view`, `search`, `filterActions`, `filterBelow`, `filterTint` an `ListPage` und `FilterBar`, auch als Typ über `ListPageProps`. Greift am heutigen Pulse und zeigt dort, was umzustellen ist; in v4 gibt es diese Props nicht mehr. | `R-03`, `R-04`, `R-09` |
-| `meimberg/intro-is-passive` | Im Slot `intro` jedes Element mit einer `on…`-Prop, außer `KpiTile` mit Bindung an die Sammlung. | `R-06`, `R-08`, `R-09` |
-| `meimberg/collection-needs-list` | `DataTable`, `RowList` oder `TileGrid` in einer Datei, die `Page` rendert, außerhalb von `CollectionSection` | `R-02` |
-| `meimberg/toolbar-only-in-list` | `Toolbar`, `FilterMenu`, `DisplayMenu`, `ViewTabs` und `Select variant="pill"` außerhalb von Listen-Template und `CollectionSection` | `R-01`, `R-02` |
-| `meimberg/no-raw-number-format` | `toFixed` und `Intl.NumberFormat` in Komponenten | `R-14` |
+| `meimberg/no-free-list-slots` | Die Props `filters`, `view`, `search`, `filterActions`, `filterBelow`, `filterTint` an `ListPage` und `filters`, `view`, `search`, `actions`, `below`, `tint` an `FilterBar`. Dazu jeden Import von `FilterBar`, einen Spread, dessen Schlüssel die Datei zeigt, und Typen, die diese Props über `ListPageProps` benennen. Greift am heutigen Pulse und zeigt dort, was umzustellen ist; in v4 gibt es diese Props nicht mehr. | `R-03`, `R-04`, `R-09` |
+| `meimberg/intro-is-passive` | Im `intro` von `ListPage` jedes Element mit einer Prop, die mit `on` und einem Großbuchstaben beginnt. Eine Kachel filtert über `KpiTile filter` und braucht dafür keinen Handler. Die Regel folgt Fragmenten, Bedingungen, Schleifen und Variablen derselben Datei. | `R-06`, `R-08`, `R-09` |
+| `meimberg/collection-needs-list` | `DataTable`, `CollectionTable`, `CollectionList`, `CollectionTiles` und `RowList` in einer Datei, die `Page` rendert und kein `ListPage`, außerhalb von `CollectionSection` | `R-02`, `R-20` |
+| `meimberg/toolbar-only-in-list` | `Toolbar`, `FilterMenu`, `FilterControl`, `DisplayMenu`, `ViewTabs` und `FilterRow` im Code der Anwendung. Das Listen-Template rendert diese Zonen selbst; in einer Seite bringt `CollectionSection toolbar` die Werkzeugleiste. `Select variant="pill"` meldet die Regel nicht: Die Pill ist auch ein Feld, das in Dialogen und im Kopf eines Datensatzes einen Wert bearbeitet. | `R-01`, `R-02` |
+| `meimberg/no-raw-number-format` | `.toFixed()` und `Intl.NumberFormat` in `.tsx`-Dateien. `toLocaleString` nicht, weil sich eine Zahl ohne Typinformation nicht von einem Datum unterscheiden lässt. | `R-14` |
 | `meimberg/no-raw-motion` | `duration-*`, `ease-*` und `transition-all` als Klasse | Bewegung |
 
-**Grenzen.** Die Regeln lesen eine Datei, nicht den Datenfluss. `intro-is-passive` ist mit einer Hülle ohne Props umgehbar. Eine Filterzeile aus `div`, eigenem Wrapper und Formularfeldern erkennt keine Regel, solange sie weder ein Filter-Bauteil der Bibliothek noch einen Inhalt-Baustein nutzt.
+**Grenzen.** Die Regeln lesen eine Datei, nicht den Datenfluss, und kennen nur Bausteine, die aus `@meimberg/ui` importiert sind. `intro-is-passive` ist mit einer Hülle ohne Props umgehbar und meldet die Verwendung eines Bausteins, nicht seine Datei. `no-free-list-slots` sieht keinen Spread, dessen Schlüssel aus einer anderen Datei kommen; gemeldet wird dann der Rückgabetyp des Helfers. Eine Filterzeile aus `div`, eigenem Wrapper und `Select` in der Feld-Variante oder als Pill erkennt keine Regel, solange sie weder eine Zone des Listen-Templates noch einen Inhalt-Baustein nutzt; sie wird bei der Migration im Review gefunden.
 
-**Probe an Pulse.** Für jeden Befund aus dem [Abgleich](patterns/2026-11-27_abgleich-pulse-linear-twenty-attio.md) liegt ein Beispiel im Test der Regel, das die Stelle aus Pulse nachstellt. Zusätzlich laufen die Regeln einmal lesend über den Quelltext von Pulse; das Ergebnis steht im Migrationsdokument.
+**Probe an Pulse.** Für jeden Befund aus dem [Abgleich](patterns/2026-11-27_abgleich-pulse-linear-twenty-attio.md) liegt ein Beispiel im Test einer Regel, das die Stelle aus Pulse nachstellt: als gemeldeter Fall oder, wo keine Regel greift, als nicht gemeldeter. Zusätzlich liefen die Regeln einmal lesend über den Quelltext von Pulse; das Ergebnis mit Zahlen und Zeilen steht in [migration-v4.md](migration-v4.md).
 
 | Befund in Pulse | Was v4 damit macht |
 | --- | --- |
-| Kontext-Kacheln und Inbox-Kacheln filtern mit eigenem Zustand (`R-06`) | `intro-is-passive` meldet die Stelle |
-| `ShortcutTabs` als eigene Ansichten-Tabs (`R-08`) | `intro-is-passive` meldet die Stelle |
-| Zwei Gruppierungs-Umschalter im Einstieg (`R-09`) | `intro-is-passive` meldet die Stelle |
-| Sortierung im Filter-Slot (`R-09`), bedingt gezeigter Status-Filter (`R-04`), Todo-Leiste mit drei Gruppen (`R-03`) | `no-free-list-slots` meldet die Seite, nicht den einzelnen Verstoß. Die neue Bauweise schließt alle drei aus. |
-| Eigene Filterzeile in den Bucket-Einstellungen (`R-02`) | `toolbar-only-in-list` meldet `Select variant="pill"` |
-| Eigene Filterzeile bei Mails und in den Evolution-Einstellungen (`R-02`) | Keine Regel erkennt sie sicher. Prüfpunkt bei der Migration; `collection-needs-list` greift, sobald der Inhalt ein Baustein der Bibliothek ist. |
-| Eigener `PrioFilterChip` neben `Chip` (`R-30`) | Keine Regel erkennt den Baustein. Er entfällt, wenn die Todo-Liste ihre Filter aus Feldern bezieht. |
-| Missions-Kennzahlen filtern mit eigenem Zustand (`R-06`) | Im Quelltext nicht bestätigt: Die Kacheln haben keinen Klick. Der Abgleich hatte das nur am Screenshot gesehen. |
+| Kontext-Kacheln und Inbox-Kacheln filtern mit eigenem Zustand (`R-06`) | `intro-is-passive` meldet beide an der Verwendung im `intro` |
+| `ShortcutTabs` als eigene Ansichten-Tabs (`R-08`) | `intro-is-passive` meldet die Verwendung im `intro` |
+| Zwei Gruppierungs-Umschalter im Einstieg (`R-09`) | `intro-is-passive` meldet beide an der Verwendung, dazu dieselben Bausteine in den zwei Bucket-Ansichten |
+| Sortierung im Filter-Slot (`R-09`) | `no-free-list-slots` meldet die Slots und den Import von `FilterBar`. Gemeldet ist der Slot, nicht dass sein Inhalt eine Sortierung ist. |
+| Bedingt gezeigter Status-Filter (`R-04`) | `no-free-list-slots` meldet den Rückgabetyp des Slot-Helfers. Die Bedingung selbst wertet keine Regel aus; die neue Bauweise schließt sie aus. |
+| Todo-Leiste mit drei Gruppen (`R-03`) | `no-free-list-slots` meldet den Rückgabetyp des Slot-Helfers, nicht den Überlauf. Die neue Bauweise schließt ihn aus. |
+| Eigene Filterzeile bei Mails, in den Bucket-Einstellungen und in den Evolution-Einstellungen (`R-02`) | Keine Regel meldet sie: `Select` in der Feld-Variante oder als Pill in einem `div`, darunter eigene Bausteine der Anwendung. Prüfpunkt im Review bei der Migration; `collection-needs-list` greift, sobald der Inhalt ein Baustein der Bibliothek ist. |
+| Eigener `PrioFilterChip` neben `Chip` (`R-30`) | Keine Regel meldet den Baustein: ein `button` mit eigener Klasse. Er entfällt, wenn die Todo-Liste ihre Filter aus Feldern bezieht. |
+| Missions-Kennzahlen filtern mit eigenem Zustand (`R-06`) | Im Quelltext nicht bestätigt: Die Kacheln haben keinen Klick, keine Regel meldet etwas. Der Abgleich hatte das nur am Screenshot gesehen. |
 
 ### Referenzmasken
 

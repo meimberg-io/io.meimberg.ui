@@ -48,6 +48,7 @@ export function Sparkline({
     height - ((v - min) / range) * (height - 4) - 2,
   ])
   const line = points
+    // eslint-disable-next-line meimberg/no-raw-number-format -- coordinates of an SVG path, not a number shown to the user
     .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`)
     .join(' ')
   const area = `${line} L ${width} ${height} L 0 ${height} Z`

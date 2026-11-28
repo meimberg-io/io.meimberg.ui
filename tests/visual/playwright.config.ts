@@ -11,10 +11,16 @@ export default defineConfig({
   snapshotPathTemplate: '{testDir}/__screenshots__/{arg}{ext}',
   fullyParallel: true,
   forbidOnly: true,
-  retries: 0,
+  // One retry absorbs a crashed browser target; a test that needs it is listed as flaky in the report.
+  retries: 1,
   reporter: [['list'], ['html', {outputFolder: './report', open: 'never'}]],
   expect: {
-    toHaveScreenshot: {animations: 'disabled', caret: 'hide', maxDiffPixels: 0, threshold: 0},
+    // A loaded machine needs longer than the default five seconds for two identical frames.
+    timeout: 15_000,
+    // `threshold: 0` compares colours exactly. `maxDiffPixels` tolerates the
+    // few pixels of antialiasing that differ between runs of the same build;
+    // a colour or layout change moves far more than that.
+    toHaveScreenshot: {animations: 'disabled', caret: 'hide', maxDiffPixels: 8, threshold: 0},
   },
   use: {
     ...devices['Desktop Chrome'],

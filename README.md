@@ -406,6 +406,7 @@ Ein app-eigener Helper baut darauf auf und ergänzt nur, was die App zusätzlich
 - `a11y-known.json` hält je Story, Farbschema (`light`, `dark`) und axe-Regel die Zahl der betroffenen Knoten: `{"<schlüssel>": {"light": {"<regel>": <anzahl>}, "dark": {…}}}`. Die Liste darf nur kürzer werden: Eine Regel, die nicht aufgeführt ist, oder eine höhere Zahl schlägt fehl („new accessibility violations"). Eine aufgeführte Regel, die verschwunden ist, oder eine niedrigere Zahl schlägt ebenfalls fehl („a11y-known.json lists more than was found"); `make visual-a11y-update` schreibt das Schrumpfen immer.
 - Die axe-Regel `region` ist abgeschaltet: Sie verlangt Seiten-Landmarken, die eine einzelne Komponente nicht hat.
 - Die Version von `@playwright/test` in `package.json` und das Image im `Makefile` müssen übereinstimmen.
+- Farben werden exakt verglichen. Bis zu acht abweichende Pixel je Bild gelten als gleich, weil die Kantenglättung zwischen zwei Läufen desselben Stands einzelne Pixel anders setzt. Ein Test, dessen Browser abstürzt, läuft einmal neu und steht im Bericht als wackelig.
 
 ## API-Konventionen
 
@@ -569,10 +570,16 @@ Die Texte der Operatoren („ist eines von", „zwischen") stehen als `filterOpe
 | `restrictedImportPaths` | Einträge für `no-restricted-imports` → `paths`: `lucide-react` (→ `@meimberg/ui/icons` + `Icon`), `@radix-ui/react-dialog` (→ `FormDialog`, `ui/dialog`, `ui/alert-dialog`), `@meimberg/ui/ui/avatar` (→ `Avatar`), `@meimberg/ui/ui/calendar` und `react-day-picker` (→ `DatePicker`), `@meimberg/ui/ui/sonner` (→ `Toaster`/`toast` aus dem Root-Barrel). |
 | `restrictedImportPatterns` | Einträge für `patterns`: pfadbasierte `KpiTile`-Importe (→ Root-Barrel), sonstige `@radix-ui/*` (→ `@meimberg/ui/ui/*`). |
 | `restrictedSyntax` | Selektoren für `no-restricted-syntax`: rohes `<input>`/`<textarea>`/`<select>` (→ `TextField`, `Select`, `Combobox`), `<h1 className="heading-1">` (→ `Page`/`ListPage`), `max-w-[1440px]` (→ `Page`/`ListPage` bzw. `PageContainer`), Inline-Card-Frame `bg-card border rounded-lg shadow-card` (→ `Card`/`DashboardCard`), `hover-lift` (→ `Card interactive`), `setTheme(...)` (→ `ThemeToggle`). |
-| `recommended` (auch Default-Export) | Fertiges Flat-Config-Array für `**/*.{ts,tsx}` aus allen drei Listen; registriert das Plugin als `meimberg` und setzt `meimberg/no-raw-motion` auf `warn`. |
+| `recommended` (auch Default-Export) | Fertiges Flat-Config-Array für `**/*.{ts,tsx}` aus allen drei Listen; registriert das Plugin als `meimberg` und setzt `meimberg/no-raw-motion`, die vier Listen-Regeln und `meimberg/no-raw-number-format` auf `warn`. |
 | `pageCompositionPaths` | Opt-in-Einträge für `paths`: `PageHeader` und `PageContainer` aus `@meimberg/ui` (per `importNames`) → `Page`/`ListPage`. |
 | `pageComposition(files, {ignores?})` | Flat-Config-Array, das `pageCompositionPaths` plus die Basis-Listen für `files` setzt; nach `recommended` einhängen. |
 | `meimberg/no-raw-motion` · `motionRules(files, {ignores?})` | Regel im Plugin `plugin`: meldet die Klassen `duration-<n>`, `duration-[…]`, `duration-(--x)`, `ease-linear`/`-in`/`-out`/`-in-out`, `ease-[…]`, `ease-(--x)` und `transition-all` (auch mit Varianten-Präfix und mit `!` davor oder danach). Geprüft werden nur Klassen-Kontexte: String- und Template-Literale in einem JSX-`className`/`class` und in den Argumenten von `cn`, `clsx`, `cva`, `twMerge` und `twJoin` (in beliebiger Tiefe, auch Objekt-Schlüssel und Array-Elemente). Literale an anderer Stelle (`{easing: 'ease-in-out'}`, `animationEasing="ease-out"`) bleiben unberührt und verweist auf die Bewegungsrollen `motion-feedback`, `motion-overlay`, `motion-panel`, `motion-layout`, `motion-move`. `recommended` setzt sie auf `warn`; `motionRules` setzt sie für `files` auf `error`. |
+| `meimberg/no-free-list-slots` | Meldet die freien Slots der v3-Liste, die es in v4 nicht mehr gibt: an `ListPage` die Props `filters`, `view`, `search`, `filterActions`, `filterBelow`, `filterTint`, an `FilterBar` die Props `filters`, `view`, `search`, `actions`, `below`, `tint`. Dazu jeden Import von `FilterBar`, einen Spread, dessen Schlüssel die Datei zeigt (Objekt-Literal, Konstante, typisierter Parameter, Ergebnis einer Funktion derselben Datei), und Typen, die diese Props benennen: den Zugriff auf `ListPageProps` mit einem Slot-Namen und `Pick` über `ListPageProps`. Die Meldung nennt den Ersatz: Felder und eine Sammlung (`useCollection`, `ListPage collection`). |
+| `meimberg/intro-is-passive` | Meldet im `intro` von `ListPage` jedes Element mit einer Prop, die mit `on` und einem Großbuchstaben beginnt (`onClick`, `onChange`, `onSelect`). Der Einstieg hält keinen eigenen Zustand: Eine Kachel filtert über `KpiTile filter`, Schnellzugriffe sind Ansichten, Gruppierung und Sortierung stehen im Anzeige-Menü (`R-06`, `R-08`, `R-09`). Die Regel folgt Fragmenten, Bedingungen, Schleifen und Variablen derselben Datei. |
+| `meimberg/collection-needs-list` | Meldet `DataTable`, `CollectionTable`, `CollectionList`, `CollectionTiles` und `RowList` in einer Datei, die `Page` rendert und kein `ListPage`, sofern sie nicht in einer `CollectionSection` stehen (`R-02`, `R-20`). |
+| `meimberg/toolbar-only-in-list` | Meldet `Toolbar`, `FilterMenu`, `FilterControl`, `DisplayMenu`, `ViewTabs` und `FilterRow` im Code der Anwendung. Diese Zonen rendert das Listen-Template; in einer Seite bringt `CollectionSection toolbar` die Werkzeugleiste (`R-01`, `R-02`). |
+| `meimberg/no-raw-number-format` | Meldet in `.tsx`- und `.jsx`-Dateien Aufrufe von `.toFixed()` sowie `Intl.NumberFormat` mit und ohne `new`, und verweist auf `formatNumber`, `formatCurrency`, `formatPercent`, `formatDuration` (`R-14`). `toLocaleString` meldet sie nicht, weil sich eine Zahl ohne Typinformation nicht von einem Datum unterscheiden lässt. |
+| `listRules(files, {ignores?, sources?})` | Flat-Config-Array, das die vier Listen-Regeln und `meimberg/no-raw-number-format` für `files` auf `error` setzt. `sources` nennt als reguläre Ausdrücke, welche Import-Pfade als Bibliothek gelten; Standard ist `^@meimberg/ui$`. |
 
 Einfache App (Parser kommt aus `eslint-config-next`), vollständig in `examples/next-starter/eslint.config.mjs`:
 
@@ -600,6 +607,25 @@ export default defineConfig([
   ...serverComponentRules(['app/**/*.tsx'], {ignores: ['app/**/*.test.tsx']}),
 ])
 ```
+
+**Listen-Regeln:** `recommended` setzt die vier Listen-Regeln und `meimberg/no-raw-number-format` auf `warn`. `listRules(files)` setzt sie für den Code der Anwendung auf `error`:
+
+```js
+export default defineConfig([
+  ...nextVitals, ...nextTs, ...meimbergUi,
+  ...listRules(['src/**/*.{ts,tsx}'], {ignores: ['src/**/*.test.tsx']}),
+])
+```
+
+Die Regeln erkennen einen Baustein daran, dass sein Name aus `@meimberg/ui` importiert ist; umbenannte Importe und `import * as` werden verfolgt. Die Typ-Fälle von `no-free-list-slots` brauchen den TypeScript-Parser.
+
+**Was die Listen-Regeln nicht sehen.** Jede Regel liest eine Datei und nie den Datenfluss zwischen Dateien.
+
+- `no-free-list-slots` sieht keinen Spread, dessen Schlüssel aus einer anderen Datei kommen, etwa `{...filterSlots(…)}` mit importiertem Helfer. Gemeldet wird dann nur der Rückgabetyp in der Datei des Helfers, sofern er `ListPageProps` benennt. Eine eigene Hülle um `ListPage` und Typen über `Omit`, `keyof` oder einen Alias von `ListPageProps` sieht sie nicht.
+- `intro-is-passive` meldet die Verwendung, nicht die Datei des Bausteins. Eine Hülle ohne Props (`<TodoIntro />`), Handler als Spread, Handler ohne `on` im Namen und ein `intro` aus einem Funktionsaufruf oder einer anderen Datei sieht sie nicht. Umgekehrt meldet sie jeden Handler, auch einen, der keinen Zustand der Liste berührt.
+- `collection-needs-list` sieht eine Tabelle nicht, die in einer anderen Datei steht als `Page`, und keine Liste aus eigenen Bausteinen der Anwendung. Sie prüft die Schachtelung im Quelltext: Eine Tabelle, die über eine Variable in eine `CollectionSection` gelangt, meldet sie trotzdem.
+- `toolbar-only-in-list` sieht keine von Hand gebaute Filterzeile: Ein `div` mit eigener Hülle und `Select` in der Feld-Variante oder als Pill bleibt ungemeldet und fällt erst im Review auf. `Select variant="pill"` ist als Feld erlaubt, das in Dialogen und im Kopf eines Datensatzes einen Wert bearbeitet. Einen Baustein, der über eine Variable umbenannt ist (`const Bar = Toolbar`), sieht die Regel nicht.
+- `no-raw-number-format` meldet jedes `.toFixed()`, auch für Koordinaten oder Dateigrößen, und prüft keine `.ts`-Dateien. `toLocaleString`, `toPrecision` und Rundung mit `Math.round` sieht sie nicht.
 
 **Seiten-Komposition (opt-in):** Die Regel gilt nur für die Routen-/Seiten-Dateien der App und ist deshalb nicht in `recommended` — welche Dateien Seiten sind, hängt vom Datei-Layout ab (Next: `app/**`). Komponenten, die bewusst einen `PageHeader` in einem bestehenden Container rendern (Hero-Header), liegen außerhalb der `files` oder stehen in `ignores`:
 

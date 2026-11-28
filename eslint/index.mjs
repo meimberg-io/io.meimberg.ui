@@ -3,7 +3,7 @@
 // Plain ESM, no build step, no npm dependency. The import and syntax rules are
 // ESLint core rules (`no-restricted-imports`, `no-restricted-syntax`); the rules
 // that need more logic live in the exported `plugin`, which `recommended`
-// registers under the name `meimberg` (`meimberg/no-raw-motion`).
+// registers under the name `meimberg` (`meimberg/<rule>`).
 //
 // ESLint flat config does not merge rule options: a later config object that
 // sets `no-restricted-imports` / `no-restricted-syntax` for the same files
@@ -297,10 +297,514 @@ const noRawMotion = {
   },
 }
 
+// The list rules look at components of the library. A component counts as one
+// when its name is imported from a module whose specifier matches one of the
+// `sources` patterns (default: the root barrel `@meimberg/ui`); a renamed
+// import and a namespace import are followed. A rule reads one file and never
+// the data flow between files.
+const DEFAULT_SOURCES = ['^@meimberg/ui$']
+
+const SOURCES_SCHEMA = [
+  {
+    type: 'object',
+    properties: {sources: {type: 'array', items: {type: 'string'}}},
+    additionalProperties: false,
+  },
+]
+
+const exportedName = node => (node.type === 'Identifier' ? node.name : String(node.value))
+
+/** The imports of a file that come from the library. */
+function libraryImports(context) {
+  const patterns = (context.options[0]?.sources ?? DEFAULT_SOURCES).map(source => new RegExp(source))
+  const named = new Map()
+  const namespaces = new Set()
+  const declarations = []
+  for (const node of context.sourceCode.ast.body) {
+    const isImport = node.type === 'ImportDeclaration'
+    const isReExport = node.type === 'ExportNamedDeclaration' && node.source != null
+    if (!isImport && !isReExport) continue
+    if (!patterns.some(pattern => pattern.test(String(node.source.value)))) continue
+    declarations.push(node)
+    if (!isImport) continue
+    for (const specifier of node.specifiers) {
+      if (specifier.type === 'ImportSpecifier') named.set(specifier.local.name, exportedName(specifier.imported))
+      else if (specifier.type === 'ImportNamespaceSpecifier') namespaces.add(specifier.local.name)
+    }
+  }
+  return {
+    declarations,
+    /** Library export behind a JSX element name (`<ListPage>`, `<UI.ListPage>`), else null. */
+    component(name) {
+      if (name.type === 'JSXIdentifier') return named.get(name.name) ?? null
+      if (name.type === 'JSXMemberExpression' && name.object.type === 'JSXIdentifier' && namespaces.has(name.object.name)) {
+        return name.property.name
+      }
+      return null
+    },
+    /** Library export behind a type name (`ListPageProps`, `UI.ListPageProps`), else null. */
+    type(name) {
+      if (name.type === 'Identifier') return named.get(name.name) ?? null
+      if (name.type === 'TSQualifiedName' && name.left.type === 'Identifier' && namespaces.has(name.left.name)) {
+        return name.right.name
+      }
+      return null
+    },
+  }
+}
+
+function findVariable(sourceCode, node, name) {
+  for (let scope = sourceCode.getScope(node); scope; scope = scope.upper) {
+    const variable = scope.set.get(name)
+    if (variable) return variable
+  }
+  return null
+}
+
+const typeArgumentsOf = node => (node.typeArguments ?? node.typeParameters)?.params ?? []
+
+const propertyName = node => {
+  if (node.computed) return node.key.type === 'Literal' ? String(node.key.value) : null
+  if (node.key.type === 'Identifier') return node.key.name
+  return node.key.type === 'Literal' ? String(node.key.value) : null
+}
+
+/** String literals a type names as keys: `'a'` or `'a' | 'b'`. */
+function literalKeys(type) {
+  if (type.type === 'TSLiteralType' && type.literal.type === 'Literal' && typeof type.literal.value === 'string') {
+    return [type.literal.value]
+  }
+  if (type.type === 'TSUnionType') return type.types.flatMap(literalKeys)
+  return []
+}
+
+const formatList = names => names.map(name => `\`${name}\``).join(', ')
+
+const TRANSPARENT_EXPRESSIONS = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSTypeAssertion'])
+const TRANSPARENT_TYPES = new Set(['Partial', 'Required', 'Readonly'])
+const MAX_RESOLVE_DEPTH = 6
+
+const isFunction = node =>
+  node != null &&
+  (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression')
+
+/** Child nodes of a node, in source order. */
+function childNodes(sourceCode, node) {
+  const children = []
+  for (const key of sourceCode.visitorKeys[node.type] ?? []) {
+    const value = node[key]
+    for (const child of Array.isArray(value) ? value : [value]) {
+      if (child != null && typeof child.type === 'string') children.push(child)
+    }
+  }
+  return children
+}
+
+/** Return statements of a function body, without those of functions nested in it. */
+function returnStatements(sourceCode, node, found = []) {
+  if (isFunction(node)) return found
+  if (node.type === 'ReturnStatement') found.push(node)
+  else for (const child of childNodes(sourceCode, node)) returnStatements(sourceCode, child, found)
+  return found
+}
+
+/**
+ * Reads the property names of an object from what one file shows: an object
+ * literal, a constant, a typed parameter, the result of a function declared in
+ * the file. Returns an empty set for everything else.
+ */
+function createKeyReader(context) {
+  const {sourceCode} = context
+  const typeDeclarations = new Map()
+  for (const statement of sourceCode.ast.body) {
+    const declaration =
+      statement.type === 'ExportNamedDeclaration' && statement.declaration ? statement.declaration : statement
+    if (declaration.type === 'TSInterfaceDeclaration' || declaration.type === 'TSTypeAliasDeclaration') {
+      typeDeclarations.set(declaration.id.name, declaration)
+    }
+  }
+
+  function memberKeys(members) {
+    const keys = new Set()
+    for (const member of members) {
+      if (member.type !== 'TSPropertySignature') continue
+      const name = propertyName(member)
+      if (name !== null) keys.add(name)
+    }
+    return keys
+  }
+
+  function typeKeys(type, depth = 0) {
+    const keys = new Set()
+    if (type == null || depth > MAX_RESOLVE_DEPTH) return keys
+    const add = other => other.forEach(key => keys.add(key))
+    if (type.type === 'TSTypeLiteral') add(memberKeys(type.members))
+    else if (type.type === 'TSIntersectionType' || type.type === 'TSUnionType') {
+      for (const part of type.types) add(typeKeys(part, depth + 1))
+    } else if (type.type === 'TSTypeReference' && type.typeName.type === 'Identifier') {
+      const name = type.typeName.name
+      const args = typeArgumentsOf(type)
+      const declaration = typeDeclarations.get(name)
+      if (declaration?.type === 'TSInterfaceDeclaration') add(memberKeys(declaration.body.body))
+      else if (declaration?.type === 'TSTypeAliasDeclaration') add(typeKeys(declaration.typeAnnotation, depth + 1))
+      else if (name === 'Pick' && args.length === 2) add(literalKeys(args[1]))
+      else if (TRANSPARENT_TYPES.has(name) && args.length === 1) add(typeKeys(args[0], depth + 1))
+    }
+    return keys
+  }
+
+  function functionKeys(fn, depth) {
+    if (fn.returnType) return typeKeys(fn.returnType.typeAnnotation, depth)
+    if (fn.body.type !== 'BlockStatement') return valueKeys(fn.body, depth)
+    const keys = new Set()
+    for (const statement of returnStatements(sourceCode, fn.body)) {
+      if (statement.argument) valueKeys(statement.argument, depth).forEach(key => keys.add(key))
+    }
+    return keys
+  }
+
+  function variableKeys(identifier, depth, asCall) {
+    const keys = new Set()
+    const definition = findVariable(sourceCode, identifier, identifier.name)?.defs[0]
+    if (!definition) return keys
+    const add = other => other.forEach(key => keys.add(key))
+    if (asCall) {
+      if (definition.type === 'FunctionName') add(functionKeys(definition.node, depth))
+      else if (definition.type === 'Variable' && isFunction(definition.node.init)) add(functionKeys(definition.node.init, depth))
+    } else if (definition.type === 'Variable' && definition.node.id.type === 'Identifier') {
+      add(typeKeys(definition.node.id.typeAnnotation?.typeAnnotation, depth))
+      if (definition.node.init) add(valueKeys(definition.node.init, depth))
+    } else if (definition.type === 'Parameter' && definition.name.typeAnnotation) {
+      add(typeKeys(definition.name.typeAnnotation.typeAnnotation, depth))
+    }
+    return keys
+  }
+
+  function valueKeys(node, depth = 0) {
+    const keys = new Set()
+    if (node == null || depth > MAX_RESOLVE_DEPTH) return keys
+    const add = other => other.forEach(key => keys.add(key))
+    if (TRANSPARENT_EXPRESSIONS.has(node.type)) add(valueKeys(node.expression, depth + 1))
+    else if (node.type === 'ObjectExpression') {
+      for (const property of node.properties) {
+        if (property.type === 'SpreadElement') add(valueKeys(property.argument, depth + 1))
+        else {
+          const name = propertyName(property)
+          if (name !== null) keys.add(name)
+        }
+      }
+    } else if (node.type === 'ConditionalExpression') {
+      add(valueKeys(node.consequent, depth + 1))
+      add(valueKeys(node.alternate, depth + 1))
+    } else if (node.type === 'LogicalExpression') {
+      add(valueKeys(node.left, depth + 1))
+      add(valueKeys(node.right, depth + 1))
+    } else if (node.type === 'Identifier') add(variableKeys(node, depth + 1, false))
+    else if (node.type === 'CallExpression') {
+      const {callee} = node
+      const memo =
+        (callee.type === 'Identifier' && callee.name === 'useMemo') ||
+        (callee.type === 'MemberExpression' && callee.property.type === 'Identifier' && callee.property.name === 'useMemo')
+      if (memo && isFunction(node.arguments[0])) add(functionKeys(node.arguments[0], depth + 1))
+      else if (callee.type === 'Identifier') add(variableKeys(callee, depth + 1, true))
+    }
+    return keys
+  }
+
+  return {valueKeys}
+}
+
+// The free slots of the v3 list page. In v4 filters, search, sorting and views
+// are no content an app passes in: they follow from the fields and the
+// collection (R-03, R-04, R-09).
+const REMOVED_SLOTS = new Map([
+  ['ListPage', new Set(['filters', 'view', 'search', 'filterActions', 'filterBelow', 'filterTint'])],
+  ['FilterBar', new Set(['filters', 'view', 'search', 'actions', 'below', 'tint'])],
+])
+
+const COLLECTION_INSTEAD =
+  'Filters, search, sorting and views come from fields and a collection: describe the fields, create the collection with `useCollection` and pass it as `<ListPage collection={…}>`.'
+
+const noFreeListSlots = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Disallow the removed v3 slot props of ListPage and FilterBar, the import of FilterBar and type references to those props.',
+    },
+    schema: SOURCES_SCHEMA,
+    messages: {
+      removedProp: `\`{{prop}}\` on \`<{{component}}>\` is a free slot of v3 and does not exist any more. ${COLLECTION_INSTEAD}`,
+      removedSpread: `This spread passes the removed slot props {{props}} to \`<{{component}}>\`. ${COLLECTION_INSTEAD}`,
+      removedComponent: `\`FilterBar\` does not exist any more. ${COLLECTION_INSTEAD}`,
+      removedType: `This type names the removed slot props {{props}} of \`ListPageProps\`. ${COLLECTION_INSTEAD}`,
+    },
+  },
+  create(context) {
+    const library = libraryImports(context)
+    const reader = createKeyReader(context)
+
+    const isListPageProps = type =>
+      type.type === 'TSTypeReference' && library.type(type.typeName) === 'ListPageProps'
+
+    function reportType(node, keyType) {
+      const props = literalKeys(keyType).filter(key => REMOVED_SLOTS.get('ListPage').has(key))
+      if (props.length > 0) context.report({node, messageId: 'removedType', data: {props: formatList(props)}})
+    }
+
+    return {
+      Program() {
+        for (const declaration of library.declarations) {
+          for (const specifier of declaration.specifiers) {
+            const name =
+              specifier.type === 'ImportSpecifier'
+                ? exportedName(specifier.imported)
+                : specifier.type === 'ExportSpecifier'
+                  ? exportedName(specifier.local)
+                  : null
+            if (name === 'FilterBar') context.report({node: specifier, messageId: 'removedComponent'})
+          }
+        }
+      },
+      JSXOpeningElement(node) {
+        const component = library.component(node.name)
+        const removed = REMOVED_SLOTS.get(component)
+        if (!removed) return
+        if (component === 'FilterBar' && node.name.type === 'JSXMemberExpression') {
+          context.report({node: node.name, messageId: 'removedComponent'})
+        }
+        const tag = context.sourceCode.getText(node.name)
+        for (const attribute of node.attributes) {
+          if (attribute.type === 'JSXAttribute') {
+            if (attribute.name.type === 'JSXIdentifier' && removed.has(attribute.name.name)) {
+              context.report({node: attribute, messageId: 'removedProp', data: {prop: attribute.name.name, component: tag}})
+            }
+            continue
+          }
+          const props = [...reader.valueKeys(attribute.argument)].filter(key => removed.has(key))
+          if (props.length > 0) {
+            context.report({node: attribute, messageId: 'removedSpread', data: {props: formatList(props), component: tag}})
+          }
+        }
+      },
+      TSIndexedAccessType(node) {
+        if (isListPageProps(node.objectType)) reportType(node, node.indexType)
+      },
+      TSTypeReference(node) {
+        if (node.typeName.type !== 'Identifier' || node.typeName.name !== 'Pick') return
+        const [source, keys] = typeArgumentsOf(node)
+        if (source && keys && isListPageProps(source)) reportType(node, keys)
+      },
+    }
+  },
+}
+
+// The intro of a list page shows; it does not steer (R-06, R-08, R-09). A
+// handler on an element in it means state beside the collection. The one tile
+// that filters does so through `<KpiTile filter={…}>`, which needs no handler.
+const HANDLER_PROP = /^on[A-Z]/
+
+const introIsPassive = {
+  meta: {
+    type: 'problem',
+    docs: {description: 'Disallow elements with event handlers in the `intro` of ListPage.'},
+    schema: SOURCES_SCHEMA,
+    messages: {
+      handler:
+        '`<{{element}}>` in the `intro` of `ListPage` handles {{props}}. The intro holds no state of its own: a tile filters through `<KpiTile filter={…}>`, saved shortcuts are views, grouping and sorting belong to the display menu (R-06, R-08, R-09).',
+    },
+  },
+  create(context) {
+    const {sourceCode} = context
+    const library = libraryImports(context)
+    const reported = new Set()
+
+    function check(opening) {
+      if (reported.has(opening)) return
+      const props = opening.attributes
+        .filter(attribute => attribute.type === 'JSXAttribute' && attribute.name.type === 'JSXIdentifier')
+        .map(attribute => attribute.name.name)
+        .filter(name => HANDLER_PROP.test(name))
+      if (props.length === 0) return
+      reported.add(opening)
+      context.report({
+        node: opening,
+        messageId: 'handler',
+        data: {element: sourceCode.getText(opening.name), props: formatList(props)},
+      })
+    }
+
+    // An identifier is followed to what the file assigns to it where it stands
+    // for rendered content: as the whole value, as a branch of a condition, as
+    // an array element or as a child in braces.
+    function visit(node, variables) {
+      if (node == null) return
+      if (node.type === 'Identifier') {
+        const variable = findVariable(sourceCode, node, node.name)
+        if (!variable || variables.has(variable)) return
+        variables.add(variable)
+        for (const reference of variable.references) {
+          if (reference.writeExpr) visit(reference.writeExpr, variables)
+        }
+        return
+      }
+      walk(node, variables)
+    }
+
+    function walk(node, variables) {
+      if (node.type === 'JSXOpeningElement') check(node)
+      const follow = []
+      if (node.type === 'ConditionalExpression') follow.push(node.consequent, node.alternate)
+      else if (node.type === 'LogicalExpression') follow.push(node.left, node.right)
+      else if (node.type === 'ArrayExpression') follow.push(...node.elements)
+      else if (
+        node.type === 'JSXExpressionContainer' &&
+        (node.parent.type === 'JSXElement' || node.parent.type === 'JSXFragment')
+      ) {
+        follow.push(node.expression)
+      }
+      for (const child of childNodes(sourceCode, node)) {
+        if (child.type !== 'Identifier') walk(child, variables)
+        else if (follow.includes(child)) visit(child, variables)
+      }
+    }
+
+    return {
+      JSXAttribute(node) {
+        if (node.name.type !== 'JSXIdentifier' || node.name.name !== 'intro' || node.value == null) return
+        if (library.component(node.parent.name) !== 'ListPage') return
+        const variables = new Set()
+        if (node.value.type === 'JSXExpressionContainer') visit(node.value.expression, variables)
+        else walk(node.value, variables)
+      },
+    }
+  },
+}
+
+// A collection has one place for its filters, its search and its display
+// (R-02). On a list page that is `ListPage`; inside another page it is a
+// `CollectionSection` (R-20). A table or row list that stands bare in a
+// `Page` has neither.
+const COLLECTION_CONTENT = new Set(['DataTable', 'CollectionTable', 'CollectionList', 'CollectionTiles', 'RowList'])
+
+const collectionNeedsList = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Disallow collection content (DataTable, CollectionTable, CollectionList, CollectionTiles, RowList) in a file that renders Page, outside of CollectionSection.',
+    },
+    schema: SOURCES_SCHEMA,
+    messages: {
+      bare: '`<{{component}}>` stands in a `<Page>` without a collection around it. A collection lives in `<ListPage>` or in a `<CollectionSection>` (R-02, R-20).',
+    },
+  },
+  create(context) {
+    const library = libraryImports(context)
+    let rendersPage = false
+    let rendersListPage = false
+    const bare = []
+
+    function insideSection(opening) {
+      for (let node = opening.parent.parent; node; node = node.parent) {
+        if (node.type === 'JSXElement' && library.component(node.openingElement.name) === 'CollectionSection') return true
+      }
+      return false
+    }
+
+    return {
+      JSXOpeningElement(node) {
+        const component = library.component(node.name)
+        if (component === 'Page') rendersPage = true
+        else if (component === 'ListPage') rendersListPage = true
+        else if (COLLECTION_CONTENT.has(component) && !insideSection(node)) bare.push(node)
+      },
+      'Program:exit'() {
+        if (!rendersPage || rendersListPage) return
+        for (const node of bare) {
+          context.report({node, messageId: 'bare', data: {component: context.sourceCode.getText(node.name)}})
+        }
+      },
+    }
+  },
+}
+
+// Toolbar, filter menu, display menu, view tabs and filter row are zones of
+// the list templates (R-01, R-02). An app does not place them; it gets them
+// from `ListPage`, and inside a page from `CollectionSection toolbar`.
+const TOOLBAR_PARTS = new Set(['Toolbar', 'FilterMenu', 'FilterControl', 'DisplayMenu', 'ViewTabs', 'FilterRow'])
+
+const toolbarOnlyInList = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Disallow Toolbar, FilterMenu, FilterControl, DisplayMenu, ViewTabs and FilterRow in app code; the list templates render them.',
+    },
+    schema: SOURCES_SCHEMA,
+    messages: {
+      part: '`<{{component}}>` is a zone of the list templates, not a part for app code. `<ListPage>` brings view tabs, toolbar and filter row; inside a page `<CollectionSection toolbar>` brings the toolbar (R-01, R-02).',
+    },
+  },
+  create(context) {
+    const library = libraryImports(context)
+    return {
+      JSXOpeningElement(node) {
+        if (!TOOLBAR_PARTS.has(library.component(node.name))) return
+        context.report({node, messageId: 'part', data: {component: context.sourceCode.getText(node.name)}})
+      },
+    }
+  },
+}
+
+// Numbers, currencies, percentages and durations have one format each (R-14):
+// `formatNumber`, `formatCurrency`, `formatPercent`, `formatDuration`. The
+// rule looks at component files only; `toLocaleString` is left alone because
+// without type information a number cannot be told from a date.
+const COMPONENT_FILE = /\.[jt]sx$/
+
+const isMember = (node, name) =>
+  node.type === 'MemberExpression' &&
+  ((!node.computed && node.property.type === 'Identifier' && node.property.name === name) ||
+    (node.computed && node.property.type === 'Literal' && node.property.value === name))
+
+const noRawNumberFormat = {
+  meta: {
+    type: 'suggestion',
+    docs: {description: 'Disallow `.toFixed()` and `Intl.NumberFormat` in component files; use the format helpers.'},
+    schema: [],
+    messages: {
+      raw: '`{{call}}` formats a number by hand. Use `formatNumber`, `formatCurrency`, `formatPercent` or `formatDuration` from `@meimberg/ui` (R-14).',
+    },
+  },
+  create(context) {
+    if (!COMPONENT_FILE.test(context.filename)) return {}
+    const isIntlNumberFormat = callee =>
+      isMember(callee, 'NumberFormat') && callee.object.type === 'Identifier' && callee.object.name === 'Intl'
+    return {
+      CallExpression(node) {
+        if (isMember(node.callee, 'toFixed')) context.report({node, messageId: 'raw', data: {call: '.toFixed()'}})
+        else if (isIntlNumberFormat(node.callee)) context.report({node, messageId: 'raw', data: {call: 'Intl.NumberFormat()'}})
+      },
+      NewExpression(node) {
+        if (isIntlNumberFormat(node.callee)) context.report({node, messageId: 'raw', data: {call: 'new Intl.NumberFormat()'}})
+      },
+    }
+  },
+}
+
 /** ESLint-Plugin mit den DS-eigenen Regeln (`meimberg/<regel>`). */
 export const plugin = {
   meta: {name: '@meimberg/ui'},
-  rules: {'no-server-icon-props': noServerIconProps, 'no-raw-motion': noRawMotion},
+  rules: {
+    'no-server-icon-props': noServerIconProps,
+    'no-raw-motion': noRawMotion,
+    'no-free-list-slots': noFreeListSlots,
+    'intro-is-passive': introIsPassive,
+    'collection-needs-list': collectionNeedsList,
+    'toolbar-only-in-list': toolbarOnlyInList,
+    'no-raw-number-format': noRawNumberFormat,
+  },
 }
 
 /**
@@ -341,6 +845,37 @@ export function motionRules(files, {ignores = []} = {}) {
   ]
 }
 
+/** The four rules of the list page, in the order of the zones they guard. */
+const LIST_RULES = ['no-free-list-slots', 'intro-is-passive', 'collection-needs-list', 'toolbar-only-in-list']
+
+/**
+ * Flat-config block for the list rules and the number format rule, all as
+ * errors: `no-free-list-slots`, `intro-is-passive`, `collection-needs-list`,
+ * `toolbar-only-in-list`, `no-raw-number-format`.
+ *
+ *   ...listRules(['src/**\/*.{ts,tsx}'], {ignores: ['src/**\/*.test.tsx']})
+ *
+ * @param {string[]} files Globs of the app code to check.
+ * @param {{ignores?: string[], sources?: string[]}} [options] `ignores`: globs
+ *   exempt from the rules. `sources`: regular expressions for the module
+ *   specifiers that count as the library (default `^@meimberg/ui$`).
+ */
+export function listRules(files, {ignores = [], sources} = {}) {
+  const level = sources ? ['error', {sources}] : 'error'
+  return [
+    {
+      name: '@meimberg/ui/list',
+      files,
+      ignores,
+      plugins: {meimberg: plugin},
+      rules: {
+        ...Object.fromEntries(LIST_RULES.map(rule => [`meimberg/${rule}`, level])),
+        'meimberg/no-raw-number-format': 'error',
+      },
+    },
+  ]
+}
+
 export const recommended = [
   {
     name: '@meimberg/ui/recommended',
@@ -353,6 +888,11 @@ export const recommended = [
       ],
       'no-restricted-syntax': ['error', ...restrictedSyntax],
       'meimberg/no-raw-motion': 'warn',
+      'meimberg/no-free-list-slots': 'warn',
+      'meimberg/intro-is-passive': 'warn',
+      'meimberg/collection-needs-list': 'warn',
+      'meimberg/toolbar-only-in-list': 'warn',
+      'meimberg/no-raw-number-format': 'warn',
     },
   },
 ]

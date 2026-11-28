@@ -8,7 +8,7 @@
 // Upstream portiert, analog zum `src/components/ui/**`-Block der App-Config).
 import tseslint from 'typescript-eslint'
 import reactHooks from 'eslint-plugin-react-hooks'
-import {motionRules} from './eslint/index.mjs'
+import {listRules, motionRules, plugin as meimberg} from './eslint/index.mjs'
 
 const domainBoundary = [
   {
@@ -58,6 +58,17 @@ export default tseslint.config(
   },
   // Motion roles instead of raw timings (see src/particles/tokens/motion.css).
   ...motionRules(['src/**/*.{ts,tsx}']),
+  // Numbers have one format (R-14). `src/lib/format.ts` is the one place that
+  // constructs `Intl.NumberFormat`; the rule looks at component files only.
+  {
+    files: ['src/**/*.tsx'],
+    plugins: {meimberg},
+    rules: {'meimberg/no-raw-number-format': 'error'},
+  },
+  // The examples are written like app code and pass the list rules for apps.
+  // They import the library by relative path, so a relative import counts as
+  // the library there.
+  ...listRules(['src/examples/**'], {sources: ['^@meimberg/ui$', '^\\.{1,2}/']}),
   // ESLint does not merge rule options: every block below declares the whole
   // list for its files, and a later block wins over an earlier one.
   //
