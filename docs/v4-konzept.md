@@ -25,7 +25,7 @@ Jede Entscheidung hat eine Kennung. Sie bleibt nach der Antwort mit dem Vermerk 
 | `E-03` | Wechseln die Farb-Tokens von HSL-Kanälen auf vollständige Farbwerte? | Ja | entschieden am 27.11.2026: ja, Option B |
 | `E-04` | Womit laufen die Screenshot-Vergleiche? | Playwright im eigenen Repository, ohne fremden Dienst | entschieden am 27.11.2026: Playwright, Option A |
 | `E-05` | Wie speichert die Referenzmaske für `ST-03`? | Je Feld sofort | entschieden am 27.11.2026: ausdrücklich; die Bibliothek unterstützt beide Arten |
-| `E-06` | Erscheint v4.0.0, bevor der Designer geurteilt hat? | Ja, seine Befunde folgen als v4.x | entschieden am 27.11.2026: ja, Option A |
+| `E-06` | Wer beurteilt das Aussehen, und wartet v4.0.0 darauf? | Release ohne externes Urteil | entschieden am 28.11.2026: kein Designer ist beteiligt |
 
 ### E-01 Übergang für Pulse
 
@@ -78,16 +78,11 @@ Die Frage war, ob die Referenzmaske für `ST-03` je Feld sofort speichert oder a
 
 **Folge für die Bibliothek:** Die Art zu speichern gehört zum Datensatz und nicht zum Seitentyp. `RecordPage` unterstützt beide Arten, siehe „ST-02, ST-03, ST-04". `R-17 Speichern` im Katalog ist entsprechend geändert. Die Referenzmaske prüft das ausdrückliche Speichern, eine eigene Story und die Datensatzseite im Starter das Speichern je Feld.
 
-### E-06 Release und Urteil des Designers
+### E-06 Wer das Aussehen beurteilt
 
-Entschieden ist, dass ein Designer die Referenzmasken beurteilt. Offen ist, ob v4.0.0 darauf wartet.
+Die erste Fassung dieses Konzepts sah vor, dass ein Designer die Referenzmasken beurteilt, und fragte, ob v4.0.0 darauf wartet.
 
-| Option | Folge |
-| --- | --- |
-| A: v4.0.0 erscheint ohne sein Urteil | Die ersten Masken stehen ab `S-03` bereit. Befunde, die vor `S-06` eintreffen, gehen dort ein. Spätere erscheinen als v4.x; Änderungen am Aussehen sind keine Brüche. |
-| B: Sein Urteil ist Bedingung für v4.0.0 | Die Lieferung hält vor dem Release an, bis er geurteilt hat und die Befunde eingearbeitet sind. Das braucht einen Termin mit ihm. |
-
-**Entschieden: A.** v4.0.0 wartet nicht auf das Urteil. Anwendungen können mit v4.0.0 beginnen; Feinschliff am Aussehen erreicht sie mit dem nächsten Tag.
+**Entschieden:** An diesem Vorhaben ist kein Designer beteiligt. Werte für Dichte, Bewegung, Typografie und Zustandsfarben legt die Lieferung selbst fest und begründet sie. Maßstab sind die Beispiele im Storybook, die Vergleichsbilder und die axe-Prüfung. Der Inhaber beurteilt das gelieferte Ganze unter `/next/`.
 
 ## Schon entschieden
 
@@ -96,7 +91,7 @@ Diese Punkte stehen seit dem 27.11.2026 fest und werden hier nicht neu gestellt.
 1. `@meimberg/ui` ist die eine Bibliothek für Anwendungen. Eine Marke bekommt ein Theme und keine eigene Bibliothek.
 2. Die Bibliothek hat fünf Ebenen: `particles`, `atoms`, `molecules`, `organisms`, `templates`.
 3. Radix bleibt der Unterbau. Dazu kommen TanStack Table für das Grid und react-hook-form mit zod für Formulare.
-4. Maßstab für das Aussehen sind vier Referenzmasken aus zwei bestehenden Anwendungen. Ein Designer beurteilt sie. Nach `E-02` liegen sie als neutral benannte Beispiel-Stories im Storybook und nicht im Starter.
+4. Maßstab für das Aussehen sind vier Referenzmasken aus zwei bestehenden Anwendungen. Nach `E-02` liegen sie als neutral benannte Beispiel-Stories im Storybook und nicht im Starter; nach `E-06` beurteilt sie kein Designer.
 
 ## Festlegungen dieses Konzepts
 
@@ -288,7 +283,7 @@ Die neuen Felder entstehen mit der Tabelle in `S-02`, weil Zellbearbeitung und F
 - **Dichte.** Zwei Stufen, bequem und dicht, als Attribut `data-density` an jedem Bereich setzbar. Die Stufe gehört nach `R-22` zur Ansicht. Die Größenskala mit 26, 32, 36 und 40 px bleibt ohne Zwischengrößen. Dichte verschiebt Rollen auf eine vorhandene Stufe: Feldhöhe und Zeilenhöhe von 40 auf 32 px, dazu engere Zellabstände und Abstände zwischen Abschnitten. Technisch lesen Feld, Zeile und Abschnitt ihre Maße aus Rollen-Tokens. Eine ausdrücklich gesetzte Prop `size` gewinnt. Bequem entspricht den heutigen Maßen.
 - **Themes.** Das neutrale Theme bleibt Vorgabe. Ein Theme ist eine CSS-Datei, die Farben, Radien, Typografie und Schrift setzt, in Hell und Dunkel. Das erfundene Demo-Theme im Storybook wird zum vollwertigen zweiten Theme: dunkel als Ausgangspunkt, halbtransparente Linien, eigene Typografie. Es prüft, dass jeder Baustein einem fremden Theme folgt. Marken-Themes liegen nach `E-02` außerhalb.
 
-**Offen für den Designer:** Die Startwerte für Dichte, Bewegung, Tabellenschrift und Zustandsfarben setzt v4 selbst und begründet sie. Sie stehen am Ende auf der Liste für sein Urteil.
+**Startwerte:** Die Werte für Dichte, Bewegung, Tabellenschrift und Zustandsfarben setzt v4 selbst und begründet sie in den Token-Dateien. `S-06` prüft sie an den Beispielen noch einmal.
 
 ### Durchsetzung
 
@@ -372,11 +367,11 @@ Die vier Masken aus der Entscheidung sind Ticketliste, Ticket, Auftragsliste und
 | `S-03` | Liste | Sammlung, Filtermodell, Ansichten, Adresse. Alle Zonen aus `ST-01`. `RowList`, `TileGrid` an der Sammlung. `CollectionSection`. Neue `ListPage`; die alte Fassung, `FilterBar` und die alte `DataTable` entfallen. Lint-Regeln zur Liste. Beispiele Ticketliste, Auftragsliste und Aufgabenliste. Liste im Starter. | Test: Adresse laden ergibt denselben Zustand, im Client und in einer Server-Komponente. Test: Ansicht speichern, abweichen, zurücksetzen. Beispiele und Starter in den Screenshot-Vergleichen. | in Arbeit |
 | `S-04` | Datensatz und Formular | Formularzustand mit Prüfung und Bindung der Felder. `FormPage`, `RecordPage`, `ListDetailPage` mit allen Zonen. Bearbeitbare Kind-Zeilen. Beispiele Ticket, Auftrag und „Ticket anlegen", dazu die Vorschau an der Ticketliste. Datensatzseite und Formular im Starter. | Tests für beide Arten zu speichern: je Feld mit Fehlerfall; ausdrücklich mit Speicherleiste, Fehlern vom Server und Abfrage beim Verlassen. Dazu abhängige Felder und Blättern im Listenkontext. Formulare gegen zod 3 und zod 4. | offen |
 | `S-05` | Bedienung | Command-Palette, feste Kürzel der Seitentypen, Listen ohne Maus, Kürzel-Übersicht. | Jedes Beispiel wird in einem Playwright-Test einmal vollständig ohne Maus bedient: filtern, auswählen, Sammelaktion, öffnen, blättern, Feld ändern. | offen |
-| `S-06` | Durchsetzung und Release | Restliche Lint-Regeln mit der Probe an Pulse. Feinschliff an den Referenzmasken. README für v4, Migrationsdokument für Pulse mit der Abdeckung je Maske, Katalog mit aktuellem Stand. v4.0.0 nach dem Release-Ablauf. | Die Beispiele unter `/next/` als Grundlage für das Urteil des Designers. Lint-Lauf über Pulse dokumentiert. | offen |
+| `S-06` | Durchsetzung und Release | Restliche Lint-Regeln mit der Probe an Pulse. Feinschliff an den Referenzmasken. README für v4, Migrationsdokument für Pulse mit der Abdeckung je Maske, Katalog mit aktuellem Stand. v4.0.0 nach dem Release-Ablauf. | Die Beispiele unter `/next/` als Grundlage für die Abnahme durch den Inhaber. Lint-Lauf über Pulse dokumentiert. | offen |
 
 **Reihenfolge:** `S-01` zuerst, weil die Screenshot-Vergleiche jede spätere Scheibe absichern. `S-02` vor `S-03`, weil die Liste Tabelle und Felder braucht. `S-04` nach `S-03`, weil Detail und Kind-Sammlung auf der Liste aufsetzen.
 
-**Urteil des Designers:** Ab `S-03` stehen die ersten Beispiele im Storybook unter `/next/`. Der Designer sieht sie dort im neutralen und im Demo-Theme; das Marken-Theme legt er lokal darüber. Nach `E-06` wartet v4.0.0 nicht auf sein Urteil: Befunde, die vor `S-06` eintreffen, gehen dort ein, spätere erscheinen als v4.x.
+**Abnahme:** Ab `S-03` stehen die Beispiele im Storybook unter `/next/`. Nach `E-06` gibt es kein externes Urteil; der Inhaber beurteilt das gelieferte Ganze.
 
 ## Offene Punkte aus der Lieferung
 
@@ -384,7 +379,7 @@ Was beim Umsetzen auffällt und nicht sofort behoben wird, steht hier, bis es er
 
 | Punkt | Gefunden in | Vorschlag |
 | --- | --- | --- |
-| Die Zustandsfarben haben als Text- und Flächenfarbe zu wenig Kontrast: Erfolg, Warnung und Info liegen im hellen Theme unter 4,5 zu 1. Die Liste der bekannten axe-Befunde führt dazu rund 1000 Stellen, die meisten in den Stories der Tabelle mit ihren Badges, Schwellenfarben und Initialen. | `S-01`, `S-02` | Für das Urteil des Designers: eigene Text-Tokens je Zustand oder dunklere Töne. |
+| Die Zustandsfarben haben als Text- und Flächenfarbe zu wenig Kontrast: Erfolg, Warnung und Info liegen im hellen Theme unter 4,5 zu 1. Die Liste der bekannten axe-Befunde führt dazu rund 1000 Stellen, die meisten in den Stories der Tabelle mit ihren Badges, Schwellenfarben und Initialen. | `S-01`, `S-02` | In `S-03` beheben: lesbare Text-Tokens je Zustand und getönte Flächen mit dunklem Text, in beiden Themes und in Hell und Dunkel; die Liste der bekannten Befunde muss danach für Kontrast leer sein. |
 | Die Hülle des einfachen Tabellen-Primitives `ui/table` ist ein scrollbarer Bereich ohne Tastaturfokus. `DataTable` hat das Problem nicht mehr. | `S-01` | Mit `CollectionSection` in `S-03` prüfen, ob `ui/table` noch direkt genutzt wird. |
 | Der Vergleichslauf der CI braucht in vier Teilen knapp 13 Minuten für 1329 Prüfungen. Mit jeder Scheibe kommen Stories dazu. | `S-01` | Ab etwa 20 Minuten die Zahl der Teile erhöhen. |
 | Tippt jemand in einer Sprache mit Komma als Dezimaltrenner `1.5`, gilt die Eingabe als ungültig und nicht als 1,5. Das verhindert, dass aus `1.5` still 15 wird. | `S-02` | Bei Rückmeldung aus der Nutzung überdenken. |
@@ -426,8 +421,8 @@ Die drei Listen-Beispiele sind mit dem Auftrag entstanden, nichts zu umgehen: Wa
 | 26 | Für den Server-Betrieb fehlen öffentliche reine Funktionen zum Sortieren, Gruppieren und Summieren. | Unter `@meimberg/ui/collection` exportieren. |
 | 27 | Im Server-Betrieb stehen beim Blättern die Köpfe aller Gruppen auf jeder Seite. | Nur Gruppen mit Zeilen auf der Seite. |
 | 28 | Der Rahmen der Anwendung bringt drei axe-Befunde in jede Seite: Listenstruktur der Navigation und der Name des Benutzermenüs. | Beheben. |
-| 29 | Ansichtenleiste, Werkzeugleiste und Fuß folgen der Dichte der Ansicht nicht. | Für das Urteil des Designers. |
-| 30 | Bei 1280 px lassen Auswahlspalte, feste Spalten und Aktionsspalte nur ein Drittel der Breite für die übrigen Spalten. | Für das Urteil des Designers. |
+| 29 | Ansichtenleiste, Werkzeugleiste und Fuß folgen der Dichte der Ansicht nicht. | Die ganze Listenfläche folgt der Dichte der Ansicht: Abstände und Höhen der Leisten gehen mit, die Bedienelemente der Werkzeugleiste bleiben auf ihrer kleinen Stufe. |
+| 30 | Bei 1280 px lassen Auswahlspalte, feste Spalten und Aktionsspalte nur ein Drittel der Breite für die übrigen Spalten. | Auswahl- und Aktionsspalte schmaler fassen; die Beispiele heften nur an, was beim Scrollen stehen bleiben muss. |
 
 Aus der Umsetzung der Zonen kommen drei weitere Punkte dazu: Das Löschen einer Ansicht braucht eine Rückfrage. Die Auswertung in der Seitenleiste soll ohne den eigenen Filter zählen. Ein Filter-Chip auf einen Verweis zeigt nach einem Neuladen im Server-Betrieb die Kennung statt des Namens.
 
@@ -483,13 +478,13 @@ Die Bibliothek gilt nur als fertig, wenn eine Anwendung ihren Seitenaufbau volls
 | Risiko | Gegenmittel |
 | --- | --- |
 | Gruppierung, feste Spalten, Virtualisierung und Zellbearbeitung zusammen sind die schwierigste Stelle der Tabelle. | Jede Kombination hat eine Story und ein Vergleichsbild. Das Beispiel Auftragsliste prüft drei davon gemeinsam. |
-| Agenten liefern Breite schnell und beurteilen Feinschliff schlecht. | Referenzmasken, Vergleichsbilder, Bildbogen für den Designer. Sein Urteil ersetzt nichts davon. |
+| Agenten liefern Breite schnell und beurteilen Feinschliff schlecht. | Beispiele an echten Masken, Vergleichsbilder, axe, ein unabhängiges Review je Scheibe und ein eigener Durchgang zum Feinschliff in `S-06`. |
 | Vergleichsbilder schwanken zwischen Rechnern. | Ein Container und eine Architektur für lokal und CI, feste Schrift, festes Datum, Animationen im Test abgeschaltet. Der Ausweg steht unter „Screenshot-Vergleiche". |
 | Die Felddefinition wird zu starr für Fachinhalt. | Jede Stelle erlaubt eine eigene Darstellung. Das Beispiel Aufgabenliste mit eigenen Zeilen ist der Prüffall. |
 | Der Server-Betrieb wird erst spät erprobt. | Das Beispiel Ticketliste und die Liste im Starter laufen von Anfang an im Server-Betrieb. |
 
 ## Was am Ende berichtet wird
 
-- Die Punkte, bei denen das Urteil des Designers noch aussteht: Werte für Dichte und Bewegung, Typografie in Tabellen und Formularen, Zustandsfarben.
+- Was am Aussehen noch nicht den Stand der Beispiele erreicht hat, mit Bild.
 - Was Pulse für die Migration braucht: das Migrationsdokument, das Ergebnis des Lint-Laufs, die Reihenfolge der Seiten.
 - Was eine Regel anderen vorbehält, als eine kurze Liste.
