@@ -363,8 +363,8 @@ Die vier Masken aus der Entscheidung sind Ticketliste, Ticket, Auftragsliste und
 
 | Kennung | Scheibe | Liefert | Zusätzliche Prüfung | Stand |
 | --- | --- | --- | --- | --- |
-| `S-01` | Fundament | Screenshot-Vergleiche und axe in der CI. Fünf Ebenen mit Umsortierung. Tokens für Bewegung und Dichte. Farbformat nach `E-03`. Demo-Theme als zweites Theme. Neue Particles. Bewegungskonzept im Bestand. Vorschau unter `/next/`. | Die Vergleichsbilder entstehen zuerst am unveränderten v3.2.0. Umsortierung und Farbformat müssen danach ohne ein geändertes Bild durchlaufen. | in Arbeit |
-| `S-02` | Tabelle und Felder | Felddefinition und Formate. Die neuen Felder ohne Formularbindung. Aktionen als Daten. `DataTable` auf TanStack Table mit allen Fähigkeiten aus „AA-01 Tabelle". | Story mit 10.000 Zeilen; ein Playwright-Test an der Story prüft, dass die Zahl der Zeilen im DOM begrenzt bleibt. Story mit verzögerter Server-Antwort. Tastaturtests für Auswahl und Zellbearbeitung. | offen |
+| `S-01` | Fundament | Screenshot-Vergleiche und axe in der CI. Fünf Ebenen mit Umsortierung. Tokens für Bewegung und Dichte. Farbformat nach `E-03`. Demo-Theme als zweites Theme. Neue Particles. Bewegungskonzept im Bestand. Vorschau unter `/next/`. | Die Vergleichsbilder entstehen zuerst am unveränderten v3.2.0. Umsortierung und Farbformat müssen danach ohne ein geändertes Bild durchlaufen. | geliefert am 28.11.2026 |
+| `S-02` | Tabelle und Felder | Felddefinition und Formate. Die neuen Felder ohne Formularbindung. Aktionen als Daten. `DataTable` auf TanStack Table mit allen Fähigkeiten aus „AA-01 Tabelle". | Story mit 10.000 Zeilen; ein Playwright-Test an der Story prüft, dass die Zahl der Zeilen im DOM begrenzt bleibt. Story mit verzögerter Server-Antwort. Tastaturtests für Auswahl und Zellbearbeitung. | in Arbeit |
 | `S-03` | Liste | Sammlung, Filtermodell, Ansichten, Adresse. Alle Zonen aus `ST-01`. `RowList`, `TileGrid` an der Sammlung. `CollectionSection`. Neue `ListPage`; die alte Fassung, `FilterBar` und die alte `DataTable` entfallen. Lint-Regeln zur Liste. Beispiele Ticketliste, Auftragsliste und Aufgabenliste. Liste im Starter. | Test: Adresse laden ergibt denselben Zustand, im Client und in einer Server-Komponente. Test: Ansicht speichern, abweichen, zurücksetzen. Beispiele und Starter in den Screenshot-Vergleichen. | offen |
 | `S-04` | Datensatz und Formular | Formularzustand mit Prüfung und Bindung der Felder. `FormPage`, `RecordPage`, `ListDetailPage` mit allen Zonen. Bearbeitbare Kind-Zeilen. Beispiele Ticket, Auftrag und „Ticket anlegen", dazu die Vorschau an der Ticketliste. Datensatzseite und Formular im Starter. | Tests für beide Arten zu speichern: je Feld mit Fehlerfall; ausdrücklich mit Speicherleiste, Fehlern vom Server und Abfrage beim Verlassen. Dazu abhängige Felder und Blättern im Listenkontext. Formulare gegen zod 3 und zod 4. | offen |
 | `S-05` | Bedienung | Command-Palette, feste Kürzel der Seitentypen, Listen ohne Maus, Kürzel-Übersicht. | Jedes Beispiel wird in einem Playwright-Test einmal vollständig ohne Maus bedient: filtern, auswählen, Sammelaktion, öffnen, blättern, Feld ändern. | offen |
@@ -373,6 +373,18 @@ Die vier Masken aus der Entscheidung sind Ticketliste, Ticket, Auftragsliste und
 **Reihenfolge:** `S-01` zuerst, weil die Screenshot-Vergleiche jede spätere Scheibe absichern. `S-02` vor `S-03`, weil die Liste Tabelle und Felder braucht. `S-04` nach `S-03`, weil Detail und Kind-Sammlung auf der Liste aufsetzen.
 
 **Urteil des Designers:** Ab `S-03` stehen die ersten Beispiele im Storybook unter `/next/`. Der Designer sieht sie dort im neutralen und im Demo-Theme; das Marken-Theme legt er lokal darüber. Nach `E-06` wartet v4.0.0 nicht auf sein Urteil: Befunde, die vor `S-06` eintreffen, gehen dort ein, spätere erscheinen als v4.x.
+
+## Offene Punkte aus der Lieferung
+
+Was beim Umsetzen auffällt und nicht sofort behoben wird, steht hier, bis es erledigt ist.
+
+| Punkt | Gefunden in | Vorschlag |
+| --- | --- | --- |
+| Die Zustandsfarben haben als Textfarbe zu wenig Kontrast: Erfolg, Warnung und Info liegen im hellen Theme unter 4,5 zu 1. Die Liste der bekannten axe-Befunde führt dazu 102 Stellen in Hell und 46 in Dunkel. | `S-01` | Für das Urteil des Designers: eigene Text-Tokens je Zustand oder dunklere Töne. |
+| Die Hülle der Tabelle ist ein scrollbarer Bereich ohne Tastaturfokus. | `S-01` | Mit der neuen `DataTable` in `S-02` beheben. |
+| Die Story von `Donut` nutzt die Tokens `--p1` bis `--p4`, die es in der Bibliothek nicht gibt; die Segmente bleiben farblos. | `S-01` | In `S-02` auf Töne der Bibliothek umstellen. |
+| Der Vergleichslauf der CI brauchte als ein Job 29 Minuten. Er läuft seitdem in vier Teilen; die Wirkung ist am ersten Lauf zu prüfen. | `S-01` | Bei Bedarf mehr Teile. |
+| Farbverläufe weichen seit der Umstellung der Farb-Tokens um höchstens eine von 255 Stufen je Kanal ab, weil der Build Farbwerte auf Hex rundet. Flächenfarben sind unverändert. | `S-01` | Kein Handlungsbedarf. |
 
 ## Was nicht dazugehört
 
