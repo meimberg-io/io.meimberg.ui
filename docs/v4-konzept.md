@@ -392,6 +392,45 @@ Was beim Umsetzen auffällt und nicht sofort behoben wird, steht hier, bis es er
 | Liegen zwei Sammlungen mit Präfix auf einer Seite und ändern sich beide innerhalb derselben Navigation, überschreibt die zweite die Änderung der ersten in der Adresse. | `S-03` | Beheben, sobald eine Seite zwei Sammlungen in der Adresse führt. |
 | Farbverläufe weichen seit der Umstellung der Farb-Tokens um höchstens eine von 255 Stufen je Kanal ab, weil der Build Farbwerte auf Hex rundet. Flächenfarben sind unverändert. | `S-01` | Kein Handlungsbedarf. |
 
+## Lücken aus den Beispielen
+
+Die drei Listen-Beispiele sind mit dem Auftrag entstanden, nichts zu umgehen: Was die Bibliothek nicht ohne eigene Mechanik kann, blieb im Beispiel weg und steht hier. Jede Lücke wird vor v4.0.0 geschlossen, es sei denn, die Spalte „Entscheidung" sagt etwas anderes.
+
+| Nr. | Lücke | Entscheidung |
+| --- | --- | --- |
+| 1 | Eine Summe kann nur Summe, Mittel, Minimum, Maximum oder Anzahl sein; eine Quote als Verhältnis zweier Summen geht nicht. | Eigene Summenfunktion je Feld. |
+| 2 | Schwellenfarben gelten in Zellen, nicht in Gruppen- und Fußsummen. | Auch an Summen anwenden. |
+| 3 | Schwellen sind feste Bereiche; eine Färbung gegen einen Wert derselben Zeile fehlt. Ein Datumsfeld lässt sich gar nicht färben. | Ton als Funktion von Wert und Zeile, für Zahlen und Datum. |
+| 4 | Auf der Listenseite stehen die Summen als Liste im Fuß und nicht unter ihren Spalten. | In der Tabelle zeigt die Summenzeile der Tabelle die Summen; der Fuß zeigt dann nur Anzahl und Blättern. |
+| 5 | Der Spaltenkopf kennt kein Kurzlabel und keine Erklärung. | Kurzlabel und Beschreibung am Feld, Beschreibung als Tooltip am Kopf. |
+| 6 | Eine eigene Zelle ersetzt die Standardzelle ganz; die Standarddarstellung ist nicht wiederverwendbar. | Standardzelle als Baustein exportieren. |
+| 7 | Ein Datumsfeld gruppiert nur je Tag; Gruppen wie „Überfällig" und „Diese Woche" brauchen ein abgeleitetes Feld, das dann als Spalte und Filter auftaucht. | Gruppierung eines Datumsfelds nach Tag, Woche, Monat oder Fälligkeit; Felder, die nie Spalte sind. |
+| 8 | Die Spalte, nach der gruppiert ist, lässt sich nicht automatisch ausblenden. | Option an der Tabelle, Vorgabe an. |
+| 9 | Der Inhalt kann die Resthöhe der Seite nicht füllen; eine feste Höhe führt zu verschachteltem Scrollen. | Listenseite mit füllendem Inhalt als Vorgabe für Tabelle und Zeilenliste. |
+| 10 | Blättern im Client schneidet die Zeilen nicht. | Fehler, beheben. |
+| 11 | Spaltenbreiten sind nicht Teil der Ansicht. | In den Zustand der Sammlung aufnehmen. |
+| 12 | Die Sammlung hat keine Startauswahl, keine steuerbare Auswahl und keinen Startzustand ohne Steuerung. | Alle drei ergänzen. |
+| 13 | Ein Filter kann nicht „ich" sagen; eine Ansicht „Meine offenen" trägt eine feste Benutzer-Kennung. | Wert `@me`, aufgelöst gegen den Benutzer der Sammlung. |
+| 14 | Beim Überlauf der angehefteten Filter zeigt nichts, wie viele fehlen. | Zähler am Filter-Knopf. Anheften in der Oberfläche kommt später. |
+| 15 | Das Anzeige-Menü zeigt „Spalten" auch bei Ansichtsarten ohne Spalten. | Ansichtsart sagt, ob sie Spalten hat. |
+| 16 | Das Zeitformat muss jede Anwendung selbst als Anzeige-Option deklarieren. | Eingebaute Option, sobald ein sichtbares Feld eine Dauer ist. |
+| 17 | Eine Aktion hat kein Untermenü; „Status setzen" ist je Zielstatus eine eigene Aktion. | Aktionen mit Unteraktionen. Der Eingabeschritt folgt mit `R-18` in `S-04`. |
+| 18 | Zeilenliste und Kartenraster haben keinen Platz im Gruppenkopf. | Beschriftung und Aktionen je Gruppe wie in der Tabelle. |
+| 19 | `KpiTile` hat keinen Platz für eigenen Inhalt. | Slot ergänzen. |
+| 20 | `Grid` kennt keine Spaltenzahl je Breite. | Spaltenzahl je Breakpoint. |
+| 21 | Checkbox und Schalter fehlen als Atoms im Root-Barrel. | `Checkbox` und `Switch` mit Beschriftung. |
+| 22 | `DatePicker` kennt kein festes Heute. | Ergänzen. |
+| 23 | `InfoBanner` hat weder Ton noch Icon noch Aktion. | Ergänzen; der Banner-Platz der Templates nutzt ihn. |
+| 24 | `UserMenu` passt nur in den Fuß der Seitenleiste; der Katalog sieht es rechts in der Kopfzeile. | Form für die Kopfzeile. |
+| 25 | Die Suche schrumpft schmal auf wenige Zeichen; `Breadcrumbs` haben keine schmale Form. | Beides beheben. |
+| 26 | Für den Server-Betrieb fehlen öffentliche reine Funktionen zum Sortieren, Gruppieren und Summieren. | Unter `@meimberg/ui/collection` exportieren. |
+| 27 | Im Server-Betrieb stehen beim Blättern die Köpfe aller Gruppen auf jeder Seite. | Nur Gruppen mit Zeilen auf der Seite. |
+| 28 | Der Rahmen der Anwendung bringt drei axe-Befunde in jede Seite: Listenstruktur der Navigation und der Name des Benutzermenüs. | Beheben. |
+| 29 | Ansichtenleiste, Werkzeugleiste und Fuß folgen der Dichte der Ansicht nicht. | Für das Urteil des Designers. |
+| 30 | Bei 1280 px lassen Auswahlspalte, feste Spalten und Aktionsspalte nur ein Drittel der Breite für die übrigen Spalten. | Für das Urteil des Designers. |
+
+Aus der Umsetzung der Zonen kommen drei weitere Punkte dazu: Das Löschen einer Ansicht braucht eine Rückfrage. Die Auswertung in der Seitenleiste soll ohne den eigenen Filter zählen. Ein Filter-Chip auf einen Verweis zeigt nach einem Neuladen im Server-Betrieb die Kennung statt des Namens.
+
 ## Was nicht dazugehört
 
 Diese Bausteine kommen, wenn eine Anwendung sie braucht.
