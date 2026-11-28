@@ -444,7 +444,7 @@ Diese Bausteine kommen, wenn eine Anwendung sie braucht.
 
 ## Der Weg für Pulse
 
-Die Migration ist ein eigener Auftrag. v4 liefert dafür `docs/migration-v4.md` mit jeder Zuordnung alt nach neu.
+Die Umstellung von Pulse gehört seit dem 28.11.2026 zu diesem Vorhaben: Sie ist die Prüfung, ob die Bibliothek trägt. Sie beginnt nach dem ersten Vorab-Tag am Ende von `S-03`, läuft in einer eigenen Sitzung im Repository von Pulse auf einem Zweig und wird dort erst auf das Wort des Inhabers übernommen. Was Pulse dabei an der Bibliothek vermisst, fließt in `S-04` bis `S-06` zurück, bevor v4.0.0 erscheint. `docs/migration-v4.md` führt jede Zuordnung alt nach neu und die Abdeckung je Maske.
 
 ### Brüche
 
