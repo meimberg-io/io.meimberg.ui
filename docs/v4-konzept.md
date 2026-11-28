@@ -8,6 +8,8 @@ Stand 27.11.2026. Alle sechs Entscheidungen sind getroffen. Ausgangspunkt ist v3
 
 **Ziel:** v4 setzt den [Pattern-Katalog](patterns/katalog.md) um. Eine Maske wird danach zugeordnet und mit Feldern, Daten und Aktionen gefüllt. Filtern, Gruppieren, Auswählen, Ansichten speichern und Tastaturbedienung liegen in der Bibliothek und nicht mehr in der Anwendung.
 
+**Rahmen:** Es geht um `@meimberg/ui` und um Pulse als ersten Konsumenten. Trägt die Bibliothek Pulse, ohne dass dort Seitenaufbau oder Listenmechanik eigen bleiben, ist das Ziel erreicht. Weitere Anwendungen und Marken-Themes kommen danach.
+
 **Art des Vorhabens:** Ausbau, kein Neuanfang. Die Lücken stehen in der [Lückenanalyse](patterns/2026-11-27_lueckenanalyse.md). Rahmen, Basis-Eingaben, Rückmeldungen und Übersetzungen bleiben, wie sie sind.
 
 **Freigabe:** Die Entscheidungen im nächsten Abschnitt sind getroffen. Die Lieferung läuft Scheibe für Scheibe ohne Rückfrage bis v4.0.0.
