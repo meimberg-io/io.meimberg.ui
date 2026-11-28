@@ -104,6 +104,8 @@ async function openStory(page: Page, story: StoryEntry, scheme: string, density 
   await page.waitForSelector('body.sb-show-main:not(.sb-show-preparing-story)')
   await expect(page.locator('body.sb-show-errordisplay')).toHaveCount(0)
   await page.evaluate(() => document.fonts.ready)
+  // Text measured before a web font arrived is measured again once it has: two frames let that render land.
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
 }
 
 /**

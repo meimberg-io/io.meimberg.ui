@@ -25,7 +25,7 @@ jobs:
       - run: make storybook-build
 
   visual:
-    name: Screenshot-Vergleiche und axe (${{ matrix.shard }}/4)
+    name: Screenshot-Vergleiche und axe (${{ matrix.shard }}/8)
     # arm64 like the development machine: the reference images are created
     # locally in the same container and match pixel for pixel only on the same
     # architecture.
@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -43,7 +43,7 @@ jobs:
           node-version: '24'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
-      - run: make visual VISUAL_ARGS="--shard=${{ matrix.shard }}/4 --workers=100%"
+      - run: make visual VISUAL_ARGS="--shard=${{ matrix.shard }}/8 --workers=100%"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

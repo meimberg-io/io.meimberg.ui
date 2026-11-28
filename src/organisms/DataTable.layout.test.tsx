@@ -3,7 +3,7 @@
 // narrow screen.
 
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import {render, screen, within} from '@testing-library/react'
+import {act, render, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {Badge} from '../atoms/Badge'
 import {findScrollParent} from '../internal/data-table/CardWindow'
@@ -339,6 +339,31 @@ describe('numbers and sums', () => {
     const widest = Math.max(...sums.map(td => (td.textContent ?? '').length))
     expect(widest * 20 + 32).toBeGreaterThan(128)
     expect(Number.parseFloat(colWidth())).toBe(widest * 20 + 32)
+  })
+
+  it('measures the sums again when a web font has loaded', async () => {
+    // The fallback font is narrower than the web font: 10 px per character before the font arrives, 20 px after.
+    let perCharacter = 10
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const width = this.dataset.slot === 'sum-probe' ? (this.textContent ?? '').length * perCharacter : 0
+      return {width, height: 0, top: 0, left: 0, right: width, bottom: 0, x: 0, y: 0, toJSON: () => ({})} as DOMRect
+    })
+    const fonts = Object.assign(new EventTarget(), {ready: new Promise<void>(() => {})})
+    Object.defineProperty(document, 'fonts', {value: fonts, configurable: true})
+    try {
+      render(<Table grouping="status" />)
+      const sums = [...document.querySelectorAll<HTMLElement>('tfoot td, tbody tr[data-key^="group:"] td')].filter(td => td.textContent?.startsWith('€'))
+      const widest = Math.max(...sums.map(td => (td.textContent ?? '').length))
+      expect(Number.parseFloat(colWidth())).toBe(Math.max(128, widest * 10 + 32))
+
+      perCharacter = 20
+      await act(async () => {
+        fonts.dispatchEvent(new Event('loadingdone'))
+      })
+      expect(Number.parseFloat(colWidth())).toBe(widest * 20 + 32)
+    } finally {
+      Reflect.deleteProperty(document, 'fonts')
+    }
   })
 })
 

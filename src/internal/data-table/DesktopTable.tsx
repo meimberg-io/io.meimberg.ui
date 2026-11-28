@@ -42,9 +42,11 @@ export function DesktopTable<Row extends object>({model, props, format, onSumWid
   const scroll = useScrollState(scrollRef)
   const sumProbeRef = useRef<HTMLSpanElement>(null)
   const {aggregateFields, totals, groups, showFooter} = model
+  const fontEpoch = useFontEpoch()
 
   // Every sum of the page, those of groups out of the window included, is measured in the font of a sum: a column
-  // is never narrower than its widest sum, so no sum is cut.
+  // is never narrower than its widest sum, so no sum is cut. A web font that arrives later changes the widths, so
+  // the measurement runs again once fonts have loaded.
   useLayoutEffect(() => {
     const probe = sumProbeRef.current
     const frame = scrollRef.current
@@ -63,7 +65,7 @@ export function DesktopTable<Row extends object>({model, props, format, onSumWid
     }
     probe.textContent = ''
     onSumWidths(current => (sameWidths(current, next) ? current : next))
-  }, [onSumWidths, aggregateFields, totals, groups, showFooter, format])
+  }, [onSumWidths, aggregateFields, totals, groups, showFooter, format, fontEpoch])
   const [activeKey, setActiveKey] = useState<string | null>(null)
   const [activeColumn, setActiveColumn] = useState<string | null>(null)
   const pendingFocus = useRef<{key: string; columnId?: string} | null>(null)
@@ -399,4 +401,24 @@ function SpacerRow({height, span}: {height: number; span: number}) {
       <td colSpan={span} style={{height, padding: 0, border: 0}} />
     </tr>
   )
+}
+
+/** Counts the font loads of the document, so a measurement of text can run again when a web font arrives. */
+function useFontEpoch(): number {
+  const [epoch, setEpoch] = useState(0)
+  useEffect(() => {
+    const fonts = typeof document === 'undefined' ? undefined : document.fonts
+    if (fonts === undefined) return
+    let live = true
+    const bump = () => {
+      if (live) setEpoch(value => value + 1)
+    }
+    void fonts.ready.then(bump)
+    fonts.addEventListener('loadingdone', bump)
+    return () => {
+      live = false
+      fonts.removeEventListener('loadingdone', bump)
+    }
+  }, [])
+  return epoch
 }
