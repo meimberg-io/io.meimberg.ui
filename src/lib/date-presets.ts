@@ -3,7 +3,7 @@
 // preset token of a saved filter with the same code the picker uses.
 
 import {
-  endOfMonth, endOfQuarter, endOfWeek, endOfYear, format, startOfMonth, startOfQuarter, startOfWeek, startOfYear,
+  addWeeks, endOfMonth, endOfQuarter, endOfWeek, endOfYear, format, startOfMonth, startOfQuarter, startOfWeek, startOfYear,
   subDays, subMonths, subWeeks,
 } from 'date-fns'
 import type {FieldDateRange} from './fields'
@@ -14,6 +14,7 @@ export type WeekStart = 0 | 1 | 2 | 3 | 4 | 5 | 6
 export const DATE_RANGE_PRESET_IDS = [
   'today',
   'thisWeek',
+  'nextWeek',
   'lastWeek',
   'thisMonth',
   'lastMonth',
@@ -24,6 +25,19 @@ export const DATE_RANGE_PRESET_IDS = [
 
 export type DateRangePresetId = (typeof DATE_RANGE_PRESET_IDS)[number]
 
+export function isDateRangePresetId(id: string): id is DateRangePresetId {
+  return (DATE_RANGE_PRESET_IDS as readonly string[]).includes(id)
+}
+
+/**
+ * The first day of the week of a date-fns locale; Sunday for a locale that names none, as date-fns reads it. The
+ * collection hook resolves week presets and week groups with it, so a server that answers a snapshot passes
+ * `weekStartOf(dateLocale)` of the user's locale as `weekStartsOn`.
+ */
+export function weekStartOf(dateLocale: {options?: {weekStartsOn?: WeekStart}} | null | undefined): WeekStart {
+  return dateLocale?.options?.weekStartsOn ?? 0
+}
+
 export interface DateRangePresetRange {
   id: DateRangePresetId
   /** The range this preset stands for, relative to `today`; both ends are set. */
@@ -32,13 +46,24 @@ export interface DateRangePresetRange {
 
 const ISO_DAY = 'yyyy-MM-dd'
 
+/** The calendar day of `date` in the time zone of the runtime, as `YYYY-MM-DD`. */
+export function isoDay(date: Date): string {
+  return format(date, ISO_DAY)
+}
+
+/** The start of the calendar day `YYYY-MM-DD` in the time zone of the runtime. */
+export function startOfIsoDay(day: string): Date {
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(year, month - 1, date)
+}
+
 function span(from: Date, to: Date): FieldDateRange {
-  return {from: format(from, ISO_DAY), to: format(to, ISO_DAY)}
+  return {from: isoDay(from), to: isoDay(to)}
 }
 
 /**
  * The default presets in the order of `DATE_RANGE_PRESET_IDS`: today, this
- * week, last week, this month, last month, this quarter, this year and the
+ * week, next week, last week, this month, last month, this quarter, this year and the
  * last 30 days (today and the 29 days before). Default week start: Monday.
  */
 export function dateRangePresetRanges(weekStartsOn: WeekStart = 1): DateRangePresetRange[] {
@@ -46,6 +71,13 @@ export function dateRangePresetRanges(weekStartsOn: WeekStart = 1): DateRangePre
   return [
     {id: 'today', range: today => span(today, today)},
     {id: 'thisWeek', range: today => span(startOfWeek(today, week), endOfWeek(today, week))},
+    {
+      id: 'nextWeek',
+      range: today => {
+        const next = addWeeks(today, 1)
+        return span(startOfWeek(next, week), endOfWeek(next, week))
+      },
+    },
     {
       id: 'lastWeek',
       range: today => {

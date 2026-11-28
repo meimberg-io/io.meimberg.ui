@@ -316,7 +316,7 @@ export function Combobox<T extends ComboboxItem>({
           )}
           {showError ? (
             <div id={listId} role="alert" className="flex items-center gap-2 px-3 py-3">
-              <span className="caption flex-1 text-destructive">{l.loadError}</span>
+              <span className="caption flex-1 text-destructive-text">{l.loadError}</span>
               <button
                 type="button"
                 onMouseDown={event => event.preventDefault()}

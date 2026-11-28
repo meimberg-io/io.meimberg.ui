@@ -4,7 +4,7 @@
 import {CUSTOMERS, PEOPLE, customerReference} from '../directory'
 import {createRandom} from '../random'
 import {dayFromToday} from '../today'
-import type {Order, OrderContract, OrderStatus, OrderType} from './fields'
+import type {Order, OrderBillingCycle, OrderContract, OrderProof, OrderStatus, OrderType} from './fields'
 
 const TITLES: Record<OrderType, string[]> = {
   project: ['Neubau', 'Ausbaustufe 2', 'Anbindung Buchhaltung', 'Umstellung auf neue Oberfläche', 'Pilotbetrieb', 'Migration der Altdaten'],
@@ -33,6 +33,8 @@ const SOLD_HOURS: Record<OrderType, number[]> = {
 const RATES = [105, 115, 125, 135, 150]
 const LICENCE_VALUES = [4800, 9600, 14400, 24000]
 const TARGETS = [0.9, 0.95, 1, 1, 1]
+const CYCLES: OrderBillingCycle[] = ['monthly', 'monthly', 'quarterly', 'milestone']
+const PROOFS: OrderProof[] = ['timesheet', 'timesheet', 'flat', 'none']
 
 const ORDER_COUNT = 60
 const FIRST_NUMBER = 2601
@@ -55,21 +57,29 @@ function makeOrder(index: number, random: ReturnType<typeof createRandom>): Orde
   const billedShare = status === 'closed' ? 1 : random.pick([0, 0.4, 0.6, 0.8, 0.9])
   const hoursPlanned = status === 'offer' ? 0 : Math.round((hoursSold * random.pick([0.8, 0.9, 1, 1, 1.1])) / 30) * 30
 
+  const contract = random.pick(CONTRACTS[type])
+  // A quota has a part of its hours left for the running period, or is overdrawn.
+  const balance = contract === 'quota' && status !== 'offer' ? random.pick([-240, -60, 90, 180, 300, 480]) : null
+
   return {
     id: `AU-${FIRST_NUMBER + index}`,
     title: `${project.label}: ${random.pick(TITLES[type])}`,
     type,
-    contract: random.pick(CONTRACTS[type]),
+    contract,
     status,
+    billingCycle: type === 'project' ? random.pick(CYCLES) : random.pick(['monthly', 'quarterly'] as const),
+    proof: contract === 'fixed' ? random.pick(['flat', 'none'] as const) : random.pick(PROOFS),
     customer: customerReference(customer),
     project,
-    owner: random.pick(PEOPLE.slice(0, 6)),
+    // The first person is the signed-in user and is responsible for more orders than the others.
+    owner: random.chance(0.4) ? PEOPLE[0]! : random.pick(PEOPLE.slice(1, 6)),
     start: dayFromToday(-random.int(20, 400)),
     end: type === 'maintenance' || type === 'support' ? dayFromToday(random.int(30, 220)) : status === 'closed' ? dayFromToday(-random.int(1, 60)) : random.chance(0.2) ? null : dayFromToday(random.int(10, 300)),
     hoursSold,
     hoursPlanned,
     hoursBooked,
     hoursBilled: Math.round((hoursBooked * billedShare) / 30) * 30,
+    balance,
     target: random.pick(TARGETS),
     value,
     delivered,

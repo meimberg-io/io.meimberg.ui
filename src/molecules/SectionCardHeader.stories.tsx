@@ -51,7 +51,7 @@ export const WithAction: Story = {
         title="Current tasks"
         subtitle="5 open · 2 overdue"
         action={
-          <a href="#" className="caption text-primary hover:underline">
+          <a href="#" className="caption text-primary-text hover:underline">
             View all →
           </a>
         }
@@ -75,7 +75,7 @@ export const BaseSizeWithCount: Story = {
           </>
         }
         action={
-          <a href="#" className="caption text-primary hover:underline">
+          <a href="#" className="caption text-primary-text hover:underline">
             + New project
           </a>
         }

@@ -65,7 +65,7 @@ export function SelectableTile({
         {label}
       </span>
       <span
-        className="-ml-1 mr-2.5 flex size-4 shrink-0 scale-50 items-center justify-center self-center rounded-full bg-primary text-white opacity-0 motion-move group-data-[on=true]:scale-100 group-data-[on=true]:opacity-100"
+        className="-ml-1 mr-2.5 flex size-4 shrink-0 scale-50 items-center justify-center self-center rounded-full bg-primary text-primary-foreground opacity-0 motion-move group-data-[on=true]:scale-100 group-data-[on=true]:opacity-100"
         aria-hidden="true"
       >
         <Check className="size-2.5" strokeWidth={3.5} />

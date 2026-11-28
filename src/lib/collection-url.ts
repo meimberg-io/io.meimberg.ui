@@ -15,27 +15,46 @@
 //   view's widths as a whole; `w=` stands for "no widths although the view
 //   has some".
 // - `group=-` is "no grouping although the view groups".
+// - A shipped view (`readonly: true`) is written with what deviates from it. A
+//   view of a user is written with its id and the whole state, since whoever
+//   opens the link may not have that view: the address then resolves to the
+//   default view in the same state.
 // - `prefix` puts every name behind `<prefix>.`, so two collections share one
-//   address.
+//   address. `f`, `d` and `w` are no prefixes: `f.<name>` already is a filter.
 
 import type {CollectionSnapshot, CollectionSort, CollectionState, CollectionView, FilterCondition, FilterOperator} from './collection'
 import {defaultViewId, diffState, isColumnSize, isFilterValid, resolveViewState} from './collection-state'
+import {isGroupableField} from './fields'
 import type {FieldDefinition} from './fields'
 
 export interface CollectionAddressOptions {
-  views: CollectionView[]
+  /**
+   * Every view the address may name. A view the app ships carries `readonly: true` and is written as its id and
+   * what deviates from it; a view without it is a view of a user and is written with the whole state.
+   */
+  views: readonly CollectionView[]
   defaults?: Partial<CollectionState>
   /** Id of the view the address leaves out. Default: the first view. */
   defaultView?: string
+  /** Puts every name behind `<prefix>.`. Not `f`, `d` or `w`, nor a prefix that starts with one of them and a dot. */
   prefix?: string
+  /**
+   * The collection's fields, of any row type. With them the address compares like the collection hook does: a
+   * column list of every column field in definition order is "all columns", and a condition of a view on a field
+   * the collection does not have is left out.
+   */
+  fields?: readonly FieldDefinition<never>[]
 }
 
 export interface ParseCollectionOptions extends CollectionAddressOptions {
   /** The collection's fields, of any row type. */
-  fields: FieldDefinition<never>[]
+  fields: readonly FieldDefinition<never>[]
+  /** The view types the collection offers. With them `as=` takes one of these only; without them any key. */
+  viewTypes?: readonly string[]
 }
 
-export type CollectionParamsInput = URLSearchParams | Record<string, string | string[] | undefined>
+/** The parameters of an address: `URLSearchParams`, or the record a server page receives as `searchParams`. */
+export type CollectionParamsInput = URLSearchParams | Readonly<Record<string, string | readonly string[] | undefined>>
 
 const SINGLE_NAMES = new Set(['view', 'q', 'f', 'sort', 'group', 'cols', 'w', 'density', 'as', 'd', 'page'])
 const NO_GROUPING = '-'
@@ -67,14 +86,25 @@ function sameJson(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b)
 }
 
+const RESERVED_PREFIX = /^[fdw](?:\.|$)/
+
+/** A prefix that reads as a filter, a display option or a column width would claim the parameters of another collection. */
+function checkPrefix(prefix: string | undefined): void {
+  if (prefix !== undefined && RESERVED_PREFIX.test(prefix)) {
+    throw new Error(`The prefix "${prefix}" of a collection address is reserved: "f.", "d." and "w." start the names of filters, display options and column widths. Choose another prefix.`)
+  }
+}
+
 /**
- * Writes a snapshot as query parameters: the view (left out when it is the
- * default view) and every part of the state that deviates from it. A view id
- * that `views` does not hold is written with the whole state, so the address
- * reads the same whichever view it resolves to.
+ * Writes a snapshot as query parameters. A shipped view (`readonly: true`) is
+ * written as its id (left out when it is the default view) and every part of
+ * the state that deviates from it. A view of a user, and a view id that
+ * `views` does not hold, is written with its id and the whole state, so the
+ * address reads the same whichever view it resolves to.
  */
 export function serializeCollection(snapshot: CollectionSnapshot, options: CollectionAddressOptions): URLSearchParams {
-  const {views, defaults, defaultView, prefix} = options
+  const {views, defaults, defaultView, prefix, fields} = options
+  checkPrefix(prefix)
   const name = (local: string) => (prefix ? `${prefix}.${local}` : local)
   const params = new URLSearchParams()
   const {state} = snapshot
@@ -82,13 +112,13 @@ export function serializeCollection(snapshot: CollectionSnapshot, options: Colle
   const fallbackId = defaultViewId(views, defaultView)
   const viewId = snapshot.view ?? fallbackId
   const view = views.find(entry => entry.id === viewId)
-  const unknownView = viewId !== null && view === undefined
-  const base = resolveViewState(view, defaults)
-  const changed: Partial<CollectionState> = unknownView ? state : diffState(state, base)
+  const wholeState = viewId !== null && view?.readonly !== true
+  const base = resolveViewState(view, defaults, {fields})
+  const changed: Partial<CollectionState> = wholeState ? state : diffState(state, base, {fields})
   // A link restores the conditions in the order they were set, although that order does not make a view dirty.
-  const filtersChanged = unknownView || !sameJson(state.filters, base.filters)
+  const filtersChanged = wholeState || !sameJson(state.filters, base.filters)
 
-  if (viewId !== null && viewId !== fallbackId) params.set(name('view'), viewId)
+  if (viewId !== null && (wholeState || viewId !== fallbackId)) params.set(name('view'), viewId)
   if (changed.search !== undefined) params.set(name('q'), state.search)
   if (filtersChanged) {
     if (state.filters.length === 0) params.set(name('f'), '')
@@ -161,7 +191,8 @@ function parseSort(raw: string, fields: Map<string, FieldDefinition<never>>): Co
   for (const token of splitList(raw)) {
     const descending = token.startsWith('-')
     const field = unescapeToken(descending ? token.slice(1) : token)
-    if (!fields.has(field) || sort.some(entry => entry.field === field)) continue
+    const definition = fields.get(field)
+    if (definition === undefined || definition.sortable === false || sort.some(entry => entry.field === field)) continue
     sort.push({field, direction: descending ? 'desc' : 'asc'})
   }
   return sort
@@ -177,15 +208,18 @@ function parseColumns(raw: string, fields: Map<string, FieldDefinition<never>>):
 }
 
 /**
- * Reads a snapshot from query parameters. Tolerant and never throws: an
- * unknown view resolves to the default view; a condition on an unknown field,
- * with an operator the field does not offer or with malformed values is
- * dropped, as is an unknown field in `sort`, `group`, `cols` and `w.<fieldId>`
- * and a width that is no whole number of px. A part of which nothing valid
- * remains leaves the view's own value in place.
+ * Reads a snapshot from query parameters. Tolerant of whatever the address
+ * holds and never throws on it: an unknown view resolves to the default view;
+ * a condition on an unknown field, with an operator the field does not offer
+ * or with malformed values is dropped, as is an unknown field in `sort`,
+ * `group`, `cols` and `w.<fieldId>`, a field in `sort` that is not sortable,
+ * a field in `group` that is not groupable, a view type the collection does
+ * not offer (with `viewTypes`) and a width that is no whole number of px. A
+ * part of which nothing valid remains leaves the view's own value in place.
  */
 export function parseCollection(params: CollectionParamsInput, options: ParseCollectionOptions): CollectionSnapshot {
-  const {views, defaults, defaultView, prefix} = options
+  const {views, defaults, defaultView, prefix, viewTypes} = options
+  checkPrefix(prefix)
   const fields = new Map(options.fields.map(field => [field.id, field]))
   const entries: [string, string][] = []
   for (const [key, value] of entriesOf(params)) {
@@ -196,7 +230,7 @@ export function parseCollection(params: CollectionParamsInput, options: ParseCol
 
   const requested = first('view')
   const viewId = requested !== undefined && views.some(view => view.id === requested) ? requested : defaultViewId(views, defaultView)
-  const state = resolveViewState(views.find(view => view.id === viewId), defaults)
+  const state = resolveViewState(views.find(view => view.id === viewId), defaults, {fields: options.fields})
 
   const search = first('q')
   if (search !== undefined) state.search = search
@@ -217,7 +251,10 @@ export function parseCollection(params: CollectionParamsInput, options: ParseCol
 
   const group = first('group')
   if (group === NO_GROUPING) state.grouping = null
-  else if (group !== undefined && fields.has(unescapeToken(group))) state.grouping = unescapeToken(group)
+  else if (group !== undefined) {
+    const field = fields.get(unescapeToken(group))
+    if (field !== undefined && isGroupableField(field)) state.grouping = field.id
+  }
 
   const columns = first('cols')
   if (columns === ALL_COLUMNS) state.columns = null
@@ -243,16 +280,17 @@ export function parseCollection(params: CollectionParamsInput, options: ParseCol
   if (density === 'comfortable' || density === 'compact') state.density = density
 
   const viewType = first('as')
-  if (viewType !== undefined && viewType !== '') state.viewType = viewType
+  if (viewType !== undefined && viewType !== '' && (viewTypes === undefined || viewTypes.includes(viewType))) state.viewType = viewType
 
-  const displayEntries = entries.filter(entry => entry[0].startsWith('d.') && entry[0].length > 2)
+  // `__proto__` is no key of a display option: assigned to a record it would set the prototype instead of an entry.
+  const displayEntries = entries.filter(entry => entry[0].startsWith('d.') && entry[0].length > 2 && entry[0] !== 'd.__proto__')
   if (displayEntries.length > 0) {
-    const display: Record<string, string> = {}
+    const display = new Map<string, string>()
     for (const [local, value] of displayEntries) {
       const key = local.slice(2)
-      if (!Object.hasOwn(display, key)) display[key] = value
+      if (!display.has(key)) display.set(key, value)
     }
-    state.display = display
+    state.display = Object.fromEntries(display)
   } else if (first('d') !== undefined) {
     state.display = {}
   }
@@ -269,6 +307,7 @@ export function parseCollection(params: CollectionParamsInput, options: ParseCol
  * same `prefix`.
  */
 export function mergeCollectionParams(current: URLSearchParams, next: URLSearchParams, prefix?: string): URLSearchParams {
+  checkPrefix(prefix)
   const merged = new URLSearchParams()
   for (const [key, value] of current.entries()) {
     if (localName(key, prefix) === null) merged.append(key, value)

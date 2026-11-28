@@ -40,11 +40,11 @@ const SIZE_CLASS: Record<ChipSize, string> = {
 /** Getönter Zustand: aktiver Toggle und entfernbarer Chip. */
 const TINT_CLASS: Record<Tone, string> = {
   neutral: 'border-foreground/20 bg-secondary text-foreground',
-  primary: 'border-primary/30 bg-primary/10 text-primary',
-  success: 'border-success/30 bg-success/10 text-success',
-  warning: 'border-warning/30 bg-warning/10 text-warning',
-  info: 'border-info/30 bg-info/10 text-info',
-  destructive: 'border-destructive/30 bg-destructive/10 text-destructive',
+  primary: 'border-primary/30 bg-primary/10 text-primary-text',
+  success: 'border-success/30 bg-success/10 text-success-text',
+  warning: 'border-warning/30 bg-warning/10 text-warning-text',
+  info: 'border-info/30 bg-info/10 text-info-text',
+  destructive: 'border-destructive/30 bg-destructive/10 text-destructive-text',
 }
 
 const IDLE_CLASS = 'border-border text-muted-foreground hover:text-foreground hover:bg-accent/40'
@@ -140,7 +140,7 @@ function ToggleChip({
     >
       <Leading icon={icon} leading={leading} size={size} />
       {children != null && <span data-slot="label" className={labelClass(compactBelow)}>{children}</span>}
-      {typeof count === 'number' && <span data-slot="count" className="caption tabular-nums opacity-80">{count}</span>}
+      {typeof count === 'number' && <span data-slot="count" className="caption tabular-nums">{count}</span>}
     </button>
   )
 }

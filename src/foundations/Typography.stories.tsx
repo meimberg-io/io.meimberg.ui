@@ -54,7 +54,7 @@ export const All: Story = {
             }}
           >
             <div style={{display: 'flex', justifyContent: 'space-between', gap: 16, marginBottom: 8}}>
-              <code style={{fontSize: 13, fontWeight: 600, color: 'var(--primary)'}}>
+              <code style={{fontSize: 13, fontWeight: 600, color: 'var(--primary-text)'}}>
                 .{r.className}
               </code>
               <span style={{fontFamily: 'monospace', fontSize: 11, color: 'var(--muted-foreground)'}}>

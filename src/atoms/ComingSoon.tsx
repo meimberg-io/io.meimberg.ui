@@ -66,7 +66,7 @@ export function ComingSoon({
     >
       <Icon icon={Sparkles} size="lg" />
       {hasTitle && <div className="caption font-medium">{title}</div>}
-      <div className="caption text-muted-foreground/80">{description ?? l.description}</div>
+      <div className="caption text-muted-foreground">{description ?? l.description}</div>
     </div>
   )
 }

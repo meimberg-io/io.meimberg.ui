@@ -34,9 +34,9 @@ export const Variants: Story = {
   render: () => (
     <div className="flex items-center gap-4">
       <Icon icon={Inbox} size="md" />
-      <Icon icon={Sparkles} size="md" className="text-primary" />
-      <Icon icon={Check} size="md" className="text-success" />
-      <Icon icon={X} size="md" className="text-destructive" />
+      <Icon icon={Sparkles} size="md" className="text-primary-text" />
+      <Icon icon={Check} size="md" className="text-success-text" />
+      <Icon icon={X} size="md" className="text-destructive-text" />
     </div>
   ),
 }

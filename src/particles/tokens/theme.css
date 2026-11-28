@@ -67,31 +67,36 @@
   --popover: hsl(0 0% 100%);
   --popover-foreground: hsl(222 20% 12%);
 
-  --primary: hsl(221 83% 53%);
+  --primary: hsl(221 83% 51%);
   --primary-foreground: hsl(0 0% 100%);
+  --primary-text: hsl(221 83% 41%);
 
   --secondary: hsl(220 14% 95%);
   --secondary-foreground: hsl(222 20% 20%);
 
   --muted: hsl(220 14% 95%);
-  --muted-foreground: hsl(220 9% 44%);
+  --muted-foreground: hsl(220 9% 41%);
 
   --accent: hsl(220 14% 95%);
   --accent-foreground: hsl(222 20% 20%);
 
-  --destructive: hsl(0 72% 51%);
+  --destructive: hsl(0 72% 48%);
   --destructive-foreground: hsl(0 0% 100%);
+  --destructive-text: hsl(0 72% 37%);
 
   --border: hsl(220 13% 89%);
   --input: hsl(220 13% 89%);
-  --ring: hsl(221 83% 53%);
+  --ring: hsl(221 83% 51%);
 
-  --success: hsl(142 64% 36%);
+  --success: hsl(142 64% 28%);
   --success-foreground: hsl(0 0% 100%);
+  --success-text: hsl(142 64% 23%);
   --warning: hsl(38 92% 50%);
   --warning-foreground: hsl(26 83% 14%);
+  --warning-text: hsl(38 92% 26%);
   --info: hsl(199 89% 48%);
-  --info-foreground: hsl(0 0% 100%);
+  --info-foreground: hsl(199 80% 10%);
+  --info-text: hsl(199 89% 28%);
 
   --elev-card: 0 1px 2px color-mix(in srgb, var(--foreground) 5%, transparent),
                0 1px 1px color-mix(in srgb, var(--foreground) 4%, transparent);
@@ -107,12 +112,12 @@
 
   --sidebar-background: hsl(220 14% 96%);
   --sidebar-foreground: hsl(220 9% 35%);
-  --sidebar-primary: hsl(221 83% 53%);
+  --sidebar-primary: hsl(221 83% 51%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
   --sidebar-accent: hsl(220 14% 92%);
   --sidebar-accent-foreground: hsl(222 20% 15%);
   --sidebar-border: hsl(220 13% 89%);
-  --sidebar-ring: hsl(221 83% 53%);
+  --sidebar-ring: hsl(221 83% 51%);
 }
 
 .dark {
@@ -125,31 +130,36 @@
   --popover: hsl(222 12% 11%);
   --popover-foreground: hsl(220 13% 91%);
 
-  --primary: hsl(217 91% 60%);
+  --primary: hsl(217 91% 63%);
   --primary-foreground: hsl(222 47% 11%);
+  --primary-text: hsl(217 91% 73%);
 
   --secondary: hsl(222 10% 17%);
   --secondary-foreground: hsl(220 13% 91%);
 
   --muted: hsl(222 10% 17%);
-  --muted-foreground: hsl(220 9% 55%);
+  --muted-foreground: hsl(220 9% 59%);
 
   --accent: hsl(222 10% 17%);
   --accent-foreground: hsl(220 13% 91%);
 
-  --destructive: hsl(0 63% 55%);
+  --destructive: hsl(0 63% 52%);
   --destructive-foreground: hsl(0 0% 100%);
+  --destructive-text: hsl(0 63% 71%);
 
   --border: hsl(222 10% 19%);
   --input: hsl(222 10% 19%);
-  --ring: hsl(217 91% 60%);
+  --ring: hsl(217 91% 63%);
 
   --success: hsl(142 55% 45%);
   --success-foreground: hsl(142 60% 8%);
+  --success-text: hsl(142 55% 50%);
   --warning: hsl(38 90% 55%);
   --warning-foreground: hsl(26 83% 10%);
+  --warning-text: hsl(38 90% 55%);
   --info: hsl(199 89% 58%);
   --info-foreground: hsl(199 80% 10%);
+  --info-text: hsl(199 89% 61%);
 
   /* Dark-Mode: Schatten sind schwarz-basiert, NICHT foreground-basiert.
    * `--foreground` ist im Dark-Mode nahezu weiß — als Schatten ergäbe das
@@ -170,12 +180,12 @@
 
   --sidebar-background: hsl(222 14% 7%);
   --sidebar-foreground: hsl(220 9% 70%);
-  --sidebar-primary: hsl(217 91% 60%);
+  --sidebar-primary: hsl(217 91% 63%);
   --sidebar-primary-foreground: hsl(222 47% 11%);
   --sidebar-accent: hsl(222 10% 13%);
   --sidebar-accent-foreground: hsl(220 13% 91%);
   --sidebar-border: hsl(222 10% 15%);
-  --sidebar-ring: hsl(217 91% 60%);
+  --sidebar-ring: hsl(217 91% 63%);
 }
 
 @theme inline {
@@ -189,6 +199,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-text: var(--primary-text);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -197,6 +208,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-text: var(--destructive-text);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -205,10 +217,13 @@
    * eigenem `@theme inline` (siehe README § Eigene Marke und Produkt-Tokens). */
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-success-text: var(--success-text);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-warning-text: var(--warning-text);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
+  --color-info-text: var(--info-text);
 
   --shadow-card: var(--elev-card);
   --shadow-floating: var(--elev-floating);
@@ -394,7 +409,7 @@
    * `getByLabelText('Title')` (textContent) gegen "Title*". */
   &::after {
     content: ' *';
-    color: var(--destructive);
+    color: var(--destructive-text);
     font-weight: 600;
   }
 }

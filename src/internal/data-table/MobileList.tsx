@@ -1,13 +1,21 @@
 'use client'
 
+// The table on narrow screens: one card per row, group headers as section
+// headings. A long list is windowed against the ancestor that scrolls it, or
+// the page: only the cards in view are in the DOM. A short list, and any list
+// in an environment without layout, renders every card.
+
+import {useCallback, useId} from 'react'
 import {Badge} from '../../atoms/Badge'
 import {ActionButton} from '../../molecules/ActionButton'
 import {ActionMenu} from '../../molecules/ActionMenu'
 import {cn} from '../../lib/cn'
-import {getAggregateTone, getFieldValue, type FieldDefinition} from '../../lib/fields'
+import {getAggregateTone, getFieldValue, wrapLinesOf, type FieldDefinition} from '../../lib/fields'
 import {ChevronRight} from '../../particles/icons'
 import {Card} from '../../ui/card'
 import {Skeleton} from '../../ui/skeleton'
+import {useHasLayout} from '../collection/use-has-layout'
+import {CardWindow} from './CardWindow'
 import {formatAggregate, type CellFormatOptions} from './cell-format'
 import {FieldCell, TONE_TEXT} from './cells'
 import {defaultGroupLabel} from './group-label'
@@ -15,11 +23,20 @@ import {rowCountLabel} from './labels'
 import type {GroupItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
 import {dataAttributes, tableName} from './frame-props'
+import {LoadingLine} from './LoadingLine'
 import {EmptyBlock, ErrorBlock} from './StateBlocks'
 import type {DataTableProps} from './types'
 import type {DataTableModel} from './use-data-table'
 
 const SKELETON_CARDS = 8
+/** From this many cards and group headings on the list is windowed. */
+const WINDOW_FROM = 60
+const WINDOW_INITIAL = 20
+/** `gap-3` of the list in px. */
+const CARD_GAP = 12
+const GROUP_HEADING_HEIGHT = 44
+const CARD_PADDING = 32
+const CARD_LINE = 28
 
 interface MobileListProps<Row extends object> {
   model: DataTableModel<Row>
@@ -45,6 +62,8 @@ function RowCard<Row extends object>({item, model, props, format}: MobileListPro
       override={props.cells?.[field.id]}
       onOpen={onOpen}
       tabbable
+      // A card has the room a table cell lacks: a wrapping field shows its whole text.
+      lines={wrapLinesOf(field) > 1 ? 'all' : undefined}
     />
   )
   return (
@@ -99,6 +118,10 @@ function GroupHeading<Row extends object>({item, model, props, format}: MobileLi
       : props.groupLabel
         ? props.groupLabel({field, key: group.key, rows: group.rows})
         : defaultGroupLabel(field, group, format, model.labels.noValue)
+  const descriptionId = useId()
+  const groupContext = field === null ? null : {field, key: group.key, rows: group.rows}
+  const description = groupContext === null ? undefined : props.groupDescription?.(groupContext) || undefined
+  const summary = groupContext === null ? undefined : props.groupSummary?.(groupContext)
   return (
     <section data-key={item.key} className="flex flex-col gap-1 px-1 pt-2">
       <div className="flex items-center gap-2">
@@ -113,6 +136,7 @@ function GroupHeading<Row extends object>({item, model, props, format}: MobileLi
           <button
             type="button"
             aria-expanded={!collapsed}
+            aria-describedby={description ? descriptionId : undefined}
             className="flex w-full cursor-pointer items-center gap-2 rounded-sm text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => model.toggleGroup(group.key)}
           >
@@ -124,26 +148,47 @@ function GroupHeading<Row extends object>({item, model, props, format}: MobileLi
             </Badge>
           </button>
         </h3>
+        {summary != null && summary !== false && (
+          <div data-slot="group-summary" className="flex shrink-0 items-center gap-1.5">
+            {summary}
+          </div>
+        )}
       </div>
+      {description && (
+        <p id={descriptionId} data-slot="group-description" className="body-sm text-muted-foreground">
+          {description}
+        </p>
+      )}
       <AggregateLines model={model} aggregates={group.aggregates} format={format} />
     </section>
   )
 }
 
-/** The table on narrow screens: one card per row, group headers as section headings. */
 export function MobileList<Row extends object>({model, props, format}: MobileListProps<Row>) {
   const {loading = false, error = null, className} = props
   const noRows = props.rows.length === 0
   const shared = {model, props, format}
+  const {items} = model
+  const hasLayout = useHasLayout()
+  const windowed = hasLayout && items.length >= WINDOW_FROM
+  const cardHeight = CARD_PADDING + model.fields.length * CARD_LINE
+  const getKey = useCallback((index: number) => items[index]?.key ?? String(index), [items])
+  const estimateSize = useCallback((index: number) => (items[index]?.kind === 'group' ? GROUP_HEADING_HEIGHT : cardHeight), [items, cardHeight])
+  const renderItem = (index: number) => {
+    const item = items[index]
+    if (!item) return null
+    return item.kind === 'group' ? <GroupHeading item={item} {...shared} /> : <RowCard item={item} {...shared} />
+  }
   const named = props['aria-label'] !== undefined || props['aria-labelledby'] !== undefined
   return (
     <div
-      className={cn('flex flex-col gap-3', className)}
+      className={cn('relative flex flex-col gap-3', className)}
       {...dataAttributes(props)}
       {...(named ? {role: 'group', ...tableName(props, model.labels)} : {})}
       data-slot="data-table"
       aria-busy={loading || undefined}
     >
+      <LoadingLine active={loading && !error && !noRows} className="top-0" />
       {error && <ErrorBlock error={error} labels={model.labels} />}
       {!error && loading && noRows && Array.from({length: SKELETON_CARDS}, (_, index) => (
         <Card key={index} aria-hidden className="flex flex-col gap-2 p-4">
@@ -152,9 +197,20 @@ export function MobileList<Row extends object>({model, props, format}: MobileLis
         </Card>
       ))}
       {!error && !loading && noRows && <EmptyBlock empty={props.empty} labels={model.labels} />}
-      {!error && !(noRows) && (
-        <div className={cn('flex flex-col gap-3', loading && 'opacity-60')}>
-          {model.items.map(item => (item.kind === 'group' ? <GroupHeading key={item.key} item={item} {...shared} /> : <RowCard key={item.key} item={item} {...shared} />))}
+      {!error && !noRows && windowed && (
+        <CardWindow
+          count={items.length}
+          getKey={getKey}
+          estimateSize={estimateSize}
+          gap={CARD_GAP}
+          renderItem={renderItem}
+          initialCount={WINDOW_INITIAL}
+          className={cn(loading && 'cursor-progress')}
+        />
+      )}
+      {!error && !noRows && !windowed && (
+        <div className={cn('flex flex-col gap-3', loading && 'cursor-progress')}>
+          {items.map(item => (item.kind === 'group' ? <GroupHeading key={item.key} item={item} {...shared} /> : <RowCard key={item.key} item={item} {...shared} />))}
         </div>
       )}
       {!error && !noRows && model.showFooter && (

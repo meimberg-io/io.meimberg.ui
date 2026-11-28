@@ -64,7 +64,7 @@ export const DashedWithLinkAction: Story = {
     title: 'No projects',
     description: 'Create the first project in this workspace.',
     action: (
-      <a href="#" className="text-sm font-medium text-primary hover:underline cursor-pointer">
+      <a href="#" className="text-sm font-medium text-primary-text hover:underline cursor-pointer">
         Create first project
       </a>
     ),

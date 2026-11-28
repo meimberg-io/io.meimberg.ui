@@ -35,10 +35,10 @@ describe('IconButton', () => {
   it('quiet shows the tone on hover only, ghost at rest', () => {
     const {rerender} = render(<IconButton tone="destructive" aria-label="x"><EditIcon /></IconButton>)
     expect(screen.getByRole('button').className).toContain('text-muted-foreground')
-    expect(screen.getByRole('button').className).toContain('hover:text-destructive')
+    expect(screen.getByRole('button').className).toContain('hover:text-destructive-text')
     rerender(<IconButton variant="ghost" tone="destructive" aria-label="x"><EditIcon /></IconButton>)
     expect(screen.getByRole('button').className).not.toContain('text-muted-foreground')
-    expect(screen.getByRole('button').className).toContain('text-destructive')
+    expect(screen.getByRole('button').className).toContain('text-destructive-text')
   })
 
   it('busy sets aria-busy, spins the icon and ignores clicks', async () => {
@@ -65,11 +65,11 @@ describe('IconButton', () => {
   it('maps variant × tone to rest and hover classes', () => {
     const cases = [
       ['outline', 'neutral', ['border', 'border-border', 'bg-card', 'text-muted-foreground', 'hover:text-foreground', 'hover:border-foreground/30', 'hover:bg-surface-2']],
-      ['outline', 'primary', ['border-border', 'hover:text-primary', 'hover:border-primary/30', 'hover:bg-primary/10']],
+      ['outline', 'primary', ['border-border', 'hover:text-primary-text', 'hover:border-primary/30', 'hover:bg-primary/10']],
       ['solid', 'neutral', ['bg-secondary', 'text-secondary-foreground']],
       ['solid', 'destructive', ['bg-destructive', 'text-destructive-foreground', 'hover:bg-destructive/90']],
-      ['quiet', 'warning', ['text-muted-foreground', 'hover:text-warning', 'hover:bg-warning/10']],
-      ['ghost', 'warning', ['text-warning', 'hover:bg-warning/10']],
+      ['quiet', 'warning', ['text-muted-foreground', 'hover:text-warning-text', 'hover:bg-warning/10']],
+      ['ghost', 'warning', ['text-warning-text', 'hover:bg-warning/10']],
       ['solid', 'warning', ['bg-warning', 'text-warning-foreground']],
     ] as const
     for (const [variant, tone, classes] of cases) {
@@ -99,13 +99,13 @@ describe('IconButton', () => {
     expect(button).toHaveAttribute('aria-pressed', 'true')
     expect(button).toHaveAttribute('data-state', 'on')
     const list = button.className.split(' ')
-    expect(list).toContain('text-primary')
+    expect(list).toContain('text-primary-text')
     expect(list).toContain('bg-primary/10')
     expect(list).not.toContain('text-muted-foreground')
 
     rerender(<IconButton variant="outline" tone="success" pressed aria-label="Star"><EditIcon /></IconButton>)
     const outline = screen.getByRole('button').className.split(' ')
-    expect(outline).toEqual(expect.arrayContaining(['text-success', 'border-success/30', 'bg-success/10']))
+    expect(outline).toEqual(expect.arrayContaining(['text-success-text', 'border-success/30', 'bg-success/10']))
     expect(outline).not.toContain('border-border')
     expect(outline).not.toContain('bg-card')
 

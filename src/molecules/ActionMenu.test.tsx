@@ -50,7 +50,7 @@ describe('ActionMenu', () => {
     expect(screen.getByText('E')).toHaveClass('ml-auto')
     expect(items[1]).toHaveAttribute('data-disabled')
     expect(screen.getByText('Already archived')).toBeInTheDocument()
-    expect(items[2]).toHaveClass('text-destructive')
+    expect(items[2]).toHaveClass('text-destructive-text')
   })
 
   it('runs an action on select and does not run a disabled one', async () => {

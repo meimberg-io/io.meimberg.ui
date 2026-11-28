@@ -3,8 +3,8 @@
 // a value the way the table does.
 
 import {formatDateValue, formatMonthValue, formatTimeValue} from './datetime'
-import {isNumericField} from './fields'
-import type {DateFieldDefinition, FieldDefinition, FieldOption, FieldReference} from './fields'
+import {getFieldReference, isNumericField} from './fields'
+import type {DateFieldDefinition, FieldDefinition, FieldOption} from './fields'
 import {EMPTY_VALUE, formatCurrency, formatDuration, formatNumber, formatPercent, type DurationDisplay} from './format'
 
 /** The words of a boolean field without labels of its own. */
@@ -85,7 +85,7 @@ export function formatFieldText<Row>(field: FieldDefinition<Row>, value: unknown
       return (value as unknown[]).map(entry => findFieldOption(field, entry)?.label ?? String(entry)).join(', ')
     case 'reference':
     case 'person':
-      return (value as FieldReference).label
+      return getFieldReference(value)?.label ?? EMPTY_VALUE
     case 'boolean':
       return value === true
         ? (field.labels?.true ?? options.labels?.yes ?? defaultFieldFormatLabels.yes)

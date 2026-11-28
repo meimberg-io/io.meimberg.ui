@@ -35,7 +35,7 @@ describe('EditableSection', () => {
     rerender(<EditableSection title="Projects" editing onToggleEdit={vi.fn()} />)
     const toggle = screen.getByRole('button', {name: 'Edit'})
     expect(toggle).toHaveAttribute('aria-pressed', 'true')
-    expect(toggle).toHaveClass('text-primary')
+    expect(toggle).toHaveClass('text-primary-text')
   })
 
   it('merges className into the header', () => {

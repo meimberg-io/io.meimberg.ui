@@ -56,6 +56,45 @@ describe('CollectionTiles', () => {
     expect(within(section).getByRole('list', {name: 'Done'})).toHaveAttribute('data-slot', 'grid')
   })
 
+  it('makes the label of a group a heading and separates the header from its tiles with a rule', () => {
+    const {collection} = setup()
+    act(() => collection().setGrouping('status'))
+    const headings = screen.getAllByRole('heading', {level: 3})
+    expect(headings.map(heading => heading.textContent)).toEqual(['New', 'In progress', 'Done'])
+    expect(groupHeader('Done')).toHaveClass('border-b')
+    expect(screen.getByRole('group', {name: 'Done'})).toBeInTheDocument()
+  })
+
+  it('shows a description and a passive summary in the group header, with the field of the grouping', () => {
+    const {collection} = setup({
+      groupDescription: ({field, key, rows}) => (key === 'done' ? `${rows.length} tickets with ${field.label} done` : undefined),
+      groupSummary: ({key}) => (key === 'done' ? <span>all billed</span> : null),
+    })
+    act(() => collection().setGrouping('status'))
+    const header = groupHeader('Done')
+    expect(within(header).getByText('2 tickets with Status done')).toHaveAttribute('data-slot', 'group-description')
+    expect(screen.getByRole('group', {name: 'Done'})).toHaveAccessibleDescription('2 tickets with Status done')
+    const summary = header.querySelector<HTMLElement>('[data-slot="group-summary"]')!
+    expect(summary).toHaveTextContent('all billed')
+    expect(Boolean(summary.compareDocumentPosition(header.querySelector('[data-slot="aggregates"]')!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+    expect(groupHeader('New').querySelector('[data-slot="group-summary"]')).toBeNull()
+  })
+
+  it('tells `renderTile` the group a tile stands in, so the tiles of one group may look different', () => {
+    const {collection} = setup({
+      renderTile: (ticket, context) => (
+        <span data-group={context.group?.key ?? 'none'} data-count={context.group?.count}>
+          {ticket.title}
+        </span>
+      ),
+    })
+    expect(screen.getByText('Renew licence')).toHaveAttribute('data-group', 'none')
+    act(() => collection().setGrouping('status'))
+    expect(screen.getByText('Renew licence')).toHaveAttribute('data-group', 'done')
+    expect(screen.getByText('Renew licence')).toHaveAttribute('data-count', '2')
+    expect(screen.getByText('Unlock account')).toHaveAttribute('data-group', 'new')
+  })
+
   it('takes its own label and actions in the group header', async () => {
     const user = userEvent.setup()
     const run = vi.fn()
@@ -169,6 +208,20 @@ describe('CollectionTiles', () => {
       expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
       expect(screen.queryByRole('list')).toBeNull()
     })
+  })
+
+  it('shows the loading line at the top of the tiles while the collection reloads with rows', () => {
+    const {container, rerender} = setup({}, {options: {loading: true}})
+    const line = container.querySelector<HTMLElement>('[data-slot="loading-line"]')!
+    expect(line).toHaveAttribute('aria-hidden', 'true')
+    expect(line).toHaveClass('top-0')
+    expect(line.parentElement).toBe(container.querySelector('[data-slot="tiles"]'))
+    rerender(
+      <TicketCollection>
+        <CollectionTiles<Ticket> renderTile={ticket => <span>{ticket.title}</span>} />
+      </TicketCollection>,
+    )
+    expect(container.querySelector('[data-slot="loading-line"]')).toBeNull()
   })
 
   it('carries the density of the collection', () => {

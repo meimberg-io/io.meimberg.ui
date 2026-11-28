@@ -12,6 +12,7 @@ import {dataAttributes, tableName} from './frame-props'
 import {HeaderCell} from './HeaderCell'
 import {indexItemsByKey} from './list-model'
 import {isNavigationKey, nextIndex} from './keyboard'
+import {LoadingLine} from './LoadingLine'
 import {EmptyBlock, ErrorBlock} from './StateBlocks'
 import type {DataTableProps} from './types'
 import {useCellEditing} from './use-cell-editing'
@@ -274,7 +275,9 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
   const rowCountForAria = items.length + 1 + (hasFooter ? 1 : 0)
 
   return (
-    <div className={cn('overflow-hidden rounded-lg border bg-card', className)} {...dataAttributes(props)} data-slot="data-table">
+    <div className={cn('relative overflow-hidden rounded-lg border bg-card', className)} {...dataAttributes(props)} data-slot="data-table">
+      {/* Outside the scroll area, so it stays under the header row while the rows scroll. */}
+      <LoadingLine active={loading && showRows} className="top-row-head" />
       {/* `relative`: the visually hidden texts of cells are positioned against the scroll area and scroll with the rows. */}
       <div
         ref={scrollRef}
@@ -307,7 +310,7 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
               ))}
             </tr>
           </thead>
-          <tbody className={cn(loading && !noRows && 'opacity-60')} aria-hidden={showSkeleton || undefined}>
+          <tbody className={cn(loading && !noRows && 'cursor-progress')} aria-hidden={showSkeleton || undefined}>
             {showSkeleton && Array.from({length: SKELETON_ROWS}, (_, index) => <SkeletonRow key={index} ctx={ctx} />)}
             {showRows && virtual.paddingTop > 0 && <SpacerRow height={virtual.paddingTop} span={columnViews.length} />}
             {showRows &&

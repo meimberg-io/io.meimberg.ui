@@ -283,6 +283,66 @@ describe('RowList', () => {
   })
 
   describe('group header', () => {
+    it('shows a description after label and count and describes the group and its toggle with it', () => {
+      const groupDescription = vi.fn(({key, rows}: {key: string; rows: Task[]}) => (key === 'desk' ? `${rows.length} tasks at the desk` : undefined))
+      render(<List groups={groups} groupDescription={groupDescription} />)
+      expect(groupDescription).toHaveBeenCalledWith({key: 'desk', rows: groups[0].rows})
+      const header = groupHeader('Service desk')
+      const description = within(header).getByText('3 tasks at the desk')
+      expect(description).toHaveAttribute('data-slot', 'group-description')
+      expect(screen.getByRole('group', {name: 'Service desk'})).toHaveAccessibleDescription('3 tasks at the desk')
+      expect(within(header).getByRole('button', {name: 'Collapse group'})).toHaveAccessibleDescription('3 tasks at the desk')
+      // The description is no part of the name of the group.
+      expect(screen.getByRole('list', {name: 'Service desk'})).toBeInTheDocument()
+      const network = screen.getByRole('group', {name: 'Network'})
+      expect(network).not.toHaveAttribute('aria-describedby')
+      expect(groupHeader('Network').querySelector('[data-slot="group-description"]')).toBeNull()
+    })
+
+    it('places a passive summary before the sums and the actions', () => {
+      render(
+        <List
+          groups={groups}
+          groupSummary={({key, rows}) => (key === 'desk' ? <span>{rows.length} waiting</span> : null)}
+          groupActions={() => [{id: 'add', label: 'Add', primary: true}]}
+        />,
+      )
+      const header = groupHeader('Service desk')
+      const summary = header.querySelector<HTMLElement>('[data-slot="group-summary"]')!
+      expect(summary).toHaveTextContent('3 waiting')
+      const following = (other: Element) => Boolean(summary.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING)
+      expect(following(header.querySelector('[data-slot="aggregates"]')!)).toBe(true)
+      expect(following(header.querySelector('[data-slot="group-actions"]')!)).toBe(true)
+      expect(groupHeader('Network').querySelector('[data-slot="group-summary"]')).toBeNull()
+    })
+
+    it('tells the renderer of a row the group it stands in', () => {
+      const seen = new Map<string, string | null>()
+      render(
+        <List
+          groups={groups}
+          renderRow={(task, context) => {
+            seen.set(task.id, context.group?.key ?? null)
+            return <span>{task.title}</span>
+          }}
+        />,
+      )
+      expect(Object.fromEntries(seen)).toEqual({a: 'desk', c: 'desk', e: 'desk', b: 'network', d: 'network'})
+    })
+
+    it('names no group to the renderer in a list without grouping', () => {
+      const groupsSeen: unknown[] = []
+      render(
+        <List
+          renderRow={(task, context) => {
+            groupsSeen.push(context.group)
+            return <span>{task.title}</span>
+          }}
+        />,
+      )
+      expect(groupsSeen.every(group => group === null)).toBe(true)
+    })
+
     it('renders the label of a group through `groupLabel`, with the key and the rows of the group', () => {
       const groupLabel = vi.fn(({key, rows}: {key: string; rows: Task[]}) => (
         <span>

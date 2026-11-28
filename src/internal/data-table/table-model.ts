@@ -26,8 +26,12 @@ import type {DataTableSort} from './types'
 export const SELECT_COLUMN_ID = '__select'
 export const ACTIONS_COLUMN_ID = '__actions'
 
-const SELECT_COLUMN_SIZE = 48
-const ACTIONS_COLUMN_SIZE = 104
+// The control columns hold a checkbox, or one direct action and the menu, with 6 px on either side of the two
+// buttons. With a coarse pointer a control is a tap target of 44 px, and the columns make room for it.
+const SELECT_COLUMN_SIZE = 40
+const SELECT_COLUMN_SIZE_COARSE = 44
+const ACTIONS_COLUMN_SIZE = 80
+const ACTIONS_COLUMN_SIZE_COARSE = 104
 const DEFAULT_COLUMN_SIZE = 176
 const DEFAULT_NUMERIC_SIZE = 128
 const DEFAULT_PRIMARY_SIZE = 280
@@ -61,11 +65,13 @@ export function maxSizeOf<Row>(field: FieldDefinition<Row>): number {
 /** Column definitions of the visible fields. A column needs an accessor to be sortable; cells read the value from the field. */
 export function buildColumnDefs<Row extends object>(
   fields: readonly FieldDefinition<Row>[],
-  {selectable, hasActions}: {selectable: boolean; hasActions: boolean},
+  {selectable, hasActions, coarsePointer = false}: {selectable: boolean; hasActions: boolean; coarsePointer?: boolean},
 ): ColumnDef<Features, Row>[] {
   const columns: ColumnDef<Features, Row>[] = []
+  const selectSize = coarsePointer ? SELECT_COLUMN_SIZE_COARSE : SELECT_COLUMN_SIZE
+  const actionsSize = coarsePointer ? ACTIONS_COLUMN_SIZE_COARSE : ACTIONS_COLUMN_SIZE
   if (selectable) {
-    columns.push({id: SELECT_COLUMN_ID, header: '', size: SELECT_COLUMN_SIZE, minSize: SELECT_COLUMN_SIZE, maxSize: SELECT_COLUMN_SIZE})
+    columns.push({id: SELECT_COLUMN_ID, header: '', size: selectSize, minSize: selectSize, maxSize: selectSize})
   }
   for (const field of fields) {
     columns.push({
@@ -80,7 +86,7 @@ export function buildColumnDefs<Row extends object>(
     })
   }
   if (hasActions) {
-    columns.push({id: ACTIONS_COLUMN_ID, header: '', size: ACTIONS_COLUMN_SIZE, minSize: ACTIONS_COLUMN_SIZE, maxSize: ACTIONS_COLUMN_SIZE})
+    columns.push({id: ACTIONS_COLUMN_ID, header: '', size: actionsSize, minSize: actionsSize, maxSize: actionsSize})
   }
   return columns
 }
@@ -96,6 +102,8 @@ export interface TableModelOptions<Row extends object> {
   pinned: readonly string[]
   selectable: boolean
   hasActions: boolean
+  /** The pointer is coarse (touch): the control columns are as wide as a tap target needs. */
+  coarsePointer: boolean
 }
 
 export function useTableModel<Row extends object>({
@@ -109,8 +117,9 @@ export function useTableModel<Row extends object>({
   pinned,
   selectable,
   hasActions,
+  coarsePointer,
 }: TableModelOptions<Row>): TableInstance<Row> {
-  const columns = useMemo(() => buildColumnDefs(fields, {selectable, hasActions}), [fields, selectable, hasActions])
+  const columns = useMemo(() => buildColumnDefs(fields, {selectable, hasActions, coarsePointer}), [fields, selectable, hasActions, coarsePointer])
   const sorting = useMemo(() => toSortingState(sort), [sort])
   const pinnedKey = pinned.join('\u0000')
   const columnPinning = useMemo<ColumnPinningState>(

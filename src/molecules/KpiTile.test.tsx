@@ -125,7 +125,7 @@ describe('KpiTile', () => {
         delta={{value: 1, direction: 'up'}}
       />,
     )
-    expect(delta(container).className).toContain('text-success')
+    expect(delta(container).className).toContain('text-success-text')
   })
 
   it('labels prop overrides the comparison text', () => {

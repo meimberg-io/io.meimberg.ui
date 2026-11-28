@@ -158,15 +158,14 @@ So sieht eine Liste in der Anwendung aus:
 
 ```tsx
 const [userViews, setUserViews] = useLocalStorageViews('tickets')
+const config = {fields: ticketFields, views: ticketViews, userViews}
 const tickets = useCollection({
+  ...config,
   id: 'tickets',
-  fields: ticketFields,
   rows,
   getRowId: ticket => ticket.id,
-  views: ticketViews,
-  userViews,
   onUserViewsChange: setUserViews,
-  ...useUrlCollection({fields: ticketFields, views: ticketViews}),
+  ...useUrlCollection(config),
 })
 
 <ListPage
@@ -179,6 +178,8 @@ const tickets = useCollection({
   content={{table: <CollectionTable pinned={['number', 'title']} />}}
 />
 ```
+
+Beide Hooks lesen dieselbe Konfiguration. Die mitgelieferten Ansichten in `ticketViews` tragen `readonly: true`: Von ihnen steht nur die Abweichung in der Adresse, von einer eigenen Ansicht der ganze Zustand, damit ein geteilter Link überall dieselbe Liste öffnet.
 
 ## Umfang
 
@@ -226,11 +227,11 @@ Die Reihenfolge der Spalten legt die Ansicht fest. Umsortieren durch Ziehen komm
 ### Filter, Ansichten, Adresse
 
 - **Modell.** Ein Filter ist eine Bedingung aus Feld, Operator und Werten. Die Operatoren folgen dem Feldtyp: „ist eines von" und „ist keines von" bei Auswahl, „enthält" bei Text, Vergleiche bei Zahl und Datum, „ist leer" überall. Jede Auswahl nimmt mehrere Werte.
-- **Überlauf nach `R-03`.** Sichtbar sind die angehefteten Filter der Ansicht. Weitere kommen über „Filter hinzufügen" und stehen in der Filterzeile. Die Werkzeugleiste bleibt einzeilig.
+- **Überlauf nach `R-03`.** Sichtbar sind die angehefteten Filter der Ansicht, in höchstens zwei Zeilen; was dann nicht passt, steht hinter dem Filter-Knopf mit Zähler. Weitere kommen über „Filter hinzufügen" und stehen in der Filterzeile.
 - **Abhängige Filter nach `R-04`.** Ein Filter nennt das Feld, von dem er abhängt, und ist gesperrt, bis es gesetzt ist.
 - **Ansichten nach `R-07` und `R-08`.** Eine Ansicht speichert Filter, Anzeige und Ansichtsart. Mitgelieferte Ansichten sind schreibgeschützt.
 - **Adresse nach `R-29`.** Die Adresse trägt die Ansicht und jede Abweichung davon in lesbarer Form, etwa `?view=offen&f.status=in:neu,arbeit&q=drucker&sort=-deadline`.
-- **Erweiterter Filter nach `R-28`.** Das Modell sieht Gruppen mit UND und ODER vor. Der Dialog dazu gehört nicht zu v4; der Katalog vermerkt das an der Regel.
+- **Erweiterter Filter nach `R-28`.** Die Filter einer Sammlung sind eine flache Liste, deren Bedingungen alle gelten müssen; mehrere Werte einer Bedingung gelten als „eines von". Gruppen mit UND und ODER gehören nicht zu v4. Kommen sie, dann als eigener Teil des Zustands neben dieser Liste, damit Adresse und gespeicherte Ansichten von v4 gültig bleiben.
 
 ### ST-02, ST-03, ST-04
 
@@ -385,12 +386,12 @@ Was beim Umsetzen auffällt und nicht sofort behoben wird, steht hier, bis es er
 
 | Punkt | Gefunden in | Vorschlag |
 | --- | --- | --- |
-| Die Zustandsfarben haben als Text- und Flächenfarbe zu wenig Kontrast: Erfolg, Warnung und Info liegen im hellen Theme unter 4,5 zu 1. Die Liste der bekannten axe-Befunde führt dazu rund 1000 Stellen, die meisten in den Stories der Tabelle mit ihren Badges, Schwellenfarben und Initialen. | `S-01`, `S-02` | In `S-03` beheben: lesbare Text-Tokens je Zustand und getönte Flächen mit dunklem Text, in beiden Themes und in Hell und Dunkel; die Liste der bekannten Befunde muss danach für Kontrast leer sein. |
 | Die Hülle des einfachen Tabellen-Primitives `ui/table` ist ein scrollbarer Bereich ohne Tastaturfokus. `DataTable` hat das Problem nicht mehr. | `S-01` | Mit `CollectionSection` in `S-03` prüfen, ob `ui/table` noch direkt genutzt wird. |
 | Der Vergleichslauf der CI braucht in vier Teilen knapp 13 Minuten für 1329 Prüfungen. Mit jeder Scheibe kommen Stories dazu. | `S-01` | Ab etwa 20 Minuten die Zahl der Teile erhöhen. |
 | Tippt jemand in einer Sprache mit Komma als Dezimaltrenner `1.5`, gilt die Eingabe als ungültig und nicht als 1,5. Das verhindert, dass aus `1.5` still 15 wird. | `S-02` | Bei Rückmeldung aus der Nutzung überdenken. |
 | Die Auswahl mit Suche gegen den Server lässt die bisherige Liste sichtbar, solange die neue Antwort aussteht. Per Tastatur ist sie dann nicht wählbar, per Maus schon. | `S-02` | Kein Handlungsbedarf. |
-| Liegen zwei Sammlungen mit Präfix auf einer Seite und ändern sich beide innerhalb derselben Navigation, überschreibt die zweite die Änderung der ersten in der Adresse. | `S-03` | Beheben, sobald eine Seite zwei Sammlungen in der Adresse führt. |
+| Eine Zustandsfarbe als Textfarbe (`text-success` statt `text-success-text`) hält den Kontrast nicht. Das Farb-Skript stellt eine Anwendung um, eine Lint-Regel dagegen fehlt. | `S-03` | Regel in `S-06` mit den übrigen Lint-Regeln. |
+| axe misst weder Hover noch Fokus und stuft je Theme rund 490 Stellen als nicht bestimmbar ein. Der Kontrast dieser Zustände ist nur über die Token-Werte gerechnet. | `S-03` | In `S-06` die Zustände Hover und Fokus der gefüllten Bausteine einmal nachmessen. |
 | Farbverläufe weichen seit der Umstellung der Farb-Tokens um höchstens eine von 255 Stufen je Kanal ab, weil der Build Farbwerte auf Hex rundet. Flächenfarben sind unverändert. | `S-01` | Kein Handlungsbedarf. |
 
 ## Lücken aus den Beispielen
@@ -427,28 +428,47 @@ Die drei Listen-Beispiele sind mit dem Auftrag entstanden, nichts zu umgehen: Wa
 | 26 | Für den Server-Betrieb fehlen öffentliche reine Funktionen zum Sortieren, Gruppieren und Summieren. | Unter `@meimberg/ui/collection` exportieren. | geschlossen |
 | 27 | Im Server-Betrieb stehen beim Blättern die Köpfe aller Gruppen auf jeder Seite. | Nur Gruppen mit Zeilen auf der Seite. | geschlossen |
 | 28 | Der Rahmen der Anwendung bringt drei axe-Befunde in jede Seite: Listenstruktur der Navigation und der Name des Benutzermenüs. | Beheben. | geschlossen |
-| 29 | Ansichtenleiste, Werkzeugleiste und Fuß folgen der Dichte der Ansicht nicht. | Die ganze Listenfläche folgt der Dichte der Ansicht: Abstände und Höhen der Leisten gehen mit, die Bedienelemente der Werkzeugleiste bleiben auf ihrer kleinen Stufe. | in Arbeit |
-| 30 | Bei 1280 px lassen Auswahlspalte, feste Spalten und Aktionsspalte nur ein Drittel der Breite für die übrigen Spalten. | Auswahl- und Aktionsspalte schmaler fassen; die Beispiele heften nur an, was beim Scrollen stehen bleiben muss. | in Arbeit |
+| 29 | Ansichtenleiste, Werkzeugleiste und Fuß folgen der Dichte der Ansicht nicht. | Die ganze Listenfläche folgt der Dichte der Ansicht: Abstände und Höhen der Leisten gehen mit, die Bedienelemente der Werkzeugleiste bleiben auf ihrer kleinen Stufe. | geschlossen |
+| 30 | Bei 1280 px lassen Auswahlspalte, feste Spalten und Aktionsspalte nur ein Drittel der Breite für die übrigen Spalten. | Auswahl- und Aktionsspalte schmaler fassen; die Beispiele heften nur an, was beim Scrollen stehen bleiben muss. | geschlossen |
 
 Aus der Umsetzung der Zonen kamen drei weitere Punkte dazu, alle drei sind geschlossen: Das Löschen einer Ansicht fragt nach. Die Auswertung in der Seitenleiste zählt ohne den eigenen Filter. Ein Filter-Chip auf einen Verweis zeigt auch nach einem Neuladen im Server-Betrieb den Namen.
 
 ### Lücken aus dem Abgleich mit den Vorlagen
 
-Die Beispiele werden Zone für Zone mit Bildschirmfotos der Masken abgeglichen, die sie nachstellen. Was eine Vorlage zeigt und die Bibliothek nicht kann, steht hier.
+Die Beispiele werden Zone für Zone mit Bildschirmfotos der Masken abgeglichen, die sie nachstellen. Was eine Vorlage zeigt und die Bibliothek nicht kann, steht hier. Die Lücken 42 bis 60 kommen aus der zweiten Runde der Beispiele. Was davon offen ist, wird nach dem ersten Vorab-Tag geschlossen, parallel zur Umstellung von Pulse.
 
 | Nr. | Lücke | Entscheidung | Stand |
 | --- | --- | --- | --- |
-| 31 | Die Ansichtenleiste zeigt nicht, wie viele Zeilen eine Ansicht hat. | Zähler je Ansicht: im Client gerechnet, im Server-Betrieb von der Anwendung geliefert. | in Arbeit |
-| 32 | Ein angehefteter Filter ist immer eine Auswahl. Die Vorlagen zeigen Filter mit wenigen Werten als Schalter nebeneinander, je mit Trefferzahl. | Darstellung als Chips mit Zähler; ein Ja-Nein-Feld als ein einzelner Schalter. Zustand und Adresse bleiben gleich. | in Arbeit |
-| 33 | Eine Zelle schneidet langen Text ab. Die Vorlagen zeigen Titel über zwei Zeilen. | Umbruch bis zu einer Zeilenzahl je Feld; die Tabelle misst die Höhe ihrer Zeilen. | in Arbeit |
-| 34 | Der Gruppenkopf hat Beschriftung, Anzahl und Summen, aber keinen Hinweistext und keine eigenen Zähler. | Beschreibung und passive Zusammenfassung je Gruppe, in Tabelle, Zeilenliste und Kartenraster. | in Arbeit |
-| 35 | Die Kartenliste der Tabelle auf schmalen Bildschirmen rendert jede Zeile; mit 10.000 Zeilen ist die Seite nicht mehr bedienbar. | Wie in der Tabelle nur der sichtbare Ausschnitt. | in Arbeit |
-| 36 | In der schmalen Werkzeugleiste bleibt der Suche gut ein Viertel der Breite. | Die Suche bekommt mindestens die halbe Breite. | in Arbeit |
+| 31 | Die Ansichtenleiste zeigt nicht, wie viele Zeilen eine Ansicht hat. | Zähler je Ansicht: im Client gerechnet, im Server-Betrieb von der Anwendung geliefert. | geschlossen |
+| 32 | Ein angehefteter Filter ist immer eine Auswahl. Die Vorlagen zeigen Filter mit wenigen Werten als Schalter nebeneinander, je mit Trefferzahl. | Darstellung als Chips mit Zähler; ein Ja-Nein-Feld als ein einzelner Schalter. Zustand und Adresse bleiben gleich. | geschlossen |
+| 33 | Eine Zelle schneidet langen Text ab. Die Vorlagen zeigen Titel über zwei Zeilen. | Umbruch bis zu einer Zeilenzahl je Feld; die Tabelle misst die Höhe ihrer Zeilen. | geschlossen |
+| 34 | Der Gruppenkopf hat Beschriftung, Anzahl und Summen, aber keinen Hinweistext und keine eigenen Zähler. | Beschreibung und passive Zusammenfassung je Gruppe, in Tabelle, Zeilenliste und Kartenraster. | geschlossen |
+| 35 | Die Kartenliste der Tabelle auf schmalen Bildschirmen rendert jede Zeile; mit 10.000 Zeilen ist die Seite nicht mehr bedienbar. | Wie in der Tabelle nur der sichtbare Ausschnitt. | geschlossen |
+| 36 | In der schmalen Werkzeugleiste bleibt der Suche gut ein Viertel der Breite. | Die Suche bekommt mindestens die halbe Breite. | geschlossen |
 | 37 | Formatierter Text ist kein Feld: Der Editor ist ein eigener Baustein ohne Bindung an Formular und Lesedarstellung. | Feld für formatierten Text mit Lese- und Bearbeitungszustand. | `S-04` |
 | 38 | Dateien lassen sich an einen Datensatz nicht anhängen. | Feld zur Auswahl von Dateien mit Liste und Entfernen. Das Hochladen bleibt Sache der Anwendung. | `S-04` |
 | 39 | Schlagwörter lassen sich nicht frei eingeben. | Eingabe mit Vorschlägen und neuen Werten. | `S-04` |
 | 40 | Ein Feld hat keinen Platz für Aktionen an seinem Rand, etwa „jetzt", „leeren" oder „anlegen". | Aktionen am Feld als Daten. | `S-04` |
 | 41 | Der Dialog zum Bearbeiten kennt keine Eigenschaftenzeile aus kompakten Feldern für Status, Priorität, Termin und Schlagwörter. | Kompakte Darstellung eines Felds als Chip mit Auswahl. | `S-04` |
+| 42 | Die Tabelle hat keine Aktionen am Gruppenkopf; Zeilenliste und Kartenraster haben sie. | `groupActions` auch an der Tabelle. | offen |
+| 43 | Eine eigene Gruppenbeschriftung ersetzt die Standardbeschriftung ganz; ein Wochentag oder Icon davor heißt, sie neu zu bauen. | Der Kontext liefert die Standardbeschriftung mit. | offen |
+| 44 | Ein Datumsfilter kennt kein „bis einschließlich"; „überfällig oder heute" braucht ein abgeleitetes Feld. Das Kürzel „nächste Woche" fehlt. | Operatoren „bis" und „ab" einschließlich des Tages, Kürzel für die nächste Woche. | geschlossen |
+| 45 | Eine Zahl null lässt sich nicht als leere Zelle zeigen. | Option am Zahlenfeld. | offen |
+| 46 | Eine Spalte lässt sich nicht hervorheben. | Betonung am Feld als getönte Spalte. | offen |
+| 47 | Ein einklappbarer Abschnitt mit Titel fehlt als Baustein. | Molecule zum Auf- und Zuklappen; der Banner-Platz und freie Seiten nutzen ihn. | offen |
+| 48 | Nur das Titelfeld öffnet die Zeile; die Vorlagen öffnen auch über die Nummer. | Jedes Feld kann als Verweis auf den Datensatz markiert werden. | offen |
+| 49 | Die Spaltenwahl hat keine Suche, auch bei 22 Feldern nicht. | Suche ab zehn Feldern. | offen |
+| 50 | Die Gruppe ohne Wert steht immer am Ende. | Lage der Gruppe ohne Wert am Feld wählbar. | offen |
+| 51 | `Checkbox` hat keine runde Form und keinen Ton; der Erledigt-Schalter einer Aufgabe ist rund und trägt die Farbe der Priorität. | Form und Ton an der `Checkbox`. | offen |
+| 52 | Ein Fortschrittsbalken fehlt im Root-Barrel; drei Beispiele greifen auf die Vendor-Schicht zu. | Atom für Fortschritt mit Ton und Beschriftung. | offen |
+| 53 | Karten im Raster tragen keinen Ton, und alle Gruppen haben dieselbe Spaltenzahl. | Ton je Karte und Kartenbreite je Gruppe. | offen |
+| 54 | Eine Kennzahl-Kachel kann einen Filter setzen, aber nicht „alle" bedeuten. Die Trefferzahl steht nur im Fuß. | Kachel, die den Filter ihres Felds leert; Trefferzahl wahlweise in der Werkzeugleiste. | offen |
+| 55 | `Grid` kennt höchstens vier Spalten. | Bis sechs Spalten. | offen |
+| 56 | `SelectableTile` hat keine zweite Zeile. | Unterzeile als Eigenschaft. | offen |
+| 57 | `CollectionSection` rahmt Titel, Unterzeile, Aktionen und Zeilen nicht gemeinsam; eine Aktion lässt sich nicht als Verweis zeigen. | Gerahmte Variante mit Unterzeile; Aktion in Verweis-Form. | offen |
+| 58 | Über dem Seitenkopf ist kein Platz für einen Umschalter des Kontexts. | Zone über dem Seitenkopf an `Page`. | offen |
+| 59 | Die Sortierung, die eine Ansicht selbst mitbringt, erscheint als Chip. | Die Filterzeile zeigt nur, was von der aktiven Ansicht abweicht. | offen |
+| 60 | Navigation, Pfad, Benutzermenü und Aktionen nehmen je eine eigene Verweis-Komponente. | Eine Verweis-Komponente, einmal am Provider gesetzt; die Eigenschaft am Baustein bleibt als Ausnahme. | offen |
 
 ## Was nicht dazugehört
 

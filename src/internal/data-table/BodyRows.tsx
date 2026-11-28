@@ -1,6 +1,6 @@
 'use client'
 
-import type {ReactNode} from 'react'
+import {useId, type ReactNode} from 'react'
 import {ActionButton} from '../../molecules/ActionButton'
 import {ActionMenu, ActionMenuItems} from '../../molecules/ActionMenu'
 import {Badge} from '../../atoms/Badge'
@@ -18,7 +18,7 @@ import {rowCountLabel} from './labels'
 import type {GroupItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
 import {summaryCells, type SummaryCell} from './summary'
-import {bodyCellClass, edgeClass, pinStyle} from './table-styles'
+import {bodyCellClass, cellPaddingClass, edgeClass, pinStyle, wrapLinesOfView} from './table-styles'
 import type {DataTableProps} from './types'
 import type {ColumnView, DataTableModel} from './use-data-table'
 
@@ -111,6 +111,7 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
               override={props.cells?.[view.field.id]}
               onOpen={onOpen}
               tabbable={active}
+              lines={wrapLinesOfView(view)}
             />
           )
         }
@@ -119,7 +120,9 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
             key={view.id}
             aria-hidden={view.kind === 'filler' || undefined}
             style={pinStyle(view)}
-            className={cn(bodyCellClass(view, ctx.scroll), view.kind === 'actions' && 'overflow-visible')}
+            className={cn(bodyCellClass(view, ctx.scroll), view.kind === 'actions' && 'overflow-visible', view.kind === 'select' && 'cursor-pointer')}
+            // The whole cell of the select column toggles the row; a click on the checkbox itself does not reach it.
+            onClick={view.kind === 'select' ? event => model.toggleRow(item.id, event.shiftKey) : undefined}
           >
             {content}
           </td>
@@ -158,27 +161,62 @@ function summaryCellElement<Row extends object>(
     selectCell: ReactNode
     aggregates: Record<string, number | null>
     sticky: 'bottom' | null
+    /** Passive content at the end of the label cell, before the sums. */
+    summary?: ReactNode
+    /** Toggles what the checkbox of the select cell toggles; the whole cell is its click target. */
+    onSelect?: () => void
   },
 ): ReactNode {
-  const base = 'truncate border-b px-cell-x align-middle bg-surface-2'
+  const frame = 'border-b align-middle bg-surface-2'
+  const base = cn('truncate', frame)
+  const padded = cn(base, 'px-cell-x')
   const stickyClass = options.sticky === 'bottom' ? 'sticky bottom-0 z-20 border-t' : ''
   switch (cell.kind) {
     case 'select':
       return (
-        <td key={cell.key} style={pinStyle(cell.view)} className={cn('h-row', base, stickyClass, 'z-20', edgeClass(cell.view, ctx.scroll))}>
+        <td
+          key={cell.key}
+          style={pinStyle(cell.view)}
+          className={cn('h-row', base, cellPaddingClass(cell.view), stickyClass, 'z-20', edgeClass(cell.view, ctx.scroll), options.onSelect && 'cursor-pointer')}
+          onClick={options.onSelect}
+        >
           {options.selectCell}
         </td>
       )
     case 'actions':
-      return <td key={cell.key} style={pinStyle(cell.view)} className={cn('h-row', base, stickyClass, 'z-20', edgeClass(cell.view, ctx.scroll))} />
+      return (
+        <td
+          key={cell.key}
+          style={pinStyle(cell.view)}
+          className={cn('h-row', base, cellPaddingClass(cell.view), stickyClass, 'z-20', edgeClass(cell.view, ctx.scroll))}
+        />
+      )
     case 'filler':
-      return <td key={cell.key} aria-hidden className={cn('h-row', base, stickyClass)} />
+      return <td key={cell.key} aria-hidden className={cn('h-row', padded, stickyClass)} />
     case 'label': {
       const first = cell.views[0]!
+      // Where the label comes to rest while the columns scroll sideways: after the columns pinned before it.
+      const pinnedBefore =
+        first.pin === 'start' ? first.offset : ctx.model.columnViews.reduce((width, view) => (view.pin === 'start' ? width + view.size : width), 0)
       return (
-        <td key={cell.key} colSpan={cell.colSpan} className={cn('h-row', base, stickyClass)}>
-          <div className="sticky flex min-w-0 items-center gap-2" style={{left: first.pin === 'start' ? first.offset : 0}}>
-            <div className="flex min-w-0 flex-1 items-center gap-2">{options.label}</div>
+        // The cell does not clip: a cell that clips would be the box the label sticks to, and the label would scroll away with it.
+        <td key={cell.key} colSpan={cell.colSpan} className={cn('h-row', frame, 'px-cell-x whitespace-nowrap', stickyClass)}>
+          <div className="flex min-w-0 items-center gap-2">
+            {/* The label slides inside this area only, so it never covers the summary or the sum at the end of the cell. */}
+            <div className="min-w-0 flex-1">
+              <div
+                data-slot="summary-label"
+                className="sticky flex w-fit max-w-full min-w-0 items-center gap-2"
+                style={{left: `calc(${pinnedBefore}px + var(--density-cell-padding-x))`}}
+              >
+                {options.label}
+              </div>
+            </div>
+            {options.summary != null && options.summary !== false && (
+              <div data-slot="group-summary" className="flex shrink-0 items-center gap-1.5 font-normal">
+                {options.summary}
+              </div>
+            )}
             {cell.aggregate && (
               <span className="shrink-0">
                 <AggregateText view={cell.aggregate} value={options.aggregates[cell.aggregate.id]} ctx={ctx} />
@@ -190,12 +228,12 @@ function summaryCellElement<Row extends object>(
     }
     case 'aggregate':
       return (
-        <td key={cell.key} style={pinStyle(cell.view)} className={cn('h-row', base, stickyClass, cell.view.pin && 'z-10')}>
+        <td key={cell.key} style={pinStyle(cell.view)} className={cn('h-row', padded, stickyClass, cell.view.pin && 'z-10')}>
           <AggregateText view={cell.view} value={options.aggregates[cell.view.id]} ctx={ctx} />
         </td>
       )
     case 'empty':
-      return <td key={cell.key} style={pinStyle(cell.view)} className={cn('h-row', base, stickyClass, cell.view.pin && 'z-10')} />
+      return <td key={cell.key} style={pinStyle(cell.view)} className={cn('h-row', padded, stickyClass, cell.view.pin && 'z-10')} />
   }
 }
 
@@ -218,6 +256,10 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
         : defaultGroupLabel(field, group, ctx.format, model.labels.noValue)
   const aggregateIds = new Set(model.aggregateFields.map(f => f.id))
   const cells = summaryCells(model.columnViews, aggregateIds)
+  const descriptionId = useId()
+  const groupContext = field === null ? null : {field, key: group.key, rows: group.rows}
+  const description = groupContext === null ? undefined : props.groupDescription?.(groupContext) || undefined
+  const summary = groupContext === null ? undefined : props.groupSummary?.(groupContext)
 
   return (
     <tr
@@ -225,6 +267,7 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
       data-key={item.key}
       data-index={index}
       aria-rowindex={index + ROW_INDEX_OFFSET}
+      aria-describedby={description ? descriptionId : undefined}
       data-state={collapsed ? 'collapsed' : 'expanded'}
       tabIndex={active ? 0 : -1}
       className={cn('bg-surface-2 font-medium', ROW_FOCUS)}
@@ -239,6 +282,7 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
                 tabIndex={-1}
                 aria-expanded={!collapsed}
                 aria-label={collapsed ? model.labels.groupExpand : model.labels.groupCollapse}
+                aria-describedby={description ? descriptionId : undefined}
                 className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm hover:bg-foreground/10"
                 onClick={() => model.toggleGroup(group.key)}
               >
@@ -249,8 +293,15 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
                 <span aria-hidden>{group.count}</span>
                 <span className="sr-only">{rowCountLabel(model.labels, group.count)}</span>
               </Badge>
+              {description && (
+                <span id={descriptionId} data-slot="group-description" className="min-w-0 flex-1 truncate body-sm font-normal text-muted-foreground">
+                  {description}
+                </span>
+              )}
             </>
           ),
+          summary,
+          onSelect: model.selectable ? () => model.toggleGroupSelection(group, props.getRowId) : undefined,
           selectCell: model.selectable ? (
             <SelectCheckbox
               state={model.groupState(group, props.getRowId)}

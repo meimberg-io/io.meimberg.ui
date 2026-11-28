@@ -122,6 +122,141 @@ test.describe('virtualisation', () => {
   })
 })
 
+test.describe('rows of different height', () => {
+  test('VirtualisedWrapping: wrapping titles keep the window bounded, and scrolling and End reach the last row', async ({page}) => {
+    await openStory(page, 'VirtualisedWrapping')
+    const rows = dataRows(page)
+    await expect(rows.first()).toBeVisible()
+    expect(await rows.count()).toBeLessThan(MAX_RENDERED_ROWS)
+
+    // A title of one line leaves the row at the height of the tier, a wrapped one makes it higher.
+    const heights = await rows.evaluateAll(elements => elements.map(element => Math.round(element.getBoundingClientRect().height)))
+    expect(Math.min(...heights)).toBe(ROW_HEIGHT)
+    expect(Math.max(...heights)).toBeGreaterThan(ROW_HEIGHT)
+    // No cell shows more than the two lines the field allows: at most one line height above the tier.
+    expect(Math.max(...heights)).toBeLessThan(ROW_HEIGHT * 2)
+
+    await scrollTo(page, 'middle')
+    await expect.poll(() => rows.first().getAttribute('data-key')).not.toBe('row:WO-1001')
+    expect(await rows.count()).toBeLessThan(MAX_RENDERED_ROWS)
+
+    await scrollTo(page, 'end')
+    // Measured rows are higher than the estimate, so the end moves while the last rows render: scroll again.
+    await scrollTo(page, 'end')
+    await expect(page.locator('tbody tr[data-key="row:WO-11000"]')).toBeVisible()
+    expect(await rows.count()).toBeLessThan(MAX_RENDERED_ROWS)
+
+    await scrollArea(page).evaluate(element => {
+      element.scrollTop = 0
+    })
+    const first = page.locator('tbody tr[data-key="row:WO-1001"]')
+    await expect(first).toBeVisible()
+    await first.focus()
+    await page.keyboard.press('End')
+    await expect(page.locator('tbody tr[data-key="row:WO-11000"]')).toBeFocused()
+    await page.keyboard.press('Home')
+    await expect(first).toBeFocused()
+    // The story starts with WO-1002 and WO-1005 selected; the third row is not.
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    const third = page.locator('tbody tr[data-key="row:WO-1003"]')
+    await expect(third).toBeFocused()
+    await expect(third).toHaveAttribute('aria-selected', 'false')
+    await page.keyboard.press(' ')
+    await expect(third).toHaveAttribute('aria-selected', 'true')
+  })
+
+  // The title of these stories opens the row, so the cell holds a button: its row must not be higher for that.
+  for (const [exportName, tier] of [
+    ['WrappingCells', 40],
+    ['WrappingCellsCompact', 32],
+  ] as const) {
+    test(`${exportName}: a one-line row has the ${tier} px of its density tier and every further line adds one line height`, async ({page}) => {
+      await openStory(page, exportName)
+      const rows = dataRows(page)
+      await expect(rows.first()).toBeVisible()
+      await expect(rows.first().getByRole('button').first()).toBeVisible()
+      const measured = await rows.evaluateAll(elements =>
+        elements.map(element => {
+          const title = element.querySelector('td button')!
+          const lineHeight = parseFloat(getComputedStyle(title.closest('td')!).lineHeight)
+          return {height: element.getBoundingClientRect().height, lines: Math.round(title.getBoundingClientRect().height / lineHeight), lineHeight}
+        }),
+      )
+      expect(measured.some(row => row.lines === 1)).toBe(true)
+      expect(measured.some(row => row.lines > 1)).toBe(true)
+      for (const row of measured) expect(row.height).toBeCloseTo(tier + (row.lines - 1) * row.lineHeight, 0)
+    })
+  }
+
+  test('VirtualisedWrappingGrouped: the label of a group header stays in view while the columns scroll', async ({page}) => {
+    // Wide enough for the table, too narrow for its columns: the table scrolls sideways.
+    await page.setViewportSize({width: 900, height: 720})
+    await openStory(page, 'VirtualisedWrappingGrouped')
+    const header = groupRows(page).first()
+    await expect(header).toBeVisible()
+    const label = header.getByRole('button', {name: 'Collapse group'})
+    const before = await label.evaluate(element => element.getBoundingClientRect().left)
+    await scrollArea(page).evaluate(element => {
+      element.scrollLeft = element.scrollWidth
+    })
+    await expect.poll(() => scrollArea(page).evaluate(element => element.scrollLeft)).toBeGreaterThan(0)
+    expect(await label.evaluate(element => element.getBoundingClientRect().left)).toBe(before)
+    expect(await dataRows(page).count()).toBeLessThan(MAX_RENDERED_ROWS)
+  })
+})
+
+test.describe('narrow screens', () => {
+  const NARROW_VIEWPORT = {width: 390, height: 844}
+  const MAX_RENDERED_CARDS = 60
+  // 10,000 cards of about 25 elements each would be a quarter of a million.
+  const MAX_ELEMENTS = 3000
+  /** The story itself, without the placeholders Storybook keeps in the page. */
+  const story = (page: Page) => page.locator('#storybook-root')
+  const cards = (page: Page) => story(page).locator('[data-slot="card-window"] [data-key^="row:"]')
+  const elementCount = (page: Page) => page.evaluate(() => document.querySelectorAll('#storybook-root *').length)
+
+  test('NarrowCards: 10,000 rows keep a bounded number of cards in the DOM, at the top, in the middle and at the end', async ({page}) => {
+    await page.setViewportSize(NARROW_VIEWPORT)
+    await openStory(page, 'NarrowCards')
+    await expect(cards(page).first()).toBeVisible()
+    await expect(story(page).locator('table')).toHaveCount(0)
+    expect(await cards(page).count()).toBeLessThan(MAX_RENDERED_CARDS)
+    expect(await elementCount(page)).toBeLessThan(MAX_ELEMENTS)
+
+    // The list stands for all of its rows: the page is far higher than the cards in the DOM.
+    const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight)
+    expect(pageHeight).toBeGreaterThan(TOTAL_ROWS * 100)
+
+    // The frame of a card and the heading of its group are there.
+    const firstCard = cards(page).first()
+    await expect(firstCard.getByRole('checkbox', {name: 'Select row'})).toBeVisible()
+    await expect(firstCard.getByRole('button', {name: 'More actions'})).toBeVisible()
+    await expect(story(page).getByRole('heading', {level: 3}).first()).toContainText('Open')
+    // The story starts with its first card, WO-1002, selected.
+    await expect(firstCard).toHaveAttribute('data-key', 'row:WO-1002')
+    await expect(firstCard).toHaveAttribute('data-selected', 'true')
+    await firstCard.getByRole('checkbox', {name: 'Select row'}).click()
+    await expect(firstCard).not.toHaveAttribute('data-selected')
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2))
+    await expect.poll(() => cards(page).first().getAttribute('data-key')).not.toBe('row:WO-1002')
+    expect(await cards(page).count()).toBeLessThan(MAX_RENDERED_CARDS)
+    expect(await elementCount(page)).toBeLessThan(MAX_ELEMENTS)
+
+    // Measured cards differ from the estimate, so the end moves while the last cards render: scroll until it holds.
+    await expect
+      .poll(async () => {
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+        return story(page).locator('[data-key="row:WO-11000"]').count()
+      })
+      .toBe(1)
+    await expect(story(page).getByText('10000 rows')).toBeVisible()
+    expect(await cards(page).count()).toBeLessThan(MAX_RENDERED_CARDS)
+    expect(await elementCount(page)).toBeLessThan(MAX_ELEMENTS)
+  })
+})
+
 test.describe('keyboard', () => {
   test('Selection: one tab stop, arrow keys move the row, Space selects, End jumps to the last row', async ({page}) => {
     await openStory(page, 'Selection')
@@ -247,4 +382,36 @@ test.describe('layout', () => {
     const filler = page.locator('thead th[aria-hidden="true"]')
     expect(await filler.evaluate(cell => cell.getBoundingClientRect().width)).toBeGreaterThan(100)
   })
+})
+
+test.describe('app frame', () => {
+  const pages = stories.filter(story => story.title.startsWith('06 Beispiele/') && story.id.endsWith('--default'))
+  const VIEWPORTS = [
+    {width: 1280, height: 800},
+    {width: 390, height: 844},
+  ]
+
+  for (const story of pages) {
+    for (const viewport of VIEWPORTS) {
+      test(`${story.title} at ${viewport.width} px: the main area scrolls, the document never does`, async ({page}) => {
+        await page.setViewportSize(viewport)
+        await page.goto(`/iframe.html?id=${encodeURIComponent(story.id)}&viewMode=story`)
+        await page.waitForSelector('body.sb-show-main:not(.sb-show-preparing-story)')
+        const main = page.locator('main')
+        await expect(main).toBeVisible()
+        const overflow = () =>
+          page.evaluate(() => ({
+            height: document.documentElement.scrollHeight - window.innerHeight,
+            width: document.documentElement.scrollWidth - window.innerWidth,
+          }))
+        expect(await overflow()).toEqual({height: 0, width: 0})
+        await main.evaluate(element => {
+          element.scrollTop = element.scrollHeight
+        })
+        // Scrolling brings rows into the window that were not rendered before.
+        await page.waitForTimeout(300)
+        expect(await overflow()).toEqual({height: 0, width: 0})
+      })
+    }
+  }
 })

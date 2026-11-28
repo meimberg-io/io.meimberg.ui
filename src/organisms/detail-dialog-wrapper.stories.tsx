@@ -95,7 +95,7 @@ export const TintedIconBg: Story = {
           <DetailDialogWrapper
             open={open}
             onOpenChange={setOpen}
-            icon={<Rocket className="size-5 text-success" />}
+            icon={<Rocket className="size-5 text-success-text" />}
             iconBgClass="bg-success/15"
             title="Release 2.4"
             description="Status: ready to ship"
@@ -124,7 +124,7 @@ export const BlockDescription: Story = {
           <DetailDialogWrapper
             open={open}
             onOpenChange={setOpen}
-            icon={<FileText className="size-5 text-primary" />}
+            icon={<FileText className="size-5 text-primary-text" />}
             iconBgClass="bg-primary/10"
             size="lg"
             title="Document: Thursday planning"
@@ -155,7 +155,7 @@ export const ItemPreview: Story = {
           <DetailDialogWrapper
             open={open}
             onOpenChange={setOpen}
-            icon={<FileText className="size-5 text-primary" />}
+            icon={<FileText className="size-5 text-primary-text" />}
             iconBgClass="bg-primary/10"
             size="lg"
             title="Document: Thursday planning"

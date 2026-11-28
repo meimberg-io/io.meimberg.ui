@@ -3,10 +3,10 @@
 // views saved in one story do not appear in another.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {exampleArgTypes, storyDensity, useStartOptions, type ExampleStart, type ExampleStoryArgs} from '../story-support'
+import {exampleArgTypes, startOptions, storyDensity, type ExampleStart, type ExampleStoryArgs} from '../story-support'
 import {Auftragsliste} from './Auftragsliste'
 import type {Order} from './fields'
-import {orderDefaults, orderViews} from './views'
+import {orderDefaults} from './views'
 
 const meta: Meta<ExampleStoryArgs> = {
   title: '06 Beispiele/Auftragsliste',
@@ -17,26 +17,21 @@ export default meta
 
 type Story = StoryObj<ExampleStoryArgs>
 
-function Started({id, start}: {id: string; start: ExampleStart}) {
-  const options = useStartOptions<Order>(id, orderViews, orderDefaults, start)
-  return <Auftragsliste options={options} />
-}
-
 const startedWith =
   (id: string, start: ExampleStart = {}): Story['render'] =>
   (args, {globals}) => {
     const density = storyDensity(args, globals)
-    return <Started key={density ?? 'own'} id={`story-orders-${id}`} start={{...start, density}} />
+    return <Auftragsliste key={density ?? 'own'} options={startOptions<Order>(`story-orders-${id}`, orderDefaults, {...start, density})} />
   }
 
-// The default view: running orders by order type, with sums per group and in the footer (R-10).
+// The default view: my running orders by order type, with the sums of each group and of the list under the columns (R-10).
 export const Default: Story = {
   render: startedWith('default'),
 }
 
-// The same orders as one list, the largest order first. The state deviates from the view (R-07).
+// Every running order as one list, the largest first. The state deviates from the view (R-07).
 export const Ungrouped: Story = {
-  render: startedWith('ungrouped', {state: {grouping: null, sort: [{field: 'value', direction: 'desc'}]}}),
+  render: startedWith('ungrouped', {view: 'running', state: {grouping: null, sort: [{field: 'value', direction: 'desc'}]}}),
 }
 
 // A view with a numeric filter, grouped by customer, durations as decimal hours.

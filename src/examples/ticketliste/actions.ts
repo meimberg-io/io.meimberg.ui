@@ -5,9 +5,9 @@
 
 import {toast} from '../../index'
 import type {Action, RowActions} from '../../index'
-import {AddIcon, Check, Clock, Download, History, Play, ReceiptText, Upload, UserPlus} from '../../particles/icons'
+import {AddIcon, Check, CircleDot, Clock, Download, EditIcon, History, ReceiptText, Upload, UserPlus} from '../../particles/icons'
 import {CURRENT_USER} from '../directory'
-import {OPEN_STATUSES, STATUS_OPTIONS, type Ticket, type TicketStatus} from './fields'
+import {STATUS_OPTIONS, isOpen, type Ticket, type TicketStatus} from './fields'
 
 /** What the actions change; the page owns the tickets. */
 export interface TicketHandlers {
@@ -21,8 +21,6 @@ export function patchTickets(tickets: Ticket[], changed: Ticket[], patch: Partia
   return tickets.map(ticket => (ids.has(ticket.id) ? {...ticket, ...patch} : ticket))
 }
 
-const statusLabel = (status: TicketStatus) => STATUS_OPTIONS.find(option => option.value === status)?.label ?? status
-const isOpen = (ticket: Ticket) => OPEN_STATUSES.includes(ticket.status)
 const countLabel = (tickets: Ticket[]) => (tickets.length === 1 ? tickets[0]!.id : `${tickets.length} Tickets`)
 
 export const ticketPageActions: Action[] = [
@@ -38,18 +36,38 @@ export function openTicket(ticket: Ticket): void {
   toast(`Hier öffnet ${ticket.id}: ${ticket.title}`)
 }
 
+/** "Status setzen" with one sub-action per status; `done` runs after the change. */
+function setStatusAction(tickets: Ticket[], handlers: TicketHandlers, done?: () => void): Action {
+  return {
+    id: 'status',
+    label: 'Status setzen',
+    icon: CircleDot,
+    children: STATUS_OPTIONS.map(option => ({
+      id: option.value,
+      label: option.label,
+      hidden: tickets.every(ticket => ticket.status === option.value),
+      run: () => {
+        handlers.setStatus(tickets, option.value as TicketStatus)
+        toast.success(`${countLabel(tickets)}: ${option.label}`)
+        done?.()
+      },
+    })),
+  }
+}
+
 /** One direct action and a menu per ticket (R-12); the jumps to related lists sit in the same menu. */
 export function ticketRowActions(ticket: Ticket, handlers: TicketHandlers): RowActions {
   const mine = ticket.assignee?.id === CURRENT_USER.id
   return {
-    primary: {
-      id: 'book',
-      label: 'Zeit buchen',
-      icon: Clock,
-      disabled: isOpen(ticket) ? false : 'Auf ein erledigtes Ticket wird nicht gebucht',
-      run: () => void toast(`Hier öffnet die Zeitbuchung für ${ticket.id}.`),
-    },
+    primary: {id: 'edit', label: 'Bearbeiten', icon: EditIcon, run: () => openTicket(ticket)},
     menu: [
+      {
+        id: 'book',
+        label: 'Zeit buchen',
+        icon: Clock,
+        disabled: isOpen(ticket) ? false : 'Auf ein erledigtes Ticket wird nicht gebucht',
+        run: () => void toast(`Hier öffnet die Zeitbuchung für ${ticket.id}.`),
+      },
       {
         id: 'assign',
         label: 'Mir zuweisen',
@@ -60,26 +78,7 @@ export function ticketRowActions(ticket: Ticket, handlers: TicketHandlers): RowA
           toast.success(`${ticket.id} ist dir zugewiesen.`)
         },
       },
-      {
-        id: 'start',
-        label: `Status: ${statusLabel('active')}`,
-        icon: Play,
-        hidden: ticket.status === 'active' || !isOpen(ticket),
-        run: () => {
-          handlers.setStatus([ticket], 'active')
-          toast.success(`${ticket.id} ist in Arbeit.`)
-        },
-      },
-      {
-        id: 'close',
-        label: 'Schließen',
-        icon: Check,
-        disabled: isOpen(ticket) ? false : 'Das Ticket ist schon erledigt',
-        run: () => {
-          handlers.setStatus([ticket], 'closed')
-          toast.success(`${ticket.id} ist geschlossen.`)
-        },
-      },
+      setStatusAction([ticket], handlers),
       {id: 'times', label: 'Zeitbuchungen anzeigen', icon: History, run: () => void toast(`Hier öffnen die Zeitbuchungen zu ${ticket.id}.`)},
       {id: 'order', label: 'Auftrag anzeigen', icon: ReceiptText, run: () => void toast(`Hier öffnet der Auftrag zu ${ticket.id}.`)},
     ],
@@ -89,7 +88,6 @@ export function ticketRowActions(ticket: Ticket, handlers: TicketHandlers): RowA
 /** What can be done with several tickets at once (R-11). `done` runs after an action that changed them. */
 export function ticketBulkActions(tickets: Ticket[], handlers: TicketHandlers, done: () => void): Action[] {
   const open = tickets.filter(isOpen)
-  const nothingOpen = open.length === 0 ? 'Die Auswahl enthält kein offenes Ticket' : false
   return [
     {
       id: 'assign',
@@ -101,22 +99,12 @@ export function ticketBulkActions(tickets: Ticket[], handlers: TicketHandlers, d
         done()
       },
     },
-    {
-      id: 'start',
-      label: `Status: ${statusLabel('active')}`,
-      icon: Play,
-      disabled: nothingOpen,
-      run: () => {
-        handlers.setStatus(open, 'active')
-        toast.success(`${countLabel(open)} in Arbeit gesetzt.`)
-        done()
-      },
-    },
+    setStatusAction(tickets, handlers, done),
     {
       id: 'close',
       label: 'Schließen',
       icon: Check,
-      disabled: nothingOpen,
+      disabled: open.length === 0 ? 'Die Auswahl enthält kein offenes Ticket' : false,
       run: () => {
         handlers.setStatus(open, 'closed')
         toast.success(`${countLabel(open)} geschlossen.`)

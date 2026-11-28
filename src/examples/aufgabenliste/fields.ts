@@ -3,16 +3,16 @@
 // with it.
 
 import {defineFields, type FieldOption} from '../../collection'
-import {dueBucket} from '../due'
+import {CONTEXTS, type ContextId} from '../contexts'
+import {TODAY_ISO} from '../today'
 
-export type TaskContext = 'clients' | 'sales' | 'office' | 'team'
 export type TaskPriority = 'p1' | 'p2' | 'p3' | 'p4'
 
 export interface Task {
   id: string
   title: string
   description: string
-  context: TaskContext
+  context: ContextId
   /** Id of the list the task belongs to. */
   list: string
   priority: TaskPriority
@@ -28,15 +28,8 @@ export interface Task {
   note: string
 }
 
-export const CONTEXT_OPTIONS: FieldOption[] = [
-  {value: 'clients', label: 'Kundenarbeit', tone: 'primary'},
-  {value: 'sales', label: 'Vertrieb', tone: 'info'},
-  {value: 'office', label: 'Verwaltung', tone: 'warning'},
-  {value: 'team', label: 'Team', tone: 'success'},
-]
-
 export interface TaskList extends FieldOption {
-  context: TaskContext
+  context: ContextId
 }
 
 export const LISTS: TaskList[] = [
@@ -57,15 +50,6 @@ export const PRIORITY_OPTIONS: FieldOption[] = [
   {value: 'p4', label: 'Niedrig', tone: 'neutral'},
 ]
 
-export const DUE_OPTIONS: FieldOption[] = [
-  {value: 'overdue', label: 'Überfällig', tone: 'destructive'},
-  {value: 'today', label: 'Heute', tone: 'warning'},
-  {value: 'thisWeek', label: 'Diese Woche', tone: 'info'},
-  {value: 'nextWeek', label: 'Nächste Woche', tone: 'neutral'},
-  {value: 'later', label: 'Später', tone: 'neutral'},
-  {value: 'none', label: 'Ohne Termin', tone: 'neutral'},
-]
-
 export const TAG_OPTIONS: FieldOption[] = [
   {value: 'call', label: 'Anruf'},
   {value: 'mail', label: 'E-Mail'},
@@ -76,14 +60,23 @@ export const TAG_OPTIONS: FieldOption[] = [
 export const taskFields = defineFields<Task>([
   {id: 'title', label: 'Titel', type: 'text', primary: true},
   {id: 'description', label: 'Beschreibung', type: 'text', sortable: false},
-  {id: 'context', label: 'Kontext', type: 'select', options: CONTEXT_OPTIONS},
+  {id: 'context', label: 'Bereich', type: 'select', options: CONTEXTS},
   {id: 'list', label: 'Liste', type: 'select', options: LISTS.map(({value, label}) => ({value, label}))},
-  {id: 'priority', label: 'Priorität', type: 'select', options: PRIORITY_OPTIONS},
-  {id: 'due', label: 'Termin', type: 'date'},
-  {id: 'dueBucket', label: 'Fälligkeit', type: 'select', options: DUE_OPTIONS, value: task => dueBucket(task.due)},
+  {id: 'priority', label: 'Priorität', type: 'select', options: PRIORITY_OPTIONS, filterAs: 'chips'},
+  {
+    id: 'due',
+    label: 'Termin',
+    type: 'date',
+    // Groups as overdue, today, this week, next week, later and without a date.
+    groupBy: 'due',
+    // Overdue and one period together are one condition: up to the end of that period.
+    filterAs: 'chips',
+    filterChips: ['overdue', 'today', 'thisWeek'],
+    tone: (due, task) => (task?.done ? undefined : due < TODAY_ISO ? 'destructive' : due === TODAY_ISO ? 'warning' : undefined),
+  },
   {id: 'effort', label: 'Aufwand', type: 'duration', aggregate: 'sum'},
-  {id: 'waiting', label: 'Wartet', type: 'boolean', labels: {true: 'Wartet', false: 'Wartet nicht'}},
-  {id: 'done', label: 'Erledigt', type: 'boolean', labels: {true: 'Erledigt', false: 'Offen'}},
+  {id: 'waiting', label: 'Wartet', type: 'boolean'},
+  {id: 'done', label: 'Erledigt', type: 'boolean', filterAs: 'chips'},
   {id: 'tags', label: 'Tags', type: 'multiSelect', options: TAG_OPTIONS},
 ])
 

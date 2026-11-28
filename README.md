@@ -95,18 +95,28 @@ Die mitgelieferte Palette ist neutral: Slate-Grautöne und ein blaues Primary. E
 
 | Was | Tokens |
 | --- | --- |
-| Markenfarbe | `--primary`, `--primary-foreground`, `--ring`, `--sidebar-primary`, `--sidebar-primary-foreground`, `--sidebar-ring` |
+| Markenfarbe | `--primary`, `--primary-foreground`, `--primary-text`, `--ring`, `--sidebar-primary`, `--sidebar-primary-foreground`, `--sidebar-ring` |
 | Grautöne und Flächen | `--background`, `--foreground`, `--card`, `--popover`, `--secondary`, `--muted`, `--accent`, `--border`, `--input`, `--surface-0` … `--surface-3`, `--sidebar-*` (jeweils mit `-foreground`) |
-| Status | `--success`, `--warning`, `--info`, `--destructive` (jeweils mit `-foreground`) |
+| Status | `--success`, `--warning`, `--info`, `--destructive` (jeweils mit `-foreground` und `-text`) |
 | Radius | `--radius` (Basis; `rounded-sm/md/lg/xl/2xl`, Form-Felder und Dialoge leiten sich davon ab) |
 | Typografie | `--type-<rolle>-size` / `--type-<rolle>-leading` für `heading-1`, `heading-2`, `heading-3`, `body`, `body-sm`, `caption` |
 | Schrift | `--font-inter` (per `next/font`, siehe Schritt 5) oder direkt `--font-sans` in einem eigenen `@theme` |
 
 ```css
 /* app/brand.css */
-:root { --primary: hsl(262 70% 50%); --ring: hsl(262 70% 50%); --sidebar-primary: hsl(262 70% 50%); --sidebar-ring: hsl(262 70% 50%); --radius: 0.375rem; }
-.dark { --primary: hsl(262 80% 68%); --ring: hsl(262 80% 68%); --sidebar-primary: hsl(262 80% 68%); --sidebar-ring: hsl(262 80% 68%); }
+:root { --primary: hsl(262 70% 50%); --primary-text: hsl(262 70% 47%); --ring: hsl(262 70% 50%); --sidebar-primary: hsl(262 70% 50%); --sidebar-ring: hsl(262 70% 50%); --radius: 0.375rem; }
+.dark { --primary: hsl(262 80% 68%); --primary-text: hsl(262 80% 78%); --ring: hsl(262 80% 68%); --sidebar-primary: hsl(262 80% 68%); --sidebar-ring: hsl(262 80% 68%); }
 ```
+
+Jeder Ton (`primary`, `success`, `warning`, `info`, `destructive`) hat drei Tokens. Wer die Füllfarbe eines Tons überschreibt, setzt die beiden anderen mit, in Hell und in Dunkel:
+
+| Token | Klasse | Wofür | Kontrast, den das Theme einhalten muss |
+| --- | --- | --- | --- |
+| `--<ton>` | `bg-success`, `bg-success/10`, `border-success/30` | Füllfarbe: gefüllte Flächen, getönte Flächen, Rahmen, Punkte, Balken | keiner als Text; die Füllfarbe steht nie als Schrift |
+| `--<ton>-foreground` | `text-success-foreground` | Schrift und Icons auf der gefüllten Fläche | 4,5 zu 1 auf `--<ton>`, auch auf `bg-<ton>/90` (Hover) |
+| `--<ton>-text` | `text-success-text` | Der Ton als Schrift oder Icon auf neutralen Flächen und auf der getönten Fläche desselben Tons | 4,5 zu 1 auf jeder Fläche (`--background`, `--card`, `--popover`, `--muted`, `--accent`, `--surface-*`, `--sidebar-*`) und auf deren Tönung mit bis zu 20 % der Füllfarbe |
+
+`--muted-foreground` hält 4,5 zu 1 auf denselben Flächen. Die Komponenten setzen abgeschwächte Schrift nicht über Deckkraft (`text-muted-foreground/60`); die Stufe unter `--foreground` ist `--muted-foreground`. Die Stories laufen im Vergleichslauf mit axe durch, ein Theme mit zu wenig Kontrast fällt dort auf.
 
 Dark Mode hängt an der Klasse `.dark` auf `<html>`; `UiProviders` konfiguriert next-themes entsprechend. Im DS-Storybook zeigt der Theme-Switch neben hell/dunkel eine Demo-Marke.
 
@@ -254,7 +264,7 @@ export const orderFields = defineFields<Order>([
 | `date`, `time`, `month` | `YYYY-MM-DD`, `HH:mm`, `YYYY-MM` | `DatePicker`, `TimeField`, `MonthPicker` |
 | `dateRange` | `{from, to}` | `DateRangePicker` mit Voreinstellungen |
 | `select`, `multiSelect` | `string`, `string[]` | `Select`, `MultiSelect` |
-| `reference`, `person` | `{id, label, imageUrl?}` | `Combobox` mit `loadItems` (Suche gegen den Server) |
+| `reference`, `person` | `{id, label, imageUrl?}`, genau ein Datensatz | `Combobox` mit `loadItems` (Suche gegen den Server) |
 | `boolean` | `boolean` | Checkbox, Schalter |
 
 Was ein Feld über seinen Typ hinaus sagt:
@@ -266,11 +276,18 @@ Was ein Feld über seinen Typ hinaus sagt:
 | `thresholds` | Färbt Zahlen nach Bereichen, in der Zelle und an den Summen in Gruppenkopf und Summenzeile. Eine Anzahl (`count`) bleibt ohne Farbe. |
 | `tone` | `(value, row) => Tone \| undefined` an Zahlen-, Datums- und Monatsfeldern: der Ton gegen einen Wert derselben Zeile, etwa gebucht gegen geplant oder fällig gegen heute. Er geht `thresholds` vor; liefert er `undefined`, gelten sie. An einer Summe ist `row` `undefined`. Ein Datum zeigt den Ton als Textfarbe wie eine Zahl. |
 | `groupBy` | An einem Datumsfeld: `'day'` (Vorgabe), `'week'`, `'month'` oder `'due'`. `'due'` bildet die Gruppen Überfällig, Heute, Diese Woche, Nächste Woche, Später und Ohne Datum gegen das Heute der Tabelle (`today`); der Wochenanfang kommt aus der Datums-Locale. Die Gruppen stehen in der Reihenfolge der Zeit. |
+| `searchable` | Ob die Suche der Sammlung in das Feld schaut. Vorgabe: wie `filterable`, ein Feld ohne Filter wird also auch nicht durchsucht. `searchable: true` an einem Feld mit `filterable: false` durchsucht es trotzdem, etwa eine Bemerkung; `searchable: false` nimmt ein filterbares Feld aus der Suche, etwa eine technische Kennung. Ein Ja/Nein-Feld hat keinen Text und wird nie durchsucht. |
 | `column: false` | Das Feld wird nie Spalte. Für Filter, Gruppierung und Sortierung bleibt es da, etwa ein abgeleitetes Feld nur zum Gruppieren. |
+| `wrap` | An einem Textfeld: Der Text der Tabellenzelle bricht um, statt abgeschnitten zu werden. `true` zeigt bis zu zwei Zeilen, eine Zahl so viele (höchstens zehn); der Rest endet mit Auslassungspunkten. Eine einzeilige Zeile behält die Zeilenhöhe der Dichte (40 oder 32 px), jede weitere Textzeile kommt mit einer Zeilenhöhe des Textes dazu, auch wenn der Titel als Knopf die Zeile öffnet. Die Karte auf schmalen Bildschirmen zeigt den ganzen Text. |
+| `filterAs: 'chips'` | An Auswahl-, Personen-, Verweis-, Ja/Nein- und Datumsfeldern: Ein angehefteter Filter steht in der Werkzeugleiste als Reihe von Schalt-Chips statt als Pill (`FilterChips`). Die Darstellung steht am Feld und nicht am angehefteten Eintrag der Ansicht, weil sie zum Feld gehört: Es sieht in jeder Ansicht und im Blatt auf dem Handy gleich aus, und `pinnedFilters` bleibt eine Liste von Kennungen, die gespeicherte Ansichten ohne Umstellung weiter lesen. |
+| `filterChips` | An einem Datumsfeld mit `filterAs: 'chips'`: die Chips in ihrer Reihenfolge, aus `overdue`, `none` und den Zeitraum-Kürzeln (`today`, `thisWeek`, `thisMonth` …). Vorgabe: Überfällig, Heute, Diese Woche bei `groupBy: 'due'`, sonst Heute, Diese Woche, Dieser Monat. Die Zeiträume schließen einander aus. „Überfällig" lässt sich mit genau einem Zeitraum zusammen drücken, der heute enthält (`today`, `thisWeek`, `thisMonth`, `thisQuarter`, `thisYear`, `last30Days`): Beide schreiben die eine Bedingung `lte @<Zeitraum>`, also „bis einschließlich Ende dieses Zeitraums", und das sind genau die Zeilen beider Chips. Mit jedem anderen Zeitraum (`nextWeek`, `lastWeek`, `lastMonth`) schließen sich „Überfällig" und der Zeitraum aus, weil „bis Ende nächster Woche" auch die Tage dazwischen zeigte und „bis Ende letzter Woche" weniger als „Überfällig" allein. „Überfällig" allein bleibt `lt @today`, ein Zeitraum allein `between @<Zeitraum>`. Gelesen wird in der anderen Richtung: Eine Bedingung `lte @today` zeigt „Überfällig" und „Heute" gedrückt, `lte @nextWeek` keinen Chip. Eine Ansicht „Heute und überfällig" ist damit eine gewöhnliche Bedingung am Datumsfeld, `{field: 'due', operator: 'lte', values: ['@today']}`, ohne abgeleitetes Feld. Die Zahlen bleiben je Chip. |
+| `options` | An einem Personen- oder Verweisfeld: die Kandidaten, wenn es wenige sind und sie vorab feststehen. Die Chips eines Filters und der Filter-Editor ohne `loadOptions` bieten sie an; ohne `options` sind es die Datensätze, die in den Zeilen vorkommen. |
 
 **Formate.** `formatNumber`, `formatCurrency`, `formatPercent` und `formatDuration` sind reine Funktionen mit der Sprache als Argument; Tabelle und Felder nutzen dieselben. `parseNumber` und `parseDuration` lesen die Schreibweise der Sprache (`1.234,5`, `1:30`, `1h 30m`). Anwendungen rufen in Komponenten weder `toFixed` noch `Intl.NumberFormat` auf.
 
 **Standardzelle als Baustein.** `FieldValue` rendert den Wert eines Feldes genau so wie die Tabellenzelle: Format nach Feldtyp, Badge der Option, Avatar der Person, Ton aus `thresholds` oder `tone`. Es nimmt `field` und `row` oder einen eigenen `value`; `align` richtet Zahlen wie eine Spalte rechts aus. Eine eigene Zelle in `cells` ergänzt damit die Standarddarstellung, statt sie nachzubauen. Den reinen Text liefern `formatFieldText(field, value, {locale})` und für Summen `formatFieldAggregate`; beide laufen auch auf dem Server.
+
+In einer eigenen Zelle eines Feldes mit `wrap` begrenzt `<FieldValue wrap />` den Text auf dieselbe Zahl von Zeilen wie die Standardzelle.
 
 ```tsx
 cells={{
@@ -328,6 +345,10 @@ const setStatus: Action = {
 | Bearbeiten in der Zelle | `onCellCommit` schaltet es für Felder mit `editable` ein; Eingabe, F2, Doppelklick oder ein getipptes Zeichen öffnen den Editor des Feldtyps, Eingabe speichert und geht eine Zeile tiefer, Tab zur nächsten bearbeitbaren Zelle, Escape verwirft; `editors` ersetzt den Editor je Feld |
 | Tastatur | Pfeile, Pos1 und Ende wechseln die Zeile, Eingabe öffnet, Leertaste wählt aus; mit Bearbeiten wechseln Pfeil links und rechts die Zelle |
 | Schmale Bildschirme | eine Karte je Zeile |
+| Lange Kartenliste | Ab 60 Karten stehen auf schmalen Bildschirmen nur die Karten im Sichtbereich im DOM, auch mit Gruppen, Auswahl und Zeilenaktionen. Gerechnet wird gegen das nächste scrollende Element, sonst gegen die Seite; `maxHeight` gilt dort nicht. |
+| Umbruch in Zellen | `wrap` am Textfeld. Die virtualisierte Tabelle misst jede Zeile beim Rendern; Tastatur, feste Spalten und Gruppenköpfe arbeiten mit verschieden hohen Zeilen. |
+| Gruppenkopf | `groupLabel`, `groupDescription` und `groupSummary` bekommen `{field, key, rows}`. `groupDescription` liefert einen Satz, der gedämpft hinter Beschriftung und Anzahl steht und den Kopf für Hilfstechnik beschreibt (`aria-describedby`). `groupSummary` liefert passiven Inhalt, etwa kleine Zähl-Badges, am Ende der Beschriftung vor den Summen. Beim seitlichen Scrollen bleibt die Beschriftung des Gruppenkopfs und der Summenzeile hinter den festen Spalten stehen. |
+| Auswahl- und Aktionsspalte | 40 px und 80 px breit, in beiden Dichten. Die ganze Zelle der Auswahlspalte schaltet die Zeile, im Kopf alle Zeilen, im Gruppenkopf die Gruppe. Bei grobem Zeiger (Touch) sind es 44 px und 104 px, damit Kästchen-Zelle und Knöpfe die Trefferfläche von 44 px behalten. |
 
 Jeder Zustand lässt sich von außen steuern oder der Tabelle überlassen. Die Höhe der Zeilen folgt der Dichte.
 
@@ -337,33 +358,68 @@ Jeder Zustand lässt sich von außen steuern oder der Tabelle überlassen. Die H
 
 | Option von `useCollection` | Wirkung |
 | --- | --- |
-| `pageSize` | Blättern. Im Client-Betrieb ist `collection.rows` die aktuelle Seite, geschnitten aus den sortierten und gruppierten Zeilen; `filteredRows` sind alle Zeilen nach Filter und Suche, `total` ihre Anzahl, `pageCount` die Zahl der Seiten. `collection.summary` trägt Anzahl und Summen der ganzen Liste und je Gruppe für `groups` und `totals` der Tabelle. Im Server-Betrieb bleiben die Zeilen, wie sie kommen, und `pageSize` ergibt nur `pageCount`. |
+| `pageSize` | Blättern. Im Client-Betrieb ist `collection.rows` die aktuelle Seite, geschnitten aus den sortierten und gruppierten Zeilen; `filteredRows` sind alle Zeilen nach Filter und Suche, `total` ihre Anzahl, `pageCount` die Zahl der Seiten. `collection.summary` trägt Anzahl und Summen der ganzen Liste und je Gruppe für `groups` und `totals` der Tabelle. Im Server-Betrieb bleiben die Zeilen, wie sie kommen, und `pageSize` ergibt nur `pageCount`. Liegt `snapshot.page` hinter der letzten Seite, etwa weil Zeilen wegfallen oder die Adresse `page=99` nennt, wird sie zur letzten Seite: im Snapshot und über `onSnapshotChange`, also auch in der Adresse. Das geschieht, sobald die Zeilen feststehen, nicht während `loading` und im Server-Betrieb nur mit `total`. Eine Anwendung, die ihre Zeilen nachlädt, setzt deshalb `loading`, solange `rows` noch leer ist. |
+| `today` | Der Tag, gegen den Datums-Kürzel (`@today`, `@thisWeek`) und die Gruppen von `groupBy: 'due'` aufgelöst werden. Ohne die Option ist es der Kalendertag der Laufzeit. Eine Anwendung, die auf dem Server rendert, übergibt `today`: Der Server liest sonst den Tag seiner Zeitzone, der Browser den des Benutzers, und um Mitternacht zeigen beide verschiedene Zeilen, Zähler und Gruppen, was React als Hydration-Fehler meldet. Zeilen, `viewCounts` und die Zähler der Chips werden neu gerechnet, sobald ein Render auf einen neuen Tag fällt. |
+| `snapshot`, `onSnapshotChange` | Der Zustand von außen gesteuert, etwa aus der Adresse. Der Besitzer entscheidet: Übernimmt er eine gemeldete Änderung nicht, ist sie weg, und die nächste Änderung baut auf dem Snapshot auf, den er übergibt. Mehrere Änderungen in einem Ereignis bauen aufeinander auf. |
 | `selection`, `onSelectionChange`, `defaultSelection` | Die Auswahl von außen steuern oder nur ihren Start setzen. `onSelectionChange` meldet jede Änderung, gesteuert oder nicht. |
 | `defaultSnapshot` | Startzustand ohne Steuerung: `{view, state, page}`, also eine Ansicht und was von ihr abweicht. Mit `snapshot` gilt der gesteuerte Zustand. |
 | `currentUser` | `{id, label}`. Der Filterwert `@me` (`ME_TOKEN`) an einem Personen- oder Verweisfeld steht für diese Kennung; eine Ansicht „Meine offenen" trägt so keine feste Benutzer-Kennung. Der Chip zeigt „Ich". |
 | `referenceLabel` | `(fieldId, id) => string \| undefined` für die Beschriftung eines Verweises, dessen Datensatz nicht geladen ist. `collection.referenceLabel(fieldId, id)` fragt erst diese Option, dann die geladenen und früher geladenen Zeilen. |
+| `viewCounts` | Die Zahl der Zeilen je Ansicht für die Tabs von `ViewTabs`; `collection.viewCounts` trägt sie nach Kennung der Ansicht. `true` zählt im Client-Betrieb über alle Zeilen mit den Filtern und der Suche, die die Ansicht selbst speichert. Die Suche aus der Werkzeugleiste und jede andere Abweichung vom gespeicherten Stand zählen nicht mit: Ein Tab sagt, was ein Klick auf ihn zeigt. Gerechnet wird nur mit der Option und nur, wenn sich Zeilen oder Ansichten ändern, nicht beim Tippen oder Filtern. Ein Objekt nach Kennung der Ansicht sind die Zahlen der Anwendung; so kommt der Server-Betrieb zu Zahlen. |
+| `filterCounts` | Die Zahl der Zeilen je Chip eines Filters mit `filterAs: 'chips'`. `true` zählt im Client-Betrieb über die Zeilen, die zur Suche und zu jedem Filter außer dem auf dem eigenen Feld passen (wie `CollectionBreakdown`). Ein Objekt nach Feld und Filterwert sind die Zahlen der Anwendung für den Server-Betrieb, etwa `{status: {open: 12}, due: {overdue: 3}}`; Schlüssel sind Optionswert, Kennung des Datensatzes, `true` oder der Name eines Datums-Chips. |
 
 Die Spaltenbreiten gehören zum Zustand (`state.columnSizes`, `collection.setColumnSizes`): Eine Ansicht speichert sie, und die Adresse trägt sie als `w.<Feld>=<px>`, etwa `?w.title=320`.
+
+`fields`, `rows`, `views`, `userViews`, `viewTypes` und `selection` nimmt `useCollection` als `readonly`-Listen; die reinen Funktionen ebenso. Die Sammlung ändert keine davon. `fields` bleibt über die Render hinweg dieselbe Liste (auf Modulebene oder mit `useMemo`), sonst rechnet die Sammlung bei jedem Render neu. `DEFAULT_COLLECTION_STATE` ist eingefroren: Ein Zustand wird geändert, indem ein neuer entsteht.
+
+Eine gespeicherte Ansicht, die eine Bedingung auf ein Feld trägt, das die Sammlung nicht mehr hat, wird ohne diese Bedingung aufgelöst: im Hook, in der Adresse und in `resolveViewState(view, defaults, {fields})`.
+
+**Suche.** `applySearch` und die Suche der Sammlung finden einen Begriff im Text jedes durchsuchbaren Feldes (`searchable`, Vorgabe wie `filterable`): Text, wie er ist, die Beschriftung einer Option oder eines Datensatzes, Zahlen und Daten in ihrer rohen Form (`1234.5`, `2026-05-06`) und so, wie die Tabelle sie in der Sprache zeigt (`1.234,50 €`, `06.05.2026`).
 
 **Reine Funktionen für den Server.** Unter `@meimberg/ui/collection` und im Root-Barrel stehen die Funktionen, mit denen Tabelle und Sammlung im Client selbst rechnen. Ein Server, der einen Zustand beantwortet, kommt damit zur selben Reihenfolge, zu denselben Gruppenschlüsseln und Summen:
 
 ```ts
-const snapshot = parseCollection(await searchParams, {fields, views})
-const filters = resolveFilterTokens(snapshot.state.filters, {fields, me: user.id, today, weekStartsOn: 1})
+const snapshot = parseCollection(await searchParams, {fields, views, viewTypes})
+const days = {today, weekStartsOn: weekStartOf(dateLocale)}
+const filters = resolveFilterTokens(snapshot.state.filters, {fields, me: user.id, ...days})
 const sorted = sortRows(await query(filters), fields, snapshot.state.sort, {locale})
 const direction = snapshot.state.sort.find(entry => entry.field === snapshot.state.grouping)?.direction
-const groups = groupRows(sorted, fields, snapshot.state.grouping, {locale, today, weekStartsOn: 1, direction})
+const groups = groupRows(sorted, fields, snapshot.state.grouping, {locale, ...days, direction})
 const rows = pageRows(groups.length > 0 ? groups.flatMap(group => group.rows) : sorted, snapshot.page, pageSize)
 const totals = {count: sorted.length, aggregates: aggregateRows(sorted, fields)}
 ```
 
+Zwei Dinge liest der Client aus seiner Umgebung, der Server bekommt sie übergeben. `today` ist der Tag des Benutzers. `weekStartsOn` ist der Wochenanfang seiner Datums-Locale: Die Sammlung liest ihn aus der Locale des `UiI18nProvider` (`de`: Montag, ohne Sprachpaket `enUS`: Sonntag), die reinen Funktionen beginnen die Woche ohne Angabe am Montag. `weekStartOf(dateLocale)` liefert den Wert der Locale; ein Server, der ihn weglässt, filtert bei `@thisWeek` und `@nextWeek` andere Tage, als Chips, Zähler und die Gruppen von `groupBy: 'week'` und `'due'` im Client zeigen.
+
 | Funktion | Ergebnis |
 | --- | --- |
 | `sortRows(rows, fields, sort, {locale})` | Die Zeilen in der Reihenfolge der Tabelle: stabil, fehlende Werte zuletzt |
-| `groupRows(rows, fields, grouping, {locale, today, weekStartsOn, direction})` | Gruppen mit `key`, `label`, `rows`, `count` und `aggregates`, in der Reihenfolge der Tabelle. `key` ist der Schlüssel, den `groups` der Tabelle erwartet |
+| `groupRows(rows, fields, grouping, {locale, today, weekStartsOn, direction})` | Gruppen mit `key`, `label`, `rows`, `count` und `aggregates`, in der Reihenfolge der Tabelle. `key` ist der Schlüssel, den `groups` der Tabelle erwartet. Ein Datum mit Zeitanteil zählt zu seinem Tag, wie im Filter |
 | `aggregateRows(rows, fields)` | Die Summe jedes Feldes mit `aggregate`, nach Kennung |
 | `pageRows(rows, page, pageSize)`, `pageCountOf(total, pageSize)` | Die Zeilen einer Seite und die Zahl der Seiten |
 | `resolveFilterTokens(filters, {me, today, weekStartsOn, fields})` | Die Bedingungen ohne `@me` und ohne Datums-Voreinstellungen wie `@thisWeek`, für die Abfrage gegen eine Datenbank |
+| `weekStartOf(dateLocale)` | Der Wochenanfang einer date-fns-Locale (0 Sonntag … 6 Samstag), für `weekStartsOn` |
+| `applySearch(rows, fields, search, {locale})` | Die Zeilen, in denen jeder Begriff vorkommt, siehe „Suche" |
+
+**Adresse.** `serializeCollection(snapshot, {views, defaults, defaultView, prefix, fields})` schreibt einen Zustand als Parameter, `parseCollection(params, {fields, views, defaults, defaultView, prefix, viewTypes})` liest ihn.
+
+- **Mitgelieferte und eigene Ansichten.** Eine mitgelieferte Ansicht trägt `readonly: true`; die Adresse nennt sie mit ihrer Kennung und dem, was von ihr abweicht (`?view=open&q=drucker`). Eine Ansicht ohne `readonly: true` gilt als Ansicht eines Benutzers. Sie steht mit ihrer Kennung und dem ganzen Zustand in der Adresse (`?view=view-1a2b3c4d&q=toner&f.status=in:new&sort=&group=-&cols=*&w=&density=compact&as=table&d=`), weil der Empfänger eines Links sie nicht haben muss: Wer sie hat, sieht die Ansicht unverändert, wer sie nicht hat, sieht die Standardansicht im selben Zustand, als geändert markiert. Mitgelieferte Ansichten tragen deshalb `readonly: true`, auch die in `views` von `useUrlCollection`; ohne die Angabe werden ihre Adressen so lang wie die einer eigenen Ansicht. Die Regel hängt allein an der Angabe: `useCollection` zeigt die Ansichten aus `views` zwar immer als mitgeliefert, die Adresse liest aber nur `readonly`.
+- **Was gelesen wird.** Unbekannte Ansichten, Felder und Operatoren entfallen, ebenso ein Feld in `sort`, das nicht sortierbar ist, ein Feld in `group`, das nicht gruppierbar ist, mit `viewTypes` eine Ansichtsart in `as`, die die Sammlung nicht anbietet, und ein Datums-Kürzel, das keine der Voreinstellungen ist. `parseCollection` wirft bei keiner Adresse.
+- **Spalten.** Mit `fields` vergleicht die Adresse wie die Sammlung: Eine Spaltenliste mit allen Feldern in ihrer Reihenfolge ist „alle Spalten" und steht nicht in der Adresse.
+- **Präfix.** `prefix` stellt jeden Namen hinter `<prefix>.`, damit zwei Sammlungen eine Adresse teilen. `f`, `d` und `w` sind als Präfix nicht erlaubt, auch nicht als erster Teil (`f.tasks`): `f.<name>` ist schon ein Filter. Die Funktionen werfen dann einen Fehler mit dieser Begründung.
+
+**Zustand in der Adresse mit Next.js.** `useUrlCollection` aus `@meimberg/ui/next` liest den Snapshot aus der Adresse und schreibt Änderungen mit `router.replace` zurück. Beide Hooks lesen dieselbe Konfiguration, damit sie dieselben Ansichten mit denselben Vorgaben auflösen:
+
+```tsx
+'use client'
+
+const [userViews, setUserViews] = useLocalStorageViews('orders')
+const config = {fields, views, userViews, defaults, defaultView, viewTypes}
+const address = useUrlCollection(config)
+const orders = useCollection({...config, id: 'orders', rows, getRowId, onUserViewsChange: setUserViews, ...address})
+```
+
+`views` sind die mitgelieferten Ansichten, jede mit `readonly: true`, `userViews` die eigenen des Benutzers; `useUrlCollection` braucht beide, sonst lässt sich eine eigene Ansicht nicht aktivieren. `prefix` und `history` (`'replace'` oder `'push'`) gehen nur an `useUrlCollection`. Stehen zwei Sammlungen auf einer Seite, bekommt jede ihr `prefix`; ihre Änderungen bauen aufeinander auf, auch wenn die Navigation der ersten noch unterwegs ist. Eine Server-Komponente liest dieselbe Adresse mit `parseCollection` und denselben `fields`, `views`, `defaults`, `defaultView`, `viewTypes` und `prefix`.
 
 ## Themes, Dichte, Bewegung
 
@@ -407,6 +463,7 @@ pnpm exec meimberg-ui-codemod-colors --dry src
 | `hsl(var(--token) / 0.4)` | `color-mix(in srgb, var(--token) 40%, transparent)` |
 | `--token: 0 0% 0% / 0.8;` | `--token: hsl(0 0% 0% / 0.8);` |
 | `'--token': '221 83% 53%'` (JS-Style-Objekt) | `'--token': 'hsl(221 83% 53%)'` |
+| `text-success`, `hover:text-primary/80` | `text-success-text`, `hover:text-primary-text/80` |
 
 Der Token-Name darf Template-Platzhalter enthalten: `` `hsl(var(--prio-${n}) / 0.5)` `` wird zu `` `color-mix(in srgb, var(--prio-${n}) 50%, transparent)` ``.
 Ohne `--dry` schreibt es die Dateien. Jeden verbleibenden `hsl()`-/`hsla()`-Aufruf, der `var(` oder einen Platzhalter für weniger als die drei Kanäle enthält, meldet es und lässt ihn stehen, etwa `` `hsl(${tint} / .12)` ``, `hsl(var(--x) / ${alpha})` oder `hsl(var(--x, 0 0% 50%))`. Ein Aufruf wie `` `hsl(${hue} 60% 45%)` `` ist ein gewöhnlicher Farbwert und wird nicht gemeldet. Dort wird ein vollständiger Farbwert übergeben und mit `color-mix()` gemischt. `FormDialog.heroTint` erwartet seit v4 einen solchen Farbwert.
@@ -498,7 +555,7 @@ Keine Zwischengrößen: IconButton hat genau diese vier Boxen mit fester Icon-Zu
 
 Eigene Skalen haben nur Anzeige-Elemente: `Icon` (`xs`–`lg`, 12–20 px), `Avatar` (`xs`–`2xl`, 20–80 px), `DetailDialogWrapper` (Dialog-Breiten). `Badge` hat keine Größe, nur `compact`.
 
-**`tone` — semantische Farbe:** `neutral | primary | success | warning | info | destructive`, jeweils auf das gleichnamige Token gemappt (`neutral` auf Secondary/Muted). **`variant` — nur die Form**, nie die Farbe: Button `solid | outline | ghost | link`, IconButton `quiet | ghost | outline | solid` (quiet: Ton erst bei Hover, ghost: Ton in Ruhe, outline: Rahmen + Ton bei Hover, solid: mit dem Ton gefüllt), Badge `solid | soft | outline | plain`, Select `field | pill`, EmptyState `plain | dashed`, InfoBanner `muted | subtle`.
+**`tone` — semantische Farbe:** `neutral | primary | success | warning | info | destructive`, jeweils auf das gleichnamige Token gemappt (`neutral` auf Secondary/Muted); als Schrift und Icon steht der Ton in `--<ton>-text`. **`variant` — nur die Form**, nie die Farbe: Button `solid | outline | ghost | link`, IconButton `quiet | ghost | outline | solid` (quiet: Ton erst bei Hover, ghost: Ton in Ruhe, outline: Rahmen + Ton bei Hover, solid: mit dem Ton gefüllt), Badge `solid | soft | outline | plain`, Select `field | pill`, EmptyState `plain | dashed`, InfoBanner `muted | subtle`.
 
 **Weitere Regeln:**
 
@@ -571,6 +628,9 @@ Eigene Skalen haben nur Anzeige-Elemente: `Icon` (`xs`–`lg`, 12–20 px), `Ava
 - **Höhe.** `maxHeight="fill"` an `CollectionTable` und `CollectionList` nimmt die Höhe des Elternelements, das eine feste Höhe braucht, und scrollt darin. In einer `ListPage` mit `layout="fill"` ist das die Vorgabe; eine eigene `maxHeight` geht vor.
 - **Spaltenbreiten und Seiten.** `CollectionTable` schreibt gezogene Spaltenbreiten in den Zustand der Sammlung (`state.columnSizes`), sie gehören damit zur Ansicht; `columnSizes` und `onColumnSizeChange` als Props gehen vor. Blättert die Sammlung im Client, zeigen Tabelle, Zeilenliste und Kartenraster eine Seite, Gruppenköpfe und Summenzeile die Zahlen der ganzen Liste.
 - **`RowList`** ist die Zeilenliste ohne Sammlung: `rows`, `groups`, `selection` und die Zustände kommen als Props, dazu `groupLabel({key, rows})`, `groupActions(group)` und `maxHeight` (auch `"fill"`). `CollectionList` verdrahtet sie.
+- **Beschreibung und Zusammenfassung der Gruppe.** `groupDescription` und `groupSummary` gibt es an `DataTable`, `CollectionTable`, `RowList`, `CollectionList` und `CollectionTiles`, mit demselben Kontext wie `groupLabel` (an `RowList` `{key, rows}`). Die Beschreibung ist ein Satz hinter Beschriftung und Anzahl und beschreibt die Gruppe für Hilfstechnik; die Zusammenfassung ist passiver Inhalt vor den Summen und den Aktionen.
+- **Gruppe an der Zeile und an der Karte.** `renderRow` und `renderTile` bekommen als Kontext `{selected, focused, group}`. `group` ist die Gruppe, in der der Eintrag steht (`key`, `label`, `rows`, `count`, `aggregates`), ohne Gruppierung `null`. Eine Anwendung kann die Karten einer Gruppe damit anders rendern.
+- **Kartenraster in Gruppen.** Jede Gruppe ist ein Abschnitt: Überschrift (`h3`), Anzahl, Beschreibung, Zusammenfassung, Summen und Aktionen über einer Linie, darunter das Raster.
 
 **`CollectionSection`** ist eine Sammlung innerhalb einer anderen Seite (`R-20`), etwa die Positionen an einem Auftrag: Überschrift (`title`, `description`, `headingLevel`), Aktionen (`actions`), ein Inhalt-Baustein als `children`. Sie hat eine eigene Sammlung (`collection`), keine Ansichtenleiste und keinen Einstieg. Eine Werkzeugleiste zeigt sie nur mit `toolbar`, also wenn gefiltert werden muss; der Fuß erscheint, sobald ein sichtbares Feld eine Summe hat und der Inhalt sie nicht selbst zeigt (`footer`): Unter einer Tabelle steht die Summenzeile der Tabelle, unter Zeilenliste und Kartenraster der Fuß. Sie ist der eine Ort für eine Werkzeugleiste außerhalb einer Listenseite.
 
@@ -586,8 +646,8 @@ const fields = defineFields<Order>([
 ])
 
 const views: CollectionView[] = [
-  {id: 'all', label: 'Alle', state: {}, pinnedFilters: ['status']},
-  {id: 'open', label: 'Offen', state: {filters: [{field: 'status', operator: 'in', values: ['new', 'active']}]}},
+  {id: 'all', label: 'Alle', readonly: true, state: {}, pinnedFilters: ['status']},
+  {id: 'open', label: 'Offen', readonly: true, state: {filters: [{field: 'status', operator: 'in', values: ['new', 'active']}]}},
 ]
 
 export function OrdersPage({orders}: {orders: Order[]}) {
@@ -637,16 +697,25 @@ Auf einer Datensatzseite steht dieselbe Sammlungsmechanik als Abschnitt:
 | Baustein | Props | Verhalten |
 | --- | --- | --- |
 | `ViewTabs` | keine | Ansichten als Tabs (`R-07`, `R-08`). Weicht der Zustand ab, trägt der aktive Tab eine Markierung, daneben stehen „Zurücksetzen", „Speichern" (nur eigene Ansicht) und „Speichern als…". Der aktive Tab einer eigenen Ansicht öffnet ein Menü mit „Umbenennen" und „Löschen"; Löschen fragt vorher nach. Tabs, die nicht passen, stehen unter „Mehr". |
-| `FilterMenu` | `defaultOpen`, `hiddenPinned` | Knopf „Filter": Liste der filterbaren Felder (ab neun durchsuchbar), danach Operator und Wert-Editor nach Feldtyp. Auswahlfelder nehmen mehrere Werte (`R-05`). Ein Feld mit `dependsOn` ist gesperrt, bis das andere Feld einen Filter trägt; ändert sich dieser, entfällt der abhängige Filter (`R-04`). Kennt die Sammlung den Benutzer (`currentUser`), bietet der Editor eines Personenfelds als erste Wahl „Ich" und schreibt den Wert `@me`. `hiddenPinned` zeigt am Knopf als „+n", wie viele angeheftete Filter keinen Platz haben. |
+| `FilterMenu` | `defaultOpen`, `hiddenPinned` | Knopf „Filter": Liste der filterbaren Felder (ab neun durchsuchbar), danach Operator und Wert-Editor nach Feldtyp. Auswahlfelder nehmen mehrere Werte (`R-05`). Ein Feld mit `dependsOn` ist gesperrt, bis das andere Feld einen Filter trägt; ändert sich dieser, entfällt der abhängige Filter (`R-04`). Kennt die Sammlung den Benutzer (`currentUser`), bietet der Editor eines Personenfelds als erste Wahl „Ich" und schreibt den Wert `@me`. `hiddenPinned` zeigt am Knopf als „+n", wie viele angeheftete Filter keinen Platz haben. Text schreibt der Editor einen Moment nach dem letzten Tastendruck und sofort bei Eingabe, wenn das Feld den Fokus verliert und wenn der Editor schließt; wer direkt nach dem Tippen schließt, behält den Filter. |
 | `FilterControl` | `field` | Der Editor eines Feldes als Pill für einen angehefteten Filter (`pinnedFilters` der Ansicht, `R-03`). |
 | `DisplayMenu` | `viewTypes`, `options`, `defaultOpen` | Knopf „Anzeige": Ansichtsart (ab zwei `viewTypes` der Sammlung), Gruppierung, Sortierung in bis zu zwei Ebenen, Spalten, Dichte und eigene Optionen der Anwendung (`DisplayOption`, gespeichert über `setDisplay`). „Spalten" steht nur bei einer Ansichtsart mit Spalten: `columns` an `DisplayViewType`, Vorgabe `true` für `table`, sonst `false`. Ist ein sichtbares Feld eine Dauer, bietet das Menü von selbst „Zeitformat" (Stunden:Minuten oder dezimal) und schreibt die Anzeige-Option `duration`, die Tabelle, Zeilenliste und Fuß lesen; eine Option der Anwendung mit dem Schlüssel `duration` ersetzt sie. |
-| `Toolbar` | `actions`, `viewTypes`, `displayOptions`, `searchPlaceholder`, `search`, `maxActions` | Vier Gruppen in fester Reihenfolge (`R-01`): angeheftete Filter und Filter-Menü, Anzeige, Suche, Aktionen. Bleibt einzeilig: angeheftete Filter, die nicht passen, entfallen und bleiben über das Filter-Menü erreichbar; der Filter-Knopf zeigt ihre Zahl. Unter `md` Suche und ein Knopf, der ein Blatt mit Filter und Anzeige öffnet (`R-26`). |
-| `FilterRow` | keine | Ein Chip je Bedingung in Worten; der Text öffnet den Editor, das Kreuz entfernt sie. Dazu je ein Chip für Sortierung und Suchbegriff und „Alle entfernen". |
+| `Toolbar` | `actions`, `viewTypes`, `displayOptions`, `searchPlaceholder`, `search`, `maxActions` | Vier Gruppen in fester Reihenfolge (`R-01`): angeheftete Filter und Filter-Menü, Anzeige, Suche, Aktionen. Angeheftete Filter fließen in eine zweite Zeile, bevor einer entfällt; Anzeige, Suche und Aktionen bleiben in der ersten. Was in zwei Zeilen nicht passt, entfällt und bleibt über das Filter-Menü erreichbar; der Filter-Knopf zeigt die Zahl. Unter `md` Suche und ein Knopf, der ein Blatt mit Filter und Anzeige öffnet (`R-26`). |
+| `FilterRow` | keine | Ein Chip je Bedingung in Worten; der Text öffnet den Editor, das Kreuz entfernt sie. Dazu je ein Chip für Sortierung und Suchbegriff und „Alle entfernen". „Alle entfernen" arbeitet in zwei Schritten: Weichen Filter oder Suche von der aktiven Ansicht ab, führt der erste Klick zu den Filtern und der Suche der Ansicht zurück; stehen genau die der Ansicht da, entfernt der Klick auch diese. Bei einer Ansicht ohne eigene Filter ist es ein Schritt. Die Sortierung bleibt, sie hat ihr eigenes Kreuz. |
 | `BulkActionBar` | `actions(rows)` | Erscheint bei Auswahl (`R-11`): Anzahl, Sammelaktionen, „Auswahl aufheben". Klebt am unteren Rand der Liste und sagt die Anzahl an. |
 | `ListFooter` | `totals`, `pageSize`, `showAggregates`, `durationDisplay` | Anzahl („12 von 60 Zeilen", wenn Filter sie verringern), die Summen der sichtbaren Felder mit `aggregate` über alle Seiten und Blättern, sobald die Sammlung eine Seitengröße hat. Zeigt der Inhalt die Summen selbst (Summenzeile der Tabelle), lässt der Fuß sie weg. Dauern folgen der Anzeige-Option `duration`. Im Server-Betrieb kommen Anzahl und Summen von `collection.total` und `totals`; `pageSize` gilt dort für eine Sammlung ohne eigene Seitengröße. |
-| `ListAside`, `CollectionBreakdown` | `title`, `defaultOpen`; `field`, `counts` | Einklappbare Seitenleiste (`R-21`) und darin die Verteilung der Zeilen über die Werte eines Feldes; ein Klick auf einen Wert schaltet ihn im Filter um. Gezählt werden die Zeilen, die zur Suche und zu jedem Filter außer dem auf dem eigenen Feld passen (`collection.rowsIgnoringFilter`): Nach einem Klick bleiben alle Werte mit ihren Zahlen stehen, die gewählten sind markiert. Im Server-Betrieb liefert die Anwendung die Zahlen als `counts` je Filterwert, unter `''` die Zeilen ohne Wert. |
+| `ListAside`, `CollectionBreakdown` | `title`, `defaultOpen`; `field`, `counts` | Einklappbare Seitenleiste (`R-21`) und darin die Verteilung der Zeilen über die Werte eines Feldes; ein Klick auf einen Wert schaltet ihn im Filter um. Gezählt werden die Zeilen, die zur Suche und zu jedem Filter außer dem auf dem eigenen Feld passen (`collection.rowsIgnoringFilter`): Nach einem Klick bleiben alle Werte mit ihren Zahlen stehen, die gewählten sind markiert. Im Server-Betrieb liefert die Anwendung die Zahlen als `counts` je Filterwert, unter `''` die Zeilen ohne Wert. Ein Filterwert, der ein Kürzel ist, markiert den Wert, für den er steht: `@me` die Zeile des angemeldeten Benutzers (`currentUser`), ein Datums-Kürzel für einen einzelnen Tag (`@today`) diesen Tag. Ein Kürzel ist nie selbst eine Zeile der Auswertung. |
+| `FilterChips` | `field`, `counts`, `wrap`, `showLabel` | Ein angehefteter Filter als Reihe von Schalt-Chips mit `aria-pressed`, für ein Feld mit `filterAs: 'chips'`: je Option einer Auswahl, je Person oder Verweis, je Datums-Chip, bei Ja/Nein ein einziger Chip mit der Beschriftung des Feldes. Ein Chip schreibt eine gewöhnliche Bedingung (`in`, `is`, `between`, `lt`, `empty`); Zustand, Adresse, Filterzeile und Filter-Menü lesen sie wie jede andere. Die Chips einer Auswahl ergänzen sich, von den Datums-Chips gilt einer. Zahlen zeigt ein Chip, wenn die Sammlung sie führt (`filterCounts`) oder `counts` sie setzt; die Zahl gehört zum zugänglichen Namen. Mit mehr als acht Werten, ohne Werte oder solange das Feld auf ein anderes wartet, steht stattdessen die Pill von `FilterControl`. `wrap` und `showLabel` sind die Form für schmale Plätze. Lässt ein Chip sein Feld ohne Wert zurück, fällt das Feld auf die Bedingung zurück, die die aktive Ansicht dafür setzt: Filtert die Ansicht „nicht erledigt" (`is false`), führt das Ausschalten des Chips dorthin zurück statt zu beiden Sorten, und die Ansicht gilt wieder als unverändert. Setzt die Ansicht für das Feld nichts, oder stand genau ihre Bedingung schon vor dem Klick, entfällt die Bedingung. Ein Chip, der eingeschaltet wird, nimmt „ist leer" und „ist nicht leer" vom selben Feld weg, weil beide zusammen keine Zeile zeigten. Die Chips von Personen und Verweisen stehen in der Reihenfolge der Sprache der Oberfläche. |
 
 Die Texte der Operatoren („ist eines von", „zwischen") stehen als `filterOperators` im Sprachpaket; Filterzeile, Filter-Menü und angeheftete Filter lesen dieselben.
+
+**Datum bis und ab einschließlich.** Datums-, Monats- und Zeitfelder kennen neben `lt` und `gt` die Operatoren `lte` („bis einschließlich") und `gte` („ab einschließlich"), im Filter-Editor, in der Filterzeile und in der Adresse (`?f.due=lte:@today`). Mit einem Zeitraum-Kürzel als Wert meint `lte` das Ende des Zeitraums und `gte` seinen Anfang; `lt` meint wie bisher die Tage vor seinem Anfang, `gt` die Tage nach seinem Ende. `lte @thisWeek` sind also alle Tage bis einschließlich Sonntag, `lt @thisWeek` alle Tage vor Montag. `resolveFilterTokens` löst genauso auf. Neu ist das Kürzel `@nextWeek`; `DateRangePicker` und der Filter-Editor bieten „Nächste Woche" an.
+
+- **Zahlen an den Tabs.** `ViewTabs` zeigt hinter jeder Ansicht die Zahl ihrer Zeilen, sobald die Sammlung sie führt (`viewCounts` an `useCollection`). Die Zahl gehört zum zugänglichen Namen des Tabs („Offen, 48 Zeilen") und steht auch im Menü „Mehr".
+- **Angeheftete Filter als Chips.** `Toolbar` zeigt ein angeheftetes Feld mit `filterAs: 'chips'` als `FilterChips`. Eine Reihe von Chips bricht als ein Eintrag in die zweite Zeile um und entfällt als Ganzes, wenn zwei Zeilen nicht reichen; das gilt in beiden Dichten. Unter `md` stehen diese Filter oben im Blatt, mit Beschriftung und umbrechend.
+- **Werkzeugleiste auf dem Handy.** Unter `sm` zeigt der Knopf für Filter und Anzeige nur Icon und Zähler; die Beschriftung bleibt sein zugänglicher Name und erscheint ab `sm`. Die Suche behält so bei 390 px ihre Breite.
+- **Neuladen mit vorhandenen Zeilen.** Lädt eine Liste neu, während Zeilen da sind, bleiben die Zeilen in vollem Kontrast und bedienbar. Tabelle, Zeilenliste, Kartenraster und die Kartenliste auf schmalen Bildschirmen zeigen dann eine dünne laufende Linie in der Markenfarbe: in der Tabelle direkt unter der Kopfzeile, sonst am oberen Rand. Sie ist für Hilfstechnik ausgeblendet (`aria-busy` und die Statusmeldung sagen den Zustand an), verschiebt nichts und steht bei reduzierter Bewegung still. Das erste Laden behält seine Platzhalter.
+- **Dichte der ganzen Listenfläche.** Jede Zone liest `state.density` der Sammlung und trägt `data-density`: `ViewTabs` (Tabs 36 oder 32 px), `Toolbar` (Rand 12 oder 8 px, die Bedienelemente bleiben auf ihrer kleinen Stufe), `FilterRow`, der Inhalt, `BulkActionBar` und `ListFooter` (Knöpfe eine Stufe kleiner), `ListAside` und die Abstände der `ListPage`. Das gilt auch für eine Zone, die einzeln in einem `CollectionProvider` steht.
 
 **Auswahl im Server-Betrieb.** Mit `mode: 'server'` behält `useCollection` die Auswahl über Seiten hinweg; `selectedRows` enthält dann nur die geladenen Zeilen. `useUrlCollection` nimmt `viewTypes` wie `useCollection`, damit die Adresse die Ansichtsart weglässt, mit der die Sammlung öffnet.
 

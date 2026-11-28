@@ -57,17 +57,24 @@ export const requestDefaults: Partial<CollectionState> = {
   sort: [{ field: 'due', direction: 'asc' }],
 }
 
+/** The view types of the client page and of the server page. Whoever reads the address passes the same list. */
+export const REQUEST_VIEW_TYPES = ['table', 'list']
+export const SERVER_REQUEST_VIEW_TYPES = ['table']
+
+// Shipped views carry `readonly: true`: the address names them by id and writes only what deviates from them.
 export const requestViews: CollectionView[] = [
-  { id: 'all', label: 'Alle', state: {}, pinnedFilters: ['status', 'team'] },
+  { id: 'all', label: 'Alle', readonly: true, state: {}, pinnedFilters: ['status', 'team'] },
   {
     id: 'open',
     label: 'Offen',
+    readonly: true,
     state: { filters: [{ field: 'status', operator: 'in', values: ['new', 'active', 'waiting'] }], grouping: 'team' },
     pinnedFilters: ['status', 'team', 'owner'],
   },
   {
     id: 'urgent',
     label: 'Dringend',
+    readonly: true,
     state: {
       filters: [
         { field: 'priority', operator: 'in', values: ['urgent', 'high'] },

@@ -4,7 +4,7 @@
 
 import {toast} from '../../index'
 import type {Action, RowActions} from '../../index'
-import {AddIcon, CalendarClock, DeleteIcon, EditIcon, Hourglass} from '../../particles/icons'
+import {AddIcon, CalendarClock, DeleteIcon, EditIcon, Hourglass, RefreshCw} from '../../particles/icons'
 import {dayFromToday} from '../today'
 import type {Task} from './fields'
 
@@ -17,7 +17,10 @@ export interface TaskHandlers {
 }
 
 export function taskPageActions(handlers: TaskHandlers): Action[] {
-  return [{id: 'create', label: 'Neue Aufgabe', icon: AddIcon, shortcut: 'c', run: handlers.create}]
+  return [
+    {id: 'create', label: 'Neue Aufgabe', icon: AddIcon, shortcut: 'c', run: handlers.create},
+    {id: 'refresh', label: 'Aktualisieren', icon: RefreshCw, run: () => void toast.success('Die Listen sind auf dem neuesten Stand.')},
+  ]
 }
 
 /** The menu of a task (R-12). The one direct control of a row is its done toggle, which the row brings itself. */

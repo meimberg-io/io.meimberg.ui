@@ -1,5 +1,5 @@
 // @vitest-environment node
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 import {applyFilters, applySearch, isFilterValid, ME_TOKEN, resolveFilterTokens} from './collection'
 import type {FilterCondition, FilterOperator} from './collection'
 import {defineFields} from './fields'
@@ -113,6 +113,16 @@ describe('applyFilters', () => {
       ['gt', ['@thisWeek'], ['5']],
       ['between', ['@lastMonth', '@today'], ['1', '2', '3']],
       ['between', ['2026-05-19', '@thisWeek'], ['2']],
+      // `lte` and `gte` include the day they name; a preset counts up to its last and from its first day.
+      ['lte', ['2026-05-20'], ['1', '2', '3']],
+      ['gte', ['2026-05-20'], ['2', '5']],
+      ['lte', ['@today'], ['1', '2', '3']],
+      ['lte', ['@lastMonth'], ['3']],
+      ['lte', ['@thisWeek'], ['1', '2', '3']],
+      ['gte', ['@thisWeek'], ['1', '2', '5']],
+      ['eq', ['@nextWeek'], []],
+      ['lte', ['@nextWeek'], ['1', '2', '3']],
+      ['gt', ['@nextWeek'], ['5']],
     ])('%s %j', (operator, values, expected) => {
       expect(ids([condition('due', operator, ...values)])).toEqual(expected)
     })
@@ -128,7 +138,15 @@ describe('applyFilters', () => {
     })
 
     it('resolves a preset against now without a reference day', () => {
-      expect(() => applyFilters(rows, fields, [condition('due', 'eq', '@today')])).not.toThrow()
+      vi.useFakeTimers()
+      try {
+        vi.setSystemTime(new Date(2026, 4, 18, 9))
+        expect(applyFilters(rows, fields, [condition('due', 'eq', '@today')]).map(row => row.id)).toEqual(['1'])
+        vi.setSystemTime(new Date(2026, 4, 20, 23, 59))
+        expect(applyFilters(rows, fields, [condition('due', 'eq', '@today')]).map(row => row.id)).toEqual(['2'])
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it.each<[string, FilterOperator, string[], string[]]>([
@@ -140,6 +158,10 @@ describe('applyFilters', () => {
       ['start', 'lt', ['09:30'], ['1']],
       ['start', 'gt', ['09:30'], ['3']],
       ['start', 'between', ['08:00', '09:30'], ['1', '2', '5']],
+      ['month', 'lte', ['2026-05'], ['1', '3']],
+      ['month', 'gte', ['2026-06'], ['2', '5']],
+      ['start', 'lte', ['09:30'], ['1', '2', '5']],
+      ['start', 'gte', ['09:30'], ['2', '3', '5']],
     ])('%s %s %j', (field, operator, values, expected) => {
       expect(ids([condition(field, operator, ...values)])).toEqual(expected)
     })
@@ -160,11 +182,11 @@ describe('applyFilters', () => {
       expect(ids([condition(field, operator, ...values)])).toEqual(expected)
     })
 
-    it('reads a list of references', () => {
+    it('reads one record per value: a list of records is no value of a reference field', () => {
       const teams = defineFields<{id: string; members: FieldReference[]}>([{id: 'members', label: 'Members', type: 'person'}])
       const data = [{id: 'a', members: [ada, ben]}, {id: 'b', members: [ben]}, {id: 'c', members: []}]
-      expect(applyFilters(data, teams, [condition('members', 'in', 'u1')]).map(row => row.id)).toEqual(['a'])
-      expect(applyFilters(data, teams, [condition('members', 'empty')]).map(row => row.id)).toEqual(['c'])
+      expect(applyFilters(data, teams, [condition('members', 'in', 'u1')]).map(row => row.id)).toEqual([])
+      expect(applySearch(data, teams, 'ada', {locale: 'en-US'})).toEqual([])
     })
   })
 
@@ -244,6 +266,9 @@ describe('resolveFilterTokens', () => {
     expect(resolveFilterTokens([condition('due', 'eq', '@today')], options)).toEqual([condition('due', 'eq', '2026-05-20')])
     expect(resolveFilterTokens([condition('due', 'lt', '@thisWeek')], options)).toEqual([condition('due', 'lt', '2026-05-18')])
     expect(resolveFilterTokens([condition('due', 'gt', '@thisWeek')], options)).toEqual([condition('due', 'gt', '2026-05-24')])
+    expect(resolveFilterTokens([condition('due', 'lte', '@thisWeek')], options)).toEqual([condition('due', 'lte', '2026-05-24')])
+    expect(resolveFilterTokens([condition('due', 'gte', '@thisWeek')], options)).toEqual([condition('due', 'gte', '2026-05-18')])
+    expect(resolveFilterTokens([condition('due', 'lte', '@today')], options)).toEqual([condition('due', 'lte', '2026-05-20')])
     expect(resolveFilterTokens([condition('due', 'between', '2026-05-01', '@today')], options)).toEqual([condition('due', 'between', '2026-05-01', '2026-05-20')])
     expect(resolveFilterTokens([condition('due', 'eq', '@thisWeek')], {...options, weekStartsOn: 0})).toEqual([condition('due', 'between', '2026-05-17', '2026-05-23')])
   })
@@ -255,6 +280,8 @@ describe('resolveFilterTokens', () => {
       [condition('due', 'eq', '@thisWeek')],
       [condition('due', 'lt', '@thisWeek'), condition('owner', 'in', ME_TOKEN, 'u2')],
       [condition('due', 'gt', '@lastMonth')],
+      [condition('due', 'lte', '@today')],
+      [condition('due', 'gte', '@nextWeek')],
       [condition('due', 'between', '@lastMonth', '@today')],
     ]
     for (const filters of cases) {
@@ -317,6 +344,21 @@ describe('applySearch', () => {
     expect(found('2026-05-31')).toEqual(['1'])
   })
 
+  it('looks at numbers and dates as the table shows them in the locale', () => {
+    expect(found('18.05.2026', 'de-DE')).toEqual(['1'])
+    expect(found('05/18/2026', 'en-US')).toEqual(['1'])
+    expect(found('18.05.2026', 'en-US')).toEqual([])
+    // The duration of 90 minutes reads 1:30, the end of the period 31.05.2026.
+    expect(found('1:30', 'de-DE')).toEqual(['2'])
+    expect(found('31.05.2026', 'de-DE')).toEqual(['1'])
+    const priced = defineFields<{id: string; cost: number}>([{id: 'cost', label: 'Cost', type: 'currency', currency: 'EUR'}])
+    const data = [{id: 'a', cost: 1234.5}, {id: 'b', cost: 80}]
+    const byCost = (search: string) => applySearch(data, priced, search, {locale: 'de-DE'}).map(row => row.id)
+    expect(byCost('1.234,50')).toEqual(['a'])
+    expect(byCost('1234.5')).toEqual(['a'])
+    expect(byCost('80,00 €')).toEqual(['b'])
+  })
+
   it('does not match a term across two fields', () => {
     expect(found('tonernew')).toEqual([])
     expect(found('toner\nnew')).toEqual(['1'])
@@ -325,6 +367,21 @@ describe('applySearch', () => {
   it('skips fields that are not filterable and booleans', () => {
     expect(found('internal')).toEqual([])
     expect(found('true')).toEqual([])
+  })
+
+  it('follows `searchable` where a field sets it, whatever `filterable` says', () => {
+    const notes = defineFields<{id: string; title: string; remark: string; code: string}>([
+      {id: 'title', label: 'Title', type: 'text'},
+      {id: 'remark', label: 'Remark', type: 'text', filterable: false, searchable: true},
+      {id: 'code', label: 'Code', type: 'text', searchable: false},
+    ])
+    const data = [{id: 'a', title: 'Toner', remark: 'internal', code: 'X-17'}]
+    const hits = (search: string) => applySearch(data, notes, search, {locale: 'en-US'}).length
+    expect(hits('toner')).toBe(1)
+    expect(hits('internal')).toBe(1)
+    expect(hits('x-17')).toBe(0)
+    // The field stays filterable although the search leaves it out.
+    expect(applyFilters(data, notes, [condition('code', 'contains', 'x-17')])).toHaveLength(1)
   })
 
   it('folds case in the given locale', () => {

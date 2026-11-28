@@ -45,7 +45,7 @@ export const MultilineValue: Story = {
   args: {
     label: 'Last error',
     children: (
-      <pre className="caption text-destructive whitespace-pre-wrap break-all bg-destructive/5 p-2 rounded">
+      <pre className="caption text-destructive-text whitespace-pre-wrap break-all bg-destructive/5 p-2 rounded">
         {'storage upload 403\nAccessDenied: Access is denied.'}
       </pre>
     ),

@@ -5,7 +5,7 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import type {Action} from '../lib/actions'
 import {Download, Printer, RefreshCw, Upload} from '../particles/icons'
-import {StoryCollection, type StoryCollectionOptions} from './collection-story-data'
+import {chipServiceRequestFields, chipServiceRequestViews, StoryCollection, type StoryCollectionOptions} from './collection-story-data'
 import {Toolbar, type ToolbarProps} from './Toolbar'
 
 const meta: Meta<typeof Toolbar> = {
@@ -61,7 +61,52 @@ export const WithoutSearch: Story = {
   render: () => <Bar toolbar={{search: false, actions: ACTIONS.slice(0, 1)}} />,
 }
 
-/** The row stays single-line: pinned controls that do not fit are left out and stay reachable through the filter menu, whose button counts them. */
+/** Pinned controls that do not fit into two rows are left out and stay reachable through the filter menu, whose button counts them. */
 export const Narrow: Story = {
   render: () => <Bar width={620} initialView="open" toolbar={{actions: ACTIONS.slice(0, 1)}} />,
+}
+
+/** A pinned field with `filterAs: 'chips'` stands as a row of toggles; "Team" does not ask for it and stays a pill. */
+export const PinnedFiltersAsChips: Story = {
+  render: () => <Bar fields={chipServiceRequestFields} views={chipServiceRequestViews} />,
+}
+
+/** With `filterCounts` every chip shows the rows behind it, counted without the filter on its own field. */
+export const PinnedFiltersAsChipsWithCounts: Story = {
+  render: () => <Bar fields={chipServiceRequestFields} views={chipServiceRequestViews} initialView="open" filterCounts />,
+}
+
+/** A row of chips wraps and overflows as one item: what does not fit into two rows moves behind the filter menu. */
+export const PinnedFiltersAsChipsNarrow: Story = {
+  render: () => <Bar width={640} fields={chipServiceRequestFields} views={chipServiceRequestViews} initialView="open" filterCounts />,
+}
+
+/** In the compact density padding and gaps are narrower; the controls keep their size. */
+export const Compact: Story = {
+  render: () => <Bar initialView="open" initialState={{density: 'compact'}} toolbar={{actions: ACTIONS}} />,
+}
+
+/**
+ * The pinned filters flow into a second row before one of them moves behind the filter menu; display, search and
+ * actions stay on the first row. Here three groups of chips share 900 px with the search and one action.
+ */
+export const PinnedFiltersInTwoRows: Story = {
+  render: () => (
+    <Bar width={900} fields={chipServiceRequestFields} views={chipServiceRequestViews} initialView="open" filterCounts toolbar={{actions: ACTIONS.slice(0, 1)}} />
+  ),
+}
+
+/** The same rule in the compact density. */
+export const PinnedFiltersInTwoRowsCompact: Story = {
+  render: () => (
+    <Bar
+      width={900}
+      fields={chipServiceRequestFields}
+      views={chipServiceRequestViews}
+      initialView="open"
+      initialState={{density: 'compact'}}
+      filterCounts
+      toolbar={{actions: ACTIONS.slice(0, 1)}}
+    />
+  ),
 }

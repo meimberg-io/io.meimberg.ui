@@ -6,13 +6,23 @@
 //   filters → display → [end: search → actions]
 //
 // The filter group shows the filter controls the active view pins and the
-// filter menu. The row stays single-line: pinned controls that do not fit are
-// left out, their fields stay reachable through the filter menu, and its
-// button says how many are missing. Of the actions the first `maxActions` are
-// buttons, the rest sits in a menu.
+// filter menu. The pinned controls flow into a second row before any of them
+// is left out; display, search and actions stay on the first row. What does
+// not fit into two rows is left out, its field stays reachable through the
+// filter menu, and the button of the menu says how many are missing. Of the
+// actions the first `maxActions` are buttons, the rest sits in a menu.
+//
+// A pinned field that asks for chips (`filterAs: 'chips'`) stands as a row of
+// toggles instead of a pill; it wraps and overflows as one item.
 //
 // Below `md` the toolbar is the search and one button that opens a sheet with
-// the filter and display settings (R-26); the actions move into a menu.
+// the filter and display settings (R-26); the actions move into a menu. The
+// button shows its icon and the number of filters; its label appears from
+// `sm`, so the search keeps its width on a phone. The pinned filters that are
+// chips stand at the top of the sheet.
+//
+// Padding and gaps follow the density of the collection's state; the controls
+// keep their size.
 
 import {useState} from 'react'
 import {Badge} from '../atoms/Badge'
@@ -28,17 +38,27 @@ import {defaultFilterMenuLabels, defaultToolbarLabels, fillLabel, type ToolbarLa
 import {useOverflow} from '../internal/collection/use-overflow'
 import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
+import type {CollectionDensity} from '../lib/collection'
+import {filterPresentationOf} from '../lib/fields'
 import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
 import {ActionMenu} from '../molecules/ActionMenu'
 import {SlidersHorizontal} from '../particles/icons'
 import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger} from '../ui/sheet'
 import {DisplayMenu, type DisplayOption, type DisplayViewType} from './DisplayMenu'
+import {FilterChips} from './FilterChips'
 import {FilterControl, FilterMenu} from './FilterMenu'
 
 export type {ToolbarLabels}
 
 const SEARCH_DEBOUNCE = 250
-const FRAME_CLASS = 'flex items-center gap-x-3 rounded-lg border-[1.5px] border-border bg-card p-3 shadow-card'
+const FRAME_CLASS = 'flex rounded-lg border-[1.5px] border-border bg-card shadow-card'
+/** A group beside the filters is as high as one row of them and centres its controls in it. */
+const FIRST_ROW_CLASS = 'flex h-6.5 shrink-0 items-center pointer-coarse:h-tap'
+/** Rows the pinned filters may take before one of them moves behind the filter menu. */
+const FILTER_ROWS = 2
+/** Width in px the counter of hidden pinned filters adds to the button of the filter menu. */
+const HIDDEN_COUNTER_WIDTH = 32
+const FRAME_DENSITY: Record<CollectionDensity, string> = {comfortable: 'gap-x-3 p-3', compact: 'gap-x-2 p-2'}
 
 export interface ToolbarProps {
   /** Secondary actions of the list; the first `maxActions` are buttons, the rest sits in a menu. */
@@ -76,16 +96,20 @@ function WideToolbar({
 }: ToolbarProps) {
   const collection = useCollectionContext()
   const l = useLabels('toolbar', defaultToolbarLabels, labels)
-  const filterable = new Set(filterableFields(collection.fields).map(field => field.id))
+  const {density} = collection.state
+  const filterable = new Map(filterableFields(collection.fields).map(field => [field.id, field]))
   const pinned = (collection.activeView?.pinnedFilters ?? []).filter(id => filterable.has(id))
+  const asChips = (fieldId: string) => filterPresentationOf(filterable.get(fieldId)!) === 'chips'
 
-  // What is left of the row for the pinned controls: its inner width without the other groups and the filter menu.
+  // What one row of pinned controls may take: the inner width of the toolbar without the other groups.
   const {containerRef, visible, hidden} = useOverflow<HTMLDivElement>({
     count: pinned.length,
-    signature: `${pinned.join('\n')}\n${JSON.stringify(collection.state.filters)}`,
+    signature: `${pinned.join('\n')}\n${JSON.stringify(collection.state.filters)}\n${density}\n${collection.total}`,
     // The filter menu is always there and holds every field: nothing is added when a control is left out.
     more: false,
-    available: (row, gap) => {
+    rows: FILTER_ROWS,
+    hiddenExtra: HIDDEN_COUNTER_WIDTH,
+    available: row => {
       const style = getComputedStyle(row)
       const rowGap = parseFloat(style.columnGap) || 0
       let width = row.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0)
@@ -93,8 +117,8 @@ function WideToolbar({
         if (!(group instanceof HTMLElement) || group.dataset.slot === 'filters') continue
         width -= group.getBoundingClientRect().width + rowGap
       }
-      for (const kept of row.querySelectorAll<HTMLElement>('[data-overflow-keep]')) width -= kept.getBoundingClientRect().width + gap
-      return width
+      // A row that is laid out but has no room left hides every pinned control; zero or less would read as "not laid out".
+      return row.clientWidth > 0 ? Math.max(1, width) : width
     },
   })
 
@@ -103,12 +127,13 @@ function WideToolbar({
   const rest = shown.slice(direct.length)
 
   return (
-    <div ref={containerRef} data-slot="toolbar" className={cn(FRAME_CLASS, className)}>
-      <div role="group" aria-label={l.filters} data-slot="filters" className="flex min-w-0 items-center gap-2">
+    // The groups align at the top, so display, search and actions stay on the first row when the filters take two.
+    <div ref={containerRef} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-start', FRAME_DENSITY[density], className)}>
+      <div role="group" aria-label={l.filters} data-slot="filters" className="flex min-w-0 flex-wrap items-center gap-2">
         {pinned.map((fieldId, index) =>
           visible === null || visible.includes(index) ? (
             <span key={fieldId} data-overflow-item={index} className="inline-flex shrink-0">
-              <FilterControl field={fieldId} />
+              {asChips(fieldId) ? <FilterChips field={fieldId} /> : <FilterControl field={fieldId} />}
             </span>
           ) : null,
         )}
@@ -116,11 +141,11 @@ function WideToolbar({
           <FilterMenu hiddenPinned={hidden.length} />
         </span>
       </div>
-      <div data-slot="display" className="flex shrink-0 items-center">
+      <div data-slot="display" className={FIRST_ROW_CLASS}>
         <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
       </div>
       {(search || shown.length > 0) && (
-        <div data-slot="end" className="ml-auto flex shrink-0 items-center gap-3">
+        <div data-slot="end" className={cn(FIRST_ROW_CLASS, 'ml-auto', density === 'compact' ? 'gap-2' : 'gap-3')}>
           {search && (
             <div role="search" data-slot="search">
               <SearchInput
@@ -152,8 +177,14 @@ function NarrowToolbar({actions, viewTypes, displayOptions, searchPlaceholder, s
   const filterLabels = useLabels('filterMenu', defaultFilterMenuLabels)
   const [open, setOpen] = useState(false)
   const count = collection.state.filters.length
+  const {density} = collection.state
+  const filterable = new Map(filterableFields(collection.fields).map(field => [field.id, field]))
+  const chipFields = (collection.activeView?.pinnedFilters ?? []).flatMap(id => {
+    const field = filterable.get(id)
+    return field !== undefined && filterPresentationOf(field) === 'chips' ? [field] : []
+  })
   return (
-    <div data-slot="toolbar" className={cn(FRAME_CLASS, className)}>
+    <div data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-center', FRAME_DENSITY[density], className)}>
       {search && (
         <div role="search" data-slot="search" className="min-w-0 flex-1">
           <SearchInput
@@ -167,14 +198,15 @@ function NarrowToolbar({actions, viewTypes, displayOptions, searchPlaceholder, s
       )}
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
-          <Button variant="outline" size="xs" icon={SlidersHorizontal} data-slot="filter-and-display" className={cn(!search && 'mr-auto')}>
-            {l.filterAndDisplay}
+          <Button variant="outline" size="xs" icon={SlidersHorizontal} data-slot="filter-and-display" className={cn('shrink-0 pointer-coarse:min-w-tap', !search && 'mr-auto')}>
+            {/* The name stays for assistive technology while the label is not shown. */}
+            <span className="sr-only sm:not-sr-only">{l.filterAndDisplay}</span>
             {count > 0 && (
               <>
                 <Badge tone="primary" compact aria-hidden>
                   {count}
                 </Badge>
-                <span className="sr-only">{fillLabel(filterLabels.activeCount, {count})}</span>
+                <span className="sr-only">, {fillLabel(filterLabels.activeCount, {count})}</span>
               </>
             )}
           </Button>
@@ -186,6 +218,13 @@ function NarrowToolbar({actions, viewTypes, displayOptions, searchPlaceholder, s
           </SheetHeader>
           <section className="flex flex-col gap-2">
             <h2 className="body-sm font-medium text-foreground">{l.filterSection}</h2>
+            {chipFields.length > 0 && (
+              <div data-slot="pinned-chips" className="flex flex-col gap-3 pb-1">
+                {chipFields.map(field => (
+                  <FilterChips key={field.id} field={field.id} wrap showLabel />
+                ))}
+              </div>
+            )}
             <FilterPanel />
           </section>
           <section className="flex flex-col gap-2">

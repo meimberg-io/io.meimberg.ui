@@ -146,6 +146,34 @@ describe('FilterMenu', () => {
       await waitFor(() => expect(collection().state.filters).toEqual([]))
     })
 
+    it('text: writes at once when the popover closes right after typing', async () => {
+      const {user, dialog, collection} = await openMenu({}, 'Title')
+      await user.type(within(dialog).getByRole('textbox', {name: 'Title'}), 'toner')
+      await user.keyboard('{Escape}')
+      expect(collection().state.filters).toEqual([{field: 'title', operator: 'contains', values: ['toner']}])
+      // Once: the moment after the last keystroke writes nothing on top.
+      await new Promise(resolve => setTimeout(resolve, 400))
+      expect(collection().state.filters).toEqual([{field: 'title', operator: 'contains', values: ['toner']}])
+    })
+
+    it('text: writes at once when the field loses the focus', async () => {
+      const {user, dialog, collection} = await openMenu({}, 'Title')
+      await user.type(within(dialog).getByRole('textbox', {name: 'Title'}), 'router')
+      await user.tab()
+      expect(collection().state.filters).toEqual([{field: 'title', operator: 'contains', values: ['router']}])
+    })
+
+    it('text: hands text that is typed and not written yet to the operator chosen next', async () => {
+      const {user, dialog, collection} = await openMenu({}, 'Title')
+      await user.type(within(dialog).getByRole('textbox', {name: 'Title'}), 'toner')
+      await chooseOperator(user, 'does not contain')
+      expect(collection().state.filters).toEqual([{field: 'title', operator: 'notContains', values: ['toner']}])
+      await chooseOperator(user, 'is empty')
+      await user.keyboard('{Escape}')
+      await new Promise(resolve => setTimeout(resolve, 400))
+      expect(collection().state.filters).toEqual([{field: 'title', operator: 'empty', values: []}])
+    })
+
     it('number: one value for a comparison', async () => {
       const {user, dialog, collection} = await openMenu({}, 'Estimate')
       await chooseOperator(user, 'at least')
@@ -182,7 +210,7 @@ describe('FilterMenu', () => {
       const {user, dialog, collection} = await openMenu({}, 'Due')
       expect(within(dialog).getByRole('combobox', {name: 'Condition'})).toHaveTextContent('between')
       const presets = within(dialog).getByRole('group', {name: 'Quick ranges'})
-      expect(within(presets).getAllByRole('button')).toHaveLength(8)
+      expect(within(presets).getAllByRole('button')).toHaveLength(9)
       await user.click(within(presets).getByRole('button', {name: 'This week'}))
       expect(collection().state.filters).toEqual([{field: 'due', operator: 'between', values: ['@thisWeek']}])
       expect(within(presets).getByRole('button', {name: 'This week'})).toHaveAttribute('aria-pressed', 'true')
@@ -191,6 +219,25 @@ describe('FilterMenu', () => {
 
       await user.click(within(presets).getByRole('button', {name: 'This week'}))
       expect(collection().state.filters).toEqual([])
+    })
+
+    it('date: "on or before" and "on or after" include the day or the period they name', async () => {
+      const {user, dialog, collection} = await openMenu({}, 'Due')
+      await chooseOperator(user, 'on or before')
+      const presets = within(dialog).getByRole('group', {name: 'Quick ranges'})
+      await user.click(within(presets).getByRole('button', {name: 'This week'}))
+      expect(collection().state.filters).toEqual([{field: 'due', operator: 'lte', values: ['@thisWeek']}])
+      // Up to the last day of the week, which starts on Sunday in this locale: Saturday, 23 May.
+      const upTo = serviceRequests.filter(row => row.due !== null && row.due <= '2026-05-23')
+      expect(collection().rows.map(row => row.id)).toEqual(upTo.map(row => row.id))
+
+      await chooseOperator(user, 'on or after')
+      expect(collection().state.filters).toEqual([{field: 'due', operator: 'gte', values: ['@thisWeek']}])
+      const from = serviceRequests.filter(row => row.due !== null && row.due >= '2026-05-17')
+      expect(collection().rows.map(row => row.id)).toEqual(from.map(row => row.id))
+
+      await user.click(within(presets).getByRole('button', {name: 'Next week'}))
+      expect(collection().state.filters).toEqual([{field: 'due', operator: 'gte', values: ['@nextWeek']}])
     })
 
     it('date: offers a range picker for "between" and a day picker for the other operators', async () => {

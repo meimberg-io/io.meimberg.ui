@@ -96,17 +96,21 @@ export interface CollectionSnapshot {
 /** The filter value that stands for the current user on `person` and `reference` fields. */
 export const ME_TOKEN = '@me'
 
-export const DEFAULT_COLLECTION_STATE: CollectionState = {
-  filters: [],
+/**
+ * The state of a collection without a view and without defaults. Frozen, with its lists and records: a state is
+ * changed by building a new one, never in place.
+ */
+export const DEFAULT_COLLECTION_STATE: CollectionState = Object.freeze({
+  filters: Object.freeze([]) as unknown as FilterCondition[],
   search: '',
-  sort: [],
+  sort: Object.freeze([]) as unknown as CollectionSort[],
   grouping: null,
   columns: null,
-  columnSizes: {},
+  columnSizes: Object.freeze({}),
   density: 'comfortable',
   viewType: 'table',
-  display: {},
-}
+  display: Object.freeze({}),
+})
 
 /** The operators a field type offers, in the order the filter menu shows them. The first is the default. */
 export const FILTER_OPERATORS: Record<FieldType, readonly FilterOperator[]> = {
@@ -115,9 +119,9 @@ export const FILTER_OPERATORS: Record<FieldType, readonly FilterOperator[]> = {
   currency: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'empty', 'notEmpty'],
   percent: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'empty', 'notEmpty'],
   duration: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'empty', 'notEmpty'],
-  date: ['between', 'eq', 'lt', 'gt', 'empty', 'notEmpty'],
-  month: ['eq', 'lt', 'gt', 'between', 'empty', 'notEmpty'],
-  time: ['eq', 'lt', 'gt', 'between', 'empty', 'notEmpty'],
+  date: ['between', 'eq', 'lt', 'lte', 'gt', 'gte', 'empty', 'notEmpty'],
+  month: ['eq', 'lt', 'lte', 'gt', 'gte', 'between', 'empty', 'notEmpty'],
+  time: ['eq', 'lt', 'lte', 'gt', 'gte', 'between', 'empty', 'notEmpty'],
   dateRange: ['empty', 'notEmpty'],
   select: ['in', 'notIn', 'empty', 'notEmpty'],
   multiSelect: ['in', 'notIn', 'empty', 'notEmpty'],
@@ -131,13 +135,43 @@ export function filterOperators<Row>(field: FieldDefinition<Row>): readonly Filt
   return field.filterable === false ? [] : FILTER_OPERATORS[field.type]
 }
 
-// The functions on this contract. Their modules read the constants above
-// inside functions only, never while a module is evaluated, so the mutual
-// import holds in any load order.
-export * from './collection-state'
-export * from './collection-url'
-export * from './collection-filter'
-export * from './collection-describe'
-export * from './collection-rows'
-export * from './date-presets'
-export * from './field-format'
+// The functions on this contract, by name: what this list holds is public, every other export of the modules below
+// is a helper of the library. The modules read the constants above inside functions only, never while a module is
+// evaluated, so the mutual import holds in any load order.
+export {
+  defaultViewId,
+  diffState,
+  isFilterValid,
+  isStateDirty,
+  filterValues,
+  removeFilter,
+  resolveViewState,
+  sanitizeCollectionState,
+  sanitizeCollectionViews,
+  setFilter,
+  toggleFilterValue,
+} from './collection-state'
+export type {ResolveViewStateOptions, StateComparisonOptions} from './collection-state'
+export {mergeCollectionParams, parseCollection, serializeCollection, stringifyCollectionParams} from './collection-url'
+export type {CollectionAddressOptions, CollectionParamsInput, ParseCollectionOptions} from './collection-url'
+export {applyFilters, applySearch, resolveFilterTokens} from './collection-filter'
+export type {ApplyFiltersOptions, ApplySearchOptions, ResolveFilterTokensOptions} from './collection-filter'
+export {defaultFilterOperatorLabels, describeFilter} from './collection-describe'
+export type {DescribeFilterOptions, FilterDescription, FilterOperatorLabels} from './collection-describe'
+export {
+  DUE_GROUP_KEYS,
+  NO_GROUP_KEY,
+  aggregateRows,
+  defaultGroupRowsLabels,
+  formatGroupLabel,
+  getGroupKey,
+  groupRows,
+  pageCountOf,
+  pageRows,
+  sortRows,
+} from './collection-rows'
+export type {DueGroupKey, GroupKeyOptions, GroupLabelOptions, GroupRowsLabels, GroupRowsOptions, RowGroup, SortRowsOptions} from './collection-rows'
+export {DATE_RANGE_PRESET_IDS, dateRangePresetRanges, resolveDateRangePreset, weekStartOf} from './date-presets'
+export type {DateRangePresetId, DateRangePresetRange, WeekStart} from './date-presets'
+export {defaultFieldFormatLabels, findFieldOption, formatFieldAggregate, formatFieldText} from './field-format'
+export type {FieldFormatLabels, FieldFormatOptions} from './field-format'

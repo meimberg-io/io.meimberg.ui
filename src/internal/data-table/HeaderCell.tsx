@@ -8,7 +8,7 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../../ui
 import {fillLabel} from './labels'
 import {ResizeHandle} from './ResizeHandle'
 import {SelectCheckbox} from './SelectCheckbox'
-import {edgeClass, pinStyle} from './table-styles'
+import {cellPaddingClass, edgeClass, pinStyle} from './table-styles'
 import type {ColumnView, DataTableModel} from './use-data-table'
 
 interface HeaderCellProps<Row extends object> {
@@ -122,13 +122,17 @@ export function HeaderCell<Row extends object>({view, model, scroll}: HeaderCell
       style={pinStyle(view)}
       data-column={view.id}
       className={cn(
-        'group sticky top-0 h-row-head border-b bg-card px-cell-x align-middle font-medium text-muted-foreground',
+        'group sticky top-0 h-row-head border-b bg-card align-middle font-medium text-muted-foreground',
         view.numeric ? 'text-right' : 'text-left',
+        cellPaddingClass(view),
+        view.kind === 'select' && 'cursor-pointer',
         view.pin ? 'z-30' : 'z-20',
         edgeClass(view, scroll),
       )}
+      // The whole cell of the select column toggles; a click on the checkbox itself does not reach it.
+      onClick={view.kind === 'select' ? () => model.toggleAll() : undefined}
     >
-      <div className={cn('flex min-w-0 items-center', view.numeric && 'justify-end')}>{content}</div>
+      <div className={cn('flex min-w-0 items-center', view.numeric && 'justify-end', view.kind === 'select' && 'justify-center')}>{content}</div>
       {description && (
         // Hidden: it describes the header through `aria-describedby` without becoming part of its name.
         <span id={descriptionId} hidden>

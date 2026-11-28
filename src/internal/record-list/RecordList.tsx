@@ -24,6 +24,7 @@ import {Skeleton} from '../../ui/skeleton'
 import {useHasLayout} from '../collection/use-has-layout'
 import {contextMenuActions} from '../data-table/BodyRows'
 import {isNavigationKey, nextIndex} from '../data-table/keyboard'
+import {LoadingLine} from '../data-table/LoadingLine'
 import {rowCountLabel} from '../data-table/labels'
 import {flattenItems, indexItemsByKey, rowItems, type GroupItem, type GroupModel, type ListItem, type RowItem} from '../data-table/list-model'
 import {SelectCheckbox} from '../data-table/SelectCheckbox'
@@ -42,11 +43,11 @@ const ITEM_FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-inset f
 
 const TONE_TEXT: Record<Tone, string> = {
   neutral: 'text-foreground',
-  primary: 'text-primary',
-  success: 'text-success',
-  warning: 'text-warning',
-  info: 'text-info',
-  destructive: 'text-destructive',
+  primary: 'text-primary-text',
+  success: 'text-success-text',
+  warning: 'text-warning-text',
+  info: 'text-info-text',
+  destructive: 'text-destructive-text',
 }
 
 /** A click on one of these inside an entry belongs to the control, not to the entry. */
@@ -55,7 +56,7 @@ const INTERACTIVE = 'a[href], button, input, select, textarea, label, [role="but
 export interface RecordListProps<Row> extends RecordListBaseProps<Row> {
   layout: 'rows' | 'tiles'
   labels: RowListLabels
-  renderItem: (row: Row, context: RowListItemContext) => ReactNode
+  renderItem: (row: Row, context: RowListItemContext<Row>) => ReactNode
   /**
    * Rows only: height of the scroll area; with it the entries are virtualised. `fill` takes the height of the
    * parent, which needs a definite one.
@@ -119,7 +120,7 @@ interface EntryShared<Row> {
   selection: RowSelection
   measureRef?: (element: Element | null) => void
   onActivate: (key: string) => void
-  props: Pick<RecordListProps<Row>, 'rowActions' | 'onRowOpen' | 'renderItem' | 'getRowId' | 'groupLabel' | 'groupActions'>
+  props: Pick<RecordListProps<Row>, 'rowActions' | 'onRowOpen' | 'renderItem' | 'getRowId' | 'groupLabel' | 'groupDescription' | 'groupSummary' | 'groupActions'>
 }
 
 interface EntryProps<Row> extends EntryShared<Row> {
@@ -127,9 +128,10 @@ interface EntryProps<Row> extends EntryShared<Row> {
   index: number
   active: boolean
   focused: boolean
+  group: RowListGroup<Row> | null
 }
 
-function Entry<Row>({item, index, active, focused, layout, labels, selectable, selection, measureRef, onActivate, props}: EntryProps<Row>) {
+function Entry<Row>({item, index, active, focused, group, layout, labels, selectable, selection, measureRef, onActivate, props}: EntryProps<Row>) {
   const {rowActions, onRowOpen, renderItem} = props
   const selected = selection.isSelected(item.id)
   const actions = rowActions?.(item.row)
@@ -163,7 +165,7 @@ function Entry<Row>({item, index, active, focused, layout, labels, selectable, s
         />
       )}
       <div data-slot="content" className="min-w-0 flex-1">
-        {renderItem(item.row, {selected, focused})}
+        {renderItem(item.row, {selected, focused, group})}
       </div>
       {actions && (primary || actions.menu) && (
         <div data-slot="actions" className={cn('flex shrink-0 items-center gap-1', layout === 'tiles' && 'flex-col')}>
@@ -235,13 +237,24 @@ interface GroupHeaderProps<Row> extends EntryShared<Row> {
   active: boolean
   group: RowListGroup<Row> | undefined
   labelId: string
+  descriptionId: string
   onToggle: (key: string) => void
 }
 
-function GroupHeader<Row>({item, index, active, group, labelId, layout, labels, selectable, selection, measureRef, onActivate, onToggle, props}: GroupHeaderProps<Row>) {
+/** The sentence a list shows about one group; `undefined` when it has none. */
+function groupDescriptionOf<Row>(props: Pick<RecordListProps<Row>, 'groupDescription'>, item: GroupItem<Row>): string | undefined {
+  return props.groupDescription?.({key: item.groupKey, rows: item.group.rows}) || undefined
+}
+
+function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, layout, labels, selectable, selection, measureRef, onActivate, onToggle, props}: GroupHeaderProps<Row>) {
   const {collapsed, groupKey} = item
   const ids = item.group.rows.map(props.getRowId)
   const label = props.groupLabel ? props.groupLabel({key: groupKey, rows: item.group.rows}) : (group?.label ?? groupKey)
+  const description = groupDescriptionOf(props, item)
+  const summary = props.groupSummary?.({key: groupKey, rows: item.group.rows})
+  const hasSummary = summary != null && summary !== false
+  // In a grid of tiles a group is a section of the page: its label is a heading.
+  const Label = layout === 'tiles' ? 'h3' : 'span'
   const actions = group && props.groupActions ? visibleActions(props.groupActions(group)) : []
   const direct = actions.find(action => action.primary)
   const inMenu = actions.filter(action => action !== direct)
@@ -269,20 +282,31 @@ function GroupHeader<Row>({item, index, active, group, labelId, layout, labels, 
         tabIndex={-1}
         aria-expanded={!collapsed}
         aria-label={collapsed ? labels.groupExpand : labels.groupCollapse}
+        aria-describedby={description ? descriptionId : undefined}
         className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm hover:bg-foreground/10"
         onClick={() => onToggle(groupKey)}
       >
         <ChevronRight aria-hidden className={cn('size-4', !collapsed && 'rotate-90')} />
       </button>
-      <span id={labelId} className="min-w-0 truncate">
+      <Label id={labelId} className="min-w-0 truncate">
         {label}
-      </span>
+      </Label>
       <Badge compact>
         <span aria-hidden>{item.group.count}</span>
         <span className="sr-only">{rowCountLabel(labels, item.group.count)}</span>
       </Badge>
+      {description && (
+        <span id={descriptionId} data-slot="group-description" className="min-w-0 truncate body-sm font-normal text-muted-foreground">
+          {description}
+        </span>
+      )}
+      {hasSummary && (
+        <div data-slot="group-summary" className="ml-auto flex shrink-0 items-center gap-1.5 font-normal">
+          {summary}
+        </div>
+      )}
       {hasAggregates && (
-        <dl data-slot="aggregates" className="ml-auto flex flex-wrap items-baseline justify-end gap-x-4 gap-y-1">
+        <dl data-slot="aggregates" className={cn('flex flex-wrap items-baseline justify-end gap-x-4 gap-y-1', !hasSummary && 'ml-auto')}>
           {group?.aggregates?.map(aggregate => (
             <div key={aggregate.label} className="flex items-baseline gap-1">
               <dt className="caption font-normal text-muted-foreground">{aggregate.label}</dt>
@@ -294,7 +318,7 @@ function GroupHeader<Row>({item, index, active, group, labelId, layout, labels, 
         </dl>
       )}
       {actions.length > 0 && (
-        <div data-slot="group-actions" className={cn('flex shrink-0 items-center gap-1 font-normal', !hasAggregates && 'ml-auto')}>
+        <div data-slot="group-actions" className={cn('flex shrink-0 items-center gap-1 font-normal', !hasAggregates && !hasSummary && 'ml-auto')}>
           {direct && <ActionButton action={direct} size="xs" variant="ghost" menuAlign="end" tabIndex={active ? 0 : -1} />}
           <ActionMenu actions={inMenu} size="xs" label={labels.groupActions} tabIndex={active ? 0 : -1} />
         </div>
@@ -465,10 +489,20 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
     props,
   }
 
-  const renderRows = (block: Block<Row>) =>
-    block.rows.map(({item, index}) => (
-      <Entry key={item.key} item={item} index={index} active={item.key === tabbableKey} focused={focusWithin && item.key === activeKey} {...shared} />
+  const renderRows = (block: Block<Row>) => {
+    const group = block.groupKey === null ? null : (groupsByKey.get(block.groupKey) ?? null)
+    return block.rows.map(({item, index}) => (
+      <Entry
+        key={item.key}
+        item={item}
+        index={index}
+        active={item.key === tabbableKey}
+        focused={focusWithin && item.key === activeKey}
+        group={group}
+        {...shared}
+      />
     ))
+  }
   const listOf = (block: Block<Row>, listName: {'aria-labelledby'?: string; 'aria-label'?: string}) =>
     layout === 'tiles' ? (
       <Grid role="list" {...listName} minItemWidth={minTileWidth} gap="md">
@@ -484,7 +518,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   const body = showItems && (
     <div
       {...(grouped ? {role: 'group', ...name} : {})}
-      className={cn(layout === 'tiles' ? 'flex flex-col gap-4' : '-mb-px', loading && 'opacity-60')}
+      className={cn(layout === 'tiles' ? 'flex flex-col gap-4' : '-mb-px', loading && 'cursor-progress')}
       style={virtualised ? {paddingTop: virtual.paddingTop, paddingBottom: virtual.paddingBottom} : undefined}
     >
       {blocks.map(block => {
@@ -492,9 +526,11 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
         const header = block.header
         // A group whose header is outside the rendered window has no element that names it.
         const labelId = header ? `${idPrefix}-group-${header.index}` : ''
+        const descriptionId = `${labelId}-description`
         const groupName = header ? {'aria-labelledby': labelId} : {}
+        const described = header && groupDescriptionOf(props, header.item) !== undefined ? {'aria-describedby': descriptionId} : {}
         return (
-          <div key={`group:${block.groupKey}`} role="group" {...groupName} className={layout === 'tiles' ? 'flex flex-col gap-3' : undefined}>
+          <div key={`group:${block.groupKey}`} role="group" {...groupName} {...described} className={layout === 'tiles' ? 'flex flex-col gap-3' : undefined}>
             {header && (
               <GroupHeader
                 item={header.item}
@@ -502,6 +538,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
                 active={header.item.key === tabbableKey}
                 group={groupsByKey.get(block.groupKey)}
                 labelId={labelId}
+                descriptionId={descriptionId}
                 onToggle={toggleGroup}
                 {...shared}
               />
@@ -517,8 +554,9 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
     <div
       data-slot={slot}
       // Filling: the frame takes at most the height of its parent and the scroll area shrinks inside it.
-      className={cn(layout === 'rows' && 'overflow-hidden rounded-lg border bg-card', fills && 'flex max-h-full min-h-0 flex-col', className)}
+      className={cn('relative', layout === 'rows' && 'overflow-hidden rounded-lg border bg-card', fills && 'flex max-h-full min-h-0 flex-col', className)}
     >
+      <LoadingLine active={loading && showItems} className="top-0" />
       <div
         ref={scrollRef}
         aria-busy={loading || undefined}

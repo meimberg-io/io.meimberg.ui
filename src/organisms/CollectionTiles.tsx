@@ -20,11 +20,15 @@ import {useCollectionRecords} from '../internal/record-list/use-collection-recor
 
 export interface CollectionTilesProps<Row> {
   /** The content of one tile; domain-specific and therefore the app's. */
-  renderTile: (row: Row, context: RowListItemContext) => ReactNode
+  renderTile: (row: Row, context: RowListItemContext<Row>) => ReactNode
   /** The narrowest a tile gets, as a CSS length; as many columns as fit. Default `16rem`. */
   minTileWidth?: string
   /** Renders the label of a group header; default: the option label, reference label or formatted value. */
   groupLabel?: (context: DataTableGroupLabelContext<Row>) => ReactNode
+  /** A sentence about one group, shown muted after its label and count; it describes the group for assistive technology. */
+  groupDescription?: (context: DataTableGroupLabelContext<Row>) => string | undefined
+  /** Passive content of one group header, e.g. small count badges; it stands before the sums and the actions. */
+  groupSummary?: (context: DataTableGroupLabelContext<Row>) => ReactNode
   /** Actions of one group at the end of its header, in a menu; the first one marked `primary` is a button. */
   groupActions?: (group: DataTableGroupLabelContext<Row>) => Action[]
   /** Overrides the row actions of the list page. */
@@ -47,6 +51,8 @@ export function CollectionTiles<Row>({
   renderTile,
   minTileWidth,
   groupLabel,
+  groupDescription,
+  groupSummary,
   groupActions,
   rowActions,
   onRowOpen,
@@ -57,7 +63,7 @@ export function CollectionTiles<Row>({
   labels,
   ...name
 }: CollectionTilesProps<Row>) {
-  const {density, ...records} = useCollectionRecords<Row>({groups, groupLabel, groupActions, rowActions, onRowOpen, selectable})
+  const {density, ...records} = useCollectionRecords<Row>({groups, groupLabel, groupDescription, groupSummary, groupActions, rowActions, onRowOpen, selectable})
   const l = useLabels('rowList', defaultRowListLabels, labels)
   return (
     <div data-slot="collection-tiles" data-density={density} className={className}>

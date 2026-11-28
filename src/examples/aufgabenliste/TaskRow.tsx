@@ -1,90 +1,101 @@
 'use client'
 
-// One task as a row: a done toggle, the title with markers for a note and for
-// waiting, then priority, list, context and date.
-// What a task looks like is the application's (R-30); the frame around the
-// row (menu, context menu, focus, grouping) is the list's.
+// One task as a row: a checkbox for "done", a dot in the tone of the
+// priority, the title with markers for a note and for waiting, one line of
+// description, then date, list and area. What a task looks like is the
+// application's (R-30); the frame around the row (menu, context menu, focus,
+// grouping) is the list's.
 
-import {Badge, IconButton, Text, cn, formatDateValue, useUiLocale} from '../../index'
-import {Check, Hourglass, StickyNote} from '../../particles/icons'
+import {Badge, BadgeDot, Checkbox, Text, cn, formatDateValue, getFieldTone, useUiLocale} from '../../index'
+import {Clock, Hourglass, StickyNote} from '../../particles/icons'
+import {ContextGlyph} from '../ContextGlyph'
 import {daysUntil} from '../due'
-import {CONTEXT_OPTIONS, LISTS, PRIORITY_OPTIONS, type Task} from './fields'
+import {LISTS, PRIORITY_OPTIONS, taskFields, type Task} from './fields'
+
+const DUE_FIELD = taskFields.find(field => field.id === 'due')!
 
 /** The date in words while it is near, as a date otherwise. */
 function dueText(due: string, locale: string): string {
   const days = daysUntil(due) ?? 0
-  if (days === 0) return 'Heute'
-  if (days === 1) return 'Morgen'
-  if (days === -1) return 'Gestern'
-  if (days < 0 && days >= -14) return `Seit ${-days} Tagen`
-  if (days > 1 && days <= 6) return `In ${days} Tagen`
+  if (days === 0) return 'heute'
+  if (days === 1) return 'morgen'
+  if (days === -1) return 'gestern'
+  if (days < 0 && days >= -14) return `seit ${-days} Tagen`
+  if (days > 1 && days <= 6) return `in ${days} Tagen`
   return formatDateValue(due, locale)
 }
 
-function dueTone(task: Task): 'destructive' | 'warning' | 'neutral' {
-  const days = daysUntil(task.due)
-  if (task.done || days === null || days > 0) return 'neutral'
-  return days < 0 ? 'destructive' : 'warning'
+/** The date of a task with its tone; nothing for a task without a date. */
+function DueMark({task, className}: {task: Task; className?: string}) {
+  const locale = useUiLocale()
+  return (
+    <Text as="span" variant="caption" tone={getFieldTone(DUE_FIELD, task.due, task) ?? 'neutral'} numeric className={cn('items-center gap-1', className)}>
+      {task.due !== null && (
+        <>
+          <Clock aria-hidden className="size-3" />
+          {dueText(task.due, locale)}
+        </>
+      )}
+    </Text>
+  )
 }
 
 export interface TaskRowProps {
   task: Task
   onToggleDone: (task: Task) => void
+  /** Shows the mark of the area at the end. Default true; a list of one area leaves it out. */
+  showContext?: boolean
 }
 
-export function TaskRow({task, onToggleDone}: TaskRowProps) {
-  const locale = useUiLocale()
+export function TaskRow({task, onToggleDone, showContext = true}: TaskRowProps) {
   const priority = PRIORITY_OPTIONS.find(option => option.value === task.priority)
-  const context = CONTEXT_OPTIONS.find(option => option.value === task.context)
   const list = LISTS.find(entry => entry.value === task.list)
   return (
-    <div className="flex min-w-0 items-center gap-3 py-1">
-      <IconButton
-        variant="outline"
-        shape="circle"
-        size="xs"
-        tone="success"
-        pressed={task.done}
-        aria-label={task.done ? 'Wieder öffnen' : 'Erledigen'}
-        onClick={() => onToggleDone(task)}
-      >
-        <Check className={cn(!task.done && 'opacity-0')} />
-      </IconButton>
+    // The row is a container: what it shows beside the title follows its own width, not that of the screen.
+    <div className="@container min-w-0">
+      <div className="flex min-w-0 items-start gap-3 py-1 @md:items-center">
+        {/* The first line of a narrow row is as high as the title, so box and dot stand beside it. */}
+        <span className="flex h-6 shrink-0 items-center gap-3 @md:h-auto">
+          <Checkbox checked={task.done} onChange={() => onToggleDone(task)} aria-label={`Erledigt: ${task.title}`} />
+          <Badge variant="plain" tone={priority?.tone} iconOnly leading={<BadgeDot className="size-2" />} className={cn(priority?.tone === 'neutral' && 'text-muted-foreground')}>
+            {`Priorität: ${priority?.label}`}
+          </Badge>
+        </span>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-2">
-          <Text as="span" weight="medium" truncate className={cn(task.done && 'text-muted-foreground line-through')}>
-            {task.title}
-          </Text>
-          {task.note !== '' && <StickyNote role="img" aria-label="Mit Notiz" className="size-3.5 shrink-0 text-muted-foreground" />}
-          {task.waiting && (
-            <Badge tone="warning" leading={<Hourglass className="size-3" />}>
-              Wartet
-            </Badge>
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-start gap-2 @md:items-center">
+            {/* A narrow row gives the title its whole first line and lets it break once; a wide row keeps it on one line. */}
+            <Text as="span" weight="medium" className={cn('line-clamp-2 min-w-0 break-words @md:line-clamp-1', task.done && 'text-muted-foreground line-through')}>
+              {task.title}
+            </Text>
+            {task.note !== '' && <StickyNote role="img" aria-label="Mit Notiz" className="mt-1 size-3.5 shrink-0 text-muted-foreground @md:mt-0" />}
+            {task.waiting && (
+              <Badge tone="warning" iconOnly leading={<Hourglass className="size-3" />} className="shrink-0">
+                Wartet
+              </Badge>
+            )}
+          </div>
+          {task.description !== '' && (
+            <Text variant="caption" tone="neutral" truncate>
+              {task.description}
+            </Text>
           )}
+          {/* On a narrow row date and list stand under the title. */}
+          <div className="mt-0.5 flex min-w-0 items-center gap-3 @md:hidden">
+            <DueMark task={task} className="inline-flex shrink-0" />
+            <Text as="span" variant="caption" tone="neutral" truncate>
+              {list?.label}
+            </Text>
+          </div>
         </div>
-        {task.description !== '' && (
-          <Text variant="caption" tone="neutral" truncate>
-            {task.description}
-          </Text>
-        )}
-      </div>
 
-      {/* Fixed widths, so the markers of all rows stand in columns. */}
-      <span className="hidden w-20 shrink-0 justify-end sm:flex">
-        <Badge tone={priority?.tone} variant="outline">
-          {priority?.label}
-        </Badge>
-      </span>
-      <Text as="span" variant="caption" tone="neutral" truncate className="hidden w-32 shrink-0 text-right lg:block">
-        {list?.label}
-      </Text>
-      <span className="hidden w-28 shrink-0 md:flex">
-        <Badge tone={context?.tone}>{context?.label}</Badge>
-      </span>
-      <Text as="span" variant="caption" tone={dueTone(task)} numeric className="w-24 shrink-0 text-right">
-        {task.due === null ? '–' : dueText(task.due, locale)}
-      </Text>
+        {/* Fixed widths, so date and list of all rows stand in columns. */}
+        <DueMark task={task} className="hidden w-24 shrink-0 justify-end @md:flex" />
+        <Text as="span" variant="caption" tone="neutral" truncate className="hidden w-32 shrink-0 text-right @xl:block">
+          {list?.label}
+        </Text>
+        {showContext && <ContextGlyph context={task.context} className="hidden @md:inline-flex" />}
+      </div>
     </div>
   )
 }

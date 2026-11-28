@@ -16,11 +16,11 @@ export const TEXT_VARIANT: Record<TextVariant, string> = {
 
 export const TEXT_TONE: Record<TextTone, string> = {
   neutral: 'text-muted-foreground',
-  primary: 'text-primary',
-  success: 'text-success',
-  warning: 'text-warning',
-  info: 'text-info',
-  destructive: 'text-destructive',
+  primary: 'text-primary-text',
+  success: 'text-success-text',
+  warning: 'text-warning-text',
+  info: 'text-info-text',
+  destructive: 'text-destructive-text',
 }
 
 export const TEXT_WEIGHT: Record<TextWeight, string> = {

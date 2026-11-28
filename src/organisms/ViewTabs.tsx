@@ -8,6 +8,10 @@
 // have no menu. Deleting asks first: a view cannot be brought back. Tabs that
 // do not fit move into a "More" menu.
 //
+// A tab shows the number of rows of its view when the collection carries the
+// numbers (`viewCounts` of `useCollection`); the number is part of the tab's
+// accessible name. The bar follows the density of the collection's state.
+//
 // Resting state: with at most one view and an unchanged state the bar renders
 // nothing.
 
@@ -16,11 +20,12 @@ import {Button} from '../atoms/Button'
 import {TextField} from '../atoms/TextField'
 import {useCollectionContext} from '../hooks/collection-context'
 import type {Collection} from '../hooks/use-collection'
-import {useLabels} from '../i18n/context'
+import {useLabels, useUiLocale} from '../i18n/context'
 import {defaultViewTabsLabels, fillLabel, type ViewTabsLabels} from '../internal/collection/labels'
 import {useOverflow} from '../internal/collection/use-overflow'
 import {cn} from '../lib/cn'
 import type {CollectionView} from '../lib/collection'
+import {formatNumber} from '../lib/format'
 import {ChevronDown} from '../particles/icons'
 import {
   AlertDialog,
@@ -56,7 +61,7 @@ export function ViewTabs({className, labels}: ViewTabsProps) {
 }
 
 const TAB_CLASS =
-  'relative -mb-px inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 border-transparent px-3 body-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-selected:border-primary aria-selected:text-foreground'
+  'relative -mb-px inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 border-transparent px-3 body-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-selected:border-primary aria-selected:text-foreground'
 
 interface ViewTabsBarProps extends ViewTabsProps {
   collection: Collection<unknown>
@@ -64,7 +69,14 @@ interface ViewTabsBarProps extends ViewTabsProps {
 
 function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
   const l = useLabels('viewTabs', defaultViewTabsLabels, labels)
-  const {views, activeView, dirty} = collection
+  const locale = useUiLocale()
+  const {views, activeView, dirty, viewCounts} = collection
+  const compact = collection.state.density === 'compact'
+  const countOf = (view: CollectionView) => {
+    const count = viewCounts?.[view.id]
+    if (count === undefined) return null
+    return {number: formatNumber(count, {locale}), text: fillLabel(count === 1 ? l.rowCountOne : l.rowCount, {count: formatNumber(count, {locale})})}
+  }
   const activeIndex = activeView === null ? -1 : views.findIndex(view => view.id === activeView.id)
 
   const [menuView, setMenuView] = useState<string | null>(null)
@@ -80,7 +92,7 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
 
   const {containerRef, visible, hidden} = useOverflow<HTMLDivElement>({
     count: views.length,
-    signature: `${views.map(view => view.label).join('\n')}\n${activeView?.id ?? ''}\n${dirty}`,
+    signature: `${views.map(view => `${view.label}\t${viewCounts?.[view.id] ?? ''}`).join('\n')}\n${activeView?.id ?? ''}\n${dirty}\n${compact}`,
     pinned: activeIndex < 0 ? undefined : activeIndex,
   })
   const hiddenViews = hidden.map(index => views[index])
@@ -99,7 +111,7 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
   const canEdit = (view: CollectionView) => !view.readonly && (collection.renameView !== undefined || collection.deleteView !== undefined)
 
   return (
-    <div data-slot="view-tabs" className={cn('flex items-center gap-3 border-b border-border', className)}>
+    <div data-slot="view-tabs" data-density={collection.state.density} className={cn('flex items-center border-b border-border', compact ? 'gap-2' : 'gap-3', className)}>
       <div ref={containerRef} className="flex min-w-0 flex-1 items-center gap-1">
         {views.length > 0 && (
           <div role="tablist" aria-label={l.tabs} className="flex min-w-0 items-center gap-1 overflow-hidden">
@@ -114,11 +126,20 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
                 'data-overflow-item': index,
                 'data-view': view.id,
                 'data-readonly': view.readonly ? true : undefined,
-                className: TAB_CLASS,
+                className: cn(TAB_CLASS, compact ? 'h-8' : 'h-9'),
               }
+              const count = countOf(view)
               const content = (
                 <>
                   <span className="max-w-48 truncate">{view.label}</span>
+                  {count !== null && (
+                    <>
+                      <span aria-hidden data-slot="count" className="caption font-normal tabular-nums text-muted-foreground">
+                        {count.number}
+                      </span>
+                      <span className="sr-only">, {count.text}</span>
+                    </>
+                  )}
                   {active && dirty && (
                     <>
                       <span aria-hidden data-slot="changed" className="size-1.5 rounded-full bg-warning" />
@@ -197,7 +218,7 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
                     )}
                     {collection.deleteView && (
                       <DropdownMenuItem
-                        className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                        className="text-destructive-text focus:bg-destructive/10 focus:text-destructive-text"
                         onSelect={() => setDeleteRequest(view)}
                       >
                         {l.delete}
@@ -219,11 +240,22 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuRadioGroup value={activeView?.id ?? ''} onValueChange={collection.setView}>
-                {hiddenViews.map(view => (
-                  <DropdownMenuRadioItem key={view.id} value={view.id}>
-                    {view.label}
-                  </DropdownMenuRadioItem>
-                ))}
+                {hiddenViews.map(view => {
+                  const count = countOf(view)
+                  return (
+                    <DropdownMenuRadioItem key={view.id} value={view.id}>
+                      <span className="min-w-0 flex-1 truncate">{view.label}</span>
+                      {count !== null && (
+                        <>
+                          <span aria-hidden data-slot="count" className="ml-3 caption tabular-nums text-muted-foreground">
+                            {count.number}
+                          </span>
+                          <span className="sr-only">, {count.text}</span>
+                        </>
+                      )}
+                    </DropdownMenuRadioItem>
+                  )
+                })}
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>

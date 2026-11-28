@@ -5,7 +5,7 @@
 import {existsSync, readFileSync, readdirSync} from 'node:fs'
 import path from 'node:path'
 import {within} from '@testing-library/react'
-import {expect, vi} from 'vitest'
+import {expect} from 'vitest'
 
 /**
  * The parts a list page brings for filtering, display, views and search. A
@@ -50,16 +50,6 @@ export function expectNoOwnMechanics(folder: string, page: string, allowedState:
   }
 }
 
-/**
- * jsdom has no layout, so a virtualised table measures a scroll area of no
- * height and renders no rows. This gives every scroll area room for all of
- * its rows and each row the height of a compact row.
- */
-export function giveVirtualRowsRoom(): void {
-  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(20000)
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(32)
-}
-
 const GROUP_ROW = '[data-state="expanded"], [data-state="collapsed"]'
 
 /** The data rows of the table on the page, without group headers. */
@@ -74,15 +64,15 @@ export function tableGroupLabels(): string[] {
     .map(row => row.querySelector('span.truncate')?.textContent ?? '')
 }
 
-/** The entries of the row list on the page. */
-export function listEntries(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>('[data-slot="entry"]'))
+/** The entries of a row list or a grid of tiles, on the page or inside `root`. */
+export function listEntries(root: ParentNode = document): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>('[data-slot="entry"]'))
 }
 
-/** The labels of the group headers of the row list on the page, in order. */
-export function listGroupLabels(): string[] {
-  return Array.from(document.querySelectorAll<HTMLElement>('[data-slot="group-header"]')).map(
-    header => header.querySelector('span[id]')?.textContent ?? '',
+/** The labels of the group headers of a row list or a grid of tiles, in order, on the page or inside `root`. */
+export function listGroupLabels(root: ParentNode = document): string[] {
+  return Array.from(root.querySelectorAll<HTMLElement>('[data-slot="group-header"]')).map(
+    header => header.querySelector('span[id], h3[id]')?.textContent ?? '',
   )
 }
 

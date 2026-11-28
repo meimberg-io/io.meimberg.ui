@@ -9,6 +9,10 @@
 // its own field. A click on a value therefore leaves the other values and
 // their counts in place and marks the chosen ones. In server mode the loaded
 // rows are one page of the answer, so the counts come from the app (`counts`).
+//
+// A filter value that is a token marks the value it stands for: `@me` the
+// current user, a date preset of one day that day. A token is never a row of
+// the breakdown.
 
 import {useMemo} from 'react'
 import {useCollectionContext} from '../hooks/collection-context'
@@ -16,10 +20,10 @@ import {useLabels, useUiLocale} from '../i18n/context'
 import {filterWriter, referencesInRows} from '../internal/collection/filters'
 import {defaultCollectionBreakdownLabels, type CollectionBreakdownLabels} from '../internal/collection/labels'
 import {cn} from '../lib/cn'
-import {fieldReferences} from '../lib/collection'
-import type {FilterOperator} from '../lib/collection'
+import {ME_TOKEN, resolveFilterTokens} from '../lib/collection'
+import type {ApplyFiltersOptions, FilterCondition, FilterOperator} from '../lib/collection'
 import {formatDateValue, formatMonthValue, formatTimeValue} from '../lib/datetime'
-import {getFieldValue, type FieldDefinition} from '../lib/fields'
+import {getFieldReference, getFieldValue, type FieldDefinition} from '../lib/fields'
 import {formatNumber} from '../lib/format'
 import type {Tone} from '../lib/variants'
 
@@ -79,8 +83,10 @@ function rowValues<Row>(field: FieldDefinition<Row>, row: Row, locale: string, l
   const raw = getFieldValue(field, row)
   switch (field.type) {
     case 'reference':
-    case 'person':
-      return fieldReferences(raw).map(reference => ({value: reference.id, label: reference.label}))
+    case 'person': {
+      const reference = getFieldReference(raw)
+      return reference === null ? [] : [{value: reference.id, label: reference.label}]
+    }
     case 'select':
     case 'multiSelect':
       return (Array.isArray(raw) ? raw : [raw])
@@ -137,12 +143,30 @@ function describeValue<Row>(
 /** The key of `counts` for the rows without a value. */
 const NO_VALUE_KEY = ''
 
+/**
+ * The values of the breakdown the condition names: the id of the current user for `ME_TOKEN`, the day of a date
+ * preset that is one day, every plain value as it is. A token that stands for no single value names none.
+ */
+function namedValues<Row>(field: FieldDefinition<Row>, condition: FilterCondition | undefined, options: ApplyFiltersOptions): string[] {
+  if (condition === undefined) return []
+  if (field.type === 'reference' || field.type === 'person') {
+    const values = condition.values.flatMap(value => (value !== ME_TOKEN ? [value] : options.me === undefined ? [] : [options.me]))
+    return [...new Set(values)]
+  }
+  if (field.type === 'date') {
+    const [resolved] = resolveFilterTokens([condition], options)
+    return resolved.operator === 'eq' ? resolved.values.filter(value => !value.startsWith('@')) : []
+  }
+  return condition.values
+}
+
 export function CollectionBreakdown<Row>({field: fieldId, counts, className, labels}: CollectionBreakdownProps) {
   const collection = useCollectionContext<Row>()
   const l = useLabels('collectionBreakdown', defaultCollectionBreakdownLabels, labels)
   const locale = useUiLocale()
   const field = collection.fields.find(candidate => candidate.id === fieldId)
-  const {rowsIgnoringFilter, allRows} = collection
+  const {rowsIgnoringFilter, allRows, today, weekStartsOn} = collection
+  const me = collection.currentUser?.id
   const rows = useMemo(() => rowsIgnoringFilter(fieldId), [rowsIgnoringFilter, fieldId])
   const lookup = collection.referenceLabel
 
@@ -190,7 +214,8 @@ export function CollectionBreakdown<Row>({field: fieldId, counts, className, lab
 
   if (field === undefined) return null
   const operator = toggleOperator(field)
-  const active = operator === null ? [] : (collection.state.filters.find(condition => condition.field === fieldId && condition.operator === operator)?.values ?? [])
+  const condition = operator === null ? undefined : collection.state.filters.find(entry => entry.field === fieldId && entry.operator === operator)
+  const active = namedValues(field, condition, {today, weekStartsOn, me})
 
   // A value the filter names stays in the list with a count of zero, so it can be switched off again.
   const listed = [...buckets]
@@ -204,11 +229,13 @@ export function CollectionBreakdown<Row>({field: fieldId, counts, className, lab
   const toggle = (value: string) => {
     if (operator === null) return
     if (operator === 'in') {
-      writer.toggle(fieldId, value, 'in')
+      // The current user is switched off through the token when the filter names the user by it.
+      const references = field.type === 'reference' || field.type === 'person'
+      const byToken = references && value === me && condition !== undefined && condition.values.includes(ME_TOKEN) && !condition.values.includes(value)
+      writer.toggle(fieldId, byToken ? ME_TOKEN : value, 'in')
       return
     }
-    const current = collection.state.filters.find(condition => condition.field === fieldId && condition.operator === operator)
-    if (current !== undefined && current.values[0] === value) writer.remove(current)
+    if (condition !== undefined && active.includes(value)) writer.remove(condition)
     else writer.put({field: fieldId, operator, values: [value]})
   }
 
@@ -217,7 +244,7 @@ export function CollectionBreakdown<Row>({field: fieldId, counts, className, lab
   }
 
   return (
-    <ul aria-label={field.label} data-slot="collection-breakdown" className={cn('flex flex-col gap-1', className)}>
+    <ul aria-label={field.label} data-slot="collection-breakdown" className={cn('flex flex-col', collection.state.density === 'compact' ? 'gap-0' : 'gap-1', className)}>
       {listed.map(bucket => {
         const pressed = active.includes(bucket.value)
         return (

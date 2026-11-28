@@ -22,7 +22,7 @@ export function FormSection({title, description, children, className}: Props) {
       <div className="dlg-section mb-3">
         <span>{title}</span>
         {description && (
-          <span className="text-muted-foreground/70 font-normal normal-case tracking-normal">
+          <span className="text-muted-foreground font-normal normal-case tracking-normal">
             {description}
           </span>
         )}

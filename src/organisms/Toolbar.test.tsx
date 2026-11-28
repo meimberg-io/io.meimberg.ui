@@ -1,7 +1,8 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest'
-import {screen, waitFor, within} from '@testing-library/react'
+import {act, screen, waitFor, within} from '@testing-library/react'
 import {mockLayout, renderZone} from '../internal/collection/test-harness'
 import type {Action} from '../lib/actions'
+import {chipServiceRequestFields, chipServiceRequestViews, serviceRequests} from './collection-story-data'
 import {Toolbar} from './Toolbar'
 
 const isMobile = vi.hoisted(() => ({value: false}))
@@ -71,16 +72,58 @@ describe('Toolbar', () => {
       expect(collection().state.filters).toEqual([{field: 'team', operator: 'in', values: ['workplace']}])
     })
 
-    it('stays single-line: pinned controls that do not fit are left out, the filter menu stays and counts them', () => {
-      // A row of 150 px with pinned controls of 100 px each: one of the three controls fits.
+    it('lets the pinned controls flow into a second row and leaves out only what does not fit into two', () => {
+      // Rows of 150 px with pinned controls of 100 px each: one per row, so two of the three controls stay.
       const restore = mockLayout({containerWidth: 150, itemWidth: 100})
+      try {
+        const {container} = renderZone(<Toolbar />, {initialView: 'open'})
+        const group = screen.getByRole('group', {name: 'Filters'})
+        expect(group).toHaveClass('flex-wrap')
+        expect(within(group).getAllByRole('button')[0]).toHaveTextContent('Status: New, Planned, In progress, Waiting')
+        expect(within(group).getAllByRole('button')[1]).toHaveTextContent('Priority')
+        expect(within(group).getAllByRole('button')).toHaveLength(3)
+        const menu = within(group).getByRole('button', {name: 'Filter1 active1 more pinned filters in the menu'})
+        expect(within(menu).getByText('+1').closest('[aria-hidden="true"]')).not.toBeNull()
+        // Display, search and actions are no part of the wrapping group: they keep their place on the first row.
+        expect(container.querySelector('[data-slot="toolbar"]')).toHaveClass('items-start')
+        expect(group).not.toContainElement(container.querySelector<HTMLElement>('[data-slot="display"]'))
+        expect(group).not.toContainElement(container.querySelector<HTMLElement>('[data-slot="end"]'))
+      } finally {
+        restore()
+      }
+    })
+
+    it('keeps every pinned control when two rows hold them all', () => {
+      // Rows of 240 px: two controls in the first row, the third and the filter menu in the second.
+      const restore = mockLayout({containerWidth: 240, itemWidth: 100})
+      try {
+        renderZone(<Toolbar />, {initialView: 'open'})
+        expect(within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button')).toHaveLength(4)
+        expect(document.querySelector('[data-slot="hidden-pinned"]')).toBeNull()
+      } finally {
+        restore()
+      }
+    })
+
+    it('leaves out every pinned control that is wider than a row', () => {
+      const restore = mockLayout({containerWidth: 80, itemWidth: 100})
       try {
         renderZone(<Toolbar />, {initialView: 'open'})
         const group = screen.getByRole('group', {name: 'Filters'})
-        expect(within(group).getAllByRole('button')[0]).toHaveTextContent('Status: New, Planned, In progress, Waiting')
-        expect(within(group).getAllByRole('button')).toHaveLength(2)
-        const menu = within(group).getByRole('button', {name: 'Filter1 active2 more pinned filters in the menu'})
-        expect(within(menu).getByText('+2').closest('[aria-hidden="true"]')).not.toBeNull()
+        expect(within(group).getAllByRole('button')).toHaveLength(1)
+        expect(within(group).getByRole('button', {name: /3 more pinned filters in the menu/})).toBeInTheDocument()
+      } finally {
+        restore()
+      }
+    })
+
+    it('follows the same rule in the compact density', () => {
+      const restore = mockLayout({containerWidth: 150, itemWidth: 100})
+      try {
+        renderZone(<Toolbar />, {initialView: 'open', initialState: {density: 'compact'}})
+        const group = screen.getByRole('group', {name: 'Filters'})
+        expect(within(group).getAllByRole('button')).toHaveLength(3)
+        expect(within(group).getByRole('button', {name: /1 more pinned filters in the menu/})).toBeInTheDocument()
       } finally {
         restore()
       }
@@ -90,6 +133,58 @@ describe('Toolbar', () => {
       renderZone(<Toolbar />, {initialView: 'open'})
       expect(within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button')).toHaveLength(4)
       expect(document.querySelector('[data-slot="hidden-pinned"]')).toBeNull()
+    })
+  })
+
+  describe('pinned filters as chips', () => {
+    const chips = {fields: chipServiceRequestFields, views: chipServiceRequestViews}
+
+    it('shows a pinned field that asks for chips as toggles and the others as pills', () => {
+      renderZone(<Toolbar />, chips)
+      const group = screen.getByRole('group', {name: 'Filters'})
+      expect(within(group).getByRole('group', {name: 'Status'})).toBeInTheDocument()
+      expect(within(group).getByRole('button', {name: 'Billable'})).toHaveAttribute('aria-pressed', 'false')
+      expect(within(group).getByRole('button', {name: 'Team'})).toHaveAttribute('data-slot', 'filter-control')
+    })
+
+    it('writes the same filter as the filter menu and shows the numbers the collection carries', async () => {
+      const {user, collection} = renderZone(<Toolbar />, {...chips, filterCounts: true})
+      const waiting = serviceRequests.filter(request => request.status === 'waiting').length
+      await user.click(screen.getByRole('button', {name: `Waiting, ${waiting} rows`}))
+      expect(collection().state.filters).toEqual([{field: 'status', operator: 'in', values: ['waiting']}])
+      expect(collection().dirty).toBe(true)
+      // The filter menu counts the same condition.
+      expect(screen.getByRole('button', {name: /^Filter\s*1 active/})).toBeInTheDocument()
+    })
+
+    it('wraps and leaves out a row of chips as one item', () => {
+      // One item per row: the chips of the status and the chip "Billable" stay, the pill of the team moves to the menu.
+      const restore = mockLayout({containerWidth: 150, itemWidth: 100})
+      try {
+        renderZone(<Toolbar />, chips)
+        const group = screen.getByRole('group', {name: 'Filters'})
+        expect(within(group).getByRole('group', {name: 'Status'})).toBeInTheDocument()
+        expect(within(group).getByRole('button', {name: 'Billable'})).toBeInTheDocument()
+        expect(within(group).queryByRole('button', {name: 'Team'})).toBeNull()
+        expect(within(group).getByRole('button', {name: /1 more pinned filters in the menu/})).toBeInTheDocument()
+      } finally {
+        restore()
+      }
+    })
+  })
+
+  describe('density', () => {
+    it('follows the density of the state: padding and gaps change, the controls keep their size', () => {
+      const {container, collection} = renderZone(<Toolbar />)
+      const bar = () => container.querySelector<HTMLElement>('[data-slot="toolbar"]')!
+      expect(bar()).toHaveAttribute('data-density', 'comfortable')
+      expect(bar()).toHaveClass('p-3', 'gap-x-3')
+      const filterButton = screen.getByRole('button', {name: 'Filter'}).className
+      act(() => collection().setDensity('compact'))
+      expect(bar()).toHaveAttribute('data-density', 'compact')
+      expect(bar()).toHaveClass('p-2', 'gap-x-2')
+      expect(bar()).not.toHaveClass('p-3')
+      expect(screen.getByRole('button', {name: 'Filter'}).className).toBe(filterButton)
     })
   })
 
@@ -156,8 +251,11 @@ describe('Toolbar', () => {
     })
 
     it('is the search and one button, with the actions in a menu', () => {
-      renderZone(<Toolbar actions={makeActions()} />, {initialView: 'open'})
-      expect(screen.getAllByRole('button').map(button => button.textContent || button.getAttribute('aria-label'))).toEqual(['Filter and display11 active', 'More actions'])
+      const {container} = renderZone(<Toolbar actions={makeActions()} />, {initialView: 'open'})
+      // One row whose parts are centred: the rule of the two rows belongs to the wide form.
+      expect(container.querySelector('[data-slot="toolbar"]')).toHaveClass('items-center')
+      expect(container.querySelector('[data-slot="filters"]')).toBeNull()
+      expect(screen.getAllByRole('button').map(button => button.textContent || button.getAttribute('aria-label'))).toEqual(['Filter and display1, 1 active', 'More actions'])
       expect(screen.getByRole('textbox', {name: 'Search…'})).toBeInTheDocument()
       expect(screen.queryByRole('button', {name: 'Priority'})).not.toBeInTheDocument()
     })
@@ -180,6 +278,29 @@ describe('Toolbar', () => {
       const {user, collection} = renderZone(<Toolbar />)
       await user.type(screen.getByRole('textbox', {name: 'Search…'}), 'router')
       await waitFor(() => expect(collection().state.search).toBe('router'))
+    })
+
+    it('keeps the name of the sheet button while its label is hidden on a phone', () => {
+      renderZone(<Toolbar />, {initialView: 'open'})
+      const button = screen.getByRole('button', {name: /^Filter and display/})
+      expect(button).toHaveAccessibleName('Filter and display, 1 active')
+      // The label is for assistive technology below `sm` and visible from there on.
+      expect(within(button).getByText('Filter and display')).toHaveClass('sr-only', 'sm:not-sr-only')
+      expect(within(button).getByText('1').closest('[aria-hidden="true"]')).not.toBeNull()
+    })
+
+    it('shows the pinned filters that are chips at the top of the sheet, wrapping and with their label', async () => {
+      const {user, collection} = renderZone(<Toolbar />, {fields: chipServiceRequestFields, views: chipServiceRequestViews, initialView: 'open', filterCounts: true})
+      await user.click(screen.getByRole('button', {name: /^Filter and display/}))
+      const sheet = await screen.findByRole('dialog', {name: 'Filter and display'})
+      const pinned = sheet.querySelector<HTMLElement>('[data-slot="pinned-chips"]')!
+      expect(within(pinned).getAllByRole('group').map(group => group.getAttribute('aria-label'))).toEqual(['Status', 'Due'])
+      expect(within(pinned).getByRole('group', {name: 'Status'})).toHaveClass('flex-wrap')
+      expect(within(pinned).getByRole('button', {name: /^Billable/})).toHaveAttribute('aria-pressed', 'false')
+
+      await user.click(within(pinned).getByRole('button', {name: /^Overdue/}))
+      expect(collection().state.filters).toContainEqual({field: 'due', operator: 'lt', values: ['@today']})
+      expect(within(pinned).getByRole('button', {name: /^Overdue/})).toHaveAttribute('aria-pressed', 'true')
     })
   })
 })

@@ -136,7 +136,7 @@ export function IconPicker({ value, onChange, className, triggerLabel, labels }:
                 key={kebab}
                 onClick={() => handleSelect(kebab)}
                 title={kebab}
-                className={value === kebab ? 'bg-primary/20 text-primary' : undefined}
+                className={value === kebab ? 'bg-primary/20 text-primary-text' : undefined}
               >
                 {createElement(Icon)}
               </IconButton>

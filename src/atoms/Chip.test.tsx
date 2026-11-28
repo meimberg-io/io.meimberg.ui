@@ -21,20 +21,20 @@ describe('Chip — toggle', () => {
     const chip = screen.getByRole('button')
     expect(chip).toHaveAttribute('aria-pressed', 'true')
     expect(chip.className).toContain('bg-primary/10')
-    expect(chip.className).toContain('text-primary')
+    expect(chip.className).toContain('text-primary-text')
   })
 
   it('active applies the tone', () => {
     render(<Chip active tone="warning">Due</Chip>)
     const chip = screen.getByRole('button')
     expect(chip.className).toContain('bg-warning/10')
-    expect(chip.className).toContain('text-warning')
-    expect(chip.className).not.toContain('text-primary')
+    expect(chip.className).toContain('text-warning-text')
+    expect(chip.className).not.toContain('text-primary-text')
   })
 
   it('tone is only visible when active', () => {
     render(<Chip tone="warning">Due</Chip>)
-    expect(screen.getByRole('button').className).not.toContain('text-warning')
+    expect(screen.getByRole('button').className).not.toContain('text-warning-text')
   })
 
   it('maps sizes to 26/32 px', () => {
@@ -108,7 +108,7 @@ describe('Chip — removable', () => {
   it('applies tone and className override', () => {
     const {container} = render(<Chip onRemove={() => {}} tone="success" className="bg-sky-100">x</Chip>)
     const root = container.firstElementChild as HTMLElement
-    expect(root.className).toContain('text-success')
+    expect(root.className).toContain('text-success-text')
     expect(root.className).toContain('bg-sky-100')
     expect(root.className).not.toContain('bg-success/10')
   })

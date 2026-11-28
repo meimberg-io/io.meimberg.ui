@@ -30,11 +30,13 @@ export const All: Story = {
         <Swatch token="--foreground" purpose="Body text" />
         <Swatch token="--card" purpose="Card / surface background" fgToken="--card-foreground" />
         <Swatch token="--popover" purpose="Popovers and floating surfaces" fgToken="--popover-foreground" />
-        <Swatch token="--primary" purpose="Primary actions, links, active states" fgToken="--primary-foreground" />
+        <Swatch token="--primary" purpose="Primary fill: solid actions, tints, active states" fgToken="--primary-foreground" />
+        <Swatch token="--primary-text" purpose="Primary as text or icon: links, ghost actions, text on a primary tint" />
         <Swatch token="--secondary" purpose="Secondary (muted) actions" fgToken="--secondary-foreground" />
         <Swatch token="--muted" purpose="Muted areas, skeleton base" fgToken="--muted-foreground" />
         <Swatch token="--accent" purpose="Hover tint" fgToken="--accent-foreground" />
-        <Swatch token="--destructive" purpose="Destructive actions (delete, data loss)" fgToken="--destructive-foreground" />
+        <Swatch token="--destructive" purpose="Destructive fill (delete, data loss)" fgToken="--destructive-foreground" />
+        <Swatch token="--destructive-text" purpose="Destructive as text or icon: errors, text on a destructive tint" />
         <Swatch token="--border" purpose="Default border" />
         <Swatch token="--input" purpose="Input border" />
         <Swatch token="--ring" purpose="Focus ring (keyboard focus)" />
@@ -42,11 +44,14 @@ export const All: Story = {
 
       <Section
         title="Status"
-        hint="Status semantics, each with a foreground token for text on the filled colour. Tailwind: bg-success / text-success-foreground, bg-warning / …, bg-info / …"
+        hint="Status semantics. Each tone has a fill, a foreground for text on the fill and a text colour that is readable on neutral and tinted surfaces. Tailwind: bg-success / text-success-foreground / text-success-text, …"
       >
         <Swatch token="--success" purpose="Success, confirmations" fgToken="--success-foreground" />
+        <Swatch token="--success-text" purpose="Success as text or icon" />
         <Swatch token="--warning" purpose="Non-blocking warnings" fgToken="--warning-foreground" />
+        <Swatch token="--warning-text" purpose="Warning as text or icon" />
         <Swatch token="--info" purpose="Informational highlights" fgToken="--info-foreground" />
+        <Swatch token="--info-text" purpose="Info as text or icon" />
       </Section>
 
       <Section

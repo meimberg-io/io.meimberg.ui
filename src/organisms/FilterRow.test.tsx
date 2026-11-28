@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {screen, within} from '@testing-library/react'
+import {act, screen, within} from '@testing-library/react'
 import {renderZone} from '../internal/collection/test-harness'
 import type {FilterCondition} from '../lib/collection'
 import {dependentServiceRequestFields} from './collection-story-data'
@@ -156,5 +156,15 @@ describe('FilterRow', () => {
       expect(collection().state.filters).toEqual([])
       expect(collection().dirty).toBe(true)
     })
+  })
+
+  it('follows the density of the state of the collection', () => {
+    const {container, collection} = renderZone(<FilterRow />, {initialState: {search: 'printer'}})
+    const row = () => container.querySelector<HTMLElement>('[data-slot="filter-row"]')!
+    expect(row()).toHaveAttribute('data-density', 'comfortable')
+    expect(row()).toHaveClass('gap-2')
+    act(() => collection().setDensity('compact'))
+    expect(row()).toHaveAttribute('data-density', 'compact')
+    expect(row()).toHaveClass('gap-1.5')
   })
 })

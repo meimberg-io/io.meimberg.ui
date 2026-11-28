@@ -103,6 +103,21 @@ describe('codemod-color-tokens', () => {
     expect(result.leftovers).toEqual([])
   })
 
+  it('turns a state colour used as a text colour into its text token', () => {
+    const result = transform('className="text-success hover:text-primary/80 group-hover:text-destructive [&>svg]:text-warning text-info"')
+    expect(result.text).toBe(
+      'className="text-success-text hover:text-primary-text/80 group-hover:text-destructive-text [&>svg]:text-warning-text text-info-text"',
+    )
+    expect(result.textClasses).toBe(5)
+  })
+
+  it('leaves text classes alone that are not a bare state colour', () => {
+    const source = 'className="text-primary-foreground text-success-text text-primary-text/80 text-muted-foreground data-text-primary bg-primary border-success"'
+    const result = transform(source)
+    expect(result.text).toBe(source)
+    expect(result.textClasses).toBe(0)
+  })
+
   it('reports the line of a leftover next to rewritten calls', () => {
     const result = transform('a: hsl(var(--x));\nb: hsl(var(--y) / ${alpha});')
     expect(result.text).toBe('a: var(--x);\nb: hsl(var(--y) / ${alpha});')

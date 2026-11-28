@@ -136,9 +136,9 @@ describe('cells by field type', () => {
     const cells = within(bodyRows()[1]!).getAllByRole('cell')
     const utilisation = cells[cells.length - 1]!
     expect(utilisation.className).toContain('text-right')
-    expect(utilisation.firstElementChild).toHaveClass('tabular-nums', 'text-destructive')
+    expect(utilisation.firstElementChild).toHaveClass('tabular-nums', 'text-destructive-text')
     const first = within(bodyRows()[0]!).getAllByRole('cell')
-    expect(first[first.length - 1]!.firstElementChild).toHaveClass('text-warning')
+    expect(first[first.length - 1]!.firstElementChild).toHaveClass('text-warning-text')
   })
 
   it('shows the placeholder for a missing value and lets `cells` override a field', () => {
@@ -513,8 +513,8 @@ describe('columns, pinning and resizing', () => {
     const heads = screen.getAllByRole('columnheader')
     const byName = (name: string) => heads.find(h => h.getAttribute('data-column') === name)!
     expect(byName('__select').style.left).toBe('0px')
-    expect(byName('title').style.left).toBe('48px')
-    expect(byName('id').style.left).toBe(`${48 + 280}px`)
+    expect(byName('title').style.left).toBe('40px')
+    expect(byName('id').style.left).toBe(`${40 + 280}px`)
     expect(byName('title').style.position).toBe('sticky')
     expect(byName('__actions').style.right).toBe('0px')
     expect(heads.map(h => h.getAttribute('data-column')).slice(0, 3)).toEqual(['__select', 'title', 'id'])
@@ -537,7 +537,7 @@ describe('columns, pinning and resizing', () => {
     expect(screen.getAllByRole('columnheader')).toHaveLength(3)
     expect(container.querySelector('table')).toHaveAttribute('aria-colcount', '3')
     const widths = Array.from(container.querySelectorAll('col')).map(col => col.style.width)
-    expect(widths).toEqual(['280px', '128px', '', '104px'])
+    expect(widths).toEqual(['280px', '128px', '', '80px'])
     expect(bodyRows()[0]!.querySelectorAll('td')).toHaveLength(4)
   })
 
@@ -813,11 +813,11 @@ describe('states', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading')
   })
 
-  it('keeps and dims the rows while more are loading', () => {
+  it('keeps the rows at full contrast while more are loading', () => {
     const {container} = render(<Table loading />)
     expect(bodyRows()).toHaveLength(4)
     expect(screen.getByRole('region')).toHaveAttribute('aria-busy', 'true')
-    expect(container.querySelector('tbody')).toHaveClass('opacity-60')
+    expect(container.querySelector('tbody')).toHaveClass('cursor-progress')
   })
 
   it('shows an error block with a retry button', async () => {
@@ -885,9 +885,9 @@ describe('aggregate as a function', () => {
   it('tones an aggregate by the thresholds of its field', () => {
     render(<Table fields={reportWorkOrderFields} grouping="status" />)
     const cellOf = (row: HTMLElement) => within(row).getAllByRole('cell').at(-1)!.firstElementChild
-    expect(cellOf(groupHeader('done'))).toHaveClass('text-success')
-    expect(cellOf(groupHeader('open'))).toHaveClass('text-warning')
-    expect(cellOf(footer())).toHaveClass('text-warning')
+    expect(cellOf(groupHeader('done'))).toHaveClass('text-success-text')
+    expect(cellOf(groupHeader('open'))).toHaveClass('text-warning-text')
+    expect(cellOf(footer())).toHaveClass('text-warning-text')
   })
 
   it('leaves a sum without thresholds and a count without a tone', () => {
@@ -913,7 +913,7 @@ describe('aggregate as a function', () => {
       />,
     )
     expect(groupHeader('done')).toHaveTextContent('120%')
-    expect(within(groupHeader('done')).getAllByRole('cell').at(-1)!.firstElementChild).toHaveClass('text-destructive')
+    expect(within(groupHeader('done')).getAllByRole('cell').at(-1)!.firstElementChild).toHaveClass('text-destructive-text')
     expect(footer()).toHaveTextContent('70%')
   })
 })
@@ -927,15 +927,15 @@ describe('tone as a function', () => {
   it('tones a number against a value of the same row', () => {
     render(<Table fields={reportWorkOrderFields} />)
     // C has booked 99 of 90 planned minutes, A 30 of 60.
-    expect(cell(2, 'hoursBooked').firstElementChild).toHaveClass('text-destructive')
-    expect(cell(0, 'hoursBooked').firstElementChild).not.toHaveClass('text-destructive')
+    expect(cell(2, 'hoursBooked').firstElementChild).toHaveClass('text-destructive-text')
+    expect(cell(0, 'hoursBooked').firstElementChild).not.toHaveClass('text-destructive-text')
   })
 
   it('tones a date as text colour and reads the row', () => {
     render(<Table fields={reportWorkOrderFields} today={STORY_TODAY} />)
     // D is active and was due on 10 February; C was due earlier but is done; B has no date.
-    expect(cell(3, 'due').firstElementChild).toHaveClass('text-destructive')
-    expect(cell(2, 'due').firstElementChild).not.toHaveClass('text-destructive')
+    expect(cell(3, 'due').firstElementChild).toHaveClass('text-destructive-text')
+    expect(cell(2, 'due').firstElementChild).not.toHaveClass('text-destructive-text')
     expect(cell(1, 'due')).toHaveTextContent('–')
   })
 
@@ -944,8 +944,8 @@ describe('tone as a function', () => {
       field.id === 'utilisation' && field.type === 'percent' ? {...field, tone: (value: number) => (value === 1 ? ('info' as const) : undefined)} : field,
     )
     render(<Table fields={fields} />)
-    expect(cell(3, 'utilisation').firstElementChild).toHaveClass('text-info')
-    expect(cell(2, 'utilisation').firstElementChild).toHaveClass('text-destructive')
+    expect(cell(3, 'utilisation').firstElementChild).toHaveClass('text-info-text')
+    expect(cell(2, 'utilisation').firstElementChild).toHaveClass('text-destructive-text')
   })
 })
 

@@ -13,15 +13,16 @@ import {EMPTY_VALUE} from '../../lib/format'
 import type {Tone} from '../../lib/variants'
 import {Check} from '../../particles/icons'
 import {findOption, formatFieldText, initialsOf, isMissingValue, type CellFormatOptions} from './cell-format'
+import {lineClampStyle} from './table-styles'
 import type {DataTableCellContext} from './types'
 
 export const TONE_TEXT: Record<Tone, string> = {
   neutral: 'text-foreground',
-  primary: 'text-primary',
-  success: 'text-success',
-  warning: 'text-warning',
-  info: 'text-info',
-  destructive: 'text-destructive',
+  primary: 'text-primary-text',
+  success: 'text-success-text',
+  warning: 'text-warning-text',
+  info: 'text-info-text',
+  destructive: 'text-destructive-text',
 }
 
 export interface FieldCellProps<Row> {
@@ -34,15 +35,17 @@ export interface FieldCellProps<Row> {
   onOpen?: () => void
   /** Whether controls inside the cell are part of the tab order. */
   tabbable: boolean
+  /** A text breaks into lines: up to this many, or `all` of them. Default: one line, cut off. */
+  lines?: number | 'all'
 }
 
 function MissingValue() {
   return <span className="text-muted-foreground">{EMPTY_VALUE}</span>
 }
 
-export function FieldCell<Row>({field, row, value, format, override, onOpen, tabbable}: FieldCellProps<Row>): ReactNode {
+export function FieldCell<Row>({field, row, value, format, override, onOpen, tabbable, lines}: FieldCellProps<Row>): ReactNode {
   if (override) return override({row, value, field})
-  return <FieldValueContent field={field} row={row} value={value} format={format} align onOpen={onOpen} tabbable={tabbable} />
+  return <FieldValueContent field={field} row={row} value={value} format={format} align onOpen={onOpen} tabbable={tabbable} lines={lines} />
 }
 
 export interface FieldValueContentProps<Row> {
@@ -55,10 +58,12 @@ export interface FieldValueContentProps<Row> {
   align: boolean
   onOpen?: () => void
   tabbable: boolean
+  /** A text breaks into lines: up to this many, or `all` of them. Default: one line, cut off where the place is too narrow. */
+  lines?: number | 'all'
 }
 
 /** What a field shows for a value: the default content of a table cell. */
-export function FieldValueContent<Row>({field, row, value, format, align, onOpen, tabbable}: FieldValueContentProps<Row>): ReactNode {
+export function FieldValueContent<Row>({field, row, value, format, align, onOpen, tabbable, lines}: FieldValueContentProps<Row>): ReactNode {
   if (isMissingValue(value)) return <MissingValue />
   const tone = getFieldTone(field, value, row)
 
@@ -69,19 +74,44 @@ export function FieldValueContent<Row>({field, row, value, format, align, onOpen
   switch (field.type) {
     case 'text': {
       const text = String(value)
-      if (!field.primary) return <span>{text}</span>
-      if (!onOpen) return <span className="font-medium">{text}</span>
+      const wraps = lines === 'all' || (lines !== undefined && lines > 1)
+      const clamp = typeof lines === 'number' && lines > 1 ? lineClampStyle(lines) : undefined
+      if (!field.primary) {
+        return (
+          <span data-lines={wraps ? lines : undefined} className={cn(wraps && 'break-words')} style={clamp}>
+            {text}
+          </span>
+        )
+      }
+      if (!onOpen) {
+        return (
+          <span data-lines={wraps ? lines : undefined} className={cn('font-medium', wraps && 'break-words')} style={clamp}>
+            {text}
+          </span>
+        )
+      }
       return (
         <button
           type="button"
           tabIndex={tabbable ? 0 : -1}
-          className="max-w-full cursor-pointer truncate rounded-sm text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            'max-w-full cursor-pointer rounded-sm text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            // A block: an inline button would sit on the baseline of its line and make the line higher than its text.
+            wraps ? 'block break-words whitespace-normal' : 'truncate',
+          )}
           onClick={event => {
             event.stopPropagation()
             onOpen()
           }}
         >
-          {text}
+          {/* The clamp sits on a child: a button does not lay its own content out as a line box. */}
+          {wraps ? (
+            <span data-lines={lines} style={clamp}>
+              {text}
+            </span>
+          ) : (
+            text
+          )}
         </button>
       )
     }

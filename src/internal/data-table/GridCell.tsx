@@ -12,7 +12,7 @@ import {cellId, editorKindOf, isCellEditable} from './cell-edit'
 import {CellEditor, type EditMove, type EditResult} from './CellEditor'
 import {FieldCell} from './cells'
 import type {RowItem} from './list-model'
-import {bodyCellClass, pinStyle} from './table-styles'
+import {bodyCellClass, pinStyle, wrapLinesOfView} from './table-styles'
 import type {RowContext} from './BodyRows'
 import type {EditSession, SaveState} from './use-cell-editing'
 import type {ColumnView} from './use-data-table'
@@ -110,6 +110,7 @@ export function GridCell<Row extends object>({view, field, item, rowActive, ctx,
             override={ctx.props.cells?.[field.id]}
             onOpen={onOpen}
             tabbable={false}
+            lines={wrapLinesOfView(view)}
           />
           {pending && (
             <>

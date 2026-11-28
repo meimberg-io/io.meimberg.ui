@@ -1,0 +1,118 @@
+// A pinned filter as a row of toggle chips. All stories share the invented
+// service requests; the fields ask for chips with `filterAs: 'chips'`.
+
+import type {Meta, StoryObj} from '@storybook/react-vite'
+import {UiI18nProvider} from '../i18n/context'
+import {de} from '../i18n/de'
+import {chipServiceRequestFields, StoryCollection, type StoryCollectionOptions} from './collection-story-data'
+import {FilterChips, type FilterChipsProps} from './FilterChips'
+import {FilterRow} from './FilterRow'
+
+const meta: Meta<typeof FilterChips> = {
+  title: '04 Organisms/FilterChips',
+  component: FilterChips,
+  parameters: {layout: 'padded'},
+}
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+/** The chips above the filter row, which reads the same condition in words. */
+function Chips({chips, width, ...options}: StoryCollectionOptions & {chips: FilterChipsProps[]; width?: number}) {
+  return (
+    <StoryCollection fields={chipServiceRequestFields} {...options}>
+      <div className="flex flex-col gap-3" style={width === undefined ? undefined : {width}}>
+        <div className="flex flex-wrap items-center gap-3">
+          {chips.map(props => (
+            <FilterChips key={props.field} {...props} />
+          ))}
+        </div>
+        <FilterRow />
+      </div>
+    </StoryCollection>
+  )
+}
+
+/** One toggle per option of a choice. A click writes an ordinary "is one of" condition. */
+export const Choice: Story = {
+  render: () => <Chips chips={[{field: 'status'}]} />,
+}
+
+/** The chips show the filter of the state: here the view "Open" with four of five statuses. */
+export const ChoiceWithFilter: Story = {
+  render: () => <Chips initialView="open" chips={[{field: 'status'}]} />,
+}
+
+/** With `filterCounts` each chip shows the rows behind it. A pressed chip leaves the numbers of the others in place. */
+export const WithCounts: Story = {
+  render: () => <Chips filterCounts initialState={{filters: [{field: 'status', operator: 'in', values: ['new']}]}} chips={[{field: 'status'}]} />,
+}
+
+/** A yes/no field is one toggle with the label of the field. */
+export const YesNo: Story = {
+  render: () => <Chips filterCounts chips={[{field: 'billable'}]} />,
+}
+
+/** A date field offers its `filterChips`; one of them is set at a time. */
+export const DatePresets: Story = {
+  render: () => <Chips filterCounts initialState={{filters: [{field: 'due', operator: 'lt', values: ['@today']}]}} chips={[{field: 'due'}]} />,
+}
+
+/** A person field offers the people the rows carry. */
+export const People: Story = {
+  render: () => <Chips filterCounts chips={[{field: 'owner'}]} />,
+}
+
+/** Several pinned filters side by side, as the toolbar shows them. */
+export const SideBySide: Story = {
+  render: () => <Chips filterCounts chips={[{field: 'status'}, {field: 'billable'}, {field: 'due'}]} />,
+}
+
+/** In server mode the app passes the numbers by filter value; a chip without one shows none. */
+export const CountsFromTheServer: Story = {
+  render: () => (
+    <Chips
+      mode="server"
+      total={1240}
+      filterCounts={{status: {new: 212, planned: 96, active: 1, waiting: 48}, due: {overdue: 31, today: 4, thisWeek: 27, none: 12}}}
+      chips={[{field: 'status'}, {field: 'due'}]}
+    />
+  ),
+}
+
+/** `wrap` and `showLabel`: the form of a narrow place such as the sheet of the toolbar on a phone. */
+export const WrappingWithLabel: Story = {
+  render: () => <Chips width={320} filterCounts chips={[{field: 'status', wrap: true, showLabel: true}]} />,
+}
+
+/** A field that does not ask for chips renders the pill that opens its editor. */
+export const FallbackToThePill: Story = {
+  render: () => <Chips chips={[{field: 'team'}]} />,
+}
+
+export const German: Story = {
+  render: () => (
+    <UiI18nProvider {...de}>
+      <Chips filterCounts chips={[{field: 'due'}, {field: 'billable'}]} />
+    </UiI18nProvider>
+  ),
+}
+
+/** "Overdue" combines with one period: together they are the one condition "on or before the end of that period". */
+export const OverdueAndToday: Story = {
+  render: () => <Chips filterCounts initialState={{filters: [{field: 'due', operator: 'lte', values: ['@today']}]}} chips={[{field: 'due'}]} />,
+}
+
+/**
+ * The view filters "not billable". Pressing the chip shows the billable rows; switching it off returns to the
+ * condition of the view instead of showing both, and the view is unchanged again.
+ */
+export const ReturnsToTheView: Story = {
+  render: () => (
+    <Chips
+      views={[{id: 'unbilled', label: 'Not billable', readonly: true, state: {filters: [{field: 'billable', operator: 'is', values: ['false']}]}}]}
+      filterCounts
+      chips={[{field: 'billable'}]}
+    />
+  ),
+}

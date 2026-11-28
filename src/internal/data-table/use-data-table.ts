@@ -20,6 +20,7 @@ import {defaultLabels, type DataTableLabels} from './labels'
 import type {CheckState} from './selection'
 import {ACTIONS_COLUMN_ID, SELECT_COLUMN_ID, maxSizeOf, minSizeOf, useTableModel, type TableInstance} from './table-model'
 import type {DataTableProps, DataTableServerGroup, DataTableSort} from './types'
+import {useCoarsePointer} from './use-coarse-pointer'
 import {useControllable} from './useControllable'
 import {useRowSelection} from './use-row-selection'
 
@@ -170,6 +171,7 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>): Da
   const [selection, setSelection] = useControllable<string[]>(props.selection, props.onSelectionChange, [])
   const selectable = props.selection !== undefined || props.onSelectionChange !== undefined
   const hasActions = rowActions !== undefined
+  const coarsePointer = useCoarsePointer()
 
   const clampSize = (columnId: string, size: number) => {
     const field = fieldsById.get(columnId)
@@ -187,6 +189,7 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>): Da
     pinned: pinnedFields,
     selectable,
     hasActions,
+    coarsePointer,
   })
 
   // Every field sorts, also one that is no column: a hidden grouping field keeps the order of its groups.

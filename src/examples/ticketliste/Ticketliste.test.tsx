@@ -1,86 +1,128 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import {formatDuration} from '../../lib/format'
 import {CURRENT_USER} from '../directory'
-import {dueBucket} from '../due'
-import {expectDataOnly, expectNoOwnMechanics, footerCount, giveVirtualRowsRoom, tableGroupLabels, tableRows, toolbar} from '../test-support'
+import {expectDataOnly, expectNoOwnMechanics, footerCount, tableGroupLabels, tableRows, toolbar} from '../test-support'
+import {TODAY_ISO} from '../today'
 import {tickets} from './data'
-import {DEADLINE_OPTIONS, OPEN_STATUSES, type Ticket} from './fields'
+import {isOpen, openEffort, type Ticket} from './fields'
 import {Ticketliste} from './Ticketliste'
 
 vi.mock('../../hooks/use-mobile', () => ({useIsMobile: () => false}))
 
-const isOpen = (ticket: Ticket) => OPEN_STATUSES.includes(ticket.status)
 const isMine = (ticket: Ticket) => ticket.assignee?.id === CURRENT_USER.id
 const mineOpen = tickets.filter(ticket => isOpen(ticket) && isMine(ticket))
-
-/** The labels of the deadline groups that hold one of `rows`, in the order of the options. */
-const deadlineGroups = (rows: Ticket[]) =>
-  DEADLINE_OPTIONS.filter(option => rows.some(ticket => dueBucket(ticket.deadline) === option.value)).map(option => option.label)
+const overdue = (ticket: Ticket) => isOpen(ticket) && ticket.deadline !== null && ticket.deadline < TODAY_ISO
+const days = (rows: Ticket[]) => new Set(rows.map(ticket => ticket.deadline)).size
+const rowOf = (ticket: Ticket) => tableRows().find(row => row.textContent?.includes(ticket.id))!
+const header = (column: string) => document.querySelector<HTMLElement>(`thead th[data-column="${column}"]`)
 
 beforeEach(() => {
   window.localStorage.clear()
-  giveVirtualRowsRoom()
 })
 
+/** The tab of a view; its name ends with the number of its rows and, when its state was changed, says so. */
+const viewTab = (label: string, changed = false) => screen.getByRole('tab', {name: new RegExp(`^${label}, \\d+ Zeilen?${changed ? ', geändert' : ''}$`)})
+
 describe('Ticketliste', () => {
-  it('has about 120 tickets, a share of them open and assigned to the signed-in user', () => {
+  it('has 120 tickets, a share of them open and assigned to the signed-in user', () => {
     expect(tickets).toHaveLength(120)
     expect(new Set(tickets.map(ticket => ticket.id)).size).toBe(120)
     expect(mineOpen.length).toBeGreaterThan(10)
   })
 
-  it('opens with my open tickets, grouped by deadline, in the compact density', () => {
+  it('opens with my open tickets, grouped by the day of the deadline, in the compact density', () => {
     render(<Ticketliste />)
     expect(screen.getByRole('heading', {level: 1, name: 'Tickets'})).toBeInTheDocument()
-    expect(screen.getByRole('tab', {name: 'Meine offenen'})).toHaveAttribute('aria-selected', 'true')
+    expect(viewTab('Meine offenen')).toHaveAttribute('aria-selected', 'true')
     expect(tableRows()).toHaveLength(mineOpen.length)
     expect(footerCount()).toBe(`${mineOpen.length} von 120 Zeilen`)
-    expect(tableGroupLabels()).toEqual(deadlineGroups(mineOpen))
-    expect(tableGroupLabels()[0]).toBe('Überfällig')
+
+    const groups = tableGroupLabels()
+    expect(groups).toHaveLength(days(mineOpen))
+    expect(groups[0]).toMatch(/^\d{2}\.\d{2}\.\d{4}$/)
+    expect(document.querySelector('tbody [data-slot="group-description"]')).toHaveTextContent(/^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)$/)
     expect(document.querySelector('[data-slot="collection-table"]')).toHaveAttribute('data-density', 'compact')
+  })
+
+  it('shows the columns in the order of the view, the deadline also while the list is grouped by it', () => {
+    render(<Ticketliste />)
+    const columns = Array.from(document.querySelectorAll<HTMLElement>('thead th[data-column]'))
+      .map(cell => cell.dataset.column)
+      .filter(column => !column?.startsWith('__'))
+    expect(columns).toEqual(['id', 'customer', 'project', 'title', 'priority', 'deadline', 'todos', 'discipline', 'dependsOn', 'delivery', 'release', 'tags', 'billing', 'booked', 'progress', 'open'])
+    // The title breaks into two lines instead of being cut off.
+    expect(tableRows()[0]!.querySelector('[data-lines]')).toHaveAttribute('data-lines', '2')
+    // The header shows the short label; the full label stays its accessible name.
+    expect(header('booked')).toHaveTextContent('Zeit')
+    expect(screen.getByRole('columnheader', {name: /Aufwand gebucht/})).toBe(header('booked'))
+  })
+
+  it('reads "my" tickets from the signed-in user and says so in the filter row', () => {
+    render(<Ticketliste />)
+    expect(document.querySelector('[data-slot="filter-row"]')).toHaveTextContent('Bearbeiter ist Ich')
+    expect(toolbar().getByRole('button', {name: 'Bearbeiter: Ich'})).toBeInTheDocument()
+  })
+
+  it('shows the sums of the list under their columns', () => {
+    render(<Ticketliste />)
+    const sums = document.querySelector<HTMLElement>('tfoot')!
+    const total = (value: (ticket: Ticket) => number) => formatDuration(mineOpen.reduce((sum, ticket) => sum + value(ticket), 0), {locale: 'de-DE'})
+    expect(sums).toHaveTextContent(total(ticket => ticket.booked))
+    expect(sums).toHaveTextContent(total(openEffort))
+  })
+
+  it('colours a deadline that an open ticket has passed', () => {
+    render(<Ticketliste />)
+    const late = mineOpen.find(overdue)!
+    const inTime = mineOpen.find(ticket => ticket.deadline !== null && ticket.deadline >= TODAY_ISO)!
+    const deadlineCell = (ticket: Ticket) => rowOf(ticket).querySelector('[class*="text-destructive"]')
+    expect(deadlineCell(late)).not.toBeNull()
+    expect(deadlineCell(inTime)).toBeNull()
   })
 
   it('shows the shipped views as tabs and the state of the page as a banner', () => {
     render(<Ticketliste />)
-    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Meine offenen', 'Alle offenen', 'Überfällig', 'Erledigt'])
-    expect(document.querySelector('[data-slot="banner"]')).toHaveTextContent('Der April ist abgeschlossen.')
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent?.replace(/\d.*$/, ''))).toEqual(['Meine offenen', 'Alle offenen', 'Überfällig', 'Erledigt'])
+    expect(viewTab('Meine offenen')).toHaveAccessibleName(`Meine offenen, ${mineOpen.length} Zeilen`)
+    expect(viewTab('Erledigt')).toHaveAccessibleName(`Erledigt, ${tickets.filter(ticket => ticket.status === 'done' || ticket.status === 'closed').length} Zeilen`)
+    expect(document.querySelector('[data-slot="banner"]')).toHaveTextContent('Der April ist abgeschlossen')
   })
 
   it('applies a view', async () => {
     const user = userEvent.setup()
     render(<Ticketliste />)
-    await user.click(screen.getByRole('tab', {name: 'Erledigt'}))
+    await user.click(viewTab('Erledigt'))
     const finished = tickets.filter(ticket => !isOpen(ticket))
     expect(tableRows()).toHaveLength(finished.length)
     expect(footerCount()).toBe(`${finished.length} von 120 Zeilen`)
     expect(tableGroupLabels()).toEqual([])
     expect(screen.getByRole('columnheader', {name: /Gebucht zu geplant/})).toBeInTheDocument()
 
-    await user.click(screen.getByRole('tab', {name: 'Überfällig'}))
-    const overdue = tickets.filter(ticket => isOpen(ticket) && dueBucket(ticket.deadline) === 'overdue')
-    expect(tableRows()).toHaveLength(overdue.length)
+    await user.click(viewTab('Überfällig'))
+    expect(tableRows()).toHaveLength(tickets.filter(overdue).length)
   })
 
   it('filters through a pinned filter of the toolbar and marks the view as changed', async () => {
     const user = userEvent.setup()
     render(<Ticketliste />)
-    await user.click(toolbar().getByRole('button', {name: 'Art'}))
-    const options = await screen.findByRole('group', {name: 'Art'})
-    await user.click(within(options).getByRole('checkbox', {name: 'Fehler'}))
-    const bugs = mineOpen.filter(ticket => ticket.type === 'bug')
-    expect(bugs.length).toBeGreaterThan(0)
-    expect(tableRows()).toHaveLength(bugs.length)
-    expect(footerCount()).toBe(`${bugs.length} von 120 Zeilen`)
-    expect(screen.getByRole('tab', {name: 'Meine offenen, geändert'})).toHaveAttribute('aria-selected', 'true')
+    const customer = mineOpen[0]!.customer
+    await user.click(toolbar().getByRole('button', {name: 'Kunde'}))
+    const options = await screen.findByRole('group', {name: 'Kunde'})
+    await user.click(within(options).getByRole('checkbox', {name: customer.label}))
+    const theirs = mineOpen.filter(ticket => ticket.customer.id === customer.id)
+    expect(tableRows()).toHaveLength(theirs.length)
+    expect(footerCount()).toBe(`${theirs.length} von 120 Zeilen`)
+    expect(viewTab('Meine offenen', true)).toHaveAttribute('aria-selected', 'true')
   })
 
   it('offers every other field through "Filter"', async () => {
     const user = userEvent.setup()
     render(<Ticketliste />)
-    await user.click(toolbar().getByRole('button', {name: /^Filter ?\d+ aktiv$/}))
+    await user.click(toolbar().getByRole('button', {name: /^Filter ?\d+ aktiv/}))
     const dialog = await screen.findByRole('dialog', {name: 'Filter'})
-    for (const field of ['Priorität', 'Release', 'Tags', 'Aufwand geplant', 'Abrechenbar']) {
+    for (const field of ['Priorität', 'Disziplin', 'Release', 'Tags', 'Berechnung', 'Aufwand gebucht', 'Intern']) {
       expect(within(dialog).getByRole('button', {name: new RegExp(`^${field}`)})).toBeInTheDocument()
     }
   })
@@ -90,11 +132,11 @@ describe('Ticketliste', () => {
     render(<Ticketliste />)
     const wanted = mineOpen[0]!
     await user.type(toolbar().getByRole('textbox', {name: 'Tickets durchsuchen'}), wanted.id)
-    await waitFor(() => expect(footerCount()).toBe('1 von 120 Zeilen'))
+    await waitFor(() => expect(tableRows()).toHaveLength(1))
     expect(tableRows()[0]).toHaveTextContent(wanted.title)
   })
 
-  it('closes the selected tickets through a bulk action', async () => {
+  it('sets the status of the selected tickets through a bulk action with sub-actions', async () => {
     const user = userEvent.setup()
     render(<Ticketliste />)
     const boxes = screen.getAllByRole('checkbox', {name: 'Zeile auswählen'})
@@ -102,7 +144,8 @@ describe('Ticketliste', () => {
     await user.click(boxes[1]!)
     const bar = screen.getByRole('group', {name: 'Sammelaktionen'})
     expect(bar).toHaveTextContent('2 ausgewählt')
-    await user.click(within(bar).getByRole('button', {name: 'Schließen'}))
+    await user.click(within(bar).getByRole('button', {name: 'Status setzen'}))
+    await user.click(await screen.findByRole('menuitem', {name: 'Erledigt'}))
     expect(tableRows()).toHaveLength(mineOpen.length - 2)
     expect(screen.queryByRole('group', {name: 'Sammelaktionen'})).toBeNull()
   })
@@ -111,10 +154,10 @@ describe('Ticketliste', () => {
     const user = userEvent.setup()
     render(<Ticketliste />)
     const row = tableRows()[0]!
-    expect(within(row).getByRole('button', {name: 'Zeit buchen'})).toBeInTheDocument()
+    expect(within(row).getByRole('button', {name: 'Bearbeiten'})).toBeInTheDocument()
     await user.click(within(row).getByRole('button', {name: 'Weitere Aktionen'}))
     const menu = await screen.findByRole('menu')
-    for (const name of [/^Mir zuweisen/, /^Schließen/, 'Zeitbuchungen anzeigen', 'Auftrag anzeigen']) {
+    for (const name of ['Zeit buchen', /^Mir zuweisen/, 'Status setzen', 'Zeitbuchungen anzeigen', 'Auftrag anzeigen']) {
       expect(within(menu).getByRole('menuitem', {name})).toBeInTheDocument()
     }
   })

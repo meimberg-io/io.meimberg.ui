@@ -88,29 +88,29 @@ export interface KpiTileProps extends HTMLAttributes<HTMLDivElement> {
 
 const TONE_TEXT: Record<KpiTone, string> = {
   neutral: 'text-foreground',
-  primary: 'text-primary',
-  success: 'text-success',
-  warning: 'text-warning',
-  info: 'text-info',
-  destructive: 'text-destructive',
+  primary: 'text-primary-text',
+  success: 'text-success-text',
+  warning: 'text-warning-text',
+  info: 'text-info-text',
+  destructive: 'text-destructive-text',
 }
 
 const TONE_SPARK: Record<KpiTone, string> = {
-  neutral: 'text-foreground/40',
-  primary: 'text-primary',
-  success: 'text-success',
-  warning: 'text-warning',
-  info: 'text-info',
-  destructive: 'text-destructive',
+  neutral: 'text-muted-foreground',
+  primary: 'text-primary-text',
+  success: 'text-success-text',
+  warning: 'text-warning-text',
+  info: 'text-info-text',
+  destructive: 'text-destructive-text',
 }
 
 const TONE_CHIP: Record<KpiTone, string> = {
   neutral: 'bg-muted text-foreground',
-  primary: 'bg-primary/15 text-primary',
-  success: 'bg-success/15 text-success',
-  warning: 'bg-warning/15 text-warning',
-  info: 'bg-info/15 text-info',
-  destructive: 'bg-destructive/15 text-destructive',
+  primary: 'bg-primary/15 text-primary-text',
+  success: 'bg-success/15 text-success-text',
+  warning: 'bg-warning/15 text-warning-text',
+  info: 'bg-info/15 text-info-text',
+  destructive: 'bg-destructive/15 text-destructive-text',
 }
 
 const TONE_BAR: Record<KpiTone, string> = {
@@ -252,7 +252,7 @@ function DeltaRow({
   if (delta.direction === 'flat' && delta.value === 0) {
     return (
       <div
-        className="text-xs text-muted-foreground/60 tabular-nums"
+        className="text-xs text-muted-foreground tabular-nums"
         data-slot="delta"
       >
         — {comparison}
@@ -263,10 +263,10 @@ function DeltaRow({
     delta.direction === 'up' ? ArrowUp : delta.direction === 'down' ? ArrowDown : ArrowRight
   const isPositive = delta.isPositive ?? delta.direction === 'up'
   const colorClass = isPositive
-    ? 'text-success'
+    ? 'text-success-text'
     : delta.direction === 'flat'
-    ? 'text-muted-foreground/60'
-    : 'text-destructive'
+    ? 'text-muted-foreground'
+    : 'text-destructive-text'
   // A tile with a tone keeps that tone instead of the delta heuristic — the
   // arrow still communicates up/down.
   const visualClass = tone === 'neutral' ? colorClass : TONE_TEXT[tone]

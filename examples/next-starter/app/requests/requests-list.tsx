@@ -5,7 +5,6 @@
 // keeps view, filters, search, sorting and display in the query string. A
 // reload or a copied link opens the same list.
 
-import { useMemo } from 'react'
 import {
   CollectionList,
   CollectionTable,
@@ -18,9 +17,7 @@ import {
 } from '@meimberg/ui'
 import { Check, List, Plus, Table2 } from '@meimberg/ui/icons'
 import { useUrlCollection } from '@meimberg/ui/next'
-import { TODAY, getRequestId, requestDefaults, requestFields, requestViews, requests, type ServiceRequest } from './requests'
-
-const VIEW_TYPES = ['table', 'list']
+import { REQUEST_VIEW_TYPES, TODAY, getRequestId, requestDefaults, requestFields, requestViews, requests, type ServiceRequest } from './requests'
 
 const pageActions: Action[] = [{ id: 'create', label: 'Neue Anfrage', icon: Plus, run: () => void toast('Hier öffnet das Formular.') }]
 
@@ -42,19 +39,15 @@ function bulkActions(selected: ServiceRequest[]): Action[] {
 
 export function RequestsList() {
   const [userViews, setUserViews] = useLocalStorageViews('requests')
-  // The address may name a view the user saved, so it reads the shipped views and the user's.
-  const views = useMemo(() => [...requestViews, ...userViews], [userViews])
-  const address = useUrlCollection({ fields: requestFields, views, defaults: requestDefaults, viewTypes: VIEW_TYPES })
+  // Both hooks read one configuration, so they resolve the same views with the same defaults.
+  const config = { fields: requestFields, views: requestViews, userViews, defaults: requestDefaults, viewTypes: REQUEST_VIEW_TYPES }
+  const address = useUrlCollection(config)
   const collection = useCollection({
+    ...config,
     id: 'requests',
-    fields: requestFields,
     rows: requests,
     getRowId: getRequestId,
-    views: requestViews,
-    userViews,
     onUserViewsChange: setUserViews,
-    defaults: requestDefaults,
-    viewTypes: VIEW_TYPES,
     today: TODAY,
     ...address,
   })

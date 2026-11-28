@@ -11,9 +11,10 @@ const EMPTY: FieldDateRange = {from: null, to: null}
 const reference = new Date(2026, 4, 20)
 const german = {locale: 'de-DE', dateLocale: deLocale, messages: {dateRangePicker: dateRangePickerDe}}
 
-const presetLabels: Pick<DateRangePickerLabels, 'today' | 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth' | 'thisQuarter' | 'thisYear' | 'last30Days'> = {
+const presetLabels: Pick<DateRangePickerLabels, 'today' | 'thisWeek' | 'nextWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth' | 'thisQuarter' | 'thisYear' | 'last30Days'> = {
   today: 'Today',
   thisWeek: 'This week',
+  nextWeek: 'Next week',
   lastWeek: 'Last week',
   thisMonth: 'This month',
   lastMonth: 'Last month',
@@ -40,10 +41,11 @@ function highlighted(): string[] {
 }
 
 describe('defaultDateRangePresets', () => {
-  it('lists the eight presets with their labels', () => {
+  it('lists the nine presets with their labels', () => {
     expect(defaultDateRangePresets(presetLabels).map(p => [p.id, p.label])).toEqual([
       ['today', 'Today'],
       ['thisWeek', 'This week'],
+      ['nextWeek', 'Next week'],
       ['lastWeek', 'Last week'],
       ['thisMonth', 'This month'],
       ['lastMonth', 'Last month'],
@@ -57,6 +59,7 @@ describe('defaultDateRangePresets', () => {
     expect(rangesOf(reference)).toEqual({
       today: {from: '2026-05-20', to: '2026-05-20'},
       thisWeek: {from: '2026-05-18', to: '2026-05-24'},
+      nextWeek: {from: '2026-05-25', to: '2026-05-31'},
       lastWeek: {from: '2026-05-11', to: '2026-05-17'},
       thisMonth: {from: '2026-05-01', to: '2026-05-31'},
       lastMonth: {from: '2026-04-01', to: '2026-04-30'},
@@ -76,6 +79,7 @@ describe('defaultDateRangePresets', () => {
     expect(rangesOf(new Date(2026, 0, 1))).toEqual({
       today: {from: '2026-01-01', to: '2026-01-01'},
       thisWeek: {from: '2025-12-29', to: '2026-01-04'},
+      nextWeek: {from: '2026-01-05', to: '2026-01-11'},
       lastWeek: {from: '2025-12-22', to: '2025-12-28'},
       thisMonth: {from: '2026-01-01', to: '2026-01-31'},
       lastMonth: {from: '2025-12-01', to: '2025-12-31'},
@@ -126,7 +130,7 @@ describe('DateRangePicker', () => {
     const {user} = renderWithUi(<DateRangePicker value={EMPTY} onChange={onChange} referenceDate={reference} />)
     await user.click(trigger())
     const group = screen.getByRole('group', {name: 'Quick ranges'})
-    expect(within(group).getAllByRole('button')).toHaveLength(8)
+    expect(within(group).getAllByRole('button')).toHaveLength(9)
     await user.click(within(group).getByRole('button', {name: 'Last month'}))
     expect(onChange).toHaveBeenCalledWith({from: '2026-04-01', to: '2026-04-30'})
     expect(screen.queryByRole('group')).not.toBeInTheDocument()
@@ -138,6 +142,7 @@ describe('DateRangePicker', () => {
     expect(sunday).toEqual({
       today: {from: '2026-05-20', to: '2026-05-20'},
       thisWeek: {from: '2026-05-17', to: '2026-05-23'},
+      nextWeek: {from: '2026-05-24', to: '2026-05-30'},
       lastWeek: {from: '2026-05-10', to: '2026-05-16'},
       thisMonth: {from: '2026-05-01', to: '2026-05-31'},
       lastMonth: {from: '2026-04-01', to: '2026-04-30'},

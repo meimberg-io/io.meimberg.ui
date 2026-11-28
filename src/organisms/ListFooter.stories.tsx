@@ -64,3 +64,8 @@ export const ServerMode: Story = {
 export const WithoutAggregates: Story = {
   render: () => <Footer pageSize={25} footer={{showAggregates: false}} />,
 }
+
+/** In the compact density of the collection the gaps are narrower and the paging buttons one step smaller. */
+export const Compact: Story = {
+  render: () => <Footer initialPage={2} pageSize={25} initialState={{density: 'compact'}} />,
+}

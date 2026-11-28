@@ -97,3 +97,23 @@ export const FillsItsParent: Story = {
     </div>
   ),
 }
+
+// A group says more than its label: a muted description after the count and a passive summary before sums and actions.
+export const GroupDescriptionAndSummary: Story = {
+  render: () => (
+    <List
+      collection={{initialState: {grouping: 'status'}}}
+      groupDescription={({key}) => (key === 'waiting' ? 'Waiting for an answer of the requester' : key === 'done' ? 'Closed in the last 30 days' : undefined)}
+      groupSummary={({rows}) => {
+        const unassigned = rows.filter(row => row.owner === null).length
+        return unassigned > 0 ? <Badge compact>{unassigned} unassigned</Badge> : null
+      }}
+      groupActions={({key}) => requestGroupActions(key)}
+    />
+  ),
+}
+
+// The rows stay and stay operable while the collection reloads; a thin line at the top edge of the frame says so.
+export const LoadingMore: Story = {
+  render: () => <List collection={{loading: true}} />,
+}

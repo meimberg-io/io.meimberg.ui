@@ -109,6 +109,16 @@ describe('describeFilter', () => {
     expect(describeIt('start', 'lt', ['14:30'], {locale: 'de-DE'})).toEqual(['Start', 'before', '14:30'])
   })
 
+  it('words the comparisons that include their day as on or before and on or after', () => {
+    expect(describeIt('due', 'lte', ['2026-05-19'])).toEqual(['Due', 'on or before', '05/19/2026'])
+    expect(describeIt('due', 'gte', ['2026-05-19'])).toEqual(['Due', 'on or after', '05/19/2026'])
+    expect(describeIt('due', 'lte', ['@today'], {presetLabels: {today: 'Today'}})).toEqual(['Due', 'on or before', 'Today'])
+    expect(describeIt('month', 'gte', ['2026-05'])).toEqual(['Month', 'on or after', 'May 2026'])
+    expect(describeIt('start', 'lte', ['14:30'], {locale: 'de-DE'})).toEqual(['Start', 'on or before', '14:30'])
+    // A number keeps its own words.
+    expect(describeIt('estimate', 'lte', ['90'])[1]).toBe('at most')
+  })
+
   it('names the current user by the word for it, next to other people', () => {
     const people: Record<string, string> = {u2: 'Ben Sample'}
     expect(describeIt('owner', 'in', [ME_TOKEN])).toEqual(['Owner', 'is', 'Me'])

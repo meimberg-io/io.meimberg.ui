@@ -46,10 +46,10 @@ describe('InfoBanner', () => {
 
   it('tints the surface per tone, keeps the text in the foreground colour and shows the icon of the tone', () => {
     const cases: Array<[Exclude<InfoBannerTone, 'neutral'>, string, string]> = [
-      ['info', 'bg-info/10', 'text-info'],
-      ['success', 'bg-success/10', 'text-success'],
-      ['warning', 'bg-warning/10', 'text-warning'],
-      ['destructive', 'bg-destructive/10', 'text-destructive'],
+      ['info', 'bg-info/10', 'text-info-text'],
+      ['success', 'bg-success/10', 'text-success-text'],
+      ['warning', 'bg-warning/10', 'text-warning-text'],
+      ['destructive', 'bg-destructive/10', 'text-destructive-text'],
     ]
     for (const [tone, surface, iconClass] of cases) {
       const {unmount} = render(<InfoBanner tone={tone}>State of the page</InfoBanner>)

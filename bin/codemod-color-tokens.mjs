@@ -19,6 +19,8 @@ Rewrites, in .css/.ts/.tsx/.js/.jsx/.mjs/.mdx files:
   '--token': '221 83% 53%'          ->  '--token': 'hsl(221 83% 53%)'   (a token in a JS style object)
   hsl(var(--token))                  ->  var(--token)
   hsl(var(--token) / 0.4)            ->  color-mix(in srgb, var(--token) 40%, transparent)
+  text-success, hover:text-primary/80 ->  text-success-text, hover:text-primary-text/80
+                                         (primary, success, warning, info, destructive as a text colour)
 
 Options:
   --dry       Report what would change, write nothing
@@ -46,6 +48,9 @@ const STYLE_ENTRY = new RegExp(String.raw`(['"]--[\w-]+['"]\s*:\s*)(['"])(${TRIP
 const TOKEN = String.raw`(?:--(?:[\w-]|\$\{[^}]+\})*|\$\{[^}]+\})`
 const WRAPPED = new RegExp(String.raw`hsl\(\s*var\(\s*(${TOKEN})\s*\)\s*(?:\/\s*(${NUMBER}%?)\s*)?\)`, 'g')
 const COLOR_CALL = /\bhsla?\(/g
+// A state colour used as a text colour. `text-primary-foreground` and
+// `text-primary-text` do not match: the name must end after the tone.
+const TONE_TEXT = /(?<![\w-])text-(primary|success|warning|info|destructive)(?![\w-])/g
 
 function toPercent(alpha) {
   const value = alpha.endsWith('%') ? Number(alpha.slice(0, -1)) : Number(alpha) * 100
@@ -88,11 +93,12 @@ function isInArbitraryValue(text, index) {
 /**
  * Rewrites one file's content.
  * @param {string} text
- * @returns {{text: string, declarations: number, usages: number, leftovers: string[]}}
+ * @returns {{text: string, declarations: number, usages: number, textClasses: number, leftovers: string[]}}
  */
 export function transform(text) {
   let declarations = 0
   let usages = 0
+  let textClasses = 0
 
   let next = text.replace(DECLARATION, (_match, head, triple, tail) => {
     declarations++
@@ -111,6 +117,11 @@ export function transform(text) {
     return isInArbitraryValue(whole, offset) ? mixed.replaceAll(', ', ',').replaceAll(' ', '_') : mixed
   })
 
+  next = next.replace(TONE_TEXT, (_match, tone) => {
+    textClasses++
+    return `text-${tone}-text`
+  })
+
   const leftovers = []
   for (const match of next.matchAll(COLOR_CALL)) {
     const open = match.index + match[0].length - 1
@@ -120,7 +131,7 @@ export function transform(text) {
     leftovers.push(`line ${line}: ${match[0]}${body}…`)
   }
 
-  return {text: next, declarations, usages, leftovers}
+  return {text: next, declarations, usages, textClasses, leftovers}
 }
 
 function* walk(target) {
@@ -151,6 +162,7 @@ function main() {
   let files = 0
   let declarations = 0
   let usages = 0
+  let textClasses = 0
   const leftovers = []
 
   for (const target of positionals) {
@@ -162,12 +174,15 @@ function main() {
       files++
       declarations += result.declarations
       usages += result.usages
+      textClasses += result.textClasses
       if (!values.dry) writeFileSync(file, result.text)
     }
   }
 
   const verb = values.dry ? 'would change' : 'changed'
-  console.log(`[codemod-colors] ${verb} ${files} file(s): ${declarations} token declaration(s), ${usages} usage(s).`)
+  console.log(
+    `[codemod-colors] ${verb} ${files} file(s): ${declarations} token declaration(s), ${usages} usage(s), ${textClasses} text colour class(es).`,
+  )
   if (leftovers.length > 0) {
     console.log(`[codemod-colors] ${leftovers.length} place(s) need a manual change (hsl() that reads a custom property or a runtime value):`)
     for (const leftover of leftovers) console.log(`  ${leftover}`)

@@ -1,90 +1,109 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {render, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {formatCurrency, formatDuration} from '../../lib/format'
-import {expectDataOnly, expectNoOwnMechanics, footerCount, giveVirtualRowsRoom, tableGroupLabels, tableRows, toolbar} from '../test-support'
+import {formatCurrency, formatDuration, formatPercent} from '../../lib/format'
+import {CURRENT_USER} from '../directory'
+import {expectDataOnly, expectNoOwnMechanics, footerCount, tableGroupLabels, tableRows, toolbar} from '../test-support'
 import {Auftragsliste} from './Auftragsliste'
 import {orders} from './data'
-import {RUNNING_STATUSES, TYPE_OPTIONS, hoursLeft, type Order} from './fields'
+import {RUNNING_STATUSES, TYPE_OPTIONS, hoursLeft, productivity, productivityOf, type Order} from './fields'
 
 vi.mock('../../hooks/use-mobile', () => ({useIsMobile: () => false}))
 
 const running = orders.filter(order => RUNNING_STATUSES.includes(order.status))
+const mine = running.filter(order => order.owner.id === CURRENT_USER.id)
 // `toHaveTextContent` reads the text with plain spaces; the formats separate with no-break spaces.
 const plain = (text: string) => text.replace(/\s+/g, ' ')
 const euro = (value: number) => plain(formatCurrency(value, {locale: 'de-DE', currency: 'EUR', decimals: 0}))
+const percent = (value: number) => plain(formatPercent(value, {locale: 'de-DE'}))
 const sum = (rows: Order[], value: (order: Order) => number) => rows.reduce((total, order) => total + value(order), 0)
 const header = (column: string) => document.querySelector<HTMLElement>(`thead th[data-column="${column}"]`)!
-const rowOf = (order: Order) => tableRows().find(row => row.textContent?.startsWith(order.id))!
+const rowOf = (order: Order) => tableRows().find(row => row.textContent?.includes(order.id))!
+const cell = (row: HTMLElement, column: string) => row.children[Array.from(header(column).parentElement!.children).indexOf(header(column))] as HTMLElement
+const toneOf = (element: HTMLElement) => /text-(destructive|warning|success)/.exec(element.innerHTML)?.[1]
 
 beforeEach(() => {
   window.localStorage.clear()
-  giveVirtualRowsRoom()
 })
 
+/** The tab of a view; its name ends with the number of its rows and, when its state was changed, says so. */
+const viewTab = (label: string, changed = false) => screen.getByRole('tab', {name: new RegExp(`^${label}, \\d+ Zeilen?${changed ? ', geändert' : ''}$`)})
+
 describe('Auftragsliste', () => {
-  it('has 60 orders, most of them running', () => {
+  it('has 60 orders, most of them running and a share of them the signed-in user\'s', () => {
     expect(orders).toHaveLength(60)
     expect(new Set(orders.map(order => order.id)).size).toBe(60)
     expect(running.length).toBeGreaterThan(20)
+    expect(mine.length).toBeGreaterThan(5)
   })
 
-  it('opens with the running orders, grouped by order type, in the compact density', () => {
+  it('opens with my running orders, grouped by order type, in the compact density', () => {
     render(<Auftragsliste />)
     expect(screen.getByRole('heading', {level: 1, name: 'Aufträge'})).toBeInTheDocument()
-    expect(screen.getByRole('tab', {name: 'Laufende Aufträge'})).toHaveAttribute('aria-selected', 'true')
-    expect(tableRows()).toHaveLength(running.length)
-    expect(footerCount()).toBe(`${running.length} von 60 Zeilen`)
-    expect(tableGroupLabels()).toEqual(TYPE_OPTIONS.filter(option => running.some(order => order.type === option.value)).map(option => option.label))
+    expect(viewTab('Meine laufenden')).toHaveAttribute('aria-selected', 'true')
+    expect(tableRows()).toHaveLength(mine.length)
+    expect(footerCount()).toBe(`${mine.length} von 60 Zeilen`)
+    expect(tableGroupLabels()).toEqual(TYPE_OPTIONS.filter(option => mine.some(order => order.type === option.value)).map(option => option.label))
     expect(document.querySelector('[data-slot="collection-table"]')).toHaveAttribute('data-density', 'compact')
+    expect(document.querySelector('[data-slot="filter-row"]')).toHaveTextContent('Verantwortlich ist Ich')
   })
 
-  it('pins number and title and lets the other columns scroll', () => {
+  it('pins the number and shows short labels with the full label as the name of the column', () => {
     render(<Auftragsliste />)
     expect(header('id')).toHaveStyle({position: 'sticky'})
-    expect(header('title')).toHaveStyle({position: 'sticky'})
     expect(header('customer')).not.toHaveStyle({position: 'sticky'})
-    expect(header('value')).toBeInTheDocument()
+    expect(header('productivity')).toHaveTextContent('Produktiv.')
+    expect(screen.getByRole('columnheader', {name: /Produktivität/})).toBe(header('productivity'))
+    expect(header('type')).toBeNull()
   })
 
-  it('shows sums per group and under the columns', () => {
+  it('shows sums per group and under the columns, a quota as the ratio of its sums', () => {
     render(<Auftragsliste />)
     const sums = document.querySelector<HTMLElement>('tfoot')!
-    expect(sums).toHaveTextContent(euro(sum(running, order => order.value)))
-    expect(sums).toHaveTextContent(formatDuration(sum(running, order => order.hoursBooked), {locale: 'de-DE'}))
-    expect(document.querySelector('[data-slot="list-footer"]')).not.toHaveTextContent(euro(sum(running, order => order.value)))
+    expect(sums).toHaveTextContent(euro(sum(mine, order => order.value)))
+    expect(sums).toHaveTextContent(formatDuration(sum(mine, order => order.hoursBooked), {locale: 'de-DE'}))
+    expect(sums).toHaveTextContent(percent(productivityOf(mine)!))
+    expect(document.querySelector('[data-slot="list-footer"]')).not.toHaveTextContent(euro(sum(mine, order => order.value)))
 
-    const projects = running.filter(order => order.type === 'project')
+    const first = TYPE_OPTIONS.find(option => mine.some(order => order.type === option.value))!
+    const ofType = mine.filter(order => order.type === first.value)
     const group = document.querySelector<HTMLElement>('tbody > tr[data-state="expanded"]')!
-    expect(group).toHaveTextContent('Projekt')
-    expect(group).toHaveTextContent(euro(sum(projects, order => order.value)))
+    expect(group).toHaveTextContent(first.label)
+    expect(group).toHaveTextContent(euro(sum(ofType, order => order.value)))
   })
 
-  it('colours a value by its threshold', () => {
+  it('colours a value against its limit and a quota against the target of its row', async () => {
+    const user = userEvent.setup()
     render(<Auftragsliste />)
+    await user.click(viewTab('Alle laufenden'))
+
     const overrun = running.find(order => hoursLeft(order) < 0)!
     const inBudget = running.find(order => hoursLeft(order) > 0)!
-    const text = (order: Order) => formatDuration(hoursLeft(order), {locale: 'de-DE'})
-    const cellOf = (order: Order) => Array.from(rowOf(order).querySelectorAll('td span')).find(cell => cell.textContent === text(order))!
-    expect(cellOf(overrun)).toHaveClass('text-destructive')
-    expect(cellOf(inBudget)).not.toHaveClass('text-destructive')
+    expect(toneOf(cell(rowOf(overrun), 'hoursLeft'))).toBe('destructive')
+    expect(toneOf(cell(rowOf(inBudget), 'hoursLeft'))).toBeUndefined()
+
+    const reached = (order: Order) => productivity(order)
+    const met = running.find(order => reached(order) !== null && reached(order)! >= order.target)!
+    const missed = running.find(order => reached(order) !== null && reached(order)! < order.target * 0.9)!
+    expect(toneOf(cell(rowOf(met), 'productivity'))).toBe('success')
+    expect(toneOf(cell(rowOf(missed), 'productivity'))).toBe('destructive')
   })
 
   it('applies a view', async () => {
     const user = userEvent.setup()
     render(<Auftragsliste />)
-    await user.click(screen.getByRole('tab', {name: 'Alle Aufträge'}))
+    await user.click(viewTab('Alle Aufträge'))
     expect(tableRows()).toHaveLength(60)
     expect(footerCount()).toBe('60 Zeilen')
 
-    await user.click(screen.getByRole('tab', {name: 'Nicht abgerechnet'}))
-    const unbilled = orders.filter(order => order.delivered - order.billed > 0)
-    expect(tableRows()).toHaveLength(unbilled.length)
+    await user.click(viewTab('Nicht abgerechnet'))
+    expect(tableRows()).toHaveLength(orders.filter(order => order.delivered - order.billed > 0).length)
   })
 
   it('filters through a pinned filter of the toolbar', async () => {
     const user = userEvent.setup()
     render(<Auftragsliste />)
+    await user.click(viewTab('Alle laufenden'))
     await user.click(toolbar().getByRole('button', {name: 'Auftragsart'}))
     const options = await screen.findByRole('group', {name: 'Auftragsart'})
     await user.click(within(options).getByRole('checkbox', {name: 'Wartung'}))

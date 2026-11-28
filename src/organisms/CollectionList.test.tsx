@@ -95,8 +95,8 @@ describe('CollectionList', () => {
     const fields = ticketFields.map(field => (field.id === 'cost' ? {...field, thresholds: [{from: 450, tone: 'destructive' as const}]} : field))
     const {collection} = setup({}, {options: {fields}})
     act(() => collection().setGrouping('status'))
-    expect(within(groupHeader('Done')).getByText('€500.00')).toHaveClass('text-destructive')
-    expect(within(groupHeader('New')).getByText('€100.00')).not.toHaveClass('text-destructive')
+    expect(within(groupHeader('Done')).getByText('€500.00')).toHaveClass('text-destructive-text')
+    expect(within(groupHeader('New')).getByText('€100.00')).not.toHaveClass('text-destructive-text')
   })
 
   describe('group header', () => {
@@ -106,6 +106,18 @@ describe('CollectionList', () => {
       act(() => collection().setGrouping('status'))
       expect(groupLabels()).toEqual(['Status new: 1', 'Status active: 1', 'Status done: 2'])
       expect(groupLabel).toHaveBeenCalledWith({field: collection().fields[1], key: 'done', rows: [tickets[0], tickets[2]]})
+    })
+
+    it('shows a description and a passive summary of a group, with the field like the table', () => {
+      const {collection} = setup({
+        groupDescription: ({field, key}) => (key === 'done' ? `${field.label}: closed` : undefined),
+        groupSummary: ({key, rows}) => (key === 'done' ? <span>{rows.length} billed</span> : null),
+      })
+      act(() => collection().setGrouping('status'))
+      const header = screen.getByText('Done').closest<HTMLElement>('[data-slot="group-header"]')!
+      expect(within(header).getByText('Status: closed')).toHaveAttribute('data-slot', 'group-description')
+      expect(screen.getByRole('group', {name: 'Done'})).toHaveAccessibleDescription('Status: closed')
+      expect(header.querySelector('[data-slot="group-summary"]')).toHaveTextContent('2 billed')
     })
 
     it('shows the actions of a group at the end of its header', async () => {

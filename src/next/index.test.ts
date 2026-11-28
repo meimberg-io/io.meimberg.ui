@@ -4,6 +4,7 @@ import {DEFAULT_COLLECTION_STATE} from '../lib/collection'
 import type {CollectionSnapshot, CollectionState, CollectionView} from '../lib/collection'
 import {defineFields} from '../lib/fields'
 import {useCollection} from '../hooks/use-collection'
+import {localStorageViewsKey, useLocalStorageViews} from '../hooks/use-local-storage-views'
 import {useUrlCollection, type UseUrlCollectionOptions} from './index'
 
 const navigation = vi.hoisted(() => {
@@ -30,8 +31,8 @@ const fields = defineFields<Task>([
 ])
 
 const views: CollectionView[] = [
-  {id: 'all', label: 'All', state: {}},
-  {id: 'open', label: 'Open', state: {filters: [{field: 'status', operator: 'in', values: ['new', 'active']}]}},
+  {id: 'all', label: 'All', readonly: true, state: {}},
+  {id: 'open', label: 'Open', readonly: true, state: {filters: [{field: 'status', operator: 'in', values: ['new', 'active']}]}},
 ]
 
 const rows: Task[] = [
@@ -206,12 +207,55 @@ describe('useUrlCollection', () => {
     expect(result.current.snapshot).toEqual(snapshot('all'))
   })
 
-  it('reads the address again when the views change', () => {
+  it('reads the address again when the views of the user change', () => {
     navigation.query = 'view=mine'
     const {result, rerender} = setup()
     expect(result.current.snapshot.view).toBe('all')
-    rerender({views: [...views, {id: 'mine', label: 'Mine', state: {search: 'toner'}}]})
+    rerender({userViews: [{id: 'mine', label: 'Mine', state: {search: 'toner'}}]})
     expect(result.current.snapshot).toEqual(snapshot('mine', {search: 'toner'}))
+  })
+
+  it('writes a shipped view as its id and a view of the user with its whole state', () => {
+    const mine: CollectionView = {id: 'mine', label: 'Mine', state: {search: 'toner', density: 'compact'}}
+    const {result} = setup({userViews: [mine]})
+    act(() => result.current.onSnapshotChange(snapshot('open', views[1].state)))
+    expect(lastHref()).toBe('/tasks?view=open')
+    act(() => result.current.onSnapshotChange(snapshot('mine', mine.state)))
+    expect(lastHref()).toBe('/tasks?view=mine&q=toner&f=&sort=&group=-&cols=*&w=&density=compact&as=table&d=')
+  })
+
+  it('tells a shipped view by `readonly: true` alone: without the flag it is written like a view of a user', () => {
+    const unmarked: CollectionView[] = [{id: 'all', label: 'All', state: {}}, {id: 'open', label: 'Open', state: {search: 'toner'}}]
+    const {result} = setup({views: unmarked})
+    act(() => result.current.onSnapshotChange(snapshot('open', {search: 'toner'})))
+    expect(lastHref()).toBe('/tasks?view=open&q=toner&f=&sort=&group=-&cols=*&w=&density=comfortable&as=table&d=')
+  })
+
+  it('opens the link of a view of the user in the same state for someone who does not have the view', () => {
+    const mine: CollectionView = {id: 'mine', label: 'Mine', state: {search: 'toner', filters: [{field: 'status', operator: 'in', values: ['active']}]}}
+    const sender = setup({userViews: [mine]})
+    act(() => sender.result.current.onSnapshotChange(snapshot('mine', mine.state)))
+    const link = lastHref()
+    sender.unmount()
+
+    navigation.query = link.split('?')[1]
+    const recipient = setup()
+    expect(recipient.result.current.snapshot).toEqual(snapshot('all', mine.state))
+  })
+
+  it('takes a view type from the address only when the collection offers it', () => {
+    navigation.query = 'as=cards'
+    expect(setup({viewTypes: ['table', 'cards']}).result.current.snapshot.state.viewType).toBe('cards')
+    navigation.query = 'as=evil'
+    expect(setup({viewTypes: ['table', 'cards']}).result.current.snapshot.state.viewType).toBe('table')
+  })
+
+  it('leaves a column list of every field in its order out of the address, as the collection does not count it as changed', () => {
+    const {result} = setup()
+    act(() => result.current.onSnapshotChange(snapshot('all', {columns: fields.map(field => field.id)})))
+    expect(navigation.router.replace).not.toHaveBeenCalled()
+    act(() => result.current.onSnapshotChange(snapshot('all', {columns: ['title']})))
+    expect(lastHref()).toBe('/tasks?cols=title')
   })
 
   it('keeps its result while nothing changes', () => {
@@ -253,6 +297,120 @@ describe('useUrlCollection', () => {
     expect(result.current.dirty).toBe(false)
     act(() => result.current.setSearch('router'))
     expect(lastHref()).toBe('/tasks?q=router')
+  })
+
+  describe('two collections in one address', () => {
+    function setupTwo() {
+      return renderHook(() => {
+        const a = useCollection({id: 'a', fields, rows, getRowId: row => row.id, views, ...useUrlCollection({fields, views, prefix: 'a'})})
+        const b = useCollection({id: 'b', fields, rows, getRowId: row => row.id, views, ...useUrlCollection({fields, views, prefix: 'b'})})
+        return {a, b}
+      })
+    }
+
+    it('builds the change of one collection on the change of the other that is still on its way', () => {
+      const {result, rerender} = setupTwo()
+      act(() => result.current.a.setSearch('toner'))
+      expect(lastHref()).toBe('/tasks?a.q=toner')
+      // The navigation has not arrived, as during a round trip to the server.
+      act(() => result.current.b.setSearch('router'))
+      expect(lastHref()).toBe('/tasks?a.q=toner&b.q=router')
+      expect(result.current.a.state.search).toBe('toner')
+      expect(result.current.b.state.search).toBe('router')
+
+      // The later navigation takes the place of the earlier one: the address goes straight to the second.
+      arrive(lastHref(), rerender)
+      expect(result.current.a.state.search).toBe('toner')
+      expect(result.current.b.state.search).toBe('router')
+    })
+
+    it('keeps the change of the second collection while the address passes the first', () => {
+      const {result, rerender} = setupTwo()
+      act(() => result.current.a.setSearch('toner'))
+      const first = lastHref()
+      act(() => result.current.b.setSearch('router'))
+      const second = lastHref()
+      arrive(first, rerender)
+      expect(result.current.a.state.search).toBe('toner')
+      expect(result.current.b.state.search).toBe('router')
+      arrive(second, rerender)
+      expect(result.current.b.state.search).toBe('router')
+    })
+
+    it('forgets a navigation that never arrived once no collection is on the page', () => {
+      const first = setupTwo()
+      act(() => first.result.current.a.setSearch('toner'))
+      first.unmount()
+      navigation.router.replace.mockClear()
+
+      const second = setupTwo()
+      act(() => second.result.current.b.setSearch('router'))
+      expect(lastHref()).toBe('/tasks?b.q=router')
+    })
+  })
+
+  describe('with the views of the user', () => {
+    const storageKey = localStorageViewsKey('tasks')
+
+    function setupWithStorage() {
+      return renderHook(() => {
+        const [userViews, setUserViews] = useLocalStorageViews('tasks')
+        const config = {fields, views, userViews}
+        const address = useUrlCollection(config)
+        return useCollection({...config, id: 'tasks', rows, getRowId: row => row.id, onUserViewsChange: setUserViews, ...address})
+      })
+    }
+
+    beforeEach(() => window.localStorage.removeItem(storageKey))
+
+    it('activates a view of the user through one configuration for both hooks', () => {
+      window.localStorage.setItem(storageKey, JSON.stringify([{id: 'mine', label: 'Mine', state: {search: 'toner'}}]))
+      const {result, rerender} = setupWithStorage()
+      act(() => result.current.setView('mine'))
+      arrive(lastHref(), rerender)
+      expect(result.current.activeView?.id).toBe('mine')
+      expect(result.current.dirty).toBe(false)
+      expect(result.current.state.search).toBe('toner')
+    })
+
+    it('reads the address of a stored view first without the views, then with them', () => {
+      // The storage is empty while the server renders and the browser hydrates; it fills in right after.
+      navigation.query = 'view=mine&q=toner&f=&sort=&group=-&cols=*&w=&density=comfortable&as=table&d='
+      const {result} = setupWithStorage()
+      expect(result.current.activeView?.id).toBe('all')
+      expect(result.current.state.search).toBe('toner')
+      expect(result.current.dirty).toBe(true)
+
+      const stored = JSON.stringify([{id: 'mine', label: 'Mine', state: {search: 'toner'}}])
+      act(() => {
+        window.localStorage.setItem(storageKey, stored)
+        window.dispatchEvent(new StorageEvent('storage', {key: storageKey, newValue: stored}))
+      })
+      expect(result.current.activeView?.id).toBe('mine')
+      expect(result.current.dirty).toBe(false)
+      // Reading alone never writes the address.
+      expect(navigation.router.replace).not.toHaveBeenCalled()
+    })
+
+    it('writes the address of a view right when it is saved as it reads from then on', () => {
+      const {result, rerender} = setupWithStorage()
+      act(() => result.current.setSearch('router'))
+      arrive(lastHref(), rerender)
+      let id = ''
+      act(() => {
+        id = result.current.saveViewAs!('Routers')
+      })
+      const saved = lastHref()
+      expect(saved).toBe(`/tasks?view=${id}&q=router&f=&sort=&group=-&cols=*&w=&density=comfortable&as=table&d=`)
+      arrive(saved, rerender)
+      expect(result.current.activeView?.id).toBe(id)
+      expect(result.current.dirty).toBe(false)
+      // Leaving the view and coming back gives the same address.
+      act(() => result.current.setView('all'))
+      arrive(lastHref(), rerender)
+      act(() => result.current.setView(id))
+      expect(lastHref()).toBe(saved)
+    })
   })
 
   it('drives a collection through the address', () => {

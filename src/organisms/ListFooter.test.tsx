@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {screen, within} from '@testing-library/react'
+import {act, screen, within} from '@testing-library/react'
 import {ListPageProvider} from '../hooks/list-page-context'
 import {renderZone} from '../internal/collection/test-harness'
 import {formatCurrency, formatDuration} from '../lib/format'
@@ -104,7 +104,7 @@ describe('ListFooter', () => {
       const items = within(screen.getByRole('list', {name: 'Totals'})).getAllByRole('listitem')
       expect(items[1]).toHaveTextContent(/^Cost per hour€12\.50$/)
       expect(items[1]).not.toHaveAttribute('title')
-      expect(items[0].querySelector('[data-tone="destructive"]')).toHaveClass('text-destructive')
+      expect(items[0].querySelector('[data-tone="destructive"]')).toHaveClass('text-destructive-text')
     })
 
     it('can be switched off, and is left out when no field declares an aggregate', () => {
@@ -208,5 +208,17 @@ describe('ListFooter', () => {
     expect(screen.getByRole('list', {name: 'Summen'})).toHaveTextContent('€')
     expect(within(screen.getByRole('navigation', {name: 'Seiten'})).getByText('Seite 1 von 2')).toBeInTheDocument()
     expect(screen.getByRole('button', {name: 'Nächste Seite'})).toBeInTheDocument()
+  })
+
+  it('follows the density of the state: narrower gaps and smaller paging buttons when compact', () => {
+    const {container, collection} = renderZone(<ListFooter />, {pageSize: 25})
+    const footer = () => container.querySelector<HTMLElement>('[data-slot="list-footer"]')!
+    expect(footer()).toHaveAttribute('data-density', 'comfortable')
+    expect(footer()).toHaveClass('gap-x-6')
+    expect(screen.getByRole('button', {name: 'Next page'})).toHaveClass('size-8')
+    act(() => collection().setDensity('compact'))
+    expect(footer()).toHaveAttribute('data-density', 'compact')
+    expect(footer()).toHaveClass('gap-x-4')
+    expect(screen.getByRole('button', {name: 'Next page'})).toHaveClass('size-6.5')
   })
 })

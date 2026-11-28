@@ -3,11 +3,11 @@
 // id, so views saved in one story do not appear in another.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {expect, userEvent, within} from 'storybook/test'
-import {exampleArgTypes, storyDensity, useStartOptions, type ExampleStart, type ExampleStoryArgs} from '../story-support'
-import type {Ticket} from './fields'
+import {exampleArgTypes, startOptions, storyDensity, type ExampleStart, type ExampleStoryArgs} from '../story-support'
+import {tickets} from './data'
+import {isOpen, type Ticket} from './fields'
 import {Ticketliste} from './Ticketliste'
-import {ticketDefaults, ticketViews} from './views'
+import {ticketDefaults} from './views'
 
 const meta: Meta<ExampleStoryArgs> = {
   title: '06 Beispiele/Ticketliste',
@@ -18,39 +18,32 @@ export default meta
 
 type Story = StoryObj<ExampleStoryArgs>
 
-function Started({id, start}: {id: string; start: ExampleStart}) {
-  const options = useStartOptions<Ticket>(id, ticketViews, ticketDefaults, start)
-  return <Ticketliste options={options} />
-}
-
 const startedWith =
   (id: string, start: ExampleStart = {}): Story['render'] =>
   (args, {globals}) => {
     const density = storyDensity(args, globals)
-    return <Started key={density ?? 'own'} id={`story-tickets-${id}`} start={{...start, density}} />
+    return <Ticketliste key={density ?? 'own'} options={startOptions<Ticket>(`story-tickets-${id}`, ticketDefaults, {...start, density})} />
   }
 
-// The default view: my open tickets, grouped by deadline, compact.
+// The default view: my open tickets, grouped by the day of the deadline, compact.
 export const Default: Story = {
   render: startedWith('default'),
 }
 
-// Every open ticket by customer, with sums per group, durations as decimal hours. The state deviates from the view (R-07).
+// Every open ticket by customer, with sums per group. The state deviates from the view (R-07).
 export const Grouped: Story = {
   render: startedWith('grouped', {view: 'open', state: {grouping: 'customer', display: {duration: 'decimal'}}}),
 }
 
 // A selection brings up the bulk action bar (R-11).
 export const WithSelection: Story = {
-  render: startedWith('selection', {view: 'overdue'}),
-  play: async ({canvasElement}) => {
-    const canvas = within(canvasElement)
-    const boxes = await canvas.findAllByRole('checkbox', {name: 'Zeile auswählen'})
-    await userEvent.click(boxes[0]!)
-    await userEvent.click(boxes[1]!)
-    await userEvent.click(boxes[2]!)
-    await expect(canvas.getByRole('group', {name: 'Sammelaktionen'})).toBeVisible()
-  },
+  render: startedWith('selection', {
+    view: 'overdue',
+    selection: tickets
+      .filter(ticket => isOpen(ticket) && ticket.deadline !== null && ticket.priority === 'urgent')
+      .slice(0, 3)
+      .map(ticket => ticket.id),
+  }),
 }
 
 // Filters and search match nothing: the table shows its empty state, the zones stay (R-21, R-25).

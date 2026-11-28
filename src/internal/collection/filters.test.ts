@@ -105,6 +105,8 @@ describe('operatorChoiceLabel', () => {
     expect(operatorChoiceLabel(fields[1], 'notIn', labels)).toBe('is none of')
     expect(operatorChoiceLabel(fields[5], 'in', labels)).toBe('has any of')
     expect(operatorChoiceLabel(fields[6], 'lt', labels)).toBe('before')
+    expect(operatorChoiceLabel(fields[6], 'lte', labels)).toBe('on or before')
+    expect(operatorChoiceLabel(fields[6], 'gte', labels)).toBe('on or after')
     expect(operatorChoiceLabel(fields[3], 'contains', labels)).toBe('contains')
   })
 })

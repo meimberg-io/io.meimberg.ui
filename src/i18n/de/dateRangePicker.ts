@@ -8,6 +8,7 @@ export const dateRangePicker: DateRangePickerLabels = {
   selected: 'ausgewählt',
   today: 'Heute',
   thisWeek: 'Diese Woche',
+  nextWeek: 'Nächste Woche',
   lastWeek: 'Letzte Woche',
   thisMonth: 'Dieser Monat',
   lastMonth: 'Letzter Monat',

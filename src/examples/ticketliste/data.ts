@@ -4,7 +4,7 @@
 import {CUSTOMERS, PEOPLE, customerReference} from '../directory'
 import {createRandom} from '../random'
 import {dayFromToday} from '../today'
-import type {Ticket, TicketPriority, TicketStatus, TicketType} from './fields'
+import type {Ticket, TicketBilling, TicketDiscipline, TicketPriority, TicketStatus, TicketType} from './fields'
 import {RELEASE_OPTIONS, TAG_OPTIONS} from './fields'
 
 const SUBJECTS = [
@@ -50,11 +50,22 @@ const TYPES: TicketType[] = ['bug', 'feature', 'feature', 'task', 'task', 'suppo
 const OPEN: TicketStatus[] = ['new', 'new', 'planned', 'planned', 'active', 'active', 'active', 'feedback', 'review']
 const FINISHED: TicketStatus[] = ['done', 'done', 'closed']
 const PRIORITIES: TicketPriority[] = ['normal', 'normal', 'normal', 'high', 'high', 'low', 'urgent']
+const DISCIPLINES: Record<TicketType, TicketDiscipline[]> = {
+  bug: ['development', 'development', 'operations'],
+  feature: ['development', 'concept', 'design'],
+  task: ['development', 'concept', 'operations'],
+  support: ['operations', 'concept'],
+  maintenance: ['operations'],
+}
+const BILLINGS: TicketBilling[] = ['effort', 'effort', 'effort', 'fixed', 'fixed', 'goodwill']
 const PLANNED_HOURS = [1, 2, 2, 3, 4, 4, 6, 8, 8, 12, 16, 24, 40]
 const RATES = [95, 110, 110, 125, 140]
 
 const TICKET_COUNT = 120
 const FIRST_NUMBER = 4101
+
+const ticketNumber = (index: number) => `TK-${FIRST_NUMBER + index}`
+const ticketReference = (index: number) => ({id: ticketNumber(index), label: ticketNumber(index)})
 
 function makeTicket(index: number, random: ReturnType<typeof createRandom>): Ticket {
   const type = random.pick(TYPES)
@@ -82,27 +93,36 @@ function makeTicket(index: number, random: ReturnType<typeof createRandom>): Tic
   const booked = Math.round((planned * progress * pace) / 15) * 15
 
   const tags = TAG_OPTIONS.filter(() => random.chance(0.14)).map(option => option.value)
+  const internal = type === 'maintenance' || random.chance(0.12)
+  const checklist = random.chance(0.35) ? random.int(1, 6) : 0
 
   return {
-    id: `TK-${FIRST_NUMBER + index}`,
+    id: ticketNumber(index),
     title: `${random.pick(SUBJECTS)}: ${random.pick(CONCERNS[type])}`,
     status,
     type,
     priority: random.pick(PRIORITIES),
+    discipline: random.pick(DISCIPLINES[type]),
     customer: customerReference(customer),
     project: random.pick(customer.projects),
     // The first person is the signed-in user and carries more tickets than the others.
     assignee: random.chance(0.08) ? null : random.chance(0.2) ? PEOPLE[0]! : random.pick(PEOPLE),
     creator: random.pick(PEOPLE),
+    // A ticket waits for one with a lower number.
+    dependsOn: index > 0 && random.chance(0.12) ? ticketReference(random.int(0, index - 1)) : null,
     deadline,
+    delivery: deadline !== null && random.chance(0.4) ? dayFromToday(random.int(5, 90)) : null,
     created: dayFromToday(-random.int(2, 120)),
     release: random.chance(0.7) ? random.pick(RELEASE_OPTIONS).value : null,
     tags,
+    billing: internal ? 'internal' : random.pick(BILLINGS),
+    internal,
+    checklist,
+    checklistDone: finished ? checklist : Math.round(checklist * progress),
     planned,
     booked,
     progress,
     rate: random.pick(RATES),
-    billable: type !== 'maintenance' && random.chance(0.85),
   }
 }
 

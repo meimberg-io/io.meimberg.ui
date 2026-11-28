@@ -1,18 +1,12 @@
-// What the stories and tests of the examples share: the state a page starts
-// with. An application keeps the snapshot of a collection in the address
-// (`useUrlCollection`); a story keeps it here and hands it to the page the
-// same way, through the options of the collection.
+// What the stories of the examples share: the state a page starts with and
+// the density control.
 
-import {useMemo, useState} from 'react'
-import type {UseCollectionOptions} from '../hooks/use-collection'
-import {resolveViewState} from '../lib/collection'
-import type {CollectionDensity, CollectionSnapshot, CollectionState, CollectionView} from '../lib/collection'
+import type {CollectionStart, UseCollectionOptions} from '../hooks/use-collection'
+import type {CollectionDensity, CollectionState} from '../lib/collection'
 
-export interface ExampleStart {
-  /** Id of the view the page opens with. Default: the first view. */
-  view?: string
-  /** State on top of that view; anything here makes the view count as changed. */
-  state?: Partial<CollectionState>
+export interface ExampleStart extends CollectionStart {
+  /** Ids of the rows selected at the start. */
+  selection?: string[]
   /** Replaces the density of the example. */
   density?: CollectionDensity
 }
@@ -22,19 +16,14 @@ export interface ExampleStart {
  * collection and with it the place its saved views are stored, so every story
  * passes its own.
  */
-export function useStartOptions<Row>(
-  id: string,
-  views: CollectionView[],
-  defaults: Partial<CollectionState>,
-  start: ExampleStart = {},
-): Partial<UseCollectionOptions<Row>> {
-  const {density} = start
-  const under = useMemo(() => (density === undefined ? defaults : {...defaults, density}), [defaults, density])
-  const [snapshot, setSnapshot] = useState<CollectionSnapshot>(() => {
-    const view = views.find(entry => entry.id === start.view) ?? views[0]
-    return {view: view?.id ?? null, state: {...resolveViewState(view, under), ...start.state}, page: 1}
-  })
-  return useMemo(() => ({id, defaults: under, snapshot, onSnapshotChange: setSnapshot}), [id, under, snapshot])
+export function startOptions<Row>(id: string, defaults: Partial<CollectionState>, start: ExampleStart = {}): Partial<UseCollectionOptions<Row>> {
+  const {density, selection, ...snapshot} = start
+  return {
+    id,
+    defaults: density === undefined ? defaults : {...defaults, density},
+    defaultSnapshot: snapshot,
+    ...(selection === undefined ? {} : {defaultSelection: selection}),
+  }
 }
 
 /** Story controls every example offers. */

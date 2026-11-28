@@ -25,7 +25,7 @@ export const Default: Story = {
         <EditIcon className="mr-2 size-4" />
         Edit
       </DropdownMenuItem>
-      <DropdownMenuItem className="text-destructive">
+      <DropdownMenuItem className="text-destructive-text">
         <DeleteIcon className="mr-2 size-4" />
         Delete
       </DropdownMenuItem>
@@ -58,7 +58,7 @@ export const WithSeparator: Story = {
         Edit
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      <DropdownMenuItem className="text-destructive">
+      <DropdownMenuItem className="text-destructive-text">
         <DeleteIcon className="mr-2 size-4" />
         Delete
       </DropdownMenuItem>

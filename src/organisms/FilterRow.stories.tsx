@@ -90,3 +90,8 @@ export const German: Story = {
     </UiI18nProvider>
   ),
 }
+
+/** In the compact density of the collection the chips stand closer together. */
+export const Compact: Story = {
+  render: () => <Row initialState={{filters: FILTERS, density: 'compact'}} />,
+}

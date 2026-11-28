@@ -15,6 +15,9 @@
 // The page size belongs to the collection (`useCollection({pageSize})`): it
 // cuts the rows the content shows in client mode, so footer and content agree.
 // The `pageSize` prop stands in for a server-mode collection without one.
+//
+// In the compact density of the collection's state the gaps are narrower and
+// the paging buttons one step smaller.
 
 import {IconButton} from '../atoms/IconButton'
 import {useCollectionContext} from '../hooks/collection-context'
@@ -49,11 +52,11 @@ export interface ListFooterProps {
 
 const TONE_TEXT: Record<Tone, string> = {
   neutral: 'text-foreground',
-  primary: 'text-primary',
-  success: 'text-success',
-  warning: 'text-warning',
-  info: 'text-info',
-  destructive: 'text-destructive',
+  primary: 'text-primary-text',
+  success: 'text-success-text',
+  warning: 'text-warning-text',
+  info: 'text-info-text',
+  destructive: 'text-destructive-text',
 }
 
 export function ListFooter<Row>({pageSize, totals, showAggregates, durationDisplay: givenDurationDisplay, className, labels}: ListFooterProps) {
@@ -95,14 +98,19 @@ export function ListFooter<Row>({pageSize, totals, showAggregates, durationDispl
   const paged = size !== undefined
   const pages = collection.pageSize !== undefined ? collection.pageCount : size !== undefined ? Math.max(1, Math.ceil(total / size)) : 1
   const page = Math.min(collection.snapshot.page, pages)
+  const compact = state.density === 'compact'
 
   return (
-    <div data-slot="list-footer" className={cn('flex flex-wrap items-center gap-x-6 gap-y-2 body-sm text-muted-foreground', className)}>
+    <div
+      data-slot="list-footer"
+      data-density={state.density}
+      className={cn('flex flex-wrap items-center body-sm text-muted-foreground', compact ? 'gap-x-4 gap-y-1' : 'gap-x-6 gap-y-2', className)}
+    >
       <span data-slot="count" className="tabular-nums">
         {countText}
       </span>
       {aggregates.length > 0 && (
-        <ul aria-label={l.aggregates} data-slot="aggregates" className="flex flex-wrap items-center gap-x-6 gap-y-1">
+        <ul aria-label={l.aggregates} data-slot="aggregates" className={cn('flex flex-wrap items-center gap-y-1', compact ? 'gap-x-4' : 'gap-x-6')}>
           {aggregates.map(aggregate => (
             <li key={aggregate.id} className="flex items-baseline gap-1.5" title={aggregate.kind}>
               <span>
@@ -118,13 +126,13 @@ export function ListFooter<Row>({pageSize, totals, showAggregates, durationDispl
       )}
       {paged && (
         <nav aria-label={l.paging} data-slot="paging" className="ml-auto flex items-center gap-1">
-          <IconButton size="sm" aria-label={l.previousPage} disabled={page <= 1} onClick={() => collection.setPage(page - 1)}>
+          <IconButton size={compact ? 'xs' : 'sm'} aria-label={l.previousPage} disabled={page <= 1} onClick={() => collection.setPage(page - 1)}>
             <ChevronLeft />
           </IconButton>
           <span aria-live="polite" className="px-1 tabular-nums">
             {fillLabel(l.page, {page: count(page), pages: count(pages)})}
           </span>
-          <IconButton size="sm" aria-label={l.nextPage} disabled={page >= pages} onClick={() => collection.setPage(page + 1)}>
+          <IconButton size={compact ? 'xs' : 'sm'} aria-label={l.nextPage} disabled={page >= pages} onClick={() => collection.setPage(page + 1)}>
             <ChevronRight />
           </IconButton>
         </nav>

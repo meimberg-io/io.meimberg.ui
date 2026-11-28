@@ -8,10 +8,14 @@
 //   data-overflow-more            the control that holds the hidden items
 //   data-overflow-keep            anything else that takes room in the container
 //
+// With `rows` above 1 the list may wrap: the items flow into that many rows
+// and only what does not fit there is hidden. The kept parts inside the list
+// then count as the end of the flow.
+//
 // Without layout (server render, jsdom) every item stays visible.
 
 import {useCallback, useLayoutEffect, useRef, useState, type RefObject} from 'react'
-import {visibleItems} from './overflow'
+import {visibleInRows, visibleItems} from './overflow'
 
 export interface UseOverflowOptions {
   /** Number of items. */
@@ -24,6 +28,10 @@ export interface UseOverflowOptions {
   more?: boolean
   /** Width the items may take. Default: the container's inner width without the kept parts. */
   available?: (container: HTMLElement, gap: number) => number
+  /** Number of rows the items may flow into. Default 1. With more, `available` is the width of one row, kept parts included. */
+  rows?: number
+  /** With `rows` above 1: width the kept parts gain once an item is hidden, e.g. a counter. Default 0. */
+  hiddenExtra?: number
 }
 
 export interface Overflow<T extends HTMLElement> {
@@ -50,7 +58,7 @@ function sameList(a: number[] | null, b: number[] | null): boolean {
   return a.length === b.length && a.every((entry, index) => entry === b[index])
 }
 
-export function useOverflow<T extends HTMLElement>({count, signature, pinned, more = true, available}: UseOverflowOptions): Overflow<T> {
+export function useOverflow<T extends HTMLElement>({count, signature, pinned, more = true, available, rows = 1, hiddenExtra = 0}: UseOverflowOptions): Overflow<T> {
   const containerRef = useRef<T | null>(null)
   // `null`: every item is rendered.
   const [visible, setVisible] = useState<number[] | null>(null)
@@ -82,10 +90,17 @@ export function useOverflow<T extends HTMLElement>({count, signature, pinned, mo
     const list = items[0]?.parentElement
     const gap = list ? parseFloat(getComputedStyle(list).columnGap) || 0 : 0
     const room = (availableRef.current ?? innerWidth)(container, gap)
-    const fitting = visibleItems({widths, available: room, gap, moreWidth: more ? store.more : 0, pinned})
+    let fitting: number[]
+    if (rows > 1) {
+      let trailingWidth = 0
+      for (const kept of container.querySelectorAll<HTMLElement>('[data-overflow-keep]')) trailingWidth += kept.getBoundingClientRect().width
+      fitting = visibleInRows({widths, available: room, gap, rows, trailingWidth, hiddenExtra})
+    } else {
+      fitting = visibleItems({widths, available: room, gap, moreWidth: more ? store.more : 0, pinned})
+    }
     const next = fitting.length === count ? null : fitting
     setVisible(current => (sameList(current, next) ? current : next))
-  }, [count, pinned, more])
+  }, [count, pinned, more, rows, hiddenExtra])
 
   useLayoutEffect(() => {
     if (cache.current.signature !== signature) cache.current = {signature, widths: new Map(), more: cache.current.more}

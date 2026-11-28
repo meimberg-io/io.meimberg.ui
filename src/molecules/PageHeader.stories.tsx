@@ -79,9 +79,9 @@ export const WithJsxDescription: Story = {
       description={
         <>
           42 current ·{' '}
-          <span className="text-destructive font-medium">3 overdue</span>
+          <span className="text-destructive-text font-medium">3 overdue</span>
           {' · '}
-          <span className="text-warning font-medium">7 today</span>
+          <span className="text-warning-text font-medium">7 today</span>
           {' · all workspaces'}
         </>
       }

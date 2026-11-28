@@ -20,10 +20,12 @@ export interface RowListGroupLabelContext<Row> {
 }
 
 /** What the renderer of a row or tile receives besides the row. */
-export interface RowListItemContext {
+export interface RowListItemContext<Row = unknown> {
   selected: boolean
   /** The entry holds the keyboard focus. */
   focused: boolean
+  /** The group the entry stands in; `null` in a list without grouping. An entry may look different from group to group. */
+  group: RowListGroup<Row> | null
 }
 
 export interface RowListError {
@@ -48,6 +50,10 @@ export interface RecordListBaseProps<Row> {
   onCollapsedGroupsChange?: (keys: string[]) => void
   /** Renders the label of a group header; default: the group's `label`. */
   groupLabel?: (context: RowListGroupLabelContext<Row>) => ReactNode
+  /** A sentence about one group, shown muted after its label and count; it describes the group for assistive technology. */
+  groupDescription?: (context: RowListGroupLabelContext<Row>) => string | undefined
+  /** Passive content of one group header, e.g. small count badges; it stands before the sums and the actions. */
+  groupSummary?: (context: RowListGroupLabelContext<Row>) => ReactNode
   /**
    * Actions of one group at the end of its header, e.g. "Add a task to this group". They sit in a menu; the first
    * one marked `primary` is a button beside it.

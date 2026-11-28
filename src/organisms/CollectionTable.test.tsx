@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {act, render, screen, within} from '@testing-library/react'
+import {act, fireEvent, render, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type {Collection} from '../hooks/use-collection'
 import {TicketCollection, tickets, type Ticket, type TicketCollectionProps} from '../internal/record-list/test-harness'
@@ -229,6 +229,32 @@ describe('CollectionTable', () => {
       expect(collection().dirty).toBe(true)
       act(() => collection().setColumnSizes({title: 321}))
       expect(document.querySelector<HTMLElement>('col')!.style.width).toBe('321px')
+    })
+
+    it('reports a dragged width once, on release, and marks the view as changed with it', () => {
+      const onSnapshotChange = vi.fn()
+      const {collection} = setup({}, {options: {onSnapshotChange}})
+      const handle = screen.getByRole('separator', {name: 'Resize column Title'})
+      // jsdom has no pointer capture.
+      handle.setPointerCapture = () => {}
+      handle.releasePointerCapture = () => {}
+      const startWidth = Number(handle.getAttribute('aria-valuenow'))
+
+      fireEvent.pointerDown(handle, {pointerId: 1, clientX: 100})
+      for (const clientX of [110, 125, 140, 160]) fireEvent.pointerMove(handle, {pointerId: 1, clientX})
+      // The column follows the pointer, the collection hears nothing yet.
+      expect(document.querySelector<HTMLElement>('col')!.style.width).toBe(`${startWidth + 60}px`)
+      expect(onSnapshotChange).not.toHaveBeenCalled()
+      expect(collection().dirty).toBe(false)
+
+      fireEvent.pointerUp(handle, {pointerId: 1, clientX: 160})
+      expect(onSnapshotChange).toHaveBeenCalledTimes(1)
+      expect(collection().state.columnSizes).toEqual({title: startWidth + 60})
+      expect(collection().dirty).toBe(true)
+
+      // A release without a drag reports nothing.
+      fireEvent.pointerUp(handle, {pointerId: 1, clientX: 160})
+      expect(onSnapshotChange).toHaveBeenCalledTimes(1)
     })
 
     it('hands the widths to a caller that keeps them itself', async () => {

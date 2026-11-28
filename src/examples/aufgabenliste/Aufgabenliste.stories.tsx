@@ -3,10 +3,10 @@
 // views saved in one story do not appear in another.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {exampleArgTypes, storyDensity, useStartOptions, type ExampleStart, type ExampleStoryArgs} from '../story-support'
+import {exampleArgTypes, startOptions, storyDensity, type ExampleStart, type ExampleStoryArgs} from '../story-support'
 import {Aufgabenliste, type TaskDialogTarget} from './Aufgabenliste'
 import type {Task} from './fields'
-import {taskDefaults, taskViews} from './views'
+import {taskDefaults} from './views'
 
 const meta: Meta<ExampleStoryArgs> = {
   title: '06 Beispiele/Aufgabenliste',
@@ -17,38 +17,33 @@ export default meta
 
 type Story = StoryObj<ExampleStoryArgs>
 
-function Started({id, start, dialog}: {id: string; start: ExampleStart; dialog?: TaskDialogTarget}) {
-  const options = useStartOptions<Task>(id, taskViews, taskDefaults, start)
-  return <Aufgabenliste options={options} dialog={dialog} />
-}
-
 const startedWith =
   (id: string, start: ExampleStart = {}, dialog?: TaskDialogTarget): Story['render'] =>
   (args, {globals}) => {
     const density = storyDensity(args, globals)
-    return <Started key={density ?? 'own'} id={`story-tasks-${id}`} start={{...start, density}} dialog={dialog} />
+    return <Aufgabenliste key={density ?? 'own'} options={startOptions<Task>(`story-tasks-${id}`, taskDefaults, {...start, density})} dialog={dialog} />
   }
 
-// The default view "Aktuell": open tasks that are due this week or overdue, grouped by due date.
+// The default view "Aktuell": open tasks that are due this week or overdue, grouped by how far their date is away.
 export const Default: Story = {
   render: startedWith('default'),
 }
 
-// The shipped view "Heute" with the tile of one context pressed: the tile set a filter of the toolbar (R-06).
+// The shipped view "Heute" with the tile of one area pressed: the tile set a filter of the toolbar (R-06).
 export const Heute: Story = {
   render: startedWith('heute', {
     view: 'today',
     state: {
       filters: [
         {field: 'done', operator: 'is', values: ['false']},
-        {field: 'dueBucket', operator: 'in', values: ['overdue', 'today']},
+        {field: 'due', operator: 'lte', values: ['@today']},
         {field: 'context', operator: 'in', values: ['office']},
       ],
     },
   }),
 }
 
-// Every task by context, finished ones last and struck through.
+// Every open task.
 export const Alle: Story = {
   render: startedWith('alle', {view: 'all'}),
 }

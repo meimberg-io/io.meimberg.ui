@@ -33,7 +33,7 @@ export function DragHandle({labels, className, type = 'button', ...rest}: DragHa
       className={cn(
         // `pointer-coarse:min-h/w-tap` (44px) hebt die Trefferfläche NUR auf
         // Touch an; `touch-none` verhindert, dass Touch-Drag die Seite scrollt.
-        'inline-flex h-8 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:text-foreground cursor-grab active:cursor-grabbing touch-none pointer-coarse:min-h-tap pointer-coarse:min-w-tap outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none',
+        'inline-flex h-8 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground cursor-grab active:cursor-grabbing touch-none pointer-coarse:min-h-tap pointer-coarse:min-w-tap outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none',
         className,
       )}
       {...rest}

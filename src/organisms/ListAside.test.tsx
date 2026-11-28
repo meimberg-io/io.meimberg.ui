@@ -1,8 +1,9 @@
 import {describe, expect, it} from 'vitest'
-import {render, screen} from '@testing-library/react'
+import {act, render, screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
+import {renderZone} from '../internal/collection/test-harness'
 import {ListAside} from './ListAside'
 
 describe('ListAside', () => {
@@ -41,5 +42,20 @@ describe('ListAside', () => {
       </UiI18nProvider>,
     )
     expect(screen.getByRole('button', {name: 'Nach Status einblenden'})).toBeInTheDocument()
+  })
+
+  it('has the comfortable padding outside of a collection', () => {
+    render(<ListAside title="By status">Breakdown</ListAside>)
+    expect(screen.getByRole('complementary')).not.toHaveAttribute('data-density')
+    expect(screen.getByRole('button', {name: 'Show By status'})).toHaveClass('px-3', 'py-2')
+  })
+
+  it('follows the density of the collection it stands in', () => {
+    const {collection} = renderZone(<ListAside title="By status">Breakdown</ListAside>)
+    expect(screen.getByRole('complementary')).toHaveAttribute('data-density', 'comfortable')
+    act(() => collection().setDensity('compact'))
+    expect(screen.getByRole('complementary')).toHaveAttribute('data-density', 'compact')
+    expect(screen.getByRole('button', {name: 'Show By status'})).toHaveClass('px-2', 'py-1.5')
+    expect(document.querySelector('[data-slot="list-aside"] [data-slot="content"]')).toHaveClass('p-2')
   })
 })

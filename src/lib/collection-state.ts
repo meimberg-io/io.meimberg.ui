@@ -4,6 +4,7 @@
 
 import {DEFAULT_COLLECTION_STATE, filterOperators} from './collection'
 import type {CollectionSort, CollectionState, CollectionView, FilterCondition, FilterOperator} from './collection'
+import {isDateRangePresetId} from './date-presets'
 import type {FieldDefinition} from './fields'
 
 const STATE_KEYS = ['filters', 'search', 'sort', 'grouping', 'columns', 'columnSizes', 'density', 'viewType', 'display'] as const
@@ -13,12 +14,29 @@ function withoutUndefined<T extends object>(value: T | undefined): Partial<T> {
   return Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as Partial<T>
 }
 
-/** The full state of a view: `DEFAULT_COLLECTION_STATE`, overridden by `defaults`, overridden by the view's own state. */
+export interface ResolveViewStateOptions {
+  /**
+   * The collection's fields. With them a condition on a field the collection does not have is left out, e.g. in a
+   * stored view that names a field of an earlier version of the app.
+   */
+  fields?: readonly {id: string}[]
+}
+
+/**
+ * The full state of a view: `DEFAULT_COLLECTION_STATE`, overridden by `defaults`, overridden by the view's own
+ * state. Whoever resolves the views of one collection in several places (the hook, the address, a server) passes
+ * the same `fields` everywhere, so every place reads the same state.
+ */
 export function resolveViewState(
   view: CollectionView | null | undefined,
   defaults?: Partial<CollectionState>,
+  options: ResolveViewStateOptions = {},
 ): CollectionState {
-  return {...DEFAULT_COLLECTION_STATE, ...withoutUndefined(defaults), ...withoutUndefined(view?.state)}
+  const state: CollectionState = {...DEFAULT_COLLECTION_STATE, ...withoutUndefined(defaults), ...withoutUndefined(view?.state)}
+  if (options.fields === undefined || state.filters.length === 0) return state
+  const known = new Set(options.fields.map(field => field.id))
+  if (state.filters.every(condition => known.has(condition.field))) return state
+  return {...state, filters: state.filters.filter(condition => known.has(condition.field))}
 }
 
 /** The id of the view a collection opens with: `defaultView` when it names one of `views`, else the first view, else `null`. */
@@ -33,22 +51,27 @@ function conditionKey(condition: FilterCondition): string {
   return JSON.stringify([condition.field, condition.operator, values])
 }
 
-function sameFilters(a: FilterCondition[], b: FilterCondition[]): boolean {
+function sameFilters(a: readonly FilterCondition[], b: readonly FilterCondition[]): boolean {
   if (a.length !== b.length) return false
   const left = a.map(conditionKey).sort()
   const right = b.map(conditionKey).sort()
   return left.every((key, index) => key === right[index])
 }
 
-function sameSort(a: CollectionSort[], b: CollectionSort[]): boolean {
+/** Whether two lists hold the same conditions. Their order does not matter, nor does the order of the values of `in` and `notIn`. */
+export function isSameFilterSet(a: readonly FilterCondition[], b: readonly FilterCondition[]): boolean {
+  return sameFilters(a, b)
+}
+
+function sameSort(a: readonly CollectionSort[], b: readonly CollectionSort[]): boolean {
   return a.length === b.length && a.every((entry, index) => entry.field === b[index].field && entry.direction === b[index].direction)
 }
 
-function sameList(a: string[], b: string[]): boolean {
+function sameList(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((entry, index) => entry === b[index])
 }
 
-function sameColumns(a: string[] | null, b: string[] | null, allColumns: string[] | undefined): boolean {
+function sameColumns(a: readonly string[] | null, b: readonly string[] | null, allColumns: readonly string[] | undefined): boolean {
   const left = a ?? allColumns ?? null
   const right = b ?? allColumns ?? null
   if (left === null || right === null) return left === right
@@ -63,10 +86,10 @@ function sameRecord<T>(a: Record<string, T>, b: Record<string, T>): boolean {
 export interface StateComparisonOptions {
   /**
    * The collection's fields in definition order. With them a column list
-   * naming every field in that order equals `columns: null`; without them
-   * `null` only equals `null`.
+   * naming every field that may be a column (`column` is not `false`) in that
+   * order equals `columns: null`; without them `null` only equals `null`.
    */
-  fields?: readonly {id: string}[]
+  fields?: readonly {id: string; column?: false}[]
 }
 
 /**
@@ -78,7 +101,7 @@ export function diffState(
   base: CollectionState,
   options: StateComparisonOptions = {},
 ): Partial<CollectionState> {
-  const allColumns = options.fields?.map(field => field.id)
+  const allColumns = options.fields?.filter(field => field.column !== false).map(field => field.id)
   const same: Record<(typeof STATE_KEYS)[number], boolean> = {
     filters: sameFilters(state.filters, base.filters),
     search: state.search === base.search,
@@ -129,6 +152,7 @@ function valuePattern(field: FieldDefinition<never>): RegExp | null {
  * number and notation that operator needs for the field's type. Option values
  * and reference ids are not looked up: a value nothing carries matches no row.
  * `ME_TOKEN` is a value like any other id of a `person` or `reference` field.
+ * A date value `@<id>` is valid only for one of `DATE_RANGE_PRESET_IDS`.
  */
 export function isFilterValid<Row>(condition: FilterCondition, field: FieldDefinition<Row>): boolean {
   const plain = field as unknown as FieldDefinition<never>
@@ -150,9 +174,10 @@ export function isFilterValid<Row>(condition: FilterCondition, field: FieldDefin
       break
   }
   if (plain.type === 'date') {
-    const dateOrPreset = (value: string) => ISO_DATE.test(value) || PRESET_TOKEN.test(value)
+    const preset = (value: string) => PRESET_TOKEN.test(value) && isDateRangePresetId(value.slice(1))
+    const dateOrPreset = (value: string) => ISO_DATE.test(value) || preset(value)
     if (operator === 'between') {
-      return (values.length === 1 && PRESET_TOKEN.test(values[0])) || (values.length === 2 && values.every(dateOrPreset))
+      return (values.length === 1 && preset(values[0])) || (values.length === 2 && values.every(dateOrPreset))
     }
     return values.length === 1 && dateOrPreset(values[0])
   }
@@ -190,7 +215,7 @@ export function filterOperatorGroup(operator: FilterOperator): FilterOperatorGro
 }
 
 /** The values of the field's condition with this operator; empty when there is none. */
-export function filterValues(filters: FilterCondition[], fieldId: string, operator: FilterOperator = 'in'): string[] {
+export function filterValues(filters: readonly FilterCondition[], fieldId: string, operator: FilterOperator = 'in'): string[] {
   return filters.find(condition => condition.field === fieldId && condition.operator === operator)?.values ?? []
 }
 
@@ -200,7 +225,7 @@ export function filterValues(filters: FilterCondition[], fieldId: string, operat
  * the last.
  */
 export function toggleFilterValue(
-  filters: FilterCondition[],
+  filters: readonly FilterCondition[],
   fieldId: string,
   value: string,
   operator: FilterOperator = 'in',
@@ -217,7 +242,7 @@ export function toggleFilterValue(
  * Sets a condition: it takes the place of the field's condition in the same
  * operator group (`filterOperatorGroup`), or is appended when there is none.
  */
-export function setFilter(filters: FilterCondition[], condition: FilterCondition): FilterCondition[] {
+export function setFilter(filters: readonly FilterCondition[], condition: FilterCondition): FilterCondition[] {
   const group = filterOperatorGroup(condition.operator)
   const replaces = (entry: FilterCondition) => entry.field === condition.field && filterOperatorGroup(entry.operator) === group
   const index = filters.findIndex(replaces)
@@ -225,15 +250,16 @@ export function setFilter(filters: FilterCondition[], condition: FilterCondition
   return filters.flatMap((entry, position) => (position === index ? [condition] : replaces(entry) ? [] : [entry]))
 }
 
-/** Removes the condition at `target`, or the first condition equal to it. */
-export function removeFilter(filters: FilterCondition[], target: number | FilterCondition): FilterCondition[] {
+/** Removes the condition at `target`, or the first condition equal to it; returns the list as given when there is none. */
+export function removeFilter(filters: readonly FilterCondition[], target: number | FilterCondition): FilterCondition[] {
   const index =
     typeof target === 'number'
       ? target
       : filters.findIndex(
           entry => entry.field === target.field && entry.operator === target.operator && sameList(entry.values, target.values),
         )
-  if (!Number.isInteger(index) || index < 0 || index >= filters.length) return filters
+  // The list as given when nothing matches, so a caller sees that nothing changed.
+  if (!Number.isInteger(index) || index < 0 || index >= filters.length) return filters as FilterCondition[]
   return filters.filter((_, position) => position !== index)
 }
 

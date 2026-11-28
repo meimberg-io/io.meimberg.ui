@@ -138,6 +138,49 @@ describe('CollectionBreakdown', () => {
     expect(collection().rows).toHaveLength(1)
   })
 
+  it('marks the current user for a filter that names the user by the token, and lists no token', async () => {
+    const {user, collection} = renderZone(<CollectionBreakdown field="owner" />, {
+      currentUser: {id: 'p-01', label: 'Ada Brandt'},
+      initialState: {filters: [{field: 'owner', operator: 'in', values: ['@me']}]},
+    })
+    const list = screen.getByRole('list', {name: 'Owner'})
+    expect(within(list).queryByText('@me')).toBeNull()
+    expect(within(list).getAllByRole('button', {pressed: true}).map(button => button.textContent?.replace(/\d+$/, ''))).toEqual(['Ada Brandt'])
+    expect(rows('Owner')).toHaveLength(7)
+
+    // Switching the user off removes the token; a second click sets the plain id.
+    await user.click(screen.getByRole('button', {name: /^Ada Brandt/}))
+    expect(collection().state.filters).toEqual([])
+    await user.click(screen.getByRole('button', {name: /^Ada Brandt/}))
+    expect(collection().state.filters).toEqual([{field: 'owner', operator: 'in', values: ['p-01']}])
+  })
+
+  it('lists no row for the token without a current user', () => {
+    renderZone(<CollectionBreakdown field="owner" />, {initialState: {filters: [{field: 'owner', operator: 'in', values: ['@me']}]}})
+    const list = screen.getByRole('list', {name: 'Owner'})
+    expect(within(list).queryByText('@me')).toBeNull()
+    expect(within(list).queryAllByRole('button', {pressed: true})).toEqual([])
+  })
+
+  it('marks the day a date preset of one day stands for, and lists no preset', async () => {
+    const {user, collection} = renderZone(<CollectionBreakdown field="due" />, {initialState: {filters: [{field: 'due', operator: 'eq', values: ['@today']}]}})
+    const list = screen.getByRole('list', {name: 'Due'})
+    expect(within(list).queryByText(/@/)).toBeNull()
+    // The story collection resolves presets against 20 May 2026.
+    const marked = within(list).getAllByRole('button', {pressed: true})
+    expect(marked).toHaveLength(1)
+    expect(marked[0]).toHaveTextContent(/^05\/20\/2026/)
+    await user.click(within(list).getByRole('button', {pressed: true}))
+    expect(collection().state.filters).toEqual([])
+  })
+
+  it('marks nothing for a preset that is a period', () => {
+    renderZone(<CollectionBreakdown field="due" />, {initialState: {filters: [{field: 'due', operator: 'eq', values: ['@thisWeek']}]}})
+    const list = screen.getByRole('list', {name: 'Due'})
+    expect(within(list).queryByText(/@/)).toBeNull()
+    expect(within(list).queryAllByRole('button', {pressed: true})).toEqual([])
+  })
+
   it('removes the filter that depends on the field', async () => {
     const {user, collection} = renderZone(<CollectionBreakdown field="team" />, {
       fields: dependentServiceRequestFields,

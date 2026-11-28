@@ -38,7 +38,7 @@ const defaultLabels: ActionMenuLabels = {
 
 const DefaultLink: ActionLinkComponent = props => <a {...props} />
 
-const ITEM_TONE_CLASS = 'text-destructive focus:bg-destructive/10 focus:text-destructive'
+const ITEM_TONE_CLASS = 'text-destructive-text focus:bg-destructive/10 focus:text-destructive-text'
 const SUB_TRIGGER_STATE_CLASS = 'data-[disabled]:pointer-events-none data-[disabled]:opacity-50'
 
 const MENU_PARTS = {

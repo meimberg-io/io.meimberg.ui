@@ -29,6 +29,10 @@ export interface ViewTabsLabels {
   deleteConfirm: string
   /** Trigger of the menu that holds the tabs that do not fit. */
   more: string
+  /** Read after the label of a tab that shows its number of rows; `{count}` is that number. Used for every count except one. */
+  rowCount: string
+  /** Used for a count of exactly one. */
+  rowCountOne: string
 }
 
 export const defaultViewTabsLabels: ViewTabsLabels = {
@@ -48,6 +52,8 @@ export const defaultViewTabsLabels: ViewTabsLabels = {
   deleteDescription: 'The view is removed for good. The rows it shows are not affected.',
   deleteConfirm: 'Delete view',
   more: 'More',
+  rowCount: '{count} rows',
+  rowCountOne: '{count} row',
 }
 
 export interface FilterMenuLabels {
@@ -78,6 +84,14 @@ export interface FilterMenuLabels {
   textPlaceholder: string
   /** Value of a pinned control that carries several conditions; `{count}` is their number. */
   conditions: string
+  /** Read after the label of a filter chip that shows its number of rows; `{count}` is that number. Used for every count except one. */
+  chipCount: string
+  /** Used for a count of exactly one. */
+  chipCountOne: string
+  /** The chip of a date filter for every day before today. */
+  chipOverdue: string
+  /** The chip of a date filter for the rows without a date. */
+  chipNoDate: string
 }
 
 export const defaultFilterMenuLabels: FilterMenuLabels = {
@@ -101,6 +115,10 @@ export const defaultFilterMenuLabels: FilterMenuLabels = {
   presets: 'Quick ranges',
   textPlaceholder: 'Text…',
   conditions: '{count} conditions',
+  chipCount: '{count} rows',
+  chipCountOne: '{count} row',
+  chipOverdue: 'Overdue',
+  chipNoDate: 'No date',
 }
 
 export interface DisplayMenuLabels {
@@ -287,6 +305,7 @@ export const defaultCollectionBreakdownLabels: CollectionBreakdownLabels = {
 export const defaultDatePresetLabels: DateRangePresetLabels = {
   today: 'Today',
   thisWeek: 'This week',
+  nextWeek: 'Next week',
   lastWeek: 'Last week',
   thisMonth: 'This month',
   lastMonth: 'Last month',

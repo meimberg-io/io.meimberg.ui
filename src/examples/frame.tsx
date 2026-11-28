@@ -10,41 +10,63 @@
 // `@meimberg/ui/collection`), icons and vendor primitives through their own
 // (`@meimberg/ui/icons`, `@meimberg/ui/ui/*`).
 
-import type {ReactNode} from 'react'
+import type {AnchorHTMLAttributes, ReactNode} from 'react'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
 import {
   AppShell,
   AppSidebar,
+  Badge,
   Breadcrumbs,
   Logo,
   Toaster,
   UserMenu,
   type BreadcrumbEntry,
-  type SidebarLinkComponent,
   type SidebarNavGroup,
 } from '../index'
-import {Building2, FolderKanban, LayoutDashboard, ListTodo, ReceiptText, Settings, Ticket, UserRound} from '../particles/icons'
+import {LayoutDashboard, ListTodo, ReceiptText, Rocket, Settings, Ticket, UserRound} from '../particles/icons'
 import {TooltipProvider} from '../ui/tooltip'
+import {tasks} from './aufgabenliste/data'
+import {orders} from './auftragsliste/data'
+import {RUNNING_STATUSES} from './auftragsliste/fields'
+import {ContextGlyph} from './ContextGlyph'
+import {CONTEXTS} from './contexts'
 import {CURRENT_USER, CURRENT_USER_EMAIL} from './directory'
+import {tickets} from './ticketliste/data'
+import {isOpen} from './ticketliste/fields'
+import {undertakings} from './vorhaben/data'
 
 export const APP_NAME = 'Musterwerk'
+
+const count = (value: number) => <Badge compact>{value}</Badge>
+
+/** What the navigation counts: the open work of the signed-in user and the running records. */
+const COUNTS = {
+  tickets: tickets.filter(ticket => isOpen(ticket) && ticket.assignee?.id === CURRENT_USER.id).length,
+  orders: orders.filter(order => RUNNING_STATUSES.includes(order.status)).length,
+  tasks: tasks.filter(task => !task.done).length,
+  undertakings: undertakings.filter(undertaking => undertaking.status !== 'done').length,
+}
 
 const NAVIGATION: SidebarNavGroup[] = [
   {
     label: 'Arbeit',
     items: [
-      {label: 'Übersicht', href: '/', icon: <LayoutDashboard className="size-4" />},
-      {label: 'Tickets', href: '/tickets', icon: <Ticket className="size-4" />},
-      {label: 'Aufträge', href: '/auftraege', icon: <ReceiptText className="size-4" />},
-      {label: 'Aufgaben', href: '/aufgaben', icon: <ListTodo className="size-4" />},
+      {label: 'Tickets', href: '/tickets', icon: <Ticket className="size-4" />, badge: count(COUNTS.tickets)},
+      {label: 'Aufträge', href: '/auftraege', icon: <ReceiptText className="size-4" />, badge: count(COUNTS.orders)},
+      {label: 'Aufgaben', href: '/aufgaben', icon: <ListTodo className="size-4" />, badge: count(COUNTS.tasks)},
+      {label: 'Vorhaben', href: '/vorhaben', icon: <Rocket className="size-4" />, badge: count(COUNTS.undertakings)},
     ],
   },
   {
-    label: 'Stammdaten',
+    label: 'Bereiche',
     items: [
-      {label: 'Kunden', href: '/kunden', icon: <Building2 className="size-4" />},
-      {label: 'Projekte', href: '/projekte', icon: <FolderKanban className="size-4" />},
+      {label: 'Alle Bereiche', href: '/bereiche', icon: <LayoutDashboard className="size-4" />},
+      ...CONTEXTS.map(context => ({
+        label: context.label,
+        href: `/bereiche/${context.value}`,
+        icon: <ContextGlyph context={context.value} className="size-5" />,
+      })),
     ],
   },
   {
@@ -59,19 +81,24 @@ const AppMark = () => (
   </svg>
 )
 
-// The examples have no router: a link shows its address and stays on the page.
-const StaticLink: SidebarLinkComponent = ({href, onClick, children, ...rest}) => (
-  <a
-    href={href}
-    {...rest}
-    onClick={event => {
-      event.preventDefault()
-      onClick?.()
-    }}
-  >
-    {children}
-  </a>
-)
+/**
+ * The link of the examples, for navigation, breadcrumbs, menus and actions
+ * alike. The examples have no router: a link shows its address and stays on
+ * the page.
+ */
+export function StaticLink({onClick, children, ...rest}: AnchorHTMLAttributes<HTMLAnchorElement> & {href: string}) {
+  return (
+    <a
+      {...rest}
+      onClick={event => {
+        event.preventDefault()
+        onClick?.(event)
+      }}
+    >
+      {children}
+    </a>
+  )
+}
 
 export interface ExampleFrameProps {
   /** The path of the page in the invented application; marks the navigation entry. */
@@ -91,23 +118,24 @@ export function ExampleFrame({currentPath, crumbs, children}: ExampleFrameProps)
               groups={NAVIGATION}
               currentPath={currentPath}
               linkComponent={StaticLink}
+              // The exact path is the active entry: the areas live under the entry that lists all of them.
+              isActive={(href, path) => href === path}
               header={({collapsed}) => <Logo mark={<AppMark />} wordmark={APP_NAME} collapsed={collapsed} />}
-              footer={({collapsed, closeMobile}) => (
-                <UserMenu
-                  name={CURRENT_USER.label}
-                  email={CURRENT_USER_EMAIL}
-                  collapsed={collapsed}
-                  linkComponent={StaticLink}
-                  onNavigate={closeMobile}
-                  items={[
-                    {label: 'Profil', href: '/profil', icon: UserRound},
-                    {label: 'Einstellungen', href: '/einstellungen', icon: Settings},
-                  ]}
-                />
-              )}
             />
           }
-          headerStart={<Breadcrumbs className="hidden md:block" rootLabel={APP_NAME} rootHref="/" items={crumbs} linkComponent={StaticLink} />}
+          headerStart={<Breadcrumbs className="flex-1" rootLabel={APP_NAME} rootHref="/" items={crumbs} linkComponent={StaticLink} />}
+          headerEnd={
+            <UserMenu
+              placement="header"
+              name={CURRENT_USER.label}
+              email={CURRENT_USER_EMAIL}
+              linkComponent={StaticLink}
+              items={[
+                {label: 'Profil', href: '/profil', icon: UserRound},
+                {label: 'Einstellungen', href: '/einstellungen', icon: Settings},
+              ]}
+            />
+          }
         >
           {children}
         </AppShell>

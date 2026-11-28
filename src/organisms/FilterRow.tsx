@@ -7,7 +7,7 @@
 // none of its own.
 //
 // Resting state: without a filter, a sorting and a search term the row renders
-// nothing.
+// nothing. The gaps follow the density of the collection's state.
 
 import {useState, type ReactNode} from 'react'
 import {Button} from '../atoms/Button'
@@ -69,7 +69,13 @@ export function FilterRow<Row>({className, labels}: FilterRowProps) {
   }
 
   return (
-    <div role="group" aria-label={l.region} data-slot="filter-row" className={cn('flex flex-wrap items-center gap-2', className)}>
+    <div
+      role="group"
+      aria-label={l.region}
+      data-slot="filter-row"
+      data-density={state.density}
+      className={cn('flex flex-wrap items-center', state.density === 'compact' ? 'gap-1.5' : 'gap-2', className)}
+    >
       {chips.map(({condition, description}, index) => (
         <RowChip
           // By position: the chip and its open editor stay while the editor changes the operator.

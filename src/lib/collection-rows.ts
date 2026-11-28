@@ -8,8 +8,8 @@ import type {CollectionSort} from './collection'
 import type {WeekStart} from './date-presets'
 import {formatDateValue, formatMonthValue} from './datetime'
 import {formatFieldText, type FieldFormatLabels, type FieldFormatOptions} from './field-format'
-import {aggregateField, dateGroupByOf, getFieldValue, hasAggregate} from './fields'
-import type {FieldDateRange, FieldDefinition, FieldReference} from './fields'
+import {aggregateField, dateGroupByOf, getFieldReference, getFieldValue, hasAggregate} from './fields'
+import type {FieldDateRange, FieldDefinition} from './fields'
 
 /** What a row is ordered by in one field; `undefined` for a missing value, which sorts last. */
 export type SortValue = number | string | undefined
@@ -41,7 +41,10 @@ function optionIndex<Row>(field: FieldDefinition<Row>, value: unknown): number |
   return index === -1 ? undefined : index
 }
 
-/** The value a field is ordered by: numbers numerically, text by label, dates chronologically, select by option order. */
+/**
+ * The value a field is ordered by: numbers numerically, text by label, dates chronologically, select by option
+ * order, a record by its label. A date may carry a time part; it then orders within its day.
+ */
 export function getSortValue<Row>(field: FieldDefinition<Row>, value: unknown): SortValue {
   if (value == null) return undefined
   switch (field.type) {
@@ -72,7 +75,7 @@ export function getSortValue<Row>(field: FieldDefinition<Row>, value: unknown): 
     }
     case 'reference':
     case 'person':
-      return (value as FieldReference).label
+      return getFieldReference(value)?.label
     case 'boolean':
       return value === true ? 1 : value === false ? 0 : undefined
   }
@@ -146,6 +149,7 @@ export interface GroupKeyOptions {
 }
 
 const ISO_DAY = 'yyyy-MM-dd'
+const ISO_DAY_PREFIX = /^\d{4}-\d{2}-\d{2}/
 
 function parseDay(value: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
@@ -179,13 +183,16 @@ export function groupKeyReader<Row>(field: FieldDefinition<Row>, options: GroupK
   return row => {
     const value = getFieldValue(field, row)
     if (value == null || value === '' || (typeof value === 'number' && Number.isNaN(value))) return NO_GROUP_KEY
-    if (field.type === 'reference' || field.type === 'person') return (value as FieldReference).id
+    if (field.type === 'reference' || field.type === 'person') return getFieldReference(value)?.id ?? NO_GROUP_KEY
     if (field.type === 'dateRange') return (value as {from: string | null}).from ?? NO_GROUP_KEY
+    const text = String(value)
+    // A date may carry a time part, as the filter reads it: its group is its day.
+    if (groupBy === 'day') return ISO_DAY_PREFIX.test(text) ? text.slice(0, 10) : text
     if (dateKey !== null) {
-      const date = parseDay(String(value))
+      const date = parseDay(text)
       if (date !== null) return dateKey(format(date, ISO_DAY), date)
     }
-    return String(value)
+    return text
   }
 }
 

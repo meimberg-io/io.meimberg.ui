@@ -19,6 +19,8 @@ export const filterOperators: FilterOperatorLabels = {
   gte: 'mindestens',
   before: 'vor',
   after: 'nach',
+  onOrBefore: 'bis einschließlich',
+  onOrAfter: 'ab einschließlich',
   between: 'zwischen',
   is: 'ist',
   empty: 'ist leer',

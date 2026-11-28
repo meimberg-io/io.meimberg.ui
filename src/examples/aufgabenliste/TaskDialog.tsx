@@ -4,9 +4,10 @@
 // holds the draft; the page gets the finished task on submit.
 
 import {useState} from 'react'
-import {DatePicker, DurationField, FormDialog, FormField, FormRow, FormSection, Select, TextField} from '../../index'
-import {Switch} from '../../ui/switch'
-import {CONTEXT_OPTIONS, LISTS, PRIORITY_OPTIONS, type Task, type TaskContext, type TaskPriority} from './fields'
+import {DatePicker, DurationField, FormDialog, FormField, FormRow, FormSection, Select, Switch, TextField} from '../../index'
+import {CONTEXTS} from '../contexts'
+import {TODAY} from '../today'
+import {LISTS, PRIORITY_OPTIONS, type Task, type TaskPriority} from './fields'
 
 /** What the form edits: a task without its id and its done state. */
 export type TaskDraft = Omit<Task, 'id' | 'done'>
@@ -24,7 +25,7 @@ export const EMPTY_DRAFT: TaskDraft = {
   note: '',
 }
 
-const CONTEXT_CHOICES = CONTEXT_OPTIONS.map(option => ({value: option.value as TaskContext, label: option.label}))
+const CONTEXT_CHOICES = CONTEXTS.map(({value, label}) => ({value, label}))
 const PRIORITY_CHOICES = PRIORITY_OPTIONS.map(option => ({value: option.value as TaskPriority, label: option.label}))
 
 export interface TaskDialogProps {
@@ -64,11 +65,11 @@ export function TaskDialog({task, onSave, onClose}: TaskDialogProps) {
 
       <FormSection title="Einordnung">
         <FormRow cols={2}>
-          <FormField label="Kontext">
+          <FormField label="Bereich">
             <Select
               value={draft.context}
               options={CONTEXT_CHOICES}
-              // The list belongs to the context: a new context takes its first list.
+              // The list belongs to the area: a new area takes its first list.
               onChange={context => change({context, list: LISTS.find(list => list.context === context)?.value ?? draft.list})}
             />
           </FormField>
@@ -81,7 +82,7 @@ export function TaskDialog({task, onSave, onClose}: TaskDialogProps) {
             <Select value={draft.priority} options={PRIORITY_CHOICES} onChange={priority => change({priority})} />
           </FormField>
           <FormField label="Termin">
-            <DatePicker value={draft.due} onChange={due => change({due})} />
+            <DatePicker value={draft.due} onChange={due => change({due})} referenceDate={TODAY} />
           </FormField>
         </FormRow>
         <FormRow cols={2}>
@@ -89,7 +90,7 @@ export function TaskDialog({task, onSave, onClose}: TaskDialogProps) {
             <DurationField value={draft.effort} onChange={effort => change({effort})} min={0} />
           </FormField>
           <FormField label="Wartet auf Antwort">
-            <Switch checked={draft.waiting} onCheckedChange={waiting => change({waiting})} />
+            <Switch checked={draft.waiting} onChange={waiting => change({waiting})} />
           </FormField>
         </FormRow>
       </FormSection>

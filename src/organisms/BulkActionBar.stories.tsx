@@ -62,3 +62,8 @@ export const Selected: Story = {
 export const Narrow: Story = {
   render: () => <Bar width={520} initialSelection={SELECTION} />,
 }
+
+/** In the compact density of the collection the bar is lower and its buttons one step smaller. */
+export const Compact: Story = {
+  render: () => <Bar initialSelection={SELECTION} initialState={{density: 'compact'}} />,
+}

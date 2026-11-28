@@ -20,6 +20,8 @@ import {CollectionList} from '../organisms/CollectionList'
 import {CollectionTable} from '../organisms/CollectionTable'
 import {CollectionTiles} from '../organisms/CollectionTiles'
 import {
+  chipServiceRequestFields,
+  chipServiceRequestViews,
   serviceRequestUserViews,
   serviceRequests,
   useStoryCollection,
@@ -200,6 +202,37 @@ export const Error: Story = {
 // The density belongs to the view (R-22): the view "Billable" is compact.
 export const CompactDensity: Story = {
   render: () => <RequestsPage bulkActions={requestBulkActions} start={{initialView: 'billable'}} />,
+}
+
+// Every zone follows the density of the view: view tabs, toolbar, filter row, content, bulk action bar, footer and aside.
+export const CompactEveryZone: Story = {
+  render: () => (
+    <RequestsPage
+      bulkActions={requestBulkActions}
+      aside={<CollectionBreakdown field="status" />}
+      asideTitle="By status"
+      start={{initialView: 'billable', initialSelection: ['SR-2002', 'SR-2003'], pageSize: 10, viewCounts: true}}
+    />
+  ),
+}
+
+// The tabs count the rows of their views; the pinned filters of status, due date and billable are chips with counts.
+export const CountsAndChips: Story = {
+  render: () => (
+    <RequestsPage
+      start={{fields: chipServiceRequestFields, views: chipServiceRequestViews, initialUserViews: [], initialView: 'open', viewCounts: true, filterCounts: true}}
+      content={{
+        ...CONTENT,
+        tiles: (
+          <CollectionTiles<ServiceRequest>
+            aria-label="Service requests"
+            renderTile={request => <RequestTile request={request} />}
+            groupDescription={({key}) => (key === 'waiting' ? 'Waiting for an answer of the requester' : undefined)}
+          />
+        ),
+      }}
+    />
+  ),
 }
 
 // Without views, intro, filters, selection and aside only header, toolbar, content and footer are left (R-21).

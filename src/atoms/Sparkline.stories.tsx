@@ -19,12 +19,12 @@ export const Default: Story = {}
 
 export const Filled: Story = {
   args: {fill: true},
-  render: args => <div className="text-primary"><Sparkline {...args} /></div>,
+  render: args => <div className="text-primary-text"><Sparkline {...args} /></div>,
 }
 
 export const LineOnly: Story = {
   args: {fill: false},
-  render: args => <div className="text-success"><Sparkline {...args} /></div>,
+  render: args => <div className="text-success-text"><Sparkline {...args} /></div>,
 }
 
 export const Flat: Story = {
@@ -33,5 +33,5 @@ export const Flat: Story = {
 
 export const Compact: Story = {
   args: {width: 70, height: 28},
-  render: args => <div className="text-warning"><Sparkline {...args} /></div>,
+  render: args => <div className="text-warning-text"><Sparkline {...args} /></div>,
 }

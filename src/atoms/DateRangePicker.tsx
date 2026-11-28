@@ -33,6 +33,7 @@ export type DateRangePickerSize = PickerSize
 export interface DateRangePresetLabels {
   today: string
   thisWeek: string
+  nextWeek: string
   lastWeek: string
   thisMonth: string
   lastMonth: string
@@ -61,6 +62,7 @@ const defaultLabels: DateRangePickerLabels = {
   selected: 'selected',
   today: 'Today',
   thisWeek: 'This week',
+  nextWeek: 'Next week',
   lastWeek: 'Last week',
   thisMonth: 'This month',
   lastMonth: 'Last month',
@@ -79,7 +81,7 @@ export interface DateRangePreset {
 const ISO_DAY = 'yyyy-MM-dd'
 
 /**
- * The default presets: today, this week, last week, this month, last month,
+ * The default presets: today, this week, next week, last week, this month, last month,
  * this quarter, this year and the last 30 days (today and the 29 days before).
  * `weekStartsOn` sets the first day of the week (0 Sunday … 6 Saturday); default Monday.
  */

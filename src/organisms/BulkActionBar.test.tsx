@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest'
-import {screen, waitFor, within} from '@testing-library/react'
+import {act, screen, waitFor, within} from '@testing-library/react'
 import {mockLayout, renderZone} from '../internal/collection/test-harness'
 import type {Action} from '../lib/actions'
 import {BulkActionBar} from './BulkActionBar'
@@ -89,5 +89,18 @@ describe('BulkActionBar', () => {
     const group = await screen.findByRole('group', {name: 'Sammelaktionen'})
     expect(within(group).getByText('3 ausgewählt')).toBeInTheDocument()
     expect(within(group).getByRole('button', {name: 'Auswahl aufheben'})).toBeInTheDocument()
+  })
+
+  it('follows the density of the state: the compact bar is lower and its buttons one step smaller', async () => {
+    const {collection} = setup({initialSelection: SELECTION})
+    await waitFor(() => expect(bar()).toBeInTheDocument())
+    expect(bar()).toHaveAttribute('data-density', 'comfortable')
+    expect(bar()).toHaveClass('py-2')
+    expect(within(bar()!).getByRole('button', {name: 'Clear selection'})).toHaveClass('h-8')
+    act(() => collection().setDensity('compact'))
+    expect(bar()).toHaveAttribute('data-density', 'compact')
+    expect(bar()).toHaveClass('py-1.5')
+    expect(within(bar()!).getByRole('button', {name: 'Clear selection'})).toHaveClass('h-6.5')
+    expect(within(bar()!).getByRole('button', {name: 'Archive'})).toHaveClass('h-6.5')
   })
 })

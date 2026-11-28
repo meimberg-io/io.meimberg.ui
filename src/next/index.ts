@@ -3,29 +3,45 @@
 // The Next.js adapter: keeps the snapshot of a collection in the address
 // (R-29). The only module of the package that imports from `next/*`.
 //
-//   const address = useUrlCollection({fields, views})
-//   const tasks = useCollection({id: 'tasks', fields, views, rows, getRowId, ...address})
+// Both hooks read one configuration, so they resolve the same views with the
+// same defaults:
+//
+//   const [userViews, setUserViews] = useLocalStorageViews('tasks')
+//   const config = {fields, views, userViews, defaults, defaultView, viewTypes}
+//   const address = useUrlCollection(config)
+//   const tasks = useCollection({...config, id: 'tasks', rows, getRowId, onUserViewsChange: setUserViews, ...address})
+//
+// `views` are the views the app ships, each with `readonly: true`; `userViews`
+// are the ones a user saved. The address of a shipped view is its id and what
+// deviates from it. A view without `readonly: true` is written with its whole
+// state, so the link opens the same list for someone who does not have that
+// view; a shipped view that lacks the flag gets such a long address as well.
 //
 // A server component reads the same address with `parseCollection` and the
-// same `fields`, `views`, `defaults`, `defaultView` and `prefix`.
+// same `fields`, `views`, `defaults`, `defaultView`, `viewTypes` and `prefix`.
 // `useSearchParams` makes the calling component render on the client; Next
 // asks for a `<Suspense>` boundary around it on a statically rendered page.
 
-import {useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react'
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {usePathname, useRouter, useSearchParams} from 'next/navigation'
 import {mergeCollectionParams, parseCollection, serializeCollection, stringifyCollectionParams} from '../lib/collection'
 import type {CollectionSnapshot, CollectionState, CollectionView} from '../lib/collection'
 import type {FieldDefinition} from '../lib/fields'
 
 export interface UseUrlCollectionOptions<Row> {
-  fields: FieldDefinition<Row>[]
-  /** Every view the address may name: the shipped views and the user's. */
-  views: CollectionView[]
+  fields: readonly FieldDefinition<Row>[]
+  /**
+   * The views the app ships, as passed to `useCollection`. With `readonly: true` the address writes a view as its id
+   * and what deviates from it; without the flag it writes the whole state, as for a view of a user.
+   */
+  views?: readonly CollectionView[]
+  /** The views the user saved, as passed to `useCollection`. The address writes them with their whole state. */
+  userViews?: readonly CollectionView[]
   defaults?: Partial<CollectionState>
   defaultView?: string
-  /** The view types the collection offers, as passed to `useCollection`: the first is the default view type unless `defaults.viewType` names one. */
-  viewTypes?: string[]
-  /** Puts the collection's parameters behind `<prefix>.`, for two collections on one page. */
+  /** The view types the collection offers, as passed to `useCollection`: the first is the default view type unless `defaults.viewType` names one, and the address takes no other. */
+  viewTypes?: readonly string[]
+  /** Puts the collection's parameters behind `<prefix>.`, for two collections on one page. Not `f`, `d` or `w`. */
   prefix?: string
   /** `replace` (default) keeps one history entry for the page; `push` adds one per change. */
   history?: 'replace' | 'push'
@@ -37,12 +53,13 @@ export interface UrlCollection {
 }
 
 /**
- * A snapshot on its way into the address. Navigation is asynchronous, so the
- * address lags behind a change; until it has caught up the hook answers with
- * the snapshot it was given, and a text field bound to it loses no keystroke.
+ * The addresses sent to the router and not yet seen. Navigation is
+ * asynchronous, so the address lags behind a change, and a later navigation
+ * takes the place of one that is still on its way. Every collection of a page
+ * therefore builds its next address on the last one any of them sent, or the
+ * change of one collection would drop the change of another.
  */
-interface Pending {
-  snapshot: CollectionSnapshot
+interface Dispatched {
   pathname: string
   /** The query the address had when the first of `targets` was sent. */
   from: string
@@ -50,14 +67,30 @@ interface Pending {
   targets: string[]
 }
 
-/** What is left of `pending` once the address reads `query`: the address has not moved, is on its way, caught up or went elsewhere. */
-function settle(pending: Pending | null, pathname: string, query: string): Pending | null {
-  if (pending === null || pending.pathname !== pathname) return null
-  if (query === pending.from) return pending
-  const index = pending.targets.lastIndexOf(query)
-  if (index < 0 || index === pending.targets.length - 1) return null
-  return {...pending, from: query, targets: pending.targets.slice(index + 1)}
+let dispatched: Dispatched | null = null
+let mounted = 0
+
+/** What is left of `sent` once the address reads `query`: the address has not moved, is on its way, caught up or went elsewhere. */
+function settle(sent: Dispatched | null, pathname: string, query: string): Dispatched | null {
+  if (sent === null || sent.pathname !== pathname) return null
+  if (query === sent.from) return sent
+  const index = sent.targets.lastIndexOf(query)
+  if (index < 0 || index === sent.targets.length - 1) return null
+  return {...sent, from: query, targets: sent.targets.slice(index + 1)}
 }
+
+/**
+ * A snapshot on its way into the address. Until the address has caught up
+ * with `target` the hook answers with the snapshot it was given, and a text
+ * field bound to it loses no keystroke.
+ */
+interface Pending {
+  snapshot: CollectionSnapshot
+  /** The query this collection sent last. */
+  target: string
+}
+
+const NO_VIEWS: readonly CollectionView[] = []
 
 /**
  * Reads the snapshot of a collection from the address and writes changes back
@@ -65,8 +98,16 @@ function settle(pending: Pending | null, pathname: string, query: string): Pendi
  * touching the parameters of anything else on the page.
  */
 export function useUrlCollection<Row>(options: UseUrlCollectionOptions<Row>): UrlCollection {
-  const {fields, views, defaultView, prefix, history = 'replace'} = options
-  const firstViewType = options.viewTypes?.[0]
+  const {fields, defaultView, prefix, history = 'replace'} = options
+  const shippedViews = options.views ?? NO_VIEWS
+  const userViews = options.userViews ?? NO_VIEWS
+  // The views in the order `useCollection` lists them: shipped views first, an id is taken once.
+  const views = useMemo(() => {
+    const shippedIds = new Set(shippedViews.map(view => view.id))
+    return [...shippedViews, ...userViews.filter(view => !shippedIds.has(view.id))]
+  }, [shippedViews, userViews])
+  const viewTypes = options.viewTypes
+  const firstViewType = viewTypes?.[0]
   const givenDefaults = options.defaults
   // The same defaults `useCollection` resolves, so the address leaves out the view type the collection opens with.
   const defaults = useMemo(
@@ -77,28 +118,50 @@ export function useUrlCollection<Row>(options: UseUrlCollectionOptions<Row>): Ur
   const pathname = usePathname() ?? ''
   const query = useSearchParams()?.toString() ?? ''
 
+  const viewTypeKeys = viewTypes?.join('\n')
   const parsed = useMemo(
-    () => parseCollection(new URLSearchParams(query), {fields, views, defaults, defaultView, prefix}),
-    [query, fields, views, defaults, defaultView, prefix],
+    () =>
+      parseCollection(new URLSearchParams(query), {
+        fields,
+        views,
+        defaults,
+        defaultView,
+        prefix,
+        viewTypes: viewTypeKeys === undefined ? undefined : viewTypeKeys.split('\n'),
+      }),
+    [query, fields, views, defaults, defaultView, prefix, viewTypeKeys],
   )
 
   const [stored, setStored] = useState<Pending | null>(null)
-  const pending = settle(stored, pathname, query)
+  const sent = settle(dispatched, pathname, query)
+  const pending = stored !== null && sent !== null && sent.targets.includes(stored.target) ? stored : null
   if (pending !== stored) setStored(pending)
-  // When the last target is what the address reads, the address is the fresher source.
-  const snapshot = pending !== null && pending.targets.at(-1) !== query ? pending.snapshot : parsed
+  // When the target is what the address reads, the address is the fresher source.
+  const snapshot = pending !== null && pending.target !== query ? pending.snapshot : parsed
 
-  const latest = useRef({router, pathname, query, pending, views, defaults, defaultView, prefix, history})
+  const latest = useRef({router, pathname, query, fields, views, defaults, defaultView, prefix, history})
   useLayoutEffect(() => {
-    latest.current = {router, pathname, query, pending, views, defaults, defaultView, prefix, history}
+    latest.current = {router, pathname, query, fields, views, defaults, defaultView, prefix, history}
+    // What the address has caught up with is no longer on its way, for any collection of the page.
+    dispatched = settle(dispatched, pathname, query)
   })
+  // Without a collection on the page nothing waits for an address: a navigation that never arrived is forgotten.
+  useEffect(() => {
+    mounted += 1
+    return () => {
+      mounted -= 1
+      if (mounted === 0) dispatched = null
+    }
+  }, [])
 
   const onSnapshotChange = useCallback((next: CollectionSnapshot) => {
     const current = latest.current
-    const base = current.pending?.targets.at(-1) ?? current.query
+    const live = settle(dispatched, current.pathname, current.query)
+    const base = live?.targets.at(-1) ?? current.query
     const merged = mergeCollectionParams(
       new URLSearchParams(base),
       serializeCollection(next, {
+        fields: current.fields,
         views: current.views,
         defaults: current.defaults,
         defaultView: current.defaultView,
@@ -107,15 +170,11 @@ export function useUrlCollection<Row>(options: UseUrlCollectionOptions<Row>): Ur
       current.prefix,
     )
     const target = merged.toString()
-    if (current.pending === null && target === current.query) return
-    // A second change in the same event builds on this one.
-    current.pending = {
-      snapshot: next,
-      pathname: current.pathname,
-      from: current.pending?.from ?? current.query,
-      targets: [...(current.pending?.targets ?? []), target],
-    }
-    setStored(current.pending)
+    // Nothing to send: the address says it already, or the navigation on its way does.
+    if (target === base) return
+    // A second change in the same event, of this collection or another one, builds on this one.
+    dispatched = {pathname: current.pathname, from: live?.from ?? current.query, targets: [...(live?.targets ?? []), target]}
+    setStored({snapshot: next, target})
     const text = stringifyCollectionParams(merged)
     const hash = typeof window === 'undefined' ? '' : window.location.hash
     current.router[current.history](`${current.pathname}${text === '' ? '' : `?${text}`}${hash}`, {scroll: false})

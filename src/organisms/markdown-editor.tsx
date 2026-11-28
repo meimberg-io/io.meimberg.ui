@@ -187,7 +187,7 @@ export function MarkdownEditor({ value, onChange, placeholder, disabled, classNa
           'min-h-[8rem] px-3 py-2 outline-none',
           'prose-headings:font-semibold prose-p:my-2',
           'prose-code:bg-surface-2 prose-code:px-1 prose-code:py-0.5 prose-code:rounded',
-          'prose-pre:bg-surface-2 prose-img:rounded-lg',
+          'prose-pre:bg-surface-2 prose-pre:text-foreground prose-img:rounded-lg',
         ),
       },
     },

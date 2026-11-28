@@ -32,7 +32,11 @@ export interface FieldOption {
   tone?: Tone
 }
 
-/** The value of a `reference` or `person` field: another record, shown by its label. */
+/**
+ * The value of a `reference` or `person` field: one other record, shown by its
+ * label. A field holds one record; a list of records is no value of these
+ * field types and reads as no value in filter, search, sorting and grouping.
+ */
 export interface FieldReference {
   id: string
   label: string
@@ -67,6 +71,31 @@ export type FieldAggregateFunction<Row> = (rows: Row[]) => number | null
 /** What a grouping by a date field collects: a day, a week, a month, or how far the date is from today. */
 export type DateGroupBy = 'day' | 'week' | 'month' | 'due'
 
+/**
+ * How a pinned filter of the field stands in the toolbar: `menu` (default) is
+ * a pill that opens the field's filter editor, `chips` a row of toggles, one
+ * per value.
+ */
+export type FieldFilterPresentation = 'menu' | 'chips'
+
+/**
+ * One chip of a date field's filter: a date preset (`today`, `thisWeek`, …),
+ * `overdue` for every day before today, or `none` for the rows without a date.
+ * `overdue` combines with one preset to "up to the end of that period".
+ */
+export type DateFilterChip =
+  | 'overdue'
+  | 'today'
+  | 'thisWeek'
+  | 'nextWeek'
+  | 'lastWeek'
+  | 'thisMonth'
+  | 'lastMonth'
+  | 'thisQuarter'
+  | 'thisYear'
+  | 'last30Days'
+  | 'none'
+
 interface FieldBase<Row> {
   /** Stable key: column id, filter key, name in the address, form field name. */
   id: string
@@ -81,6 +110,12 @@ interface FieldBase<Row> {
   sortable?: boolean
   /** Default true. */
   filterable?: boolean
+  /**
+   * Whether the search of the collection looks into the field. Default: as `filterable`, so a field that is not
+   * filterable is not searched either; set it to search a field without a filter, or to keep a filterable field out
+   * of the search. A `boolean` field has no text and is never searched.
+   */
+  searchable?: boolean
   /** Default: true for `select`, `reference`, `person`, `boolean`, `date`, `month`; false otherwise. */
   groupable?: boolean
   /** Whether the value may be changed in place. Default false. */
@@ -98,6 +133,12 @@ export interface TextFieldDefinition<Row> extends FieldBase<Row> {
   type: 'text'
   /** Renders the value as the row's title: emphasised, opens the row. */
   primary?: boolean
+  /**
+   * Lets the text of a table cell break into lines instead of cutting it off: `true` shows up to two lines, a
+   * number that many. The rest is cut off with an ellipsis. Rows then differ in height. The card of a narrow
+   * screen shows the whole text.
+   */
+  wrap?: boolean | number
 }
 
 interface NumericBase<Row> extends FieldBase<Row> {
@@ -149,23 +190,41 @@ export interface DateFieldDefinition<Row> extends FieldBase<Row> {
    * overdue, today, this week, next week, later and no date.
    */
   groupBy?: DateGroupBy
+  /** `date`: `chips` shows a pinned filter as one toggle per entry of `filterChips`; one of them is set at a time. */
+  filterAs?: FieldFilterPresentation
+  /**
+   * `date` with `filterAs: 'chips'`: the chips in order. Default: overdue, today and this week for a field grouped
+   * by `due`; today, this week and this month for any other.
+   */
+  filterChips?: DateFilterChip[]
 }
 
 export interface SelectFieldDefinition<Row> extends FieldBase<Row> {
   type: 'select' | 'multiSelect'
   options: FieldOption[]
+  /** `chips` shows a pinned filter as one toggle per option; fitting for a handful of options. */
+  filterAs?: FieldFilterPresentation
 }
 
 export interface ReferenceFieldDefinition<Row> extends FieldBase<Row> {
   type: 'reference' | 'person'
   /** Searches the candidates on the server. `context` holds the values of the fields this one depends on. */
   loadOptions?: (query: string, context: Record<string, unknown>) => Promise<FieldReference[]>
+  /** The candidates when they are few and known up front, e.g. the members of a team. A filter shown as chips offers them. */
+  options?: FieldReference[]
+  /**
+   * `chips` shows a pinned filter as one toggle per record: those of `options`, else those the rows carry. With
+   * more than `MAX_FILTER_CHIPS` records the filter stays a pill.
+   */
+  filterAs?: FieldFilterPresentation
 }
 
 export interface BooleanFieldDefinition<Row> extends FieldBase<Row> {
   type: 'boolean'
   /** Labels for true and false in filters and group headers. */
   labels?: {true: string; false: string}
+  /** `chips` shows a pinned filter as one toggle with the label of the field: pressed, it keeps the rows that are true. */
+  filterAs?: FieldFilterPresentation
 }
 
 export type FieldDefinition<Row> =
@@ -206,6 +265,34 @@ export function isGroupableField<Row>(field: FieldDefinition<Row>): boolean {
   return field.groupable ?? GROUPABLE_TYPES.has(field.type)
 }
 
+const DEFAULT_WRAP_LINES = 2
+const MAX_WRAP_LINES = 10
+
+/** The number of lines a table cell of the field shows; 1 for a field that does not wrap. */
+export function wrapLinesOf<Row>(field: FieldDefinition<Row>): number {
+  if (field.type !== 'text' || field.wrap === undefined || field.wrap === false) return 1
+  if (field.wrap === true) return DEFAULT_WRAP_LINES
+  return Number.isFinite(field.wrap) ? Math.min(MAX_WRAP_LINES, Math.max(1, Math.floor(field.wrap))) : 1
+}
+
+/** The most chips a filter shows; a field with more values keeps the pill that opens its editor. */
+export const MAX_FILTER_CHIPS = 8
+
+/** How a pinned filter of the field stands in the toolbar: what the field declares, `menu` for a field that cannot be chips. */
+export function filterPresentationOf<Row>(field: FieldDefinition<Row>): FieldFilterPresentation {
+  switch (field.type) {
+    case 'select':
+    case 'multiSelect':
+    case 'reference':
+    case 'person':
+    case 'boolean':
+    case 'date':
+      return (field as {filterAs?: FieldFilterPresentation}).filterAs ?? 'menu'
+    default:
+      return 'menu'
+  }
+}
+
 /** Whether the field may be a column; `false` only with `column: false`. */
 export function isColumnField<Row>(field: FieldDefinition<Row>): boolean {
   return field.column !== false
@@ -227,6 +314,17 @@ export function isFieldEditable<Row>(field: FieldDefinition<Row>, row: Row): boo
 
 export function getFieldValue<Row>(field: FieldDefinition<Row>, row: Row): unknown {
   return field.value ? field.value(row) : (row as Record<string, unknown>)[field.id]
+}
+
+/** The record a `reference` or `person` value holds, or `null` for anything that is no single record with an id. */
+export function getFieldReference(value: unknown): FieldReference | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
+  return typeof (value as {id?: unknown}).id === 'string' ? (value as FieldReference) : null
+}
+
+/** Whether the search looks into the field: `searchable` when set, else what `filterable` says; never a `boolean` field. */
+export function isSearchableField<Row>(field: FieldDefinition<Row>): boolean {
+  return field.type !== 'boolean' && (field.searchable ?? field.filterable !== false)
 }
 
 /** The tone of the first threshold that contains `value`, if any. */
@@ -259,10 +357,11 @@ export function getAggregateTone<Row>(field: FieldDefinition<Row>, value: number
 }
 
 /** Aggregates `rows` for one field; `null` when there is nothing to aggregate. */
-export function aggregateField<Row>(field: NumericFieldDefinition<Row>, rows: Row[]): number | null {
+export function aggregateField<Row>(field: NumericFieldDefinition<Row>, rows: readonly Row[]): number | null {
   if (field.aggregate === undefined) return null
   if (typeof field.aggregate === 'function') {
-    const result = field.aggregate(rows)
+    // An aggregate of an app is declared over `Row[]`; it reads the rows and does not change them.
+    const result = field.aggregate(rows as Row[])
     return typeof result === 'number' && !Number.isNaN(result) ? result : null
   }
   if (field.aggregate === 'count') return rows.length

@@ -2,9 +2,10 @@
 // by a dependency (R-04), the operator in words, and the write that removes a
 // dependent filter when the filter it depends on changes.
 
-import {describeFilter, fieldReferences, filterOperatorGroup, filterOperators, removeFilter, setFilter, toggleFilterValue} from '../../lib/collection'
+import {describeFilter, filterOperators, removeFilter, setFilter, toggleFilterValue} from '../../lib/collection'
 import type {FilterCondition, FilterDescription, FilterOperator, FilterOperatorLabels} from '../../lib/collection'
-import {getFieldValue} from '../../lib/fields'
+import {filterOperatorGroup, isSameFilterSet} from '../../lib/collection-state'
+import {getFieldReference, getFieldValue} from '../../lib/fields'
 import type {FieldDefinition, FieldReference} from '../../lib/fields'
 import type {DateRangePresetLabels} from '../../atoms/DateRangePicker'
 
@@ -60,19 +61,28 @@ export interface FilterWriter {
   toggle: (fieldId: string, value: string, operator?: FilterOperator) => void
   /** Sets a condition. It takes the place of `replaces` when that condition is set, else of the field's condition in the same operator group. */
   put: (condition: FilterCondition, replaces?: FilterCondition) => void
+  /** Sets the conditions of one field in place of those it carries, at the place of its first one; an empty list removes them. */
+  setField: (fieldId: string, conditions: FilterCondition[]) => void
   remove: (condition: FilterCondition) => void
 }
 
 interface WritableCollection<Row> {
   fields: FieldDefinition<Row>[]
   state: {filters: FilterCondition[]}
+  /** The state of the active view. With it, conditions that equal the view's are written in the view's own order. */
+  baseState?: {filters: FilterCondition[]}
   setFilters: (filters: FilterCondition[]) => void
 }
 
 /** The edits a zone makes to one field's filter. Each removes the filters that depend on the edited field. */
 export function filterWriter<Row>(collection: WritableCollection<Row>): FilterWriter {
-  const write = (next: FilterCondition[]) =>
-    collection.setFilters(dropDependentFilters(collection.fields, collection.state.filters, next))
+  const write = (next: FilterCondition[]) => {
+    const kept = dropDependentFilters(collection.fields, collection.state.filters, next)
+    const base = collection.baseState?.filters
+    // The view's conditions in another order are still the view's: written as the view lists them, the state does
+    // not deviate from it anywhere, the address included.
+    collection.setFilters(base !== undefined && isSameFilterSet(kept, base) ? base : kept)
+  }
   return {
     toggle: (fieldId, value, operator) => write(toggleFilterValue(collection.state.filters, fieldId, value, operator)),
     put: (condition, replaces) => {
@@ -85,6 +95,17 @@ export function filterWriter<Row>(collection: WritableCollection<Row>): FilterWr
       const group = filterOperatorGroup(condition.operator)
       const sameGroup = (entry: FilterCondition) => entry.field === condition.field && filterOperatorGroup(entry.operator) === group
       write(filters.flatMap((entry, index) => (index === at ? [condition] : sameGroup(entry) ? [] : [entry])))
+    },
+    setField: (fieldId, conditions) => {
+      const {filters} = collection.state
+      const at = filters.findIndex(entry => entry.field === fieldId)
+      const others = filters.filter(entry => entry.field !== fieldId)
+      if (at < 0) {
+        write([...others, ...conditions])
+        return
+      }
+      // Every condition before `at` belongs to another field, so `at` is also the place among the others.
+      write([...others.slice(0, at), ...conditions, ...others.slice(at)])
     },
     remove: condition => write(removeFilter(collection.state.filters, condition)),
   }
@@ -102,6 +123,10 @@ export function operatorChoiceLabel<Row>(field: FieldDefinition<Row>, operator: 
       return temporal ? labels.before : labels.lt
     case 'gt':
       return temporal ? labels.after : labels.gt
+    case 'lte':
+      return temporal ? labels.onOrBefore : labels.lte
+    case 'gte':
+      return temporal ? labels.onOrAfter : labels.gte
     default:
       return labels[operator]
   }
@@ -120,12 +145,11 @@ export function rememberReferences(collectionId: string, fieldId: string, refere
 }
 
 /** The distinct references the rows carry in one field, in order of first appearance. */
-export function referencesInRows<Row>(field: FieldDefinition<Row>, rows: Row[]): FieldReference[] {
+export function referencesInRows<Row>(field: FieldDefinition<Row>, rows: readonly Row[]): FieldReference[] {
   const found = new Map<string, FieldReference>()
   for (const row of rows) {
-    for (const reference of fieldReferences(getFieldValue(field, row))) {
-      if (!found.has(reference.id)) found.set(reference.id, reference)
-    }
+    const reference = getFieldReference(getFieldValue(field, row))
+    if (reference !== null && !found.has(reference.id)) found.set(reference.id, reference)
   }
   return [...found.values()]
 }

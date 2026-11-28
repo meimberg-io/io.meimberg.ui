@@ -98,13 +98,13 @@ export function FormField({
           className={cn('caption text-muted-foreground mb-1.5 block', required && 'form-field-required')}
         >
           {label}
-          {hint && <span className="ml-1.5 text-muted-foreground/70 font-normal">{hint}</span>}
+          {hint && <span className="ml-1.5 text-muted-foreground font-normal">{hint}</span>}
         </label>
         {description && (
-          <p className="caption text-muted-foreground/80 mb-1.5 leading-relaxed">{description}</p>
+          <p className="caption text-muted-foreground mb-1.5 leading-relaxed">{description}</p>
         )}
         {content}
-        {error && <p className="caption text-destructive mt-1.5">{error}</p>}
+        {error && <p className="caption text-destructive-text mt-1.5">{error}</p>}
       </div>
     </FormFieldContext.Provider>
   )

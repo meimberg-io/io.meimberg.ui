@@ -70,11 +70,11 @@ describe('Text particle', () => {
     expect(TEXT_VARIANT).toEqual({body: 'body', 'body-sm': 'body-sm', caption: 'caption'})
     expect(TEXT_TONE).toEqual({
       neutral: 'text-muted-foreground',
-      primary: 'text-primary',
-      success: 'text-success',
-      warning: 'text-warning',
-      info: 'text-info',
-      destructive: 'text-destructive',
+      primary: 'text-primary-text',
+      success: 'text-success-text',
+      warning: 'text-warning-text',
+      info: 'text-info-text',
+      destructive: 'text-destructive-text',
     })
     expect(TEXT_WEIGHT).toEqual({regular: 'font-normal', medium: 'font-medium', semibold: 'font-semibold'})
     expect(TEXT_ALIGN).toEqual({start: 'text-start', center: 'text-center', end: 'text-end'})

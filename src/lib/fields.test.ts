@@ -3,7 +3,9 @@ import {
   aggregateField,
   dateGroupByOf,
   defineFields,
+  filterPresentationOf,
   getAggregateTone,
+  getFieldReference,
   getFieldTone,
   getFieldValue,
   getThresholdTone,
@@ -12,6 +14,8 @@ import {
   isFieldEditable,
   isGroupableField,
   isNumericField,
+  isSearchableField,
+  wrapLinesOf,
 } from './fields'
 import type {FieldDefinition} from './fields'
 
@@ -130,6 +134,51 @@ describe('fields', () => {
     expect(dateGroupByOf({id: 'due', label: 'Due', type: 'date', groupBy: 'due'})).toBe('due')
     expect(dateGroupByOf({id: 'month', label: 'Month', type: 'month'})).toBeNull()
     expect(dateGroupByOf(fields[0])).toBeNull()
+  })
+
+  it('reads the number of lines a text field wraps to', () => {
+    expect(wrapLinesOf({id: 'title', label: 'Title', type: 'text'})).toBe(1)
+    expect(wrapLinesOf({id: 'title', label: 'Title', type: 'text', wrap: false})).toBe(1)
+    expect(wrapLinesOf({id: 'title', label: 'Title', type: 'text', wrap: true})).toBe(2)
+    expect(wrapLinesOf({id: 'title', label: 'Title', type: 'text', wrap: 3})).toBe(3)
+    expect(wrapLinesOf({id: 'title', label: 'Title', type: 'text', wrap: 2.9})).toBe(2)
+    expect(wrapLinesOf({id: 'title', label: 'Title', type: 'text', wrap: 0})).toBe(1)
+    expect(wrapLinesOf({id: 'title', label: 'Title', type: 'text', wrap: 99})).toBe(10)
+    expect(wrapLinesOf({id: 'title', label: 'Title', type: 'text', wrap: Number.NaN})).toBe(1)
+    expect(wrapLinesOf({id: 'due', label: 'Due', type: 'date'})).toBe(1)
+  })
+
+  it('reads how a pinned filter of a field stands in the toolbar', () => {
+    expect(filterPresentationOf({id: 'status', label: 'Status', type: 'select', options: []})).toBe('menu')
+    expect(filterPresentationOf({id: 'status', label: 'Status', type: 'select', options: [], filterAs: 'chips'})).toBe('chips')
+    expect(filterPresentationOf({id: 'owner', label: 'Owner', type: 'person', filterAs: 'chips'})).toBe('chips')
+    expect(filterPresentationOf({id: 'done', label: 'Done', type: 'boolean', filterAs: 'chips'})).toBe('chips')
+    expect(filterPresentationOf({id: 'due', label: 'Due', type: 'date', filterAs: 'chips'})).toBe('chips')
+    // Only a `date` field has chips among the date types.
+    expect(filterPresentationOf({id: 'month', label: 'Month', type: 'month', filterAs: 'chips'})).toBe('menu')
+    expect(filterPresentationOf({id: 'title', label: 'Title', type: 'text'})).toBe('menu')
+  })
+
+  it('reads the one record of a reference value and nothing else', () => {
+    const ada = {id: 'u1', label: 'Ada'}
+    expect(getFieldReference(ada)).toBe(ada)
+    expect(getFieldReference([ada])).toBeNull()
+    expect(getFieldReference('u1')).toBeNull()
+    expect(getFieldReference({label: 'No id'})).toBeNull()
+    expect(getFieldReference(null)).toBeNull()
+  })
+
+  it('searches a field as it filters it unless the field says otherwise, and never a yes/no field', () => {
+    expect(isSearchableField({id: 'a', label: 'A', type: 'text'})).toBe(true)
+    expect(isSearchableField({id: 'a', label: 'A', type: 'text', filterable: false})).toBe(false)
+    expect(isSearchableField({id: 'a', label: 'A', type: 'text', filterable: false, searchable: true})).toBe(true)
+    expect(isSearchableField({id: 'a', label: 'A', type: 'text', searchable: false})).toBe(false)
+    expect(isSearchableField({id: 'a', label: 'A', type: 'boolean', searchable: true})).toBe(false)
+  })
+
+  it('aggregates the rows of a list it may not change', () => {
+    const frozen: readonly Order[] = Object.freeze([...rows])
+    expect(aggregateField(fields[1] as Extract<FieldDefinition<Order>, {type: 'duration'}>, frozen)).toBe(120)
   })
 
   it('picks the first matching threshold', () => {

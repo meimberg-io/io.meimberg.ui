@@ -89,10 +89,11 @@ export function AppShell({sidebar, headerStart, headerEnd, children, className, 
             {headerStart}
             {headerEnd ? <div className="ml-auto flex shrink-0 items-center gap-2">{headerEnd}</div> : null}
           </header>
+          {/* `relative`: what is positioned inside a page (visually hidden inputs and texts) scrolls with the main area and does not grow the document. */}
           <main
             ref={mainRef}
             tabIndex={mainScrolls ? 0 : undefined}
-            className="min-h-0 flex-1 overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="relative min-h-0 flex-1 overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             {children}
           </main>

@@ -63,7 +63,13 @@ const stories = Object.values(index.entries).filter(entry => entry.type === 'sto
  * another layer.
  */
 function storyKey(story: StoryEntry): string {
-  const component = story.title.split('/').pop()!.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()
+  const component = story.title
+    .split('/')
+    .pop()!
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .toLowerCase()
   const exportName = story.id.split('--').pop()!
   return `${component}--${exportName}`
 }

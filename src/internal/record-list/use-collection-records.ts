@@ -55,6 +55,10 @@ export interface CollectionRecordsOptions<Row> {
   groups?: DataTableServerGroup[]
   /** Renders the label of a group header, with the field the collection is grouped by. */
   groupLabel?: (context: DataTableGroupLabelContext<Row>) => ReactNode
+  /** A sentence about one group, with the field the collection is grouped by. */
+  groupDescription?: (context: DataTableGroupLabelContext<Row>) => string | undefined
+  /** Passive content of one group header. */
+  groupSummary?: (context: DataTableGroupLabelContext<Row>) => ReactNode
   /** The actions of one group. */
   groupActions?: (group: DataTableGroupLabelContext<Row>) => Action[]
   /** Overrides the row actions of the list page. */
@@ -70,6 +74,8 @@ export interface CollectionRecords<Row> {
   getRowId: (row: Row) => string
   groups: RowListGroup<Row>[] | undefined
   groupLabel: ((context: RowListGroupLabelContext<Row>) => ReactNode) | undefined
+  groupDescription: ((context: RowListGroupLabelContext<Row>) => string | undefined) | undefined
+  groupSummary: ((context: RowListGroupLabelContext<Row>) => ReactNode) | undefined
   groupActions: ((group: RowListGroup<Row>) => Action[]) | undefined
   selection: string[] | undefined
   onSelectionChange: ((ids: string[]) => void) | undefined
@@ -128,7 +134,7 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
   }, [groupField, state.columns, state.sort, fields, mode, sorted, serverGroups, summaryGroups, collator, locale, durationDisplay, labels, today, weekStartsOn])
 
   // The callers' renderers are called per header at render; the groups above do not depend on them.
-  const {groupLabel, groupActions} = options
+  const {groupLabel, groupDescription, groupSummary, groupActions} = options
 
   const selectable = options.selectable ?? page.bulkActions !== undefined
   const onSelectionChange = useCallback((ids: string[]) => setSelection(ids), [setSelection])
@@ -138,6 +144,8 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
     getRowId: collection.getRowId,
     groups,
     groupLabel: groupLabel && groupField ? context => groupLabel({field: groupField, key: context.key, rows: context.rows}) : undefined,
+    groupDescription: groupDescription && groupField ? context => groupDescription({field: groupField, key: context.key, rows: context.rows}) : undefined,
+    groupSummary: groupSummary && groupField ? context => groupSummary({field: groupField, key: context.key, rows: context.rows}) : undefined,
     groupActions: groupActions && groupField ? group => groupActions({field: groupField, key: group.key, rows: group.rows}) : undefined,
     selection: selectable ? collection.selection : undefined,
     onSelectionChange: selectable ? onSelectionChange : undefined,

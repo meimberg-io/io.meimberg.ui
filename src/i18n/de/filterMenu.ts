@@ -21,4 +21,8 @@ export const filterMenu: FilterMenuLabels = {
   presets: 'Schnellauswahl',
   textPlaceholder: 'Text…',
   conditions: '{count} Bedingungen',
+  chipCount: '{count} Zeilen',
+  chipCountOne: '{count} Zeile',
+  chipOverdue: 'Überfällig',
+  chipNoDate: 'Ohne Datum',
 }

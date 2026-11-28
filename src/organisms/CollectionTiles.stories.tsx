@@ -4,6 +4,7 @@
 
 import type {ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
+import {Badge} from '../atoms/Badge'
 import {RequestTile, requestGroupActions, requestRowActions} from '../internal/record-list/story-parts'
 import {CollectionTiles} from './CollectionTiles'
 import {StoryCollection, serviceRequests, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
@@ -74,4 +75,47 @@ export const GroupLabelAndActions: Story = {
       groupActions={({key}) => requestGroupActions(key)}
     />
   ),
+}
+
+// A group is a section: heading, count, a muted description, a passive summary, sums and actions above a rule.
+export const GroupDescriptionAndSummary: Story = {
+  render: () => (
+    <Tiles
+      collection={{initialState: {grouping: 'status'}}}
+      groupDescription={({key}) => (key === 'waiting' ? 'Waiting for an answer of the requester' : key === 'done' ? 'Closed in the last 30 days' : undefined)}
+      groupSummary={({rows}) => {
+        const urgent = rows.filter(row => row.priority === 'urgent').length
+        return urgent > 0 ? (
+          <Badge compact tone="warning">
+            {urgent} urgent
+          </Badge>
+        ) : null
+      }}
+      groupActions={({key}) => requestGroupActions(key)}
+    />
+  ),
+}
+
+// `renderTile` learns the group a tile stands in: the tiles of the group "Done" show the title alone.
+export const TilesByGroup: Story = {
+  render: () => (
+    <Tiles
+      collection={{initialState: {grouping: 'status'}}}
+      renderTile={(request, {group}) =>
+        group?.key === 'done' ? (
+          <div className="flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-muted-foreground">{request.title}</span>
+            <span className="caption shrink-0 tabular-nums text-muted-foreground">{request.id}</span>
+          </div>
+        ) : (
+          <RequestTile request={request} />
+        )
+      }
+    />
+  ),
+}
+
+// The tiles stay and stay operable while the collection reloads; a thin line at the top says so.
+export const LoadingMore: Story = {
+  render: () => <Tiles collection={{loading: true}} />,
 }

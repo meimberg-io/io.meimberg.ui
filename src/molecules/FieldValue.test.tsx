@@ -57,13 +57,13 @@ describe('FieldValue', () => {
 
   it('tones by thresholds and by the tone function of the field, with the row', () => {
     const {rerender} = render(<FieldValue field={field('utilisation')} row={order} />)
-    expect(slot().firstElementChild).toHaveClass('tabular-nums', 'text-destructive')
+    expect(slot().firstElementChild).toHaveClass('tabular-nums', 'text-destructive-text')
     rerender(<FieldValue field={field('hoursBooked', reportWorkOrderFields)} row={order} />)
-    expect(slot().firstElementChild).toHaveClass('text-destructive')
+    expect(slot().firstElementChild).toHaveClass('text-destructive-text')
     rerender(<FieldValue field={field('due', reportWorkOrderFields)} row={order} />)
-    expect(slot().firstElementChild).toHaveClass('text-destructive')
+    expect(slot().firstElementChild).toHaveClass('text-destructive-text')
     rerender(<FieldValue field={field('due', reportWorkOrderFields)} row={{...order, status: 'done'}} />)
-    expect(slot().firstElementChild).not.toHaveClass('text-destructive')
+    expect(slot().firstElementChild).not.toHaveClass('text-destructive-text')
   })
 
   it('shows a value of its own instead of the one of the row, and a placeholder without one', () => {

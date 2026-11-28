@@ -36,7 +36,7 @@ export interface IconProps extends Omit<ComponentProps<'svg'>, 'children'> {
  *   import { Icon } from '@meimberg/ui'
  *   import { Folder } from '@meimberg/ui/icons'
  *   <Icon icon={Folder} size="md" />
- *   <Icon icon={Inbox} size="lg" className="text-primary" />
+ *   <Icon icon={Inbox} size="lg" className="text-primary-text" />
  */
 export function Icon({ icon: Cmp, size = 'md', ...rest }: IconProps) {
   const px = ICON_PIXELS[size]

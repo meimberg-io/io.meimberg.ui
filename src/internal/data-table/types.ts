@@ -145,6 +145,10 @@ export interface DataTableProps<Row> {
   cells?: {[fieldId: string]: (context: DataTableCellContext<Row>) => ReactNode}
   /** Renders a group header label; default: the option label, reference label or formatted value. */
   groupLabel?: (context: DataTableGroupLabelContext<Row>) => ReactNode
+  /** A sentence about one group, shown muted after its label and count; it describes the header for assistive technology. */
+  groupDescription?: (context: DataTableGroupLabelContext<Row>) => string | undefined
+  /** Passive content of one group header, e.g. small count badges; it stands at the end of the label, before the sums. */
+  groupSummary?: (context: DataTableGroupLabelContext<Row>) => ReactNode
   /** Totals row. Default: shown when a visible field has `aggregate`. */
   showFooter?: boolean
   /** Height of the scroll area; with it rows are virtualised. Without it the table grows with its content. */

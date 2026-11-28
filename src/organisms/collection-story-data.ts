@@ -136,11 +136,39 @@ export const serviceRequestFields = makeFields(false)
 /** The same fields with the owner depending on the team (R-04). */
 export const dependentServiceRequestFields = makeFields(true)
 
-export const serviceRequestViews: CollectionView[] = [
-  {id: 'all', label: 'All requests', state: {}, pinnedFilters: ['status', 'team']},
+/**
+ * The same fields with the filters of status, priority, owner, due date and billable shown as chips, a due date
+ * that groups by how far it is from today, and titles that break into two lines.
+ */
+export const chipServiceRequestFields: FieldDefinition<ServiceRequest>[] = serviceRequestFields.map((field): FieldDefinition<ServiceRequest> => {
+  if (field.type === 'select' && (field.id === 'status' || field.id === 'priority')) return {...field, filterAs: 'chips'}
+  if (field.type === 'person') return {...field, filterAs: 'chips'}
+  // "Overdue" combines with "Today" and "This week", which contain today; "Next week" and "Overdue" exclude each other.
+  if (field.type === 'date') return {...field, groupBy: 'due', filterAs: 'chips', filterChips: ['overdue', 'today', 'thisWeek', 'nextWeek', 'none']}
+  if (field.type === 'boolean') return {...field, filterAs: 'chips'}
+  if (field.type === 'text' && field.primary) return {...field, wrap: true}
+  return field
+})
+
+/** Views that pin the filters shown as chips. Shipped views are `readonly`, which is how the address tells them from a user's. */
+export const chipServiceRequestViews: CollectionView[] = [
+  {id: 'all', label: 'All requests', readonly: true, state: {}, pinnedFilters: ['status', 'billable', 'team']},
   {
     id: 'open',
     label: 'Open',
+    readonly: true,
+    state: {filters: [{field: 'status', operator: 'in', values: ['new', 'planned', 'active', 'waiting']}]},
+    pinnedFilters: ['status', 'due', 'billable'],
+  },
+  {id: 'by-owner', label: 'By owner', readonly: true, state: {grouping: 'owner'}, pinnedFilters: ['owner', 'priority']},
+]
+
+export const serviceRequestViews: CollectionView[] = [
+  {id: 'all', label: 'All requests', readonly: true, state: {}, pinnedFilters: ['status', 'team']},
+  {
+    id: 'open',
+    label: 'Open',
+    readonly: true,
     state: {
       filters: [{field: 'status', operator: 'in', values: ['new', 'planned', 'active', 'waiting']}],
       sort: [{field: 'due', direction: 'asc'}],
@@ -150,12 +178,14 @@ export const serviceRequestViews: CollectionView[] = [
   {
     id: 'due-this-week',
     label: 'Due this week',
+    readonly: true,
     state: {filters: [{field: 'due', operator: 'between', values: ['@thisWeek']}], grouping: 'status'},
     pinnedFilters: ['status'],
   },
   {
     id: 'billable',
     label: 'Billable',
+    readonly: true,
     state: {filters: [{field: 'billable', operator: 'is', values: ['true']}], density: 'compact'},
   },
 ]

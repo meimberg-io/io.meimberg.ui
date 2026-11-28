@@ -11,6 +11,10 @@
 // a row opens and the bulk actions reach the content through the list page
 // context, so table, row list and tiles offer the same.
 //
+// Density: the list area carries the density of the collection's state, and
+// every zone reads it from the collection, so view tabs, toolbar, filter row,
+// content, bulk action bar, footer and aside change together.
+//
 // Height: with `layout="fill"` the page takes the height of its container (the
 // main area of the app frame), every zone keeps its own height and the content
 // takes the rest and scrolls inside, so header, toolbar and footer stay in
@@ -110,21 +114,22 @@ export function ListPage<Row>({
     () => ({rowActions, onRowOpen, bulkActions, totals, fill: contentFills, sumsInContent, claimSums}),
     [rowActions, onRowOpen, bulkActions, totals, contentFills, sumsInContent, claimSums],
   )
-  const {viewType} = collection.state
+  const {viewType, density} = collection.state
+  const compact = density === 'compact'
   const activeKey = Object.hasOwn(content, viewType) ? viewType : Object.keys(content)[0]
   const hasAside = aside != null && aside !== false
   const {linkComponent} = page
 
   const pageElement = (
     <Page {...page} data-layout={layout} className={cn(fill && 'md:flex md:h-full md:flex-col', className)}>
-      <div data-slot="list-page" className={cn('flex flex-col gap-4', fill && 'md:min-h-0 md:flex-1')}>
+      <div data-slot="list-page" data-density={density} className={cn('flex flex-col', compact ? 'gap-3' : 'gap-4', fill && 'md:min-h-0 md:flex-1')}>
         <ViewTabs />
         {intro != null && intro !== false && (
           <div data-slot="intro" className="empty:hidden">
             {intro}
           </div>
         )}
-        <div data-slot="toolbar-zone" className="flex flex-col gap-2">
+        <div data-slot="toolbar-zone" className={cn('flex flex-col', compact ? 'gap-1.5' : 'gap-2')}>
           <Toolbar
             actions={toolbarActions}
             viewTypes={viewTypes}
@@ -134,8 +139,8 @@ export function ListPage<Row>({
           />
           <FilterRow />
         </div>
-        <div data-slot="body" className={cn('flex flex-col gap-4 md:flex-row', fill ? 'md:min-h-0 md:flex-1' : 'md:items-start')}>
-          <div data-slot="main" className={cn('flex min-w-0 flex-1 flex-col gap-3', fill && 'md:min-h-0')}>
+        <div data-slot="body" className={cn('flex flex-col md:flex-row', compact ? 'gap-3' : 'gap-4', fill ? 'md:min-h-0 md:flex-1' : 'md:items-start')}>
+          <div data-slot="main" className={cn('flex min-w-0 flex-1 flex-col', compact ? 'gap-2' : 'gap-3', fill && 'md:min-h-0')}>
             {/*
               A table or row list shrinks to this height and scrolls itself; any other content scrolls here. The
               area is positioned, so what is positioned inside the content scrolls with it.

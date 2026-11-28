@@ -1,6 +1,7 @@
 // @vitest-environment node
 import {describe, expect, it} from 'vitest'
-import {findFieldOption, formatFieldAggregate, formatFieldText, isMissingFieldValue} from './collection'
+import {findFieldOption, formatFieldAggregate, formatFieldText} from './collection'
+import {isMissingFieldValue} from './field-format'
 import {defineFields} from './fields'
 import {EMPTY_VALUE} from './format'
 

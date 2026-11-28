@@ -85,3 +85,31 @@ export const SaveAsForm: Story = {
 export const Overflow: Story = {
   render: () => <Bar width={360} initialView="billable" initialUserViews={serviceRequestUserViews} />,
 }
+
+/** With `viewCounts` the collection counts the rows of every view; the number is part of the name of its tab. */
+export const WithCounts: Story = {
+  render: () => <Bar initialView="open" viewCounts />,
+}
+
+/** A view keeps its number while the state deviates from it: the number says what the saved view shows. */
+export const WithCountsDirty: Story = {
+  render: () => <Bar initialView="open" viewCounts initialState={{search: 'printer'}} initialUserViews={serviceRequestUserViews} />,
+}
+
+/** In server mode the app passes the numbers by view id; a view without one shows none. */
+export const CountsFromTheServer: Story = {
+  render: () => <Bar mode="server" total={1240} viewCounts={{all: 1240, open: 318, 'due-this-week': 1}} />,
+}
+
+/** The bar follows the density of the state of the collection: the view "Billable" is compact. */
+export const Compact: Story = {
+  render: () => <Bar initialView="billable" viewCounts />,
+}
+
+/** The tabs that do not fit keep their numbers in the menu. */
+export const OverflowWithCounts: Story = {
+  render: () => <Bar width={420} initialView="due-this-week" viewCounts initialUserViews={serviceRequestUserViews} />,
+  play: async ({canvasElement}) => {
+    await userEvent.click(within(canvasElement).getByRole('button', {name: 'More'}))
+  },
+}

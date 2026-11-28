@@ -9,7 +9,7 @@
 import { CollectionTable, ListPage, useCollection, type CollectionSnapshot } from '@meimberg/ui'
 import { useUrlCollection } from '@meimberg/ui/next'
 import { PAGE_SIZE, type RequestsAnswer } from '../requests/query'
-import { TODAY, getRequestId, requestDefaults, requestFields, requestViews, type ServiceRequest } from '../requests/requests'
+import { SERVER_REQUEST_VIEW_TYPES, TODAY, getRequestId, requestDefaults, requestFields, requestViews, type ServiceRequest } from '../requests/requests'
 
 interface ServerRequestsListProps extends RequestsAnswer {
   /** The snapshot the server read from the address and answered. */
@@ -19,14 +19,14 @@ interface ServerRequestsListProps extends RequestsAnswer {
 const same = (a: CollectionSnapshot, b: CollectionSnapshot) => JSON.stringify(a) === JSON.stringify(b)
 
 export function ServerRequestsList({ answered, rows, total, totals, groups }: ServerRequestsListProps) {
-  const address = useUrlCollection({ fields: requestFields, views: requestViews, defaults: requestDefaults })
+  // The configuration the server component read the address with.
+  const config = { fields: requestFields, views: requestViews, defaults: requestDefaults, viewTypes: SERVER_REQUEST_VIEW_TYPES }
+  const address = useUrlCollection(config)
   const collection = useCollection({
+    ...config,
     id: 'requests-server',
-    fields: requestFields,
     rows,
     getRowId: getRequestId,
-    views: requestViews,
-    defaults: requestDefaults,
     mode: 'server',
     total,
     loading: !same(address.snapshot, answered),

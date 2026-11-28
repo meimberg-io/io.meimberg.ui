@@ -18,8 +18,8 @@ export type InfoBannerVariant = keyof typeof VARIANT_CLASSES
 export type InfoBannerTone = Exclude<Tone, 'primary'>
 type SemanticTone = Exclude<InfoBannerTone, 'neutral'>
 
-// The text is the foreground colour on a tinted surface. The tone colours as
-// text do not reach the contrast of body text on their own tint.
+// The text is the foreground colour on a tinted surface; the tone shows in
+// surface, border and icon.
 const TONE_SURFACE: Record<SemanticTone, string> = {
   info: 'border-info/40 bg-info/10',
   success: 'border-success/40 bg-success/10',
@@ -28,10 +28,10 @@ const TONE_SURFACE: Record<SemanticTone, string> = {
 }
 
 const TONE_ICON_CLASS: Record<SemanticTone, string> = {
-  info: 'text-info',
-  success: 'text-success',
-  warning: 'text-warning',
-  destructive: 'text-destructive',
+  info: 'text-info-text',
+  success: 'text-success-text',
+  warning: 'text-warning-text',
+  destructive: 'text-destructive-text',
 }
 
 const TONE_ICON: Record<SemanticTone, IconComponent> = {

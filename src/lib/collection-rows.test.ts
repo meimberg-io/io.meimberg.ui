@@ -125,6 +125,24 @@ describe('groupRows', () => {
     ])
   })
 
+  it('reads one record per value: a list of records sorts and groups as no value', () => {
+    interface Team {
+      id: string
+      lead: unknown
+    }
+    const teamFields = defineFields<Team>([{id: 'lead', label: 'Lead', type: 'person'}])
+    const teams: Team[] = [
+      {id: 'a', lead: [{id: 'u1', label: 'Ada Example'}]},
+      {id: 'b', lead: {id: 'u2', label: 'Ben Sample'}},
+      {id: 'c', lead: 'u3'},
+    ]
+    expect(groupRows(teams, teamFields, 'lead', en).map(group => [group.key, group.label, group.rows.map(row => row.id)])).toEqual([
+      ['u2', 'Ben Sample', ['b']],
+      [NO_GROUP_KEY, 'No value', ['a', 'c']],
+    ])
+    expect(sortRows(teams, teamFields, [{field: 'lead', direction: 'asc'}], {locale: 'en-US'}).map(row => row.id)).toEqual(['b', 'a', 'c'])
+  })
+
   it('takes the labels it is given', () => {
     const groups = groupRows(rows, fields, 'urgent', {locale: 'de-DE', labels: {yes: 'Ja', no: 'Nein'}})
     expect(groups.map(group => [group.key, group.label])).toEqual([
@@ -148,6 +166,20 @@ describe('groupRows', () => {
     it('groups by day unless told otherwise', () => {
       expect(groupRows(rows, fields, 'due', en).map(group => group.key)).toEqual(['2026-05-12', '2026-05-20', '2026-05-25', '2026-06-03', NO_GROUP_KEY])
       expect(keyed('day')[0]).toEqual(['2026-05-12', '05/12/2026', ['2']])
+    })
+
+    it('groups a date with a time part by its day, as the filter reads it', () => {
+      const timed = [
+        {...rows[0], id: 'morning', due: '2026-05-20T08:00:00Z'},
+        {...rows[0], id: 'evening', due: '2026-05-20T17:30:00Z'},
+        {...rows[0], id: 'plain', due: '2026-05-20'},
+        {...rows[0], id: 'later', due: '2026-05-21T00:15:00'},
+      ]
+      expect(groupRows(timed, fields, 'due', en).map(group => [group.key, group.label, ids(group.rows)])).toEqual([
+        ['2026-05-20', '05/20/2026', ['morning', 'evening', 'plain']],
+        ['2026-05-21', '05/21/2026', ['later']],
+      ])
+      expect(getGroupKey(fields.find(entry => entry.id === 'due')!, timed[0])).toBe('2026-05-20')
     })
 
     it('groups by week from the first day of the week', () => {

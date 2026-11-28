@@ -126,6 +126,23 @@ describe('DisplayMenu', () => {
       expect(collection().dirty).toBe(false)
     })
 
+    it('leaves a field that is never a column out of the list, also when a stored view names it', async () => {
+      const fields = [...serviceRequestFields, {id: 'dueMonth', label: 'Due month', type: 'month' as const, column: false as const}]
+      const {user, dialog, collection} = await openMenu({fields, initialState: {columns: ['title', 'dueMonth', 'status']}})
+      const group = within(dialog).getByRole('group', {name: 'Columns'})
+      expect(within(group).queryByRole('checkbox', {name: 'Due month'})).toBeNull()
+      expect(within(group).getAllByRole('checkbox')).toHaveLength(10)
+      // The field stays available where it is no column.
+      await user.click(screen.getByRole('combobox', {name: 'Grouping'}))
+      expect(await screen.findByRole('option', {name: 'Due month'})).toBeInTheDocument()
+      await user.keyboard('{Escape}')
+
+      // The hidden field does not count as a visible column: the last two real ones cannot both be switched off.
+      await user.click(within(group).getByRole('checkbox', {name: 'Status'}))
+      expect(collection().state.columns).toEqual(['title'])
+      expect(within(group).getByRole('checkbox', {name: 'Title'})).toBeDisabled()
+    })
+
     it('shows all columns again', async () => {
       const {user, dialog, collection} = await openMenu({initialState: {columns: ['title', 'status']}})
       const group = within(dialog).getByRole('group', {name: 'Columns'})

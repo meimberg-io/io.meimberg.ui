@@ -12,7 +12,7 @@
 // The selection is the hook's own state as well, or controlled through
 // `selection` and `onSelectionChange`.
 
-import {useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react'
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {useDateLocale, useLabels, useUiLocale} from '../i18n/context'
 import {defaultLabels as tableLabels} from '../internal/data-table/labels'
 import type {DataTableServerGroup, DataTableTotals} from '../internal/data-table/types'
@@ -22,7 +22,6 @@ import {
   applySearch,
   DEFAULT_COLLECTION_STATE,
   defaultViewId,
-  fieldReferences,
   groupRows,
   isStateDirty,
   pageCountOf,
@@ -30,6 +29,7 @@ import {
   resolveViewState,
   sortRows,
   toggleFilterValue as toggleValue,
+  weekStartOf,
 } from '../lib/collection'
 import type {
   CollectionDensity,
@@ -41,7 +41,8 @@ import type {
   FilterOperator,
   WeekStart,
 } from '../lib/collection'
-import {getFieldValue, type FieldDefinition} from '../lib/fields'
+import {isoDay, startOfIsoDay} from '../lib/date-presets'
+import {getFieldReference, getFieldValue, type FieldDefinition} from '../lib/fields'
 
 export interface CollectionError {
   title?: string
@@ -77,35 +78,42 @@ export interface CollectionSummary {
 
 export interface UseCollectionOptions<Row> {
   id: string
-  fields: FieldDefinition<Row>[]
-  rows: Row[]
+  /** The fields; the collection reads them and hands them on as they are. Keep the list stable across renders. */
+  fields: readonly FieldDefinition<Row>[]
+  /** The rows; the collection reads them and never changes the list. */
+  rows: readonly Row[]
   getRowId: (row: Row) => string
   /** Views the app ships (readonly). */
-  views?: CollectionView[]
+  views?: readonly CollectionView[]
   /** Views the user saved; controlled. Without `onUserViewsChange` saving is not offered. */
-  userViews?: CollectionView[]
+  userViews?: readonly CollectionView[]
   onUserViewsChange?: (views: CollectionView[]) => void
   /** Id of the view the collection opens with. Default: the first view. */
   defaultView?: string
   /** State under every view. Whoever reads the snapshot from the address passes the same defaults there. */
   defaults?: Partial<CollectionState>
   /** View types this collection offers, in order; the first is the default unless `defaults.viewType` names one. */
-  viewTypes?: string[]
-  /** Controlled snapshot, e.g. from the address. Uncontrolled when omitted. */
+  viewTypes?: readonly string[]
+  /**
+   * Controlled snapshot, e.g. from the address. Uncontrolled when omitted. The owner decides: a change it does not
+   * take over is gone, and the next change builds on the snapshot it passes.
+   */
   snapshot?: CollectionSnapshot
   onSnapshotChange?: (snapshot: CollectionSnapshot) => void
   /** Uncontrolled: the snapshot the collection starts with. Read once; ignored with `snapshot`. */
   defaultSnapshot?: CollectionStart
   /** Controlled selection: the ids of the selected rows. Uncontrolled when omitted. */
-  selection?: string[]
+  selection?: readonly string[]
   /** Reports a selection the user or a zone has set, controlled or not. */
   onSelectionChange?: (selection: string[]) => void
   /** Uncontrolled: the ids selected at the start. Read once; ignored with `selection`. */
-  defaultSelection?: string[]
+  defaultSelection?: readonly string[]
   /**
    * Rows per page; the page itself is `snapshot.page`. Client mode: `rows` is the current page, cut from
    * `filteredRows` in display order (sorted by the state, group after group when grouped). Server mode: `rows`
-   * stay as given and the size only yields `pageCount`. Without it a collection has one page.
+   * stay as given and the size only yields `pageCount`. Without it a collection has one page. A page beyond the
+   * last one becomes the last one, in the snapshot and through `onSnapshotChange`, as soon as the rows are known:
+   * not while `loading`, and in server mode only with `total`.
    */
   pageSize?: number
   /** The current user: what the filter value `@me` stands for on person and reference fields. */
@@ -121,8 +129,25 @@ export interface UseCollectionOptions<Row> {
   total?: number
   loading?: boolean
   error?: CollectionError | null
-  /** The day date presets are resolved against. Default: now. */
+  /**
+   * The day date presets and `due` groups are resolved against. Default: now, in the time zone of the runtime. An
+   * app that renders on a server passes the user's day, or the server and the browser may read two different days.
+   */
   today?: Date
+  /**
+   * The number of rows each view shows, for the view tabs. `true`, client mode: counted over `rows` with the
+   * filters and the search the view itself stores; the search typed into the toolbar and any other deviation from
+   * a view do not count, so a tab says what a click on it leads to. A record by view id: the numbers of the app,
+   * which is how server mode gets them; a view without an entry shows none.
+   */
+  viewCounts?: boolean | Record<string, number>
+  /**
+   * The number of rows behind each chip of a filter shown as chips (`filterAs: 'chips'` at the field). `true`,
+   * client mode: counted over the rows that match the search and every filter except the one on the chip's field.
+   * A record by field id, then by filter value (option value, record id, `true`, or the key of a date chip): the
+   * numbers of the app, which is how server mode gets them; a field without an entry shows none.
+   */
+  filterCounts?: boolean | Record<string, Record<string, number>>
 }
 
 export interface Collection<Row> {
@@ -184,7 +209,7 @@ export interface Collection<Row> {
   total: number
   /** The `pageSize` option when it is a number of at least 1. */
   pageSize: number | undefined
-  /** Number of pages `total` rows fill with `pageSize`; 1 without paging. `rows` shows the last page for a page beyond it. */
+  /** Number of pages `total` rows fill with `pageSize`; 1 without paging. `snapshot.page` never lies beyond it once the rows are known. */
   pageCount: number
   /**
    * Client mode with `pageSize`: count and aggregates over `filteredRows`, as a whole and per group. The content
@@ -215,6 +240,13 @@ export interface Collection<Row> {
    * else the label of `currentUser` for its id; `undefined` when nothing knows the record.
    */
   referenceLabel: (fieldId: string, id: string) => string | undefined
+  /** The number of rows each view shows, by view id; `undefined` unless the `viewCounts` option asks for them. */
+  viewCounts: Record<string, number> | undefined
+  /**
+   * The `filterCounts` option: `true` when a filter shown as chips counts the rows itself, a record with the
+   * numbers of the app by field id, `undefined` for no numbers.
+   */
+  filterCounts: true | Record<string, Record<string, number>> | undefined
 }
 
 const NO_VIEWS: CollectionView[] = []
@@ -248,17 +280,22 @@ function createViewId(taken: Set<string>): string {
 }
 
 export function useCollection<Row>(options: UseCollectionOptions<Row>): Collection<Row> {
-  const {id, fields, rows: allRows, mode = 'client', loading = false, error = null, onSnapshotChange, onUserViewsChange} = options
+  const {id, mode = 'client', loading = false, error = null, onSnapshotChange, onUserViewsChange} = options
+  // The collection hands fields and rows on as the lists they are and changes neither.
+  const fields = options.fields as FieldDefinition<Row>[]
+  const allRows = options.rows as Row[]
   const locale = useUiLocale()
-  const weekStartsOn: WeekStart = useDateLocale().options?.weekStartsOn ?? 0
+  const weekStartsOn: WeekStart = weekStartOf(useDateLocale())
   const groupLabels = useLabels('dataTable', tableLabels)
 
   const shippedViews = useStableData(options.views ?? NO_VIEWS)
   const userViews = useStableData(options.userViews ?? NO_VIEWS)
   const givenDefaults = useStableData(options.defaults)
-  const viewTypes = useStableData(options.viewTypes ?? DEFAULT_VIEW_TYPES)
+  const viewTypes = useStableData(options.viewTypes ?? DEFAULT_VIEW_TYPES) as string[]
   const controlledSnapshot = useStableData(options.snapshot)
   const currentUser = useStableData(options.currentUser)
+  const givenViewCounts = useStableData(options.viewCounts)
+  const givenFilterCounts = useStableData(options.filterCounts)
 
   const views = useMemo(() => {
     const shipped = shippedViews.map(view => (view.readonly ? view : {...view, readonly: true}))
@@ -278,7 +315,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
     const page = start?.page
     return {
       view: startView?.id ?? fallbackViewId,
-      state: {...resolveViewState(startView, defaults), ...withoutUndefined(start?.state)},
+      state: {...resolveViewState(startView, defaults, {fields}), ...withoutUndefined(start?.state)},
       page: page !== undefined && Number.isFinite(page) ? Math.max(1, Math.floor(page)) : 1,
     }
   })
@@ -286,14 +323,37 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
 
   const activeView = views.find(view => view.id === given.view) ?? views.find(view => view.id === fallbackViewId) ?? null
   const activeViewId = activeView?.id ?? null
-  const snapshot = useMemo(() => (given.view === activeViewId ? given : {...given, view: activeViewId}), [given, activeViewId])
-  const {state} = snapshot
-  const baseState = useMemo(() => resolveViewState(activeView, defaults), [activeView, defaults])
+  const {state} = given
+  const baseState = useMemo(() => resolveViewState(activeView, defaults, {fields}), [activeView, defaults, fields])
   const dirty = useMemo(() => isStateDirty(state, baseState, {fields}), [state, baseState, fields])
+
+  const todayTime = options.today?.getTime()
+  const today = useMemo(() => (todayTime === undefined ? undefined : new Date(todayTime)), [todayTime])
+  // The day presets and `due` groups resolve against. Without `today` it is the calendar day of this render, so
+  // what is filtered and counted with a preset is worked out again once a render falls on a new day.
+  const day = isoDay(today ?? new Date())
+  const resolvedToday = useMemo(() => today ?? startOfIsoDay(day), [today, day])
+  const me = currentUser?.id
+  const filteredRows = useMemo(() => {
+    if (mode === 'server') return allRows
+    return applySearch(applyFilters(allRows, fields, state.filters, {today: resolvedToday, weekStartsOn, me}), fields, state.search, {locale})
+  }, [mode, allRows, fields, state.filters, state.search, resolvedToday, weekStartsOn, me, locale])
+  const total = mode === 'server' ? (options.total ?? allRows.length) : filteredRows.length
+  const pageSize = options.pageSize !== undefined && Number.isFinite(options.pageSize) && options.pageSize >= 1 ? Math.floor(options.pageSize) : undefined
+  const pageCount = pageCountOf(total, pageSize)
+  // The rows are known: all of them in client mode, their number in server mode.
+  const rowsKnown = !loading && (mode === 'client' || options.total !== undefined)
+  const page = rowsKnown && pageSize !== undefined ? Math.min(given.page, pageCount) : given.page
+
+  const snapshot = useMemo(
+    () => (given.view === activeViewId && given.page === page ? given : {...given, view: activeViewId, page}),
+    [given, activeViewId, page],
+  )
 
   // What the setters read. They are called from events, after the commit that wrote these values.
   const latest = useRef({
     snapshot,
+    fields,
     views,
     userViews,
     defaults,
@@ -305,9 +365,13 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
     referenceLabel: options.referenceLabel,
     currentUser,
   })
+  // The snapshot as rendered. In controlled mode it is what the owner passed, whatever the setters reported since.
+  const rendered = useRef(snapshot)
   useLayoutEffect(() => {
+    rendered.current = snapshot
     latest.current = {
       snapshot,
+      fields,
       views,
       userViews,
       defaults,
@@ -326,8 +390,20 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
     // A second setter in the same event builds on this snapshot, not on the rendered one.
     current.snapshot = next
     if (!current.controlled) setOwnSnapshot(next)
+    else {
+      // The owner of a controlled snapshot may not take the change over. Once the event is over, the setters build
+      // on what is rendered again; a render with the new snapshot has written it there by then or does so later.
+      queueMicrotask(() => {
+        if (latest.current.snapshot === next) latest.current.snapshot = rendered.current
+      })
+    }
     current.onSnapshotChange?.(next)
   }, [])
+
+  // A page beyond the last one: the snapshot above already reads the last page; the owner of the state hears of it.
+  useEffect(() => {
+    if (given.page !== page) commit(latest.current.snapshot)
+  }, [given.page, page, commit])
 
   const change = useCallback(
     (patch: Partial<CollectionState>, resetPage: boolean) => {
@@ -342,15 +418,15 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
 
   const setView = useCallback(
     (viewId: string) => {
-      const {views: known, defaults: under} = latest.current
+      const {views: known, defaults: under, fields: definitions} = latest.current
       const view = known.find(entry => entry.id === viewId)
-      if (view !== undefined) commit({view: view.id, state: resolveViewState(view, under), page: 1})
+      if (view !== undefined) commit({view: view.id, state: resolveViewState(view, under, {fields: definitions}), page: 1})
     },
     [commit],
   )
   const resetToView = useCallback(() => {
-    const {views: known, defaults: under, snapshot: current} = latest.current
-    commit({view: current.view, state: resolveViewState(known.find(entry => entry.id === current.view), under), page: 1})
+    const {views: known, defaults: under, snapshot: current, fields: definitions} = latest.current
+    commit({view: current.view, state: resolveViewState(known.find(entry => entry.id === current.view), under, {fields: definitions}), page: 1})
   }, [commit])
 
   const setFilters = useCallback((filters: FilterCondition[]) => change({filters}, true), [change])
@@ -404,9 +480,10 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
         state: {...current.snapshot.state},
         ...(active?.pinnedFilters ? {pinnedFilters: [...active.pinnedFilters]} : {}),
       }
-      current.userViews = [...current.userViews, view]
+      const userViews = [...current.userViews, view]
+      current.userViews = userViews
       current.views = [...current.views, view]
-      current.onUserViewsChange?.(current.userViews)
+      current.onUserViewsChange?.(userViews)
       commit({...current.snapshot, view: view.id})
       return view.id
     },
@@ -423,50 +500,59 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
       const current = latest.current
       const target = current.userViews.find(view => view.id === viewId)
       if (target === undefined || target.readonly || !current.views.includes(target)) return
-      current.userViews = current.userViews.filter(view => view !== target)
+      const userViews = current.userViews.filter(view => view !== target)
+      current.userViews = userViews
       current.views = current.views.filter(view => view !== target)
-      current.onUserViewsChange?.(current.userViews)
+      current.onUserViewsChange?.(userViews)
       if (current.snapshot.view !== viewId) return
       const fallback = defaultViewId(current.views, current.defaultView)
-      commit({view: fallback, state: resolveViewState(current.views.find(view => view.id === fallback), current.defaults), page: 1})
+      const state = resolveViewState(current.views.find(view => view.id === fallback), current.defaults, {fields: current.fields})
+      commit({view: fallback, state, page: 1})
     },
     [commit],
   )
   const canSave = onUserViewsChange !== undefined
 
-  const todayTime = options.today?.getTime()
-  const today = useMemo(() => (todayTime === undefined ? undefined : new Date(todayTime)), [todayTime])
-  const me = currentUser?.id
-  const filteredRows = useMemo(() => {
-    if (mode === 'server') return allRows
-    return applySearch(applyFilters(allRows, fields, state.filters, {today, weekStartsOn, me}), fields, state.search, {locale})
-  }, [mode, allRows, fields, state.filters, state.search, today, weekStartsOn, me, locale])
-  const total = mode === 'server' ? (options.total ?? allRows.length) : filteredRows.length
   const rowsIgnoringFilter = useCallback(
     (fieldId: string) => {
       if (mode === 'server' || !state.filters.some(condition => condition.field === fieldId)) return filteredRows
       const others = state.filters.filter(condition => condition.field !== fieldId)
-      return applySearch(applyFilters(allRows, fields, others, {today, weekStartsOn, me}), fields, state.search, {locale})
+      return applySearch(applyFilters(allRows, fields, others, {today: resolvedToday, weekStartsOn, me}), fields, state.search, {locale})
     },
-    [mode, filteredRows, allRows, fields, state.filters, state.search, today, weekStartsOn, me, locale],
+    [mode, filteredRows, allRows, fields, state.filters, state.search, resolvedToday, weekStartsOn, me, locale],
   )
 
-  const pageSize = options.pageSize !== undefined && Number.isFinite(options.pageSize) && options.pageSize >= 1 ? Math.floor(options.pageSize) : undefined
-  const pageCount = pageCountOf(total, pageSize)
+  // Each view against all rows: the work depends on rows and views, not on the state, so typing and filtering reuse it.
+  const viewCounts = useMemo<Record<string, number> | undefined>(() => {
+    if (givenViewCounts === undefined || givenViewCounts === false) return undefined
+    if (givenViewCounts !== true) return givenViewCounts
+    if (mode === 'server') return undefined
+    const counts: Record<string, number> = {}
+    for (const view of views) {
+      const viewState = resolveViewState(view, defaults, {fields})
+      const matching = applyFilters(allRows, fields, viewState.filters, {today: resolvedToday, weekStartsOn, me})
+      counts[view.id] = applySearch(matching, fields, viewState.search, {locale}).length
+    }
+    return counts
+  }, [givenViewCounts, mode, views, defaults, allRows, fields, resolvedToday, weekStartsOn, me, locale])
+  // Counting in the client needs all rows; the rows of server mode are one page.
+  const countsInClient = givenFilterCounts === true && mode !== 'server'
+  const filterCounts = typeof givenFilterCounts === 'object' ? givenFilterCounts : countsInClient ? true : undefined
+
   const paged = mode === 'client' && pageSize !== undefined
   // A page is cut from the rows in the order the content shows them, so the hook orders them itself while it pages.
   const ordered = useMemo(() => {
     if (!paged) return null
     const sorted = sortRows(filteredRows, fields, state.sort, {locale})
     const direction = state.sort.find(entry => entry.field === state.grouping)?.direction
-    const groups = groupRows(sorted, fields, state.grouping, {locale, today, weekStartsOn, direction, labels: groupLabels})
+    const groups = groupRows(sorted, fields, state.grouping, {locale, today: resolvedToday, weekStartsOn, direction, labels: groupLabels})
     const totals: DataTableTotals = {count: filteredRows.length, aggregates: aggregateRows(filteredRows, fields)}
     if (groups.length === 0) return {rows: sorted, summary: {totals}}
     return {
       rows: groups.flatMap(group => group.rows),
       summary: {totals, groups: groups.map(({key, label, count, aggregates}) => ({key, label, count, aggregates}))},
     }
-  }, [paged, filteredRows, fields, state.sort, state.grouping, locale, today, weekStartsOn, groupLabels])
+  }, [paged, filteredRows, fields, state.sort, state.grouping, locale, resolvedToday, weekStartsOn, groupLabels])
   const rows = useMemo(
     () => (ordered === null || pageSize === undefined ? filteredRows : pageRows(ordered.rows, snapshot.page, pageSize)),
     [ordered, filteredRows, snapshot.page, pageSize],
@@ -475,8 +561,8 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
 
   const getRowId = useCallback((row: Row) => latest.current.getRowId(row), [])
   const rowIds = useMemo(() => allRows.map(row => options.getRowId(row)), [allRows]) // eslint-disable-line react-hooks/exhaustive-deps -- an inline `getRowId` is a new function on every render and reads the same id
-  const [storedSelection, setStoredSelection] = useState<string[]>(() => options.defaultSelection ?? NO_SELECTION)
-  const controlledSelection = useStableData(options.selection)
+  const [storedSelection, setStoredSelection] = useState<string[]>(() => (options.defaultSelection ? [...options.defaultSelection] : NO_SELECTION))
+  const controlledSelection = useStableData(options.selection) as string[] | undefined
   const givenSelection = controlledSelection ?? storedSelection
   const selection = useMemo(() => {
     // In server mode the rows are one page: a row on another page stays selected.
@@ -514,7 +600,8 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
       if (field.type !== 'reference' && field.type !== 'person') continue
       const labels = new Map<string, string>()
       for (const row of allRows) {
-        for (const reference of fieldReferences(getFieldValue(field, row))) labels.set(reference.id, reference.label)
+        const reference = getFieldReference(getFieldValue(field, row))
+        if (reference !== null) labels.set(reference.id, reference.label)
       }
       byField.set(field.id, labels)
     }
@@ -587,13 +674,15 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
       weekStartsOn,
       currentUser,
       referenceLabel,
+      viewCounts,
+      filterCounts,
     }),
     [
       id, fields, mode, snapshot, state, activeView, baseState, dirty, views, viewTypes, setView, setFilters,
       toggleFilterValue, setSearch, setSort, setGrouping, setColumns, setColumnSizes, setDensity, setViewType,
       setDisplay, setPage, resetToView, canSave, saveView, saveViewAs, renameView, deleteView, rows, filteredRows,
       allRows, rowsIgnoringFilter, total, pageSize, pageCount, summary, selection, setSelection, selectedRows,
-      clearSelection, loading, error, getRowId, today, weekStartsOn, currentUser, referenceLabel,
+      clearSelection, loading, error, getRowId, today, weekStartsOn, currentUser, referenceLabel, viewCounts, filterCounts,
     ],
   )
 }

@@ -101,7 +101,8 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
       : appOptions
 
   const allIds = fields.filter(isColumnField).map(field => field.id)
-  const visibleIds = state.columns ?? allIds
+  // A field that is never a column is no column of a view either, whatever a stored view lists.
+  const visibleIds = state.columns === null ? allIds : state.columns.filter(id => allIds.includes(id))
   const toggleColumn = (id: string) => {
     const shown = visibleIds.includes(id)
     if (shown && visibleIds.length === 1) return
@@ -114,7 +115,7 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
     }
     collection.setColumns(next.length === allIds.length && next.every((entry, index) => entry === allIds[index]) ? null : next)
   }
-  const listedColumns = [...visibleIds.filter(id => allIds.includes(id)), ...allIds.filter(id => !visibleIds.includes(id))]
+  const listedColumns = [...visibleIds, ...allIds.filter(id => !visibleIds.includes(id))]
 
   return (
     <div data-slot="display-panel" className={cn('flex flex-col gap-4', className)}>

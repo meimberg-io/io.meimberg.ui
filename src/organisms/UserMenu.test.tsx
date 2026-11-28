@@ -60,7 +60,7 @@ describe('UserMenu', () => {
     )
     await user.click(screen.getByRole('button', {name: /User menu$/}))
     const item = await screen.findByRole('button', {name: 'Sign out'})
-    expect(item.className).toContain('text-destructive')
+    expect(item.className).toContain('text-destructive-text')
     await user.click(item)
     expect(onSelect).toHaveBeenCalledOnce()
     await waitFor(() => expect(screen.queryByRole('button', {name: 'Sign out'})).not.toBeInTheDocument())
@@ -71,7 +71,7 @@ describe('UserMenu', () => {
       <UserMenu name="Alex" email="a@example.com" items={[{label: 'Switch workspace', onSelect: vi.fn()}]} />,
     )
     await user.click(screen.getByRole('button', {name: /User menu$/}))
-    expect((await screen.findByRole('button', {name: 'Switch workspace'})).className).not.toContain('text-destructive')
+    expect((await screen.findByRole('button', {name: 'Switch workspace'})).className).not.toContain('text-destructive-text')
   })
 
   it('renders the footer slot', async () => {

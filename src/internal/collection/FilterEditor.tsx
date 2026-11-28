@@ -3,7 +3,9 @@
 // The editor of one field's filter: the operator choice and the value editor
 // of the field type. It writes every complete condition to the collection at
 // once; an incomplete one (one bound of "between", an empty text) is the
-// editor's draft and no filter yet.
+// editor's draft and no filter yet. Text is written a moment after the last
+// keystroke, and at once on Enter, when the field loses the focus and when the
+// editor goes away, so closing the popover right after typing keeps the text.
 
 import {useEffect, useId, useMemo, useRef, useState, type ReactNode} from 'react'
 import {BadgeDot} from '../../atoms/Badge'
@@ -25,12 +27,12 @@ import {useLabels} from '../../i18n/context'
 import {
   DATE_RANGE_PRESET_IDS,
   ME_TOKEN,
-  datePresetId,
   defaultFilterOperatorLabels,
   filterOperators,
   isFilterValid,
 } from '../../lib/collection'
 import type {FilterCondition, FilterOperator} from '../../lib/collection'
+import {datePresetId} from '../../lib/collection-state'
 import {isNumericField} from '../../lib/fields'
 import type {
   BooleanFieldDefinition,
@@ -48,11 +50,11 @@ import {defaultDatePresetLabels, defaultFilterMenuLabels, type FilterMenuLabels}
 
 const TONE_DOT: Record<Tone, string> = {
   neutral: 'text-muted-foreground',
-  primary: 'text-primary',
-  success: 'text-success',
-  warning: 'text-warning',
-  info: 'text-info',
-  destructive: 'text-destructive',
+  primary: 'text-primary-text',
+  success: 'text-success-text',
+  warning: 'text-warning-text',
+  info: 'text-info-text',
+  destructive: 'text-destructive-text',
 }
 
 const SET_OPERATORS = new Set<FilterOperator>(['in', 'notIn'])
@@ -98,6 +100,15 @@ export function FilterEditor<Row>({fieldId, operator: initialOperator}: FilterEd
   )
   // Values typed so far that do not make a complete condition yet.
   const [pending, setPending] = useState<string[] | null>(null)
+  // Text typed into a text value that is not written yet, and how to write it: read when the editor goes away.
+  const textDraft = useRef<string | null>(null)
+  const writeText = useRef<((text: string) => void) | null>(null)
+  useEffect(
+    () => () => {
+      if (textDraft.current !== null) writeText.current?.(textDraft.current)
+    },
+    [],
+  )
 
   if (field === undefined || operator === undefined) return null
 
@@ -118,8 +129,11 @@ export function FilterEditor<Row>({fieldId, operator: initialOperator}: FilterEd
 
   const changeOperator = (next: FilterOperator) => {
     if (next === operator) return
+    // Text that is typed and not written yet is the value the new operator starts with.
+    const current = textDraft.current === null ? values : [textDraft.current]
+    textDraft.current = null
     setOperator(next)
-    write(next, adaptValues(values, operator, next))
+    write(next, adaptValues(current, operator, next))
   }
 
   const apply = (next: string[]) => write(operator, next)
@@ -144,7 +158,18 @@ export function FilterEditor<Row>({fieldId, operator: initialOperator}: FilterEd
         />
       )}
       {!NO_VALUE_OPERATORS.has(operator) && (
-        <ValueEditor field={field} operator={operator} values={values} onChange={apply} onToggle={toggle} labels={l} />
+        <ValueEditor
+          field={field}
+          operator={operator}
+          values={values}
+          onChange={apply}
+          onToggle={toggle}
+          onTextDraft={(text, write) => {
+            textDraft.current = text
+            writeText.current = write
+          }}
+          labels={l}
+        />
       )}
       {(committed !== undefined || pending !== null) && (
         <div className="flex justify-end">
@@ -163,10 +188,12 @@ interface ValueEditorProps<Row> {
   values: string[]
   onChange: (next: string[]) => void
   onToggle: (value: string) => void
+  /** Reports the text of a text value that is typed and not written yet, with the function that writes it; `null` once it is written. */
+  onTextDraft: (text: string | null, write: (text: string) => void) => void
   labels: FilterMenuLabels
 }
 
-function ValueEditor<Row>({field, operator, values, onChange, onToggle, labels}: ValueEditorProps<Row>) {
+function ValueEditor<Row>({field, operator, values, onChange, onToggle, onTextDraft, labels}: ValueEditorProps<Row>) {
   if (isNumericField(field)) {
     return (
       <Bounds operator={operator} values={values} onChange={onChange} labels={labels}>
@@ -182,7 +209,7 @@ function ValueEditor<Row>({field, operator, values, onChange, onToggle, labels}:
     case 'person':
       return <ReferenceChecklist field={field} values={values} onToggle={onToggle} labels={labels} />
     case 'text':
-      return <TextValue value={values[0] ?? ''} onChange={next => onChange(next === '' ? [] : [next])} labels={labels} name={field.label} />
+      return <TextValue value={values[0] ?? ''} onChange={next => onChange(next === '' ? [] : [next])} onDraft={onTextDraft} labels={labels} name={field.label} />
     case 'date':
       return <DateValue operator={operator} values={values} onChange={onChange} labels={labels} name={field.label} />
     case 'month':
@@ -317,7 +344,7 @@ interface ReferenceChecklistProps<Row> {
 }
 
 /**
- * The references of a field: from `loadOptions`, or the ones the rows carry. A `person` field of a collection that
+ * The references of a field: from `loadOptions`, else its `options`, else the ones the rows carry. A `person` field of a collection that
  * knows the current user offers "Me" first; it writes the token and no user id, so a saved view fits every user.
  */
 function ReferenceChecklist<Row>({field, values, onToggle, labels}: ReferenceChecklistProps<Row>) {
@@ -332,7 +359,10 @@ function ReferenceChecklist<Row>({field, values, onToggle, labels}: ReferenceChe
     if (dependsOn === undefined) return {}
     return {[dependsOn]: filters.filter(condition => condition.field === dependsOn).flatMap(condition => condition.values)}
   }, [dependsOn, filters])
-  const inRows = useMemo(() => (loadOptions ? NO_REFERENCES : referencesInRows(field, collection.allRows)), [loadOptions, field, collection.allRows])
+  const inRows = useMemo(
+    () => (loadOptions ? NO_REFERENCES : (field.options ?? referencesInRows(field, collection.allRows))),
+    [loadOptions, field, collection.allRows],
+  )
   const loader = useMemo(
     () => (loadOptions ? (text: string) => loadOptions(text, context) : undefined),
     [loadOptions, context],
@@ -384,25 +414,32 @@ function ReferenceChecklist<Row>({field, values, onToggle, labels}: ReferenceChe
 interface TextValueProps {
   value: string
   onChange: (next: string) => void
+  /** Reports the text that is typed and not written yet, with the function that writes it; `null` once it is written. */
+  onDraft: (text: string | null, write: (text: string) => void) => void
   labels: FilterMenuLabels
   name: string
 }
 
-/** Commits the text a moment after the last keystroke, and at once on Enter. */
-function TextValue({value, onChange, labels, name}: TextValueProps) {
+/** Commits the text a moment after the last keystroke, and at once on Enter and when the field loses the focus. */
+function TextValue({value, onChange, onDraft, labels, name}: TextValueProps) {
   const [text, setText] = useState(value)
   const [previous, setPrevious] = useState(value)
   if (value !== previous) {
     setPrevious(value)
     setText(value)
   }
-  const commit = useRef(onChange)
+  const latest = useRef({onChange, onDraft})
   useEffect(() => {
-    commit.current = onChange
+    latest.current = {onChange, onDraft}
+  })
+  const write = useRef((next: string) => {
+    latest.current.onDraft(null, write.current)
+    latest.current.onChange(next)
   })
   useEffect(() => {
+    latest.current.onDraft(text === value ? null : text, write.current)
     if (text === value) return
-    const timer = setTimeout(() => commit.current(text), TEXT_COMMIT_DELAY)
+    const timer = setTimeout(() => write.current(text), TEXT_COMMIT_DELAY)
     return () => clearTimeout(timer)
   }, [text, value])
   return (
@@ -412,8 +449,11 @@ function TextValue({value, onChange, labels, name}: TextValueProps) {
       placeholder={labels.textPlaceholder}
       value={text}
       onChange={event => setText(event.target.value)}
+      onBlur={() => {
+        if (text !== value) write.current(text)
+      }}
       onKeyDown={event => {
-        if (event.key === 'Enter' && text !== value) onChange(text)
+        if (event.key === 'Enter' && text !== value) write.current(text)
       }}
     />
   )

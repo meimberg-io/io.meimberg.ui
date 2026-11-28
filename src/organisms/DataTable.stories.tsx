@@ -39,6 +39,19 @@ type Story = StoryObj<typeof meta>
 
 const FIRST_ROWS = workOrders.slice(0, 12)
 const BULK_ROWS = makeWorkOrders(10_000)
+
+const TITLE_NOTES = [
+  '',
+  ' and record every reading in the maintenance log before the shift ends',
+  '',
+  ' after the supplier has confirmed the delivery of the spare parts, then report to the site lead and attach the photos of the finished work',
+  ' together with the neighbouring unit',
+]
+/** The work orders with titles of very different length: one line, two lines, and more than the cell shows. */
+const withLongTitles = (orders: WorkOrder[]): WorkOrder[] => orders.map((order, index) => ({...order, title: `${order.title}${TITLE_NOTES[index % TITLE_NOTES.length]}`}))
+const wrappingFields = (wrap: boolean | number) => workOrderFields.map(field => (field.id === 'title' && field.type === 'text' ? {...field, wrap} : field))
+const WRAPPING_ROWS = withLongTitles(FIRST_ROWS)
+const WRAPPING_BULK_ROWS = withLongTitles(BULK_ROWS)
 const SERVER_EXAMPLE = makeServerExample()
 
 type TableProps = Partial<ComponentProps<typeof DataTable<WorkOrder>>>
@@ -237,6 +250,7 @@ export const Loading: Story = {
   render: () => <Table rows={[]} loading />,
 }
 
+/** The rows stay and stay operable; a thin line under the header row says that the table reloads. On a narrow screen it stands at the top of the cards. */
 export const LoadingMore: Story = {
   name: 'Loading more (rows stay)',
   render: () => <Table loading />,
@@ -397,4 +411,76 @@ export const EditableCompact: Story = {
       <EditableTable />
     </div>
   ),
+}
+
+/** `wrap` at a text field: the title breaks into up to two lines, the rest is cut off. Rows differ in height. */
+export const WrappingCells: Story = {
+  render: () => <Table fields={wrappingFields(true)} rows={WRAPPING_ROWS} onRowOpen={() => undefined} />,
+}
+
+/** `wrap: 4` shows up to four lines; in the compact density a one-line row keeps the height of the tier, also with a title that opens the row. */
+export const WrappingCellsCompact: Story = {
+  render: () => (
+    <div data-density="compact">
+      <Table fields={wrappingFields(4)} rows={WRAPPING_ROWS} grouping="status" onRowOpen={() => undefined} />
+    </div>
+  ),
+}
+
+/** Rows of different height are measured as they render: the window stays bounded and the keyboard reaches every row. */
+export const VirtualisedWrapping: Story = {
+  name: 'Virtualised, wrapping titles (10,000 rows)',
+  render: () => <SelectableTable fields={wrappingFields(true)} rows={WRAPPING_BULK_ROWS} maxHeight={480} pinned={['title']} />,
+}
+
+export const VirtualisedWrappingGrouped: Story = {
+  name: 'Virtualised, wrapping titles, grouped',
+  render: () => <GroupedTable fields={wrappingFields(3)} rows={WRAPPING_BULK_ROWS} maxHeight={480} />,
+}
+
+/** A group header says more than its label: a muted description after the count and a passive summary before the sums. */
+export const GroupDescriptionAndSummary: Story = {
+  render: () => (
+    <GroupedTable
+      rows={workOrders}
+      groupDescription={({key}) =>
+        key === 'blocked' ? 'Waiting for material or a decision' : key === 'done' ? 'Closed and ready for invoicing' : undefined
+      }
+      groupSummary={({rows}) => {
+        const unscheduled = rows.filter(row => row.due === null).length
+        const overPlan = rows.filter(row => row.hoursBooked > row.hoursPlanned).length
+        return (
+          <>
+            {unscheduled > 0 && <Badge compact>{unscheduled} unscheduled</Badge>}
+            {overPlan > 0 && (
+              <Badge compact tone="warning">
+                {overPlan} over plan
+              </Badge>
+            )}
+          </>
+        )
+      }}
+    />
+  ),
+}
+
+/** The select column and the actions column take 40 and 80 px, in both densities; a click anywhere in a select cell toggles its row. */
+export const ControlColumns: Story = {
+  render: () => (
+    <div className="flex flex-col gap-6">
+      <SelectableTable rowActions={rowActions} pinned={['title']} />
+      <div data-density="compact">
+        <SelectableTable rowActions={rowActions} pinned={['title']} grouping="status" />
+      </div>
+    </div>
+  ),
+}
+
+/**
+ * Below 768 px the table is a list of cards. A long list is windowed against the page or the ancestor that scrolls
+ * it: of 10,000 rows only the cards in view are in the DOM. On a wide screen this story is the virtualised table.
+ */
+export const NarrowCards: Story = {
+  name: 'Card list on a narrow screen (10,000 rows)',
+  render: () => <SelectableTable fields={wrappingFields(true)} rows={WRAPPING_BULK_ROWS} maxHeight={480} grouping="status" rowActions={rowActions} />,
 }

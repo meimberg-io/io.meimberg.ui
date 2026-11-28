@@ -73,7 +73,7 @@ const ITEM_CLS =
   'flex w-full items-center gap-2 rounded-sm px-2 py-2 body text-left cursor-pointer focus-visible:outline-none'
 const ITEM_TONE_CLS = {
   neutral: 'hover:bg-accent focus-visible:bg-accent',
-  destructive: 'text-destructive hover:bg-destructive/10 focus-visible:bg-destructive/10',
+  destructive: 'text-destructive-text hover:bg-destructive/10 focus-visible:bg-destructive/10',
 } as const
 
 const TRIGGER_CLS: Record<UserMenuPlacement, string> = {

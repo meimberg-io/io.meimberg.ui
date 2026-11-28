@@ -9,7 +9,7 @@ import {
   stringifyCollectionParams,
 } from './collection'
 import type {CollectionSnapshot, CollectionState, CollectionView, FilterCondition, FilterOperator} from './collection'
-import {defineFields} from './fields'
+import {defineFields, isGroupableField} from './fields'
 import type {FieldDefinition} from './fields'
 
 interface Task {
@@ -56,9 +56,13 @@ const views: CollectionView[] = [
     readonly: true,
     state: {filters: [openFilter], sort: [{field: 'due', direction: 'asc'}], grouping: 'status', columns: ['title', 'due'], display: {duration: 'decimal'}},
   },
-  {id: 'mine', label: 'Mine', state: {search: 'printer', density: 'compact', viewType: 'cards'}},
-  {id: 'wide', label: 'Wide', state: {columnSizes: {title: 320, due: 96}}},
+  {id: 'mine', label: 'Mine', readonly: true, state: {search: 'printer', density: 'compact', viewType: 'cards'}},
+  {id: 'wide', label: 'Wide', readonly: true, state: {columnSizes: {title: 320, due: 96}}},
 ]
+
+// A view a user saved: it carries no `readonly`.
+const saved: CollectionView = {id: 'view-1a2b3c4d', label: 'Urgent toner', state: {filters: [openFilter], search: 'toner', density: 'compact'}}
+const withSaved = [...views, saved]
 
 const options = {fields, views}
 const state = (partial: Partial<CollectionState> = {}): CollectionState => ({...DEFAULT_COLLECTION_STATE, ...partial})
@@ -130,6 +134,14 @@ describe('serializeCollection', () => {
     expect(query(snapshot('all', {filters: [{field: 'due', operator: 'between', values: ['@thisWeek']}]}))).toBe('f.due=between:@thisWeek')
   })
 
+  it('writes and reads a date comparison that includes its day, with a date or a preset', () => {
+    const untilToday: FilterCondition = {field: 'due', operator: 'lte', values: ['@today']}
+    expect(query(snapshot('all', {filters: [untilToday]}))).toBe('f.due=lte:@today')
+    expect(parse('f.due=lte:@today').state.filters).toEqual([untilToday])
+    expect(parse('f.due=gte:2026-05-19').state.filters).toEqual([{field: 'due', operator: 'gte', values: ['2026-05-19']}])
+    expect(parse('f.due=between:@nextWeek').state.filters).toEqual([{field: 'due', operator: 'between', values: ['@nextWeek']}])
+  })
+
   it('writes and reads the token for the current user', () => {
     const mine: FilterCondition = {field: 'owner', operator: 'in', values: ['@me']}
     expect(query(snapshot('all', {filters: [mine]}))).toBe('f.owner=in:@me')
@@ -150,6 +162,46 @@ describe('serializeCollection', () => {
 
   it('writes the whole state for a view it does not know', () => {
     expect(query(snapshot('fresh', {grouping: 'status'}))).toBe('view=fresh&q=&f=&sort=&group=status&cols=*&w=&density=comfortable&as=table&d=')
+  })
+
+  it('writes a view of a user with its whole state, so the link does not depend on who has the view', () => {
+    const own = {view: saved.id, state: state(saved.state), page: 1}
+    const text = stringifyCollectionParams(serializeCollection(own, {views: withSaved}))
+    expect(text).toBe('view=view-1a2b3c4d&q=toner&f.status=in:new,active&sort=&group=-&cols=*&w=&density=compact&as=table&d=')
+    // Whoever has the view reads the view in its own state.
+    expect(parseCollection(new URLSearchParams(text), {fields, views: withSaved})).toEqual(own)
+    // Whoever does not have it reads the default view in the same state.
+    expect(parseCollection(new URLSearchParams(text), {fields, views})).toEqual({...own, view: 'all'})
+  })
+
+  it('names a view of a user even when it is the default view', () => {
+    const own = {view: saved.id, state: state(saved.state), page: 1}
+    expect(serializeCollection(own, {views: [saved]}).get('view')).toBe(saved.id)
+    expect(serializeCollection(own, {views: withSaved, defaultView: saved.id}).get('view')).toBe(saved.id)
+  })
+
+  it('agrees with the collection on the column list when it knows the fields', () => {
+    const everyColumn = fields.map(field => field.id)
+    expect(query(snapshot('all', {columns: everyColumn}))).toContain('cols=')
+    expect(stringifyCollectionParams(serializeCollection(snapshot('all', {columns: everyColumn}), {views, fields}))).toBe('')
+    expect(stringifyCollectionParams(serializeCollection(snapshot('all', {columns: ['title']}), {views, fields}))).toBe('cols=title')
+  })
+
+  it('leaves a condition of a view on a field the collection does not have out of the comparison', () => {
+    const stale: CollectionView = {id: 'stale', label: 'Stale', readonly: true, state: {filters: [openFilter, {field: 'gone', operator: 'in', values: ['x']}]}}
+    const resolved = {view: 'stale', state: state({filters: [openFilter]}), page: 1}
+    expect(stringifyCollectionParams(serializeCollection(resolved, {views: [...views, stale], fields}))).toBe('view=stale')
+    expect(parseCollection(new URLSearchParams('view=stale'), {views: [...views, stale], fields})).toEqual(resolved)
+  })
+
+  it.each(['f', 'd', 'w', 'f.tasks'])('rejects the prefix %j, which reads as a filter, a display option or a width', prefix => {
+    expect(() => serializeCollection(snapshot('all'), {views, prefix})).toThrow(/prefix.*reserved/)
+    expect(() => parseCollection(new URLSearchParams(''), {...options, prefix})).toThrow(/prefix.*reserved/)
+    expect(() => mergeCollectionParams(new URLSearchParams(''), new URLSearchParams(''), prefix)).toThrow(/prefix.*reserved/)
+  })
+
+  it('takes a prefix that only starts with one of the reserved letters', () => {
+    expect(query(snapshot('all', {search: 'x'}), {prefix: 'files'})).toBe('files.q=x')
   })
 
   it('writes the column widths as a whole when they deviate from the view', () => {
@@ -227,9 +279,36 @@ describe('parseCollection', () => {
     expect(parse('view=open&sort=gone').state.sort).toEqual(openState.sort)
   })
 
+  it('drops a field from the sort that is not sortable', () => {
+    const unsortable = [...fields, {id: 'body', label: 'Body', type: 'text' as const, sortable: false}]
+    expect(parseCollection(new URLSearchParams('sort=body,-title'), {views, fields: unsortable}).state.sort).toEqual([{field: 'title', direction: 'desc'}])
+  })
+
   it('drops an unknown grouping', () => {
     expect(parse('view=open&group=gone').state.grouping).toBe('status')
     expect(parse('group=owner').state.grouping).toBe('owner')
+  })
+
+  it('drops a grouping by a field that is not groupable', () => {
+    expect(parse('view=open&group=title').state.grouping).toBe('status')
+    expect(parse('group=estimate').state.grouping).toBeNull()
+    const grouped = [...fields, {id: 'code', label: 'Code', type: 'text' as const, groupable: true}]
+    expect(parseCollection(new URLSearchParams('group=code'), {views, fields: grouped}).state.grouping).toBe('code')
+  })
+
+  it('takes a view type only from the ones the collection offers, when it knows them', () => {
+    expect(parse('as=anything').state.viewType).toBe('anything')
+    const offered = {...options, viewTypes: ['table', 'cards']}
+    expect(parseCollection(new URLSearchParams('as=cards'), offered).state.viewType).toBe('cards')
+    expect(parseCollection(new URLSearchParams('as=anything'), offered).state.viewType).toBe('table')
+    expect(parseCollection(new URLSearchParams('view=mine&as=anything'), offered).state.viewType).toBe('cards')
+  })
+
+  it('takes no display option named like the prototype of a record', () => {
+    expect(parse('view=open&d.__proto__=x').state.display).toEqual({duration: 'decimal'})
+    const read = parse('d.__proto__=x&d.rows=5').state.display
+    expect(read).toEqual({rows: '5'})
+    expect(Object.getPrototypeOf(read)).toBe(Object.prototype)
   })
 
   it('drops unknown and repeated columns', () => {
@@ -416,13 +495,15 @@ function randomCondition(random: Random): FilterCondition {
   return {field: field.id, operator, values: [value()]}
 }
 
+const groupableIds = fields.filter(isGroupableField).map(field => field.id)
+
 function randomState(random: Random, base: CollectionState): CollectionState {
   const ids = fields.map(field => field.id)
   const next = {...base}
   if (random.chance(0.5)) next.filters = Array.from({length: random.int(4)}, () => randomCondition(random))
   if (random.chance(0.4)) next.search = random.pick(TEXTS)
   if (random.chance(0.4)) next.sort = random.subset(ids).map(field => ({field, direction: random.pick(['asc', 'desc'] as const)}))
-  if (random.chance(0.4)) next.grouping = random.chance(0.3) ? null : random.pick(ids)
+  if (random.chance(0.4)) next.grouping = random.chance(0.3) ? null : random.pick(groupableIds)
   if (random.chance(0.4)) next.columns = random.chance(0.3) ? null : random.subset(ids)
   if (random.chance(0.3)) next.columnSizes = Object.fromEntries(random.subset(ids).map(id => [id, 40 + random.int(1000)]))
   if (random.chance(0.3)) next.density = random.pick(['comfortable', 'compact'] as const)
@@ -441,8 +522,9 @@ describe('round trip', () => {
       const prefix = random.pick([undefined, 't', 'list.a'])
       const defaultView = random.pick([undefined, 'open', 'mine', 'gone'])
       const noViews = random.chance(0.1)
-      const available = noViews ? [] : views
-      const view = noViews ? null : random.pick(views)
+      // Shipped views and a view of a user, which the address writes with its whole state.
+      const available = noViews ? [] : withSaved
+      const view = noViews ? null : random.pick(withSaved)
       const base = {...DEFAULT_COLLECTION_STATE, ...defaults, ...view?.state}
       const written: CollectionSnapshot = {
         view: view?.id ?? null,
@@ -450,7 +532,8 @@ describe('round trip', () => {
         page: random.chance(0.7) ? 1 : 1 + random.int(40),
       }
       const address = {views: available, defaults, defaultView, prefix}
-      const text = stringifyCollectionParams(serializeCollection(written, address))
+      // With and without the fields: they only decide how short the address is.
+      const text = stringifyCollectionParams(serializeCollection(written, random.chance(0.5) ? {...address, fields} : address))
       const read = parseCollection(new URLSearchParams(text), {...address, fields})
       expect(read, `run ${run}: ?${text}`).toEqual(written)
     }

@@ -181,7 +181,7 @@ function SelectTriggerIcon({tone = 'neutral', className, children}: SelectTrigge
       className={cn(
         'grid shrink-0 place-items-center overflow-hidden [&_svg]:size-3.5',
         TRIGGER_ICON_BOX[size],
-        tone === 'primary' ? 'bg-primary/12 text-primary' : 'bg-surface-2 text-muted-foreground',
+        tone === 'primary' ? 'bg-primary/12 text-primary-text' : 'bg-surface-2 text-muted-foreground',
         className,
       )}
     >
@@ -294,7 +294,7 @@ function SelectItem({value, leading, meta, disabled, className, children}: Selec
       </SelectPrimitive.ItemText>
       {meta != null && <span className="caption text-muted-foreground mono ml-2 shrink-0">{meta}</span>}
       <SelectPrimitive.ItemIndicator asChild>
-        <Check strokeWidth={3} className="size-3 text-primary shrink-0" />
+        <Check strokeWidth={3} className="size-3 text-primary-text shrink-0" />
       </SelectPrimitive.ItemIndicator>
     </SelectPrimitive.Item>
   )

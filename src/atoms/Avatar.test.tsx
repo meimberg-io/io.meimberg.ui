@@ -51,9 +51,25 @@ describe('Avatar', () => {
     expect(first).toBe(second)
   })
 
+  it('keeps white initials at AA contrast on every hash color', () => {
+    const channel = (value: number) => {
+      const c = value / 255
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    }
+    const {rerender} = render(<Avatar initials="A" colorSeed="seed-0" />)
+    for (let index = 0; index < 400; index++) {
+      rerender(<Avatar initials="A" colorSeed={`seed-${index}`} />)
+      const background = screen.getByText('A').style.backgroundColor
+      expect(background).toMatch(/^rgb\(/)
+      const [r, g, b] = (background.match(/[\d.]+/g) ?? []).map(Number)
+      const luminance = 0.2126 * channel(r!) + 0.7152 * channel(g!) + 0.0722 * channel(b!)
+      expect(1.05 / (luminance + 0.05)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it('uses token colors instead of the hash color for tone=primary and tone=neutral', () => {
     const {rerender} = render(<Avatar initials="P" tone="primary" />)
-    expect(screen.getByText('P')).toHaveClass('bg-primary/15', 'text-primary')
+    expect(screen.getByText('P')).toHaveClass('bg-primary/15', 'text-primary-text')
     expect(screen.getByText('P').style.backgroundColor).toBe('')
     rerender(<Avatar initials="N" tone="neutral" />)
     expect(screen.getByText('N')).toHaveClass('bg-muted', 'text-muted-foreground')

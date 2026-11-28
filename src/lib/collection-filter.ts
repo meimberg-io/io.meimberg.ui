@@ -5,8 +5,9 @@ import {ME_TOKEN} from './collection'
 import type {FilterCondition} from './collection'
 import {datePresetId, isFilterValid} from './collection-state'
 import {resolveDateRangePreset, type WeekStart} from './date-presets'
-import {getFieldValue} from './fields'
-import type {FieldDefinition, FieldReference, FieldType} from './fields'
+import {formatFieldText} from './field-format'
+import {getFieldReference, getFieldValue, isSearchableField} from './fields'
+import type {FieldDefinition, FieldType} from './fields'
 
 export interface ApplyFiltersOptions {
   /** The day preset tokens such as `@thisWeek` are resolved against. Default: now. */
@@ -32,14 +33,8 @@ function isEmptyValue(value: unknown): boolean {
   return false
 }
 
-/** The references a `reference` or `person` value holds; a list of references is read as well. */
-export function fieldReferences(value: unknown): FieldReference[] {
-  const candidates = Array.isArray(value) ? value : [value]
-  return candidates.filter((entry): entry is FieldReference => isRecord(entry) && typeof entry.id === 'string')
-}
-
 /** `values` with `ME_TOKEN` replaced by the id of the current user; without a user the token is left out. */
-function withMe(values: string[], me: string | undefined): string[] {
+function withMe(values: readonly string[], me: string | undefined): string[] {
   return values.flatMap(value => (value !== ME_TOKEN ? [value] : me === undefined ? [] : [me]))
 }
 
@@ -103,6 +98,16 @@ function dateTest(condition: FilterCondition, options: ApplyFiltersOptions): Val
         const date = day(value)
         return date !== null && date > first.to
       }
+    case 'lte':
+      return value => {
+        const date = day(value)
+        return date !== null && date <= first.to
+      }
+    case 'gte':
+      return value => {
+        const date = day(value)
+        return date !== null && date >= first.from
+      }
     case 'eq':
     case 'between':
       return value => {
@@ -118,7 +123,10 @@ function membershipTest(type: FieldType, condition: FilterCondition, options: Ap
   const references = type === 'reference' || type === 'person'
   const wanted = new Set(references ? withMe(condition.values, options.me) : condition.values)
   const carried = (value: unknown): string[] => {
-    if (references) return fieldReferences(value).map(reference => reference.id)
+    if (references) {
+      const reference = getFieldReference(value)
+      return reference === null ? [] : [reference.id]
+    }
     if (Array.isArray(value)) return value.filter(entry => entry != null).map(String)
     return value == null ? [] : [String(value)]
   }
@@ -175,21 +183,24 @@ function valueTest(type: FieldType, condition: FilterCondition, options: ApplyFi
  * - `date`, `month`, `time` compare the ISO strings; `between` includes both
  *   bounds. A date value `@<presetId>` stands for the range of that default
  *   preset: `eq` and `between` take the days within it, `lt` the days before
- *   its start, `gt` the days after its end.
+ *   its start, `gt` the days after its end, `lte` the days up to its end and
+ *   `gte` the days from its start on. `lte` and `gte` include the day or the
+ *   period they name, `lt` and `gt` leave it out.
  * - `select`, `reference`, `person`: `in` and `notIn` on the option value or
- *   the reference id. `multiSelect`: `in` needs at least one of the values.
- *   On `reference` and `person` the value `ME_TOKEN` stands for the id in the
- *   option `me`; without that option it names nobody.
+ *   the id of the one record the value holds. `multiSelect`: `in` needs at
+ *   least one of the values. On `reference` and `person` the value `ME_TOKEN`
+ *   stands for the id in the option `me`; without that option it names nobody.
  * - `boolean`: `is` with `true` or `false`; a missing value counts as false.
  * - `empty`, `notEmpty`: `null`, `undefined`, `''`, an empty array, a date
  *   range with neither end.
  *
- * A condition that `isFilterValid` rejects or that names an unknown preset is ignored.
+ * A condition that `isFilterValid` rejects is ignored. Without a condition
+ * that applies, the result is the list as given.
  */
 export function applyFilters<Row>(
-  rows: Row[],
-  fields: FieldDefinition<Row>[],
-  filters: FilterCondition[],
+  rows: readonly Row[],
+  fields: readonly FieldDefinition<Row>[],
+  filters: readonly FilterCondition[],
   options: ApplyFiltersOptions = {},
 ): Row[] {
   const tests: ((row: Row) => boolean)[] = []
@@ -199,7 +210,7 @@ export function applyFilters<Row>(
     const test = valueTest(field.type, condition, options)
     if (test !== null) tests.push(row => test(getFieldValue(field, row)))
   }
-  if (tests.length === 0) return rows
+  if (tests.length === 0) return rows as Row[]
   return rows.filter(row => tests.every(test => test(row)))
 }
 
@@ -213,7 +224,7 @@ export interface ResolveFilterTokensOptions extends ApplyFiltersOptions {
   fields?: readonly FieldDefinition<never>[]
 }
 
-const PRESET_OPERATORS = new Set<FilterCondition['operator']>(['eq', 'between', 'lt', 'gt'])
+const PRESET_OPERATORS = new Set<FilterCondition['operator']>(['eq', 'between', 'lt', 'lte', 'gt', 'gte'])
 
 /**
  * The conditions with their tokens replaced by plain values, for a server
@@ -221,10 +232,10 @@ const PRESET_OPERATORS = new Set<FilterCondition['operator']>(['eq', 'between', 
  * such as `@thisWeek` becomes its days relative to `today`. The result means
  * what `applyFilters` does with the same options: `eq` and `between` on a
  * preset become `between` its first and last day (`eq` for a single day),
- * `lt` the day it starts, `gt` the day it ends. A condition is returned as it
+ * `lt` and `gte` the day it starts, `gt` and `lte` the day it ends. A condition is returned as it
  * is when it holds no token, when `me` is missing or the preset is unknown.
  */
-export function resolveFilterTokens(filters: FilterCondition[], options: ResolveFilterTokensOptions = {}): FilterCondition[] {
+export function resolveFilterTokens(filters: readonly FilterCondition[], options: ResolveFilterTokensOptions = {}): FilterCondition[] {
   const types = options.fields ? new Map(options.fields.map(field => [field.id, field.type])) : null
   return filters.map((condition): FilterCondition => {
     const type = types?.get(condition.field)
@@ -240,17 +251,16 @@ export function resolveFilterTokens(filters: FilterCondition[], options: Resolve
     if (ranges === null) return condition
     const first = ranges[0]!
     const last = ranges[ranges.length - 1]!
-    if (operator === 'lt') return {...condition, values: [first.from]}
-    if (operator === 'gt') return {...condition, values: [first.to]}
+    if (operator === 'lt' || operator === 'gte') return {...condition, values: [first.from]}
+    if (operator === 'gt' || operator === 'lte') return {...condition, values: [first.to]}
     return first.from === last.to
       ? {...condition, operator: 'eq', values: [first.from]}
       : {...condition, operator: 'between', values: [first.from, last.to]}
   })
 }
 
-/** The texts a search term is looked up in: what the field shows, numbers and dates in their plain value form. */
-function searchTexts<Row>(field: FieldDefinition<Row>, value: unknown): string[] {
-  if (value == null || value === '') return []
+/** The value in its plain form, as a filter value and the address write it. */
+function plainTexts<Row>(field: FieldDefinition<Row>, value: unknown): string[] {
   switch (field.type) {
     case 'text':
     case 'date':
@@ -270,31 +280,51 @@ function searchTexts<Row>(field: FieldDefinition<Row>, value: unknown): string[]
         .filter(entry => entry != null)
         .map(entry => field.options.find(option => option.value === String(entry))?.label ?? String(entry))
     case 'reference':
-    case 'person':
-      return fieldReferences(value).map(reference => reference.label)
+    case 'person': {
+      const reference = getFieldReference(value)
+      return reference === null ? [] : [reference.label]
+    }
     case 'boolean':
       return []
   }
 }
 
+/** The fields whose text differs between the plain value and what a cell shows. */
+const FORMATTED_TYPES = new Set<FieldType>(['number', 'currency', 'percent', 'duration', 'date', 'month', 'time', 'dateRange'])
+
+/**
+ * The texts a search term is looked up in: the value in its plain form
+ * (`1234.5`, `2026-05-06`) and, for numbers and dates, the text a cell shows
+ * in the locale (`1.234,50 €`, `06.05.2026`).
+ */
+function searchTexts<Row>(field: FieldDefinition<Row>, value: unknown, locale: string): string[] {
+  if (value == null || value === '') return []
+  const texts = plainTexts(field, value)
+  if (texts.length > 0 && FORMATTED_TYPES.has(field.type)) texts.push(formatFieldText(field, value, {locale}))
+  return texts
+}
+
 export interface ApplySearchOptions {
-  /** BCP-47 locale for folding case. */
+  /** BCP-47 locale for folding case and for the text a number or a date is shown with. */
   locale: string
 }
 
 /**
  * The rows in which every whitespace-separated term of `search` occurs,
- * ignoring case, in the text of at least one searchable field. A field is
- * searchable unless `filterable` is `false`; boolean fields have no text.
+ * ignoring case, in the text of at least one searchable field: the label of
+ * an option or a record, text as it is, a number or a date in its plain form
+ * and as the table shows it in `locale`. A field is searchable when
+ * `isSearchableField` says so; boolean fields have no text. For an empty
+ * search the result is the list as given.
  */
-export function applySearch<Row>(rows: Row[], fields: FieldDefinition<Row>[], search: string, options: ApplySearchOptions): Row[] {
+export function applySearch<Row>(rows: readonly Row[], fields: readonly FieldDefinition<Row>[], search: string, options: ApplySearchOptions): Row[] {
   const fold = (text: string) => text.toLocaleLowerCase(options.locale)
   const terms = fold(search).split(/\s+/).filter(term => term !== '')
-  if (terms.length === 0) return rows
-  const searchable = fields.filter(field => field.filterable !== false)
+  if (terms.length === 0) return rows as Row[]
+  const searchable = fields.filter(isSearchableField)
   return rows.filter(row => {
     // Terms hold no whitespace, so a line break keeps a term from matching across two fields.
-    const haystack = fold(searchable.flatMap(field => searchTexts(field, getFieldValue(field, row))).join('\n'))
+    const haystack = fold(searchable.flatMap(field => searchTexts(field, getFieldValue(field, row), options.locale)).join('\n'))
     return terms.every(term => haystack.includes(term))
   })
 }

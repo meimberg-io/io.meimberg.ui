@@ -54,7 +54,7 @@ export const All: Story = {
               background: 'var(--card)',
             }}
           >
-            <code style={{fontSize: 13, fontWeight: 600, color: 'var(--primary)'}}>
+            <code style={{fontSize: 13, fontWeight: 600, color: 'var(--primary-text)'}}>
               {s.className}
             </code>
             <div

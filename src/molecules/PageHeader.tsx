@@ -9,7 +9,7 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   title: ReactNode;
   /**
    * Untertitel unter dem Titel. String oder JSX-Fragment (für inline-Counts,
-   * Highlight-Spans wie `text-destructive font-medium`, etc.). Bleibt im
+   * Highlight-Spans wie `text-destructive-text font-medium`, etc.). Bleibt im
    * `body-sm text-muted-foreground`-Wrapper gerendert — Style-Konsistenz
    * pro PageHeader, Inhalt frei.
    */

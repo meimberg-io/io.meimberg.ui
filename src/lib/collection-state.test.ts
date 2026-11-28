@@ -4,7 +4,6 @@ import {
   DEFAULT_COLLECTION_STATE,
   defaultViewId,
   diffState,
-  filterOperatorGroup,
   filterValues,
   isFilterValid,
   isStateDirty,
@@ -16,6 +15,7 @@ import {
   toggleFilterValue,
 } from './collection'
 import type {CollectionState, CollectionView, FilterCondition} from './collection'
+import {filterOperatorGroup} from './collection-state'
 import {defineFields} from './fields'
 
 interface Task {
@@ -56,6 +56,34 @@ describe('resolveViewState', () => {
 
   it('ignores keys set to undefined', () => {
     expect(resolveViewState({id: 'a', label: 'A', state: {search: undefined}}, {viewType: undefined})).toEqual(DEFAULT_COLLECTION_STATE)
+  })
+
+  it('leaves out a condition on a field the collection does not have, when it knows the fields', () => {
+    const stale: CollectionView = {id: 'stale', label: 'Stale', state: {filters: [open, {field: 'retired', operator: 'in', values: ['x']}]}}
+    expect(resolveViewState(stale).filters).toHaveLength(2)
+    expect(resolveViewState(stale, undefined, {fields}).filters).toEqual([open])
+    expect(resolveViewState(null, {filters: [{field: 'retired', operator: 'empty', values: []}]}, {fields}).filters).toEqual([])
+  })
+
+  it('keeps the list of conditions of the view when every field is known', () => {
+    expect(resolveViewState(view, undefined, {fields}).filters).toBe(view.state.filters)
+  })
+})
+
+describe('DEFAULT_COLLECTION_STATE', () => {
+  it('is frozen with its lists and records, so no state built on it changes it', () => {
+    expect(() => DEFAULT_COLLECTION_STATE.filters.push(open)).toThrow(TypeError)
+    expect(() => DEFAULT_COLLECTION_STATE.sort.push({field: 'due', direction: 'asc'})).toThrow(TypeError)
+    expect(() => {
+      DEFAULT_COLLECTION_STATE.columnSizes.title = 1
+    }).toThrow(TypeError)
+    expect(() => {
+      DEFAULT_COLLECTION_STATE.display.duration = 'decimal'
+    }).toThrow(TypeError)
+    expect(() => {
+      DEFAULT_COLLECTION_STATE.search = 'x'
+    }).toThrow(TypeError)
+    expect(resolveViewState(null)).toEqual({filters: [], search: '', sort: [], grouping: null, columns: null, columnSizes: {}, density: 'comfortable', viewType: 'table', display: {}})
   })
 })
 
@@ -120,6 +148,13 @@ describe('diffState', () => {
     expect(diffState(state({columns: null}), state({columns: ['title']}))).toEqual({columns: null})
   })
 
+  it('counts only the fields that may be a column as all columns', () => {
+    const withHidden = [...fields, {id: 'derived', label: 'Derived', type: 'text' as const, column: false as const}]
+    const columns = fields.map(entry => entry.id)
+    expect(isStateDirty(state({columns}), state({columns: null}), {fields: withHidden})).toBe(false)
+    expect(isStateDirty(state({columns: [...columns, 'derived']}), state({columns: null}), {fields: withHidden})).toBe(true)
+  })
+
   it('compares display options by key', () => {
     expect(isStateDirty(state({display: {a: '1', b: '2'}}), state({display: {b: '2', a: '1'}}))).toBe(false)
     expect(isStateDirty(state({display: {a: '1'}}), state({display: {a: '1', b: '2'}}))).toBe(true)
@@ -163,12 +198,20 @@ describe('isFilterValid', () => {
     ['estimate', 'between', ['30'], false],
     ['due', 'eq', ['2026-05-19'], true],
     ['due', 'eq', ['@thisWeek'], true],
+    ['due', 'eq', ['@someday'], false],
+    ['due', 'lt', ['@me'], false],
+    ['due', 'between', ['@someday'], false],
+    ['due', 'between', ['2026-05-01', '@someday'], false],
+    ['due', 'between', ['2026-05-01', '@today'], true],
     ['due', 'eq', ['19.05.2026'], false],
     ['due', 'eq', ['2026-13-01'], false],
     ['due', 'between', ['2026-05-01', '2026-05-31'], true],
     ['due', 'between', ['@lastMonth'], true],
     ['due', 'between', ['2026-05-01'], false],
-    ['due', 'lte', ['2026-05-19'], false],
+    ['due', 'lte', ['2026-05-19'], true],
+    ['due', 'gte', ['@nextWeek'], true],
+    ['due', 'lte', ['2026-05-19', '2026-05-20'], false],
+    ['due', 'neq', ['2026-05-19'], false],
     ['month', 'eq', ['2026-05'], true],
     ['month', 'eq', ['2026-5'], false],
     ['start', 'gt', ['09:30'], true],

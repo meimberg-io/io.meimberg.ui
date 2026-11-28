@@ -40,7 +40,7 @@ export function RouteErrorState({ error, reset, className, labels }: RouteErrorS
 
   return (
     <div className={cn('flex flex-col items-center justify-center text-center py-16 px-4', className)}>
-      <div className='flex size-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive mb-4'>
+      <div className='flex size-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive-text mb-4'>
         <AlertTriangle className='size-6' />
       </div>
       <h2 className='heading-2 font-semibold mb-2'>{l.title}</h2>

@@ -38,6 +38,10 @@ export interface FilterOperatorLabels {
   before: string
   /** `gt` on a date, month or time. */
   after: string
+  /** `lte` on a date, month or time: up to and including the day or the end of the period. */
+  onOrBefore: string
+  /** `gte` on a date, month or time: from the day or the start of the period on. */
+  onOrAfter: string
   between: string
   is: string
   empty: string
@@ -68,6 +72,8 @@ export const defaultFilterOperatorLabels: FilterOperatorLabels = {
   gte: 'at least',
   before: 'before',
   after: 'after',
+  onOrBefore: 'on or before',
+  onOrAfter: 'on or after',
   between: 'between',
   is: 'is',
   empty: 'is empty',
@@ -80,8 +86,6 @@ export const defaultFilterOperatorLabels: FilterOperatorLabels = {
 export interface DescribeFilterOptions {
   /** BCP-47 locale for numbers and dates. */
   locale: string
-  /** The app's date-fns locale. The formats of `./datetime` follow `locale` and do not read it. */
-  dateLocale?: unknown
   labels: FilterOperatorLabels
   /** Labels of the date presets by id, e.g. `{thisWeek: 'This week'}`. Without one the id is shown. */
   presetLabels?: Record<string, string>
@@ -113,6 +117,10 @@ function operatorLabel<Row>(condition: FilterCondition, field: FieldDefinition<R
       return temporal ? labels.before : labels.lt
     case 'gt':
       return temporal ? labels.after : labels.gt
+    case 'lte':
+      return temporal ? labels.onOrBefore : labels.lte
+    case 'gte':
+      return temporal ? labels.onOrAfter : labels.gte
     case 'between':
       // "between This week" is no sentence: a single preset reads like `eq`.
       return values.length === 1 ? labels.eq : labels.between

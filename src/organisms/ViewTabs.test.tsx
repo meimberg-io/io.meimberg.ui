@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {screen, within} from '@testing-library/react'
+import {act, screen, within} from '@testing-library/react'
 import {mockLayout, renderZone} from '../internal/collection/test-harness'
 import {serviceRequestUserViews, serviceRequestViews} from './collection-story-data'
 import {ViewTabs} from './ViewTabs'
@@ -232,6 +232,64 @@ describe('ViewTabs', () => {
       tab('Urgent and high').focus()
       await user.keyboard('{Enter}')
       expect(await screen.findByRole('menu')).toBeInTheDocument()
+    })
+  })
+
+  describe('counts', () => {
+    it('shows no number while the collection carries none', () => {
+      renderZone(<ViewTabs />)
+      expect(document.querySelector('[data-slot="count"]')).toBeNull()
+      expect(tab('Open')).toHaveAccessibleName('Open')
+    })
+
+    it('shows the number of rows of each view and makes it part of the name of the tab', () => {
+      renderZone(<ViewTabs />, {viewCounts: true})
+      expect(tab(/^All requests/)).toHaveAccessibleName('All requests, 60 rows')
+      expect(tab(/^Open/)).toHaveAccessibleName('Open, 48 rows')
+      expect(within(tab(/^Open/)).getByText('48')).toHaveAttribute('aria-hidden', 'true')
+    })
+
+    it('keeps the number of a view while the state deviates from it', async () => {
+      renderZone(<ViewTabs />, {viewCounts: true, initialState: {search: 'printer'}})
+      expect(tab(/^All requests/)).toHaveAccessibleName('All requests, 60 rows, changed')
+    })
+
+    it('takes the numbers of the app, says one row in the singular and leaves a view without a number bare', () => {
+      renderZone(<ViewTabs />, {mode: 'server', viewCounts: {all: 1240, open: 1}})
+      expect(tab(/^All requests/)).toHaveAccessibleName('All requests, 1,240 rows')
+      expect(tab(/^Open/)).toHaveAccessibleName('Open, 1 row')
+      expect(tab('Billable')).toHaveAccessibleName('Billable')
+    })
+
+    it('reads the number in the language of the package', () => {
+      renderZone(<ViewTabs />, {german: true, viewCounts: {all: 1240, open: 1}})
+      expect(tab(/^All requests/)).toHaveAccessibleName('All requests, 1.240 Zeilen')
+      expect(tab(/^Open/)).toHaveAccessibleName('Open, 1 Zeile')
+    })
+
+    it('shows the number in the more menu as well', async () => {
+      const restore = mockLayout({containerWidth: 320, itemWidth: 100})
+      try {
+        const {user} = renderZone(<ViewTabs />, {viewCounts: true, initialView: 'billable'})
+        await user.click(screen.getByRole('button', {name: 'More'}))
+        const menu = await screen.findByRole('menu')
+        expect(within(menu).getByRole('menuitemradio', {name: 'Open, 48 rows'})).toBeInTheDocument()
+      } finally {
+        restore()
+      }
+    })
+  })
+
+  describe('density', () => {
+    it('follows the density of the state of the collection', () => {
+      const {container, collection} = renderZone(<ViewTabs />)
+      const bar = () => container.querySelector<HTMLElement>('[data-slot="view-tabs"]')!
+      expect(bar()).toHaveAttribute('data-density', 'comfortable')
+      expect(tab('Open')).toHaveClass('h-9')
+      act(() => collection().setDensity('compact'))
+      expect(bar()).toHaveAttribute('data-density', 'compact')
+      expect(tab('Open')).toHaveClass('h-8')
+      expect(tab('Open')).not.toHaveClass('h-9')
     })
   })
 

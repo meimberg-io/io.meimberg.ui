@@ -54,7 +54,7 @@ export interface ItemActionsMenuProps {
  *   <ItemActionsMenu data-testid="row-actions">
  *     <DropdownMenuItem onClick={onEdit}>Edit</DropdownMenuItem>
  *     <DropdownMenuSeparator />
- *     <DropdownMenuItem onClick={onDelete} className="text-destructive">
+ *     <DropdownMenuItem onClick={onDelete} className="text-destructive-text">
  *       Delete
  *     </DropdownMenuItem>
  *   </ItemActionsMenu>

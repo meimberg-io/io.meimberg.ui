@@ -3,6 +3,7 @@
 
 import {useState, type ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
+import {Badge} from '../atoms/Badge'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
 import {RequestRow, requestGroupActions, requestRowActions} from '../internal/record-list/story-parts'
@@ -94,6 +95,7 @@ export const Loading: Story = {
   render: () => <List rows={[]} loading />,
 }
 
+// The rows stay and stay operable; a thin line at the top edge of the frame says that the list reloads.
 export const LoadingMore: Story = {
   render: () => <List loading />,
 }
@@ -148,5 +150,24 @@ export const FillsItsParent: Story = {
     <div className="h-[360px]">
       <List rows={MANY_ROWS} maxHeight="fill" />
     </div>
+  ),
+}
+
+// A group says more than its label: a muted description after the count and a passive summary before the sums.
+export const GroupDescriptionAndSummary: Story = {
+  render: () => (
+    <List
+      groups={groupByStatus(FIRST_ROWS)}
+      groupDescription={({key}) => (key === 'waiting' ? 'Waiting for an answer of the requester' : key === 'done' ? 'Closed in the last 30 days' : undefined)}
+      groupSummary={({rows}) => {
+        const urgent = rows.filter(row => row.priority === 'urgent').length
+        return urgent > 0 ? (
+          <Badge compact tone="warning">
+            {urgent} urgent
+          </Badge>
+        ) : null
+      }}
+      groupActions={group => requestGroupActions(group.key)}
+    />
   ),
 }

@@ -30,7 +30,7 @@ export type {RowListError, RowListGroup, RowListGroupLabelContext, RowListItemCo
 
 export interface RowListProps<Row> extends RecordListBaseProps<Row> {
   /** The content of one row; domain-specific and therefore the app's. */
-  renderRow: (row: Row, context: RowListItemContext) => ReactNode
+  renderRow: (row: Row, context: RowListItemContext<Row>) => ReactNode
   /**
    * Height of the scroll area; with it only the rows in view are in the DOM. `fill` takes the height of the
    * parent, which needs a definite one. Without it the list grows with its content.

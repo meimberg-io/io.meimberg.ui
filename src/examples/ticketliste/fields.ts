@@ -3,11 +3,13 @@
 
 import {defineFields, type FieldOption, type FieldReference} from '../../collection'
 import {loadProjects} from '../directory'
-import {dueBucket} from '../due'
+import {TODAY_ISO} from '../today'
 
 export type TicketStatus = 'new' | 'planned' | 'active' | 'feedback' | 'review' | 'done' | 'closed'
 export type TicketType = 'bug' | 'feature' | 'task' | 'support' | 'maintenance'
 export type TicketPriority = 'low' | 'normal' | 'high' | 'urgent'
+export type TicketDiscipline = 'development' | 'concept' | 'design' | 'operations'
+export type TicketBilling = 'effort' | 'fixed' | 'goodwill' | 'internal'
 
 export interface Ticket {
   id: string
@@ -15,16 +17,27 @@ export interface Ticket {
   status: TicketStatus
   type: TicketType
   priority: TicketPriority
+  discipline: TicketDiscipline
   customer: FieldReference
   project: FieldReference
   assignee: FieldReference | null
   creator: FieldReference
+  /** The ticket this one waits for, or `null`. */
+  dependsOn: FieldReference | null
   /** ISO date, or `null` without a deadline. */
   deadline: string | null
+  /** ISO date agreed with the customer, or `null`. */
+  delivery: string | null
   /** ISO date. */
   created: string
   release: string | null
   tags: string[]
+  billing: TicketBilling
+  /** Only the team sees the ticket. */
+  internal: boolean
+  /** Entries of the checklist: how many there are and how many are done. */
+  checklist: number
+  checklistDone: number
   /** Minutes. */
   planned: number
   /** Minutes. */
@@ -33,7 +46,6 @@ export interface Ticket {
   progress: number
   /** EUR per hour. */
   rate: number
-  billable: boolean
 }
 
 export const STATUS_OPTIONS: FieldOption[] = [
@@ -64,13 +76,18 @@ export const PRIORITY_OPTIONS: FieldOption[] = [
   {value: 'low', label: 'Niedrig', tone: 'neutral'},
 ]
 
-export const DEADLINE_OPTIONS: FieldOption[] = [
-  {value: 'overdue', label: 'Überfällig', tone: 'destructive'},
-  {value: 'today', label: 'Heute', tone: 'warning'},
-  {value: 'thisWeek', label: 'Diese Woche', tone: 'info'},
-  {value: 'nextWeek', label: 'Nächste Woche', tone: 'neutral'},
-  {value: 'later', label: 'Später', tone: 'neutral'},
-  {value: 'none', label: 'Ohne Deadline', tone: 'neutral'},
+export const DISCIPLINE_OPTIONS: FieldOption[] = [
+  {value: 'development', label: 'Entwicklung'},
+  {value: 'concept', label: 'Konzeption'},
+  {value: 'design', label: 'Gestaltung'},
+  {value: 'operations', label: 'Betrieb'},
+]
+
+export const BILLING_OPTIONS: FieldOption[] = [
+  {value: 'effort', label: 'Nach Aufwand'},
+  {value: 'fixed', label: 'Festpreis'},
+  {value: 'goodwill', label: 'Kulanz', tone: 'warning'},
+  {value: 'internal', label: 'Intern'},
 ]
 
 export const RELEASE_OPTIONS: FieldOption[] = [
@@ -87,55 +104,89 @@ export const TAG_OPTIONS: FieldOption[] = [
   {value: 'interface', label: 'Schnittstelle', tone: 'primary'},
 ]
 
+export const isOpen = (ticket: Ticket): boolean => OPEN_STATUSES.includes(ticket.status)
+
 /** Minutes of planned effort that are not booked yet; never negative. */
 export const openEffort = (ticket: Ticket): number => Math.max(ticket.planned - ticket.booked, 0)
 
 /** Booked effort as a share of the planned effort; `null` without a plan. */
 export const bookedShare = (ticket: Ticket): number | null => (ticket.planned > 0 ? ticket.booked / ticket.planned : null)
 
-/** The value of the planned effort in EUR; `null` for a ticket that is not billed. */
-export const ticketValue = (ticket: Ticket): number | null => (ticket.billable ? (ticket.planned / 60) * ticket.rate : null)
+/** The value of the planned effort in EUR; `null` for a ticket that is not charged. */
+export const ticketValue = (ticket: Ticket): number | null =>
+  ticket.billing === 'effort' || ticket.billing === 'fixed' ? (ticket.planned / 60) * ticket.rate : null
+
+/** Entries of the checklist that are still open. */
+export const openTodos = (ticket: Ticket): number => ticket.checklist - ticket.checklistDone
 
 export const ticketFields = defineFields<Ticket>([
-  {id: 'id', label: 'Nr.', type: 'text', width: 96},
-  {id: 'title', label: 'Titel', type: 'text', primary: true, width: 300},
-  {id: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS, width: 128},
-  {id: 'type', label: 'Art', type: 'select', options: TYPE_OPTIONS, width: 128},
-  {id: 'priority', label: 'Priorität', type: 'select', options: PRIORITY_OPTIONS, width: 112},
-  {id: 'customer', label: 'Kunde', type: 'reference', width: 220},
-  {id: 'project', label: 'Projekt', type: 'reference', dependsOn: 'customer', loadOptions: loadProjects, width: 180},
-  {id: 'assignee', label: 'Verantwortlich', type: 'person', width: 180},
-  {id: 'creator', label: 'Erstellt von', type: 'person', width: 180},
-  {id: 'deadline', label: 'Deadline', type: 'date', width: 120},
+  {id: 'id', label: 'Ticket', type: 'text', width: 108},
+  {id: 'customer', label: 'Kunde', type: 'reference', width: 108},
+  {id: 'project', label: 'Projekt', type: 'reference', dependsOn: 'customer', loadOptions: loadProjects, width: 104},
+  {id: 'title', label: 'Titel', type: 'text', primary: true, width: 156, wrap: true},
   {
-    id: 'deadlineBucket',
-    label: 'Fälligkeit',
-    type: 'select',
-    options: DEADLINE_OPTIONS,
-    value: ticket => dueBucket(ticket.deadline),
-    width: 148,
+    id: 'todos',
+    label: 'Offene Todos',
+    shortLabel: 'Todos',
+    description: 'Einträge der Checkliste, die noch offen sind.',
+    type: 'number',
+    value: openTodos,
+    tone: open => (open > 0 ? 'warning' : undefined),
+    width: 92,
   },
-  {id: 'created', label: 'Erstellt', type: 'date', width: 120},
-  {id: 'release', label: 'Release', type: 'select', options: RELEASE_OPTIONS, width: 104},
-  {id: 'tags', label: 'Tags', type: 'multiSelect', options: TAG_OPTIONS, width: 220},
-  {id: 'planned', label: 'Aufwand geplant', type: 'duration', aggregate: 'sum', width: 176},
-  {id: 'booked', label: 'Aufwand gebucht', type: 'duration', aggregate: 'sum', width: 180},
-  {id: 'open', label: 'Aufwand offen', type: 'duration', aggregate: 'sum', value: openEffort, width: 164},
+  {id: 'discipline', label: 'Disziplin', type: 'select', options: DISCIPLINE_OPTIONS, width: 108},
+  {
+    id: 'dependsOn',
+    label: 'Abhängig von',
+    shortLabel: 'Abhängig',
+    description: 'Das Ticket, das vorher fertig sein muss.',
+    type: 'reference',
+    width: 108,
+  },
+  {id: 'priority', label: 'Priorität', shortLabel: 'Prio', type: 'select', options: PRIORITY_OPTIONS, width: 116},
+  {
+    id: 'deadline',
+    label: 'Deadline',
+    type: 'date',
+    groupBy: 'day',
+    // Past its deadline and still open.
+    tone: (deadline, ticket) => (ticket !== undefined && isOpen(ticket) && deadline < TODAY_ISO ? 'destructive' : undefined),
+    width: 120,
+  },
+  {id: 'delivery', label: 'Lieferdatum', type: 'date', groupBy: 'week', width: 128},
+  {id: 'release', label: 'Release', type: 'select', options: RELEASE_OPTIONS, width: 108},
+  {id: 'tags', label: 'Tags', type: 'multiSelect', options: TAG_OPTIONS, width: 200},
+  {id: 'billing', label: 'Berechnung', type: 'select', options: BILLING_OPTIONS, width: 140},
+  {id: 'booked', label: 'Aufwand gebucht', shortLabel: 'Zeit', type: 'duration', aggregate: 'sum', width: 96},
   {id: 'progress', label: 'Fortschritt', type: 'percent', width: 136},
+  {id: 'open', label: 'Aufwand offen', type: 'duration', aggregate: 'sum', value: openEffort, width: 152},
+
+  {id: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS, width: 132},
+  {id: 'type', label: 'Ticketart', shortLabel: 'Art', type: 'select', options: TYPE_OPTIONS, width: 132},
+  {id: 'assignee', label: 'Bearbeiter', type: 'person', width: 184},
+  {id: 'creator', label: 'Erstellt von', type: 'person', width: 184},
+  {id: 'created', label: 'Erstellt', type: 'date', groupBy: 'month', width: 120},
+  {id: 'planned', label: 'Aufwand geplant', shortLabel: 'Geplant', type: 'duration', aggregate: 'sum', width: 116},
   {
     id: 'bookedShare',
     label: 'Gebucht zu geplant',
+    shortLabel: 'Gebucht %',
+    description: 'Gebuchter Aufwand im Verhältnis zum geplanten. Die Summe setzt alle gebuchten zu allen geplanten Stunden ins Verhältnis.',
     type: 'percent',
     value: bookedShare,
+    aggregate: tickets => {
+      const planned = tickets.reduce((total, ticket) => total + ticket.planned, 0)
+      return planned > 0 ? tickets.reduce((total, ticket) => total + ticket.booked, 0) / planned : null
+    },
     thresholds: [
       {from: 1, tone: 'destructive'},
       {from: 0.8, to: 1, tone: 'warning'},
     ],
-    width: 196,
+    width: 148,
   },
   {id: 'rate', label: 'Stundensatz', type: 'currency', currency: 'EUR', decimals: 0, width: 136},
   {id: 'value', label: 'Auftragswert', type: 'currency', currency: 'EUR', decimals: 0, aggregate: 'sum', value: ticketValue, width: 152},
-  {id: 'billable', label: 'Abrechenbar', type: 'boolean', labels: {true: 'Abrechenbar', false: 'Intern'}, width: 128},
+  {id: 'internal', label: 'Intern', type: 'boolean', width: 104},
 ])
 
 export const getTicketId = (ticket: Ticket): string => ticket.id

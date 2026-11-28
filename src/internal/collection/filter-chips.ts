@@ -1,0 +1,257 @@
+// A filter as a row of chips: which chips a field offers, the condition each
+// stands for, and what a click on one writes. The conditions are ordinary
+// ones (`in`, `is`, `between`, `lt`, `empty`), so the state, the address and
+// the filter row read a chip like any other filter.
+//
+// The date chips combine where one condition says what both chips say:
+// `overdue` together with a period that contains today is "up to the end of
+// that period" (`lte`), which is how "overdue or today" is filtered without a
+// derived field. With any other period the two exclude each other, since "up
+// to the end of last week" or "of next week" keeps other days than the two
+// chips name.
+
+import {ME_TOKEN} from '../../lib/collection'
+import type {FilterCondition} from '../../lib/collection'
+import {isSameFilterSet} from '../../lib/collection-state'
+import {MAX_FILTER_CHIPS, filterPresentationOf} from '../../lib/fields'
+import type {DateFilterChip, FieldDefinition, FieldReference} from '../../lib/fields'
+import type {Tone} from '../../lib/variants'
+import {referencesInRows, type FilterWriter} from './filters'
+
+export interface FilterChipModel {
+  /** Identifies the chip within its field; the key of its number in a record of counts. */
+  key: string
+  label: string
+  tone?: Tone
+  /** The condition that keeps exactly the rows of this chip. */
+  condition: FilterCondition
+}
+
+export interface FilterChipSet {
+  /**
+   * `many`: the chips are the values of one `in` condition and combine. `one`: at most one chip is set at a time.
+   * `toggle`: a single chip that is on or off.
+   */
+  kind: 'many' | 'one' | 'toggle'
+  chips: FilterChipModel[]
+}
+
+const DUE_CHIPS: DateFilterChip[] = ['overdue', 'today', 'thisWeek']
+const DATE_CHIPS: DateFilterChip[] = ['today', 'thisWeek', 'thisMonth']
+
+export interface FilterChipLabels {
+  overdue: string
+  noDate: string
+  /** Labels of the date presets by id. */
+  presets: Record<string, string>
+}
+
+export interface FilterChipContext<Row> {
+  rows: readonly Row[]
+  /** BCP-47 locale the chips of a reference field are ordered in. */
+  locale: string
+  labels: FilterChipLabels
+  /** Record ids the app counts for a reference field; they are its chips when neither `options` nor rows name any. */
+  countedIds?: string[]
+  referenceLabel?: (id: string) => string | undefined
+}
+
+function dateChipCondition(fieldId: string, chip: DateFilterChip): FilterCondition {
+  if (chip === 'overdue') return {field: fieldId, operator: 'lt', values: ['@today']}
+  if (chip === 'none') return {field: fieldId, operator: 'empty', values: []}
+  return {field: fieldId, operator: 'between', values: [`@${chip}`]}
+}
+
+function referenceChips<Row>(field: FieldDefinition<Row>, context: FilterChipContext<Row>): FieldReference[] {
+  if ((field.type === 'reference' || field.type === 'person') && field.options !== undefined) return field.options
+  const inRows = referencesInRows(field, context.rows)
+  const known = new Set(inRows.map(reference => reference.id))
+  const counted = (context.countedIds ?? [])
+    .filter(id => id !== '' && !known.has(id))
+    .map(id => ({id, label: context.referenceLabel?.(id) ?? id}))
+  return [...inRows, ...counted].sort((a, b) => a.label.localeCompare(b.label, context.locale))
+}
+
+/**
+ * The chips of a field's filter, or `null` when the field does not show its filter as chips: it does not declare
+ * `filterAs: 'chips'`, it has no value to offer, or it has more than `MAX_FILTER_CHIPS`.
+ */
+export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterChipContext<Row>): FilterChipSet | null {
+  if (field.filterable === false || filterPresentationOf(field) !== 'chips') return null
+  let set: FilterChipSet
+  switch (field.type) {
+    case 'select':
+    case 'multiSelect':
+      set = {
+        kind: 'many',
+        chips: field.options.map(option => ({
+          key: option.value,
+          label: option.label,
+          tone: option.tone,
+          condition: {field: field.id, operator: 'in', values: [option.value]},
+        })),
+      }
+      break
+    case 'reference':
+    case 'person':
+      set = {
+        kind: 'many',
+        chips: referenceChips(field, context).map(reference => ({
+          key: reference.id,
+          label: reference.label,
+          condition: {field: field.id, operator: 'in', values: [reference.id]},
+        })),
+      }
+      break
+    case 'boolean':
+      set = {kind: 'toggle', chips: [{key: 'true', label: field.label, condition: {field: field.id, operator: 'is', values: ['true']}}]}
+      break
+    case 'date': {
+      const listed = field.filterChips ?? (field.groupBy === 'due' ? DUE_CHIPS : DATE_CHIPS)
+      set = {
+        kind: 'one',
+        chips: [...new Set(listed)].map(chip => ({
+          key: chip,
+          label: chip === 'overdue' ? context.labels.overdue : chip === 'none' ? context.labels.noDate : (context.labels.presets[chip] ?? chip),
+          condition: dateChipCondition(field.id, chip),
+        })),
+      }
+      break
+    }
+    default:
+      return null
+  }
+  return set.chips.length === 0 || set.chips.length > MAX_FILTER_CHIPS ? null : set
+}
+
+function sameCondition(a: FilterCondition, b: FilterCondition): boolean {
+  return a.field === b.field && a.operator === b.operator && a.values.length === b.values.length && a.values.every((value, index) => value === b.values[index])
+}
+
+/** The value of the field's `in` condition a chip stands for: `ME_TOKEN` when the filter names the current user by it. */
+function memberValue(filters: FilterCondition[], chip: FilterChipModel, me: string | undefined): string {
+  const value = chip.condition.values[0]!
+  if (me === undefined || value !== me) return value
+  const set = filters.find(condition => condition.field === chip.condition.field && condition.operator === 'in')
+  return set !== undefined && set.values.includes(ME_TOKEN) && !set.values.includes(value) ? ME_TOKEN : value
+}
+
+const OVERDUE: DateFilterChip = 'overdue'
+const NO_DATE: DateFilterChip = 'none'
+
+/** The periods that contain today. Every day before today together with one of them is every day up to its end. */
+const PERIODS_WITH_TODAY = new Set<string>(['today', 'thisWeek', 'thisMonth', 'thisQuarter', 'thisYear', 'last30Days'])
+
+/** Whether `overdue` and the period chip can be set together. */
+function combinesWithOverdue(period: string): boolean {
+  return PERIODS_WITH_TODAY.has(period)
+}
+
+/** What the date chips of a field have set: every day before today, one period, or the rows without a date. */
+interface DateChipState {
+  overdue: boolean
+  /** Key of the period chip, e.g. `thisWeek`. */
+  period: string | null
+  none: boolean
+}
+
+const NO_DATE_CHIPS: DateChipState = {overdue: false, period: null, none: false}
+
+/**
+ * Reads the date chips from the conditions of their field. `overdue` and a period that contains today together
+ * are one condition "up to the end of that period" (`lte`). Conditions the chips of the set cannot express, `lte`
+ * on any other period among them, leave every chip off.
+ */
+function readDateChips(set: FilterChipSet, fieldConditions: FilterCondition[]): DateChipState {
+  if (fieldConditions.length !== 1) return NO_DATE_CHIPS
+  const {operator, values} = fieldConditions[0]!
+  const has = (key: string) => set.chips.some(chip => chip.key === key)
+  const preset = values.length === 1 && values[0]!.startsWith('@') ? values[0]!.slice(1) : null
+  if (operator === 'empty') return has(NO_DATE) ? {...NO_DATE_CHIPS, none: true} : NO_DATE_CHIPS
+  if (preset === null) return NO_DATE_CHIPS
+  if (operator === 'lt') return preset === 'today' && has(OVERDUE) ? {...NO_DATE_CHIPS, overdue: true} : NO_DATE_CHIPS
+  if (operator === 'lte') return has(OVERDUE) && has(preset) && combinesWithOverdue(preset) ? {overdue: true, period: preset, none: false} : NO_DATE_CHIPS
+  if (operator === 'between' || operator === 'eq') return has(preset) ? {...NO_DATE_CHIPS, period: preset} : NO_DATE_CHIPS
+  return NO_DATE_CHIPS
+}
+
+/** The one condition a state of the date chips stands for; none when no chip is set. */
+function writeDateChips(fieldId: string, state: DateChipState): FilterCondition[] {
+  if (state.none) return [{field: fieldId, operator: 'empty', values: []}]
+  if (state.overdue && state.period !== null) return [{field: fieldId, operator: 'lte', values: [`@${state.period}`]}]
+  if (state.overdue) return [{field: fieldId, operator: 'lt', values: ['@today']}]
+  if (state.period !== null) return [{field: fieldId, operator: 'between', values: [`@${state.period}`]}]
+  return []
+}
+
+/** Whether the state carries the filter of the chip. */
+export function isChipActive(set: FilterChipSet, chip: FilterChipModel, filters: FilterCondition[], me?: string): boolean {
+  const fieldId = chip.condition.field
+  if (set.kind === 'toggle') return filters.some(condition => sameCondition(condition, chip.condition))
+  if (set.kind === 'one') {
+    const state = readDateChips(set, filters.filter(condition => condition.field === fieldId))
+    if (chip.key === OVERDUE) return state.overdue
+    if (chip.key === NO_DATE) return state.none
+    return state.period === chip.key
+  }
+  const value = memberValue(filters, chip, me)
+  return filters.some(condition => condition.field === fieldId && condition.operator === 'in' && condition.values.includes(value))
+}
+
+/** The conditions of the chip's field after the chip is switched: on when it is off, off when it is on. */
+function switchedConditions(set: FilterChipSet, chip: FilterChipModel, filters: FilterCondition[], me: string | undefined): FilterCondition[] {
+  const fieldId = chip.condition.field
+  const own = filters.filter(condition => condition.field === fieldId)
+  if (set.kind === 'one') {
+    const state = readDateChips(set, own)
+    if (chip.key === NO_DATE) return writeDateChips(fieldId, {...NO_DATE_CHIPS, none: !state.none})
+    if (chip.key === OVERDUE) {
+      // Switched on, `overdue` keeps a period it combines with and takes the place of any other.
+      const period = state.period !== null && (state.overdue || combinesWithOverdue(state.period)) ? state.period : null
+      return writeDateChips(fieldId, {overdue: !state.overdue, period, none: false})
+    }
+    // The period chips exclude each other; `overdue` stays next to a period it combines with.
+    const period = state.period === chip.key ? null : chip.key
+    return writeDateChips(fieldId, {overdue: state.overdue && (period === null || combinesWithOverdue(period)), period, none: false})
+  }
+  // A chip that is switched on names values; "is empty" and "is not empty" on the same field would contradict or repeat it.
+  const withoutPresence = (conditions: FilterCondition[]) => conditions.filter(condition => condition.operator !== 'empty' && condition.operator !== 'notEmpty')
+  if (set.kind === 'toggle') {
+    const others = own.filter(condition => condition.operator !== 'is')
+    return isChipActive(set, chip, filters, me) ? others : [...withoutPresence(others), chip.condition]
+  }
+  const value = memberValue(filters, chip, me)
+  const members = own.find(condition => condition.operator === 'in')
+  // The first value takes the place of a "none of" condition; every further one joins the set.
+  if (members === undefined) return [...withoutPresence(own).filter(condition => condition.operator !== 'notIn'), chip.condition]
+  if (members.values.includes(value)) {
+    const values = members.values.filter(entry => entry !== value)
+    return own.flatMap(condition => (condition !== members ? [condition] : values.length === 0 ? [] : [{...members, values}]))
+  }
+  return withoutPresence(own).map(condition => (condition === members ? {...members, values: [...members.values, value]} : condition))
+}
+
+export interface ToggleChipContext {
+  /** The filters of the state. */
+  filters: FilterCondition[]
+  /** The filters of the active view: what the field falls back to when a chip leaves it without a condition. */
+  viewFilters?: FilterCondition[]
+  /** Id of the current user. */
+  me?: string
+}
+
+/**
+ * Switches the chip. A switch that leaves the field without a condition returns it to the conditions the active
+ * view sets for it, so a view that filters the field is not widened by switching a chip off; without such
+ * conditions, or when they are what the field carried before the switch, the field ends up without a filter.
+ */
+export function toggleChip(set: FilterChipSet, chip: FilterChipModel, {filters, viewFilters = [], me}: ToggleChipContext, writer: FilterWriter): void {
+  const fieldId = chip.condition.field
+  const before = filters.filter(condition => condition.field === fieldId)
+  let next = switchedConditions(set, chip, filters, me)
+  if (next.length === 0) {
+    const ofView = viewFilters.filter(condition => condition.field === fieldId)
+    if (ofView.length > 0 && !isSameFilterSet(ofView, before)) next = ofView
+  }
+  writer.setField(fieldId, next)
+}

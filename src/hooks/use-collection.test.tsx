@@ -1,8 +1,11 @@
 import {describe, expect, it, vi} from 'vitest'
 import {act, renderHook} from '@testing-library/react'
 import {useState, type ReactNode} from 'react'
-import {DEFAULT_COLLECTION_STATE} from '../lib/collection'
-import type {CollectionSnapshot, CollectionView} from '../lib/collection'
+import {enUS} from 'date-fns/locale'
+import {UiI18nProvider} from '../i18n/context'
+import {de} from '../i18n/de'
+import {applyFilters, DEFAULT_COLLECTION_STATE, resolveFilterTokens, weekStartOf} from '../lib/collection'
+import type {CollectionSnapshot, CollectionView, WeekStart} from '../lib/collection'
 import {defineFields} from '../lib/fields'
 import {CollectionProvider, useCollectionContext} from './collection-context'
 import {useCollection, type UseCollectionOptions} from './use-collection'
@@ -346,6 +349,25 @@ describe('useCollection', () => {
       expect(result.current.views.map(view => view.id)).toEqual(['all', 'open'])
     })
 
+    it('leaves a condition of a stored view on a field the collection no longer has out of the state', () => {
+      const stale: CollectionView = {
+        id: 'stale',
+        label: 'Stale',
+        state: {filters: [{field: 'retired', operator: 'in', values: ['x']}, {field: 'status', operator: 'in', values: ['done']}]},
+      }
+      const {result} = setup({userViews: [stale], onUserViewsChange: () => {}, defaultSnapshot: {view: 'stale'}, viewCounts: true})
+      expect(result.current.state.filters).toEqual([{field: 'status', operator: 'in', values: ['done']}])
+      expect(result.current.baseState.filters).toEqual([{field: 'status', operator: 'in', values: ['done']}])
+      expect(result.current.dirty).toBe(false)
+      expect(result.current.viewCounts?.stale).toBe(1)
+      act(() => result.current.setView('all'))
+      act(() => result.current.setView('stale'))
+      expect(result.current.state.filters).toEqual([{field: 'status', operator: 'in', values: ['done']}])
+      act(() => result.current.setSearch('x'))
+      act(() => result.current.resetToView())
+      expect(result.current.state.filters).toEqual([{field: 'status', operator: 'in', values: ['done']}])
+    })
+
     it('never touches a readonly view', () => {
       const shared: CollectionView = {id: 'shared', label: 'Shared', state: {}, readonly: true}
       const {result, onUserViewsChange} = setupControlled({}, [shared])
@@ -396,6 +418,24 @@ describe('useCollection', () => {
       expect(ids(result.current.rows)).toEqual(['1', '2'])
       rerender({today: new Date(2026, 5, 3)})
       expect(ids(result.current.rows)).toEqual(['4'])
+    })
+
+    it('reads the week from the date locale, which a server reads with `weekStartOf`', () => {
+      // A Sunday. Without a language package the date locale is en-US, whose week starts on Sunday.
+      const sunday = new Date(2026, 4, 17)
+      const thisWeek = [{field: 'due', operator: 'eq' as const, values: ['@thisWeek']}]
+      const {result} = setup({today: sunday, defaultSnapshot: {state: {filters: thisWeek}}})
+      expect(result.current.weekStartsOn).toBe(0)
+      expect(ids(result.current.rows)).toEqual(['1', '2'])
+      const onServer = (weekStartsOn?: WeekStart) => ids(applyFilters(rows, fields, resolveFilterTokens(thisWeek, {today: sunday, weekStartsOn})))
+      expect(onServer(weekStartOf(enUS))).toEqual(['1', '2'])
+      // The pure functions start the week on Monday unless told: that Sunday then ends the week before.
+      expect(onServer()).toEqual([])
+
+      const german = ({children}: {children: ReactNode}) => <UiI18nProvider {...de}>{children}</UiI18nProvider>
+      const inGerman = renderHook(() => useCollection({...base, today: sunday, defaultSnapshot: {state: {filters: thisWeek}}}), {wrapper: german})
+      expect(inGerman.result.current.weekStartsOn).toBe(1)
+      expect(ids(inGerman.result.current.rows)).toEqual([])
     })
 
     it('takes the rows as the answer in server mode', () => {
@@ -524,6 +564,22 @@ describe('useCollection', () => {
         filters: [{field: 'status', operator: 'in', values: ['active']}],
         density: 'compact',
       })
+    })
+
+    it('builds the next change on what the owner passes, not on a change the owner did not take over', async () => {
+      const onSnapshotChange = vi.fn()
+      const given: CollectionSnapshot = {view: 'all', state: DEFAULT_COLLECTION_STATE, page: 1}
+      const {result} = setup({snapshot: given, onSnapshotChange})
+      // Two events: the owner keeps its snapshot after the first.
+      await act(async () => result.current.setSearch('rejected'))
+      await act(async () => result.current.setDensity('compact'))
+      expect(onSnapshotChange).toHaveBeenLastCalledWith({view: 'all', state: {...DEFAULT_COLLECTION_STATE, density: 'compact'}, page: 1})
+      // Within one event a second change still builds on the first.
+      await act(async () => {
+        result.current.setSearch('printer')
+        result.current.setGrouping('status')
+      })
+      expect(onSnapshotChange).toHaveBeenLastCalledWith({view: 'all', state: {...DEFAULT_COLLECTION_STATE, search: 'printer', grouping: 'status'}, page: 1})
     })
 
     it('reports changes of an uncontrolled collection as well', () => {
@@ -730,9 +786,50 @@ describe('useCollection: paging in the client', () => {
     expect(result.current.summary?.totals.count).toBe(3)
   })
 
-  it('shows the last page for a page beyond it', () => {
-    const {result} = setup({rows: many, pageSize: 3, defaultSnapshot: {page: 9}})
+  it('shows the last page for a page beyond it and says so in the snapshot', () => {
+    const onSnapshotChange = vi.fn()
+    const {result} = setup({rows: many, pageSize: 3, defaultSnapshot: {page: 9}, onSnapshotChange})
     expect(ids(result.current.rows)).toEqual(['7'])
+    expect(result.current.snapshot.page).toBe(3)
+    expect(onSnapshotChange).toHaveBeenCalledTimes(1)
+    expect(onSnapshotChange.mock.calls[0][0].page).toBe(3)
+  })
+
+  it('goes back to the last page when the rows shrink below the page', () => {
+    const {result, rerender} = setup({rows: many, pageSize: 3, defaultSnapshot: {page: 3}})
+    expect(result.current.snapshot.page).toBe(3)
+    rerender({rows: many.slice(0, 4), pageSize: 3})
+    expect(result.current.snapshot.page).toBe(2)
+    expect(ids(result.current.rows)).toEqual(['4'])
+    // The page stays where it is when the rows come back.
+    rerender({rows: many, pageSize: 3})
+    expect(result.current.snapshot.page).toBe(2)
+  })
+
+  it('reports the last page to the owner of a controlled snapshot, once', () => {
+    const onSnapshotChange = vi.fn()
+    const given: CollectionSnapshot = {view: 'all', state: DEFAULT_COLLECTION_STATE, page: 9}
+    const {result, rerender} = setup({rows: many, pageSize: 3, snapshot: given, onSnapshotChange})
+    expect(result.current.snapshot.page).toBe(3)
+    expect(onSnapshotChange).toHaveBeenCalledTimes(1)
+    expect(onSnapshotChange).toHaveBeenCalledWith({...given, page: 3})
+    rerender({rows: many, pageSize: 3, snapshot: given, onSnapshotChange})
+    expect(onSnapshotChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the page while the rows are loading', () => {
+    const {result, rerender} = setup({rows: [], loading: true, pageSize: 3, defaultSnapshot: {page: 3}})
+    expect(result.current.snapshot.page).toBe(3)
+    rerender({rows: many, loading: false, pageSize: 3})
+    expect(result.current.snapshot.page).toBe(3)
+    expect(ids(result.current.rows)).toEqual(['7'])
+  })
+
+  it('goes back to the last page of a server answer that says how many rows match', () => {
+    const {result} = setup({rows: [], mode: 'server', total: 7, pageSize: 3, defaultSnapshot: {page: 5}})
+    expect(result.current.snapshot.page).toBe(3)
+    // Without a total the server has not said where the list ends.
+    expect(setup({rows: [], mode: 'server', pageSize: 3, defaultSnapshot: {page: 5}}).result.current.snapshot.page).toBe(5)
   })
 
   it('keeps a selected row of another page selected', () => {
@@ -829,6 +926,112 @@ describe('useCollection: people', () => {
     rerender({referenceLabel: () => 'Any', currentUser: {...ada}})
     expect(result.current).toBe(first)
     expect(result.current.referenceLabel('owner', 'u9')).toBe('Any')
+  })
+})
+
+describe('view counts', () => {
+  const countedViews: CollectionView[] = [
+    {id: 'all', label: 'All', state: {}},
+    {id: 'open', label: 'Open', state: {filters: [{field: 'status', operator: 'in', values: ['new', 'active']}]}},
+    {id: 'printer', label: 'Printer', state: {search: 'printer'}},
+  ]
+
+  it('carries none unless asked', () => {
+    expect(setup().result.current.viewCounts).toBeUndefined()
+    expect(setup({viewCounts: false}).result.current.viewCounts).toBeUndefined()
+  })
+
+  it('counts the rows of every view with the filters and the search the view stores', () => {
+    const {result} = setup({views: countedViews, viewCounts: true})
+    expect(result.current.viewCounts).toEqual({all: 4, open: 3, printer: 2})
+  })
+
+  it('leaves the typed search and any other deviation of the state out', () => {
+    const {result} = setup({views: countedViews, viewCounts: true})
+    const before = result.current.viewCounts
+    act(() => {
+      result.current.setSearch('licence')
+      result.current.setFilters([{field: 'status', operator: 'in', values: ['done']}])
+      result.current.setSort([{field: 'due', direction: 'desc'}])
+    })
+    expect(ids(result.current.rows)).toEqual(['3'])
+    // The same object: a change of the state does not count again.
+    expect(result.current.viewCounts).toBe(before)
+  })
+
+  it('counts again on a new day while no day is given', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 4, 18, 23, 50))
+      const dueToday: CollectionView[] = [{id: 'today', label: 'Today', state: {filters: [{field: 'due', operator: 'eq', values: ['@today']}]}}]
+      const {result, rerender} = setup({views: dueToday, viewCounts: true, defaultSnapshot: {view: 'today'}})
+      expect(result.current.viewCounts).toEqual({today: 1})
+      expect(ids(result.current.rows)).toEqual(['1'])
+      vi.setSystemTime(new Date(2026, 4, 19, 0, 10))
+      rerender({views: dueToday, viewCounts: true})
+      expect(result.current.viewCounts).toEqual({today: 0})
+      expect(ids(result.current.rows)).toEqual([])
+      vi.setSystemTime(new Date(2026, 4, 20, 8))
+      rerender({views: dueToday, viewCounts: true})
+      expect(result.current.viewCounts).toEqual({today: 1})
+      expect(ids(result.current.rows)).toEqual(['2'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('counts again when the rows change', () => {
+    const {result, rerender} = setup({views: countedViews, viewCounts: true})
+    rerender({views: countedViews, viewCounts: true, rows: rows.slice(0, 2)})
+    expect(result.current.viewCounts).toEqual({all: 2, open: 2, printer: 1})
+  })
+
+  it('counts the views of the user as well', () => {
+    const {result} = setup({
+      views: countedViews,
+      viewCounts: true,
+      userViews: [{id: 'mine', label: 'Mine', state: {filters: [{field: 'status', operator: 'in', values: ['done']}]}}],
+      onUserViewsChange: () => {},
+    })
+    expect(result.current.viewCounts?.mine).toBe(1)
+  })
+
+  it('takes the numbers of the app as they are, in either mode', () => {
+    expect(setup({views: countedViews, viewCounts: {open: 120}}).result.current.viewCounts).toEqual({open: 120})
+    expect(setup({views: countedViews, mode: 'server', viewCounts: {all: 300, open: 120}}).result.current.viewCounts).toEqual({all: 300, open: 120})
+  })
+
+  it('does not count one page of a server answer', () => {
+    expect(setup({views: countedViews, mode: 'server', viewCounts: true}).result.current.viewCounts).toBeUndefined()
+  })
+})
+
+describe('filter counts', () => {
+  it('hands the option to the zones: counting in the client, the numbers of the app, or nothing', () => {
+    expect(setup().result.current.filterCounts).toBeUndefined()
+    expect(setup({filterCounts: false}).result.current.filterCounts).toBeUndefined()
+    expect(setup({filterCounts: true}).result.current.filterCounts).toBe(true)
+    expect(setup({filterCounts: {status: {new: 7}}}).result.current.filterCounts).toEqual({status: {new: 7}})
+    expect(setup({mode: 'server', filterCounts: {status: {new: 7}}}).result.current.filterCounts).toEqual({status: {new: 7}})
+    // One page of a server answer is not counted.
+    expect(setup({mode: 'server', filterCounts: true}).result.current.filterCounts).toBeUndefined()
+  })
+})
+
+describe('useCollection: lists it may not change', () => {
+  it('takes frozen fields, rows, views and selection and leaves them as they are', () => {
+    const frozenFields: readonly (typeof fields)[number][] = Object.freeze([...fields])
+    const frozenRows: readonly Task[] = Object.freeze([...rows])
+    const frozenViews: readonly CollectionView[] = Object.freeze([...views])
+    const frozenSelection: readonly string[] = Object.freeze(['2', 'gone'])
+    const {result} = setup({fields: frozenFields, rows: frozenRows, views: frozenViews, defaultSelection: frozenSelection, pageSize: 2})
+    act(() => result.current.setSort([{field: 'estimate', direction: 'desc'}]))
+    act(() => result.current.setSearch('printer'))
+    expect(ids(result.current.rows)).toEqual(['1', '4'])
+    expect(result.current.selection).toEqual(['2'])
+    expect(ids([...frozenRows])).toEqual(['1', '2', '3', '4'])
+    expect(result.current.allRows).toBe(frozenRows)
+    expect(result.current.fields).toBe(frozenFields)
   })
 })
 
