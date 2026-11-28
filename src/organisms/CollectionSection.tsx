@@ -13,7 +13,8 @@ import {useId, useMemo, type ReactNode} from 'react'
 import {CollectionProvider} from '../hooks/collection-context'
 import {ListPageProvider, type ListPageContextValue} from '../hooks/list-page-context'
 import type {Collection} from '../hooks/use-collection'
-import {durationDisplayOf, visibleFields} from '../internal/record-list/use-collection-records'
+import {useSumsClaim} from '../internal/collection/use-sums-claim'
+import {visibleFields} from '../internal/record-list/use-collection-records'
 import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
 import {isNumericField} from '../lib/fields'
@@ -38,7 +39,10 @@ export interface CollectionSectionProps<Row> {
   collection: Collection<Row>
   /** `true` or the props of the toolbar: shows toolbar and filter row. Default false. */
   toolbar?: boolean | ToolbarProps
-  /** Count and sums under the content. Default: shown when a visible field has an aggregate. */
+  /**
+   * Count and sums under the content. Default: shown when a visible field has an aggregate and the content does
+   * not show the sums itself, as the table does in its summary row.
+   */
   footer?: boolean
   /** Level of the heading. Default 2. */
   headingLevel?: 2 | 3
@@ -65,8 +69,9 @@ export function CollectionSection<Row>({
     () => visibleFields(fields, state.columns).some(field => isNumericField(field) && field.aggregate !== undefined),
     [fields, state.columns],
   )
-  const showFooter = footer ?? hasAggregate
-  const context = useMemo<ListPageContextValue<Row>>(() => ({footer: showFooter}), [showFooter])
+  const {sumsInContent, claimSums} = useSumsClaim()
+  const showFooter = footer ?? (hasAggregate && !sumsInContent)
+  const context = useMemo<ListPageContextValue<Row>>(() => ({sumsInContent, claimSums}), [sumsInContent, claimSums])
   const shown = visibleActions(actions)
   const buttons = shown.slice(0, MAX_HEADER_ACTIONS)
   const overflow = shown.slice(MAX_HEADER_ACTIONS)
@@ -98,7 +103,7 @@ export function CollectionSection<Row>({
             </div>
           )}
           {children}
-          {showFooter && <ListFooter durationDisplay={durationDisplayOf(state.display)} />}
+          {showFooter && <ListFooter />}
         </section>
       </ListPageProvider>
     </CollectionProvider>

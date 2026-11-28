@@ -9,6 +9,7 @@ export const rowList: RowListLabels = {
   rowCount: '{count} Einträge',
   rowCountOne: '{count} Eintrag',
   moreActions: 'Weitere Aktionen',
+  groupActions: 'Aktionen der Gruppe',
   loading: 'Lädt',
   emptyTitle: 'Noch nichts da',
   emptyDescription: 'Es gibt keine Einträge zum Anzeigen.',

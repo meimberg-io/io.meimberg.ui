@@ -28,4 +28,10 @@ export const dataTable: DataTableLabels = {
   noValue: 'Kein Wert',
   yes: 'Ja',
   no: 'Nein',
+  dueOverdue: 'Überfällig',
+  dueToday: 'Heute',
+  dueThisWeek: 'Diese Woche',
+  dueNextWeek: 'Nächste Woche',
+  dueLater: 'Später',
+  dueNone: 'Ohne Datum',
 }

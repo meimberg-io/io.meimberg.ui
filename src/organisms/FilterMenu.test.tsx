@@ -1,9 +1,18 @@
+import type {ReactNode} from 'react'
 import {describe, expect, it, vi} from 'vitest'
 import {screen, waitFor, within} from '@testing-library/react'
+import {CollectionProvider, useCollectionContext} from '../hooks/collection-context'
 import {renderZone, type ZoneOptions} from '../internal/collection/test-harness'
 import {defineFields} from '../lib/fields'
 import {dependentServiceRequestFields, serviceRequestFields, serviceRequests, type ServiceRequest} from './collection-story-data'
 import {FilterControl, FilterMenu} from './FilterMenu'
+import {FilterRow} from './FilterRow'
+
+/** Adds what a collection may provide beyond its state to the collection around the zone. */
+function WithCollectionParts({parts, children}: {parts: object; children: ReactNode}) {
+  const collection = useCollectionContext<ServiceRequest>()
+  return <CollectionProvider collection={{...collection, ...parts}}>{children}</CollectionProvider>
+}
 
 /** Opens the filter menu and, with `field`, the editor of that field. */
 async function openMenu(options: ZoneOptions = {}, field?: string) {
@@ -260,6 +269,92 @@ describe('FilterMenu', () => {
     })
   })
 
+  describe('the current user', () => {
+    const me = {currentUser: {id: 'p-03', label: 'Mira Solberg'}}
+
+    async function openOwner(parts: object, options: ZoneOptions = {}) {
+      const zone = renderZone(
+        <WithCollectionParts parts={parts}>
+          <FilterMenu />
+          <FilterRow />
+        </WithCollectionParts>,
+        options,
+      )
+      await zone.user.click(screen.getByRole('button', {name: /^Filter/}))
+      const dialog = await screen.findByRole('dialog', {name: 'Filter'})
+      await zone.user.click(within(dialog).getByRole('button', {name: /^Owner/}))
+      await within(dialog).findByRole('checkbox', {name: 'Ada Brandt'})
+      return {...zone, dialog}
+    }
+
+    it('offers "Me" first for a person field and writes the token, not an id', async () => {
+      const {user, dialog, collection} = await openOwner(me)
+      const boxes = within(dialog).getAllByRole('checkbox')
+      expect(boxes).toHaveLength(7)
+      expect(boxes[0]).toHaveAccessibleName('Me')
+      await user.click(boxes[0])
+      expect(collection().state.filters).toEqual([{field: 'owner', operator: 'in', values: ['@me']}])
+      expect(within(dialog).getByRole('checkbox', {name: 'Me'})).toBeChecked()
+      expect(within(screen.getByRole('group', {name: 'Active filters'})).getByText('Me')).toBeInTheDocument()
+
+      await user.click(within(dialog).getByRole('checkbox', {name: 'Ada Brandt'}))
+      expect(collection().state.filters).toEqual([{field: 'owner', operator: 'in', values: ['@me', 'p-01']}])
+      await user.click(within(dialog).getByRole('checkbox', {name: 'Me'}))
+      expect(collection().state.filters).toEqual([{field: 'owner', operator: 'in', values: ['p-01']}])
+    })
+
+    it('does not offer "Me" while the collection knows no current user', async () => {
+      const {dialog} = await openOwner({})
+      expect(within(dialog).getAllByRole('checkbox')).toHaveLength(6)
+      expect(within(dialog).queryByRole('checkbox', {name: 'Me'})).not.toBeInTheDocument()
+    })
+
+    it('leaves "Me" out while the search does not match it', async () => {
+      const {user, dialog} = await openOwner(me)
+      await user.type(within(dialog).getByRole('textbox', {name: 'Search…'}), 'ada')
+      await waitFor(() => expect(within(dialog).queryByRole('checkbox', {name: 'Me'})).not.toBeInTheDocument())
+      await user.clear(within(dialog).getByRole('textbox', {name: 'Search…'}))
+      await user.type(within(dialog).getByRole('textbox', {name: 'Search…'}), 'm')
+      expect(within(dialog).getByRole('checkbox', {name: 'Me'})).toBeInTheDocument()
+    })
+
+    it('says "Ich" with the German language package', async () => {
+      const {dialog} = await openOwner(me, {german: true})
+      expect(within(dialog).getAllByRole('checkbox')[0]).toHaveAccessibleName('Ich')
+    })
+  })
+
+  describe('reference labels of the collection', () => {
+    const filters = [{field: 'owner', operator: 'in' as const, values: ['p-99']}]
+
+    it('names a reference in chip and pinned control through the lookup of the collection', () => {
+      const referenceLabel = vi.fn((fieldId: string, id: string) => (fieldId === 'owner' && id === 'p-99' ? 'Jonas Reuter' : undefined))
+      renderZone(
+        <WithCollectionParts parts={{referenceLabel}}>
+          <FilterControl field="owner" />
+          <FilterRow />
+        </WithCollectionParts>,
+        {initialState: {filters}},
+      )
+      expect(screen.getByRole('button', {name: 'Owner: Jonas Reuter'})).toBeInTheDocument()
+      expect(within(screen.getByRole('group', {name: 'Active filters'})).getByText('Jonas Reuter')).toBeInTheDocument()
+      expect(referenceLabel).toHaveBeenCalledWith('owner', 'p-99')
+    })
+
+    it('falls back to the rows, then to the id, without a lookup or without an answer', () => {
+      const {unmount} = renderZone(<FilterControl field="owner" />, {initialState: {filters}})
+      expect(screen.getByRole('button', {name: 'Owner: p-99'})).toBeInTheDocument()
+      unmount()
+      renderZone(
+        <WithCollectionParts parts={{referenceLabel: () => undefined}}>
+          <FilterControl field="owner" />
+        </WithCollectionParts>,
+        {initialState: {filters: [{field: 'owner', operator: 'in', values: ['p-01']}]}},
+      )
+      expect(screen.getByRole('button', {name: 'Owner: Ada Brandt'})).toBeInTheDocument()
+    })
+  })
+
   describe('dependent fields', () => {
     const dependent = {fields: dependentServiceRequestFields}
 
@@ -301,6 +396,28 @@ describe('FilterMenu', () => {
         {field: 'status', operator: 'in', values: ['new']},
       ])
     })
+  })
+})
+
+describe('hidden pinned filters', () => {
+  it('shows on the button how many pinned controls are left out and says it in its name', () => {
+    renderZone(<FilterMenu hiddenPinned={2} />)
+    const button = screen.getByRole('button', {name: 'Filter2 more pinned filters in the menu'})
+    expect(within(button).getByText('+2').closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(button.querySelector('[data-slot="hidden-pinned"]')).toHaveAttribute('title', '2 more pinned filters in the menu')
+  })
+
+  it('shows it beside the count of active conditions', () => {
+    renderZone(<FilterMenu hiddenPinned={1} />, {initialView: 'open'})
+    expect(screen.getByRole('button', {name: 'Filter1 active1 more pinned filters in the menu'})).toBeInTheDocument()
+  })
+
+  it('shows nothing without hidden controls, and speaks German with the language package', () => {
+    const {unmount} = renderZone(<FilterMenu />)
+    expect(document.querySelector('[data-slot="hidden-pinned"]')).toBeNull()
+    unmount()
+    renderZone(<FilterMenu hiddenPinned={3} />, {german: true})
+    expect(screen.getByRole('button', {name: 'Filter3 weitere angeheftete Filter im Menü'})).toBeInTheDocument()
   })
 })
 

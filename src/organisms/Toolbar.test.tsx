@@ -71,16 +71,25 @@ describe('Toolbar', () => {
       expect(collection().state.filters).toEqual([{field: 'team', operator: 'in', values: ['workplace']}])
     })
 
-    it('stays single-line: pinned controls that do not fit are left out, the filter menu stays', () => {
-      // A row of 150 px with pinned controls of 100 px each: one control fits.
+    it('stays single-line: pinned controls that do not fit are left out, the filter menu stays and counts them', () => {
+      // A row of 150 px with pinned controls of 100 px each: one of the three controls fits.
       const restore = mockLayout({containerWidth: 150, itemWidth: 100})
       try {
         renderZone(<Toolbar />, {initialView: 'open'})
-        const buttons = within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button').map(button => button.textContent)
-        expect(buttons).toEqual(['Status: New, Planned, In progress, Waiting', 'Filter11 active'])
+        const group = screen.getByRole('group', {name: 'Filters'})
+        expect(within(group).getAllByRole('button')[0]).toHaveTextContent('Status: New, Planned, In progress, Waiting')
+        expect(within(group).getAllByRole('button')).toHaveLength(2)
+        const menu = within(group).getByRole('button', {name: 'Filter1 active2 more pinned filters in the menu'})
+        expect(within(menu).getByText('+2').closest('[aria-hidden="true"]')).not.toBeNull()
       } finally {
         restore()
       }
+    })
+
+    it('shows no count of hidden filters while every pinned control fits', () => {
+      renderZone(<Toolbar />, {initialView: 'open'})
+      expect(within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button')).toHaveLength(4)
+      expect(document.querySelector('[data-slot="hidden-pinned"]')).toBeNull()
     })
   })
 

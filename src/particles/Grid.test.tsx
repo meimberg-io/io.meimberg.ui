@@ -1,7 +1,7 @@
 import {createRef} from 'react'
 import {describe, expect, it} from 'vitest'
 import {renderWithUi} from '../testing'
-import {Grid, GRID_COLUMNS} from './Grid'
+import {Grid, GRID_COLUMNS, GRID_COLUMNS_AT} from './Grid'
 import {STACK_GAP} from './Stack'
 
 describe('Grid particle', () => {
@@ -46,6 +46,28 @@ describe('Grid particle', () => {
       6: 'grid-cols-6',
       12: 'grid-cols-12',
     })
+  })
+
+  it('maps a column count per breakpoint', () => {
+    const {getByTestId} = renderWithUi(<Grid columns={{base: 2, md: 3, lg: 4}} data-testid="g" />)
+    const el = getByTestId('g')
+    expect(el).toHaveClass('grid-cols-2', 'md:grid-cols-3', 'lg:grid-cols-4')
+    expect(el.className).not.toContain('sm:grid-cols')
+    expect(el.className).not.toContain('xl:grid-cols')
+  })
+
+  it('adds no base class when only larger breakpoints are set', () => {
+    const {getByTestId} = renderWithUi(<Grid columns={{sm: 2, xl: 6}} data-testid="g" />)
+    expect(getByTestId('g').className.split(' ').filter(name => name.includes('grid-cols'))).toEqual(['sm:grid-cols-2', 'xl:grid-cols-6'])
+  })
+
+  it('holds a literal class for every breakpoint and column count', () => {
+    for (const breakpoint of ['sm', 'md', 'lg', 'xl'] as const) {
+      for (const columns of [1, 2, 3, 4, 6, 12] as const) {
+        expect(GRID_COLUMNS_AT[breakpoint][columns]).toBe(`${breakpoint}:grid-cols-${columns}`)
+      }
+    }
+    expect(GRID_COLUMNS_AT.base).toBe(GRID_COLUMNS)
   })
 
   it('merges className, forwards ref and sets data-slot', () => {

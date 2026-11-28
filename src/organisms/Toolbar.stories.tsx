@@ -18,7 +18,15 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const ACTIONS: Action[] = [
-  {id: 'export', label: 'Export', icon: Download, run: () => {}},
+  {
+    id: 'export',
+    label: 'Export',
+    icon: Download,
+    children: [
+      {id: 'export-csv', label: 'As CSV', run: () => {}},
+      {id: 'export-xlsx', label: 'As spreadsheet', run: () => {}},
+    ],
+  },
   {id: 'refresh', label: 'Refresh', icon: RefreshCw, run: () => {}},
   {id: 'import', label: 'Import', icon: Upload, run: () => {}},
   {id: 'print', label: 'Print', icon: Printer, shortcut: 'mod+p', run: () => {}},
@@ -44,7 +52,7 @@ export const WithPinnedFilters: Story = {
   render: () => <Bar initialView="open" />,
 }
 
-/** Two actions are buttons, the rest sits in the menu. */
+/** Two actions are buttons, the rest sits in the menu. "Export" has sub-actions and opens a menu of them. */
 export const WithActions: Story = {
   render: () => <Bar initialView="open" toolbar={{actions: ACTIONS}} />,
 }
@@ -53,7 +61,7 @@ export const WithoutSearch: Story = {
   render: () => <Bar toolbar={{search: false, actions: ACTIONS.slice(0, 1)}} />,
 }
 
-/** The row stays single-line: pinned controls that do not fit are left out and stay reachable through the filter menu. */
+/** The row stays single-line: pinned controls that do not fit are left out and stay reachable through the filter menu, whose button counts them. */
 export const Narrow: Story = {
   render: () => <Bar width={620} initialView="open" toolbar={{actions: ACTIONS.slice(0, 1)}} />,
 }

@@ -5,7 +5,8 @@
 // the active view, its tab is marked and a group of actions offers "Reset",
 // "Save" (a view of the user) and "Save as…". The active tab of a view of the
 // user opens a menu with "Rename" and "Delete"; shipped views are readonly and
-// have no menu. Tabs that do not fit move into a "More" menu.
+// have no menu. Deleting asks first: a view cannot be brought back. Tabs that
+// do not fit move into a "More" menu.
 //
 // Resting state: with at most one view and an unchanged state the bar renders
 // nothing.
@@ -16,11 +17,21 @@ import {TextField} from '../atoms/TextField'
 import {useCollectionContext} from '../hooks/collection-context'
 import type {Collection} from '../hooks/use-collection'
 import {useLabels} from '../i18n/context'
-import {defaultViewTabsLabels, type ViewTabsLabels} from '../internal/collection/labels'
+import {defaultViewTabsLabels, fillLabel, type ViewTabsLabels} from '../internal/collection/labels'
 import {useOverflow} from '../internal/collection/use-overflow'
 import {cn} from '../lib/cn'
 import type {CollectionView} from '../lib/collection'
 import {ChevronDown} from '../particles/icons'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '../ui/alert-dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -63,6 +74,9 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
   const [renaming, setRenaming] = useState<{view: CollectionView; tab: HTMLElement | null} | null>(null)
   const [renamedTab, setRenamedTab] = useState<HTMLElement | null>(null)
   const [savingAs, setSavingAs] = useState(false)
+  // The view "Delete" was chosen for. The question opens once the menu has closed, like the rename form.
+  const [deleteRequest, setDeleteRequest] = useState<CollectionView | null>(null)
+  const [deleting, setDeleting] = useState<CollectionView | null>(null)
 
   const {containerRef, visible, hidden} = useOverflow<HTMLDivElement>({
     count: views.length,
@@ -156,6 +170,13 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
                   <DropdownMenuContent
                     align="start"
                     onCloseAutoFocus={event => {
+                      if (deleteRequest !== null) {
+                        // The question takes the focus instead of the tab.
+                        event.preventDefault()
+                        setDeleting(deleteRequest)
+                        setDeleteRequest(null)
+                        return
+                      }
                       if (renameRequest === null) return
                       // The rename form takes the focus instead of the tab.
                       event.preventDefault()
@@ -177,7 +198,7 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
                     {collection.deleteView && (
                       <DropdownMenuItem
                         className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                        onSelect={() => collection.deleteView?.(view.id)}
+                        onSelect={() => setDeleteRequest(view)}
                       >
                         {l.delete}
                       </DropdownMenuItem>
@@ -273,6 +294,37 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
           )}
         </PopoverContent>
       </Popover>
+
+      <AlertDialog
+        open={deleting !== null}
+        onOpenChange={open => {
+          if (!open) setDeleting(null)
+        }}
+      >
+        <AlertDialogContent
+          onCloseAutoFocus={event => {
+            // No trigger to return to: the focus goes to the tab that is active now.
+            event.preventDefault()
+            containerRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>{fillLabel(l.deleteTitle, {view: deleting?.label ?? ''})}</AlertDialogTitle>
+            <AlertDialogDescription>{l.deleteDescription}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{l.cancel}</AlertDialogCancel>
+            <AlertDialogAction
+              tone="destructive"
+              onClick={() => {
+                if (deleting !== null) collection.deleteView?.(deleting.id)
+              }}
+            >
+              {l.deleteConfirm}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

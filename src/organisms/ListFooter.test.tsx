@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {screen, within} from '@testing-library/react'
+import {ListPageProvider} from '../hooks/list-page-context'
 import {renderZone} from '../internal/collection/test-harness'
 import {formatCurrency, formatDuration} from '../lib/format'
 import {defineFields} from '../lib/fields'
@@ -63,6 +64,49 @@ describe('ListFooter', () => {
       expect(totals()).toEqual(['Estimate (Average)0.83', 'Cost (Maximum)€354.50', 'Requests (Count)3', 'Weight (Minimum)1.5 kg'])
     })
 
+    it('leaves the sums out while the content of the page shows them, and keeps count and paging', () => {
+      const {container} = renderZone(
+        <ListPageProvider value={{sumsInContent: true}}>
+          <ListFooter />
+        </ListPageProvider>,
+        {pageSize: 25},
+      )
+      expect(screen.queryByRole('list', {name: 'Totals'})).not.toBeInTheDocument()
+      expect(count(container)).toBe('60 rows')
+      expect(screen.getByRole('navigation', {name: 'Pages'})).toBeInTheDocument()
+    })
+
+    it('shows the sums on request although the content shows them', () => {
+      renderZone(
+        <ListPageProvider value={{sumsInContent: true}}>
+          <ListFooter showAggregates />
+        </ListPageProvider>,
+      )
+      expect(screen.getByRole('list', {name: 'Totals'})).toBeInTheDocument()
+    })
+
+    it('formats durations by the display option of the view; the prop wins', () => {
+      const minutes = sum(serviceRequests, 'estimate')
+      const {unmount} = renderZone(<ListFooter />, {initialState: {display: {duration: 'decimal'}}})
+      expect(totals()[0]).toBe(`Estimate (Sum)${formatDuration(minutes, {locale: 'en-US', display: 'decimal'})}`)
+      unmount()
+      renderZone(<ListFooter durationDisplay="hm" />, {initialState: {display: {duration: 'decimal'}}})
+      expect(totals()[0]).toBe(`Estimate (Sum)${formatDuration(minutes, {locale: 'en-US'})}`)
+    })
+
+    it('shows an aggregate function of the app without a kind, and colours a sum by the thresholds of its field', () => {
+      const fields = defineFields<ServiceRequest>([
+        {id: 'title', label: 'Title', type: 'text'},
+        {id: 'cost', label: 'Cost', type: 'currency', currency: 'EUR', aggregate: 'sum', thresholds: [{from: 100, tone: 'destructive'}]},
+        {id: 'rate', label: 'Cost per hour', type: 'currency', currency: 'EUR', aggregate: rows => (rows.length === 0 ? null : 12.5), value: () => 0},
+      ])
+      renderZone(<ListFooter />, {fields, views: [], rows: serviceRequests.slice(0, 3)})
+      const items = within(screen.getByRole('list', {name: 'Totals'})).getAllByRole('listitem')
+      expect(items[1]).toHaveTextContent(/^Cost per hour€12\.50$/)
+      expect(items[1]).not.toHaveAttribute('title')
+      expect(items[0].querySelector('[data-tone="destructive"]')).toHaveClass('text-destructive')
+    })
+
     it('can be switched off, and is left out when no field declares an aggregate', () => {
       const {unmount} = renderZone(<ListFooter showAggregates={false} />)
       expect(screen.queryByRole('list', {name: 'Totals'})).not.toBeInTheDocument()
@@ -78,8 +122,8 @@ describe('ListFooter', () => {
       expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
     })
 
-    it('pages through the rows', async () => {
-      const {user, collection} = renderZone(<ListFooter pageSize={25} />)
+    it('pages through the rows by the page size of the collection', async () => {
+      const {user, collection} = renderZone(<ListFooter />, {pageSize: 25})
       const paging = screen.getByRole('navigation', {name: 'Pages'})
       expect(within(paging).getByText('Page 1 of 3')).toBeInTheDocument()
       expect(within(paging).getByRole('button', {name: 'Previous page'})).toBeDisabled()
@@ -95,8 +139,33 @@ describe('ListFooter', () => {
       expect(collection().snapshot.page).toBe(2)
     })
 
+    it('agrees with the content: the collection hands out the page the footer names', async () => {
+      const {user, collection} = renderZone(<ListFooter />, {pageSize: 25})
+      expect(collection().rows).toHaveLength(25)
+      await user.click(screen.getByRole('button', {name: 'Next page'}))
+      await user.click(screen.getByRole('button', {name: 'Next page'}))
+      expect(screen.getByText('Page 3 of 3')).toBeInTheDocument()
+      expect(collection().rows).toHaveLength(10)
+      expect(collection().rows[0]).toBe(serviceRequests[50])
+    })
+
+    it('counts and sums the rows of every page, not of the page shown', () => {
+      const {container} = renderZone(<ListFooter />, {pageSize: 25})
+      expect(count(container)).toBe('60 rows')
+      expect(totals()).toEqual([
+        `Estimate (Sum)${formatDuration(sum(serviceRequests, 'estimate'), {locale: 'en-US'})}`,
+        `Cost (Sum)${formatCurrency(sum(serviceRequests, 'cost'), {locale: 'en-US', currency: 'EUR'})}`,
+      ])
+    })
+
+    it('does not page a client collection by the prop alone: the content would still show every row', () => {
+      const {collection} = renderZone(<ListFooter pageSize={25} />)
+      expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+      expect(collection().rows).toHaveLength(60)
+    })
+
     it('counts the pages of the filtered rows and shows one page for an empty list', async () => {
-      const {collection} = renderZone(<ListFooter pageSize={25} />, {initialView: 'open'})
+      const {collection} = renderZone(<ListFooter />, {initialView: 'open', pageSize: 25})
       expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
       collection().setSearch('no such request')
       expect(await screen.findByText('0 of 60 rows')).toBeInTheDocument()
@@ -119,6 +188,11 @@ describe('ListFooter', () => {
       expect(totals()).toEqual(['Cost (Sum)€12.00'])
     })
 
+    it('pages by the page size of the collection when it has one; the prop is the stand-in', () => {
+      renderZone(<ListFooter pageSize={25} />, {...server, pageSize: 100})
+      expect(screen.getByText('Page 1 of 13')).toBeInTheDocument()
+    })
+
     it('writes the page for the server to answer', async () => {
       const {user, collection} = renderZone(<ListFooter pageSize={25} />, {...server, initialPage: 51})
       await user.click(screen.getByRole('button', {name: 'Next page'}))
@@ -128,7 +202,7 @@ describe('ListFooter', () => {
   })
 
   it('takes the German labels and number formats from the language package', () => {
-    const {container} = renderZone(<ListFooter pageSize={25} />, {german: true, initialView: 'open'})
+    const {container} = renderZone(<ListFooter />, {german: true, initialView: 'open', pageSize: 25})
     expect(count(container)).toBe('48 von 60 Zeilen')
     expect(screen.getByRole('list', {name: 'Summen'})).toHaveTextContent('Cost (Summe)')
     expect(screen.getByRole('list', {name: 'Summen'})).toHaveTextContent('€')

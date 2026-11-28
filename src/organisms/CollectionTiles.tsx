@@ -11,8 +11,8 @@
 
 import type {ReactNode} from 'react'
 import {useLabels} from '../i18n/context'
-import type {RowActions} from '../lib/actions'
-import type {DataTableServerGroup} from '../internal/data-table/types'
+import type {Action, RowActions} from '../lib/actions'
+import type {DataTableGroupLabelContext, DataTableServerGroup} from '../internal/data-table/types'
 import {defaultRowListLabels, type RowListLabels} from '../internal/record-list/labels'
 import {RecordList} from '../internal/record-list/RecordList'
 import type {RowListItemContext} from '../internal/record-list/types'
@@ -23,6 +23,10 @@ export interface CollectionTilesProps<Row> {
   renderTile: (row: Row, context: RowListItemContext) => ReactNode
   /** The narrowest a tile gets, as a CSS length; as many columns as fit. Default `16rem`. */
   minTileWidth?: string
+  /** Renders the label of a group header; default: the option label, reference label or formatted value. */
+  groupLabel?: (context: DataTableGroupLabelContext<Row>) => ReactNode
+  /** Actions of one group at the end of its header, in a menu; the first one marked `primary` is a button. */
+  groupActions?: (group: DataTableGroupLabelContext<Row>) => Action[]
   /** Overrides the row actions of the list page. */
   rowActions?: (row: Row) => RowActions
   /** Overrides how the list page opens a row. */
@@ -39,8 +43,21 @@ export interface CollectionTilesProps<Row> {
   labels?: Partial<RowListLabels>
 }
 
-export function CollectionTiles<Row>({renderTile, minTileWidth, rowActions, onRowOpen, selectable, groups, empty, className, labels, ...name}: CollectionTilesProps<Row>) {
-  const {density, ...records} = useCollectionRecords<Row>({groups, rowActions, onRowOpen, selectable})
+export function CollectionTiles<Row>({
+  renderTile,
+  minTileWidth,
+  groupLabel,
+  groupActions,
+  rowActions,
+  onRowOpen,
+  selectable,
+  groups,
+  empty,
+  className,
+  labels,
+  ...name
+}: CollectionTilesProps<Row>) {
+  const {density, ...records} = useCollectionRecords<Row>({groups, groupLabel, groupActions, rowActions, onRowOpen, selectable})
   const l = useLabels('rowList', defaultRowListLabels, labels)
   return (
     <div data-slot="collection-tiles" data-density={density} className={className}>

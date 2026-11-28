@@ -3,15 +3,19 @@
 // ActionButton — renders one `Action` (see `lib/actions`) as a button. With
 // `iconOnly` it is an `IconButton` named by the label. An action with `href`
 // renders through the app's `linkComponent` and navigates; otherwise `run`
-// executes and a returned promise shows the busy state until it settles. A
-// disabled action with a reason explains itself in a tooltip.
+// executes and a returned promise shows the busy state until it settles. An
+// action with `children` opens a menu of its sub-actions instead. A disabled
+// action with a reason explains itself in a tooltip.
 
 import {useEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type MouseEvent} from 'react'
 import {Button, type ButtonTone, type ButtonVariant} from '../atoms/Button'
 import {IconButton, type IconButtonTone, type IconButtonVariant} from '../atoms/IconButton'
-import {isActionDisabled, type Action} from '../lib/actions'
+import {isActionDisabled, subActions, type Action} from '../lib/actions'
 import type {ControlSize, Tone} from '../lib/variants'
+import {ChevronDown} from '../particles/icons'
+import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger} from '../ui/dropdown-menu'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/tooltip'
+import {ActionMenuItems} from './ActionMenu'
 
 export type ActionLinkComponent = ComponentType<AnchorHTMLAttributes<HTMLAnchorElement> & {href: string}>
 
@@ -78,6 +82,8 @@ export interface ActionButtonProps {
   iconOnly?: boolean
   /** Renders `href` actions; default a plain anchor. */
   linkComponent?: ActionLinkComponent
+  /** Alignment of the menu of sub-actions to the button. Default `start`. */
+  menuAlign?: 'start' | 'center' | 'end'
   className?: string
   tabIndex?: number
 }
@@ -88,6 +94,7 @@ export function ActionButton({
   variant,
   iconOnly = false,
   linkComponent: Link = DefaultLink,
+  menuAlign = 'start',
   className,
   tabIndex,
 }: ActionButtonProps) {
@@ -95,10 +102,11 @@ export function ActionButton({
   const disabled = isActionDisabled(action)
   const reason = typeof action.disabled === 'string' ? action.disabled : undefined
   const Icon = action.icon
-  const asLink = action.href !== undefined && !disabled
+  const children = subActions(action)
+  const asLink = action.href !== undefined && !disabled && children === null
   const onClick = asLink ? undefined : (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
-    run()
+    if (children === null) run()
   }
 
   let control
@@ -147,7 +155,19 @@ export function ActionButton({
         onClick={onClick}
       >
         {action.label}
+        {children !== null && <ChevronDown aria-hidden />}
       </Button>
+    )
+  }
+
+  if (children !== null && !disabled) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>{control}</DropdownMenuTrigger>
+        <DropdownMenuContent align={menuAlign}>
+          <ActionMenuItems actions={children} linkComponent={Link} />
+        </DropdownMenuContent>
+      </DropdownMenu>
     )
   }
 

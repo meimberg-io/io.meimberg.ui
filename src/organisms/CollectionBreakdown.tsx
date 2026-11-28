@@ -1,15 +1,19 @@
 'use client'
 
-// A breakdown of the collection for the side panel (R-21): how the current
-// rows spread over the values of one groupable field, as a list with counts
-// and bars. A value is a toggle for the field's filter, so the breakdown sets
-// a filter of the toolbar and keeps none of its own (R-02). Values the filter
-// names stay listed although no current row carries them.
+// A breakdown of the collection for the side panel (R-21): how the rows spread
+// over the values of one groupable field, as a list with counts and bars. A
+// value is a toggle for the field's filter, so the breakdown sets a filter of
+// the toolbar and keeps none of its own (R-02).
+//
+// It counts the rows that match the search and every filter except the one on
+// its own field. A click on a value therefore leaves the other values and
+// their counts in place and marks the chosen ones. In server mode the loaded
+// rows are one page of the answer, so the counts come from the app (`counts`).
 
 import {useMemo} from 'react'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useLabels, useUiLocale} from '../i18n/context'
-import {filterWriter} from '../internal/collection/filters'
+import {filterWriter, referencesInRows} from '../internal/collection/filters'
 import {defaultCollectionBreakdownLabels, type CollectionBreakdownLabels} from '../internal/collection/labels'
 import {cn} from '../lib/cn'
 import {fieldReferences} from '../lib/collection'
@@ -24,6 +28,12 @@ export type {CollectionBreakdownLabels}
 export interface CollectionBreakdownProps {
   /** Id of the field the rows are broken down by. */
   field: string
+  /**
+   * Server mode: the number of rows per value of the field, counted over the rows that match the search and every
+   * filter except the one on this field. Keys are filter values (option value, reference id, `true`/`false`, ISO
+   * date); the key `''` counts the rows without a value. Without it the loaded rows are counted.
+   */
+  counts?: Record<string, number>
   className?: string
   labels?: Partial<CollectionBreakdownLabels>
 }
@@ -94,24 +104,77 @@ function rowValues<Row>(field: FieldDefinition<Row>, row: Row, locale: string, l
   }
 }
 
-export function CollectionBreakdown<Row>({field: fieldId, className, labels}: CollectionBreakdownProps) {
+/** The label and tone of a value no counted row carries: a filter value, or a key of `counts`. */
+function describeValue<Row>(
+  field: FieldDefinition<Row>,
+  value: string,
+  locale: string,
+  labels: CollectionBreakdownLabels,
+  referenceLabel: (id: string) => string | undefined,
+): {label: string; tone?: Tone} {
+  switch (field.type) {
+    case 'select':
+    case 'multiSelect': {
+      const option = field.options.find(candidate => candidate.value === value)
+      return {label: option?.label ?? value, tone: option?.tone}
+    }
+    case 'reference':
+    case 'person':
+      return {label: referenceLabel(value) ?? value}
+    case 'boolean':
+      return {label: value === 'true' ? (field.labels?.true ?? labels.yes) : (field.labels?.false ?? labels.no)}
+    case 'date':
+      return {label: formatDateValue(value, locale)}
+    case 'month':
+      return {label: formatMonthValue(value, locale)}
+    case 'time':
+      return {label: formatTimeValue(value, locale)}
+    default:
+      return {label: value}
+  }
+}
+
+/** The key of `counts` for the rows without a value. */
+const NO_VALUE_KEY = ''
+
+export function CollectionBreakdown<Row>({field: fieldId, counts, className, labels}: CollectionBreakdownProps) {
   const collection = useCollectionContext<Row>()
   const l = useLabels('collectionBreakdown', defaultCollectionBreakdownLabels, labels)
   const locale = useUiLocale()
   const field = collection.fields.find(candidate => candidate.id === fieldId)
-  const {rows} = collection
+  const {rowsIgnoringFilter, allRows} = collection
+  const rows = useMemo(() => rowsIgnoringFilter(fieldId), [rowsIgnoringFilter, fieldId])
+  const lookup = collection.referenceLabel
+
+  // The label of a reference no counted row carries: from the collection, else from a loaded row.
+  const referenceLabel = useMemo(() => {
+    let inRows: Map<string, string> | undefined
+    return (id: string): string | undefined => {
+      const known = lookup(fieldId, id)
+      if (known !== undefined || field === undefined) return known
+      inRows ??= new Map(referencesInRows(field, allRows).map(reference => [reference.id, reference.label]))
+      return inRows.get(id)
+    }
+  }, [lookup, fieldId, field, allRows])
 
   const {buckets, withoutValue} = useMemo(() => {
     const found = new Map<string, Bucket>()
     let empty = 0
     if (field === undefined) return {buckets: [], withoutValue: 0}
-    for (const row of rows) {
-      const values = rowValues(field, row, locale, l)
-      if (values.length === 0) empty += 1
-      for (const entry of values) {
-        const bucket = found.get(entry.value)
-        if (bucket) bucket.count += 1
-        else found.set(entry.value, {...entry, count: 1})
+    if (counts !== undefined) {
+      for (const [value, count] of Object.entries(counts)) {
+        if (value === NO_VALUE_KEY) empty = count
+        else found.set(value, {value, count, ...describeValue(field, value, locale, l, referenceLabel)})
+      }
+    } else {
+      for (const row of rows) {
+        const values = rowValues(field, row, locale, l)
+        if (values.length === 0) empty += 1
+        for (const entry of values) {
+          const bucket = found.get(entry.value)
+          if (bucket) bucket.count += 1
+          else found.set(entry.value, {...entry, count: 1})
+        }
       }
     }
     // Choices keep the order of their definition; everything else lists the most frequent value first.
@@ -123,7 +186,7 @@ export function CollectionBreakdown<Row>({field: fieldId, className, labels}: Co
           ]
         : [...found.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, locale))
     return {buckets: ordered, withoutValue: empty}
-  }, [field, rows, locale, l])
+  }, [field, rows, counts, locale, l, referenceLabel])
 
   if (field === undefined) return null
   const operator = toggleOperator(field)
@@ -133,8 +196,7 @@ export function CollectionBreakdown<Row>({field: fieldId, className, labels}: Co
   const listed = [...buckets]
   for (const value of active) {
     if (listed.some(bucket => bucket.value === value)) continue
-    const option = field.type === 'select' || field.type === 'multiSelect' ? field.options.find(candidate => candidate.value === value) : undefined
-    listed.push({value, label: option?.label ?? value, tone: option?.tone, count: 0})
+    listed.push({value, count: 0, ...describeValue(field, value, locale, l, referenceLabel)})
   }
 
   const largest = Math.max(1, withoutValue, ...listed.map(bucket => bucket.count))

@@ -69,6 +69,12 @@ describe('SearchInput', () => {
     expect(wrapper.querySelector('svg')!.getAttribute('class')).toContain('size-3.5')
   })
 
+  it('size xs has a content width of its own and fills its wrapper', () => {
+    renderWithUi(<SearchInput size='xs' value='' onChange={vi.fn()} />)
+    // A percentage width alone gives a flex row nothing to hold on to: the wrapper would shrink to the padding.
+    expect(screen.getByRole('textbox')).toHaveClass('w-36', 'min-w-full', 'max-w-full')
+  })
+
   it('uses the placeholder as accessible name unless aria-label is given', () => {
     const {rerender} = renderWithUi(<SearchInput size='xs' value='' onChange={vi.fn()} placeholder='Filter tasks' />)
     expect(screen.getByRole('textbox', {name: 'Filter tasks'})).toBeInTheDocument()

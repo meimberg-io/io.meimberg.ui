@@ -11,7 +11,7 @@ Fünf Ebenen nach Atomic Design, geschnitten nach **Komposition**. Was eine Mask
 | Ebene | Ordner | Inhalt |
 | --- | --- | --- |
 | Particles | `src/particles/` | Tokens (`tokens/`) und Grundelemente ohne Bedienung: `Text`, `Heading`, `Icon`, `IconByName`, `icons`, `Logo`, `Surface`, `Stack`, `Grid`, `PageContainer`, `ScrollableContent` |
-| Atoms | `src/atoms/` | Ein Element: Controls (`Button`, `IconButton`, `Select`, `Combobox`, `TextField`, `DatePicker`, `SearchInput`, `SegmentedControl`, `Chip`, …) und Anzeige (`Badge`, `Avatar`, `Donut`, `Sparkline`, …) |
+| Atoms | `src/atoms/` | Ein Element: Controls (`Button`, `IconButton`, `Select`, `Combobox`, `TextField`, `Checkbox`, `Switch`, `DatePicker`, `SearchInput`, `SegmentedControl`, `Chip`, …) und Anzeige (`Badge`, `Avatar`, `Donut`, `Sparkline`, …) |
 | Molecules | `src/molecules/` | Kompositionen aus mehreren Elementen: `FormField`, `FormRow`, `FormSection`, `FormActions`, `KpiTile`, `EmptyState`, `PageHeader`, `EditableSection`, … |
 | Organisms | `src/organisms/` | Große Kompositionen, die eine Zone füllen: `AppSidebar`, `Breadcrumbs`, `UserMenu`, `FormDialog`, `DataTable`, `RowList`, `CollectionTable`, `CollectionList`, `CollectionTiles`, `CollectionSection`, `IconUploadCropDialog`, `markdown-editor`, … |
 | Templates | `src/templates/` | Rahmen und Seitentypen: `AppShell`, `SubNavLayout`, `Page`, `ListPage` |
@@ -200,6 +200,8 @@ export function Shell({ children }: { children: ReactNode }) {
 
 `header`/`footer` bekommen `{ collapsed, isMobile, closeMobile }` — `closeMobile()` schließt die Sidebar auf dem Handy, z. B. nach einer Aktion im Footer. Sekundär-Navigation (Settings-Stil): `<SubNavLayout items currentPath linkComponent onNavigate>`. Listenseiten: `<ListPage>` mit einer Sammlung, siehe „Seiten und Listen-Seiten". Fehlerseite: `app/error.tsx` rendert `<RouteErrorState error reset />`.
 
+Der Rahmen von `AppShell` hat die Höhe des Viewports (`h-svh`); es scrollt der Hauptbereich (`<main>`), nicht das Dokument. Der Hauptbereich hat damit eine feste Höhe, die eine Seite füllen kann (`ListPage` mit `layout="fill"`). Solange er scrollt, ist er ein Tab-Stopp, damit auch eine Seite ohne fokussierbaren Inhalt per Tastatur scrollbar ist.
+
 ### 7. Toast
 
 Den `<Toaster />` einmal in den Providern mounten (Schritt 5). Toasts auslösen:
@@ -255,9 +257,43 @@ export const orderFields = defineFields<Order>([
 | `reference`, `person` | `{id, label, imageUrl?}` | `Combobox` mit `loadItems` (Suche gegen den Server) |
 | `boolean` | `boolean` | Checkbox, Schalter |
 
+Was ein Feld über seinen Typ hinaus sagt:
+
+| Option am Feld | Wirkung |
+| --- | --- |
+| `shortLabel`, `description` | Der Spaltenkopf zeigt `shortLabel ?? label`. Die volle Beschriftung und die Beschreibung stehen als Tooltip am Kopf, die volle Beschriftung bleibt der zugängliche Name. Filter-Menü, Anzeige-Menü und Chips zeigen weiter `label`. |
+| `aggregate` | `'sum'`, `'average'`, `'min'`, `'max'`, `'count'` oder eine Funktion `(rows) => number \| null`, etwa eine Quote als Verhältnis zweier Summen. Gruppenkopf, Summenzeile und `aggregateField` rechnen damit; im Server-Betrieb liefert der Server den Wert unter der Kennung des Feldes. |
+| `thresholds` | Färbt Zahlen nach Bereichen, in der Zelle und an den Summen in Gruppenkopf und Summenzeile. Eine Anzahl (`count`) bleibt ohne Farbe. |
+| `tone` | `(value, row) => Tone \| undefined` an Zahlen-, Datums- und Monatsfeldern: der Ton gegen einen Wert derselben Zeile, etwa gebucht gegen geplant oder fällig gegen heute. Er geht `thresholds` vor; liefert er `undefined`, gelten sie. An einer Summe ist `row` `undefined`. Ein Datum zeigt den Ton als Textfarbe wie eine Zahl. |
+| `groupBy` | An einem Datumsfeld: `'day'` (Vorgabe), `'week'`, `'month'` oder `'due'`. `'due'` bildet die Gruppen Überfällig, Heute, Diese Woche, Nächste Woche, Später und Ohne Datum gegen das Heute der Tabelle (`today`); der Wochenanfang kommt aus der Datums-Locale. Die Gruppen stehen in der Reihenfolge der Zeit. |
+| `column: false` | Das Feld wird nie Spalte. Für Filter, Gruppierung und Sortierung bleibt es da, etwa ein abgeleitetes Feld nur zum Gruppieren. |
+
 **Formate.** `formatNumber`, `formatCurrency`, `formatPercent` und `formatDuration` sind reine Funktionen mit der Sprache als Argument; Tabelle und Felder nutzen dieselben. `parseNumber` und `parseDuration` lesen die Schreibweise der Sprache (`1.234,5`, `1:30`, `1h 30m`). Anwendungen rufen in Komponenten weder `toFixed` noch `Intl.NumberFormat` auf.
 
+**Standardzelle als Baustein.** `FieldValue` rendert den Wert eines Feldes genau so wie die Tabellenzelle: Format nach Feldtyp, Badge der Option, Avatar der Person, Ton aus `thresholds` oder `tone`. Es nimmt `field` und `row` oder einen eigenen `value`; `align` richtet Zahlen wie eine Spalte rechts aus. Eine eigene Zelle in `cells` ergänzt damit die Standarddarstellung, statt sie nachzubauen. Den reinen Text liefern `formatFieldText(field, value, {locale})` und für Summen `formatFieldAggregate`; beide laufen auch auf dem Server.
+
+```tsx
+cells={{
+  utilisation: ({field, row}) => (
+    <span className="flex items-center justify-end gap-2">
+      {row.overPlan && <Badge compact tone="destructive">Über Plan</Badge>}
+      <FieldValue field={field} row={row} />
+    </span>
+  ),
+}}
+```
+
 **Aktion.** Eine Aktion ist ein Datensatz (`Action`: `id`, `label`, `icon`, `shortcut`, `tone`, `disabled`, `run` oder `href`). `ActionButton` rendert eine, `ActionMenu` eine Liste. Eine Zeile hat nach `RowActions` höchstens eine direkte Aktion (`primary`) und ein Menü (`menu`).
+
+Mit `children` hat eine Aktion Unteraktionen, etwa je Zielstatus eine unter „Status setzen". Sie läuft dann nicht selbst: Im Menü und im Kontextmenü ist sie ein Untermenü, als `ActionButton` öffnet sie ein Menü ihrer Unteraktionen. Das gilt überall, wo Aktionen stehen, also im Seitenkopf, in der Werkzeugleiste, an der Zeile, in der Auswahlleiste und im Gruppenkopf. Eine Aktion ohne sichtbare Unteraktion entfällt. `primary: true` an einer Aktion zeigt sie dort als Knopf, wo eine Liste von Aktionen sonst im Menü steht (Gruppenkopf).
+
+```ts
+const setStatus: Action = {
+  id: 'status',
+  label: 'Status setzen',
+  children: STATUS_OPTIONS.map(option => ({id: option.value, label: option.label, run: () => setStatusOf(selected, option.value)})),
+}
+```
 
 **Tabelle.** `DataTable` rendert Zeilen aus Felddefinitionen:
 
@@ -280,11 +316,13 @@ export const orderFields = defineFields<Order>([
 | --- | --- |
 | Sortierung | Klick auf den Spaltenkopf, Umschalt-Klick für eine zweite Sortierung; `sort` und `onSortChange` |
 | Auswahl | Kästchen je Zeile, im Kopf und je Gruppe, Bereich mit Umschalt-Klick; `selection` und `onSelectionChange` |
-| Gruppierung mit Summen | `grouping`; Gruppenkopf mit Anzahl und den Summen der Felder mit `aggregate`, einklappbar; Summenzeile im Fuß |
+| Gruppierung mit Summen | `grouping`; Gruppenkopf mit Anzahl und den Summen der Felder mit `aggregate`, einklappbar; Summenzeile im Fuß. Die Spalte des Gruppierfelds ist dabei ausgeblendet, weil der Gruppenkopf den Wert zeigt; `hideGroupedColumn={false}` lässt sie stehen. Ein Datumsfeld gruppiert nach `groupBy` des Feldes, `today` setzt das Heute für `'due'` |
+| Spaltenkopf | Kurzlabel und Tooltip mit Beschriftung und Beschreibung aus `shortLabel` und `description` des Feldes |
 | Feste Spalten | `pinned`; die Auswahlspalte steht immer links, die Aktionen rechts |
 | Spaltenbreite | Ziehen am Spaltenrand oder Pfeiltasten am Griff, mit `onColumnSizeChange` |
 | Virtualisierung | mit `maxHeight` stehen nur die sichtbaren Zeilen im DOM, auch mit Gruppen |
-| Server-Betrieb | `mode="server"`: Die Zeilen kommen sortiert, `groups` und `totals` liefern Anzahl und Summen |
+| Server-Betrieb | `mode="server"`: Die Zeilen kommen sortiert, `groups` und `totals` liefern Anzahl und Summen. Einen Kopf bekommt nur eine Gruppe, die auf der geladenen Seite Zeilen hat, oder eine mit `always: true` |
+| Eine Seite im Client | Sind `rows` nur eine Seite einer längeren Liste, ersetzen `groups` und `totals` auch im Client-Betrieb Anzahl und Summen, damit Gruppenkopf und Summenzeile für die ganze Liste sprechen |
 | Zeilenaktionen | `rowActions`: eine direkte Aktion und ein Menü; dieselben Einträge öffnen sich als Kontextmenü per Rechtsklick, Kontextmenü-Taste oder Umschalt+F10 |
 | Zustände | `loading`, `error`, `empty`; beim Nachladen bleiben die Zeilen stehen |
 | Bearbeiten in der Zelle | `onCellCommit` schaltet es für Felder mit `editable` ein; Eingabe, F2, Doppelklick oder ein getipptes Zeichen öffnen den Editor des Feldtyps, Eingabe speichert und geht eine Zeile tiefer, Tab zur nächsten bearbeitbaren Zelle, Escape verwirft; `editors` ersetzt den Editor je Feld |
@@ -294,6 +332,38 @@ export const orderFields = defineFields<Order>([
 Jeder Zustand lässt sich von außen steuern oder der Tabelle überlassen. Die Höhe der Zeilen folgt der Dichte.
 
 **Bearbeiten in der Zelle.** `onCellCommit({row, field, value})` speichert einen Wert im Typ des Feldes; lehnt es mit einem `Error` ab (Wurf oder abgelehntes Promise), steht dessen Meldung an der Zelle, sonst zeigt die Zelle den Wert aus `rows`, den die Anwendung aktualisiert. In der Zelle werden nur Datensätze bearbeitet, die je Feld speichern (`R-17`), und nur Felder ohne `dependsOn` (`R-31`); Datensätze mit ausdrücklichem Speichern und abhängige Felder öffnen stattdessen das Detail.
+
+**Sammlung.** `useCollection` hält den Zustand der Liste. Was es über Ansichten, Filter und Suche hinaus kann:
+
+| Option von `useCollection` | Wirkung |
+| --- | --- |
+| `pageSize` | Blättern. Im Client-Betrieb ist `collection.rows` die aktuelle Seite, geschnitten aus den sortierten und gruppierten Zeilen; `filteredRows` sind alle Zeilen nach Filter und Suche, `total` ihre Anzahl, `pageCount` die Zahl der Seiten. `collection.summary` trägt Anzahl und Summen der ganzen Liste und je Gruppe für `groups` und `totals` der Tabelle. Im Server-Betrieb bleiben die Zeilen, wie sie kommen, und `pageSize` ergibt nur `pageCount`. |
+| `selection`, `onSelectionChange`, `defaultSelection` | Die Auswahl von außen steuern oder nur ihren Start setzen. `onSelectionChange` meldet jede Änderung, gesteuert oder nicht. |
+| `defaultSnapshot` | Startzustand ohne Steuerung: `{view, state, page}`, also eine Ansicht und was von ihr abweicht. Mit `snapshot` gilt der gesteuerte Zustand. |
+| `currentUser` | `{id, label}`. Der Filterwert `@me` (`ME_TOKEN`) an einem Personen- oder Verweisfeld steht für diese Kennung; eine Ansicht „Meine offenen" trägt so keine feste Benutzer-Kennung. Der Chip zeigt „Ich". |
+| `referenceLabel` | `(fieldId, id) => string \| undefined` für die Beschriftung eines Verweises, dessen Datensatz nicht geladen ist. `collection.referenceLabel(fieldId, id)` fragt erst diese Option, dann die geladenen und früher geladenen Zeilen. |
+
+Die Spaltenbreiten gehören zum Zustand (`state.columnSizes`, `collection.setColumnSizes`): Eine Ansicht speichert sie, und die Adresse trägt sie als `w.<Feld>=<px>`, etwa `?w.title=320`.
+
+**Reine Funktionen für den Server.** Unter `@meimberg/ui/collection` und im Root-Barrel stehen die Funktionen, mit denen Tabelle und Sammlung im Client selbst rechnen. Ein Server, der einen Zustand beantwortet, kommt damit zur selben Reihenfolge, zu denselben Gruppenschlüsseln und Summen:
+
+```ts
+const snapshot = parseCollection(await searchParams, {fields, views})
+const filters = resolveFilterTokens(snapshot.state.filters, {fields, me: user.id, today, weekStartsOn: 1})
+const sorted = sortRows(await query(filters), fields, snapshot.state.sort, {locale})
+const direction = snapshot.state.sort.find(entry => entry.field === snapshot.state.grouping)?.direction
+const groups = groupRows(sorted, fields, snapshot.state.grouping, {locale, today, weekStartsOn: 1, direction})
+const rows = pageRows(groups.length > 0 ? groups.flatMap(group => group.rows) : sorted, snapshot.page, pageSize)
+const totals = {count: sorted.length, aggregates: aggregateRows(sorted, fields)}
+```
+
+| Funktion | Ergebnis |
+| --- | --- |
+| `sortRows(rows, fields, sort, {locale})` | Die Zeilen in der Reihenfolge der Tabelle: stabil, fehlende Werte zuletzt |
+| `groupRows(rows, fields, grouping, {locale, today, weekStartsOn, direction})` | Gruppen mit `key`, `label`, `rows`, `count` und `aggregates`, in der Reihenfolge der Tabelle. `key` ist der Schlüssel, den `groups` der Tabelle erwartet |
+| `aggregateRows(rows, fields)` | Die Summe jedes Feldes mit `aggregate`, nach Kennung |
+| `pageRows(rows, page, pageSize)`, `pageCountOf(total, pageSize)` | Die Zeilen einer Seite und die Zahl der Seiten |
+| `resolveFilterTokens(filters, {me, today, weekStartsOn, fields})` | Die Bedingungen ohne `@me` und ohne Datums-Voreinstellungen wie `@thisWeek`, für die Abfrage gegen eine Datenbank |
 
 ## Themes, Dichte, Bewegung
 
@@ -374,6 +444,8 @@ await user.click(screen.getByRole('button', { name: 'Speichern' }))
 
 Ein app-eigener Helper baut darauf auf und ergänzt nur, was die App zusätzlich braucht (Pulse: `renderWithProviders` mit QueryClient).
 
+**Listen in jsdom.** jsdom rechnet kein Layout, jedes Element ist dort null Pixel hoch. Eine Liste, die die Höhe ihres Containers füllt (`ListPage` mit `layout="fill"`, `maxHeight="fill"`), rendert deshalb in jsdom alle Zeilen statt eines Fensters; ein Test sieht jede Zeile der Seite. Mit einer festen `maxHeight` bleibt die Virtualisierung an.
+
 **Story-Pflicht prüfen.** Das Bin `meimberg-ui-check-stories` (plain Node, keine Dependencies) prüft, dass jede `.tsx` in den Layer-Ordnern eine sibling `.stories.tsx` hat und keine Story ohne Komponente existiert. Server-Components sind ausgenommen (`import 'server-only'` oder async-Export ohne `'use client'`); eine Story für sie ist ein Fehler.
 
 ```jsonc
@@ -440,6 +512,17 @@ Eigene Skalen haben nur Anzeige-Elemente: `Icon` (`xs`–`lg`, 12–20 px), `Ava
 - **Slots und Routing:** `children` = primärer Inhalt; benannte Slots (`leading`, `meta`, `header`/`footer`) für Zusatz-Regionen. Framework-Kopplung nie hart im Package — Pfad als Prop (`currentPath`), Links als `linkComponent`.
 - **Story-Pflicht:** jede Komponente in den fünf Ebenen-Ordnern hat eine sibling `.stories.tsx` (`make check-stories`).
 
+**Einzelne Bausteine:**
+
+- **`Checkbox`, `Switch`:** `checked` + `onChange(next: boolean)`. `label` steht als klickbare Beschriftung neben dem Control, `description` darunter; `disabled`, `invalid`, an `Checkbox` zusätzlich `indeterminate`, an `Switch` `size` (`sm` | `md`). Ohne `label` steht das Control allein und bekommt seinen Namen von außen: In einem `FormField` benennt und schaltet es die Beschriftung des Felds, sonst `aria-label`. Apps importieren beide aus dem Root-Barrel statt aus `@meimberg/ui/ui/checkbox` und `@meimberg/ui/ui/switch`.
+- **`DatePicker`:** `referenceDate` ist der Tag, der als heute gilt (Vorgabe `new Date()`): Er bestimmt die Schnellauswahl, die Heute-Markierung und den Monat eines leeren Felds. `MonthPicker` und `DateRangePicker` haben dieselbe Prop. Stories und Tests setzen ein festes Datum.
+- **`Grid`:** `columns` nimmt eine Zahl oder eine Zahl je Breakpoint, etwa `columns={{base: 2, lg: 4}}` (Schlüssel `base`, `sm`, `md`, `lg`, `xl`). `minItemWidth` füllt stattdessen so viele Spalten, wie passen.
+- **`InfoBanner`:** `tone` (`neutral` | `info` | `success` | `warning` | `destructive`) tönt die Fläche und bringt ein Icon mit; der Text bleibt in der Vordergrundfarbe. `icon` ersetzt das Icon, `icon={null}` lässt es weg. Dazu `title`, `actions` am Ende und `onDismiss` für den Schließen-Knopf. Die Rolle ist `status`; `role="alert"` nur für eine Warnung oder einen Fehler, der erscheint, während jemand arbeitet. `neutral` ohne Zusätze ist der graue, kursive Hinweis mit `variant` `muted` | `subtle`.
+- **`KpiTile`:** `children` ist der Platz für eigenen, passiven Inhalt unter Wert und Vergleich, etwa ein segmentierter Balken. `tone` färbt Icon-Chip, Sparkline und Vergleich, mit `accentBar` zusätzlich eine schmale Leiste an der Vorderkante. Die Bindung `filter` bleibt davon unberührt.
+- **`UserMenu`:** `placement="sidebar"` (Vorgabe) füllt den Fuß der Seitenleiste und öffnet zur Seite. `placement="header"` ist die kompakte Form für das Ende der Kopfzeile: Avatar, ab `md` der Name, Farben der Seite, das Menü öffnet nach unten. `collapsed` zeigt in beiden Formen nur den Avatar. Der Name des Auslösers besteht aus dem Namen der Person und dem Label `trigger`.
+- **`Breadcrumbs`:** Unter `md` zeigen sie einen Zurück-Link zur übergeordneten Seite und die aktuelle Seite, ab `md` den ganzen Pfad. Die Kopfzeile braucht dafür kein `hidden md:block` mehr; mit `className="flex-1"` gibt der Pfad dort vor den Aktionen nach und kürzt lange Namen mit Auslassungspunkten.
+- **`SearchInput`:** `size="xs"` ist ab `md` 200 px breit. Darunter füllt die Suche ihren Platz und behält in einer Flex-Zeile eine Inhaltsbreite von 9rem, solange Platz frei ist; ein Container mit `min-w-0` darf sie weiter stauchen.
+
 **Seiten und Listen-Seiten** (Seitenaufbau, den Apps nicht frei komponieren):
 
 **`Page`** ist das Gerüst jeder Seite: `PageContainer`, Seitenkopf, Banner, Inhalt. Seiten stapeln `PageContainer` und `PageHeader` nicht selbst; `pageComposition` erzwingt das (siehe „ESLint-Regeln für Apps").
@@ -461,30 +544,35 @@ Eigene Skalen haben nur Anzeige-Elemente: `Icon` (`xs`–`lg`, 12–20 px), `Ava
 | Einstieg | Inhalt der Anwendung, passiv (`R-06`) | `intro` | ausgeblendet, wenn leer |
 | Werkzeugleiste | `Toolbar` | `toolbarActions`, `viewTypes`, `displayOptions`, `searchPlaceholder` | sichtbar |
 | Filterzeile | `FilterRow` | keine | ausgeblendet ohne Filter, Sortierung und Suche |
-| Inhalt | `CollectionTable`, `CollectionList`, `CollectionTiles` | `content`, `rowActions`, `onRowOpen` | sichtbar |
+| Inhalt | `CollectionTable`, `CollectionList`, `CollectionTiles` | `content`, `rowActions`, `onRowOpen`, `layout` | sichtbar |
 | Auswahlleiste | `BulkActionBar` | `bulkActions` | nur bei Auswahl |
-| Fuß | `ListFooter` | `pageSize`, `totals` | sichtbar |
+| Fuß | `ListFooter` | `totals`, `pageSize` (nur Server-Betrieb) | sichtbar |
 | Seitenleiste | `ListAside` | `aside`, `asideTitle` | eingeklappt; unter `md` steht sie unter der Liste |
 
 - **Inhalt je Ansichtsart.** `content` hält je Schlüssel einer Ansichtsart einen Inhalt-Baustein. Gezeigt wird der zur Ansichtsart der Sammlung, sonst der erste. Filter, Suche und Auswahl bleiben beim Wechsel erhalten. `viewTypes` gibt den Ansichtsarten im Anzeige-Menü Beschriftung und Icon.
 - **Aktionen an der Zeile und an der Auswahl.** `rowActions`, `onRowOpen` und `bulkActions` setzt die Seite. Die Inhalt-Bausteine lesen sie aus dem Kontext der Seite, deshalb zeigen Tabelle, Zeilenliste und Kartenraster dieselben Aktionen, auch im Kontextmenü (`R-12`). Mit `bulkActions` bietet der Inhalt die Auswahl an (`R-11`).
-- **Ein Ort für Summen.** Der Fuß der Seite zeigt Anzahl und Summen. Die Tabelle lässt ihre eigene Summenzeile dort weg; `showFooter` an `CollectionTable` holt sie zurück.
+- **Höhe.** `layout="fill"` ist die Vorgabe: Die Seite nimmt die Höhe ihres Containers, also des Hauptbereichs von `AppShell`. Seitenkopf, Ansichtenleiste, Einstieg, Werkzeugleiste, Filterzeile, Auswahlleiste und Fuß behalten ihre Höhe, der Inhalt nimmt den Rest und scrollt in sich. Tabelle und Zeilenliste virtualisieren gegen diese Höhe, ohne feste `maxHeight`; das Kartenraster scrollt im Inhaltsbereich. Der Container braucht dafür eine feste Höhe. Mit `layout="flow"` wächst die Seite mit ihren Zeilen und der Container scrollt. Unter `md` fließt die Seite in beiden Fällen.
+- **Ein Ort für Summen.** In der Tabelle stehen die Summen unter ihren Spalten: Sie zeigt ihre Summenzeile, die unten stehen bleibt, und der Fuß der Seite zeigt nur Anzahl und Blättern. Bei Zeilenliste und Kartenraster zeigt der Fuß die Summen. Das regelt sich ohne Prop; `showFooter={false}` an `CollectionTable` gibt die Summen an den Fuß zurück. Im Server-Betrieb gehen die `totals` der Seite in die Summenzeile der Tabelle.
+- **Blättern.** Die Seitengröße gehört zur Sammlung: `useCollection({pageSize})` schneidet im Client-Betrieb die Zeilen, die der Inhalt zeigt, und der Fuß blättert danach; Gruppenköpfe und Summen sprechen weiter für alle Seiten. `pageSize` an `ListPage` gilt nur im Server-Betrieb für eine Sammlung ohne eigene Seitengröße.
 - **Kennzahl als Filter.** Eine `KpiTile` im Einstieg filtert über ihre Bindung `filter` an die Sammlung und führt keinen eigenen Zustand.
 
 **Inhalt-Bausteine an der Sammlung.** Sie lesen Zeilen, Sortierung, Gruppierung, Auswahl, Dichte und die Zustände Laden, Leer und Fehler (`R-25`) aus der Sammlung. Als Props bleibt, was nur diese Darstellung betrifft.
 
 | Baustein | Ansichtsart | Eigene Props |
 | --- | --- | --- |
-| `CollectionTable` | `AA-01 Tabelle` | Alles von `DataTable`, was nicht aus der Sammlung kommt: `pinned`, `cells`, `maxHeight`, `onCellCommit`, `editors`, `groups`, `totals`, `showFooter`, `labels` |
-| `CollectionList` | `AA-02 Zeilenliste` | `renderRow` für den Inhalt einer Zeile, `maxHeight` für die Virtualisierung |
-| `CollectionTiles` | `AA-03 Kartenraster` | `renderTile` für den Inhalt einer Karte, `minTileWidth` |
+| `CollectionTable` | `AA-01 Tabelle` | Alles von `DataTable`, was nicht aus der Sammlung kommt: `pinned`, `cells`, `maxHeight`, `onCellCommit`, `editors`, `groupLabel`, `groups`, `totals`, `showFooter`, `labels` |
+| `CollectionList` | `AA-02 Zeilenliste` | `renderRow` für den Inhalt einer Zeile, `maxHeight` für die Virtualisierung, `groupLabel`, `groupActions` |
+| `CollectionTiles` | `AA-03 Kartenraster` | `renderTile` für den Inhalt einer Karte, `minTileWidth`, `groupLabel`, `groupActions` |
 
 - **Fachinhalt bleibt in der Anwendung** (`R-30`). `renderRow` und `renderTile` bekommen die Zeile und `{selected, focused}`. Den Rahmen stellt die Bibliothek: Kästchen, die direkte Aktion bei Hover oder Fokus, das Menü, Gruppenkopf mit Anzahl und Summen (`R-10`).
 - **Tastatur.** Zeilenliste und Kartenraster haben einen Tab-Stopp. Pfeiltasten, Pos1 und Ende wechseln den Eintrag, Eingabe öffnet ihn, die Leertaste wählt ihn aus, mit Umschalt den Bereich. Auf einem Gruppenkopf klappt Eingabe die Gruppe ein und aus.
 - **Überschreiben.** `rowActions`, `onRowOpen` und `selectable` an einem Inhalt-Baustein gehen dem Kontext der Seite vor.
-- **`RowList`** ist die Zeilenliste ohne Sammlung: `rows`, `groups`, `selection` und die Zustände kommen als Props. `CollectionList` verdrahtet sie.
+- **Gruppenkopf.** `groupLabel({field, key, rows})` rendert die Beschriftung einer Gruppe, mit demselben Kontext wie an `DataTable`. `groupActions({field, key, rows})` liefert die Aktionen einer Gruppe; sie stehen am Ende des Gruppenkopfs im Menü, die erste mit `primary: true` als Knopf daneben.
+- **Höhe.** `maxHeight="fill"` an `CollectionTable` und `CollectionList` nimmt die Höhe des Elternelements, das eine feste Höhe braucht, und scrollt darin. In einer `ListPage` mit `layout="fill"` ist das die Vorgabe; eine eigene `maxHeight` geht vor.
+- **Spaltenbreiten und Seiten.** `CollectionTable` schreibt gezogene Spaltenbreiten in den Zustand der Sammlung (`state.columnSizes`), sie gehören damit zur Ansicht; `columnSizes` und `onColumnSizeChange` als Props gehen vor. Blättert die Sammlung im Client, zeigen Tabelle, Zeilenliste und Kartenraster eine Seite, Gruppenköpfe und Summenzeile die Zahlen der ganzen Liste.
+- **`RowList`** ist die Zeilenliste ohne Sammlung: `rows`, `groups`, `selection` und die Zustände kommen als Props, dazu `groupLabel({key, rows})`, `groupActions(group)` und `maxHeight` (auch `"fill"`). `CollectionList` verdrahtet sie.
 
-**`CollectionSection`** ist eine Sammlung innerhalb einer anderen Seite (`R-20`), etwa die Positionen an einem Auftrag: Überschrift (`title`, `description`, `headingLevel`), Aktionen (`actions`), ein Inhalt-Baustein als `children`. Sie hat eine eigene Sammlung (`collection`), keine Ansichtenleiste und keinen Einstieg. Eine Werkzeugleiste zeigt sie nur mit `toolbar`, also wenn gefiltert werden muss; der Fuß erscheint, sobald ein sichtbares Feld eine Summe hat (`footer`). Sie ist der eine Ort für eine Werkzeugleiste außerhalb einer Listenseite.
+**`CollectionSection`** ist eine Sammlung innerhalb einer anderen Seite (`R-20`), etwa die Positionen an einem Auftrag: Überschrift (`title`, `description`, `headingLevel`), Aktionen (`actions`), ein Inhalt-Baustein als `children`. Sie hat eine eigene Sammlung (`collection`), keine Ansichtenleiste und keinen Einstieg. Eine Werkzeugleiste zeigt sie nur mit `toolbar`, also wenn gefiltert werden muss; der Fuß erscheint, sobald ein sichtbares Feld eine Summe hat und der Inhalt sie nicht selbst zeigt (`footer`): Unter einer Tabelle steht die Summenzeile der Tabelle, unter Zeilenliste und Kartenraster der Fuß. Sie ist der eine Ort für eine Werkzeugleiste außerhalb einer Listenseite.
 
 ```tsx
 'use client'
@@ -548,15 +636,15 @@ Auf einer Datensatzseite steht dieselbe Sammlungsmechanik als Abschnitt:
 
 | Baustein | Props | Verhalten |
 | --- | --- | --- |
-| `ViewTabs` | keine | Ansichten als Tabs (`R-07`, `R-08`). Weicht der Zustand ab, trägt der aktive Tab eine Markierung, daneben stehen „Zurücksetzen", „Speichern" (nur eigene Ansicht) und „Speichern als…". Der aktive Tab einer eigenen Ansicht öffnet ein Menü mit „Umbenennen" und „Löschen". Tabs, die nicht passen, stehen unter „Mehr". |
-| `FilterMenu` | `defaultOpen` | Knopf „Filter": Liste der filterbaren Felder (ab neun durchsuchbar), danach Operator und Wert-Editor nach Feldtyp. Auswahlfelder nehmen mehrere Werte (`R-05`). Ein Feld mit `dependsOn` ist gesperrt, bis das andere Feld einen Filter trägt; ändert sich dieser, entfällt der abhängige Filter (`R-04`). |
+| `ViewTabs` | keine | Ansichten als Tabs (`R-07`, `R-08`). Weicht der Zustand ab, trägt der aktive Tab eine Markierung, daneben stehen „Zurücksetzen", „Speichern" (nur eigene Ansicht) und „Speichern als…". Der aktive Tab einer eigenen Ansicht öffnet ein Menü mit „Umbenennen" und „Löschen"; Löschen fragt vorher nach. Tabs, die nicht passen, stehen unter „Mehr". |
+| `FilterMenu` | `defaultOpen`, `hiddenPinned` | Knopf „Filter": Liste der filterbaren Felder (ab neun durchsuchbar), danach Operator und Wert-Editor nach Feldtyp. Auswahlfelder nehmen mehrere Werte (`R-05`). Ein Feld mit `dependsOn` ist gesperrt, bis das andere Feld einen Filter trägt; ändert sich dieser, entfällt der abhängige Filter (`R-04`). Kennt die Sammlung den Benutzer (`currentUser`), bietet der Editor eines Personenfelds als erste Wahl „Ich" und schreibt den Wert `@me`. `hiddenPinned` zeigt am Knopf als „+n", wie viele angeheftete Filter keinen Platz haben. |
 | `FilterControl` | `field` | Der Editor eines Feldes als Pill für einen angehefteten Filter (`pinnedFilters` der Ansicht, `R-03`). |
-| `DisplayMenu` | `viewTypes`, `options`, `defaultOpen` | Knopf „Anzeige": Ansichtsart (ab zwei `viewTypes` der Sammlung), Gruppierung, Sortierung in bis zu zwei Ebenen, Spalten, Dichte und eigene Optionen der Anwendung (`DisplayOption`, gespeichert über `setDisplay`). |
-| `Toolbar` | `actions`, `viewTypes`, `displayOptions`, `searchPlaceholder`, `search`, `maxActions` | Vier Gruppen in fester Reihenfolge (`R-01`): angeheftete Filter und Filter-Menü, Anzeige, Suche, Aktionen. Bleibt einzeilig: angeheftete Filter, die nicht passen, entfallen und bleiben über das Filter-Menü erreichbar. Unter `md` Suche und ein Knopf, der ein Blatt mit Filter und Anzeige öffnet (`R-26`). |
+| `DisplayMenu` | `viewTypes`, `options`, `defaultOpen` | Knopf „Anzeige": Ansichtsart (ab zwei `viewTypes` der Sammlung), Gruppierung, Sortierung in bis zu zwei Ebenen, Spalten, Dichte und eigene Optionen der Anwendung (`DisplayOption`, gespeichert über `setDisplay`). „Spalten" steht nur bei einer Ansichtsart mit Spalten: `columns` an `DisplayViewType`, Vorgabe `true` für `table`, sonst `false`. Ist ein sichtbares Feld eine Dauer, bietet das Menü von selbst „Zeitformat" (Stunden:Minuten oder dezimal) und schreibt die Anzeige-Option `duration`, die Tabelle, Zeilenliste und Fuß lesen; eine Option der Anwendung mit dem Schlüssel `duration` ersetzt sie. |
+| `Toolbar` | `actions`, `viewTypes`, `displayOptions`, `searchPlaceholder`, `search`, `maxActions` | Vier Gruppen in fester Reihenfolge (`R-01`): angeheftete Filter und Filter-Menü, Anzeige, Suche, Aktionen. Bleibt einzeilig: angeheftete Filter, die nicht passen, entfallen und bleiben über das Filter-Menü erreichbar; der Filter-Knopf zeigt ihre Zahl. Unter `md` Suche und ein Knopf, der ein Blatt mit Filter und Anzeige öffnet (`R-26`). |
 | `FilterRow` | keine | Ein Chip je Bedingung in Worten; der Text öffnet den Editor, das Kreuz entfernt sie. Dazu je ein Chip für Sortierung und Suchbegriff und „Alle entfernen". |
 | `BulkActionBar` | `actions(rows)` | Erscheint bei Auswahl (`R-11`): Anzahl, Sammelaktionen, „Auswahl aufheben". Klebt am unteren Rand der Liste und sagt die Anzahl an. |
-| `ListFooter` | `pageSize`, `totals`, `showAggregates`, `durationDisplay` | Anzahl („12 von 60 Zeilen", wenn Filter sie verringern), die Summen der sichtbaren Felder mit `aggregate` und Blättern, sobald `pageSize` gesetzt ist. Im Server-Betrieb kommen Anzahl und Summen von `collection.total` und `totals`. |
-| `ListAside`, `CollectionBreakdown` | `title`, `defaultOpen`; `field` | Einklappbare Seitenleiste (`R-21`) und darin die Verteilung der aktuellen Zeilen über die Werte eines Feldes; ein Klick auf einen Wert schaltet ihn im Filter um. |
+| `ListFooter` | `totals`, `pageSize`, `showAggregates`, `durationDisplay` | Anzahl („12 von 60 Zeilen", wenn Filter sie verringern), die Summen der sichtbaren Felder mit `aggregate` über alle Seiten und Blättern, sobald die Sammlung eine Seitengröße hat. Zeigt der Inhalt die Summen selbst (Summenzeile der Tabelle), lässt der Fuß sie weg. Dauern folgen der Anzeige-Option `duration`. Im Server-Betrieb kommen Anzahl und Summen von `collection.total` und `totals`; `pageSize` gilt dort für eine Sammlung ohne eigene Seitengröße. |
+| `ListAside`, `CollectionBreakdown` | `title`, `defaultOpen`; `field`, `counts` | Einklappbare Seitenleiste (`R-21`) und darin die Verteilung der Zeilen über die Werte eines Feldes; ein Klick auf einen Wert schaltet ihn im Filter um. Gezählt werden die Zeilen, die zur Suche und zu jedem Filter außer dem auf dem eigenen Feld passen (`collection.rowsIgnoringFilter`): Nach einem Klick bleiben alle Werte mit ihren Zahlen stehen, die gewählten sind markiert. Im Server-Betrieb liefert die Anwendung die Zahlen als `counts` je Filterwert, unter `''` die Zeilen ohne Wert. |
 
 Die Texte der Operatoren („ist eines von", „zwischen") stehen als `filterOperators` im Sprachpaket; Filterzeile, Filter-Menü und angeheftete Filter lesen dieselben.
 

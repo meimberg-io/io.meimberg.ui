@@ -5,7 +5,8 @@
 // `FilterMenu` is the "Filter" button: a popover that lists the filterable
 // fields and, after a choice, shows the operator and the value editor of the
 // field type. `FilterControl` is the editor of one field as a pill that sits
-// in the toolbar for a filter the view pins.
+// in the toolbar for a filter the view pins. The button counts the active
+// conditions and, as "+n", the pinned controls the toolbar has no room for.
 //
 // Both read and write the collection of the nearest `CollectionProvider`. A
 // field with `dependsOn` is locked until the field it depends on carries a
@@ -31,11 +32,13 @@ export type {FilterMenuLabels}
 export interface FilterMenuProps {
   /** Opens the popover on mount. */
   defaultOpen?: boolean
+  /** Number of pinned filter controls that are left out for lack of room; the button shows it. Default 0. */
+  hiddenPinned?: number
   className?: string
   labels?: Partial<FilterMenuLabels>
 }
 
-export function FilterMenu({defaultOpen = false, className, labels}: FilterMenuProps) {
+export function FilterMenu({defaultOpen = false, hiddenPinned = 0, className, labels}: FilterMenuProps) {
   const collection = useCollectionContext()
   const l = useLabels('filterMenu', defaultFilterMenuLabels, labels)
   const count = collection.state.filters.length
@@ -45,6 +48,14 @@ export function FilterMenu({defaultOpen = false, className, labels}: FilterMenuP
         <Button variant="outline" size="xs" icon={ListFilter} data-slot="filter-menu" className={className}>
           {l.trigger}
           {count > 0 && <CountBadge count={count} text={fillLabel(l.activeCount, {count})} />}
+          {hiddenPinned > 0 && (
+            <span data-slot="hidden-pinned" className="inline-flex" title={fillLabel(l.hiddenCount, {count: hiddenPinned})}>
+              <Badge variant="outline" compact aria-hidden>
+                +{hiddenPinned}
+              </Badge>
+              <span className="sr-only">{fillLabel(l.hiddenCount, {count: hiddenPinned})}</span>
+            </span>
+          )}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={l.trigger} className="w-80 p-3">
@@ -96,6 +107,7 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
     locale,
     labels: operatorLabels,
     presetLabels,
+    referenceLabel: collection.referenceLabel,
   })
 
   let summary: string | null = null

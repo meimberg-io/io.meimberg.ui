@@ -54,3 +54,23 @@ export const Default: Story = {
     </AppShell>
   ),
 }
+
+// The frame has the height of the viewport: sidebar and top bar stay, the main area scrolls.
+export const LongContent: Story = {
+  name: 'Long content scrolls in the main area',
+  render: () => (
+    <AppShell
+      sidebar={<AppSidebar groups={groups} currentPath="/projects" header={({collapsed}) => <span className="body font-bold">{collapsed ? 'A' : 'Acme'}</span>} />}
+      headerStart={<Breadcrumbs className="hidden md:block" rootLabel="Home" items={[{label: 'Projects'}]} />}
+    >
+      <div className="flex flex-col gap-4 p-8">
+        <h1 className="heading-1">Projects</h1>
+        {Array.from({length: 40}, (_, index) => (
+          <p key={index} className="body text-muted-foreground">
+            Project {index + 1}: planned for the coming quarter.
+          </p>
+        ))}
+      </div>
+    </AppShell>
+  ),
+}

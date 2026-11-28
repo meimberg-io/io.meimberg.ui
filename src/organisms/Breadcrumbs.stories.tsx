@@ -25,3 +25,33 @@ export const WithoutRoot: Story = {
     <Breadcrumbs items={[{label: 'Projects', href: '/projects'}, {label: 'Q3 Roadmap'}]} />
   ),
 }
+
+/**
+ * Below `md` the trail is a back link to the parent and the current page;
+ * switch the Storybook viewport to see it.
+ */
+export const ThreeLevels: Story = {
+  render: () => (
+    <Breadcrumbs
+      rootLabel="Home"
+      items={[{label: 'Projects', href: '/projects'}, {label: 'Website relaunch', href: '/projects/7'}, {label: 'Tasks'}]}
+    />
+  ),
+}
+
+/** In a top bar: in the narrow form a long label ends with an ellipsis instead of wrapping. */
+export const InTopBar: Story = {
+  name: 'In a top bar',
+  render: () => (
+    <div className="flex h-14 items-center gap-3 rounded-md border border-border bg-surface-1 px-4">
+      <Breadcrumbs
+        rootLabel="Home"
+        items={[
+          {label: 'Projects', href: '/projects'},
+          {label: 'Website relaunch', href: '/projects/7'},
+          {label: 'Tasks and milestones of the second quarter'},
+        ]}
+      />
+    </div>
+  ),
+}

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import {describe, expect, it} from 'vitest'
-import {applyFilters, applySearch} from './collection'
+import {applyFilters, applySearch, isFilterValid, ME_TOKEN, resolveFilterTokens} from './collection'
 import type {FilterCondition, FilterOperator} from './collection'
 import {defineFields} from './fields'
 import type {FieldDateRange, FieldReference} from './fields'
@@ -168,6 +168,30 @@ describe('applyFilters', () => {
     })
   })
 
+  describe('the current user', () => {
+    it('resolves the token on a person field to the id in `me`', () => {
+      expect(ids([condition('owner', 'in', ME_TOKEN)], {today, me: 'u1'})).toEqual(['1', '3'])
+      expect(ids([condition('owner', 'notIn', ME_TOKEN)], {today, me: 'u1'})).toEqual(['2', '4', '5'])
+      expect(ids([condition('owner', 'in', ME_TOKEN, 'u2')], {today, me: 'u1'})).toEqual(['1', '2', '3', '5'])
+    })
+
+    it('names nobody without a current user', () => {
+      expect(ids([condition('owner', 'in', ME_TOKEN)])).toEqual([])
+      expect(ids([condition('owner', 'notIn', ME_TOKEN)])).toEqual(['1', '2', '3', '4', '5'])
+      expect(ids([condition('owner', 'in', ME_TOKEN, 'u2')])).toEqual(['2', '5'])
+    })
+
+    it('is a plain value on a field that holds no reference', () => {
+      expect(ids([condition('status', 'in', ME_TOKEN)], {today, me: 'new'})).toEqual([])
+    })
+
+    it('is a valid value of a person condition', () => {
+      const owner = fields.find(field => field.id === 'owner')!
+      expect(isFilterValid(condition('owner', 'in', ME_TOKEN), owner)).toBe(true)
+      expect(isFilterValid(condition('owner', 'notIn', ME_TOKEN, 'u2'), owner)).toBe(true)
+    })
+  })
+
   it('compares a boolean and counts a missing value as false', () => {
     expect(ids([condition('billable', 'is', 'true')])).toEqual(['1', '5'])
     expect(ids([condition('billable', 'is', 'false')])).toEqual(['2', '3', '4'])
@@ -203,6 +227,56 @@ describe('applyFilters', () => {
   ])('ignores a condition with %s', (_, ignored) => {
     expect(ids([ignored])).toEqual(rows.map(row => row.id))
     expect(ids([ignored, condition('status', 'in', 'done')])).toEqual(['3'])
+  })
+})
+
+describe('resolveFilterTokens', () => {
+  const options = {me: 'u1', today, weekStartsOn: 1 as const}
+
+  it('replaces the user token by the id', () => {
+    expect(resolveFilterTokens([condition('owner', 'in', ME_TOKEN)], options)).toEqual([condition('owner', 'in', 'u1')])
+    expect(resolveFilterTokens([condition('owner', 'notIn', 'u1', ME_TOKEN, 'u2')], options)).toEqual([condition('owner', 'notIn', 'u1', 'u2')])
+  })
+
+  it('replaces a preset by its days with the meaning the filter has', () => {
+    expect(resolveFilterTokens([condition('due', 'eq', '@thisWeek')], options)).toEqual([condition('due', 'between', '2026-05-18', '2026-05-24')])
+    expect(resolveFilterTokens([condition('due', 'between', '@thisWeek')], options)).toEqual([condition('due', 'between', '2026-05-18', '2026-05-24')])
+    expect(resolveFilterTokens([condition('due', 'eq', '@today')], options)).toEqual([condition('due', 'eq', '2026-05-20')])
+    expect(resolveFilterTokens([condition('due', 'lt', '@thisWeek')], options)).toEqual([condition('due', 'lt', '2026-05-18')])
+    expect(resolveFilterTokens([condition('due', 'gt', '@thisWeek')], options)).toEqual([condition('due', 'gt', '2026-05-24')])
+    expect(resolveFilterTokens([condition('due', 'between', '2026-05-01', '@today')], options)).toEqual([condition('due', 'between', '2026-05-01', '2026-05-20')])
+    expect(resolveFilterTokens([condition('due', 'eq', '@thisWeek')], {...options, weekStartsOn: 0})).toEqual([condition('due', 'between', '2026-05-17', '2026-05-23')])
+  })
+
+  it('selects the same rows as the filter with its tokens', () => {
+    const cases = [
+      [condition('owner', 'in', ME_TOKEN)],
+      [condition('owner', 'notIn', ME_TOKEN)],
+      [condition('due', 'eq', '@thisWeek')],
+      [condition('due', 'lt', '@thisWeek'), condition('owner', 'in', ME_TOKEN, 'u2')],
+      [condition('due', 'gt', '@lastMonth')],
+      [condition('due', 'between', '@lastMonth', '@today')],
+    ]
+    for (const filters of cases) {
+      const resolved = resolveFilterTokens(filters, {...options, fields})
+      expect(JSON.stringify(resolved), JSON.stringify(filters)).not.toContain('@')
+      expect(applyFilters(rows, fields, resolved).map(row => row.id), JSON.stringify(filters)).toEqual(ids(filters, options))
+    }
+  })
+
+  it('returns a condition as it is without a token, without a user or for an unknown preset', () => {
+    const plain = [condition('status', 'in', 'new'), condition('due', 'eq', '2026-05-20'), condition('estimate', 'gt', '30'), condition('owner', 'empty')]
+    const resolved = resolveFilterTokens(plain, options)
+    expect(resolved).toEqual(plain)
+    expect(resolved[0]).toBe(plain[0])
+    expect(resolveFilterTokens([condition('owner', 'in', ME_TOKEN)], {today})).toEqual([condition('owner', 'in', ME_TOKEN)])
+    expect(resolveFilterTokens([condition('due', 'eq', '@someday')], options)).toEqual([condition('due', 'eq', '@someday')])
+  })
+
+  it('reads the tokens by field type when it knows the fields', () => {
+    const filters = [condition('status', 'in', ME_TOKEN), condition('title', 'eq', '@today')]
+    expect(resolveFilterTokens(filters, {...options, fields})).toEqual(filters)
+    expect(resolveFilterTokens(filters, options)).toEqual([condition('status', 'in', 'u1'), condition('title', 'eq', '2026-05-20')])
   })
 })
 

@@ -4,12 +4,12 @@ import {Badge} from '../../atoms/Badge'
 import {ActionButton} from '../../molecules/ActionButton'
 import {ActionMenu} from '../../molecules/ActionMenu'
 import {cn} from '../../lib/cn'
-import {getFieldValue, type FieldDefinition} from '../../lib/fields'
+import {getAggregateTone, getFieldValue, type FieldDefinition} from '../../lib/fields'
 import {ChevronRight} from '../../particles/icons'
 import {Card} from '../../ui/card'
 import {Skeleton} from '../../ui/skeleton'
 import {formatAggregate, type CellFormatOptions} from './cell-format'
-import {FieldCell} from './cells'
+import {FieldCell, TONE_TEXT} from './cells'
 import {defaultGroupLabel} from './group-label'
 import {rowCountLabel} from './labels'
 import type {GroupItem, RowItem} from './list-model'
@@ -77,12 +77,15 @@ function AggregateLines<Row extends object>({model, aggregates, format}: {model:
   if (model.aggregateFields.length === 0) return null
   return (
     <dl className="flex flex-wrap gap-x-4 gap-y-1">
-      {model.aggregateFields.map(field => (
-        <div key={field.id} className="flex gap-1">
-          <dt className="caption text-muted-foreground">{field.label}</dt>
-          <dd className="body-sm font-medium tabular-nums">{formatAggregate(field, aggregates[field.id], format)}</dd>
-        </div>
-      ))}
+      {model.aggregateFields.map(field => {
+        const tone = getAggregateTone(field, aggregates[field.id])
+        return (
+          <div key={field.id} className="flex gap-1">
+            <dt className="caption text-muted-foreground">{field.label}</dt>
+            <dd className={cn('body-sm font-medium tabular-nums', tone && TONE_TEXT[tone])}>{formatAggregate(field, aggregates[field.id], format)}</dd>
+          </div>
+        )
+      })}
     </dl>
   )
 }

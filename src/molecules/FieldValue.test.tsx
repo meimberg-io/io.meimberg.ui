@@ -1,0 +1,112 @@
+import {describe, expect, it, vi} from 'vitest'
+import {render, screen, within} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {UiI18nProvider} from '../i18n/context'
+import {de} from '../i18n/de'
+import {reportWorkOrderFields, workOrderFields, type WorkOrder} from '../internal/data-table/story-data'
+import {DataTable} from '../organisms/DataTable'
+import {FieldValue} from './FieldValue'
+
+vi.mock('../hooks/use-mobile', () => ({useIsMobile: () => false}))
+
+const order: WorkOrder = {
+  id: 'WO-1',
+  title: 'Inspect valve unit',
+  status: 'blocked',
+  owner: {id: 'p-1', label: 'Avery Fenwick'},
+  due: '2026-02-10',
+  hoursPlanned: 90,
+  hoursBooked: 120,
+  budget: 1234.5,
+  utilisation: 1.2,
+}
+
+const field = (id: string, fields = workOrderFields) => fields.find(entry => entry.id === id)!
+const slot = () => document.querySelector<HTMLElement>('[data-slot="field-value"]')!
+
+describe('FieldValue', () => {
+  it('renders every field type the way the table cell does', () => {
+    const {container} = render(<DataTable fields={workOrderFields} rows={[order]} getRowId={row => row.id} />)
+    const cells = Array.from(container.querySelectorAll<HTMLElement>('tbody tr td')).slice(0, workOrderFields.length)
+    const expected = cells.map(cell => cell.innerHTML)
+    for (const [index, entry] of workOrderFields.entries()) {
+      const view = render(<FieldValue field={entry} row={order} align />)
+      expect(view.container.querySelector('[data-slot="field-value"]')!.innerHTML, entry.id).toBe(expected[index])
+      view.unmount()
+    }
+  })
+
+  it('formats by field type with the locale of the app', () => {
+    const {rerender} = render(<FieldValue field={field('budget')} row={order} />)
+    expect(slot()).toHaveTextContent('€1,234.50')
+    rerender(
+      <UiI18nProvider {...de}>
+        <FieldValue field={field('budget')} row={order} />
+      </UiI18nProvider>,
+    )
+    expect(slot()).toHaveTextContent('1.234,50 €')
+  })
+
+  it('shows the option as a badge and the person with an avatar', () => {
+    const {rerender} = render(<FieldValue field={field('status')} row={order} />)
+    expect(screen.getByText('Blocked')).toBeInTheDocument()
+    rerender(<FieldValue field={field('owner')} row={order} />)
+    expect(slot()).toHaveTextContent('Avery Fenwick')
+    expect(slot().querySelector('[aria-hidden]')).not.toBeNull()
+  })
+
+  it('tones by thresholds and by the tone function of the field, with the row', () => {
+    const {rerender} = render(<FieldValue field={field('utilisation')} row={order} />)
+    expect(slot().firstElementChild).toHaveClass('tabular-nums', 'text-destructive')
+    rerender(<FieldValue field={field('hoursBooked', reportWorkOrderFields)} row={order} />)
+    expect(slot().firstElementChild).toHaveClass('text-destructive')
+    rerender(<FieldValue field={field('due', reportWorkOrderFields)} row={order} />)
+    expect(slot().firstElementChild).toHaveClass('text-destructive')
+    rerender(<FieldValue field={field('due', reportWorkOrderFields)} row={{...order, status: 'done'}} />)
+    expect(slot().firstElementChild).not.toHaveClass('text-destructive')
+  })
+
+  it('shows a value of its own instead of the one of the row, and a placeholder without one', () => {
+    const {rerender} = render(<FieldValue field={field('hoursPlanned')} row={order} value={45} />)
+    expect(slot()).toHaveTextContent('0:45')
+    rerender(<FieldValue field={field('hoursPlanned')} value={150} durationDisplay="decimal" />)
+    expect(slot()).toHaveTextContent('2.50')
+    rerender(<FieldValue field={field('hoursPlanned')} row={order} value={null} />)
+    expect(slot()).toHaveTextContent('–')
+    rerender(<FieldValue field={field('hoursPlanned')} />)
+    expect(slot()).toHaveTextContent('–')
+  })
+
+  it('aligns a number like a column only when asked to', () => {
+    const {rerender} = render(<FieldValue field={field('budget')} row={order} />)
+    expect(slot()).not.toHaveClass('block')
+    expect(slot().firstElementChild).not.toHaveClass('text-right')
+    rerender(<FieldValue field={field('budget')} row={order} align />)
+    expect(slot()).toHaveClass('block')
+    expect(slot().firstElementChild).toHaveClass('block', 'text-right')
+  })
+
+  it('renders the primary text as a button with onOpen', async () => {
+    const user = userEvent.setup()
+    const onOpen = vi.fn()
+    const {rerender} = render(<FieldValue field={field('title')} row={order} />)
+    expect(screen.queryByRole('button')).toBeNull()
+    rerender(<FieldValue field={field('title')} row={order} onOpen={onOpen} />)
+    await user.click(screen.getByRole('button', {name: 'Inspect valve unit'}))
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
+  it('names a boolean by the labels of the app or of the prop', () => {
+    const flag = {id: 'urgent', label: 'Urgent', type: 'boolean' as const}
+    const {rerender} = render(<FieldValue field={flag} value />)
+    expect(within(slot()).getByText('Yes')).toHaveClass('sr-only')
+    rerender(<FieldValue field={flag} value labels={{yes: 'Set'}} />)
+    expect(within(slot()).getByText('Set')).toBeInTheDocument()
+  })
+
+  it('passes className and data attributes to its element', () => {
+    render(<FieldValue field={field('title')} row={order} className="truncate" data-testid="title" aria-label="Title of the order" />)
+    expect(screen.getByTestId('title')).toHaveClass('truncate')
+    expect(screen.getByTestId('title')).toHaveAttribute('aria-label', 'Title of the order')
+  })
+})

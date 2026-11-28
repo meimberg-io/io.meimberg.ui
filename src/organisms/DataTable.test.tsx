@@ -6,7 +6,16 @@ import {de} from '../i18n/de'
 import {UiI18nProvider} from '../i18n/context'
 import {defineFields} from '../lib/fields'
 import {DataTable, type DataTableProps} from './DataTable'
-import {getWorkOrderId, makeServerExample, makeWorkOrder, makeWorkOrders, workOrderFields, type WorkOrder} from '../internal/data-table/story-data'
+import {
+  getWorkOrderId,
+  makeServerExample,
+  makeWorkOrder,
+  makeWorkOrders,
+  reportWorkOrderFields,
+  STORY_TODAY,
+  workOrderFields,
+  type WorkOrder,
+} from '../internal/data-table/story-data'
 
 const isMobile = vi.hoisted(() => ({value: false}))
 vi.mock('../hooks/use-mobile', () => ({useIsMobile: () => isMobile.value}))
@@ -360,9 +369,10 @@ describe('grouping and totals', () => {
     expect(done).toHaveTextContent('2:30')
   })
 
+  // The column of the grouping field is hidden by default; the test sorts through its header, so it keeps the column.
   it('follows the sort direction of the grouping field', async () => {
     const user = userEvent.setup()
-    render(<Table grouping="status" />)
+    render(<Table grouping="status" hideGroupedColumn={false} />)
     await user.click(within(header('Status')).getByRole('button'))
     await user.click(within(header('Status')).getByRole('button'))
     const labels = bodyRows().filter(row => isGroupRow(row)).map(row => row.textContent)
@@ -473,21 +483,22 @@ describe('server mode', () => {
     expect(rowIds()).toEqual(['A', 'B', 'D'])
   })
 
-  it('shows group headers in the given order even for groups without loaded rows', () => {
-    render(
-      <Table
-        mode="server"
-        rows={[rows[1]!]}
-        grouping="status"
-        groups={[
-          {key: 'done', label: 'Finished', count: 5},
-          {key: 'open', label: 'Not started', count: 1},
-        ]}
-      />,
-    )
-    const labels = bodyRows().filter(row => isGroupRow(row)).map(row => row.textContent)
-    expect(labels[0]).toContain('Finished')
-    expect(labels[1]).toContain('Not started')
+  // The rows are one page of the answer: only the groups with rows on it get a header, unless a group asks for it.
+  it('shows the headers of the groups with loaded rows in the given order, and of a group marked always', () => {
+    const groups = [
+      {key: 'done', label: 'Finished', count: 5},
+      {key: 'active', label: 'Running', count: 3},
+      {key: 'open', label: 'Not started', count: 1},
+    ]
+    const {rerender} = render(<Table mode="server" rows={[rows[1]!]} grouping="status" groups={groups} />)
+    const labels = () => bodyRows().filter(row => isGroupRow(row)).map(row => row.textContent)
+    expect(labels()).toHaveLength(1)
+    expect(labels()[0]).toContain('Not started')
+
+    rerender(<Table mode="server" rows={[rows[1]!]} grouping="status" groups={groups.map(group => (group.key === 'done' ? {...group, always: true} : group))} />)
+    expect(labels()).toHaveLength(2)
+    expect(labels()[0]).toContain('Finished')
+    expect(labels()[1]).toContain('Not started')
   })
 })
 
@@ -565,11 +576,23 @@ describe('columns, pinning and resizing', () => {
     render(<Table onColumnSizeChange={onColumnSizeChange} />)
     const handle = screen.getByRole('separator', {name: 'Resize column Budget'})
     fireEvent.pointerDown(handle, {clientX: 100, pointerId: 1})
+    fireEvent.pointerMove(handle, {clientX: 120, pointerId: 1})
     fireEvent.pointerMove(handle, {clientX: 150, pointerId: 1})
-    expect(onColumnSizeChange).toHaveBeenLastCalledWith({budget: 178})
+    expect(handle).toHaveAttribute('aria-valuenow', '178')
+    expect(onColumnSizeChange).not.toHaveBeenCalled()
     fireEvent.pointerUp(handle, {pointerId: 1})
+    expect(onColumnSizeChange).toHaveBeenLastCalledWith({budget: 178})
     fireEvent.pointerMove(handle, {clientX: 400, pointerId: 1})
     expect(onColumnSizeChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports nothing when a drag ends where it began', () => {
+    const onColumnSizeChange = vi.fn()
+    render(<Table onColumnSizeChange={onColumnSizeChange} />)
+    const handle = screen.getByRole('separator', {name: 'Resize column Budget'})
+    fireEvent.pointerDown(handle, {clientX: 100, pointerId: 1})
+    fireEvent.pointerUp(handle, {pointerId: 1})
+    expect(onColumnSizeChange).not.toHaveBeenCalled()
   })
 
   it('has no resize handles without onColumnSizeChange', () => {
@@ -843,6 +866,279 @@ describe('virtualisation', () => {
   it('renders every row without maxHeight', () => {
     render(<Table rows={makeWorkOrders(200)} />)
     expect(document.querySelectorAll('tbody > tr[data-key]')).toHaveLength(200)
+  })
+})
+
+describe('aggregate as a function', () => {
+  const groupHeader = (key: string) => bodyRows().find(row => row.dataset.key === `group:${key}`)!
+  const footer = () => screen.getAllByRole('row').at(-1)!
+
+  it('shows the ratio of the sums in group headers and the footer, not the mean of the rows', () => {
+    render(<Table fields={reportWorkOrderFields} grouping="status" />)
+    // done: booked 30 + 99 of planned 60 + 90
+    expect(groupHeader('done')).toHaveTextContent('86%')
+    expect(groupHeader('open')).toHaveTextContent('0%')
+    // all rows: booked 159 of planned 300
+    expect(footer()).toHaveTextContent('53%')
+  })
+
+  it('tones an aggregate by the thresholds of its field', () => {
+    render(<Table fields={reportWorkOrderFields} grouping="status" />)
+    const cellOf = (row: HTMLElement) => within(row).getAllByRole('cell').at(-1)!.firstElementChild
+    expect(cellOf(groupHeader('done'))).toHaveClass('text-success')
+    expect(cellOf(groupHeader('open'))).toHaveClass('text-warning')
+    expect(cellOf(footer())).toHaveClass('text-warning')
+  })
+
+  it('leaves a sum without thresholds and a count without a tone', () => {
+    const fields = workOrderFields.map(field => (field.id === 'utilisation' && field.type === 'percent' ? {...field, aggregate: 'count' as const} : field))
+    render(<Table fields={fields} />)
+    const cells = within(footer()).getAllByRole('cell')
+    expect(cells.at(-1)).toHaveTextContent('4')
+    expect(cells.at(-1)!.firstElementChild!.className).not.toMatch(/text-(success|warning|destructive)/)
+    expect(cells.at(-2)).toHaveTextContent('€1,000.00')
+    expect(cells.at(-2)!.firstElementChild!.className).not.toMatch(/text-(success|warning|destructive)/)
+  })
+
+  it('takes the value of a function aggregate from the server as it is', () => {
+    const server = makeServerExample(rows)
+    render(
+      <Table
+        fields={reportWorkOrderFields}
+        mode="server"
+        rows={server.rows}
+        grouping="status"
+        groups={server.groups.map(group => ({...group, aggregates: {...group.aggregates, utilisation: 1.2}}))}
+        totals={{count: 4, aggregates: {utilisation: 0.7}}}
+      />,
+    )
+    expect(groupHeader('done')).toHaveTextContent('120%')
+    expect(within(groupHeader('done')).getAllByRole('cell').at(-1)!.firstElementChild).toHaveClass('text-destructive')
+    expect(footer()).toHaveTextContent('70%')
+  })
+})
+
+describe('tone as a function', () => {
+  const cell = (rowIndex: number, columnId: string) => {
+    const index = screen.getAllByRole('columnheader').findIndex(th => th.dataset.column === columnId)
+    return bodyRows()[rowIndex]!.children[index] as HTMLElement
+  }
+
+  it('tones a number against a value of the same row', () => {
+    render(<Table fields={reportWorkOrderFields} />)
+    // C has booked 99 of 90 planned minutes, A 30 of 60.
+    expect(cell(2, 'hoursBooked').firstElementChild).toHaveClass('text-destructive')
+    expect(cell(0, 'hoursBooked').firstElementChild).not.toHaveClass('text-destructive')
+  })
+
+  it('tones a date as text colour and reads the row', () => {
+    render(<Table fields={reportWorkOrderFields} today={STORY_TODAY} />)
+    // D is active and was due on 10 February; C was due earlier but is done; B has no date.
+    expect(cell(3, 'due').firstElementChild).toHaveClass('text-destructive')
+    expect(cell(2, 'due').firstElementChild).not.toHaveClass('text-destructive')
+    expect(cell(1, 'due')).toHaveTextContent('–')
+  })
+
+  it('prefers the tone of the function to the thresholds and falls back to them', () => {
+    const fields = workOrderFields.map(field =>
+      field.id === 'utilisation' && field.type === 'percent' ? {...field, tone: (value: number) => (value === 1 ? ('info' as const) : undefined)} : field,
+    )
+    render(<Table fields={fields} />)
+    expect(cell(3, 'utilisation').firstElementChild).toHaveClass('text-info')
+    expect(cell(2, 'utilisation').firstElementChild).toHaveClass('text-destructive')
+  })
+})
+
+describe('short label and description', () => {
+  it('shows the short label and keeps the full label as the name of the header', () => {
+    render(<Table fields={reportWorkOrderFields} />)
+    const column = header('Utilisation')
+    expect(within(column).getByText('Util.')).toBeVisible()
+    expect(within(column).getByRole('button')).toHaveAccessibleName('Utilisation')
+    expect(header('Hours booked')).toHaveTextContent('Booked')
+    expect(screen.queryByRole('columnheader', {name: /^Util\./})).toBeNull()
+  })
+
+  it('describes the header by the description of the field without making it part of the name', () => {
+    render(<Table fields={reportWorkOrderFields} />)
+    expect(header('Utilisation')).toHaveAccessibleDescription(/^Booked hours divided by planned hours\./)
+    expect(header('Due')).toHaveAccessibleDescription('The day the order has to be finished.')
+    expect(header('Title')).not.toHaveAttribute('aria-describedby')
+  })
+
+  it('shows the full label and the description as a tooltip on focus', async () => {
+    const user = userEvent.setup()
+    render(<Table fields={reportWorkOrderFields} />)
+    const button = within(header('Utilisation')).getByRole('button')
+    expect(button).not.toHaveAttribute('title')
+    await user.tab()
+    for (let step = 0; step < 12 && document.activeElement !== button; step += 1) await user.tab()
+    expect(button).toHaveFocus()
+    const tooltip = await screen.findByRole('tooltip')
+    expect(tooltip).toHaveTextContent('Utilisation')
+    expect(tooltip).toHaveTextContent('A sum shows the ratio of the two sums')
+    expect(tooltip).toHaveTextContent('Sort ascending')
+  })
+
+  it('keeps the sort hint as the title of a header without short label and description', () => {
+    render(<Table fields={reportWorkOrderFields} />)
+    expect(within(header('Title')).getByRole('button')).toHaveAttribute('title', 'Sort ascending')
+  })
+
+  it('names the cards on narrow screens by the full label', () => {
+    isMobile.value = true
+    render(<Table fields={reportWorkOrderFields} />)
+    expect(screen.getAllByText('Utilisation').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Util.')).toBeNull()
+  })
+})
+
+describe('grouping by a date field', () => {
+  const groupLabels = () => bodyRows().filter(row => isGroupRow(row)).map(row => row.querySelector('span.truncate')?.textContent)
+  const groupKeys = () => bodyRows().filter(row => isGroupRow(row)).map(row => row.dataset.key)
+  const dated = [
+    order('A', {due: '2026-02-10'}),
+    order('B', {due: '2026-02-16'}),
+    order('C', {due: '2026-02-20'}),
+    order('D', {due: '2026-02-25'}),
+    order('E', {due: '2026-04-02'}),
+    order('F', {due: null}),
+    order('G', {due: '2026-02-12'}),
+  ]
+
+  it('groups by how far the date is from today, in the order of time', () => {
+    render(<Table fields={reportWorkOrderFields} rows={dated} grouping="due" today={STORY_TODAY} />)
+    expect(groupLabels()).toEqual(['Overdue', 'Today', 'This week', 'Next week', 'Later', 'No date'])
+    expect(groupKeys()).toEqual(['group:overdue', 'group:today', 'group:thisWeek', 'group:nextWeek', 'group:later', 'group:'])
+    expect(bodyRows().find(row => row.dataset.key === 'group:overdue')).toHaveTextContent('2')
+  })
+
+  it('reverses the groups when the field is sorted descending', () => {
+    render(<Table fields={reportWorkOrderFields} rows={dated} grouping="due" today={STORY_TODAY} sort={[{field: 'due', direction: 'desc'}]} />)
+    expect(groupLabels()).toEqual(['Later', 'Next week', 'This week', 'Today', 'Overdue', 'No date'])
+    // The rows inside a group follow the sort as well.
+    expect(rowIds().filter(id => id !== undefined && id.length === 1).slice(-3)).toEqual(['G', 'A', 'F'])
+  })
+
+  it('takes the labels of the groups from the language package', () => {
+    render(
+      <UiI18nProvider {...de}>
+        <Table fields={reportWorkOrderFields} rows={dated} grouping="due" today={STORY_TODAY} />
+      </UiI18nProvider>,
+    )
+    expect(groupLabels()).toEqual(['Überfällig', 'Heute', 'Diese Woche', 'Nächste Woche', 'Später', 'Ohne Datum'])
+  })
+
+  it('groups by week and by month', () => {
+    const by = (groupBy: 'week' | 'month') => reportWorkOrderFields.map(field => (field.id === 'due' && field.type === 'date' ? {...field, groupBy} : field))
+    const {rerender} = render(<Table fields={by('week')} rows={dated} grouping="due" />)
+    expect(groupKeys()).toEqual(['group:2026-02-08', 'group:2026-02-15', 'group:2026-02-22', 'group:2026-03-29', 'group:'])
+    expect(groupLabels()[0]).toBe('02/08/2026 – 02/14/2026')
+    rerender(<Table fields={by('month')} rows={dated} grouping="due" />)
+    expect(groupLabels()).toEqual(['Feb 2026', 'Apr 2026', 'No value'])
+  })
+
+  it('starts the week on the first day of the date locale', () => {
+    const byWeek = reportWorkOrderFields.map(field => (field.id === 'due' && field.type === 'date' ? {...field, groupBy: 'week' as const} : field))
+    render(
+      <UiI18nProvider {...de}>
+        <Table fields={byWeek} rows={dated} grouping="due" />
+      </UiI18nProvider>,
+    )
+    expect(groupKeys()).toEqual(['group:2026-02-09', 'group:2026-02-16', 'group:2026-02-23', 'group:2026-03-30', 'group:'])
+  })
+
+  it('assigns the rows of a server to its groups by the same keys', () => {
+    render(
+      <Table
+        fields={reportWorkOrderFields}
+        mode="server"
+        rows={[dated[0]!, dated[6]!, dated[1]!]}
+        grouping="due"
+        today={STORY_TODAY}
+        groups={[
+          {key: 'overdue', label: 'Late', count: 12},
+          {key: 'today', label: 'Now', count: 1},
+          {key: 'later', label: 'Some day', count: 30},
+        ]}
+      />,
+    )
+    expect(groupLabels()).toEqual(['Late', 'Now'])
+    expect(rowIds().filter(id => id !== undefined && id.length === 1)).toEqual(['A', 'G', 'B'])
+  })
+})
+
+describe('fields that are no column', () => {
+  it('never shows a field with column false, also when the columns name it', () => {
+    const {rerender} = render(<Table fields={reportWorkOrderFields} />)
+    expect(screen.queryByRole('columnheader', {name: /^Due month/})).toBeNull()
+    expect(screen.getAllByRole('columnheader')).toHaveLength(workOrderFields.length)
+    rerender(<Table fields={reportWorkOrderFields} columns={['title', 'dueMonth', 'budget']} />)
+    expect(screen.getAllByRole('columnheader').map(th => th.dataset.column).filter(Boolean)).toEqual(['title', 'budget'])
+  })
+
+  it('groups and sorts by it', () => {
+    render(<Table fields={reportWorkOrderFields} grouping="dueMonth" sort={[{field: 'dueMonth', direction: 'desc'}]} />)
+    const labels = bodyRows().filter(row => isGroupRow(row)).map(row => row.querySelector('span.truncate')?.textContent)
+    expect(labels).toEqual(['Mar 2026', 'Feb 2026', 'Jan 2026', 'No value'])
+  })
+})
+
+describe('column of the grouping field', () => {
+  const columnIds = () => screen.getAllByRole('columnheader').map(th => th.dataset.column).filter(Boolean)
+
+  it('is hidden while the table is grouped and back without grouping', () => {
+    const {rerender} = render(<Table grouping="status" />)
+    expect(columnIds()).not.toContain('status')
+    expect(columnIds()).toHaveLength(workOrderFields.length - 1)
+    rerender(<Table grouping={null} />)
+    expect(columnIds()).toContain('status')
+  })
+
+  it('stays with hideGroupedColumn false', () => {
+    render(<Table grouping="status" hideGroupedColumn={false} />)
+    expect(columnIds()).toContain('status')
+  })
+
+  it('keeps the order of the groups a sort of the hidden column sets', () => {
+    render(<Table grouping="status" sort={[{field: 'status', direction: 'desc'}]} />)
+    const labels = bodyRows().filter(row => isGroupRow(row)).map(row => row.querySelector('span.truncate')?.textContent)
+    expect(labels).toEqual(['Done', 'In progress', 'Open'])
+  })
+
+  it('is hidden on the cards of narrow screens as well', () => {
+    isMobile.value = true
+    render(<Table grouping="status" />)
+    expect(screen.queryByText('Status')).toBeNull()
+  })
+
+  it('ignores a grouping by an unknown field', () => {
+    render(<Table grouping="gone" />)
+    expect(columnIds()).toHaveLength(workOrderFields.length)
+    expect(bodyRows().filter(row => isGroupRow(row))).toHaveLength(0)
+  })
+})
+
+describe('one page of a longer list in client mode', () => {
+  it('takes count and sums of a group and of the footer from the props, by key', () => {
+    render(
+      <Table
+        rows={[rows[0]!, rows[1]!]}
+        grouping="status"
+        groups={[{key: 'done', label: 'Done', count: 12, aggregates: {budget: 9000}}]}
+        totals={{count: 40, aggregates: {budget: 12345}}}
+      />,
+    )
+    const done = bodyRows().find(row => row.dataset.key === 'group:done')!
+    expect(done).toHaveTextContent('12')
+    expect(done).toHaveTextContent('€9,000.00')
+    // A group without an entry shows the numbers of its own rows.
+    const open = bodyRows().find(row => row.dataset.key === 'group:open')!
+    expect(open).toHaveTextContent('1')
+    expect(open).toHaveTextContent('€100.00')
+    const footer = screen.getAllByRole('row').at(-1)!
+    expect(footer).toHaveTextContent('40 rows')
+    expect(footer).toHaveTextContent('€12,345.00')
   })
 })
 

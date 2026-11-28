@@ -2,10 +2,20 @@
 // card view: which fields are visible, the sorted rows, the groups, the flat
 // list of group headers and rows, the selection and the column geometry.
 
-import {useMemo} from 'react'
-import {isNumericField, type FieldDefinition} from '../../lib/fields'
-import {useLabels, useUiLocale} from '../../i18n/context'
-import {aggregateFields, buildClientGroups, buildServerGroups, flattenItems, rowItems, type GroupModel, type ListItem} from './list-model'
+import {useMemo, useState} from 'react'
+import {sortRows} from '../../lib/collection-rows'
+import {hasAggregate, isColumnField, isNumericField, type FieldDefinition} from '../../lib/fields'
+import {useDateLocale, useLabels, useUiLocale} from '../../i18n/context'
+import {
+  aggregateFields,
+  buildClientGroups,
+  buildServerGroups,
+  flattenItems,
+  rowItems,
+  withGroupSummaries,
+  type GroupModel,
+  type ListItem,
+} from './list-model'
 import {defaultLabels, type DataTableLabels} from './labels'
 import type {CheckState} from './selection'
 import {ACTIONS_COLUMN_ID, SELECT_COLUMN_ID, maxSizeOf, minSizeOf, useTableModel, type TableInstance} from './table-model'
@@ -49,14 +59,22 @@ export interface DataTableTotalsModel {
 export interface DataTableModel<Row extends object> {
   labels: DataTableLabels
   locale: string
+  /** The day `due` groups are formed against; `undefined` for now. */
+  today: Date | undefined
   table: TableInstance<Row>
+  /** The fields that are columns, in order. */
   fields: FieldDefinition<Row>[]
   columnViews: ColumnView<Row>[]
   totalSize: number
   sort: DataTableSort[]
   toggleSort: (columnId: string, additive: boolean) => void
   resizable: boolean
+  /** Sets a column width and reports it at once. */
   resize: (columnId: string, size: number) => void
+  /** Sets a column width for the duration of a drag, without reporting it. */
+  previewResize: (columnId: string, size: number) => void
+  /** Reports the widths of the drag that ends; without a drag it does nothing. */
+  commitResize: () => void
   groupField: FieldDefinition<Row> | null
   groups: GroupModel<Row>[] | null
   items: ListItem<Row>[]
@@ -122,33 +140,46 @@ function buildColumnViews<Row extends object>(table: TableInstance<Row>, fieldsB
 
 export function useDataTable<Row extends object>(props: DataTableProps<Row>): DataTableModel<Row> {
   const {fields: allFields, rows, getRowId, columns, pinned, mode = 'client', grouping = null, rowActions, showFooter} = props
+  const {hideGroupedColumn = true} = props
   const locale = useUiLocale()
+  const weekStartsOn = useDateLocale().options?.weekStartsOn ?? 0
   const labels = useLabels('dataTable', defaultLabels, props.labels)
   const collator = useMemo(() => new Intl.Collator(locale), [locale])
+  const todayTime = props.today?.getTime()
+  const today = useMemo(() => (todayTime === undefined ? undefined : new Date(todayTime)), [todayTime])
 
+  const groupField = grouping === null ? null : (allFields.find(field => field.id === grouping) ?? null)
+  const hiddenId = hideGroupedColumn && groupField !== null ? groupField.id : null
   const columnsKey = columns?.join('\u0000')
   const fields = useMemo(() => {
-    if (columns === undefined) return allFields
     const byId = new Map(allFields.map(field => [field.id, field]))
-    return columns.map(id => byId.get(id)).filter((field): field is FieldDefinition<Row> => field !== undefined)
+    const listed = columns === undefined ? allFields : columns.map(id => byId.get(id)).filter((field): field is FieldDefinition<Row> => field !== undefined)
+    return listed.filter(field => isColumnField(field) && field.id !== hiddenId)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `columnsKey` stands for the content of `columns`
-  }, [allFields, columnsKey])
+  }, [allFields, columnsKey, hiddenId])
   const fieldsById = useMemo(() => new Map(fields.map(field => [field.id, field])), [fields])
   const pinnedFields = useMemo(() => (pinned ?? []).filter(id => fieldsById.has(id)), [pinned, fieldsById])
 
   const [sort, setSort] = useControllable<DataTableSort[]>(props.sort, props.onSortChange, [])
-  const [sizes, setSizes] = useControllable<Record<string, number>>(props.columnSizes, props.onColumnSizeChange, {})
+  const [committedSizes, setSizes] = useControllable<Record<string, number>>(props.columnSizes, props.onColumnSizeChange, {})
+  // The widths of a drag in progress. They are reported once, when the drag
+  // ends, so a collection that keeps its state in the address writes one entry.
+  const [draftSizes, setDraftSizes] = useState<Record<string, number> | null>(null)
+  const sizes = draftSizes ?? committedSizes
   const [collapsed, setCollapsed] = useControllable<string[]>(props.collapsedGroups, props.onCollapsedGroupsChange, [])
   const [selection, setSelection] = useControllable<string[]>(props.selection, props.onSelectionChange, [])
   const selectable = props.selection !== undefined || props.onSelectionChange !== undefined
   const hasActions = rowActions !== undefined
 
+  const clampSize = (columnId: string, size: number) => {
+    const field = fieldsById.get(columnId)
+    return field ? Math.min(maxSizeOf(field), Math.max(minSizeOf(field), Math.round(size))) : Math.max(0, Math.round(size))
+  }
+
   const table = useTableModel<Row>({
     fields,
     rows,
     getRowId,
-    mode,
-    locale,
     sort,
     onSortChange: setSort,
     sizes,
@@ -158,23 +189,24 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>): Da
     hasActions,
   })
 
-  const modelRows = table.getRowModel().rows
-  const sortedRows = useMemo(() => modelRows.map(row => row.original), [modelRows])
+  // Every field sorts, also one that is no column: a hidden grouping field keeps the order of its groups.
+  const sortedRows = useMemo(() => (mode === 'server' ? rows : sortRows(rows, allFields, sort, {locale})), [mode, rows, allFields, sort, locale])
 
-  const groupField = grouping === null ? null : (allFields.find(field => field.id === grouping) ?? null)
-  const aggregateFieldList = useMemo(() => fields.filter(field => isNumericField(field) && field.aggregate !== undefined), [fields])
+  const aggregateFieldList = useMemo(() => fields.filter(hasAggregate), [fields])
   const groupDirection = sort.find(entry => entry.field === grouping)?.direction ?? 'asc'
   const groups = useMemo(() => {
     if (groupField === null) return null
-    if (mode === 'server') return buildServerGroups(sortedRows, groupField, props.groups ?? NO_SERVER_GROUPS)
-    return buildClientGroups(sortedRows, groupField, aggregateFieldList, {collator, direction: groupDirection})
-  }, [groupField, mode, sortedRows, props.groups, aggregateFieldList, collator, groupDirection])
+    if (mode === 'server') return buildServerGroups(sortedRows, groupField, props.groups ?? NO_SERVER_GROUPS, {today, weekStartsOn})
+    const own = buildClientGroups(sortedRows, groupField, aggregateFieldList, {collator, direction: groupDirection, today, weekStartsOn})
+    return props.groups === undefined ? own : withGroupSummaries(own, props.groups)
+  }, [groupField, mode, sortedRows, props.groups, aggregateFieldList, collator, groupDirection, today, weekStartsOn])
 
   const collapsedSet = useMemo(() => new Set(collapsed), [collapsed])
   const items = useMemo(() => flattenItems(sortedRows, groups, getRowId, collapsedSet), [sortedRows, groups, getRowId, collapsedSet])
 
   const totals = useMemo<DataTableTotalsModel>(() => {
     if (mode === 'server') return {count: props.totals?.count ?? rows.length, aggregates: props.totals?.aggregates ?? {}}
+    if (props.totals !== undefined) return {count: props.totals.count, aggregates: props.totals.aggregates ?? aggregateFields(aggregateFieldList, rows)}
     return {count: rows.length, aggregates: aggregateFields(aggregateFieldList, rows)}
   }, [mode, props.totals, rows, aggregateFieldList])
 
@@ -189,6 +221,7 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>): Da
   return {
     labels,
     locale,
+    today,
     table,
     fields,
     columnViews,
@@ -197,9 +230,17 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>): Da
     toggleSort: (columnId, additive) => table.getColumn(columnId)?.toggleSorting(undefined, additive),
     resizable: props.onColumnSizeChange !== undefined,
     resize: (columnId, size) => {
-      const field = fieldsById.get(columnId)
-      const next = field ? Math.min(maxSizeOf(field), Math.max(minSizeOf(field), Math.round(size))) : Math.max(0, Math.round(size))
+      const next = clampSize(columnId, size)
       if (sizes[columnId] !== next) setSizes({...sizes, [columnId]: next})
+    },
+    previewResize: (columnId, size) => {
+      const next = clampSize(columnId, size)
+      if (sizes[columnId] !== next) setDraftSizes({...sizes, [columnId]: next})
+    },
+    commitResize: () => {
+      if (draftSizes === null) return
+      setSizes(draftSizes)
+      setDraftSizes(null)
     },
     groupField,
     groups,

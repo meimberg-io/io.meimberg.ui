@@ -137,6 +137,8 @@ export interface DescribeContext<Row> {
   locale: string
   labels: FilterOperatorLabels
   presetLabels: DateRangePresetLabels
+  /** The collection's own lookup of a reference label by field id and reference id; asked first. */
+  referenceLabel?: (fieldId: string, id: string) => string | undefined
 }
 
 /** A describer for the conditions of one collection; `null` for a condition on an unknown field. */
@@ -159,7 +161,10 @@ export function filterDescriber<Row>(context: DescribeContext<Row>): (condition:
       labels: context.labels,
       presetLabels: {...context.presetLabels},
       valueLabel: isReference
-        ? value => labelsInRows(field).get(value) ?? seenReferences.get(referenceKey(context.collectionId, field.id, value))
+        ? value =>
+            context.referenceLabel?.(field.id, value) ??
+            labelsInRows(field).get(value) ??
+            seenReferences.get(referenceKey(context.collectionId, field.id, value))
         : undefined,
     })
   }

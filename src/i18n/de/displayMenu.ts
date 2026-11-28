@@ -16,4 +16,7 @@ export const displayMenu: DisplayMenuLabels = {
   density: 'Dichte',
   comfortable: 'Bequem',
   compact: 'Dicht',
+  durationFormat: 'Zeitformat',
+  durationHm: 'Stunden:Minuten',
+  durationDecimal: 'Dezimal',
 }

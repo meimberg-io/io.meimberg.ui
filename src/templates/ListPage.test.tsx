@@ -1,5 +1,5 @@
 import {useEffect} from 'react'
-import {describe, expect, it, vi} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import {act, render, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {useCollection, type Collection, type UseCollectionOptions} from '../hooks/use-collection'
@@ -13,7 +13,16 @@ import {CollectionTable} from '../organisms/CollectionTable'
 import {CollectionTiles} from '../organisms/CollectionTiles'
 import {ListPage, type ListPageProps} from './ListPage'
 
-vi.mock('../hooks/use-mobile', () => ({useIsMobile: () => false}))
+const isMobile = vi.hoisted(() => ({value: false}))
+vi.mock('../hooks/use-mobile', () => ({useIsMobile: () => isMobile.value}))
+
+afterEach(() => {
+  isMobile.value = false
+  vi.restoreAllMocks()
+})
+
+/** jsdom lays nothing out; a filling list needs a document with a height to fill. */
+const withLayout = () => vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800)
 
 const views: CollectionView[] = [
   {id: 'all', label: 'All tickets', state: {}},
@@ -181,7 +190,7 @@ describe('ListPage', () => {
       expect(run).toHaveBeenCalledTimes(1)
       await user.type(screen.getByPlaceholderText('Search tickets'), 'phone')
       await vi.waitFor(() => expect(collection().state.search).toBe('phone'))
-      expect(within(slot('content')!).getAllByRole('row')).toHaveLength(2)
+      expect(slot('content')!.querySelectorAll('tbody tr[data-key]')).toHaveLength(1)
     })
   })
 
@@ -218,26 +227,163 @@ describe('ListPage', () => {
       expect(within(items[1]).getByRole('checkbox')).toBeChecked()
     })
 
-    it('leaves the sums to the footer of the page', () => {
+    it('shows the sums under their columns in the table; the footer then shows only the count', () => {
       setup()
-      expect(document.querySelector('tfoot')).toBeNull()
+      const summary = document.querySelector<HTMLElement>('tfoot')!
+      expect(within(summary).getByText('€1,000.00')).toBeInTheDocument()
       const footer = slot('list-footer')!
       expect(within(footer).getByText('4 rows')).toBeInTheDocument()
-      expect(within(footer).getByText('€1,000.00')).toBeInTheDocument()
+      expect(within(footer).queryByText('€1,000.00')).toBeNull()
+      expect(within(footer).queryByRole('list', {name: 'Totals'})).toBeNull()
     })
 
-    it('formats the sums in the footer by the display option of the view', () => {
+    it('shows the sums in the footer for the row list and the tiles, and moves them with the view type', () => {
       const {collection} = setup()
-      expect(within(slot('list-footer')!).getByText('4:45')).toBeInTheDocument()
+      for (const viewType of ['list', 'tiles']) {
+        act(() => collection().setViewType(viewType))
+        expect(within(within(slot('list-footer')!).getByRole('list', {name: 'Totals'})).getByText('€1,000.00')).toBeInTheDocument()
+        expect(screen.getAllByText('€1,000.00')).toHaveLength(1)
+      }
+      act(() => collection().setViewType('table'))
+      expect(within(slot('list-footer')!).queryByRole('list', {name: 'Totals'})).toBeNull()
+      expect(screen.getAllByText('€1,000.00')).toHaveLength(1)
+    })
+
+    it('hands the sums back to the footer when the table is told to show no summary row', () => {
+      setup({content: {table: <CollectionTable<Ticket> aria-label="Tickets as table" showFooter={false} />}})
+      expect(document.querySelector('tfoot')).toBeNull()
+      expect(within(slot('list-footer')!).getByText('€1,000.00')).toBeInTheDocument()
+    })
+
+    it('gives the server totals of the page to the summary row of the table', () => {
+      setup({options: {mode: 'server', total: 40}, totals: {cost: 12000}})
+      expect(within(document.querySelector<HTMLElement>('tfoot')!).getByText('€12,000.00')).toBeInTheDocument()
+      expect(within(document.querySelector<HTMLElement>('tfoot')!).getByText('40 rows')).toBeInTheDocument()
+      expect(within(slot('list-footer')!).queryByText('€12,000.00')).toBeNull()
+    })
+
+    it('formats the sums by the display option of the view, in the table and in the footer', () => {
+      const {collection} = setup()
+      expect(within(document.querySelector<HTMLElement>('tfoot')!).getByText('4:45')).toBeInTheDocument()
       act(() => collection().setDisplay('duration', 'decimal'))
+      expect(within(document.querySelector<HTMLElement>('tfoot')!).getByText('4.75')).toBeInTheDocument()
+      act(() => collection().setViewType('list'))
       expect(within(slot('list-footer')!).getByText('4.75')).toBeInTheDocument()
     })
 
-    it('pages through the footer with a page size', async () => {
+    it('pages a server answer through the footer with a page size', async () => {
       const user = userEvent.setup()
       const {collection} = setup({pageSize: 2, options: {mode: 'server', total: 4}, totals: {cost: 1000}})
       await user.click(screen.getByRole('button', {name: 'Next page'}))
       expect(collection().snapshot.page).toBe(2)
+    })
+
+    it('pages in the client by the page size of the collection: footer and content show the same page', async () => {
+      const user = userEvent.setup()
+      setup({options: {pageSize: 3}})
+      const titles = () => Array.from(slot('content')!.querySelectorAll('tbody tr[data-key]')).map(row => row.querySelector('td')?.textContent)
+      expect(titles()).toEqual(['Renew licence', 'Unlock account', 'Check backup'])
+      expect(within(slot('list-footer')!).getByText('Page 1 of 2')).toBeInTheDocument()
+      // The summary row speaks for every page.
+      const summary = document.querySelector<HTMLElement>('tfoot')!
+      expect(within(summary).getByText('4 rows')).toBeInTheDocument()
+      expect(within(summary).getByText('€1,000.00')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', {name: 'Next page'}))
+      expect(titles()).toEqual(['Move phone'])
+      expect(within(slot('list-footer')!).getByText('Page 2 of 2')).toBeInTheDocument()
+      expect(within(document.querySelector<HTMLElement>('tfoot')!).getByText('€1,000.00')).toBeInTheDocument()
+    })
+
+    it('pages the row list the same way and keeps the sums of every page in the footer', async () => {
+      const user = userEvent.setup()
+      const {collection} = setup({options: {pageSize: 3}})
+      act(() => collection().setViewType('list'))
+      expect(within(slot('content')!).getAllByRole('listitem')).toHaveLength(3)
+      expect(within(slot('list-footer')!).getByText('€1,000.00')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', {name: 'Next page'}))
+      expect(within(slot('content')!).getAllByRole('listitem')).toHaveLength(1)
+      expect(within(slot('list-footer')!).getByText('€1,000.00')).toBeInTheDocument()
+    })
+
+    it('does not page a client collection by the prop of the page alone', () => {
+      setup({pageSize: 2})
+      expect(screen.queryByRole('navigation', {name: 'Pages'})).toBeNull()
+      expect(slot('content')!.querySelectorAll('tbody tr[data-key]')).toHaveLength(4)
+    })
+  })
+
+  describe('layout', () => {
+    const tableFrame = () => slot('data-table')!
+    const scrollArea = () => screen.getByRole('region', {name: 'Tickets as table'})
+
+    it('fills its container by default: the page takes the height and the content the rest', () => {
+      withLayout()
+      setup({'data-testid': 'page'} as TicketsPageProps)
+      expect(screen.getByTestId('page')).toHaveAttribute('data-layout', 'fill')
+      expect(screen.getByTestId('page')).toHaveClass('md:h-full', 'md:flex', 'md:flex-col')
+      expect(slot('list-page')).toHaveClass('md:min-h-0', 'md:flex-1')
+      expect(slot('content')).toHaveClass('md:min-h-0', 'md:flex-1', 'md:overflow-y-auto')
+      expect(slot('toolbar-zone')).not.toHaveClass('md:flex-1')
+      expect(slot('list-footer')).not.toHaveClass('md:flex-1')
+    })
+
+    it('lets the table scroll inside the height it is given, without a fixed height', () => {
+      withLayout()
+      setup()
+      expect(slot('collection-table')).toHaveClass('md:h-full', 'md:min-h-0')
+      expect(tableFrame()).toHaveClass('md:max-h-full', 'md:min-h-0', 'md:flex-col')
+      expect(scrollArea().style.maxHeight).toBe('100%')
+    })
+
+    it('lets the row list scroll inside the height it is given', () => {
+      withLayout()
+      const {collection} = setup()
+      act(() => collection().setViewType('list'))
+      expect(slot('collection-list')).toHaveClass('h-full', 'min-h-0')
+      expect(slot('row-list')).toHaveClass('max-h-full', 'min-h-0', 'flex-col')
+      expect(slot('row-list')!.firstElementChild).toHaveClass('overflow-auto')
+    })
+
+    it('grows with its content with `layout="flow"`', () => {
+      withLayout()
+      const {collection} = setup({layout: 'flow', 'data-testid': 'page'} as TicketsPageProps)
+      expect(screen.getByTestId('page')).toHaveAttribute('data-layout', 'flow')
+      expect(screen.getByTestId('page')).not.toHaveClass('md:h-full')
+      expect(slot('content')).not.toHaveClass('md:flex-1')
+      expect(slot('body')).toHaveClass('md:items-start')
+      expect(scrollArea().style.maxHeight).toBe('')
+      expect(tableFrame()).not.toHaveClass('md:max-h-full')
+      act(() => collection().setViewType('list'))
+      expect(slot('row-list')).not.toHaveClass('max-h-full')
+    })
+
+    it('flows below `md` in either layout: the content does not scroll inside', () => {
+      withLayout()
+      isMobile.value = true
+      const {collection} = setup()
+      act(() => collection().setViewType('list'))
+      expect(slot('row-list')).not.toHaveClass('max-h-full')
+      expect(slot('row-list')!.firstElementChild).not.toHaveClass('overflow-auto')
+      expect(within(slot('content')!).getAllByRole('listitem')).toHaveLength(4)
+    })
+
+    it('renders every row where nothing is laid out, so a test sees the rows of a filling page', () => {
+      setup()
+      expect(slot('content')!.querySelectorAll('tbody tr[data-key]')).toHaveLength(4)
+      expect(scrollArea().style.maxHeight).toBe('')
+    })
+
+    it('limits a long aside to the height of the page', () => {
+      setup({aside: <p>Breakdown</p>})
+      expect(slot('list-aside')).toHaveClass('md:max-h-full', 'md:overflow-y-auto')
+    })
+
+    it('lets a content component set its own height', () => {
+      withLayout()
+      setup({content: {table: <CollectionTable<Ticket> aria-label="Tickets as table" maxHeight={320} />}})
+      expect(scrollArea().style.maxHeight).toBe('320px')
+      expect(tableFrame()).not.toHaveClass('md:max-h-full')
     })
   })
 

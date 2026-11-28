@@ -23,7 +23,7 @@ async function choose(user: User, combobox: string, option: string) {
 describe('DisplayMenu', () => {
   it('opens with the sections of a collection with one view type', async () => {
     const {dialog} = await openMenu()
-    expect(within(dialog).getAllByRole('heading').map(heading => heading.textContent)).toEqual(['Grouping', 'Sorting', 'Columns', 'Density'])
+    expect(within(dialog).getAllByRole('heading').map(heading => heading.textContent)).toEqual(['Grouping', 'Sorting', 'Columns', 'Density', 'Duration format'])
   })
 
   describe('view type', () => {
@@ -147,6 +147,71 @@ describe('DisplayMenu', () => {
     })
   })
 
+  describe('columns by view type', () => {
+    const headings = (dialog: HTMLElement) => within(dialog).getAllByRole('heading').map(heading => heading.textContent)
+
+    it('offers the columns for the table and leaves them out for a view type without columns', async () => {
+      const {user, dialog} = await openMenu({viewTypes: ['table', 'list']}, {viewTypes: [{key: 'table', label: 'Table'}, {key: 'list', label: 'List'}]})
+      expect(headings(dialog)).toContain('Columns')
+      await user.click(within(dialog).getByRole('radio', {name: 'List'}))
+      expect(headings(dialog)).not.toContain('Columns')
+      expect(within(dialog).queryByRole('group', {name: 'Columns'})).not.toBeInTheDocument()
+      await user.click(within(dialog).getByRole('radio', {name: 'Table'}))
+      expect(within(dialog).getByRole('group', {name: 'Columns'})).toBeInTheDocument()
+    })
+
+    it('follows `columns` of the view type', async () => {
+      const viewTypes = [
+        {key: 'table', label: 'Table', columns: false},
+        {key: 'matrix', label: 'Matrix', columns: true},
+      ]
+      const {user, dialog} = await openMenu({viewTypes: ['table', 'matrix']}, {viewTypes})
+      expect(headings(dialog)).not.toContain('Columns')
+      await user.click(within(dialog).getByRole('radio', {name: 'Matrix'}))
+      expect(headings(dialog)).toContain('Columns')
+    })
+
+    it('leaves the columns out for a view type other than `table` that the prop does not name', async () => {
+      const {dialog} = await openMenu({viewTypes: ['cards']})
+      expect(headings(dialog)).toEqual(['Grouping', 'Sorting', 'Density', 'Duration format'])
+    })
+  })
+
+  describe('duration format', () => {
+    it('is offered while a visible field is a duration and writes the display option `duration`', async () => {
+      const {user, dialog, collection} = await openMenu()
+      const format = within(dialog).getByRole('radiogroup', {name: 'Duration format'})
+      // The fields show hours and minutes until the view stores a format.
+      expect(within(format).getByRole('radio', {name: 'Hours:minutes'})).toBeChecked()
+      expect(collection().state.display).toEqual({})
+      await user.click(within(format).getByRole('radio', {name: 'Decimal'}))
+      expect(collection().state.display).toEqual({duration: 'decimal'})
+      expect(collection().dirty).toBe(true)
+      await user.click(within(format).getByRole('radio', {name: 'Hours:minutes'}))
+      expect(collection().state.display).toEqual({duration: 'hm'})
+    })
+
+    it('marks the format of the first visible duration field while the view stores none', async () => {
+      const fields = serviceRequestFields.map(field => (field.type === 'duration' ? {...field, display: 'decimal' as const} : field))
+      const {dialog} = await openMenu({fields})
+      expect(within(within(dialog).getByRole('radiogroup', {name: 'Duration format'})).getByRole('radio', {name: 'Decimal'})).toBeChecked()
+    })
+
+    it('is left out while no visible field is a duration', async () => {
+      const {user, dialog} = await openMenu({initialState: {columns: ['title', 'status']}})
+      expect(within(dialog).queryByRole('radiogroup', {name: 'Duration format'})).not.toBeInTheDocument()
+      await user.click(within(dialog).getByRole('button', {name: 'Show all'}))
+      expect(within(dialog).getByRole('radiogroup', {name: 'Duration format'})).toBeInTheDocument()
+    })
+
+    it('gives way to an option of the app with the key `duration`', async () => {
+      const options = [{key: 'duration', label: 'Durations', choices: [{value: 'decimal', label: 'Decimal hours'}, {value: 'hm', label: 'Hours and minutes'}]}]
+      const {dialog} = await openMenu({}, {options})
+      expect(within(dialog).queryByRole('radiogroup', {name: 'Duration format'})).not.toBeInTheDocument()
+      expect(within(within(dialog).getByRole('radiogroup', {name: 'Durations'})).getByRole('radio', {name: 'Decimal hours'})).toBeChecked()
+    })
+  })
+
   describe('density and display options', () => {
     it('sets the density', async () => {
       const {user, dialog, collection} = await openMenu()
@@ -179,7 +244,8 @@ describe('DisplayMenu', () => {
 
   it('takes the German labels from the language package', async () => {
     const {dialog} = await openMenu({german: true})
-    expect(within(dialog).getAllByRole('heading').map(heading => heading.textContent)).toEqual(['Gruppierung', 'Sortierung', 'Spalten', 'Dichte'])
+    expect(within(dialog).getAllByRole('heading').map(heading => heading.textContent)).toEqual(['Gruppierung', 'Sortierung', 'Spalten', 'Dichte', 'Zeitformat'])
+    expect(within(within(dialog).getByRole('radiogroup', {name: 'Zeitformat'})).getAllByRole('radio').map(radio => radio.textContent)).toEqual(['Stunden:Minuten', 'Dezimal'])
     expect(within(dialog).getByRole('combobox', {name: 'Gruppierung'})).toHaveTextContent('Keine')
     expect(within(dialog).getByRole('radio', {name: 'Dicht'})).toBeInTheDocument()
   })

@@ -127,6 +127,22 @@ describe('diffState', () => {
   })
 })
 
+describe('column widths in the state', () => {
+  it('is no width by default and part of what a view resolves to', () => {
+    expect(resolveViewState(null).columnSizes).toEqual({})
+    expect(resolveViewState({id: 'wide', label: 'Wide', state: {columnSizes: {title: 320}}}, {columnSizes: {due: 96}}).columnSizes).toEqual({title: 320})
+    expect(resolveViewState({id: 'plain', label: 'Plain', state: {}}, {columnSizes: {due: 96}}).columnSizes).toEqual({due: 96})
+  })
+
+  it('makes a state dirty when a width differs, whatever the order of the entries', () => {
+    const base = state({columnSizes: {title: 320, due: 96}})
+    expect(diffState(state({columnSizes: {due: 96, title: 320}}), base)).toEqual({})
+    expect(diffState(state({columnSizes: {title: 300, due: 96}}), base)).toEqual({columnSizes: {title: 300, due: 96}})
+    expect(diffState(state({columnSizes: {title: 320}}), base)).toEqual({columnSizes: {title: 320}})
+    expect(isStateDirty(state(), base)).toBe(true)
+  })
+})
+
 describe('isFilterValid', () => {
   it.each<[string, FilterCondition['operator'], string[], boolean]>([
     ['title', 'contains', ['a'], true],
@@ -135,6 +151,7 @@ describe('isFilterValid', () => {
     ['title', 'in', ['a'], false],
     ['note', 'contains', ['a'], false],
     ['status', 'in', ['open', 'retired'], true],
+    ['status', 'in', ['@me'], true],
     ['status', 'in', [], false],
     ['status', 'empty', [], true],
     ['status', 'empty', ['open'], false],
@@ -251,6 +268,7 @@ describe('sanitizeCollectionState', () => {
       sort: [{field: 'due', direction: 'desc'}],
       grouping: 'status',
       columns: ['title', 'due'],
+      columnSizes: {title: 320, due: 96},
       density: 'compact',
       viewType: 'cards',
       display: {duration: 'decimal'},
@@ -267,12 +285,14 @@ describe('sanitizeCollectionState', () => {
         sort: [{field: 'due', direction: 'up'}, {field: 'title', direction: 'asc'}],
         grouping: 7,
         columns: ['title', 3],
+        columnSizes: {title: 320, due: '96', note: 0, month: 12.5, start: 99999},
         density: 'tiny',
         viewType: '',
         display: {duration: 'decimal', decimals: 2},
         extra: true,
       }),
-    ).toEqual({filters: [open], sort: [{field: 'title', direction: 'asc'}], display: {duration: 'decimal'}})
+    ).toEqual({filters: [open], sort: [{field: 'title', direction: 'asc'}], columnSizes: {title: 320}, display: {duration: 'decimal'}})
+    expect(sanitizeCollectionState({columnSizes: [320]})).toEqual({})
   })
 
   it.each([null, undefined, 'text', 3, [], true])('returns an empty state for %j', value => {

@@ -1,8 +1,9 @@
-import {getFieldValue, type FieldDefinition} from '../../lib/fields'
-import {formatFieldText, type CellFormatOptions} from './cell-format'
-import {NO_GROUP_KEY, type GroupModel} from './list-model'
+import {formatGroupLabel} from '../../lib/collection-rows'
+import type {FieldDefinition} from '../../lib/fields'
+import type {CellFormatOptions} from './cell-format'
+import type {GroupModel} from './list-model'
 
-/** The label of a group header: the server's label, or the field's text for the group's value. */
+/** The label of a group header: the server's label, or `formatGroupLabel` of `lib/collection-rows` for the group's key. */
 export function defaultGroupLabel<Row>(
   field: FieldDefinition<Row>,
   group: GroupModel<Row>,
@@ -10,6 +11,5 @@ export function defaultGroupLabel<Row>(
   noValueLabel: string,
 ): string {
   if (group.label !== undefined) return group.label
-  if (group.key === NO_GROUP_KEY || group.rows.length === 0) return noValueLabel
-  return formatFieldText(field, getFieldValue(field, group.rows[0]!), format)
+  return formatGroupLabel(field, group.key, group.rows, {...format, labels: {...format.labels, noValue: noValueLabel}})
 }

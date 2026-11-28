@@ -4,7 +4,7 @@
 
 import {useRef, useState, type ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {expect, userEvent, waitFor} from 'storybook/test'
+import {expect, fireEvent, userEvent, waitFor} from 'storybook/test'
 import {Badge, BadgeDot} from '../atoms/Badge'
 import {Button} from '../atoms/Button'
 import {UiI18nProvider} from '../i18n/context'
@@ -20,6 +20,8 @@ import {
   makeEditableWorkOrders,
   makeServerExample,
   makeWorkOrders,
+  reportWorkOrderFields,
+  STORY_TODAY,
   workOrderFields,
   workOrders,
   type EditableWorkOrder,
@@ -157,6 +159,62 @@ export const Pinned: Story = {
 
 export const Thresholds: Story = {
   render: () => <Table columns={['title', 'hoursPlanned', 'hoursBooked', 'utilisation']} rows={workOrders.slice(0, 16)} />,
+}
+
+// The sum of the utilisation is the ratio of the two sums beside it, not the mean of the rows, and the thresholds of
+// the field colour it in the group headers and the footer as they colour the cells.
+export const AggregateFunction: Story = {
+  name: 'Aggregate as a function, toned sums',
+  render: () => <GroupedTable fields={reportWorkOrderFields} columns={['title', 'hoursPlanned', 'hoursBooked', 'utilisation']} rows={workOrders.slice(0, 20)} />,
+}
+
+// Booked hours turn red where they exceed the plan of the same row; a due date turns red while the order is still
+// running after it.
+export const ToneByRow: Story = {
+  name: 'Tone as a function of value and row',
+  render: () => (
+    <Table fields={reportWorkOrderFields} columns={['title', 'status', 'due', 'hoursPlanned', 'hoursBooked']} rows={workOrders.slice(0, 16)} today={STORY_TODAY} />
+  ),
+}
+
+// The header shows the short label; the full label and the description appear on hover and on focus.
+export const HeaderShortLabels: Story = {
+  name: 'Short labels and descriptions in the header',
+  render: () => <Table fields={reportWorkOrderFields} columns={['title', 'due', 'hoursPlanned', 'hoursBooked', 'utilisation']} />,
+  play: async ({canvasElement}) => {
+    const button = canvasElement.querySelector<HTMLElement>('th[data-column="utilisation"] button')
+    if (!button) throw new globalThis.Error('Header of the utilisation column not found')
+    button.focus()
+    // A page that does not hold the focus of the window fires no focus event of its own.
+    await fireEvent.focusIn(button)
+    await waitFor(() => expect(document.body.querySelector('[role="tooltip"]')).not.toBeNull())
+  },
+}
+
+// The due date groups by how far it is from a fixed today. Its column is hidden while the table is grouped by it.
+export const GroupedByDue: Story = {
+  name: 'Grouped by due date (overdue, today, this week …)',
+  render: () => <Table fields={reportWorkOrderFields} rows={workOrders} grouping="due" today={STORY_TODAY} />,
+}
+
+export const GroupedByDueGerman: Story = {
+  name: 'Grouped by due date, German',
+  render: () => (
+    <UiI18nProvider {...de}>
+      <Table fields={reportWorkOrderFields} rows={workOrders.slice(0, 24)} grouping="due" today={STORY_TODAY} />
+    </UiI18nProvider>
+  ),
+}
+
+// "Due month" is a field with `column: false`: it groups the table and never becomes a column.
+export const GroupedByFieldWithoutColumn: Story = {
+  name: 'Grouped by a field that is no column',
+  render: () => <Table fields={reportWorkOrderFields} rows={workOrders.slice(0, 24)} grouping="dueMonth" />,
+}
+
+export const GroupedColumnShown: Story = {
+  name: 'Grouped, column of the grouping field kept',
+  render: () => <GroupedTable rows={workOrders.slice(0, 20)} hideGroupedColumn={false} />,
 }
 
 export const RowActions: Story = {

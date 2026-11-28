@@ -43,6 +43,7 @@ export function FilterRow<Row>({className, labels}: FilterRowProps) {
     locale,
     labels: operatorLabels,
     presetLabels,
+    referenceLabel: collection.referenceLabel,
   })
   const chips = state.filters.flatMap(condition => {
     const description = describe(condition)

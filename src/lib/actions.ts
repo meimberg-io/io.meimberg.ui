@@ -23,6 +23,14 @@ export interface Action {
   run?: () => void | Promise<void>
   /** Navigates instead of running; rendered through the app's `linkComponent`. */
   href?: string
+  /**
+   * Sub-actions, e.g. one per target status of "Set status". The action then
+   * opens them (a submenu in a menu, a menu on a button) and neither runs nor
+   * navigates itself. Without a visible sub-action the action is left out.
+   */
+  children?: Action[]
+  /** Where a list of actions sits in a menu (a group header), this one is shown as a button beside it. */
+  primary?: boolean
 }
 
 /** The actions of one row: at most one is shown directly, the rest live in the menu. */
@@ -31,8 +39,17 @@ export interface RowActions {
   menu?: Action[]
 }
 
+function isVisible(action: Action): boolean {
+  return !action.hidden && (action.children === undefined || action.children.some(isVisible))
+}
+
 export function visibleActions(actions: readonly Action[] | undefined): Action[] {
-  return (actions ?? []).filter(action => !action.hidden)
+  return (actions ?? []).filter(isVisible)
+}
+
+/** The visible sub-actions of an action that opens a menu, or `null` for an action that runs or navigates. */
+export function subActions(action: Action): Action[] | null {
+  return action.children === undefined ? null : visibleActions(action.children)
 }
 
 export function isActionDisabled(action: Action): boolean {

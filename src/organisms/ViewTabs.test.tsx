@@ -183,13 +183,48 @@ describe('ViewTabs', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
-    it('deletes the view and falls back to the default view', async () => {
+    it('asks before it deletes the view, then falls back to the default view', async () => {
       const {user, collection} = renderZone(<ViewTabs />, options)
       await user.click(tab('Urgent and high'))
       await user.click(await screen.findByRole('menuitem', {name: 'Delete'}))
+      const question = await screen.findByRole('alertdialog', {name: 'Delete the view "Urgent and high"?'})
+      expect(question).toHaveAccessibleDescription('The view is removed for good. The rows it shows are not affected.')
+      expect(collection().views.some(view => view.id === 'view-urgent')).toBe(true)
+      const confirm = within(question).getByRole('button', {name: 'Delete view'})
+      expect(confirm.className).toContain('bg-destructive')
+
+      await user.click(confirm)
       expect(collection().views.map(view => view.id)).toEqual(['all', 'open', 'due-this-week', 'billable'])
       expect(collection().activeView?.id).toBe('all')
       expect(screen.queryByRole('tab', {name: 'Urgent and high'})).not.toBeInTheDocument()
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(tab('All requests')).toHaveFocus()
+    })
+
+    it('keeps the view when the question is cancelled or dismissed', async () => {
+      const {user, collection} = renderZone(<ViewTabs />, options)
+      await user.click(tab('Urgent and high'))
+      await user.click(await screen.findByRole('menuitem', {name: 'Delete'}))
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', {name: 'Cancel'}))
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(collection().activeView?.id).toBe('view-urgent')
+      expect(tab('Urgent and high')).toHaveFocus()
+
+      await user.click(tab('Urgent and high'))
+      await user.click(await screen.findByRole('menuitem', {name: 'Delete'}))
+      await screen.findByRole('alertdialog')
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(collection().views.some(view => view.id === 'view-urgent')).toBe(true)
+    })
+
+    it('asks in German with the language package', async () => {
+      const {user} = renderZone(<ViewTabs />, {...options, german: true})
+      await user.click(tab('Urgent and high'))
+      await user.click(await screen.findByRole('menuitem', {name: 'Löschen'}))
+      const question = await screen.findByRole('alertdialog', {name: 'Ansicht „Urgent and high“ löschen?'})
+      expect(within(question).getByRole('button', {name: 'Ansicht löschen'})).toBeInTheDocument()
+      expect(within(question).getByRole('button', {name: 'Abbrechen'})).toBeInTheDocument()
     })
 
     it('opens the menu from the keyboard', async () => {

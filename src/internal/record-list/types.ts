@@ -1,5 +1,6 @@
 import type {ReactNode} from 'react'
-import type {RowActions} from '../../lib/actions'
+import type {Action, RowActions} from '../../lib/actions'
+import type {Tone} from '../../lib/variants'
 
 /** One group of a grouped list (R-10): header with label, count and sums, then its rows. */
 export interface RowListGroup<Row> {
@@ -8,8 +9,14 @@ export interface RowListGroup<Row> {
   rows: Row[]
   /** Number of rows the group stands for. Default: `rows.length`; a server that sends one page of a group names the whole. */
   count?: number
-  /** Sums shown in the group header, already formatted. */
-  aggregates?: {label: string; value: string}[]
+  /** Sums shown in the group header, already formatted; `tone` colours the value. */
+  aggregates?: {label: string; value: string; tone?: Tone}[]
+}
+
+/** What `groupLabel` of a list without field definitions receives: the group's key and its rows. */
+export interface RowListGroupLabelContext<Row> {
+  key: string
+  rows: Row[]
 }
 
 /** What the renderer of a row or tile receives besides the row. */
@@ -39,6 +46,13 @@ export interface RecordListBaseProps<Row> {
   groups?: RowListGroup<Row>[]
   collapsedGroups?: string[]
   onCollapsedGroupsChange?: (keys: string[]) => void
+  /** Renders the label of a group header; default: the group's `label`. */
+  groupLabel?: (context: RowListGroupLabelContext<Row>) => ReactNode
+  /**
+   * Actions of one group at the end of its header, e.g. "Add a task to this group". They sit in a menu; the first
+   * one marked `primary` is a button beside it.
+   */
+  groupActions?: (group: RowListGroup<Row>) => Action[]
   /** Selected row ids. Passing `selection` or `onSelectionChange` shows the checkboxes. */
   selection?: string[]
   onSelectionChange?: (ids: string[]) => void

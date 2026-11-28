@@ -7,8 +7,9 @@
 //
 // The filter group shows the filter controls the active view pins and the
 // filter menu. The row stays single-line: pinned controls that do not fit are
-// left out, their fields stay reachable through the filter menu. Of the
-// actions the first `maxActions` are buttons, the rest sits in a menu.
+// left out, their fields stay reachable through the filter menu, and its
+// button says how many are missing. Of the actions the first `maxActions` are
+// buttons, the rest sits in a menu.
 //
 // Below `md` the toolbar is the search and one button that opens a sheet with
 // the filter and display settings (R-26); the actions move into a menu.
@@ -79,7 +80,7 @@ function WideToolbar({
   const pinned = (collection.activeView?.pinnedFilters ?? []).filter(id => filterable.has(id))
 
   // What is left of the row for the pinned controls: its inner width without the other groups and the filter menu.
-  const {containerRef, visible} = useOverflow<HTMLDivElement>({
+  const {containerRef, visible, hidden} = useOverflow<HTMLDivElement>({
     count: pinned.length,
     signature: `${pinned.join('\n')}\n${JSON.stringify(collection.state.filters)}`,
     // The filter menu is always there and holds every field: nothing is added when a control is left out.
@@ -112,7 +113,7 @@ function WideToolbar({
           ) : null,
         )}
         <span data-overflow-keep className="inline-flex shrink-0">
-          <FilterMenu />
+          <FilterMenu hiddenPinned={hidden.length} />
         </span>
       </div>
       <div data-slot="display" className="flex shrink-0 items-center">

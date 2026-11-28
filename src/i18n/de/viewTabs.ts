@@ -13,5 +13,8 @@ export const viewTabs: ViewTabsLabels = {
   cancel: 'Abbrechen',
   rename: 'Umbenennen',
   delete: 'Löschen',
+  deleteTitle: 'Ansicht „{view}“ löschen?',
+  deleteDescription: 'Die Ansicht wird endgültig entfernt. Die Zeilen, die sie zeigt, bleiben unberührt.',
+  deleteConfirm: 'Ansicht löschen',
   more: 'Mehr',
 }

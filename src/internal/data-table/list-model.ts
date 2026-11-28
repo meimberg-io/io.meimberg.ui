@@ -2,12 +2,11 @@
 // order. Rows of a collapsed group are left out. The virtualiser and the
 // keyboard navigation work on this list.
 
-import {aggregateField, getFieldValue, isNumericField, type FieldDefinition, type FieldReference} from '../../lib/fields'
-import {compareSortValues, getSortValue} from './sort'
+import {aggregateRows, groupKeyReader, groupRows, type GroupKeyOptions} from '../../lib/collection-rows'
+import type {FieldDefinition} from '../../lib/fields'
 import type {DataTableServerGroup} from './types'
 
-/** Group key of rows without a value in the grouping field. */
-export const NO_GROUP_KEY = ''
+export {NO_GROUP_KEY, getGroupKey} from '../../lib/collection-rows'
 
 export interface GroupModel<Row> {
   key: string
@@ -40,87 +39,86 @@ export type ListItem<Row> = RowItem<Row> | GroupItem<Row>
 export const rowItemKey = (id: string) => `row:${id}`
 export const groupItemKey = (groupKey: string) => `group:${groupKey}`
 
-/** The group key of a row: the value of the grouping field as text, `NO_GROUP_KEY` when missing. */
-export function getGroupKey<Row>(field: FieldDefinition<Row>, row: Row): string {
-  const value = getFieldValue(field, row)
-  if (value == null || value === '' || (typeof value === 'number' && Number.isNaN(value))) return NO_GROUP_KEY
-  if (field.type === 'reference' || field.type === 'person') return (value as FieldReference).id
-  if (field.type === 'dateRange') return (value as {from: string | null}).from ?? NO_GROUP_KEY
-  return String(value)
-}
-
 /** Aggregates of the fields that have one, by field id. */
 export function aggregateFields<Row>(fields: readonly FieldDefinition<Row>[], rows: readonly Row[]): Record<string, number | null> {
-  const result: Record<string, number | null> = {}
-  for (const field of fields) {
-    if (isNumericField(field) && field.aggregate !== undefined) result[field.id] = aggregateField(field, rows as Row[])
-  }
-  return result
+  return aggregateRows(rows, fields)
 }
 
-export interface ClientGroupOptions {
+export interface ClientGroupOptions extends GroupKeyOptions {
   collator: Intl.Collator
   direction: 'asc' | 'desc'
 }
 
 /**
- * Splits `rows` into groups, keeping the order of the rows inside each group.
- * Groups follow the sort order of the grouping field; rows without a value
- * form the last group.
+ * Splits `rows` into groups with `groupRows` of `lib/collection-rows`: the
+ * order of the rows inside a group is kept, groups follow the sort order of
+ * the grouping field, rows without a value form the last group. A group
+ * carries the aggregates of `aggregateFieldsOf` and no label; the header
+ * derives it from the field.
  */
 export function buildClientGroups<Row>(
   rows: readonly Row[],
   field: FieldDefinition<Row>,
   aggregateFieldsOf: readonly FieldDefinition<Row>[],
-  {collator, direction}: ClientGroupOptions,
+  {collator, direction, today, weekStartsOn}: ClientGroupOptions,
 ): GroupModel<Row>[] {
-  const buckets = new Map<string, Row[]>()
-  for (const row of rows) {
-    const key = getGroupKey(field, row)
-    const bucket = buckets.get(key)
-    if (bucket) bucket.push(row)
-    else buckets.set(key, [row])
-  }
-  const sign = direction === 'desc' ? -1 : 1
-  const keys = [...buckets.keys()].sort((a, b) => {
-    if (a === NO_GROUP_KEY || b === NO_GROUP_KEY) return a === b ? 0 : a === NO_GROUP_KEY ? 1 : -1
-    const first = getSortValue(field, getFieldValue(field, buckets.get(a)![0]!))
-    const second = getSortValue(field, getFieldValue(field, buckets.get(b)![0]!))
-    return sign * compareSortValues(first, second, collator)
-  })
-  return keys.map(key => {
-    const groupRows = buckets.get(key)!
-    return {key, rows: groupRows, count: groupRows.length, aggregates: aggregateFields(aggregateFieldsOf, groupRows)}
+  const fields = [field, ...aggregateFieldsOf.filter(candidate => candidate.id !== field.id)]
+  const groups = groupRows(rows, fields, field.id, {locale: collator.resolvedOptions().locale, direction, today, weekStartsOn})
+  const own = aggregateFieldsOf.some(candidate => candidate.id === field.id)
+  return groups.map(group => ({
+    key: group.key,
+    rows: group.rows,
+    count: group.count,
+    aggregates: own ? group.aggregates : Object.fromEntries(Object.entries(group.aggregates).filter(([id]) => id !== field.id)),
+  }))
+}
+
+/**
+ * Counts and aggregates of client groups from `summaries`, by key: for a
+ * table that shows one page of a longer list, where the header of a group
+ * speaks for the whole group. A group no summary names keeps its own numbers.
+ */
+export function withGroupSummaries<Row>(groups: GroupModel<Row>[], summaries: readonly DataTableServerGroup[]): GroupModel<Row>[] {
+  const byKey = new Map(summaries.map(summary => [summary.key, summary]))
+  return groups.map(group => {
+    const summary = byKey.get(group.key)
+    return summary === undefined ? group : {...group, count: summary.count, aggregates: summary.aggregates ?? group.aggregates}
   })
 }
 
 /**
- * Assigns `rows` to the groups the server sent, in the server's order. Rows
+ * Assigns `rows` to the groups the server sent, in the server's order. A
+ * group without rows among `rows` is left out unless it is marked `always`:
+ * `rows` is one page, and a page shows the headers of its own rows. Rows
  * whose key no group names form a group of their own after the others.
  */
 export function buildServerGroups<Row>(
   rows: readonly Row[],
   field: FieldDefinition<Row>,
   groups: readonly DataTableServerGroup[],
+  options: GroupKeyOptions = {},
 ): GroupModel<Row>[] {
+  const readKey = groupKeyReader(field, options)
   const buckets = new Map<string, Row[]>(groups.map(group => [group.key, []]))
   const unmatched = new Map<string, Row[]>()
   for (const row of rows) {
-    const key = getGroupKey(field, row)
+    const key = readKey(row)
     const bucket = buckets.get(key)
     if (bucket) bucket.push(row)
     else if (unmatched.has(key)) unmatched.get(key)!.push(row)
     else unmatched.set(key, [row])
   }
-  const result: GroupModel<Row>[] = groups.map(group => ({
-    key: group.key,
-    label: group.label,
-    rows: buckets.get(group.key)!,
-    count: group.count,
-    aggregates: group.aggregates ?? {},
-  }))
-  for (const [key, groupRows] of unmatched) {
-    result.push({key, label: key, rows: groupRows, count: groupRows.length, aggregates: {}})
+  const result: GroupModel<Row>[] = groups
+    .filter(group => group.always === true || buckets.get(group.key)!.length > 0)
+    .map(group => ({
+      key: group.key,
+      label: group.label,
+      rows: buckets.get(group.key)!,
+      count: group.count,
+      aggregates: group.aggregates ?? {},
+    }))
+  for (const [key, groupRowsOf] of unmatched) {
+    result.push({key, label: key, rows: groupRowsOf, count: groupRowsOf.length, aggregates: {}})
   }
   return result
 }

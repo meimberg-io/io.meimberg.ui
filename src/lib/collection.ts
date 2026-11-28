@@ -1,5 +1,5 @@
 // The state of a collection: active view, filters, search, sorting, grouping,
-// visible columns, density, view type and display options. Every zone of a
+// visible columns, column widths, density, view type and display options. Every zone of a
 // list page reads and writes this one state, so a second place for a filter
 // cannot exist (R-02).
 //
@@ -33,6 +33,10 @@ export type FilterOperator =
  * resolved against today when the filter is applied, so a saved view stays
  * correct on the next day.
  *
+ * A value of a `person` or `reference` field may be `ME_TOKEN` (`@me`): it
+ * stands for the current user and is resolved when the filter is applied, so
+ * a view "My open ones" carries no user id.
+ *
  * `between` takes two values, `empty`/`notEmpty` none, `in`/`notIn` any number.
  */
 export interface FilterCondition {
@@ -57,6 +61,8 @@ export interface CollectionState {
   grouping: string | null
   /** Visible field ids in order, or `null` for all fields in definition order. */
   columns: string[] | null
+  /** Column widths in px by field id; a field without an entry has the width of its definition. */
+  columnSizes: Record<string, number>
   density: CollectionDensity
   /** Key of the view type, e.g. `table`, `list`, `cards`. */
   viewType: string
@@ -87,12 +93,16 @@ export interface CollectionSnapshot {
   page: number
 }
 
+/** The filter value that stands for the current user on `person` and `reference` fields. */
+export const ME_TOKEN = '@me'
+
 export const DEFAULT_COLLECTION_STATE: CollectionState = {
   filters: [],
   search: '',
   sort: [],
   grouping: null,
   columns: null,
+  columnSizes: {},
   density: 'comfortable',
   viewType: 'table',
   display: {},
@@ -128,4 +138,6 @@ export * from './collection-state'
 export * from './collection-url'
 export * from './collection-filter'
 export * from './collection-describe'
+export * from './collection-rows'
 export * from './date-presets'
+export * from './field-format'

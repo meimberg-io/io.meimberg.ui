@@ -6,6 +6,7 @@ import {de} from '../i18n/de'
 import type {Action} from '../lib/actions'
 import {DeleteIcon, EditIcon} from '../particles/icons'
 import {ActionMenu, ActionMenuItems} from './ActionMenu'
+import {ContextMenu, ContextMenuContent, ContextMenuTrigger} from '../ui/context-menu'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger} from '../ui/dropdown-menu'
 
 const actions: Action[] = [
@@ -96,5 +97,85 @@ describe('ActionMenu', () => {
     )
     await user.click(screen.getByRole('button', {name: 'Open'}))
     expect(await screen.findAllByRole('menuitem')).toHaveLength(3)
+  })
+
+  describe('sub-actions', () => {
+    const withChildren = (run = vi.fn()): Action[] => [
+      {id: 'edit', label: 'Edit', run: vi.fn()},
+      {
+        id: 'status',
+        label: 'Set status',
+        shortcut: 's',
+        children: [
+          {id: 'open', label: 'Open', run},
+          {id: 'done', label: 'Done', run: vi.fn()},
+          {id: 'gone', label: 'Gone', hidden: true},
+        ],
+      },
+      {id: 'assign', label: 'Assign', disabled: 'Nobody to assign to', children: [{id: 'me', label: 'Me'}]},
+      {id: 'empty', label: 'Move', children: [{id: 'nowhere', label: 'Nowhere', hidden: true}]},
+    ]
+
+    it('renders an action with children as a submenu trigger and leaves out one without visible children', async () => {
+      const user = userEvent.setup()
+      render(<ActionMenu actions={withChildren()} />)
+      await user.click(screen.getByRole('button', {name: 'More actions'}))
+      const trigger = await screen.findByRole('menuitem', {name: 'Set status'})
+      expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
+      expect(trigger).toHaveAttribute('aria-expanded', 'false')
+      expect(trigger).toHaveTextContent(/^Set status$/)
+      expect(screen.queryByRole('menuitem', {name: 'Move'})).not.toBeInTheDocument()
+      expect(screen.getByRole('menuitem', {name: /Assign/})).toHaveAttribute('data-disabled')
+    })
+
+    it('opens the submenu with the keyboard, runs a sub-action and closes the menu', async () => {
+      const user = userEvent.setup()
+      const run = vi.fn()
+      render(<ActionMenu actions={withChildren(run)} />)
+      await user.click(screen.getByRole('button', {name: 'More actions'}))
+      const trigger = await screen.findByRole('menuitem', {name: 'Set status'})
+      trigger.focus()
+      await user.keyboard('{ArrowRight}')
+      const open = await screen.findByRole('menuitem', {name: 'Open'})
+      expect(trigger).toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getAllByRole('menu')).toHaveLength(2)
+      expect(screen.queryByRole('menuitem', {name: 'Gone'})).not.toBeInTheDocument()
+      await user.click(open)
+      expect(run).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    })
+
+    it('closes the submenu with ArrowLeft and keeps the menu open', async () => {
+      const user = userEvent.setup()
+      render(<ActionMenu actions={withChildren()} />)
+      await user.click(screen.getByRole('button', {name: 'More actions'}))
+      const trigger = await screen.findByRole('menuitem', {name: 'Set status'})
+      trigger.focus()
+      await user.keyboard('{Enter}')
+      await screen.findByRole('menuitem', {name: 'Open'})
+      await user.keyboard('{ArrowLeft}')
+      expect(screen.queryByRole('menuitem', {name: 'Open'})).not.toBeInTheDocument()
+      expect(screen.getByRole('menuitem', {name: 'Set status'})).toHaveFocus()
+    })
+
+    it('renders the submenu in a context menu frame', async () => {
+      const user = userEvent.setup()
+      const run = vi.fn()
+      render(
+        <ContextMenu>
+          <ContextMenuTrigger>Row</ContextMenuTrigger>
+          <ContextMenuContent>
+            <ActionMenuItems frame="context" actions={withChildren(run)} />
+          </ContextMenuContent>
+        </ContextMenu>,
+      )
+      await user.pointer({keys: '[MouseRight]', target: screen.getByText('Row')})
+      const trigger = await screen.findByRole('menuitem', {name: 'Set status'})
+      expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
+      trigger.focus()
+      await user.keyboard('{ArrowRight}')
+      await user.click(await screen.findByRole('menuitem', {name: 'Open'}))
+      expect(run).toHaveBeenCalledTimes(1)
+    })
   })
 })

@@ -50,6 +50,76 @@ describe('Breadcrumbs', () => {
     expect(screen.getByText('Alpha')).toHaveAttribute('aria-current', 'page')
   })
 
+  it('renders only list items as children of the list', () => {
+    const {container} = renderWithUi(
+      <Breadcrumbs rootLabel="Home" items={[{label: 'Settings', href: '/settings'}, {label: 'Team'}]} />,
+    )
+    const list = container.querySelector('ol')!
+    expect(Array.from(list.children).map(child => child.tagName)).toEqual(['LI', 'LI', 'LI', 'LI', 'LI'])
+    expect(container.querySelectorAll('li').length).toBe(list.children.length)
+  })
+
+  describe('narrow form (below md)', () => {
+    const hiddenNarrow = (el: Element) => el.className.split(' ').includes('max-md:hidden')
+
+    it('keeps the back link to the parent and the current page, hides the rest', () => {
+      const {container} = renderWithUi(
+        <Breadcrumbs
+          rootLabel="Home"
+          items={[{label: 'Projects', href: '/projects'}, {label: 'Website relaunch', href: '/projects/7'}, {label: 'Tasks'}]}
+        />,
+      )
+      const item = (name: string) => screen.getByText(name).closest('li')!
+      expect(hiddenNarrow(item('Home'))).toBe(true)
+      expect(hiddenNarrow(item('Projects'))).toBe(true)
+      expect(hiddenNarrow(item('Website relaunch'))).toBe(false)
+      expect(hiddenNarrow(item('Tasks'))).toBe(false)
+
+      const parent = screen.getByRole('link', {name: 'Website relaunch'})
+      const back = parent.querySelector('[data-slot="back"]')!
+      expect(back).toHaveAttribute('aria-hidden', 'true')
+      expect(back.getAttribute('class')).toContain('md:hidden')
+      expect(container.querySelectorAll('[data-slot="back"]')).toHaveLength(1)
+
+      // Of the three separators only the one before the current page stays.
+      const separators = Array.from(container.querySelectorAll('li[role="presentation"]'))
+      expect(separators.map(hiddenNarrow)).toEqual([true, true, false])
+    })
+
+    it('goes back to the root when the current page is the only entry', () => {
+      renderWithUi(<Breadcrumbs rootLabel="Home" rootHref="/start" items={[{label: 'Projects'}]} />)
+      const root = screen.getByRole('link', {name: 'Home'})
+      expect(root).toHaveAttribute('href', '/start')
+      expect(root.querySelector('[data-slot="back"]')).not.toBeNull()
+      expect(hiddenNarrow(root.closest('li')!)).toBe(false)
+    })
+
+    it('skips an entry without a link when it looks for the parent', () => {
+      renderWithUi(<Breadcrumbs items={[{label: 'Projects', href: '/projects'}, {label: 'Archive'}, {label: 'Old site'}]} />)
+      expect(screen.getByRole('link', {name: 'Projects'}).querySelector('[data-slot="back"]')).not.toBeNull()
+      expect(hiddenNarrow(screen.getByText('Archive').closest('li')!)).toBe(true)
+    })
+
+    it('shows the current page alone when no entry before it is linked', () => {
+      const {container} = renderWithUi(<Breadcrumbs items={[{label: 'Projects'}, {label: 'Alpha'}]} />)
+      expect(container.querySelector('[data-slot="back"]')).toBeNull()
+      expect(hiddenNarrow(screen.getByText('Projects').closest('li')!)).toBe(true)
+      expect(hiddenNarrow(screen.getByText('Alpha').closest('li')!)).toBe(false)
+      expect(hiddenNarrow(container.querySelector('li[role="presentation"]')!)).toBe(true)
+    })
+
+    it('keeps the root link as it is when it is the only entry', () => {
+      const {container} = renderWithUi(<Breadcrumbs rootLabel="Home" items={[]} />)
+      expect(container.querySelector('[data-slot="back"]')).toBeNull()
+      expect(hiddenNarrow(screen.getByRole('link', {name: 'Home'}).closest('li')!)).toBe(false)
+    })
+
+    it('keeps the nav label', () => {
+      renderWithUi(<Breadcrumbs rootLabel="Home" items={[{label: 'Projects'}]} />)
+      expect(screen.getByRole('navigation', {name: 'Breadcrumb'})).toBeInTheDocument()
+    })
+  })
+
   it('reads app-wide German labels', () => {
     renderWithUi(<Breadcrumbs items={[{label: 'Projekte'}]} />, {messages: {breadcrumbs: breadcrumbsDe}})
     expect(screen.getByRole('navigation', {name: breadcrumbsDe.navigation})).toBeInTheDocument()

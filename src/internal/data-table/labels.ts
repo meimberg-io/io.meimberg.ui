@@ -33,6 +33,14 @@ export interface DataTableLabels {
   noValue: string
   yes: string
   no: string
+  /** Groups of a date field grouped by `due`. */
+  dueOverdue: string
+  dueToday: string
+  dueThisWeek: string
+  dueNextWeek: string
+  dueLater: string
+  /** Group of the rows without a date in a `due` grouping. */
+  dueNone: string
 }
 
 export const defaultLabels: DataTableLabels = {
@@ -63,6 +71,12 @@ export const defaultLabels: DataTableLabels = {
   noValue: 'No value',
   yes: 'Yes',
   no: 'No',
+  dueOverdue: 'Overdue',
+  dueToday: 'Today',
+  dueThisWeek: 'This week',
+  dueNextWeek: 'Next week',
+  dueLater: 'Later',
+  dueNone: 'No date',
 }
 
 /** The row count in words, in the singular for exactly one row. */

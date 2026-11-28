@@ -4,7 +4,7 @@ import {fireEvent, render, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {de} from '../i18n/de'
 import {UiI18nProvider} from '../i18n/context'
-import type {RowActions} from '../lib/actions'
+import type {Action, RowActions} from '../lib/actions'
 import {RowList, type RowListGroup, type RowListProps} from './RowList'
 
 interface Task {
@@ -282,6 +282,85 @@ describe('RowList', () => {
     })
   })
 
+  describe('group header', () => {
+    it('renders the label of a group through `groupLabel`, with the key and the rows of the group', () => {
+      const groupLabel = vi.fn(({key, rows}: {key: string; rows: Task[]}) => (
+        <span>
+          {key.toUpperCase()} <em>{rows.length} open</em>
+        </span>
+      ))
+      render(<List groups={groups} groupLabel={groupLabel} />)
+      expect(groupHeader('3 open')).toHaveTextContent('DESK 3 open')
+      expect(groupLabel).toHaveBeenCalledWith({key: 'network', rows: groups[1].rows})
+      // The label still names the list of the group.
+      expect(within(screen.getByRole('list', {name: 'DESK 3 open'})).getAllByRole('listitem')).toHaveLength(3)
+      expect(screen.queryByText('Service desk')).toBeNull()
+    })
+
+    describe('actions', () => {
+      const add = vi.fn()
+      const archive = vi.fn()
+      const groupActions = vi.fn((group: RowListGroup<Task>): Action[] => [
+        {id: 'add', label: `Add to ${group.key}`, primary: true, run: add},
+        {id: 'archive', label: 'Archive all', run: archive},
+        {id: 'status', label: 'Set status', children: [{id: 'done', label: 'Done'}]},
+        {id: 'hidden', label: 'Hidden', hidden: true},
+      ])
+
+      it('shows the action marked primary as a button and the rest in a menu, at the end of the header', async () => {
+        const user = userEvent.setup()
+        render(<List groups={groups} groupActions={groupActions} />)
+        const header = groupHeader('Service desk')
+        const area = header.querySelector<HTMLElement>('[data-slot="group-actions"]')!
+        expect(header.lastElementChild).toBe(area)
+        expect(groupActions).toHaveBeenCalledWith(groups[0])
+
+        await user.click(within(area).getByRole('button', {name: 'Add to desk'}))
+        expect(add).toHaveBeenCalledTimes(1)
+        await user.click(within(area).getByRole('button', {name: 'Group actions'}))
+        expect((await screen.findAllByRole('menuitem')).map(item => item.textContent)).toEqual(['Archive all', 'Set status'])
+        await user.click(screen.getByRole('menuitem', {name: 'Archive all'}))
+        expect(archive).toHaveBeenCalledTimes(1)
+        // A click on an action neither collapses the group nor selects it.
+        expect(header).toHaveAttribute('data-state', 'expanded')
+      })
+
+      it('shows only the menu without a primary action, and nothing without a visible action', () => {
+        const {rerender} = render(<List groups={groups} groupActions={() => [{id: 'archive', label: 'Archive all'}]} />)
+        const area = groupHeader('Network').querySelector<HTMLElement>('[data-slot="group-actions"]')!
+        expect(within(area).getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual(['Group actions'])
+        rerender(<List groups={groups} groupActions={() => [{id: 'hidden', label: 'Hidden', hidden: true}]} />)
+        expect(document.querySelector('[data-slot="group-actions"]')).toBeNull()
+      })
+
+      it('reaches the actions of the focused header with Tab only, and their keys stay theirs', async () => {
+        const user = userEvent.setup()
+        render(<List groups={groups} groupActions={groupActions} />)
+        const first = within(groupHeader('Service desk')).getByRole('button', {name: 'Add to desk'})
+        const second = within(groupHeader('Network')).getByRole('button', {name: 'Add to network'})
+        expect(first).toHaveAttribute('tabindex', '0')
+        expect(second).toHaveAttribute('tabindex', '-1')
+
+        groupHeader('Service desk').focus()
+        await user.tab()
+        expect(first).toHaveFocus()
+        await user.keyboard('{Enter}')
+        expect(add).toHaveBeenCalled()
+        // Enter on the button ran the action; it did not collapse the group.
+        expect(groupHeader('Service desk')).toHaveAttribute('data-state', 'expanded')
+      })
+
+      it('names the menu in German with the language package', () => {
+        render(
+          <UiI18nProvider {...de}>
+            <List groups={groups} groupActions={() => [{id: 'archive', label: 'Alle archivieren'}]} />
+          </UiI18nProvider>,
+        )
+        expect(within(groupHeader('Network')).getByRole('button', {name: 'Aktionen der Gruppe'})).toBeInTheDocument()
+      })
+    })
+  })
+
   describe('row actions', () => {
     const run = {open: vi.fn(), assign: vi.fn(), close: vi.fn()}
     const rowActions = (task: Task): RowActions => ({
@@ -391,6 +470,25 @@ describe('RowList', () => {
     it('renders every row without maxHeight', () => {
       render(<List rows={many.slice(0, 200)} />)
       expect(entries()).toHaveLength(200)
+    })
+
+    it('fills the height of its parent with `maxHeight="fill"`: no fixed height, the scroll area shrinks inside the frame', () => {
+      vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800)
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300)
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40)
+      const {container} = render(<List rows={many} maxHeight="fill" />)
+      const frame = container.querySelector<HTMLElement>('[data-slot="row-list"]')!
+      expect(frame).toHaveClass('flex', 'max-h-full', 'min-h-0', 'flex-col')
+      expect(frame.firstElementChild).toHaveClass('overflow-auto')
+      expect((frame.firstElementChild as HTMLElement).style.maxHeight).toBe('')
+      expect(screen.queryAllByRole('listitem').length).toBeLessThan(40)
+      expect(screen.getByText('Task 0')).toBeInTheDocument()
+    })
+
+    it('renders every row with `maxHeight="fill"` where nothing is laid out', () => {
+      const {container} = render(<List rows={many.slice(0, 200)} maxHeight="fill" />)
+      expect(entries()).toHaveLength(200)
+      expect(container.querySelector('[data-slot="row-list"]')).not.toHaveClass('max-h-full')
     })
   })
 })

@@ -11,7 +11,9 @@
 
 import {useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
 import {Badge} from '../../atoms/Badge'
+import {visibleActions} from '../../lib/actions'
 import {cn} from '../../lib/cn'
+import type {Tone} from '../../lib/variants'
 import {ActionButton} from '../../molecules/ActionButton'
 import {ActionMenu, ActionMenuItems} from '../../molecules/ActionMenu'
 import {Grid} from '../../particles/Grid'
@@ -19,6 +21,7 @@ import {ChevronRight} from '../../particles/icons'
 import {Card} from '../../ui/card'
 import {ContextMenu, ContextMenuContent, ContextMenuTrigger} from '../../ui/context-menu'
 import {Skeleton} from '../../ui/skeleton'
+import {useHasLayout} from '../collection/use-has-layout'
 import {contextMenuActions} from '../data-table/BodyRows'
 import {isNavigationKey, nextIndex} from '../data-table/keyboard'
 import {rowCountLabel} from '../data-table/labels'
@@ -37,6 +40,15 @@ const DEFAULT_MIN_TILE_WIDTH = '16rem'
 
 const ITEM_FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
 
+const TONE_TEXT: Record<Tone, string> = {
+  neutral: 'text-foreground',
+  primary: 'text-primary',
+  success: 'text-success',
+  warning: 'text-warning',
+  info: 'text-info',
+  destructive: 'text-destructive',
+}
+
 /** A click on one of these inside an entry belongs to the control, not to the entry. */
 const INTERACTIVE = 'a[href], button, input, select, textarea, label, [role="button"], [role="checkbox"], [role="menuitem"], [contenteditable="true"]'
 
@@ -44,7 +56,10 @@ export interface RecordListProps<Row> extends RecordListBaseProps<Row> {
   layout: 'rows' | 'tiles'
   labels: RowListLabels
   renderItem: (row: Row, context: RowListItemContext) => ReactNode
-  /** Rows only: height of the scroll area; with it the entries are virtualised. */
+  /**
+   * Rows only: height of the scroll area; with it the entries are virtualised. `fill` takes the height of the
+   * parent, which needs a definite one.
+   */
   maxHeight?: number | string
   /** Tiles only: the narrowest a tile gets, as a CSS length. */
   minTileWidth?: string
@@ -104,7 +119,7 @@ interface EntryShared<Row> {
   selection: RowSelection
   measureRef?: (element: Element | null) => void
   onActivate: (key: string) => void
-  props: Pick<RecordListProps<Row>, 'rowActions' | 'onRowOpen' | 'renderItem' | 'getRowId'>
+  props: Pick<RecordListProps<Row>, 'rowActions' | 'onRowOpen' | 'renderItem' | 'getRowId' | 'groupLabel' | 'groupActions'>
 }
 
 interface EntryProps<Row> extends EntryShared<Row> {
@@ -226,6 +241,11 @@ interface GroupHeaderProps<Row> extends EntryShared<Row> {
 function GroupHeader<Row>({item, index, active, group, labelId, layout, labels, selectable, selection, measureRef, onActivate, onToggle, props}: GroupHeaderProps<Row>) {
   const {collapsed, groupKey} = item
   const ids = item.group.rows.map(props.getRowId)
+  const label = props.groupLabel ? props.groupLabel({key: groupKey, rows: item.group.rows}) : (group?.label ?? groupKey)
+  const actions = group && props.groupActions ? visibleActions(props.groupActions(group)) : []
+  const direct = actions.find(action => action.primary)
+  const inMenu = actions.filter(action => action !== direct)
+  const hasAggregates = group?.aggregates !== undefined && group.aggregates.length > 0
   return (
     <div
       ref={measureRef}
@@ -255,21 +275,29 @@ function GroupHeader<Row>({item, index, active, group, labelId, layout, labels, 
         <ChevronRight aria-hidden className={cn('size-4', !collapsed && 'rotate-90')} />
       </button>
       <span id={labelId} className="min-w-0 truncate">
-        {group?.label ?? groupKey}
+        {label}
       </span>
       <Badge compact>
         <span aria-hidden>{item.group.count}</span>
         <span className="sr-only">{rowCountLabel(labels, item.group.count)}</span>
       </Badge>
-      {group?.aggregates && group.aggregates.length > 0 && (
+      {hasAggregates && (
         <dl data-slot="aggregates" className="ml-auto flex flex-wrap items-baseline justify-end gap-x-4 gap-y-1">
-          {group.aggregates.map(aggregate => (
+          {group?.aggregates?.map(aggregate => (
             <div key={aggregate.label} className="flex items-baseline gap-1">
               <dt className="caption font-normal text-muted-foreground">{aggregate.label}</dt>
-              <dd className="body-sm font-medium tabular-nums">{aggregate.value}</dd>
+              <dd data-tone={aggregate.tone} className={cn('body-sm font-medium tabular-nums', aggregate.tone && TONE_TEXT[aggregate.tone])}>
+                {aggregate.value}
+              </dd>
             </div>
           ))}
         </dl>
+      )}
+      {actions.length > 0 && (
+        <div data-slot="group-actions" className={cn('flex shrink-0 items-center gap-1 font-normal', !hasAggregates && 'ml-auto')}>
+          {direct && <ActionButton action={direct} size="xs" variant="ghost" menuAlign="end" tabIndex={active ? 0 : -1} />}
+          <ActionMenu actions={inMenu} size="xs" label={labels.groupActions} tabIndex={active ? 0 : -1} />
+        </div>
       )}
     </div>
   )
@@ -332,7 +360,10 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   const showSkeleton = loading && noRows && !error
   const showEmpty = !loading && noRows && !error
   const showItems = !error && !noRows
-  const virtualised = layout === 'rows' && maxHeight !== undefined
+  const hasLayout = useHasLayout()
+  const fills = layout === 'rows' && maxHeight === 'fill' && hasLayout
+  // Without layout there is no height to fill: the list grows and renders every row.
+  const virtualised = layout === 'rows' && maxHeight !== undefined && (maxHeight !== 'fill' || hasLayout)
 
   const getKey = useCallback((index: number) => items[index]?.key ?? String(index), [items])
   const virtual = useVirtualRows({
@@ -483,12 +514,17 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   )
 
   return (
-    <div data-slot={slot} className={cn(layout === 'rows' && 'overflow-hidden rounded-lg border bg-card', className)}>
+    <div
+      data-slot={slot}
+      // Filling: the frame takes at most the height of its parent and the scroll area shrinks inside it.
+      className={cn(layout === 'rows' && 'overflow-hidden rounded-lg border bg-card', fills && 'flex max-h-full min-h-0 flex-col', className)}
+    >
       <div
         ref={scrollRef}
         aria-busy={loading || undefined}
-        style={virtualised ? {maxHeight} : undefined}
-        className={cn(virtualised && 'overflow-auto')}
+        style={virtualised && !fills ? {maxHeight} : undefined}
+        // Positioned: what is positioned inside an entry or a header scrolls with it.
+        className={cn(virtualised && 'relative overflow-auto')}
         onKeyDown={onKeyDown}
         onFocus={() => setFocusWithin(true)}
         onBlur={event => {

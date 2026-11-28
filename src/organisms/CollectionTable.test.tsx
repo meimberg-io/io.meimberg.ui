@@ -1,4 +1,4 @@
-import {describe, expect, it, vi} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import {act, render, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type {Collection} from '../hooks/use-collection'
@@ -144,18 +144,69 @@ describe('CollectionTable', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('The tickets could not be loaded')
     })
 
-    it('shows its totals row on its own, and leaves it to a page that has a footer', () => {
-      const {unmount} = setup()
-      expect(document.querySelector('tfoot')).not.toBeNull()
+    it('shows its summary row and claims the sums from the page around it', () => {
+      const release = vi.fn()
+      const claimSums = vi.fn(() => release)
+      const {unmount} = setup({}, {page: {claimSums}})
+      expect(within(document.querySelector<HTMLElement>('tfoot')!).getByText('€1,000.00')).toBeInTheDocument()
+      expect(claimSums).toHaveBeenCalledTimes(1)
+      expect(release).not.toHaveBeenCalled()
       unmount()
-      setup({}, {page: {footer: true}})
-      expect(document.querySelector('tfoot')).toBeNull()
-      unmount()
+      expect(release).toHaveBeenCalledTimes(1)
     })
 
-    it('shows the totals row on a page with a footer when asked to', () => {
-      setup({showFooter: true}, {page: {footer: true}})
-      expect(document.querySelector('tfoot')).not.toBeNull()
+    it('claims nothing when it is told to show no summary row', () => {
+      const claimSums = vi.fn(() => () => {})
+      setup({showFooter: false}, {page: {claimSums}})
+      expect(document.querySelector('tfoot')).toBeNull()
+      expect(claimSums).not.toHaveBeenCalled()
+    })
+
+    it('shows the server totals of the page in its summary row', () => {
+      setup({}, {options: {mode: 'server', total: 40}, page: {totals: {cost: 12000}}})
+      const summary = document.querySelector<HTMLElement>('tfoot')!
+      expect(within(summary).getByText('€12,000.00')).toBeInTheDocument()
+      expect(within(summary).getByText('40 rows')).toBeInTheDocument()
+    })
+  })
+
+  describe('height', () => {
+    /** jsdom lays nothing out; a filling table needs a document with a height to fill. */
+    const withLayout = () => vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800)
+    const scrollArea = () => screen.getByRole('region')
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('grows with its content by default', () => {
+      withLayout()
+      setup()
+      expect(scrollArea().style.maxHeight).toBe('')
+      expect(document.querySelector('[data-slot="collection-table"]')).not.toHaveClass('md:h-full')
+    })
+
+    it('takes the height of its parent with `maxHeight="fill"` and scrolls inside', () => {
+      withLayout()
+      setup({maxHeight: 'fill', className: 'mt-2'})
+      expect(document.querySelector('[data-slot="collection-table"]')).toHaveClass('md:flex', 'md:h-full', 'md:min-h-0', 'md:flex-col')
+      expect(document.querySelector('[data-slot="data-table"]')).toHaveClass('md:flex', 'md:max-h-full', 'md:min-h-0', 'mt-2')
+      expect(scrollArea().style.maxHeight).toBe('100%')
+    })
+
+    it('fills inside a page that fills, and a height of its own wins', () => {
+      withLayout()
+      const {unmount} = setup({}, {page: {fill: true}})
+      expect(scrollArea().style.maxHeight).toBe('100%')
+      unmount()
+      setup({maxHeight: 400}, {page: {fill: true}})
+      expect(scrollArea().style.maxHeight).toBe('400px')
+    })
+
+    it('renders every row where nothing is laid out', () => {
+      setup({maxHeight: 'fill'})
+      expect(dataRows()).toHaveLength(4)
+      expect(scrollArea().style.maxHeight).toBe('')
     })
   })
 
@@ -167,9 +218,41 @@ describe('CollectionTable', () => {
       expect((within(rowOf('Move phone')).getAllByRole('cell')[0] as HTMLElement).style.position).toBe('sticky')
     })
 
-    it('lets the user resize columns without a caller that keeps the widths', () => {
-      setup()
-      expect(screen.getByRole('separator', {name: 'Resize column Title'})).toBeInTheDocument()
+    it('keeps the column widths in the state of the collection, so they are part of the view', async () => {
+      const user = userEvent.setup()
+      const {collection} = setup()
+      const handle = screen.getByRole('separator', {name: 'Resize column Title'})
+      handle.focus()
+      await user.keyboard('{ArrowRight}')
+      const width = collection().state.columnSizes.title
+      expect(width).toBeGreaterThan(0)
+      expect(collection().dirty).toBe(true)
+      act(() => collection().setColumnSizes({title: 321}))
+      expect(document.querySelector<HTMLElement>('col')!.style.width).toBe('321px')
+    })
+
+    it('hands the widths to a caller that keeps them itself', async () => {
+      const user = userEvent.setup()
+      const onColumnSizeChange = vi.fn()
+      const {collection} = setup({columnSizes: {title: 200}, onColumnSizeChange})
+      screen.getByRole('separator', {name: 'Resize column Title'}).focus()
+      await user.keyboard('{ArrowRight}')
+      expect(onColumnSizeChange).toHaveBeenCalled()
+      expect(collection().state.columnSizes).toEqual({})
+    })
+
+    it('shows the count and the sums of whole groups and of the whole list on one page of a paging collection', () => {
+      const {collection} = setup({}, {options: {pageSize: 1}})
+      act(() => collection().setGrouping('status'))
+      // The page holds the one row of the first group; "Done" has two rows on later pages.
+      expect(dataRows()).toHaveLength(1)
+      act(() => collection().setPage(3))
+      const done = groupRows().find(row => row.dataset.key === 'group:done')!
+      expect(within(done).getByText('2 rows')).toBeInTheDocument()
+      expect(within(done).getByText('€500.00')).toBeInTheDocument()
+      const summary = document.querySelector<HTMLElement>('tfoot')!
+      expect(within(summary).getByText('4 rows')).toBeInTheDocument()
+      expect(within(summary).getByText('€1,000.00')).toBeInTheDocument()
     })
 
     it('reads the mode of the collection: a server answer is not sorted again', () => {

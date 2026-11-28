@@ -7,13 +7,27 @@
 // as props is what only a table has: pinned columns, cell renderers, editing.
 //
 // The table offers selection when the list page has bulk actions (R-11) or
-// with `selectable`.
+// with `selectable`. Column widths are part of the view: dragging a column
+// edge writes them to the state of the collection.
+//
+// A collection that pages in the client hands out one page; the table then
+// shows the counts and sums of the whole groups and of the whole list.
+//
+// The sums stand under their columns: the table shows its summary row and
+// claims the sums from the page around it, whose footer then shows only the
+// count and the paging. `showFooter={false}` hands them back to the footer.
+//
+// `maxHeight="fill"` takes the height of the parent, which needs a definite
+// one, and scrolls inside it. Inside a list page that fills its container this
+// is the default.
 
-import {useCallback, useState} from 'react'
+import {useCallback, useLayoutEffect, useMemo} from 'react'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useListPageContext} from '../hooks/list-page-context'
+import {useHasLayout} from '../internal/collection/use-has-layout'
 import {durationDisplayOf} from '../internal/record-list/use-collection-records'
-import {DataTable, type DataTableProps} from './DataTable'
+import {cn} from '../lib/cn'
+import {DataTable, type DataTableProps, type DataTableTotals} from './DataTable'
 
 type DerivedProps =
   | 'fields'
@@ -29,31 +43,68 @@ type DerivedProps =
   | 'loading'
   | 'error'
   | 'durationDisplay'
+  | 'today'
 
-export interface CollectionTableProps<Row> extends Omit<DataTableProps<Row>, DerivedProps> {
+export interface CollectionTableProps<Row> extends Omit<DataTableProps<Row>, DerivedProps | 'maxHeight'> {
   /** Offers selection also when the list page has no bulk actions. */
   selectable?: boolean
+  /**
+   * Height of the scroll area; with it rows are virtualised. `fill` takes the height of the parent and is the
+   * default inside a list page that fills its container. Without it the table grows with its content.
+   */
+  maxHeight?: number | string
 }
 
-export function CollectionTable<Row extends object>({selectable, rowActions, onRowOpen, showFooter, columnSizes, onColumnSizeChange, ...table}: CollectionTableProps<Row>) {
+export function CollectionTable<Row extends object>({
+  selectable,
+  rowActions,
+  onRowOpen,
+  showFooter,
+  columnSizes,
+  onColumnSizeChange,
+  maxHeight,
+  totals,
+  groups,
+  className,
+  ...table
+}: CollectionTableProps<Row>) {
   const collection = useCollectionContext<Row>()
   const page = useListPageContext<Row>()
   const {state, setSelection} = collection
   const withSelection = selectable ?? page.bulkActions !== undefined
   const onSelectionChange = useCallback((ids: string[]) => setSelection(ids), [setSelection])
-  // Column widths are not part of a view; without a caller that keeps them they live as long as the table.
-  const [ownSizes, setOwnSizes] = useState<Record<string, number>>({})
+  const hasLayout = useHasLayout()
+  const wanted = maxHeight ?? (page.fill ? 'fill' : undefined)
+  // Without layout there is no height to fill: the table grows and renders every row.
+  const height = wanted === 'fill' && !hasLayout ? undefined : wanted
+  const fills = height === 'fill'
+
+  const showsSums = showFooter !== false
+  const {claimSums} = page
+  useLayoutEffect(() => (showsSums && claimSums ? claimSums() : undefined), [showsSums, claimSums])
+  // Server mode: the sums the page was given stand in the summary row.
+  const pageTotals = page.totals
+  const serverTotals = useMemo<DataTableTotals | undefined>(
+    () => (pageTotals === undefined ? undefined : {count: collection.total, aggregates: pageTotals}),
+    [pageTotals, collection.total],
+  )
 
   return (
-    <div data-slot="collection-table" data-density={state.density}>
+    <div data-slot="collection-table" data-density={state.density} className={cn(fills && 'md:flex md:h-full md:min-h-0 md:flex-col')}>
       <DataTable<Row>
         {...table}
+        // Filling, the frame shrinks to the height it is given and the scroll area inside it with it.
+        className={cn(fills && 'md:flex md:max-h-full md:min-h-0 md:flex-col', className)}
+        maxHeight={fills ? '100%' : height}
+        totals={totals ?? serverTotals ?? collection.summary?.totals}
+        groups={groups ?? collection.summary?.groups}
+        today={collection.today}
         fields={collection.fields}
         rows={collection.rows}
         getRowId={collection.getRowId}
         columns={state.columns ?? undefined}
-        columnSizes={columnSizes ?? ownSizes}
-        onColumnSizeChange={onColumnSizeChange ?? setOwnSizes}
+        columnSizes={columnSizes ?? state.columnSizes}
+        onColumnSizeChange={onColumnSizeChange ?? collection.setColumnSizes}
         sort={state.sort}
         onSortChange={collection.setSort}
         grouping={state.grouping}
@@ -65,8 +116,7 @@ export function CollectionTable<Row extends object>({selectable, rowActions, onR
         durationDisplay={durationDisplayOf(state.display)}
         rowActions={rowActions ?? page.rowActions}
         onRowOpen={onRowOpen ?? page.onRowOpen}
-        // The footer of the page shows count and sums; the table repeats them only when asked to.
-        showFooter={showFooter ?? (page.footer ? false : undefined)}
+        showFooter={showFooter}
       />
     </div>
   )

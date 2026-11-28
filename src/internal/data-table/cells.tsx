@@ -1,20 +1,21 @@
 'use client'
 
 // Default cell renderers by field type. A `cells` override replaces the
-// default; both receive the row, the raw value and the field.
+// default; both receive the row, the raw value and the field. `FieldValue`
+// renders the same content outside a table.
 
 import type {ReactNode} from 'react'
 import {Avatar} from '../../atoms/Avatar'
 import {Badge} from '../../atoms/Badge'
 import {cn} from '../../lib/cn'
-import {getThresholdTone, isNumericField, type FieldDefinition, type FieldReference} from '../../lib/fields'
+import {getFieldTone, isNumericField, type FieldDefinition, type FieldReference} from '../../lib/fields'
 import {EMPTY_VALUE} from '../../lib/format'
 import type {Tone} from '../../lib/variants'
 import {Check} from '../../particles/icons'
 import {findOption, formatFieldText, initialsOf, isMissingValue, type CellFormatOptions} from './cell-format'
 import type {DataTableCellContext} from './types'
 
-const TONE_TEXT: Record<Tone, string> = {
+export const TONE_TEXT: Record<Tone, string> = {
   neutral: 'text-foreground',
   primary: 'text-primary',
   success: 'text-success',
@@ -41,11 +42,28 @@ function MissingValue() {
 
 export function FieldCell<Row>({field, row, value, format, override, onOpen, tabbable}: FieldCellProps<Row>): ReactNode {
   if (override) return override({row, value, field})
+  return <FieldValueContent field={field} row={row} value={value} format={format} align onOpen={onOpen} tabbable={tabbable} />
+}
+
+export interface FieldValueContentProps<Row> {
+  field: FieldDefinition<Row>
+  /** The row the value belongs to; `undefined` for a value that stands alone. */
+  row: Row | undefined
+  value: unknown
+  format: CellFormatOptions
+  /** Right-aligns a number across the width it is given, as a table column does. */
+  align: boolean
+  onOpen?: () => void
+  tabbable: boolean
+}
+
+/** What a field shows for a value: the default content of a table cell. */
+export function FieldValueContent<Row>({field, row, value, format, align, onOpen, tabbable}: FieldValueContentProps<Row>): ReactNode {
   if (isMissingValue(value)) return <MissingValue />
+  const tone = getFieldTone(field, value, row)
 
   if (isNumericField(field)) {
-    const tone = typeof value === 'number' ? getThresholdTone(field.thresholds, value) : undefined
-    return <span className={cn('block text-right tabular-nums', tone && TONE_TEXT[tone])}>{formatFieldText(field, value, format)}</span>
+    return <span className={cn(align && 'block text-right', 'tabular-nums', tone && TONE_TEXT[tone])}>{formatFieldText(field, value, format)}</span>
   }
 
   switch (field.type) {
@@ -104,6 +122,6 @@ export function FieldCell<Row>({field, row, value, format, override, onOpen, tab
         </span>
       )
     default:
-      return <span>{formatFieldText(field, value, format)}</span>
+      return <span className={tone && TONE_TEXT[tone]}>{formatFieldText(field, value, format)}</span>
   }
 }

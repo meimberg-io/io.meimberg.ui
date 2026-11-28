@@ -39,7 +39,7 @@ describe('CollectionBreakdown', () => {
     expect(listed.slice(0, 6).sort()).toEqual([...counts].map(([label, count]) => `${label}${count}`).sort())
   })
 
-  it('follows the current rows', async () => {
+  it('follows the filters on other fields and the search', async () => {
     const {collection} = renderZone(<CollectionBreakdown field="status" />)
     collection().setFilters([{field: 'priority', operator: 'in', values: ['urgent']}])
     const urgent = serviceRequests.filter(row => row.priority === 'urgent')
@@ -53,12 +53,64 @@ describe('CollectionBreakdown', () => {
     await user.click(screen.getByRole('button', {name: /^Waiting/}))
     expect(collection().state.filters).toEqual([{field: 'status', operator: 'in', values: ['waiting']}])
     expect(screen.getByRole('button', {name: /^Waiting/})).toHaveAttribute('aria-pressed', 'true')
-    // The rows are filtered now: only the chosen value is left.
-    expect(rows('Status')).toHaveLength(1)
 
     await user.click(screen.getByRole('button', {name: /^Waiting/}))
     expect(collection().state.filters).toEqual([])
     expect(rows('Status')).toHaveLength(5)
+  })
+
+  it('counts without the filter on its own field: every value keeps its count and the chosen ones are marked', async () => {
+    const {user, collection} = renderZone(<CollectionBreakdown field="status" />)
+    const before = rows('Status')
+    await user.click(screen.getByRole('button', {name: /^Waiting/}))
+    await user.click(screen.getByRole('button', {name: /^Done/}))
+    expect(collection().state.filters).toEqual([{field: 'status', operator: 'in', values: ['waiting', 'done']}])
+    expect(collection().rows.every(row => row.status === 'waiting' || row.status === 'done')).toBe(true)
+    expect(rows('Status')).toEqual(before)
+    const pressed = within(screen.getByRole('list', {name: 'Status'})).getAllByRole('button').map(button => button.getAttribute('aria-pressed'))
+    expect(pressed).toEqual(['false', 'false', 'false', 'true', 'true'])
+  })
+
+  it('counts the rows the other filters leave, also while its own field is filtered', () => {
+    renderZone(<CollectionBreakdown field="status" />, {
+      initialState: {
+        filters: [
+          {field: 'status', operator: 'in', values: ['new']},
+          {field: 'priority', operator: 'in', values: ['urgent']},
+        ],
+      },
+    })
+    const urgent = serviceRequests.filter(row => row.priority === 'urgent')
+    const counts = countBy(row => row.status, urgent)
+    expect(rows('Status').reduce((total, text) => total + Number(text?.match(/\d+$/)?.[0]), 0)).toBe(urgent.length)
+    expect(rows('Status')).toContain(`New${counts.get('new')}`)
+  })
+
+  describe('server mode', () => {
+    const page = serviceRequests.slice(0, 5)
+
+    it('shows the counts of the app instead of counting the loaded page', () => {
+      renderZone(<CollectionBreakdown field="status" counts={{new: 40, done: 7, waiting: 0, '': 3}} />, {mode: 'server', rows: page, total: 50})
+      expect(rows('Status')).toEqual(['New40', 'Waiting0', 'Done7', 'No value3'])
+    })
+
+    it('names references by the loaded rows and marks the values of the filter', () => {
+      const owner = page.find(row => row.owner !== null)!.owner!
+      renderZone(<CollectionBreakdown field="owner" counts={{[owner.id]: 9, 'p-unknown': 2}} />, {
+        mode: 'server',
+        rows: page,
+        total: 50,
+        initialState: {filters: [{field: 'owner', operator: 'in', values: [owner.id]}]},
+      })
+      expect(rows('Owner')).toEqual([`${owner.label}9`, 'p-unknown2'])
+      expect(screen.getByRole('button', {name: new RegExp(`^${owner.label}`)})).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    it('counts the loaded rows without counts', () => {
+      renderZone(<CollectionBreakdown field="billable" />, {mode: 'server', rows: page, total: 50})
+      const billable = page.filter(row => row.billable).length
+      expect(rows('Billable')).toEqual([`Yes${billable}`, `No${page.length - billable}`])
+    })
   })
 
   it('keeps a value of the filter in the list although no row carries it', () => {

@@ -4,7 +4,8 @@
 //
 // On `md` and wider a table with sortable headers, selection, one level of
 // grouping with sums, pinned and resizable columns, row actions and a totals
-// row; with `maxHeight` the rows are virtualised. Below `md` one card per row
+// row; with `maxHeight` the rows are virtualised. A field with `column: false`
+// is no column, and the column of the grouping field is hidden while grouped. Below `md` one card per row
 // (rule R-26). Every state (sort, collapsed groups, selection, column sizes)
 // is controlled with value and callback, or held inside when only the callback
 // is given. In `server` mode the rows arrive sorted and grouped and the sums

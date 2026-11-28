@@ -47,11 +47,12 @@ describe('Auftragsliste', () => {
     expect(header('value')).toBeInTheDocument()
   })
 
-  it('shows sums per group and in the footer', () => {
+  it('shows sums per group and under the columns', () => {
     render(<Auftragsliste />)
-    const footer = document.querySelector<HTMLElement>('[data-slot="list-footer"]')!
-    expect(footer).toHaveTextContent(`Auftragswert (Summe)${euro(sum(running, order => order.value))}`)
-    expect(footer).toHaveTextContent(`Std. gebucht (Summe)${formatDuration(sum(running, order => order.hoursBooked), {locale: 'de-DE'})}`)
+    const sums = document.querySelector<HTMLElement>('tfoot')!
+    expect(sums).toHaveTextContent(euro(sum(running, order => order.value)))
+    expect(sums).toHaveTextContent(formatDuration(sum(running, order => order.hoursBooked), {locale: 'de-DE'}))
+    expect(document.querySelector('[data-slot="list-footer"]')).not.toHaveTextContent(euro(sum(running, order => order.value)))
 
     const projects = running.filter(order => order.type === 'project')
     const group = document.querySelector<HTMLElement>('tbody > tr[data-state="expanded"]')!

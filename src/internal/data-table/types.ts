@@ -15,6 +15,8 @@ export interface DataTableServerGroup {
   label: string
   count: number
   aggregates?: Record<string, number | null>
+  /** Shows the header also while none of the rows the table holds belongs to the group. */
+  always?: boolean
 }
 
 export interface DataTableTotals {
@@ -86,7 +88,7 @@ export interface DataTableProps<Row> {
   rows: Row[]
   getRowId: (row: Row) => string
 
-  /** Visible field ids in order. Default: all fields in definition order. */
+  /** Visible field ids in order. Default: all fields in definition order. A field with `column: false` is never a column. */
   columns?: string[]
   /** Field ids pinned to the left, in order. They stay while the rest scrolls horizontally. */
   pinned?: string[]
@@ -98,6 +100,10 @@ export interface DataTableProps<Row> {
   onSortChange?: (sort: DataTableSort[]) => void
   /** Field id to group by. */
   grouping?: string | null
+  /** Hides the column of the grouping field while the table is grouped: the group header shows the value. Default true. */
+  hideGroupedColumn?: boolean
+  /** The day the `due` groups of a date field are formed against. Default: now. */
+  today?: Date
   collapsedGroups?: string[]
   onCollapsedGroupsChange?: (keys: string[]) => void
   /** Selected row ids. */
@@ -109,7 +115,14 @@ export interface DataTableProps<Row> {
    * `server`: `rows` are already sorted and grouped; aggregates and counts come from `groups` and `totals`.
    */
   mode?: 'client' | 'server'
+  /**
+   * `server`: the groups of the answer in their order. A group gets a header when `rows` hold one of its rows or
+   * it is marked `always`. A row belongs to the group whose `key` is its group key (`getGroupKey`).
+   * `client`: count and aggregates of the groups by key, for a table whose `rows` are one page of a longer list;
+   * a group without an entry shows the numbers of its own rows.
+   */
   groups?: DataTableServerGroup[]
+  /** `server`: count and aggregates of all rows. `client`: replaces what the table works out from `rows`, for one page of a longer list. */
   totals?: DataTableTotals
 
   loading?: boolean

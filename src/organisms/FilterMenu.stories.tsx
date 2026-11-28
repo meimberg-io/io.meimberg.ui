@@ -34,6 +34,15 @@ export const Default: Story = {
   render: () => <Menu />,
 }
 
+/** The toolbar had no room for two pinned controls: the button says so beside the count of active conditions (R-03). */
+export const WithHiddenPinnedFilters: Story = {
+  render: () => (
+    <StoryCollection initialView="open">
+      <FilterMenu hiddenPinned={2} />
+    </StoryCollection>
+  ),
+}
+
 /** The list of filterable fields; with more than eight it can be searched. */
 export const Open: Story = {
   render: () => <Menu initialView="open" />,
@@ -124,4 +133,44 @@ export const PinnedControlOpen: Story = {
 /** A pinned control of a dependent field is locked until the field it depends on carries a filter. */
 export const PinnedControlLocked: Story = {
   render: () => <Controls fields={dependentServiceRequestFields} />,
+}
+
+const CURRENT_USER = {id: 'p-03', label: 'Mira Solberg'}
+
+/** A collection that knows the current user offers "Me" first for a person field; the filter stores `@me`, no id. */
+export const MeInPersonEditor: Story = {
+  name: '"Me" in the editor of a person field',
+  render: () => <Menu currentUser={CURRENT_USER} initialState={{filters: [{field: 'owner', operator: 'in', values: ['@me']}]}} />,
+  play: async ({canvasElement}) => {
+    const body = await openMenu(canvasElement)
+    await userEvent.click(await body.findByRole('button', {name: /^Owner/}))
+  },
+}
+
+/** The pinned control and the chip name the current user in words. */
+export const MeInPinnedControl: Story = {
+  name: '"Me" in a pinned control',
+  render: () => (
+    <StoryCollection currentUser={CURRENT_USER} initialState={{filters: [{field: 'owner', operator: 'in', values: ['@me', 'p-01']}]}}>
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterControl field="owner" />
+        <FilterMenu />
+      </div>
+    </StoryCollection>
+  ),
+}
+
+/** A reference no loaded row carries, e.g. after a reload in server mode: the collection's `referenceLabel` names it. */
+export const ReferenceNamedByTheCollection: Story = {
+  render: () => (
+    <StoryCollection
+      referenceLabel={(fieldId, id) => (fieldId === 'owner' && id === 'p-90' ? 'Jonas Reuter' : undefined)}
+      initialState={{filters: [{field: 'owner', operator: 'in', values: ['p-90']}]}}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterControl field="owner" />
+        <FilterMenu />
+      </div>
+    </StoryCollection>
+  ),
 }

@@ -24,6 +24,7 @@ import {useCollectionContext} from '../../hooks/collection-context'
 import {useLabels} from '../../i18n/context'
 import {
   DATE_RANGE_PRESET_IDS,
+  ME_TOKEN,
   datePresetId,
   defaultFilterOperatorLabels,
   filterOperators,
@@ -315,9 +316,13 @@ interface ReferenceChecklistProps<Row> {
   labels: FilterMenuLabels
 }
 
-/** The references of a field: from `loadOptions`, or the ones the rows carry. */
+/**
+ * The references of a field: from `loadOptions`, or the ones the rows carry. A `person` field of a collection that
+ * knows the current user offers "Me" first; it writes the token and no user id, so a saved view fits every user.
+ */
 function ReferenceChecklist<Row>({field, values, onToggle, labels}: ReferenceChecklistProps<Row>) {
   const collection = useCollectionContext<Row>()
+  const operatorLabels = useLabels('filterOperators', defaultFilterOperatorLabels)
   const [query, setQuery] = useState('')
   const {loadOptions, dependsOn} = field
   const {filters} = collection.state
@@ -342,12 +347,18 @@ function ReferenceChecklist<Row>({field, values, onToggle, labels}: ReferenceChe
 
   const searchable = loader !== undefined || inRows.length >= SEARCHABLE_FROM
   const waiting = loader !== undefined && loaded.status === 'loading' && items.length === 0
+  const offersMe = field.type === 'person' && collection.currentUser !== undefined && operatorLabels.me.toLowerCase().includes(needle)
   return (
     <div className="flex flex-col gap-2">
       {searchable && (
         <TextField className={FIELD_CLASS} aria-label={labels.searchValues} placeholder={labels.searchValues} value={query} onChange={event => setQuery(event.target.value)} />
       )}
       <div role="group" aria-label={field.label} aria-busy={waiting || undefined} className="-mx-1 flex max-h-64 flex-col overflow-y-auto">
+        {offersMe && (
+          <ChecklistRow checked={values.includes(ME_TOKEN)} onToggle={() => onToggle(ME_TOKEN)}>
+            {operatorLabels.me}
+          </ChecklistRow>
+        )}
         {items.map(reference => (
           <ChecklistRow key={reference.id} checked={values.includes(reference.id)} onToggle={() => onToggle(reference.id)}>
             {reference.label}
@@ -364,7 +375,7 @@ function ReferenceChecklist<Row>({field, values, onToggle, labels}: ReferenceChe
       ) : waiting ? (
         <p className="body-sm text-muted-foreground">{labels.loading}</p>
       ) : (
-        items.length === 0 && <p className="body-sm text-muted-foreground">{labels.noValues}</p>
+        items.length === 0 && !offersMe && <p className="body-sm text-muted-foreground">{labels.noValues}</p>
       )}
     </div>
   )

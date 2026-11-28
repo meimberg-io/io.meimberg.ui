@@ -2,7 +2,7 @@
 // deviates from it, readable by a person.
 //
 //   ?view=open&q=printer&f.status=in:new,active&f.owner=empty&sort=-due,title
-//    &group=status&cols=title,due&density=compact&as=cards&d.duration=decimal&page=2
+//    &group=status&cols=title,due&w.title=320&density=compact&as=cards&d.duration=decimal&page=2
 //
 // - `f.<fieldId>=<operator>:<v1>,<v2>` is one condition; a second condition on
 //   the field repeats the parameter. `%` and `,` inside a value are
@@ -11,12 +11,15 @@
 //   "no filters although the view has some". `sort`, `cols` and the display
 //   options `d.<key>` replace as a whole in the same way (`sort=`, `cols=*`
 //   for all columns, `d=`).
+// - `w.<fieldId>=<px>` is the width of one column. The widths replace the
+//   view's widths as a whole; `w=` stands for "no widths although the view
+//   has some".
 // - `group=-` is "no grouping although the view groups".
 // - `prefix` puts every name behind `<prefix>.`, so two collections share one
 //   address.
 
 import type {CollectionSnapshot, CollectionSort, CollectionState, CollectionView, FilterCondition, FilterOperator} from './collection'
-import {defaultViewId, diffState, isFilterValid, resolveViewState} from './collection-state'
+import {defaultViewId, diffState, isColumnSize, isFilterValid, resolveViewState} from './collection-state'
 import type {FieldDefinition} from './fields'
 
 export interface CollectionAddressOptions {
@@ -34,7 +37,7 @@ export interface ParseCollectionOptions extends CollectionAddressOptions {
 
 export type CollectionParamsInput = URLSearchParams | Record<string, string | string[] | undefined>
 
-const SINGLE_NAMES = new Set(['view', 'q', 'f', 'sort', 'group', 'cols', 'density', 'as', 'd', 'page'])
+const SINGLE_NAMES = new Set(['view', 'q', 'f', 'sort', 'group', 'cols', 'w', 'density', 'as', 'd', 'page'])
 const NO_GROUPING = '-'
 const ALL_COLUMNS = '*'
 
@@ -107,6 +110,11 @@ export function serializeCollection(snapshot: CollectionSnapshot, options: Colle
       columns === null ? ALL_COLUMNS : columns.map(id => (id === ALL_COLUMNS ? '%2A' : escapeToken(id))).join(','),
     )
   }
+  if (changed.columnSizes !== undefined) {
+    const ids = Object.keys(state.columnSizes)
+    if (ids.length === 0) params.set(name('w'), '')
+    for (const id of ids) params.set(name(`w.${id}`), String(state.columnSizes[id]))
+  }
   if (changed.density !== undefined) params.set(name('density'), state.density)
   if (changed.viewType !== undefined) params.set(name('as'), state.viewType)
   if (changed.display !== undefined) {
@@ -125,7 +133,7 @@ function localName(key: string, prefix: string | undefined): string | null {
     if (!key.startsWith(`${prefix}.`)) return null
     local = key.slice(prefix.length + 1)
   }
-  return SINGLE_NAMES.has(local) || local.startsWith('f.') || local.startsWith('d.') ? local : null
+  return SINGLE_NAMES.has(local) || local.startsWith('f.') || local.startsWith('d.') || local.startsWith('w.') ? local : null
 }
 
 function entriesOf(params: CollectionParamsInput): [string, string][] {
@@ -172,8 +180,9 @@ function parseColumns(raw: string, fields: Map<string, FieldDefinition<never>>):
  * Reads a snapshot from query parameters. Tolerant and never throws: an
  * unknown view resolves to the default view; a condition on an unknown field,
  * with an operator the field does not offer or with malformed values is
- * dropped, as is an unknown field in `sort`, `group` and `cols`. A part of
- * which nothing valid remains leaves the view's own value in place.
+ * dropped, as is an unknown field in `sort`, `group`, `cols` and `w.<fieldId>`
+ * and a width that is no whole number of px. A part of which nothing valid
+ * remains leaves the view's own value in place.
  */
 export function parseCollection(params: CollectionParamsInput, options: ParseCollectionOptions): CollectionSnapshot {
   const {views, defaults, defaultView, prefix} = options
@@ -215,6 +224,19 @@ export function parseCollection(params: CollectionParamsInput, options: ParseCol
   else if (columns !== undefined) {
     const parsed = parseColumns(columns, fields)
     if (parsed.length > 0 || columns === '') state.columns = parsed
+  }
+
+  const sizeEntries = entries.filter(entry => entry[0].startsWith('w.'))
+  if (sizeEntries.length > 0) {
+    const sizes: Record<string, number> = {}
+    for (const [local, value] of sizeEntries) {
+      const id = local.slice(2)
+      const size = /^\d{1,4}$/.test(value) ? Number(value) : Number.NaN
+      if (fields.has(id) && isColumnSize(size) && !Object.hasOwn(sizes, id)) sizes[id] = size
+    }
+    if (Object.keys(sizes).length > 0) state.columnSizes = sizes
+  } else if (first('w') !== undefined) {
+    state.columnSizes = {}
   }
 
   const density = first('density')

@@ -6,7 +6,7 @@ import {DEFAULT_COLLECTION_STATE, filterOperators} from './collection'
 import type {CollectionSort, CollectionState, CollectionView, FilterCondition, FilterOperator} from './collection'
 import type {FieldDefinition} from './fields'
 
-const STATE_KEYS = ['filters', 'search', 'sort', 'grouping', 'columns', 'density', 'viewType', 'display'] as const
+const STATE_KEYS = ['filters', 'search', 'sort', 'grouping', 'columns', 'columnSizes', 'density', 'viewType', 'display'] as const
 
 function withoutUndefined<T extends object>(value: T | undefined): Partial<T> {
   if (value === undefined) return {}
@@ -55,7 +55,7 @@ function sameColumns(a: string[] | null, b: string[] | null, allColumns: string[
   return sameList(left, right)
 }
 
-function sameDisplay(a: Record<string, string>, b: Record<string, string>): boolean {
+function sameRecord<T>(a: Record<string, T>, b: Record<string, T>): boolean {
   const keys = Object.keys(a)
   return keys.length === Object.keys(b).length && keys.every(key => Object.hasOwn(b, key) && a[key] === b[key])
 }
@@ -85,9 +85,10 @@ export function diffState(
     sort: sameSort(state.sort, base.sort),
     grouping: state.grouping === base.grouping,
     columns: sameColumns(state.columns, base.columns, allColumns),
+    columnSizes: sameRecord(state.columnSizes, base.columnSizes),
     density: state.density === base.density,
     viewType: state.viewType === base.viewType,
-    display: sameDisplay(state.display, base.display),
+    display: sameRecord(state.display, base.display),
   }
   return Object.fromEntries(STATE_KEYS.filter(key => !same[key]).map(key => [key, state[key]])) as Partial<CollectionState>
 }
@@ -127,6 +128,7 @@ function valuePattern(field: FieldDefinition<never>): RegExp | null {
  * Whether the field offers the condition's operator and the values have the
  * number and notation that operator needs for the field's type. Option values
  * and reference ids are not looked up: a value nothing carries matches no row.
+ * `ME_TOKEN` is a value like any other id of a `person` or `reference` field.
  */
 export function isFilterValid<Row>(condition: FilterCondition, field: FieldDefinition<Row>): boolean {
   const plain = field as unknown as FieldDefinition<never>
@@ -245,6 +247,13 @@ function isStringList(value: unknown): value is string[] {
 
 const OPERATORS = new Set<string>(Object.keys(OPERATOR_GROUPS))
 
+const COLUMN_SIZE_LIMIT = 5000
+
+/** Whether `value` is a column width a state may carry: a whole number of px from 1 to 5000. */
+export function isColumnSize(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= COLUMN_SIZE_LIMIT
+}
+
 /**
  * Reads a stored state of unknown shape, e.g. from a browser storage or a
  * database column: keeps every key that has the type the contract names and
@@ -271,6 +280,9 @@ export function sanitizeCollectionState(value: unknown): Partial<CollectionState
   if (value.grouping === null || typeof value.grouping === 'string') state.grouping = value.grouping
   if (value.columns === null) state.columns = null
   else if (isStringList(value.columns)) state.columns = [...value.columns]
+  if (isRecord(value.columnSizes)) {
+    state.columnSizes = Object.fromEntries(Object.entries(value.columnSizes).filter((entry): entry is [string, number] => isColumnSize(entry[1])))
+  }
   if (value.density === 'comfortable' || value.density === 'compact') state.density = value.density
   if (typeof value.viewType === 'string' && value.viewType !== '') state.viewType = value.viewType
   if (isRecord(value.display)) {

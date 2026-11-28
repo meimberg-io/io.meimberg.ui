@@ -46,7 +46,7 @@ describe('KpiTile', () => {
   })
 
   it('renders all tones via data-attribute', () => {
-    const tones: KpiTone[] = ['neutral', 'success', 'warning', 'destructive']
+    const tones: KpiTone[] = ['neutral', 'primary', 'success', 'warning', 'info', 'destructive']
     for (const tone of tones) {
       const {unmount} = render(<KpiTile {...baseProps} tone={tone} data-testid="kpi" />)
       expect(screen.getByTestId('kpi').getAttribute('data-tone')).toBe(tone)
@@ -142,6 +142,47 @@ describe('KpiTile', () => {
     expect(delta(container).textContent).toContain('vs. letzte Woche')
   })
 
+  it('renders children under value and delta', () => {
+    const {container} = render(
+      <KpiTile {...baseProps}>
+        <span data-testid="kpi-bar" />
+      </KpiTile>,
+    )
+    const content = container.querySelector('[data-slot="content"]') as HTMLElement
+    expect(content).toContainElement(screen.getByTestId('kpi-bar'))
+    expect(content.previousElementSibling).toBe(delta(container))
+    expect(content.parentElement).toBe(container.firstElementChild)
+  })
+
+  it('renders no content slot without children', () => {
+    const {container} = render(<KpiTile {...baseProps} />)
+    expect(container.querySelector('[data-slot="content"]')).toBeNull()
+  })
+
+  it('shows no accent bar by default', () => {
+    const {container} = render(<KpiTile {...baseProps} tone="warning" />)
+    expect(container.querySelector('[data-slot="accent-bar"]')).toBeNull()
+    expect((container.firstElementChild as HTMLElement).className).not.toContain('overflow-hidden')
+  })
+
+  it('accentBar colours a bar on the leading edge with the tone', () => {
+    const cases: Array<[KpiTone, string]> = [
+      ['neutral', 'bg-muted-foreground/40'],
+      ['primary', 'bg-primary'],
+      ['success', 'bg-success'],
+      ['warning', 'bg-warning'],
+      ['info', 'bg-info'],
+      ['destructive', 'bg-destructive'],
+    ]
+    for (const [tone, className] of cases) {
+      const {container, unmount} = render(<KpiTile {...baseProps} tone={tone} accentBar />)
+      const bar = container.querySelector('[data-slot="accent-bar"]') as HTMLElement
+      expect(bar).toHaveClass(className)
+      expect(bar).toHaveAttribute('aria-hidden', 'true')
+      unmount()
+    }
+  })
+
   it('wires no test ids by default and passes data-testid through to the root', () => {
     const {container, rerender} = render(<KpiTile {...baseProps} />)
     expect(container.querySelector('[data-testid]')).toBeNull()
@@ -226,6 +267,18 @@ describe('KpiTile as a filter (R-06)', () => {
   it('is a plain tile for a field the collection does not have', () => {
     renderZone(<KpiTile label="Gone" value={1} filter={{field: 'gone', value: 'x'}} />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('keeps the filter binding with children and an accent bar', async () => {
+    const {user, collection} = renderZone(
+      <KpiTile label="New" value={12} tone="info" accentBar filter={{field: 'status', value: 'new'}}>
+        <span>12 of 60</span>
+      </KpiTile>,
+    )
+    const tile = screen.getByRole('button', {name: /New/})
+    await user.click(screen.getByText('12 of 60'))
+    expect(collection().state.filters).toEqual([{field: 'status', operator: 'in', values: ['new']}])
+    expect(tile).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('calls the handlers of the caller, which can hold the toggle back', async () => {

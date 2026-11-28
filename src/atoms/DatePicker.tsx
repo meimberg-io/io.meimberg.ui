@@ -13,10 +13,12 @@
 // - Quick-Actions über dem Kalender (`showShortcuts`, Default an): Heute,
 //   Morgen, Nächstes Wochenende (Sa), Nächste Woche (Mo) und — bei
 //   `allowClear` — Kein Datum.
+// - "Today" is `referenceDate` (default `new Date()`): it feeds the shortcuts,
+//   the today marker and the month shown when there is no value.
 
 import {useState} from 'react'
 import type {ButtonHTMLAttributes, ReactNode} from 'react'
-import {format, parseISO, startOfToday, addDays, nextSaturday, nextMonday} from 'date-fns'
+import {format, parseISO, startOfDay, addDays, nextSaturday, nextMonday} from 'date-fns'
 import type {Locale} from 'date-fns'
 import {CalendarDays, X, Sun, Armchair, CalendarClock, Ban} from '../particles/icons'
 import {Calendar} from '../ui/calendar'
@@ -54,6 +56,8 @@ export interface DatePickerLabels {
   noDate: string
   /** Added to the accessible name of the selected day button. */
   selected: string
+  /** Accessible name of the popover. */
+  dialog: string
 }
 
 const defaultLabels: DatePickerLabels = {
@@ -65,6 +69,7 @@ const defaultLabels: DatePickerLabels = {
   nextWeek: 'Next week',
   noDate: 'No date',
   selected: 'selected',
+  dialog: 'Date',
 }
 
 export interface DatePickerProps
@@ -80,6 +85,8 @@ export interface DatePickerProps
   max?: string
   /** Default-Monat bei `value === null`. Default: heute. */
   defaultMonth?: Date
+  /** The day that counts as today. Default `new Date()`. */
+  referenceDate?: Date
   /** Override für die Calendar-Locale. Default: `useDateLocale()`. */
   locale?: Locale
   /** X-Button im Trigger, der `onChange(null)` feuert. */
@@ -144,6 +151,7 @@ export function DatePicker({
   min,
   max,
   defaultMonth,
+  referenceDate,
   locale,
   allowClear,
   showShortcuts = true,
@@ -162,9 +170,10 @@ export function DatePicker({
   const parsed = parseValue(value)
   const minDate = parseValue(min ?? null)
   const maxDate = parseValue(max ?? null)
-  const month = parsed ?? defaultMonth ?? startOfToday()
+  const today = startOfDay(referenceDate ?? new Date())
+  const month = parsed ?? defaultMonth ?? today
 
-  const shortcuts = buildShortcuts(startOfToday(), uiLocale, l, Boolean(allowClear))
+  const shortcuts = buildShortcuts(today, uiLocale, l, Boolean(allowClear))
   const isShortcutDisabled = (date: Date) =>
     Boolean((minDate && date < minDate) || (maxDate && date > maxDate))
 
@@ -224,7 +233,7 @@ export function DatePicker({
           </button>
         )}
       </div>
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent className="w-auto p-0" align="start" aria-label={l.dialog}>
         {showShortcuts && (
           <div className="flex flex-col border-b border-border p-2">
             {shortcuts.map((shortcut) => {
@@ -265,6 +274,7 @@ export function DatePicker({
           dayWords={{today: l.today, selected: l.selected}}
           selected={parsed ?? undefined}
           defaultMonth={month}
+          today={today}
           onSelect={handleSelect}
           locale={calendarLocale}
           disabled={(date: Date) => {

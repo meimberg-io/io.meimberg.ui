@@ -62,6 +62,18 @@ export const UserViewWithMenu: Story = {
   },
 }
 
+/** Deleting a view asks first; the view cannot be brought back. */
+export const DeleteQuestion: Story = {
+  render: () => <Bar initialView="view-urgent" initialUserViews={serviceRequestUserViews} />,
+  play: async ({canvasElement}) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(within(canvasElement).getByRole('tab', {name: 'Urgent and high'}))
+    await userEvent.click(await body.findByRole('menuitem', {name: 'Delete'}))
+    // The question opens once the menu has closed.
+    await body.findByRole('alertdialog', undefined, {timeout: 5000})
+  },
+}
+
 export const SaveAsForm: Story = {
   render: () => <Bar initialView="open" initialState={{search: 'printer'}} />,
   play: async ({canvasElement}) => {

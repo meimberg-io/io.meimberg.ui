@@ -73,3 +73,27 @@ export const Empty: Story = {
 export const Virtualised: Story = {
   render: () => <Table maxHeight={480} collection={{rows: serviceRequests}} />,
 }
+
+// `maxHeight="fill"`: the table takes the height of its parent, here a box of 420 px, and scrolls inside it; the
+// summary row sticks to the bottom. Inside a `ListPage` that fills its container this is the default.
+export const FillsItsParent: Story = {
+  render: () => (
+    <div className="h-[420px]">
+      <Table maxHeight="fill" collection={{rows: serviceRequests}} />
+    </div>
+  ),
+}
+
+// A parent that is higher than the rows need: the table ends with its rows.
+export const FillsWithFewRows: Story = {
+  render: () => (
+    <div className="h-[420px]">
+      <Table maxHeight="fill" collection={{rows: FIRST_ROWS.slice(0, 4)}} />
+    </div>
+  ),
+}
+
+// The collection pages in the client: the table shows one page, group headers and summary row speak for every page.
+export const OnePageOfAPagingCollection: Story = {
+  render: () => <Table collection={{rows: serviceRequests, pageSize: 8, initialPage: 2, initialState: {grouping: 'status'}}} />,
+}

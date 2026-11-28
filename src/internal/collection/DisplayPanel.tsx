@@ -3,6 +3,10 @@
 // The content of the display menu (R-09, R-13, R-22): view type, grouping,
 // sorting, columns, density and the display options an app adds. The popover
 // of the toolbar and the sheet of a narrow screen show the same panel.
+//
+// "Columns" is offered where the active view type has columns. The format of
+// durations is a built-in option as soon as a visible field is a duration; it
+// writes the display option `duration`, which table, row list and footer read.
 
 import type {ReactNode} from 'react'
 import {Button} from '../../atoms/Button'
@@ -12,10 +16,11 @@ import {useCollectionContext} from '../../hooks/collection-context'
 import {useLabels} from '../../i18n/context'
 import {cn} from '../../lib/cn'
 import type {CollectionDensity, CollectionSort} from '../../lib/collection'
-import {isGroupableField} from '../../lib/fields'
+import {isColumnField, isGroupableField} from '../../lib/fields'
 import type {IconComponent} from '../../lib/variants'
 import {AddIcon, ArrowDown, ArrowUp} from '../../particles/icons'
 import {Checkbox} from '../../ui/checkbox'
+import {visibleFields} from '../record-list/use-collection-records'
 import {defaultDisplayMenuLabels, fillLabel, type DisplayMenuLabels} from './labels'
 
 /** A view type as the display menu names it. */
@@ -24,9 +29,14 @@ export interface DisplayViewType {
   key: string
   label: string
   icon?: IconComponent
+  /** Whether the view type has columns to show and hide. Default: true for the key `table`, false for any other. */
+  columns?: boolean
 }
 
-/** A display option an app adds; the choice is stored with the view under `state.display[key]`. */
+/**
+ * A display option an app adds; the choice is stored with the view under `state.display[key]`. An option with the
+ * key `duration` takes the place of the built-in format of durations.
+ */
 export interface DisplayOption {
   key: string
   label: string
@@ -36,6 +46,9 @@ export interface DisplayOption {
 
 const MAX_SORT_LEVELS = 2
 const SEGMENTED_UP_TO = 3
+const TABLE_VIEW_TYPE = 'table'
+/** The display option the format of durations is stored under. */
+const DURATION_OPTION = 'duration'
 
 export interface DisplayPanelProps {
   viewTypes?: DisplayViewType[]
@@ -65,7 +78,29 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
   const sortLevels = state.sort.slice(0, MAX_SORT_LEVELS)
   const unsorted = sortable.filter(field => !sortLevels.some(entry => entry.field === field.id))
 
-  const allIds = fields.map(field => field.id)
+  const activeType = viewTypes?.find(entry => entry.key === state.viewType)
+  const hasColumns = activeType?.columns ?? state.viewType === TABLE_VIEW_TYPE
+
+  const firstDuration = visibleFields(fields, state.columns).find(field => field.type === 'duration')
+  const appOptions = options ?? []
+  // While the view stores no format, each duration field shows its own; the choice then marks that of the first.
+  const shownOptions: (DisplayOption & {fallback?: string})[] =
+    firstDuration !== undefined && !appOptions.some(option => option.key === DURATION_OPTION)
+      ? [
+          {
+            key: DURATION_OPTION,
+            label: l.durationFormat,
+            choices: [
+              {value: 'hm', label: l.durationHm},
+              {value: 'decimal', label: l.durationDecimal},
+            ],
+            fallback: firstDuration.type === 'duration' ? (firstDuration.display ?? 'hm') : 'hm',
+          },
+          ...appOptions,
+        ]
+      : appOptions
+
+  const allIds = fields.filter(isColumnField).map(field => field.id)
   const visibleIds = state.columns ?? allIds
   const toggleColumn = (id: string) => {
     const shown = visibleIds.includes(id)
@@ -153,28 +188,30 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
         </div>
       </Section>
 
-      <Section
-        title={l.columns}
-        action={
-          <Button variant="ghost" size="xs" disabled={state.columns === null} onClick={() => collection.setColumns(null)}>
-            {l.showAllColumns}
-          </Button>
-        }
-      >
-        <div role="group" aria-label={l.columns} className="-mx-1 flex max-h-56 flex-col overflow-y-auto">
-          {listedColumns.map(id => {
-            const field = fields.find(candidate => candidate.id === id)
-            if (field === undefined) return null
-            const shown = visibleIds.includes(id)
-            return (
-              <label key={id} className="flex cursor-pointer items-center gap-2.5 rounded-sm px-1 py-1.5 body-sm text-foreground hover:bg-accent/40">
-                <Checkbox checked={shown} disabled={shown && visibleIds.length === 1} onCheckedChange={() => toggleColumn(id)} />
-                <span className="min-w-0 flex-1 truncate">{field.label}</span>
-              </label>
-            )
-          })}
-        </div>
-      </Section>
+      {hasColumns && (
+        <Section
+          title={l.columns}
+          action={
+            <Button variant="ghost" size="xs" disabled={state.columns === null} onClick={() => collection.setColumns(null)}>
+              {l.showAllColumns}
+            </Button>
+          }
+        >
+          <div role="group" aria-label={l.columns} className="-mx-1 flex max-h-56 flex-col overflow-y-auto">
+            {listedColumns.map(id => {
+              const field = fields.find(candidate => candidate.id === id)
+              if (field === undefined) return null
+              const shown = visibleIds.includes(id)
+              return (
+                <label key={id} className="flex cursor-pointer items-center gap-2.5 rounded-sm px-1 py-1.5 body-sm text-foreground hover:bg-accent/40">
+                  <Checkbox checked={shown} disabled={shown && visibleIds.length === 1} onCheckedChange={() => toggleColumn(id)} />
+                  <span className="min-w-0 flex-1 truncate">{field.label}</span>
+                </label>
+              )
+            })}
+          </div>
+        </Section>
+      )}
 
       <Section title={l.density}>
         <SegmentedControl<CollectionDensity>
@@ -190,8 +227,8 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
         />
       </Section>
 
-      {options?.map(option => {
-        const value = state.display[option.key] ?? option.choices[0]?.value
+      {shownOptions.map(option => {
+        const value = state.display[option.key] ?? option.fallback ?? option.choices[0]?.value
         if (value === undefined) return null
         const change = (next: string) => collection.setDisplay(option.key, next)
         return (

@@ -1,6 +1,7 @@
 // Filtering and searching rows in the client. A server that answers a
 // snapshot itself implements the same semantics in its query.
 
+import {ME_TOKEN} from './collection'
 import type {FilterCondition} from './collection'
 import {datePresetId, isFilterValid} from './collection-state'
 import {resolveDateRangePreset, type WeekStart} from './date-presets'
@@ -12,6 +13,8 @@ export interface ApplyFiltersOptions {
   today?: Date
   /** First day of the week for the week presets (0 Sunday … 6 Saturday). Default Monday. */
   weekStartsOn?: WeekStart
+  /** Id of the current user: what `ME_TOKEN` stands for on `person` and `reference` fields. Without it the token names nobody. */
+  me?: string
 }
 
 type ValueTest = (value: unknown) => boolean
@@ -35,6 +38,11 @@ export function fieldReferences(value: unknown): FieldReference[] {
   return candidates.filter((entry): entry is FieldReference => isRecord(entry) && typeof entry.id === 'string')
 }
 
+/** `values` with `ME_TOKEN` replaced by the id of the current user; without a user the token is left out. */
+function withMe(values: string[], me: string | undefined): string[] {
+  return values.flatMap(value => (value !== ME_TOKEN ? [value] : me === undefined ? [] : [me]))
+}
+
 function compare<T extends number | string>(operator: FilterCondition['operator'], value: T, bounds: T[]): boolean {
   switch (operator) {
     case 'eq':
@@ -56,15 +64,31 @@ function compare<T extends number | string>(operator: FilterCondition['operator'
   }
 }
 
-function dateTest(condition: FilterCondition, options: ApplyFiltersOptions): ValueTest | null {
+interface DayRange {
+  from: string
+  to: string
+}
+
+/** The days each value of a date condition stands for, or `null` when one of them names an unknown preset. */
+function dateRanges(condition: FilterCondition, options: ApplyFiltersOptions): DayRange[] | null {
   const today = options.today ?? new Date()
-  const ranges = condition.values.map(value => {
+  const ranges: DayRange[] = []
+  for (const value of condition.values) {
     const preset = datePresetId(value)
-    if (preset === null) return {from: value, to: value}
+    if (preset === null) {
+      ranges.push({from: value, to: value})
+      continue
+    }
     const range = resolveDateRangePreset(preset, today, options.weekStartsOn)
-    return range?.from != null && range.to != null ? {from: range.from, to: range.to} : null
-  })
-  if (ranges.some(range => range === null)) return null
+    if (range?.from == null || range.to == null) return null
+    ranges.push({from: range.from, to: range.to})
+  }
+  return ranges
+}
+
+function dateTest(condition: FilterCondition, options: ApplyFiltersOptions): ValueTest | null {
+  const ranges = dateRanges(condition, options)
+  if (ranges === null || ranges.length === 0) return null
   const first = ranges[0]!
   const last = ranges[ranges.length - 1]!
   const day = (value: unknown) => (typeof value === 'string' && value !== '' ? value.slice(0, 10) : null)
@@ -90,10 +114,11 @@ function dateTest(condition: FilterCondition, options: ApplyFiltersOptions): Val
   }
 }
 
-function membershipTest(type: FieldType, condition: FilterCondition): ValueTest {
-  const wanted = new Set(condition.values)
+function membershipTest(type: FieldType, condition: FilterCondition, options: ApplyFiltersOptions): ValueTest {
+  const references = type === 'reference' || type === 'person'
+  const wanted = new Set(references ? withMe(condition.values, options.me) : condition.values)
   const carried = (value: unknown): string[] => {
-    if (type === 'reference' || type === 'person') return fieldReferences(value).map(reference => reference.id)
+    if (references) return fieldReferences(value).map(reference => reference.id)
     if (Array.isArray(value)) return value.filter(entry => entry != null).map(String)
     return value == null ? [] : [String(value)]
   }
@@ -131,7 +156,7 @@ function valueTest(type: FieldType, condition: FilterCondition, options: ApplyFi
     case 'multiSelect':
     case 'reference':
     case 'person':
-      return membershipTest(type, condition)
+      return membershipTest(type, condition, options)
     case 'boolean': {
       const wanted = values[0] === 'true'
       return value => (value === true) === wanted
@@ -153,6 +178,8 @@ function valueTest(type: FieldType, condition: FilterCondition, options: ApplyFi
  *   its start, `gt` the days after its end.
  * - `select`, `reference`, `person`: `in` and `notIn` on the option value or
  *   the reference id. `multiSelect`: `in` needs at least one of the values.
+ *   On `reference` and `person` the value `ME_TOKEN` stands for the id in the
+ *   option `me`; without that option it names nobody.
  * - `boolean`: `is` with `true` or `false`; a missing value counts as false.
  * - `empty`, `notEmpty`: `null`, `undefined`, `''`, an empty array, a date
  *   range with neither end.
@@ -174,6 +201,51 @@ export function applyFilters<Row>(
   }
   if (tests.length === 0) return rows
   return rows.filter(row => tests.every(test => test(row)))
+}
+
+export interface ResolveFilterTokensOptions extends ApplyFiltersOptions {
+  /**
+   * The collection's fields, of any row type. With them `ME_TOKEN` is resolved
+   * on `person` and `reference` fields only and presets on `date` fields
+   * only; without them the operator decides (`in`, `notIn` for the user, the
+   * comparisons for presets).
+   */
+  fields?: readonly FieldDefinition<never>[]
+}
+
+const PRESET_OPERATORS = new Set<FilterCondition['operator']>(['eq', 'between', 'lt', 'gt'])
+
+/**
+ * The conditions with their tokens replaced by plain values, for a server
+ * that queries a database: `ME_TOKEN` becomes the id in `me`, a date preset
+ * such as `@thisWeek` becomes its days relative to `today`. The result means
+ * what `applyFilters` does with the same options: `eq` and `between` on a
+ * preset become `between` its first and last day (`eq` for a single day),
+ * `lt` the day it starts, `gt` the day it ends. A condition is returned as it
+ * is when it holds no token, when `me` is missing or the preset is unknown.
+ */
+export function resolveFilterTokens(filters: FilterCondition[], options: ResolveFilterTokensOptions = {}): FilterCondition[] {
+  const types = options.fields ? new Map(options.fields.map(field => [field.id, field.type])) : null
+  return filters.map((condition): FilterCondition => {
+    const type = types?.get(condition.field)
+    const {operator, values} = condition
+    if (operator === 'in' || operator === 'notIn') {
+      const references = types === null || type === 'reference' || type === 'person'
+      if (!references || options.me === undefined || !values.includes(ME_TOKEN)) return condition
+      return {...condition, values: [...new Set(withMe(values, options.me))]}
+    }
+    const dates = types === null || type === 'date'
+    if (!dates || !PRESET_OPERATORS.has(operator) || !values.some(value => datePresetId(value) !== null)) return condition
+    const ranges = dateRanges(condition, options)
+    if (ranges === null) return condition
+    const first = ranges[0]!
+    const last = ranges[ranges.length - 1]!
+    if (operator === 'lt') return {...condition, values: [first.from]}
+    if (operator === 'gt') return {...condition, values: [first.to]}
+    return first.from === last.to
+      ? {...condition, operator: 'eq', values: [first.from]}
+      : {...condition, operator: 'between', values: [first.from, last.to]}
+  })
 }
 
 /** The texts a search term is looked up in: what the field shows, numbers and dates in their plain value form. */

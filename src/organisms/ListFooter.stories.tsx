@@ -2,6 +2,7 @@
 // of collection-story-data.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
+import {ListPageProvider} from '../hooks/list-page-context'
 import {serviceRequests, StoryCollection, type StoryCollectionOptions} from './collection-story-data'
 import {ListFooter, type ListFooterProps} from './ListFooter'
 
@@ -32,8 +33,20 @@ export const Filtered: Story = {
   render: () => <Footer initialView="open" />,
 }
 
+/** The collection pages (`pageSize` of `useCollection`): the footer names the page, the sums stay those of every page. */
 export const Paged: Story = {
-  render: () => <Footer initialPage={2} footer={{pageSize: 25}} />,
+  render: () => <Footer initialPage={2} pageSize={25} />,
+}
+
+/** The content shows the sums itself, as the table does in its summary row: the footer keeps count and paging. */
+export const SumsInTheContent: Story = {
+  render: () => (
+    <StoryCollection initialPage={2} pageSize={25}>
+      <ListPageProvider value={{sumsInContent: true}}>
+        <ListFooter />
+      </ListPageProvider>
+    </StoryCollection>
+  ),
 }
 
 /** Server mode: the rows are one page, the count and the sums come from the server. */
@@ -49,5 +62,5 @@ export const ServerMode: Story = {
 }
 
 export const WithoutAggregates: Story = {
-  render: () => <Footer footer={{showAggregates: false, pageSize: 25}} />,
+  render: () => <Footer pageSize={25} footer={{showAggregates: false}} />,
 }

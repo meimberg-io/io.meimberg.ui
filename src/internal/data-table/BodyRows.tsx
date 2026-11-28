@@ -6,12 +6,12 @@ import {ActionMenu, ActionMenuItems} from '../../molecules/ActionMenu'
 import {Badge} from '../../atoms/Badge'
 import {visibleActions, type Action} from '../../lib/actions'
 import {cn} from '../../lib/cn'
-import {getFieldValue} from '../../lib/fields'
+import {getAggregateTone, getFieldValue} from '../../lib/fields'
 import {ChevronRight} from '../../particles/icons'
 import {ContextMenu, ContextMenuContent, ContextMenuTrigger} from '../../ui/context-menu'
 import {Skeleton} from '../../ui/skeleton'
 import {formatAggregate, type CellFormatOptions} from './cell-format'
-import {FieldCell} from './cells'
+import {FieldCell, TONE_TEXT} from './cells'
 import {GridCell, type GridEditing} from './GridCell'
 import {defaultGroupLabel} from './group-label'
 import {rowCountLabel} from './labels'
@@ -146,7 +146,8 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
 
 function AggregateText<Row extends object>({view, value, ctx}: {view: ColumnView<Row>; value: number | null | undefined; ctx: RowContext<Row>}) {
   if (!view.field) return null
-  return <span className="block text-right font-medium tabular-nums">{formatAggregate(view.field, value, ctx.format)}</span>
+  const tone = getAggregateTone(view.field, value)
+  return <span className={cn('block text-right font-medium tabular-nums', tone && TONE_TEXT[tone])}>{formatAggregate(view.field, value, ctx.format)}</span>
 }
 
 function summaryCellElement<Row extends object>(

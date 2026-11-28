@@ -88,4 +88,43 @@ describe('ActionButton', () => {
     render(<ActionButton action={{id: 'a', label: 'Run'}} className="ml-auto" />)
     expect(screen.getByRole('button')).toHaveClass('ml-auto')
   })
+
+  describe('with sub-actions', () => {
+    it('opens a menu of the sub-actions instead of running', async () => {
+      const user = userEvent.setup()
+      const run = vi.fn()
+      const open = vi.fn()
+      render(
+        <ActionButton
+          action={{id: 'status', label: 'Set status', run, children: [{id: 'open', label: 'Open', run: open}, {id: 'done', label: 'Done'}]}}
+        />,
+      )
+      const button = screen.getByRole('button', {name: 'Set status'})
+      expect(button).toHaveAttribute('aria-haspopup', 'menu')
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+      await user.click(button)
+      expect(run).not.toHaveBeenCalled()
+      expect(await screen.findAllByRole('menuitem')).toHaveLength(2)
+      await user.click(screen.getByRole('menuitem', {name: 'Open'}))
+      expect(open).toHaveBeenCalledTimes(1)
+    })
+
+    it('opens the menu from an icon-only button with the keyboard', async () => {
+      const user = userEvent.setup()
+      render(<ActionButton iconOnly action={{id: 'status', label: 'Set status', icon: EditIcon, children: [{id: 'open', label: 'Open'}]}} />)
+      screen.getByRole('button', {name: 'Set status'}).focus()
+      await user.keyboard('{Enter}')
+      expect(await screen.findByRole('menuitem', {name: 'Open'})).toBeInTheDocument()
+    })
+
+    it('stays a disabled button without a menu when the action is disabled', async () => {
+      const user = userEvent.setup()
+      render(<ActionButton action={{id: 'status', label: 'Set status', disabled: true, children: [{id: 'open', label: 'Open'}]}} />)
+      const button = screen.getByRole('button', {name: 'Set status'})
+      expect(button).toBeDisabled()
+      expect(button).not.toHaveAttribute('aria-haspopup')
+      await user.click(button)
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    })
+  })
 })

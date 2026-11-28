@@ -6,6 +6,7 @@ import {appShell} from '../appShell'
 import {breadcrumb} from '../breadcrumb'
 import {breadcrumbs} from '../breadcrumbs'
 import {dataTable} from '../dataTable'
+import {infoBanner} from '../infoBanner'
 import {itemActionsMenu} from '../itemActionsMenu'
 import {kpiTile} from '../kpiTile'
 import {listPage} from '../listPage'
@@ -33,6 +34,7 @@ export const layoutMessages: LayoutMessages = {
   breadcrumb,
   breadcrumbs,
   dataTable,
+  infoBanner,
   itemActionsMenu,
   kpiTile,
   listPage,

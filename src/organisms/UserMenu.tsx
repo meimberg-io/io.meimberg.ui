@@ -8,6 +8,14 @@
 // Link renderer as slot (default `<a>`). Items are either links (`href`) or
 // actions (`onSelect`, optionally `tone="destructive"`); activating any item
 // closes the popover.
+//
+// `placement` picks the form: `sidebar` fills the sidebar footer and opens to
+// the side, `header` is a compact trigger for the end of the top bar that opens
+// downward.
+//
+// The accessible name of the trigger is its content: the user's name (and the
+// email where it shows) followed by the `trigger` label. It therefore contains
+// the visible text; the avatar is decorative there.
 
 import {useState, type ComponentType, type ReactNode} from 'react'
 import {Avatar} from '../atoms/Avatar'
@@ -28,8 +36,10 @@ export type UserMenuLinkComponent = ComponentType<{
   children: ReactNode
 }>
 
+export type UserMenuPlacement = 'sidebar' | 'header'
+
 export interface UserMenuLabels {
-  /** aria-label of the trigger button. */
+  /** Part of the trigger's accessible name, after the user's name. */
   trigger: string
 }
 
@@ -41,7 +51,13 @@ export interface UserMenuProps {
   name: string
   email: string
   avatarUrl?: string | null
-  /** Collapsed sidebar: avatar only, no name/email in the trigger. */
+  /**
+   * Where the menu sits. `sidebar` (default): full width, sidebar colours, name
+   * and email, menu to the side. `header`: compact, page colours, the name
+   * from `md` up, menu downward and aligned to the end.
+   */
+  placement?: UserMenuPlacement
+  /** Avatar only: no name (and email) in the trigger, as in the collapsed sidebar. */
   collapsed?: boolean
   items?: UserMenuItem[]
   linkComponent?: UserMenuLinkComponent
@@ -59,6 +75,11 @@ const ITEM_TONE_CLS = {
   neutral: 'hover:bg-accent focus-visible:bg-accent',
   destructive: 'text-destructive hover:bg-destructive/10 focus-visible:bg-destructive/10',
 } as const
+
+const TRIGGER_CLS: Record<UserMenuPlacement, string> = {
+  sidebar: 'flex w-full items-center gap-3 rounded-md px-2 py-2 hover:bg-sidebar-accent',
+  header: 'inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-1.5 hover:bg-accent data-[state=open]:bg-accent',
+}
 
 const DefaultLink: UserMenuLinkComponent = ({href, children, ...rest}) => (
   <a href={href} {...rest}>
@@ -82,6 +103,7 @@ export function UserMenu({
   name,
   email,
   avatarUrl,
+  placement = 'sidebar',
   collapsed = false,
   items = [],
   linkComponent: Link = DefaultLink,
@@ -95,29 +117,38 @@ export function UserMenu({
   const label = name.trim().length > 0 ? name : email
   const initialsLabel = initials(name, email)
 
-  const avatar = (size: 'md' | 'lg') => (
+  const inHeader = placement === 'header'
+
+  const avatar = (size: 'sm' | 'md' | 'lg') => (
     <Avatar src={avatarUrl} initials={initialsLabel} label={label} size={size} shape="circle" tone="primary" showTitle={false} />
   )
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
+        data-placement={placement}
         className={cn(
-          'flex w-full items-center gap-3 rounded-md px-2 py-2 transition-colors cursor-pointer',
-          'hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          TRIGGER_CLS[placement],
           className,
         )}
-        aria-label={l.trigger}
       >
-        {avatar('md')}
-        {!collapsed && (
-          <div className="min-w-0 flex-1 text-left">
-            <p className="body font-medium text-sidebar-accent-foreground truncate">{label}</p>
-            <p className="caption text-muted-foreground truncate">{email}</p>
-          </div>
-        )}
+        <span aria-hidden className="inline-flex shrink-0">
+          {avatar(inHeader ? 'sm' : 'md')}
+        </span>
+        {collapsed ? (
+          <span className="sr-only">{label}</span>
+        ) : inHeader ? (
+          <span className="body-sm max-w-40 truncate font-medium text-foreground max-md:sr-only">{label}</span>
+        ) : (
+          <span className="min-w-0 flex-1 text-left">
+            <span className="body block truncate font-medium text-sidebar-accent-foreground">{label}</span>{' '}
+            <span className="caption block truncate text-muted-foreground">{email}</span>
+          </span>
+        )}{' '}
+        <span className="sr-only">{l.trigger}</span>
       </PopoverTrigger>
-      <PopoverContent side="right" align="end" sideOffset={8} className="w-64 p-0">
+      <PopoverContent side={inHeader ? 'bottom' : 'right'} align="end" sideOffset={8} className="w-64 p-0">
         <div className="flex items-center gap-3 p-3">
           {avatar('lg')}
           <div className="min-w-0">

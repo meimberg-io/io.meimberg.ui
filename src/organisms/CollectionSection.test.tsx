@@ -43,7 +43,7 @@ describe('CollectionSection', () => {
     const section = screen.getByRole('region', {name: 'Linked tickets'})
     expect(within(section).getByRole('heading', {level: 2, name: 'Linked tickets'})).toBeInTheDocument()
     expect(within(section).getByText('Tickets that refer to this order')).toBeInTheDocument()
-    expect(within(within(section).getByRole('table')).getAllByRole('row')).toHaveLength(5)
+    expect(section.querySelectorAll('tbody tr[data-key]')).toHaveLength(4)
   })
 
   it('sets the heading level', () => {
@@ -63,7 +63,7 @@ describe('CollectionSection', () => {
     act(() => collection().setFilters([{field: 'status', operator: 'in', values: ['done']}]))
     for (const name of ['view-tabs', 'intro', 'toolbar', 'filter-row', 'toolbar-zone']) expect(slot(name)).toBeNull()
     expect(screen.queryByRole('tab')).toBeNull()
-    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3)
+    expect(document.querySelectorAll('tbody tr[data-key]')).toHaveLength(2)
   })
 
   it('shows toolbar and filter row with `toolbar`, between heading and content', async () => {
@@ -78,7 +78,7 @@ describe('CollectionSection', () => {
     await user.type(within(toolbar).getByRole('textbox'), 'backup')
     await vi.waitFor(() => expect(collection().state.search).toBe('backup'))
     expect(slot('filter-row')).toBeInTheDocument()
-    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
+    expect(document.querySelectorAll('tbody tr[data-key]')).toHaveLength(1)
   })
 
   it('passes toolbar props through', () => {
@@ -115,29 +115,36 @@ describe('CollectionSection', () => {
   })
 
   describe('footer', () => {
-    it('shows count and sums when a visible field has an aggregate, and the table then shows no totals row', () => {
-      setup()
+    const list = <CollectionList<Ticket> aria-label="Tickets" renderRow={ticket => ticket.title} />
+
+    it('shows count and sums under a row list when a visible field has an aggregate', () => {
+      setup({children: list})
       const footer = slot('list-footer')!
       expect(within(footer).getByText('4 rows')).toBeInTheDocument()
       expect(within(footer).getByText('€1,000.00')).toBeInTheDocument()
-      expect(document.querySelector('tfoot')).toBeNull()
     })
 
-    it('shows no footer when no visible field has an aggregate; the table keeps its own default', () => {
-      const {collection} = setup()
+    it('leaves the sums to the summary row of a table and shows no footer of its own', () => {
+      setup()
+      expect(slot('list-footer')).toBeNull()
+      expect(within(document.querySelector<HTMLElement>('tfoot')!).getByText('€1,000.00')).toBeInTheDocument()
+    })
+
+    it('shows no footer when no visible field has an aggregate', () => {
+      const {collection} = setup({children: list})
       act(() => collection().setColumns(['title', 'status']))
       expect(slot('list-footer')).toBeNull()
-      expect(document.querySelector('tfoot')).toBeNull()
     })
 
-    it('follows `footer`', () => {
-      const {unmount} = setup({footer: false})
+    it('follows `footer`: with a table it shows the count, the sums stay in the summary row', () => {
+      const {unmount} = setup({footer: false, children: list})
       expect(slot('list-footer')).toBeNull()
-      expect(document.querySelector('tfoot')).not.toBeNull()
       unmount()
-      const second = setup({footer: true})
-      act(() => second.collection().setColumns(['title', 'status']))
-      expect(within(slot('list-footer')!).getByText('4 rows')).toBeInTheDocument()
+      setup({footer: true})
+      const footer = slot('list-footer')!
+      expect(within(footer).getByText('4 rows')).toBeInTheDocument()
+      expect(within(footer).queryByText('€1,000.00')).toBeNull()
+      expect(within(document.querySelector<HTMLElement>('tfoot')!).getByText('€1,000.00')).toBeInTheDocument()
     })
   })
 

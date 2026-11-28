@@ -1,12 +1,13 @@
 // The headless part of the table: TanStack Table v9 owns the column model,
-// the sort order (client mode) and the column sizes and pinning offsets.
-// Markup, selection, grouping and focus are the table's own.
+// the sort state of the columns and the column sizes and pinning offsets.
+// The rows are ordered by `sortRows` of `lib/collection-rows`, so a field
+// without a column sorts as well. Markup, selection, grouping and focus are
+// the table's own.
 
 import {useMemo} from 'react'
 import {
   columnPinningFeature,
   columnSizingFeature,
-  createSortedRowModel,
   functionalUpdate,
   rowSortingFeature,
   tableFeatures,
@@ -19,7 +20,7 @@ import {
   type Updater,
 } from '@tanstack/react-table'
 import {getFieldValue, isNumericField, type FieldDefinition} from '../../lib/fields'
-import {compareSortValues, fromSortingState, getSortValue, toSortingState} from './sort'
+import {fromSortingState, toSortingState} from './sort'
 import type {DataTableSort} from './types'
 
 export const SELECT_COLUMN_ID = '__select'
@@ -38,7 +39,6 @@ const features = tableFeatures({
   rowSortingFeature,
   columnSizingFeature,
   columnPinningFeature,
-  sortedRowModel: createSortedRowModel(),
 })
 
 type Features = typeof features
@@ -58,13 +58,9 @@ export function maxSizeOf<Row>(field: FieldDefinition<Row>): number {
   return Math.max(MAX_COLUMN_SIZE, defaultSize(field), field.minWidth ?? 0)
 }
 
-/**
- * Column definitions of the visible fields. A column's value is its sort
- * value (see `getSortValue`); cells read the raw value from the field.
- */
+/** Column definitions of the visible fields. A column needs an accessor to be sortable; cells read the value from the field. */
 export function buildColumnDefs<Row extends object>(
   fields: readonly FieldDefinition<Row>[],
-  collator: Intl.Collator,
   {selectable, hasActions}: {selectable: boolean; hasActions: boolean},
 ): ColumnDef<Features, Row>[] {
   const columns: ColumnDef<Features, Row>[] = []
@@ -75,11 +71,9 @@ export function buildColumnDefs<Row extends object>(
     columns.push({
       id: field.id,
       header: field.label,
-      accessorFn: row => getSortValue(field, getFieldValue(field, row)),
+      accessorFn: row => getFieldValue(field, row),
       enableSorting: field.sortable ?? true,
       sortDescFirst: false,
-      sortUndefined: 'last',
-      sortFn: (a, b, id) => compareSortValues(a.getValue(id), b.getValue(id), collator),
       size: defaultSize(field),
       minSize: minSizeOf(field),
       maxSize: maxSizeOf(field),
@@ -95,8 +89,6 @@ export interface TableModelOptions<Row extends object> {
   fields: readonly FieldDefinition<Row>[]
   rows: Row[]
   getRowId: (row: Row) => string
-  mode: 'client' | 'server'
-  locale: string
   sort: DataTableSort[]
   onSortChange: (sort: DataTableSort[]) => void
   sizes: Record<string, number>
@@ -110,8 +102,6 @@ export function useTableModel<Row extends object>({
   fields,
   rows,
   getRowId,
-  mode,
-  locale,
   sort,
   onSortChange,
   sizes,
@@ -120,11 +110,7 @@ export function useTableModel<Row extends object>({
   selectable,
   hasActions,
 }: TableModelOptions<Row>): TableInstance<Row> {
-  const collator = useMemo(() => new Intl.Collator(locale), [locale])
-  const columns = useMemo(
-    () => buildColumnDefs(fields, collator, {selectable, hasActions}),
-    [fields, collator, selectable, hasActions],
-  )
+  const columns = useMemo(() => buildColumnDefs(fields, {selectable, hasActions}), [fields, selectable, hasActions])
   const sorting = useMemo(() => toSortingState(sort), [sort])
   const pinnedKey = pinned.join('\u0000')
   const columnPinning = useMemo<ColumnPinningState>(
@@ -141,7 +127,7 @@ export function useTableModel<Row extends object>({
     columns,
     data: rows,
     getRowId,
-    manualSorting: mode === 'server',
+    manualSorting: true,
     enableSortingRemoval: true,
     state: {sorting, columnSizing: sizes, columnPinning},
     onSortingChange: (updater: Updater<SortingState>) => onSortChange(fromSortingState(functionalUpdate(updater, sorting))),

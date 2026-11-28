@@ -1,6 +1,6 @@
 // @vitest-environment node
 import {describe, expect, it} from 'vitest'
-import {defaultFilterOperatorLabels, describeFilter, FILTER_OPERATORS} from './collection'
+import {defaultFilterOperatorLabels, describeFilter, FILTER_OPERATORS, ME_TOKEN} from './collection'
 import type {FilterCondition, FilterOperator, FilterOperatorLabels} from './collection'
 import {defineFields} from './fields'
 
@@ -107,6 +107,15 @@ describe('describeFilter', () => {
     expect(describeIt('due', 'gt', ['2026-05-19'])).toEqual(['Due', 'after', '05/19/2026'])
     expect(describeIt('month', 'gt', ['2026-05'])).toEqual(['Month', 'after', 'May 2026'])
     expect(describeIt('start', 'lt', ['14:30'], {locale: 'de-DE'})).toEqual(['Start', 'before', '14:30'])
+  })
+
+  it('names the current user by the word for it, next to other people', () => {
+    const people: Record<string, string> = {u2: 'Ben Sample'}
+    expect(describeIt('owner', 'in', [ME_TOKEN])).toEqual(['Owner', 'is', 'Me'])
+    expect(describeIt('owner', 'notIn', [ME_TOKEN, 'u2'], {valueLabel: id => people[id]})).toEqual(['Owner', 'is none of', 'Me, Ben Sample'])
+    expect(describeIt('owner', 'in', [ME_TOKEN], {labels: {...labels, me: 'Ich'}})).toEqual(['Owner', 'is', 'Ich'])
+    // The token means the user on fields that hold a reference only.
+    expect(describeIt('status', 'in', [ME_TOKEN])).toEqual(['Status', 'is', '@me'])
   })
 
   it('names a preset by its label, or by its id without one', () => {

@@ -56,6 +56,24 @@ describe('CollectionTiles', () => {
     expect(within(section).getByRole('list', {name: 'Done'})).toHaveAttribute('data-slot', 'grid')
   })
 
+  it('takes its own label and actions in the group header', async () => {
+    const user = userEvent.setup()
+    const run = vi.fn()
+    const {collection} = setup({
+      groupLabel: ({key, rows}) => `${key} (${rows.length})`,
+      groupActions: ({key}) => [
+        {id: 'add', label: `Add ${key}`, primary: true, run},
+        {id: 'close', label: 'Close all'},
+      ],
+    })
+    act(() => collection().setGrouping('status'))
+    const header = screen.getByText('done (2)').closest<HTMLElement>('[data-slot="group-header"]')!
+    await user.click(within(header).getByRole('button', {name: 'Add done'}))
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(within(header).getByRole('button', {name: 'Group actions'})).toBeInTheDocument()
+    expect(within(screen.getByRole('list', {name: 'done (2)'})).getAllByRole('listitem')).toHaveLength(2)
+  })
+
   it('collapses a group', async () => {
     const user = userEvent.setup()
     const {collection} = setup()

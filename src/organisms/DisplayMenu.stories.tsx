@@ -24,11 +24,11 @@ const VIEW_TYPES: DisplayMenuProps['viewTypes'] = [
 
 const OPTIONS: DisplayMenuProps['options'] = [
   {
-    key: 'duration',
-    label: 'Durations',
+    key: 'owner',
+    label: 'Owner shown as',
     choices: [
-      {value: 'hm', label: 'Hours and minutes'},
-      {value: 'decimal', label: 'Decimal hours'},
+      {value: 'name', label: 'Name'},
+      {value: 'initials', label: 'Initials'},
     ],
   },
 ]
@@ -51,7 +51,7 @@ export const Default: Story = {
   render: () => <Menu />,
 }
 
-/** Grouping, sorting, columns and density of a collection with one view type. */
+/** Grouping, sorting, columns, density and the format of durations of a collection with one view type. */
 export const Open: Story = {
   render: () => <Menu initialView="open" />,
   play: open,
@@ -72,6 +72,39 @@ export const WithViewTypesAndOptions: Story = {
         density: 'compact',
       }}
       menu={{viewTypes: VIEW_TYPES, options: OPTIONS}}
+    />
+  ),
+  play: open,
+}
+
+/** A view type without columns: the menu leaves "Columns" out. The format of durations stays, the estimate is a duration. */
+export const ViewTypeWithoutColumns: Story = {
+  render: () => <Menu viewTypes={['table', 'list', 'cards']} initialState={{viewType: 'list'}} menu={{viewTypes: VIEW_TYPES}} />,
+  play: open,
+}
+
+/** The view stores decimal hours; no visible field is a duration once the estimate is hidden, and the option goes with it. */
+export const DurationFormat: Story = {
+  render: () => <Menu initialState={{display: {duration: 'decimal'}}} />,
+  play: open,
+}
+
+/** An option of the app with the key `duration` takes the place of the built-in one. */
+export const DurationOptionOfTheApp: Story = {
+  render: () => (
+    <Menu
+      menu={{
+        options: [
+          {
+            key: 'duration',
+            label: 'Times',
+            choices: [
+              {value: 'decimal', label: 'Industrial hours'},
+              {value: 'hm', label: 'Clock time'},
+            ],
+          },
+        ],
+      }}
     />
   ),
   play: open,

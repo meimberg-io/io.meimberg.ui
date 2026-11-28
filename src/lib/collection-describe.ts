@@ -1,6 +1,7 @@
 // A filter condition in words: the three parts of a chip in the filter row,
 // e.g. "Status" · "is one of" · "Open, In progress".
 
+import {ME_TOKEN} from './collection'
 import type {FilterCondition} from './collection'
 import {datePresetId} from './collection-state'
 import {formatDateValue, formatMonthValue, formatTimeValue} from './datetime'
@@ -44,6 +45,8 @@ export interface FilterOperatorLabels {
   /** Value of a boolean field without labels of its own. */
   true: string
   false: string
+  /** The value `ME_TOKEN` of a person or reference field: the current user. */
+  me: string
 }
 
 export const defaultFilterOperatorLabels: FilterOperatorLabels = {
@@ -71,6 +74,7 @@ export const defaultFilterOperatorLabels: FilterOperatorLabels = {
   notEmpty: 'is not empty',
   true: 'Yes',
   false: 'No',
+  me: 'Me',
 }
 
 export interface DescribeFilterOptions {
@@ -145,7 +149,7 @@ function valueText<Row>(value: string, field: FieldDefinition<Row>, options: Des
       return value === 'true' ? (field.labels?.true ?? options.labels.true) : (field.labels?.false ?? options.labels.false)
     case 'reference':
     case 'person':
-      return options.valueLabel?.(value) ?? value
+      return value === ME_TOKEN ? options.labels.me : (options.valueLabel?.(value) ?? value)
     case 'text':
     case 'dateRange':
       return value
@@ -155,7 +159,7 @@ function valueText<Row>(value: string, field: FieldDefinition<Row>, options: Des
 /**
  * The parts of a chip for one condition: the field's label, the operator in
  * words and the values as the field shows them (option labels, formatted
- * numbers and dates, preset labels). `value` is empty for `empty` and `notEmpty`.
+ * numbers and dates, preset labels, the word for the current user). `value` is empty for `empty` and `notEmpty`.
  */
 export function describeFilter<Row>(
   condition: FilterCondition,

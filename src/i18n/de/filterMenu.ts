@@ -3,6 +3,7 @@ import type {FilterMenuLabels} from '../../organisms/FilterMenu'
 export const filterMenu: FilterMenuLabels = {
   trigger: 'Filter',
   activeCount: '{count} aktiv',
+  hiddenCount: '{count} weitere angeheftete Filter im Menü',
   fields: 'Felder',
   searchFields: 'Felder durchsuchen…',
   noFields: 'Kein Feld passt',

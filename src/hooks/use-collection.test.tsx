@@ -144,6 +144,7 @@ describe('useCollection', () => {
         result.current.setSort([{field: 'due', direction: 'desc'}])
         result.current.setGrouping('status')
         result.current.setColumns(['title', 'due'])
+        result.current.setColumnSizes({title: 320})
         result.current.setDensity('compact')
         result.current.setViewType('cards')
         result.current.setDisplay('duration', 'decimal')
@@ -155,6 +156,7 @@ describe('useCollection', () => {
         sort: [{field: 'due', direction: 'desc'}],
         grouping: 'status',
         columns: ['title', 'due'],
+        columnSizes: {title: 320},
         density: 'compact',
         viewType: 'cards',
         display: {duration: 'decimal', rows: '5'},
@@ -579,6 +581,254 @@ describe('useCollection', () => {
       act(() => toggleFilterValue('status', 'done'))
       expect(result.current.state.filters).toEqual([{field: 'status', operator: 'in', values: ['new', 'done']}])
     })
+  })
+})
+
+describe('useCollection: start state', () => {
+  it('starts with the given view and what deviates from it, and marks it dirty', () => {
+    const {result} = setup({defaultSnapshot: {view: 'open', state: {search: 'printer', density: 'compact'}, page: 2}})
+    expect(result.current.snapshot.view).toBe('open')
+    expect(result.current.state.search).toBe('printer')
+    expect(result.current.state.density).toBe('compact')
+    expect(result.current.state.grouping).toBe('status')
+    expect(result.current.snapshot.page).toBe(2)
+    expect(result.current.dirty).toBe(true)
+    expect(ids(result.current.rows)).toEqual(['1', '4'])
+    act(() => result.current.resetToView())
+    expect(result.current.state.search).toBe('')
+    expect(result.current.dirty).toBe(false)
+  })
+
+  it('falls back to the default view for an unknown view and keeps the deviations', () => {
+    const {result} = setup({defaultSnapshot: {view: 'gone', state: {grouping: 'status'}}, defaultView: 'open'})
+    expect(result.current.snapshot).toEqual({view: 'open', state: {...DEFAULT_COLLECTION_STATE, ...views[1]!.state, grouping: 'status'}, page: 1})
+    expect(setup({defaultSnapshot: {state: {viewType: 'list'}}}).result.current.snapshot.view).toBe('all')
+  })
+
+  it('reads the start once and yields to a controlled snapshot', () => {
+    const {result, rerender} = setup({defaultSnapshot: {state: {search: 'printer'}}})
+    rerender({defaultSnapshot: {state: {search: 'router'}}})
+    expect(result.current.state.search).toBe('printer')
+    const controlled = setup({defaultSnapshot: {state: {search: 'printer'}}, snapshot: {view: 'all', state: DEFAULT_COLLECTION_STATE, page: 1}})
+    expect(controlled.result.current.state.search).toBe('')
+  })
+})
+
+describe('useCollection: selection from outside', () => {
+  it('starts with the given selection and drops ids no row has', () => {
+    const {result} = setup({defaultSelection: ['2', '4', 'gone']})
+    expect(result.current.selection).toEqual(['2', '4'])
+    expect(ids(result.current.selectedRows)).toEqual(['2', '4'])
+    act(() => result.current.setSelection(current => [...current, '1']))
+    expect(result.current.selection).toEqual(['2', '4', '1'])
+  })
+
+  it('reports changes of an uncontrolled selection', () => {
+    const onSelectionChange = vi.fn()
+    const {result} = setup({onSelectionChange})
+    act(() => result.current.setSelection(['1']))
+    act(() => result.current.setSelection(['1']))
+    act(() => result.current.clearSelection())
+    expect(onSelectionChange.mock.calls).toEqual([[['1']], [[]]])
+    expect(result.current.selection).toEqual([])
+  })
+
+  it('shows the selection it is given and reports changes without applying them', () => {
+    const onSelectionChange = vi.fn()
+    const {result, rerender} = setup({selection: ['3'], onSelectionChange})
+    expect(result.current.selection).toEqual(['3'])
+    act(() => result.current.setSelection(current => [...current, '1']))
+    expect(onSelectionChange).toHaveBeenLastCalledWith(['3', '1'])
+    expect(result.current.selection).toEqual(['3'])
+    rerender({selection: ['3', '1'], onSelectionChange})
+    expect(result.current.selection).toEqual(['3', '1'])
+    expect(ids(result.current.selectedRows)).toEqual(['1', '3'])
+    act(() => result.current.clearSelection())
+    expect(onSelectionChange).toHaveBeenLastCalledWith([])
+  })
+
+  it('builds a second change in one event on the first', () => {
+    const onSelectionChange = vi.fn()
+    const {result} = setup({selection: [], onSelectionChange})
+    act(() => {
+      result.current.setSelection(current => [...current, '1'])
+      result.current.setSelection(current => [...current, '2'])
+    })
+    expect(onSelectionChange).toHaveBeenLastCalledWith(['1', '2'])
+  })
+
+  it('keeps the same collection while an inline selection has the same content', () => {
+    const {result, rerender} = setup({selection: ['1']})
+    const first = result.current
+    rerender({selection: ['1']})
+    expect(result.current).toBe(first)
+  })
+})
+
+describe('useCollection: paging in the client', () => {
+  const many: Task[] = Array.from({length: 7}, (_, index) => ({
+    id: String(index + 1),
+    title: `Task ${index + 1}`,
+    status: ['new', 'active', 'done'][index % 3]!,
+    due: `2026-05-${String(10 + index).padStart(2, '0')}`,
+    estimate: (index + 1) * 10,
+  }))
+  const sumFields = fields.map(field => (field.id === 'estimate' && field.type === 'duration' ? {...field, aggregate: 'sum' as const} : field))
+
+  it('has one page without a page size: the rows are all rows that match', () => {
+    const {result} = setup({rows: many})
+    expect(result.current.pageSize).toBeUndefined()
+    expect(result.current.pageCount).toBe(1)
+    expect(result.current.rows).toBe(result.current.filteredRows)
+    expect(result.current.summary).toBeUndefined()
+  })
+
+  it('cuts the rows to the page and keeps the count of all rows that match', () => {
+    const {result} = setup({rows: many, pageSize: 3})
+    expect(ids(result.current.rows)).toEqual(['1', '2', '3'])
+    expect(ids(result.current.filteredRows)).toEqual(['1', '2', '3', '4', '5', '6', '7'])
+    expect(result.current.total).toBe(7)
+    expect(result.current.pageSize).toBe(3)
+    expect(result.current.pageCount).toBe(3)
+    act(() => result.current.setPage(3))
+    expect(ids(result.current.rows)).toEqual(['7'])
+  })
+
+  it('cuts the page from the sorted rows', () => {
+    const {result} = setup({rows: many, pageSize: 3})
+    act(() => result.current.setSort([{field: 'estimate', direction: 'desc'}]))
+    expect(ids(result.current.rows)).toEqual(['7', '6', '5'])
+    act(() => result.current.setPage(2))
+    expect(ids(result.current.rows)).toEqual(['4', '3', '2'])
+  })
+
+  it('cuts the page group after group and carries the numbers of the whole groups', () => {
+    const {result} = setup({rows: many, fields: sumFields, pageSize: 3, defaultSnapshot: {state: {grouping: 'status'}}})
+    // new: 1, 4, 7 · active: 2, 5 · done: 3, 6
+    expect(ids(result.current.rows)).toEqual(['1', '4', '7'])
+    act(() => result.current.setPage(2))
+    expect(ids(result.current.rows)).toEqual(['2', '5', '3'])
+    expect(result.current.summary).toEqual({
+      totals: {count: 7, aggregates: {estimate: 280}},
+      groups: [
+        {key: 'new', label: 'New', count: 3, aggregates: {estimate: 120}},
+        {key: 'active', label: 'In progress', count: 2, aggregates: {estimate: 70}},
+        {key: 'done', label: 'Done', count: 2, aggregates: {estimate: 90}},
+      ],
+    })
+  })
+
+  it('pages what the filters leave and goes back to the first page when they change', () => {
+    const {result} = setup({rows: many, pageSize: 2})
+    act(() => result.current.setPage(3))
+    expect(ids(result.current.rows)).toEqual(['5', '6'])
+    act(() => result.current.toggleFilterValue('status', 'new'))
+    expect(result.current.snapshot.page).toBe(1)
+    expect(ids(result.current.rows)).toEqual(['1', '4'])
+    expect(result.current.total).toBe(3)
+    expect(result.current.pageCount).toBe(2)
+    expect(result.current.summary?.totals.count).toBe(3)
+  })
+
+  it('shows the last page for a page beyond it', () => {
+    const {result} = setup({rows: many, pageSize: 3, defaultSnapshot: {page: 9}})
+    expect(ids(result.current.rows)).toEqual(['7'])
+  })
+
+  it('keeps a selected row of another page selected', () => {
+    const {result} = setup({rows: many, pageSize: 3, defaultSelection: ['6']})
+    expect(result.current.selection).toEqual(['6'])
+    expect(ids(result.current.selectedRows)).toEqual(['6'])
+  })
+
+  it('leaves the rows of a server alone and counts its pages', () => {
+    const {result} = setup({rows: many.slice(0, 3), mode: 'server', total: 40, pageSize: 3})
+    expect(ids(result.current.rows)).toEqual(['1', '2', '3'])
+    expect(result.current.pageCount).toBe(14)
+    expect(result.current.summary).toBeUndefined()
+  })
+
+  it('ignores a page size below 1', () => {
+    const {result} = setup({rows: many, pageSize: 0})
+    expect(result.current.pageSize).toBeUndefined()
+    expect(result.current.rows).toHaveLength(7)
+  })
+})
+
+describe('useCollection: people', () => {
+  interface Ticket {
+    id: string
+    title: string
+    owner: {id: string; label: string} | null
+    project: {id: string; label: string} | null
+  }
+  const ticketFields = defineFields<Ticket>([
+    {id: 'title', label: 'Title', type: 'text', primary: true},
+    {id: 'owner', label: 'Owner', type: 'person'},
+    {id: 'project', label: 'Project', type: 'reference'},
+  ])
+  const ada = {id: 'u1', label: 'Ada Example'}
+  const ben = {id: 'u2', label: 'Ben Sample'}
+  const tickets: Ticket[] = [
+    {id: 't1', title: 'Screen flickers', owner: ada, project: {id: 'p1', label: 'Office move'}},
+    {id: 't2', title: 'Badge reader offline', owner: ben, project: null},
+    {id: 't3', title: 'Chair wobbles', owner: null, project: {id: 'p2', label: 'Workshop refit'}},
+  ]
+  const mine: CollectionView[] = [
+    {id: 'all', label: 'All', state: {}},
+    {id: 'mine', label: 'Mine', state: {filters: [{field: 'owner', operator: 'in', values: ['@me']}]}},
+  ]
+  const ticketBase: UseCollectionOptions<Ticket> = {id: 'tickets', fields: ticketFields, rows: tickets, getRowId: ticket => ticket.id, views: mine}
+  const setupTickets = (options: Partial<UseCollectionOptions<Ticket>> = {}) =>
+    renderHook((props: Partial<UseCollectionOptions<Ticket>>) => useCollection({...ticketBase, ...props}), {initialProps: options})
+
+  it('resolves the filter value for the current user', () => {
+    const {result, rerender} = setupTickets({defaultView: 'mine', currentUser: ben})
+    expect(result.current.rows.map(ticket => ticket.id)).toEqual(['t2'])
+    expect(result.current.currentUser).toEqual(ben)
+    rerender({defaultView: 'mine', currentUser: ada})
+    expect(result.current.rows.map(ticket => ticket.id)).toEqual(['t1'])
+    expect(result.current.state.filters).toEqual([{field: 'owner', operator: 'in', values: ['@me']}])
+  })
+
+  it('shows nobody as "me" without a current user', () => {
+    expect(setupTickets({defaultView: 'mine'}).result.current.rows).toEqual([])
+  })
+
+  it('labels a reference from the loaded rows, per field', () => {
+    const {result} = setupTickets()
+    expect(result.current.referenceLabel('owner', 'u1')).toBe('Ada Example')
+    expect(result.current.referenceLabel('project', 'p2')).toBe('Workshop refit')
+    expect(result.current.referenceLabel('project', 'u1')).toBeUndefined()
+    expect(result.current.referenceLabel('owner', 'u9')).toBeUndefined()
+    expect(result.current.referenceLabel('title', 'u1')).toBeUndefined()
+  })
+
+  it('asks the option first and knows the current user', () => {
+    const {result} = setupTickets({
+      currentUser: {id: 'u7', label: 'Cleo Vantage'},
+      referenceLabel: (fieldId, recordId) => (fieldId === 'owner' && recordId === 'u9' ? 'Dana Quill' : fieldId === 'owner' && recordId === 'u1' ? 'A. Example' : undefined),
+    })
+    expect(result.current.referenceLabel('owner', 'u9')).toBe('Dana Quill')
+    expect(result.current.referenceLabel('owner', 'u1')).toBe('A. Example')
+    expect(result.current.referenceLabel('owner', 'u2')).toBe('Ben Sample')
+    expect(result.current.referenceLabel('owner', 'u7')).toBe('Cleo Vantage')
+  })
+
+  it('remembers the label of a row that is no longer loaded, as on another page of a server', () => {
+    const {result, rerender} = setupTickets({mode: 'server', rows: [tickets[0]!]})
+    expect(result.current.referenceLabel('owner', 'u1')).toBe('Ada Example')
+    rerender({mode: 'server', rows: [tickets[1]!]})
+    expect(result.current.referenceLabel('owner', 'u1')).toBe('Ada Example')
+    expect(result.current.referenceLabel('owner', 'u2')).toBe('Ben Sample')
+  })
+
+  it('keeps the collection while only an inline lookup is a new function', () => {
+    const {result, rerender} = setupTickets({referenceLabel: () => undefined, currentUser: {...ada}})
+    const first = result.current
+    rerender({referenceLabel: () => 'Any', currentUser: {...ada}})
+    expect(result.current).toBe(first)
+    expect(result.current.referenceLabel('owner', 'u9')).toBe('Any')
   })
 })
 

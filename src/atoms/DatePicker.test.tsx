@@ -51,6 +51,32 @@ describe('DatePicker', () => {
     expect(screen.queryByRole('button', {name: /, selected$/})).not.toBeInTheDocument()
   })
 
+  it('referenceDate gives the month of an empty picker, the today marker and the shortcuts', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<DatePicker value={null} onChange={onChange} referenceDate={new Date(2026, 4, 12, 15, 30)} />)
+    await user.click(screen.getByRole('button'))
+    expect(await screen.findByText(/^May 2026$/)).toBeInTheDocument()
+    expect(screen.getByRole('button', {name: 'Today, Tuesday, 12 May 2026'})).toBeInTheDocument()
+    await user.click(screen.getByText('Tomorrow'))
+    expect(onChange).toHaveBeenCalledWith('2026-05-13')
+  })
+
+  it('referenceDate marks today in the month of the value', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value="2026-05-19" onChange={() => {}} referenceDate={new Date(2026, 4, 12)} />)
+    await user.click(screen.getByRole('button'))
+    expect(await screen.findByRole('button', {name: 'Today, Tuesday, 12 May 2026'})).toBeInTheDocument()
+    expect(screen.getByRole('button', {name: 'Tuesday, 19 May 2026, selected'})).toBeInTheDocument()
+  })
+
+  it('names the popover', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value={null} onChange={() => {}} />)
+    await user.click(screen.getByRole('button'))
+    expect(await screen.findByRole('dialog', {name: 'Date'})).toBeInTheDocument()
+  })
+
   it('opens the calendar popover on trigger click', async () => {
     const user = userEvent.setup()
     render(<DatePicker value="2026-05-19" onChange={() => {}} />)

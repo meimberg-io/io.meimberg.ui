@@ -4,7 +4,7 @@
 
 import type {ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {RequestTile, requestRowActions} from '../internal/record-list/story-parts'
+import {RequestTile, requestGroupActions, requestRowActions} from '../internal/record-list/story-parts'
 import {CollectionTiles} from './CollectionTiles'
 import {StoryCollection, serviceRequests, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
@@ -63,4 +63,15 @@ export const Error: Story = {
 // The filters match nothing.
 export const Empty: Story = {
   render: () => <Tiles collection={{initialState: {search: 'no request has this text'}}} />,
+}
+
+// A group header takes a label of the app and actions, like the row list and the table.
+export const GroupLabelAndActions: Story = {
+  render: () => (
+    <Tiles
+      collection={{initialState: {grouping: 'team'}}}
+      groupLabel={({field, key, rows}) => `${field.label}: ${key === '' ? 'none' : key} · ${rows.filter(row => row.billable).length} billable`}
+      groupActions={({key}) => requestGroupActions(key)}
+    />
+  ),
 }

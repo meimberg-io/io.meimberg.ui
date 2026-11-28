@@ -275,6 +275,7 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
 
   return (
     <div className={cn('overflow-hidden rounded-lg border bg-card', className)} {...dataAttributes(props)} data-slot="data-table">
+      {/* `relative`: the visually hidden texts of cells are positioned against the scroll area and scroll with the rows. */}
       <div
         ref={scrollRef}
         role="region"
@@ -282,7 +283,7 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
         aria-busy={loading || undefined}
         tabIndex={scroll.scrolls ? 0 : undefined}
         style={{maxHeight}}
-        className="scroll-pb-row scroll-pt-row-head overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="relative scroll-pb-row scroll-pt-row-head overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         onScroll={scroll.measure}
         onKeyDown={onKeyDown}
       >

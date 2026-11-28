@@ -5,6 +5,7 @@ import type {AppShellLabels} from '../../templates/AppShell'
 import type {BreadcrumbLabels} from '../../ui/breadcrumb'
 import type {BreadcrumbsLabels} from '../../organisms/Breadcrumbs'
 import type {DataTableLabels} from '../../organisms/DataTable'
+import type {InfoBannerLabels} from '../../atoms/InfoBanner'
 import type {ItemActionsMenuLabels} from '../../molecules/ItemActionsMenu'
 import type {KpiTileLabels} from '../../molecules/KpiTile'
 import type {ListPageLabels} from '../../templates/ListPage'
@@ -32,6 +33,7 @@ export interface LayoutMessages {
   breadcrumb: BreadcrumbLabels
   breadcrumbs: BreadcrumbsLabels
   dataTable: DataTableLabels
+  infoBanner: InfoBannerLabels
   itemActionsMenu: ItemActionsMenuLabels
   kpiTile: KpiTileLabels
   listPage: ListPageLabels

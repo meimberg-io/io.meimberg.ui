@@ -10,6 +10,8 @@ export interface RowListLabels {
   /** `{count}` is the number of entries; used for a count of exactly one. */
   rowCountOne: string
   moreActions: string
+  /** Accessible name of the menu of a group's actions. */
+  groupActions: string
   loading: string
   emptyTitle: string
   emptyDescription: string
@@ -27,6 +29,7 @@ export const defaultRowListLabels: RowListLabels = {
   rowCount: '{count} entries',
   rowCountOne: '{count} entry',
   moreActions: 'More actions',
+  groupActions: 'Group actions',
   loading: 'Loading',
   emptyTitle: 'Nothing here yet',
   emptyDescription: 'There are no entries to show.',

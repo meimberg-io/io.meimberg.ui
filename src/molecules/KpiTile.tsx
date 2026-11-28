@@ -11,7 +11,10 @@
 //     over `icon`.
 //   • No test ids are wired: `data-*`/`aria-*` pass through to the root; the
 //     delta row carries `data-slot="delta"`.
-//   • `tone` drives sparkline, delta and chip colour semantically.
+//   • `tone` drives sparkline, delta and chip colour semantically; with
+//     `accentBar` it also colours a thin bar on the leading edge.
+//   • `children` is the app's own passive content under value and delta, e.g.
+//     a segmented bar. A bound tile is one button: no controls in there.
 //   • `variant` replaces separate emphasis/muted booleans (mutually exclusive).
 //   • The delta's comparison text (`labels.comparison`) names the reference
 //     period; the component itself has no notion of which period that is.
@@ -29,7 +32,7 @@ import {cn} from '../lib/cn'
 import type {IconComponent, Tone} from '../lib/variants'
 import {useLabels} from '../i18n/context'
 
-export type KpiTone = Extract<Tone, 'neutral' | 'success' | 'warning' | 'destructive'>
+export type KpiTone = Tone
 export type KpiVariant = 'default' | 'emphasis' | 'muted'
 
 export interface KpiDelta {
@@ -74,6 +77,10 @@ export interface KpiTileProps extends HTMLAttributes<HTMLDivElement> {
   /** Free-form ReactNode slot in the tone chip top-left — overrides `icon`. */
   accent?: ReactNode
   variant?: KpiVariant
+  /** Thin bar in the tone colour on the leading edge. Default `false`. */
+  accentBar?: boolean
+  /** The app's own passive content under value and delta, e.g. a segmented bar. */
+  children?: ReactNode
   /** Makes the tile a toggle for this filter value of the surrounding collection. */
   filter?: KpiTileFilter
   labels?: Partial<KpiTileLabels>
@@ -81,23 +88,38 @@ export interface KpiTileProps extends HTMLAttributes<HTMLDivElement> {
 
 const TONE_TEXT: Record<KpiTone, string> = {
   neutral: 'text-foreground',
+  primary: 'text-primary',
   success: 'text-success',
   warning: 'text-warning',
+  info: 'text-info',
   destructive: 'text-destructive',
 }
 
 const TONE_SPARK: Record<KpiTone, string> = {
   neutral: 'text-foreground/40',
+  primary: 'text-primary',
   success: 'text-success',
   warning: 'text-warning',
+  info: 'text-info',
   destructive: 'text-destructive',
 }
 
 const TONE_CHIP: Record<KpiTone, string> = {
   neutral: 'bg-muted text-foreground',
+  primary: 'bg-primary/15 text-primary',
   success: 'bg-success/15 text-success',
   warning: 'bg-warning/15 text-warning',
+  info: 'bg-info/15 text-info',
   destructive: 'bg-destructive/15 text-destructive',
+}
+
+const TONE_BAR: Record<KpiTone, string> = {
+  neutral: 'bg-muted-foreground/40',
+  primary: 'bg-primary',
+  success: 'bg-success',
+  warning: 'bg-warning',
+  info: 'bg-info',
+  destructive: 'bg-destructive',
 }
 
 export function KpiTile({
@@ -110,6 +132,8 @@ export function KpiTile({
   icon: IconCmp,
   accent,
   variant = 'default',
+  accentBar = false,
+  children,
   filter,
   className,
   labels,
@@ -157,6 +181,7 @@ export function KpiTile({
       className={cn(
         'rounded-lg border border-border bg-card p-4 flex flex-col gap-2',
         isEmphasis && 'ring-1 ring-success/30',
+        accentBar && 'relative overflow-hidden',
         bound &&
           'cursor-pointer text-left transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary',
         className,
@@ -166,6 +191,7 @@ export function KpiTile({
         ? {role: 'button', tabIndex: 0, 'aria-pressed': pressed, onClick: handleClick, onKeyDown: handleKeyDown}
         : {onClick, onKeyDown})}
     >
+      {accentBar && <span aria-hidden data-slot="accent-bar" className={cn('absolute inset-y-0 left-0 w-1', TONE_BAR[tone])} />}
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           {chip && (
@@ -209,6 +235,7 @@ export function KpiTile({
         )}
       </div>
       {delta && <DeltaRow delta={delta} tone={tone} comparison={l.comparison} />}
+      {children != null && <div data-slot="content">{children}</div>}
     </div>
   )
 }
@@ -240,8 +267,8 @@ function DeltaRow({
     : delta.direction === 'flat'
     ? 'text-muted-foreground/60'
     : 'text-destructive'
-  // Tinted tiles (success/warning/destructive) keep their tile tone instead of the
-  // delta heuristic — the arrow still communicates up/down.
+  // A tile with a tone keeps that tone instead of the delta heuristic — the
+  // arrow still communicates up/down.
   const visualClass = tone === 'neutral' ? colorClass : TONE_TEXT[tone]
   const sign = delta.value > 0 ? '+' : ''
   return (

@@ -57,6 +57,7 @@ const views: CollectionView[] = [
     state: {filters: [openFilter], sort: [{field: 'due', direction: 'asc'}], grouping: 'status', columns: ['title', 'due'], display: {duration: 'decimal'}},
   },
   {id: 'mine', label: 'Mine', state: {search: 'printer', density: 'compact', viewType: 'cards'}},
+  {id: 'wide', label: 'Wide', state: {columnSizes: {title: 320, due: 96}}},
 ]
 
 const options = {fields, views}
@@ -129,6 +130,13 @@ describe('serializeCollection', () => {
     expect(query(snapshot('all', {filters: [{field: 'due', operator: 'between', values: ['@thisWeek']}]}))).toBe('f.due=between:@thisWeek')
   })
 
+  it('writes and reads the token for the current user', () => {
+    const mine: FilterCondition = {field: 'owner', operator: 'in', values: ['@me']}
+    expect(query(snapshot('all', {filters: [mine]}))).toBe('f.owner=in:@me')
+    expect(parse('f.owner=in:@me').state.filters).toEqual([mine])
+    expect(parse('f.project=notIn:@me,p1').state.filters).toEqual([{field: 'project', operator: 'notIn', values: ['@me', 'p1']}])
+  })
+
   it('puts every name behind the prefix', () => {
     expect(query(snapshot('open', {...openState, search: 'x', filters: [], display: {a: '1'}}, 2), {prefix: 't'})).toBe(
       't.view=open&t.q=x&t.f=&t.d.a=1&t.page=2',
@@ -141,7 +149,15 @@ describe('serializeCollection', () => {
   })
 
   it('writes the whole state for a view it does not know', () => {
-    expect(query(snapshot('fresh', {grouping: 'status'}))).toBe('view=fresh&q=&f=&sort=&group=status&cols=*&density=comfortable&as=table&d=')
+    expect(query(snapshot('fresh', {grouping: 'status'}))).toBe('view=fresh&q=&f=&sort=&group=status&cols=*&w=&density=comfortable&as=table&d=')
+  })
+
+  it('writes the column widths as a whole when they deviate from the view', () => {
+    expect(query(snapshot('all', {columnSizes: {title: 320, due: 96}}))).toBe('w.title=320&w.due=96')
+    expect(query(snapshot('wide', {columnSizes: {title: 320, due: 96}}))).toBe('view=wide')
+    expect(query(snapshot('wide', {columnSizes: {title: 400, due: 96}}))).toBe('view=wide&w.title=400&w.due=96')
+    expect(query(snapshot('wide', {columnSizes: {}}))).toBe('view=wide&w=')
+    expect(query(snapshot('all', {columnSizes: {title: 320}}), {prefix: 't'})).toBe('t.w.title=320')
   })
 
   it('applies the collection defaults before comparing', () => {
@@ -277,6 +293,27 @@ describe('parseCollection', () => {
   })
 })
 
+describe('column widths in the address', () => {
+  it('reads the widths of known fields and replaces the widths of the view as a whole', () => {
+    expect(parse('w.title=320&w.due=96').state.columnSizes).toEqual({title: 320, due: 96})
+    expect(parse('view=wide&w.title=400').state.columnSizes).toEqual({title: 400})
+    expect(parse('view=wide&w=').state.columnSizes).toEqual({})
+    expect(parse('view=wide').state.columnSizes).toEqual({title: 320, due: 96})
+    expect(parse('t.w.title=200', {prefix: 't'}).state.columnSizes).toEqual({title: 200})
+  })
+
+  it('drops an unknown field and a width that is no whole number of px from 1 to 5000', () => {
+    expect(parse('w.gone=200&w.title=wide&w.due=0&w.month=12.5&w.start=-4&w.count=99999&w.amount=120').state.columnSizes).toEqual({amount: 120})
+    expect(parse('view=wide&w.gone=200').state.columnSizes).toEqual({title: 320, due: 96})
+    expect(parse('w.title=100&w.title=200').state.columnSizes).toEqual({title: 100})
+  })
+
+  it('keeps the parameters of another collection when merging', () => {
+    const merged = mergeCollectionParams(new URLSearchParams('w.title=100&other.w.title=7'), serializeCollection(snapshot('all', {columnSizes: {due: 80}}), {views}))
+    expect(merged.toString()).toBe('other.w.title=7&w.due=80')
+  })
+})
+
 describe('mergeCollectionParams', () => {
   it('replaces the parameters of the collection and keeps the others', () => {
     const current = new URLSearchParams('tab=list&view=open&q=old&f.status=in:new&f=&sort=title&group=-&cols=a&density=compact&as=cards&d.x=1&d=&page=2&debug=1')
@@ -387,6 +424,7 @@ function randomState(random: Random, base: CollectionState): CollectionState {
   if (random.chance(0.4)) next.sort = random.subset(ids).map(field => ({field, direction: random.pick(['asc', 'desc'] as const)}))
   if (random.chance(0.4)) next.grouping = random.chance(0.3) ? null : random.pick(ids)
   if (random.chance(0.4)) next.columns = random.chance(0.3) ? null : random.subset(ids)
+  if (random.chance(0.3)) next.columnSizes = Object.fromEntries(random.subset(ids).map(id => [id, 40 + random.int(1000)]))
   if (random.chance(0.3)) next.density = random.pick(['comfortable', 'compact'] as const)
   if (random.chance(0.3)) next.viewType = random.pick(['table', 'list', 'cards', 'board view'])
   if (random.chance(0.3)) next.display = Object.fromEntries(random.subset(['duration', 'rows', 'a.b', 'ü', 'x y']).map(key => [key, random.pick(TEXTS)]))

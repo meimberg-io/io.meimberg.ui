@@ -7,8 +7,14 @@
 // (`headerStart`, e.g. breadcrumbs; `headerEnd`, e.g. action buttons) and the
 // scrollable main area. No content padding — pages bring their own (e.g. via
 // PageContainer).
+//
+// The frame has the height of the viewport and the main area scrolls, not the
+// document. The main area therefore has a definite height: a page can fill it
+// (`ListPage` with `layout="fill"`) and scroll only its content. While the
+// main area scrolls it is a tab stop, so the keyboard can scroll a page that
+// has nothing focusable in it.
 
-import type {ReactNode} from 'react'
+import {useLayoutEffect, useRef, useState, type ReactNode, type RefObject} from 'react'
 import {SidebarProvider, SidebarTrigger} from '../ui/sidebar'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
@@ -30,28 +36,66 @@ export interface AppShellProps {
   /** Top bar, right side (e.g. action buttons). */
   headerEnd?: ReactNode
   children: ReactNode
-  /** Extra classes for the frame (`min-h-screen flex w-full`). */
+  /** Extra classes for the frame (`flex h-svh w-full`). */
   className?: string
   labels?: Partial<AppShellLabels>
 }
 
+/** Whether the content of `ref` is higher than the element, so that it scrolls. */
+function useScrollsVertically(ref: RefObject<HTMLElement | null>): boolean {
+  const [scrolls, setScrolls] = useState(false)
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const measure = () => setScrolls(element.scrollHeight > element.clientHeight + 1)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    // The size of the area and of the page inside it: either changes whether it scrolls.
+    const observer = new ResizeObserver(measure)
+    const observe = () => {
+      observer.disconnect()
+      observer.observe(element)
+      for (const child of Array.from(element.children)) observer.observe(child)
+    }
+    observe()
+    const children = new MutationObserver(() => {
+      observe()
+      measure()
+    })
+    children.observe(element, {childList: true})
+    return () => {
+      observer.disconnect()
+      children.disconnect()
+    }
+  }, [ref])
+  return scrolls
+}
+
 export function AppShell({sidebar, headerStart, headerEnd, children, className, labels}: AppShellProps) {
   const l = useLabels('appShell', defaultLabels, labels)
+  const mainRef = useRef<HTMLElement>(null)
+  const mainScrolls = useScrollsVertically(mainRef)
   return (
     <SidebarProvider>
-      <div className={cn('min-h-screen flex w-full', className)}>
+      <div className={cn('flex h-svh w-full', className)}>
         {sidebar}
-        <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-14 flex items-center gap-3 border-b border-border px-4 bg-surface-1">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-surface-1 px-4">
             <SidebarTrigger
               className="text-muted-foreground hover:text-foreground"
               aria-label={l.toggleSidebar}
               title={l.toggleSidebar}
             />
             {headerStart}
-            {headerEnd ? <div className="ml-auto flex items-center gap-2">{headerEnd}</div> : null}
+            {headerEnd ? <div className="ml-auto flex shrink-0 items-center gap-2">{headerEnd}</div> : null}
           </header>
-          <main className="flex-1 overflow-auto">{children}</main>
+          <main
+            ref={mainRef}
+            tabIndex={mainScrolls ? 0 : undefined}
+            className="min-h-0 flex-1 overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            {children}
+          </main>
         </div>
       </div>
     </SidebarProvider>

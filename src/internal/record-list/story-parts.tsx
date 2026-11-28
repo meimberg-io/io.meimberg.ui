@@ -8,7 +8,7 @@ import type {Action, RowActions} from '../../lib/actions'
 import {formatDateValue} from '../../lib/datetime'
 import {formatCurrency, formatDuration} from '../../lib/format'
 import {PRIORITY_OPTIONS, STATUS_OPTIONS, type ServiceRequest} from '../../organisms/collection-story-data'
-import {Check, DeleteIcon, ExternalLink, UserPlus} from '../../particles/icons'
+import {Archive, Check, DeleteIcon, ExternalLink, Plus, UserPlus} from '../../particles/icons'
 
 const statusOf = (request: ServiceRequest) => STATUS_OPTIONS.find(option => option.value === request.status)
 const priorityOf = (request: ServiceRequest) => PRIORITY_OPTIONS.find(option => option.value === request.priority)
@@ -82,5 +82,18 @@ export function requestBulkActions(requests: ServiceRequest[]): Action[] {
     {id: 'assign', label: 'Assign to me', icon: UserPlus, run: () => {}},
     {id: 'done', label: 'Mark as done', icon: Check, disabled: requests.every(request => request.status === 'done'), run: () => {}},
     {id: 'delete', label: 'Delete', icon: DeleteIcon, tone: 'destructive', run: () => {}},
+  ]
+}
+
+/** What can be done with one group of requests: adding one is the direct action, the rest sits in the menu. */
+export function requestGroupActions(groupKey: string): Action[] {
+  return [
+    {id: `add-${groupKey}`, label: 'Add request', icon: Plus, primary: true, run: () => {}},
+    {
+      id: `status-${groupKey}`,
+      label: 'Set status of all',
+      children: STATUS_OPTIONS.map(option => ({id: `status-${groupKey}-${option.value}`, label: option.label, run: () => {}})),
+    },
+    {id: `archive-${groupKey}`, label: 'Archive all', icon: Archive, run: () => {}},
   ]
 }

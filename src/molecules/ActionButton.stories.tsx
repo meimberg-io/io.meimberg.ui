@@ -40,3 +40,20 @@ export const DisabledWithReason: Story = {
 export const AsLink: Story = {
   args: {action: {id: 'open', label: 'Open record', icon: ExternalLink, href: '#record'}},
 }
+
+const STATUS_CHILDREN = [
+  {id: 'new', label: 'New', run: () => undefined},
+  {id: 'active', label: 'In progress', run: () => undefined},
+  {id: 'done', label: 'Done', run: () => undefined},
+]
+
+export const WithSubActions: Story = {
+  name: 'Sub-actions open a menu',
+  render: () => (
+    <div className="flex items-center gap-3">
+      <ActionButton action={{id: 'status', label: 'Set status', children: STATUS_CHILDREN}} />
+      <ActionButton iconOnly action={{id: 'status-icon', label: 'Set status', icon: EditIcon, children: STATUS_CHILDREN}} />
+      <ActionButton action={{id: 'status-off', label: 'Set status', disabled: 'Select a row first', children: STATUS_CHILDREN}} />
+    </div>
+  ),
+}

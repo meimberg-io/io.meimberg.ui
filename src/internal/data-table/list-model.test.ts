@@ -87,9 +87,16 @@ describe('buildServerGroups', () => {
     expect(groups[2]!.rows.map(getWorkOrderId)).toEqual(['a', 'c'])
   })
 
-  it('keeps a group without loaded rows and appends rows of unknown keys as a group of their own', () => {
-    const groups = buildServerGroups([order('x', {status: 'blocked'})], status, [{key: 'done', label: 'Done', count: 7}])
+  // `rows` is one page of the answer: a page shows the headers of its own rows, and of the groups marked `always`.
+  it('leaves out a group without loaded rows unless it is marked always, and appends rows of unknown keys as a group of their own', () => {
+    const page = [order('x', {status: 'blocked'}), order('y', {status: 'open'})]
+    const groups = buildServerGroups(page, status, [
+      {key: 'open', label: 'Open', count: 4},
+      {key: 'active', label: 'In progress', count: 9},
+      {key: 'done', label: 'Done', count: 7, always: true},
+    ])
     expect(groups.map(group => [group.key, group.count, group.rows.length])).toEqual([
+      ['open', 4, 1],
       ['done', 7, 0],
       ['blocked', 1, 1],
     ])

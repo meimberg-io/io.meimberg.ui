@@ -27,6 +27,31 @@ export const SmallTrigger: Story = {args: {size: 'xs'}}
 
 export const AlignedToTheStart: Story = {args: {align: 'start'}}
 
+const STATUS_ACTIONS: Action[] = [
+  {id: 'edit', label: 'Edit', icon: EditIcon, shortcut: 'e', run: () => undefined},
+  {
+    id: 'status',
+    label: 'Set status',
+    children: [
+      {id: 'new', label: 'New', run: () => undefined},
+      {id: 'active', label: 'In progress', run: () => undefined},
+      {id: 'done', label: 'Done', run: () => undefined},
+    ],
+  },
+  {
+    id: 'move',
+    label: 'Move to',
+    disabled: 'The order is locked',
+    children: [{id: 'archive', label: 'Archive'}],
+  },
+  {id: 'delete', label: 'Delete', icon: DeleteIcon, tone: 'destructive', run: () => undefined},
+]
+
+export const WithSubActions: Story = {
+  name: 'Sub-actions as a submenu',
+  args: {actions: STATUS_ACTIONS},
+}
+
 export const Empty: Story = {
   name: 'Empty list renders nothing',
   args: {actions: []},

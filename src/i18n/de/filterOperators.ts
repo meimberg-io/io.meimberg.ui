@@ -25,4 +25,5 @@ export const filterOperators: FilterOperatorLabels = {
   notEmpty: 'ist nicht leer',
   true: 'Ja',
   false: 'Nein',
+  me: 'Ich',
 }

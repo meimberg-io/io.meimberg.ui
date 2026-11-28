@@ -1,12 +1,20 @@
 // The list page (ST-01) with every zone on the invented service requests. The
 // page reads one collection; the stories differ in the state it starts with.
+//
+// Every story stands in an area with the height of the viewport, like the main
+// area of the app frame: the page fills it and its content scrolls inside. The
+// stories "in the app frame" show both layouts inside `AppShell`. Below 768 px
+// the page flows in either layout; switch the Storybook viewport to see it.
 
-import type {Meta, StoryObj} from '@storybook/react-vite'
+import type {ReactNode} from 'react'
+import type {Decorator, Meta, StoryObj} from '@storybook/react-vite'
 import {expect, userEvent, within} from 'storybook/test'
 import {InfoBanner} from '../atoms/InfoBanner'
 import {RequestRow, RequestTile, requestBulkActions, requestRowActions} from '../internal/record-list/story-parts'
 import type {Action} from '../lib/actions'
 import {KpiTile} from '../molecules/KpiTile'
+import {AppSidebar, type SidebarNavGroup} from '../organisms/AppSidebar'
+import {Breadcrumbs} from '../organisms/Breadcrumbs'
 import {CollectionBreakdown} from '../organisms/CollectionBreakdown'
 import {CollectionList} from '../organisms/CollectionList'
 import {CollectionTable} from '../organisms/CollectionTable'
@@ -19,13 +27,22 @@ import {
   type StoryCollectionOptions,
 } from '../organisms/collection-story-data'
 import type {DisplayOption, DisplayViewType} from '../organisms/DisplayMenu'
-import {Download, LayoutGrid, List, Plus, Table2, Upload} from '../particles/icons'
+import {Download, House, Inbox, LayoutGrid, List, Plus, Settings, Table2, Upload} from '../particles/icons'
+import {AppShell} from './AppShell'
 import {ListPage, type ListPageProps} from './ListPage'
+
+/** An area with a definite height that scrolls, as the main area of `AppShell` is. */
+const inMainArea: Decorator = Story => (
+  <div className="h-svh overflow-auto">
+    <Story />
+  </div>
+)
 
 const meta: Meta<typeof ListPage> = {
   title: '05 Templates/ListPage',
   component: ListPage,
   parameters: {layout: 'fullscreen'},
+  decorators: [inMainArea],
 }
 export default meta
 
@@ -47,13 +64,14 @@ const VIEW_TYPES: DisplayViewType[] = [
   {key: 'tiles', label: 'Tiles', icon: LayoutGrid},
 ]
 
+// An option of the app's own; the format of durations is built in.
 const DISPLAY_OPTIONS: DisplayOption[] = [
   {
-    key: 'duration',
-    label: 'Durations',
+    key: 'owner',
+    label: 'Owner shown as',
     choices: [
-      {value: 'hm', label: 'Hours and minutes'},
-      {value: 'decimal', label: 'Decimal hours'},
+      {value: 'name', label: 'Name'},
+      {value: 'initials', label: 'Initials'},
     ],
   },
 ]
@@ -187,4 +205,94 @@ export const CompactDensity: Story = {
 // Without views, intro, filters, selection and aside only header, toolbar, content and footer are left (R-21).
 export const RestingState: Story = {
   render: () => <RequestsPage start={{views: [], initialUserViews: null}} actions={PAGE_ACTIONS.slice(0, 1)} toolbarActions={undefined} />,
+}
+
+const MANY_ROWS: ServiceRequest[] = Array.from({length: 10000}, (_, index) => ({
+  ...serviceRequests[index % serviceRequests.length],
+  id: `SR-${String(10000 + index)}`,
+}))
+
+const NAVIGATION: SidebarNavGroup[] = [
+  {
+    label: 'Service',
+    items: [
+      {label: 'Home', href: '/', icon: <House className="h-4 w-4" />},
+      {label: 'Requests', href: '/requests', icon: <Inbox className="h-4 w-4" />},
+    ],
+  },
+  {items: [{label: 'Settings', href: '/settings', icon: <Settings className="h-4 w-4" />}]},
+]
+
+function InAppFrame({children}: {children: ReactNode}) {
+  return (
+    <AppShell
+      sidebar={<AppSidebar groups={NAVIGATION} currentPath="/requests" header={({collapsed}) => <span className="body font-bold">{collapsed ? 'S' : 'Service desk'}</span>} />}
+      headerStart={<Breadcrumbs className="hidden md:block" rootLabel="Home" items={[{label: 'Requests'}]} />}
+    >
+      {children}
+    </AppShell>
+  )
+}
+
+// `layout="fill"` (default) in the app frame: header, tabs, toolbar and footer stay, the table takes the rest of
+// the height and scrolls inside; its summary row sticks to the bottom. 10,000 rows, only the ones in view are rendered.
+export const FillInAppFrame: Story = {
+  name: 'Fill, in the app frame (10,000 rows)',
+  render: () => (
+    <InAppFrame>
+      <RequestsPage
+        intro={KPIS}
+        bulkActions={requestBulkActions}
+        aside={<CollectionBreakdown field="status" />}
+        asideTitle="By status"
+        start={{rows: MANY_ROWS, initialSelection: ['SR-10001', 'SR-10002']}}
+      />
+    </InAppFrame>
+  ),
+}
+
+// The row list fills the same way; the sums stand in the footer of the page.
+export const FillRowListInAppFrame: Story = {
+  name: 'Fill, row list in the app frame (10,000 rows)',
+  render: () => (
+    <InAppFrame>
+      <RequestsPage start={{rows: MANY_ROWS, defaults: {viewType: 'list'}, initialState: {grouping: 'status'}}} />
+    </InAppFrame>
+  ),
+}
+
+// Tiles are not virtualised: the content area of the page scrolls.
+export const FillTilesInAppFrame: Story = {
+  name: 'Fill, tiles in the app frame',
+  render: () => (
+    <InAppFrame>
+      <RequestsPage start={{rows: serviceRequests, defaults: {viewType: 'tiles'}}} />
+    </InAppFrame>
+  ),
+}
+
+// Few rows: the table ends with its rows, the footer stays at the bottom of the page.
+export const FillWithFewRows: Story = {
+  name: 'Fill, few rows',
+  render: () => (
+    <InAppFrame>
+      <RequestsPage start={{rows: ROWS.slice(0, 5)}} />
+    </InAppFrame>
+  ),
+}
+
+// `layout="flow"`: the page grows with its rows and the main area of the frame scrolls.
+export const FlowInAppFrame: Story = {
+  name: 'Flow, in the app frame',
+  render: () => (
+    <InAppFrame>
+      <RequestsPage layout="flow" intro={KPIS} start={{rows: serviceRequests}} />
+    </InAppFrame>
+  ),
+}
+
+// The collection pages in the client (`pageSize` of `useCollection`): the table shows one page, its summary row
+// the sums of every page, the footer the count and the pages.
+export const WithPaging: Story = {
+  render: () => <RequestsPage start={{rows: serviceRequests, pageSize: 10, initialPage: 2, initialState: {grouping: 'status'}}} />,
 }

@@ -5,7 +5,7 @@ import {useState, type ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
-import {RequestRow, requestRowActions} from '../internal/record-list/story-parts'
+import {RequestRow, requestGroupActions, requestRowActions} from '../internal/record-list/story-parts'
 import {formatCurrency, formatDuration} from '../lib/format'
 import {RowList, type RowListGroup} from './RowList'
 import {STATUS_OPTIONS, getServiceRequestId, serviceRequests, type ServiceRequest} from './collection-story-data'
@@ -128,5 +128,25 @@ export const GermanLocale: Story = {
     <UiI18nProvider {...de}>
       <SelectableList groups={groupByStatus(FIRST_ROWS)} rowActions={requestRowActions} />
     </UiI18nProvider>
+  ),
+}
+
+// The header of a group takes its own label and actions: one marked primary as a button, the rest in a menu.
+export const GroupLabelAndActions: Story = {
+  render: () => (
+    <List
+      groups={groupByStatus(FIRST_ROWS)}
+      groupLabel={({key, rows}) => `${STATUS_OPTIONS.find(option => option.value === key)?.label ?? key}, ${rows.filter(row => row.owner === null).length} unassigned`}
+      groupActions={group => requestGroupActions(group.key)}
+    />
+  ),
+}
+
+// `maxHeight="fill"`: the list takes the height of its parent, here a box of 360 px, and scrolls inside it.
+export const FillsItsParent: Story = {
+  render: () => (
+    <div className="h-[360px]">
+      <List rows={MANY_ROWS} maxHeight="fill" />
+    </div>
   ),
 }

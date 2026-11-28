@@ -22,6 +22,11 @@ export interface ViewTabsLabels {
   cancel: string
   rename: string
   delete: string
+  /** Title of the question before a view is deleted; `{view}` is its label. */
+  deleteTitle: string
+  deleteDescription: string
+  /** The button that deletes the view. */
+  deleteConfirm: string
   /** Trigger of the menu that holds the tabs that do not fit. */
   more: string
 }
@@ -39,6 +44,9 @@ export const defaultViewTabsLabels: ViewTabsLabels = {
   cancel: 'Cancel',
   rename: 'Rename',
   delete: 'Delete',
+  deleteTitle: 'Delete the view "{view}"?',
+  deleteDescription: 'The view is removed for good. The rows it shows are not affected.',
+  deleteConfirm: 'Delete view',
   more: 'More',
 }
 
@@ -46,6 +54,8 @@ export interface FilterMenuLabels {
   trigger: string
   /** Added to the accessible name of the trigger; `{count}` is the number of conditions. */
   activeCount: string
+  /** Added to the accessible name of the trigger; `{count}` is the number of pinned filters the toolbar has no room for. */
+  hiddenCount: string
   /** Accessible name of the list of fields. */
   fields: string
   searchFields: string
@@ -73,6 +83,7 @@ export interface FilterMenuLabels {
 export const defaultFilterMenuLabels: FilterMenuLabels = {
   trigger: 'Filter',
   activeCount: '{count} active',
+  hiddenCount: '{count} more pinned filters in the menu',
   fields: 'Fields',
   searchFields: 'Search fields…',
   noFields: 'No field matches',
@@ -111,6 +122,12 @@ export interface DisplayMenuLabels {
   density: string
   comfortable: string
   compact: string
+  /** Title of the built-in option for the format of duration fields. */
+  durationFormat: string
+  /** Durations as hours and minutes, e.g. 1:30. */
+  durationHm: string
+  /** Durations as decimal hours, e.g. 1.5. */
+  durationDecimal: string
 }
 
 export const defaultDisplayMenuLabels: DisplayMenuLabels = {
@@ -129,6 +146,9 @@ export const defaultDisplayMenuLabels: DisplayMenuLabels = {
   density: 'Density',
   comfortable: 'Comfortable',
   compact: 'Compact',
+  durationFormat: 'Duration format',
+  durationHm: 'Hours:minutes',
+  durationDecimal: 'Decimal',
 }
 
 export interface ToolbarLabels {

@@ -4,6 +4,10 @@
 // it: the row actions, how a row opens and the bulk actions. Table, row list
 // and tiles read it, so the three show the same actions (R-12) and a content
 // component needs no props for them.
+//
+// The other direction: a content component that shows the sums itself (the
+// summary row of the table) claims them, and the footer of the page leaves
+// them out, so the sums stand in one place.
 
 import {createContext, useContext, type ReactNode} from 'react'
 import type {Action, RowActions} from '../lib/actions'
@@ -13,8 +17,14 @@ export interface ListPageContextValue<Row> {
   onRowOpen?: (row: Row) => void
   /** With bulk actions the content offers selection (R-11). */
   bulkActions?: (rows: Row[]) => Action[]
-  /** Whether the page shows count and sums in its footer; a table then leaves out its own totals row. */
-  footer?: boolean
+  /** Server mode: the sums of the whole result by field id, for the content component that shows them. */
+  totals?: Record<string, number | null>
+  /** The content takes the height the page gives it and scrolls inside; table and row list virtualise against it. */
+  fill?: boolean
+  /** A content component shows the sums; the footer of the page leaves them out. */
+  sumsInContent?: boolean
+  /** Called by a content component while it shows the sums itself; returns the release. */
+  claimSums?: () => () => void
 }
 
 const NO_LIST_PAGE: ListPageContextValue<unknown> = {}

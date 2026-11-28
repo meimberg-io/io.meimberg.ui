@@ -1,8 +1,8 @@
-import {describe, expect, it, vi} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import {act, render, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type {Collection} from '../hooks/use-collection'
-import {TicketCollection, tickets, type Ticket, type TicketCollectionProps} from '../internal/record-list/test-harness'
+import {TicketCollection, ticketFields, tickets, type Ticket, type TicketCollectionProps} from '../internal/record-list/test-harness'
 import type {RowActions} from '../lib/actions'
 import {CollectionList, type CollectionListProps} from './CollectionList'
 
@@ -78,6 +78,81 @@ describe('CollectionList', () => {
     expect(container.querySelector('[data-slot="collection-list"]')).toHaveAttribute('data-density', 'comfortable')
     act(() => collection().setDensity('compact'))
     expect(container.querySelector('[data-slot="collection-list"]')).toHaveAttribute('data-density', 'compact')
+  })
+
+  it('shows one page of a paging collection, with the count and the sums of the whole group in its header', () => {
+    const {collection} = setup({}, {options: {pageSize: 1}})
+    act(() => collection().setGrouping('status'))
+    expect(titles()).toEqual(['Unlock account'])
+    act(() => collection().setPage(3))
+    expect(titles()).toHaveLength(1)
+    const done = groupHeader('Done')
+    expect(within(done).getByText('2 entries')).toBeInTheDocument()
+    expect(within(done).getByText('Cost').nextElementSibling).toHaveTextContent('€500.00')
+  })
+
+  it('colours a sum in a group header by the thresholds of its field', () => {
+    const fields = ticketFields.map(field => (field.id === 'cost' ? {...field, thresholds: [{from: 450, tone: 'destructive' as const}]} : field))
+    const {collection} = setup({}, {options: {fields}})
+    act(() => collection().setGrouping('status'))
+    expect(within(groupHeader('Done')).getByText('€500.00')).toHaveClass('text-destructive')
+    expect(within(groupHeader('New')).getByText('€100.00')).not.toHaveClass('text-destructive')
+  })
+
+  describe('group header', () => {
+    it('renders the label through `groupLabel`, with the field, the key and the rows like the table', () => {
+      const groupLabel = vi.fn(({field, key, rows}: {field: {label: string}; key: string; rows: Ticket[]}) => `${field.label} ${key}: ${rows.length}`)
+      const {collection} = setup({groupLabel})
+      act(() => collection().setGrouping('status'))
+      expect(groupLabels()).toEqual(['Status new: 1', 'Status active: 1', 'Status done: 2'])
+      expect(groupLabel).toHaveBeenCalledWith({field: collection().fields[1], key: 'done', rows: [tickets[0], tickets[2]]})
+    })
+
+    it('shows the actions of a group at the end of its header', async () => {
+      const user = userEvent.setup()
+      const run = vi.fn()
+      const groupActions = vi.fn((group: {key: string; rows: Ticket[]}) => [
+        {id: 'add', label: `Add ${group.key}`, primary: true, run: () => run(group.key, group.rows.length)},
+        {id: 'close', label: 'Close all'},
+      ])
+      const {collection} = setup({groupActions})
+      expect(groupActions).not.toHaveBeenCalled()
+      act(() => collection().setGrouping('status'))
+      const header = groupHeader('Done')
+      await user.click(within(header).getByRole('button', {name: 'Add done'}))
+      expect(run).toHaveBeenCalledWith('done', 2)
+      expect(groupActions.mock.calls[0][0]).toMatchObject({field: collection().fields[1]})
+      await user.click(within(header).getByRole('button', {name: 'Group actions'}))
+      expect((await screen.findAllByRole('menuitem')).map(item => item.textContent)).toEqual(['Close all'])
+    })
+  })
+
+  describe('height', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+    const frame = () => document.querySelector<HTMLElement>('[data-slot="row-list"]')!
+    const withLayout = () => vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800)
+
+    it('grows with its content by default and fills its parent with `maxHeight="fill"`', () => {
+      withLayout()
+      const {unmount} = setup()
+      expect(frame()).not.toHaveClass('max-h-full')
+      unmount()
+      setup({maxHeight: 'fill', className: 'mt-2'})
+      expect(document.querySelector('[data-slot="collection-list"]')).toHaveClass('flex', 'h-full', 'min-h-0', 'flex-col', 'mt-2')
+      expect(frame()).toHaveClass('max-h-full', 'min-h-0')
+    })
+
+    it('fills inside a page that fills, and a height of its own wins', () => {
+      withLayout()
+      const {unmount} = setup({}, {page: {fill: true}})
+      expect(frame()).toHaveClass('max-h-full')
+      unmount()
+      setup({maxHeight: 400}, {page: {fill: true}})
+      expect(frame()).not.toHaveClass('max-h-full')
+      expect((frame().firstElementChild as HTMLElement).style.maxHeight).toBe('400px')
+    })
   })
 
   describe('selection', () => {

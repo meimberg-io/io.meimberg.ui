@@ -11,6 +11,9 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
+// A fixed "today": the shortcuts, the today marker and the month of an empty picker do not follow the clock.
+const TODAY = new Date(2026, 4, 12)
+
 function Demo({
   initial,
   allowClear,
@@ -30,6 +33,7 @@ function Demo({
       <DatePicker
         value={value}
         onChange={setValue}
+        referenceDate={TODAY}
         allowClear={allowClear}
         disabled={disabled}
         min={min}
@@ -67,6 +71,7 @@ function SmDemo({initial, placeholder}: {initial: string | null; placeholder?: s
       <DatePicker
         value={value}
         onChange={setValue}
+        referenceDate={TODAY}
         size='sm'
         placeholder={placeholder}
         allowClear
@@ -92,6 +97,7 @@ function CustomLabelsDemo() {
       <DatePicker
         value={value}
         onChange={setValue}
+        referenceDate={TODAY}
         allowClear
         labels={{placeholder: 'Set a deadline…', today: 'Right now'}}
       />
@@ -102,4 +108,25 @@ function CustomLabelsDemo() {
 export const CustomLabels: Story = {
   name: 'Custom labels',
   render: () => <CustomLabelsDemo />,
+}
+
+function OpenDemo() {
+  const [value, setValue] = useState<string | null>(null)
+  return (
+    <div className='w-[260px]'>
+      <DatePicker value={value} onChange={setValue} referenceDate={TODAY} allowClear />
+    </div>
+  )
+}
+
+/**
+ * `referenceDate` is the day that counts as today: the open picker shows its
+ * month, marks it in the calendar and derives the shortcuts from it.
+ */
+export const OpenWithReferenceDate: Story = {
+  name: 'Open, fixed reference date',
+  render: () => <OpenDemo />,
+  play: async ({canvasElement}) => {
+    canvasElement.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')?.click()
+  },
 }

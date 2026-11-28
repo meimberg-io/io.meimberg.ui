@@ -3,17 +3,28 @@
 // ActionMenu — renders `Action[]` as a dropdown menu behind a "more" icon
 // button. `ActionMenuItems` holds the items alone and renders them for a
 // dropdown or a context menu frame, so both show the same actions the same way.
+// An action with `children` is a submenu of its sub-actions in either frame.
 
 import {Fragment} from 'react'
 import {IconButton} from '../atoms/IconButton'
-import {isActionDisabled, visibleActions, type Action} from '../lib/actions'
+import {isActionDisabled, subActions, visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
 import {formatShortcut} from '../lib/shortcut'
 import type {ControlSize} from '../lib/variants'
 import {MoreVertical} from '../particles/icons'
 import {useLabels} from '../i18n/context'
-import {ContextMenuItem, ContextMenuShortcut} from '../ui/context-menu'
-import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger} from '../ui/dropdown-menu'
+import {ContextMenuItem, ContextMenuPortal, ContextMenuShortcut, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger} from '../ui/context-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu'
 import type {ActionLinkComponent} from './ActionButton'
 
 export interface ActionMenuLabels {
@@ -28,10 +39,25 @@ const defaultLabels: ActionMenuLabels = {
 const DefaultLink: ActionLinkComponent = props => <a {...props} />
 
 const ITEM_TONE_CLASS = 'text-destructive focus:bg-destructive/10 focus:text-destructive'
+const SUB_TRIGGER_STATE_CLASS = 'data-[disabled]:pointer-events-none data-[disabled]:opacity-50'
 
 const MENU_PARTS = {
-  dropdown: {Item: DropdownMenuItem, Shortcut: DropdownMenuShortcut},
-  context: {Item: ContextMenuItem, Shortcut: ContextMenuShortcut},
+  dropdown: {
+    Item: DropdownMenuItem,
+    Shortcut: DropdownMenuShortcut,
+    Sub: DropdownMenuSub,
+    SubTrigger: DropdownMenuSubTrigger,
+    SubContent: DropdownMenuSubContent,
+    Portal: DropdownMenuPortal,
+  },
+  context: {
+    Item: ContextMenuItem,
+    Shortcut: ContextMenuShortcut,
+    Sub: ContextMenuSub,
+    SubTrigger: ContextMenuSubTrigger,
+    SubContent: ContextMenuSubContent,
+    Portal: ContextMenuPortal,
+  },
 }
 
 export interface ActionMenuItemsProps {
@@ -43,13 +69,14 @@ export interface ActionMenuItemsProps {
 }
 
 export function ActionMenuItems({actions, frame = 'dropdown', linkComponent: Link = DefaultLink}: ActionMenuItemsProps) {
-  const {Item, Shortcut} = MENU_PARTS[frame]
+  const {Item, Shortcut, Sub, SubTrigger, SubContent, Portal} = MENU_PARTS[frame]
   return (
     <>
       {visibleActions(actions).map(action => {
         const disabled = isActionDisabled(action)
         const reason = typeof action.disabled === 'string' ? action.disabled : undefined
         const Icon = action.icon
+        const children = subActions(action)
         const content = (
           <Fragment>
             {Icon && <Icon aria-hidden className="mr-2 size-4 shrink-0" />}
@@ -57,10 +84,24 @@ export function ActionMenuItems({actions, frame = 'dropdown', linkComponent: Lin
               <span className="truncate">{action.label}</span>
               {reason && <span className="caption text-muted-foreground">{reason}</span>}
             </span>
-            {action.shortcut && <Shortcut className="pl-4">{formatShortcut(action.shortcut)}</Shortcut>}
+            {action.shortcut && children === null && <Shortcut className="pl-4">{formatShortcut(action.shortcut)}</Shortcut>}
           </Fragment>
         )
         const className = cn(action.tone === 'destructive' && ITEM_TONE_CLASS)
+        if (children !== null) {
+          return (
+            <Sub key={action.id}>
+              <SubTrigger disabled={disabled} className={cn(SUB_TRIGGER_STATE_CLASS, className)}>
+                {content}
+              </SubTrigger>
+              <Portal>
+                <SubContent>
+                  <ActionMenuItems actions={children} frame={frame} linkComponent={Link} />
+                </SubContent>
+              </Portal>
+            </Sub>
+          )
+        }
         if (action.href !== undefined && !disabled) {
           return (
             <Item key={action.id} asChild className={className}>

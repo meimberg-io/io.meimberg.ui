@@ -4,7 +4,8 @@
 
 import type {ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {RequestRow, requestRowActions} from '../internal/record-list/story-parts'
+import {RequestRow, requestGroupActions, requestRowActions} from '../internal/record-list/story-parts'
+import {Badge} from '../atoms/Badge'
 import {CollectionList} from './CollectionList'
 import {StoryCollection, serviceRequests, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
@@ -68,4 +69,31 @@ export const Empty: Story = {
 
 export const Virtualised: Story = {
   render: () => <List maxHeight={480} collection={{rows: serviceRequests, initialState: {grouping: 'status'}}} />,
+}
+
+// A group header takes a label of the app and actions: one marked primary as a button, the rest in a menu.
+export const GroupLabelAndActions: Story = {
+  render: () => (
+    <List
+      collection={{initialState: {grouping: 'status'}}}
+      groupLabel={({field, key, rows}) => (
+        <span className="inline-flex items-center gap-2">
+          {field.type === 'select' ? (field.options.find(option => option.value === key)?.label ?? key) : key}
+          <Badge tone="warning" compact>
+            {rows.filter(row => row.priority === 'urgent').length} urgent
+          </Badge>
+        </span>
+      )}
+      groupActions={({key}) => requestGroupActions(key)}
+    />
+  ),
+}
+
+// `maxHeight="fill"`: the list takes the height of its parent, here a box of 420 px, and scrolls inside it.
+export const FillsItsParent: Story = {
+  render: () => (
+    <div className="h-[420px]">
+      <List maxHeight="fill" collection={{rows: serviceRequests, initialState: {grouping: 'status'}}} />
+    </div>
+  ),
 }

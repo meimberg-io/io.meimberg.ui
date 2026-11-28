@@ -5,7 +5,9 @@
 // Sizes:
 //   • `lg` (default, 40 px): bordered form field (`ui/input`).
 //   • `xs` (26 px): borderless look for toolbars — fits the 26 px row of
-//     pills and chips of a `Toolbar`, `w-full md:w-[200px]`.
+//     pills and chips of a `Toolbar`, `w-full md:w-[200px]`. Below `md` its
+//     content width is 9rem, so a flex row does not shrink it further while
+//     space is left; a container that sets `min-w-0` on it still can.
 // The accessible name is the placeholder unless an `aria-label` is given.
 
 import {useEffect, useState, type ChangeEvent, type InputHTMLAttributes} from 'react'
@@ -102,7 +104,11 @@ export function SearchInput({
       {size === 'xs' ? (
         <input
           {...inputProps}
-          className="w-full h-6.5 body-sm bg-transparent rounded-md pl-9 pr-8 text-foreground placeholder:text-muted-foreground focus:outline-none focus:bg-accent/30 transition-colors"
+          // `w-36` is what the input contributes to the width of its container: a
+          // percentage width alone contributes nothing, and the wrapper would
+          // shrink to the padding. `min-w-full max-w-full` make it fill the
+          // wrapper whatever that width is.
+          className="w-36 min-w-full max-w-full h-6.5 body-sm bg-transparent rounded-md pl-9 pr-8 text-foreground placeholder:text-muted-foreground focus:outline-none focus:bg-accent/30 transition-colors"
         />
       ) : (
         <Input {...inputProps} className="pl-9 pr-9" />

@@ -39,6 +39,43 @@ describe('@meimberg/ui/collection', () => {
     }
   })
 
+  it('exports the functions that order, group, sum, page and format rows, and the one that resolves filter tokens', () => {
+    for (const name of ['sortRows', 'groupRows', 'aggregateRows', 'pageRows', 'pageCountOf', 'getGroupKey', 'formatGroupLabel', 'formatFieldText', 'formatFieldAggregate', 'resolveFilterTokens', 'getFieldTone']) {
+      expect(collection, name).toHaveProperty(name)
+      expect(typeof (collection as Record<string, unknown>)[name], name).toBe('function')
+    }
+    expect(collection.ME_TOKEN).toBe('@me')
+  })
+
+  it('answers a grouped, sorted page the way the table shows it', () => {
+    interface Item {
+      id: string
+      team: string
+      hours: number
+    }
+    const fields = collection.defineFields<Item>([
+      {id: 'team', label: 'Team', type: 'select', options: [{value: 'b', label: 'Blue'}, {value: 'a', label: 'Amber'}]},
+      {id: 'hours', label: 'Hours', type: 'duration', aggregate: 'sum'},
+    ])
+    const all: Item[] = [
+      {id: '1', team: 'a', hours: 30},
+      {id: '2', team: 'b', hours: 90},
+      {id: '3', team: 'a', hours: 60},
+      {id: '4', team: 'b', hours: 15},
+    ]
+    const sorted = collection.sortRows(all, fields, [{field: 'hours', direction: 'desc'}], {locale: 'en-US'})
+    const groups = collection.groupRows(sorted, fields, 'team', {locale: 'en-US'})
+    expect(groups.map(group => [group.key, group.label, group.count, group.aggregates.hours])).toEqual([
+      ['b', 'Blue', 2, 105],
+      ['a', 'Amber', 2, 90],
+    ])
+    const page = collection.pageRows(groups.flatMap(group => group.rows), 2, 3)
+    expect(page.map(item => item.id)).toEqual(['1'])
+    expect(collection.aggregateRows(all, fields)).toEqual({hours: 195})
+    expect(collection.formatFieldAggregate(fields[1]!, 195, {locale: 'en-US'})).toBe('3:15')
+    expect(collection.formatFieldText(fields[0]!, 'a', {locale: 'en-US'})).toBe('Amber')
+  })
+
   it('loads no client module and no React', () => {
     const {files, packages} = runtimeModules(path.join(SOURCE, 'collection.ts'))
     expect(files.length).toBeGreaterThan(5)

@@ -56,6 +56,57 @@ export const workOrderFields = defineFields<WorkOrder>([
   },
 ])
 
+/** The day the stories and tests take as today: a Monday, with due dates on both sides of it. */
+export const STORY_TODAY = new Date(2026, 1, 16)
+
+const STORY_TODAY_ISO = '2026-02-16'
+
+function reportField(field: FieldDefinition<WorkOrder>): FieldDefinition<WorkOrder> {
+  if (field.id === 'due' && field.type === 'date') {
+    return {
+      ...field,
+      groupBy: 'due',
+      description: 'The day the order has to be finished.',
+      // An order that is still running after its due date stands out.
+      tone: (value: string, row: WorkOrder | undefined) => (row !== undefined && row.status !== 'done' && value < STORY_TODAY_ISO ? 'destructive' : undefined),
+    }
+  }
+  if (field.id === 'hoursPlanned') return {...field, shortLabel: 'Plan', label: 'Hours planned', description: 'Hours agreed for the order.'}
+  if (field.id === 'hoursBooked' && field.type === 'duration') {
+    return {
+      ...field,
+      shortLabel: 'Booked',
+      label: 'Hours booked',
+      description: 'Hours the team has recorded so far.',
+      // Compared with the plan of the same row, not with a fixed range.
+      tone: (value: number, row: WorkOrder | undefined) => (row !== undefined && row.hoursPlanned > 0 && value > row.hoursPlanned ? 'destructive' : undefined),
+    }
+  }
+  if (field.id === 'utilisation' && field.type === 'percent') {
+    return {
+      ...field,
+      shortLabel: 'Util.',
+      description: 'Booked hours divided by planned hours. A sum shows the ratio of the two sums, not the mean of the rows.',
+      aggregate: rows => {
+        const planned = rows.reduce((total, row) => total + row.hoursPlanned, 0)
+        return planned === 0 ? null : rows.reduce((total, row) => total + row.hoursBooked, 0) / planned
+      },
+    }
+  }
+  return field
+}
+
+/**
+ * The work order fields with what a report adds: short labels and
+ * descriptions for the header, a utilisation whose sum is a ratio of sums,
+ * tones that read the row, a due date grouped by how far it is from today,
+ * and the month of the due date as a field that is never a column.
+ */
+export const reportWorkOrderFields: FieldDefinition<WorkOrder>[] = [
+  ...workOrderFields.map(reportField),
+  {id: 'dueMonth', label: 'Due month', type: 'month', column: false, value: row => row.due?.slice(0, 7) ?? null},
+]
+
 const STATUSES: WorkOrder['status'][] = ['open', 'planned', 'active', 'blocked', 'done']
 
 const OWNERS: FieldReference[] = [

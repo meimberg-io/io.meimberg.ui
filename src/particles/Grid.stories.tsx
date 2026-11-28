@@ -42,6 +42,11 @@ export const Columns: Story = {
   ),
 }
 
+/** A column count per breakpoint: two columns on a phone, three from `md`, four from `lg`. */
+export const ResponsiveColumns: Story = {
+  render: () => <Grid columns={{base: 2, md: 3, lg: 4}}>{cells(8)}</Grid>,
+}
+
 export const MinItemWidth: Story = {
   render: () => <Grid minItemWidth="10rem">{cells(7)}</Grid>,
 }

@@ -9,17 +9,23 @@ interface ResizeHandleProps {
   size: number
   minSize: number
   maxSize: number
+  /** A width set by the keyboard: final at once. */
   onResize: (size: number) => void
+  /** A width while the pointer drags. */
+  onDrag: (size: number) => void
+  /** The drag ended; the last width of `onDrag` is final. */
+  onDragEnd: () => void
 }
 
 /** Drag handle on the right edge of a column header. Arrow keys resize in steps of 16 px. */
-export function ResizeHandle({label, size, minSize, maxSize, onResize}: ResizeHandleProps) {
+export function ResizeHandle({label, size, minSize, maxSize, onResize, onDrag, onDragEnd}: ResizeHandleProps) {
   const drag = useRef<{startX: number; startSize: number} | null>(null)
 
   const release = (event: PointerEvent<HTMLDivElement>) => {
     if (drag.current === null) return
     drag.current = null
     event.currentTarget.releasePointerCapture(event.pointerId)
+    onDragEnd()
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -49,7 +55,7 @@ export function ResizeHandle({label, size, minSize, maxSize, onResize}: ResizeHa
         drag.current = {startX: event.clientX, startSize: size}
       }}
       onPointerMove={event => {
-        if (drag.current) onResize(drag.current.startSize + event.clientX - drag.current.startX)
+        if (drag.current) onDrag(drag.current.startSize + event.clientX - drag.current.startX)
       }}
       onPointerUp={release}
       onPointerCancel={release}

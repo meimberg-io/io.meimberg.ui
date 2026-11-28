@@ -5,7 +5,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import type {Action} from '../lib/actions'
 import {Archive, DeleteIcon, Download, Tag, UserPlus} from '../particles/icons'
 import {BulkActionBar} from './BulkActionBar'
-import {StoryCollection, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
+import {PRIORITY_OPTIONS, StoryCollection, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
 const meta: Meta<typeof BulkActionBar> = {
   title: '04 Organisms/BulkActionBar',
@@ -21,7 +21,12 @@ const SELECTION = ['SR-2002', 'SR-2005', 'SR-2009']
 function bulkActions(rows: ServiceRequest[]): Action[] {
   return [
     {id: 'assign', label: 'Assign', icon: UserPlus, run: () => {}},
-    {id: 'label', label: 'Set priority', icon: Tag, run: () => {}},
+    {
+      id: 'label',
+      label: 'Set priority',
+      icon: Tag,
+      children: PRIORITY_OPTIONS.map(option => ({id: `priority-${option.value}`, label: option.label, run: () => {}})),
+    },
     {id: 'export', label: 'Export', icon: Download, run: () => {}},
     {id: 'archive', label: 'Archive', icon: Archive, disabled: rows.some(row => row.status !== 'done') ? 'Only done requests can be archived' : false, run: () => {}},
     {id: 'delete', label: 'Delete', icon: DeleteIcon, tone: 'destructive', run: () => {}},
@@ -48,6 +53,7 @@ export const NoSelection: Story = {
   ),
 }
 
+/** "Set priority" has sub-actions: as a button it opens a menu of them, in the overflow menu it is a submenu. */
 export const Selected: Story = {
   render: () => <Bar initialSelection={SELECTION} />,
 }

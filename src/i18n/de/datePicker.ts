@@ -9,4 +9,5 @@ export const datePicker: DatePickerLabels = {
   nextWeek: 'Nächste Woche',
   noDate: 'Kein Datum',
   selected: 'ausgewählt',
+  dialog: 'Datum',
 }
