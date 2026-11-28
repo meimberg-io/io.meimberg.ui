@@ -33,6 +33,7 @@
     "./cn": "./src/lib/cn.ts",
     "./hooks/use-mobile": "./src/hooks/use-mobile.ts",
     "./next": "./src/next/index.ts",
+    "./collection": "./src/collection.ts",
     "./ui/*": "./src/ui/*.tsx",
     "./eslint": "./eslint/index.mjs",
     "./testing": "./src/testing/index.ts",

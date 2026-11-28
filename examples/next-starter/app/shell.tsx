@@ -12,7 +12,7 @@ import {
   type BreadcrumbEntry,
   type SidebarNavGroup,
 } from '@meimberg/ui'
-import { House, ListTodo, Settings } from '@meimberg/ui/icons'
+import { House, ListTodo, Server, Settings } from '@meimberg/ui/icons'
 
 const groups: SidebarNavGroup[] = [
   {
@@ -20,12 +20,18 @@ const groups: SidebarNavGroup[] = [
     items: [
       { label: 'Home', href: '/', icon: <House className="h-4 w-4" /> },
       { label: 'Anfragen', href: '/requests', icon: <ListTodo className="h-4 w-4" /> },
+      { label: 'Anfragen (Server)', href: '/requests-server', icon: <Server className="h-4 w-4" /> },
       { label: 'Settings', href: '/settings', icon: <Settings className="h-4 w-4" /> },
     ],
   },
 ]
 
-const titles: Record<string, string> = { '/': 'Home', '/requests': 'Anfragen', '/settings': 'Settings' }
+const titles: Record<string, string> = {
+  '/': 'Home',
+  '/requests': 'Anfragen',
+  '/requests-server': 'Anfragen (Server)',
+  '/settings': 'Settings',
+}
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname()

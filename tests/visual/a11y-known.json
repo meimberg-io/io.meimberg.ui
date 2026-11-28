@@ -27,6 +27,98 @@
       "color-contrast": 2
     }
   },
+  "aufgabenliste--alle": {
+    "dark": {
+      "color-contrast": 31,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    },
+    "light": {
+      "color-contrast": 101,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    }
+  },
+  "aufgabenliste--default": {
+    "dark": {
+      "color-contrast": 20,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    },
+    "light": {
+      "color-contrast": 52,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    }
+  },
+  "aufgabenliste--dialog-open": {
+    "dark": {
+      "color-contrast": 17
+    },
+    "light": {
+      "color-contrast": 49
+    }
+  },
+  "aufgabenliste--heute": {
+    "dark": {
+      "color-contrast": 7,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    },
+    "light": {
+      "color-contrast": 19,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    }
+  },
+  "auftragsliste--default": {
+    "dark": {
+      "color-contrast": 12,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    },
+    "light": {
+      "color-contrast": 12,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    }
+  },
+  "auftragsliste--unbilled": {
+    "dark": {
+      "color-contrast": 10,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    },
+    "light": {
+      "color-contrast": 10,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    }
+  },
+  "auftragsliste--ungrouped": {
+    "dark": {
+      "color-contrast": 13,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    },
+    "light": {
+      "color-contrast": 13,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    }
+  },
   "avatar--broken-image-fallback": {
     "dark": {
       "color-contrast": 1
@@ -1015,6 +1107,75 @@
     },
     "light": {
       "label": 1
+    }
+  },
+  "ticketliste--default": {
+    "dark": {
+      "color-contrast": 17,
+      "list": 1,
+      "listitem": 1
+    },
+    "light": {
+      "color-contrast": 36,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    }
+  },
+  "ticketliste--filtered-empty": {
+    "dark": {
+      "color-contrast": 4,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    },
+    "light": {
+      "color-contrast": 4,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    }
+  },
+  "ticketliste--finished": {
+    "dark": {
+      "color-contrast": 15,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    },
+    "light": {
+      "color-contrast": 29,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    }
+  },
+  "ticketliste--grouped": {
+    "dark": {
+      "color-contrast": 31,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    },
+    "light": {
+      "color-contrast": 43,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    }
+  },
+  "ticketliste--with-selection": {
+    "dark": {
+      "color-contrast": 17,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
+    },
+    "light": {
+      "color-contrast": 38,
+      "label-content-name-mismatch": 1,
+      "list": 1,
+      "listitem": 1
     }
   },
   "usermenu--collapsed": {
