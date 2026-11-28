@@ -11,4 +11,5 @@ export const multiSelect: MultiSelectLabels = {
   narrow: 'Suchbegriff eingrenzen, um weitere Treffer zu sehen',
   clearAll: 'Auswahl aufheben',
   remove: 'Entfernen:',
+  options: 'Optionen',
 }

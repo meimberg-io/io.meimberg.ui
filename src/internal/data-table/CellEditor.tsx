@@ -20,10 +20,10 @@ import type {FieldDefinition, FieldReference} from '../../lib/fields'
 import type {DurationDisplay} from '../../lib/format'
 import {editorKindOf, type EditorKind} from './cell-edit'
 import {fillLabel, type DataTableLabels} from './labels'
-import type {DataTableCellEditorContext} from './types'
+import type {DataTableCellEditMove, DataTableCellEditorContext} from './types'
 
-/** Where the focus goes after an edit: stays on the cell, next row, next or previous editable cell, or is left where the user put it. */
-export type EditMove = 'none' | 'down' | 'next' | 'previous' | 'leave'
+/** Where the focus goes after an edit; see `DataTableCellEditMove`. */
+export type EditMove = DataTableCellEditMove
 
 export type EditResult = {commit: true; value: unknown} | {commit: false}
 
@@ -91,7 +91,9 @@ export function CellEditor<Row>({field, row, initial, startText, labels, duratio
   const wrapperRef = useRef<HTMLDivElement>(null)
   const finishedRef = useRef(false)
   const insideRef = useRef(false)
-  const pendingMove = useRef<EditMove>('none')
+  // The focus has left the editor: a blur whose target is outside it, until the focus comes back.
+  const leftRef = useRef(false)
+  const pendingMove = useRef<EditMove | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const onFinishRef = useRef(onFinish)
   const kind: EditorKind = custom ? 'picker' : (editorKindOf(field) ?? 'picker')
@@ -118,7 +120,13 @@ export function CellEditor<Row>({field, row, initial, startText, labels, duratio
   /** A choice in a list ends the edit at once. */
   const choose = (value: unknown) => {
     update(value)
-    finish({commit: true, value}, 'none')
+    finish({commit: true, value}, 'stay')
+  }
+
+  /** `commit` of a custom editor: the draft unless a value is given; `stay` becomes `leave` once the focus has left the editor. */
+  const commitCustom = (value?: unknown, move: EditMove = 'stay') => {
+    if (value !== undefined) update(value)
+    finish({commit: true, value: value === undefined ? draftRef.current : value}, move === 'stay' && leftRef.current ? 'leave' : move)
   }
 
   const inputOf = () => wrapperRef.current?.querySelector<HTMLInputElement>('input') ?? null
@@ -168,12 +176,12 @@ export function CellEditor<Row>({field, row, initial, startText, labels, duratio
     if (move === 'next' || move === 'previous') {
       const input = inputOf()
       if (input?.getAttribute('aria-invalid') === 'true') {
-        pendingMove.current = 'none'
+        pendingMove.current = null
         input.focus()
         return
       }
     }
-    finish({commit: true, value: draftRef.current}, move === 'none' ? 'leave' : move)
+    finish({commit: true, value: draftRef.current}, move ?? 'leave')
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -182,8 +190,8 @@ export function CellEditor<Row>({field, row, initial, startText, labels, duratio
     if (event.defaultPrevented || !wrapper || !wrapper.contains(event.target as Node)) return
     if (event.key === 'Escape') {
       event.preventDefault()
-      finish({commit: false}, 'none')
-    } else if (event.key === 'Enter' && kind === 'input') {
+      finish({commit: false}, 'stay')
+    } else if (event.key === 'Enter' && (kind === 'input' || (custom && event.target instanceof HTMLInputElement))) {
       event.preventDefault()
       const input = event.target as HTMLElement
       // The input has parsed its text on this key; unparsable text keeps the editor open.
@@ -214,7 +222,7 @@ export function CellEditor<Row>({field, row, initial, startText, labels, duratio
 
   let control: ReactNode
   if (custom) {
-    control = <CustomEditor render={custom} context={{row, field, value: draft, commit: choose, cancel: () => finish({commit: false}, 'none')}} />
+    control = <CustomEditor render={custom} context={{row, field, value: draft, onChange: update, commit: commitCustom, cancel: () => finish({commit: false}, 'stay')}} />
   } else {
     switch (field.type) {
       case 'text':
@@ -281,8 +289,14 @@ export function CellEditor<Row>({field, row, initial, startText, labels, duratio
       className="-mx-3 flex items-center in-data-[density=compact]:-mx-2"
       onKeyDownCapture={handleKeyDownCapture}
       onKeyDown={handleKeyDown}
+      // A right click in an input belongs to the browser's menu, not to the row's.
+      onContextMenu={event => event.stopPropagation()}
       onFocus={() => {
         insideRef.current = true
+        leftRef.current = false
+      }}
+      onBlurCapture={event => {
+        leftRef.current = !(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))
       }}
       onBlur={() => {
         insideRef.current = false

@@ -2,12 +2,14 @@
 // switch the Storybook viewport to see it. All stories share one invented data
 // set of work orders (see data-table/story-data).
 
-import {useState, type ComponentProps} from 'react'
+import {useRef, useState, type ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {expect, userEvent, waitFor} from 'storybook/test'
 import {Badge, BadgeDot} from '../atoms/Badge'
+import {Button} from '../atoms/Button'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
+import {getFieldValue} from '../lib/fields'
 import {formatCurrency} from '../lib/format'
 import type {Action, RowActions as RowActionsOf} from '../lib/actions'
 import {DeleteIcon, EditIcon, ExternalLink} from '../particles/icons'
@@ -161,6 +163,18 @@ export const RowActions: Story = {
   render: () => <Table rowActions={rowActions} onRowOpen={() => undefined} />,
 }
 
+// A right click (or the context menu key, or Shift+F10) on a row opens its actions: the primary action first, then the menu.
+export const ContextMenu: Story = {
+  render: () => <Table rowActions={rowActions} onRowOpen={() => undefined} />,
+  play: async ({canvasElement}) => {
+    const row = canvasElement.querySelectorAll<HTMLElement>('tbody tr[data-key^="row:"]')[2]
+    if (!row) throw new globalThis.Error('Third row not found')
+    const box = row.getBoundingClientRect()
+    await userEvent.pointer({keys: '[MouseRight]', target: row, coords: {clientX: box.left + 240, clientY: box.top + box.height / 2}})
+    await waitFor(() => expect(document.body.querySelector('[role="menu"]')).not.toBeNull())
+  },
+}
+
 export const Loading: Story = {
   render: () => <Table rows={[]} loading />,
 }
@@ -208,6 +222,68 @@ export const ServerMode: Story = {
       maxHeight={480}
     />
   ),
+}
+
+const SERVER_DELAY = 500
+
+/** A fake server: answers after `SERVER_DELAY` ms with the rows ordered by the first sort entry. */
+function fetchWorkOrders(sort: DataTableSort[]): Promise<WorkOrder[]> {
+  const [first] = sort
+  const field = workOrderFields.find(entry => entry.id === first?.field)
+  const ordered = [...workOrders.slice(0, 12)]
+  if (first && field) {
+    const sign = first.direction === 'desc' ? -1 : 1
+    ordered.sort((a, b) => {
+      const left = getFieldValue(field, a)
+      const right = getFieldValue(field, b)
+      return sign * (left === right ? 0 : String(left) < String(right) ? -1 : 1)
+    })
+  }
+  return new Promise(resolve => setTimeout(() => resolve(ordered), SERVER_DELAY))
+}
+
+function ServerDelayedTable({initial}: {initial: WorkOrder[]}) {
+  const [rows, setRows] = useState(initial)
+  const [sort, setSort] = useState<DataTableSort[]>([])
+  const [loading, setLoading] = useState(false)
+  const latest = useRef(0)
+
+  const load = async (next: DataTableSort[]) => {
+    const request = (latest.current += 1)
+    setSort(next)
+    setLoading(true)
+    const result = await fetchWorkOrders(next)
+    if (request !== latest.current) return
+    setRows(result)
+    setLoading(false)
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setRows([])
+            void load(sort)
+          }}
+        >
+          Reload
+        </Button>
+        <p className="body-sm text-muted-foreground">The server answers after {SERVER_DELAY} ms. Sorting and reloading show the loading state.</p>
+      </div>
+      <Table mode="server" rows={rows} sort={sort} onSortChange={next => void load(next)} loading={loading} />
+    </div>
+  )
+}
+
+// The first answer is awaited before the story renders, so the first frame shows the rows; the loading state follows
+// a sort or a reload.
+export const ServerDelayed: Story = {
+  name: 'Server mode (delayed answer)',
+  loaders: [async () => ({initial: await fetchWorkOrders([])})],
+  render: (_args, {loaded}) => <ServerDelayedTable initial={loaded.initial as WorkOrder[]} />,
 }
 
 export const CustomCells: Story = {

@@ -33,13 +33,26 @@ export interface DurationFormatOptions {
 /** The placeholder for a missing value in a numeric cell. */
 export const EMPTY_VALUE = '–'
 
+const formatters = new Map<string, Intl.NumberFormat>()
+
+/** `Intl.NumberFormat` instances are costly to create; a table formats thousands of cells with a handful of them. */
+function numberFormat(locale: string, options: Intl.NumberFormatOptions = {}): Intl.NumberFormat {
+  const key = `${locale}|${JSON.stringify(options)}`
+  let formatter = formatters.get(key)
+  if (formatter === undefined) {
+    formatter = new Intl.NumberFormat(locale, options)
+    formatters.set(key, formatter)
+  }
+  return formatter
+}
+
 function isMissing(value: number | null | undefined): value is null | undefined {
   return value == null || Number.isNaN(value)
 }
 
 export function formatNumber(value: number | null | undefined, {locale, decimals}: NumberFormatOptions): string {
   if (isMissing(value)) return EMPTY_VALUE
-  return new Intl.NumberFormat(locale, {
+  return numberFormat(locale, {
     minimumFractionDigits: decimals ?? 0,
     maximumFractionDigits: decimals ?? 2,
   }).format(value)
@@ -47,7 +60,7 @@ export function formatNumber(value: number | null | undefined, {locale, decimals
 
 export function formatCurrency(value: number | null | undefined, {locale, currency, decimals}: CurrencyFormatOptions): string {
   if (isMissing(value)) return EMPTY_VALUE
-  return new Intl.NumberFormat(locale, {
+  return numberFormat(locale, {
     style: 'currency',
     currency,
     minimumFractionDigits: decimals,
@@ -60,7 +73,7 @@ export function formatPercent(
   {locale, decimals = 0, basis = 'fraction'}: PercentFormatOptions,
 ): string {
   if (isMissing(value)) return EMPTY_VALUE
-  return new Intl.NumberFormat(locale, {
+  return numberFormat(locale, {
     style: 'percent',
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
@@ -78,31 +91,51 @@ export function formatDuration(minutes: number | null | undefined, {locale, disp
 
 /** The symbol of a currency in the locale's notation (`€`, `$`), or the ISO code when there is none. */
 export function getCurrencySymbol(locale: string, currency: string): string {
-  const parts = new Intl.NumberFormat(locale, {style: 'currency', currency}).formatToParts(0)
+  const parts = numberFormat(locale, {style: 'currency', currency}).formatToParts(0)
   return parts.find(part => part.type === 'currency')?.value ?? currency
 }
 
 function separators(locale: string): {group: string; decimal: string} {
-  const parts = new Intl.NumberFormat(locale).formatToParts(12345.6)
+  const parts = numberFormat(locale).formatToParts(12345.6)
   return {
     group: parts.find(part => part.type === 'group')?.value ?? '',
     decimal: parts.find(part => part.type === 'decimal')?.value ?? '.',
   }
 }
 
+const SPACES = ' \u00a0\u202f'
+
+function escapeForClass(chars: string): string {
+  return chars.replace(/[\\\]^-]/g, '\\$&')
+}
+
 /**
  * Reads a number typed in the locale's notation. Returns `null` for an empty
- * string and `NaN` for text that is not a number.
+ * string and `NaN` for text that is not a number. A grouping separator counts
+ * only in a well-formed grouped number: one to three digits, then groups of
+ * three (`1.234,5` in `de-DE`, `1,234.5` in `en-US`). `1.5` in `de-DE` is not a
+ * number there, nor is `1,5` in `en-US`. Where the locale groups with a space or
+ * an apostrophe, any of the usual spellings of it is accepted.
  */
 export function parseNumber(text: string, locale: string): number | null {
   const trimmed = text.trim()
   if (trimmed === '') return null
   const {group, decimal} = separators(locale)
-  let normalised = trimmed.replace(/[\s  ]/g, '')
-  if (group) normalised = normalised.split(group).join('')
-  if (decimal !== '.') normalised = normalised.replace(decimal, '.')
-  if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(normalised)) return Number.NaN
-  return Number(normalised)
+  const groupChars = SPACES + (/^['’]$/.test(group) ? "'’" : group.trim() === '' ? '' : group)
+  const parts = trimmed.split(decimal)
+  if (parts.length > 2) return Number.NaN
+  const [integer, fraction = ''] = parts
+  if (!/^\d*$/.test(fraction)) return Number.NaN
+  const groupClass = `[${escapeForClass(groupChars)}]`
+  const grouped = new RegExp(`^([+-]?)(\\d{1,3}(?:${groupClass}\\d{3})+|\\d+)$`).exec(integer)
+  if (grouped) {
+    const digits = grouped[2].replace(new RegExp(groupClass, 'g'), '')
+    return Number(`${grouped[1]}${digits}.${fraction || '0'}`)
+  }
+  // `.5` and `-.5` have no integer digits, `5,` has no fraction digits.
+  const bare = /^([+-]?)$/.exec(integer)
+  if (bare && fraction !== '') return Number(`${bare[1]}0.${fraction}`)
+  return Number.NaN
 }
 
 /**

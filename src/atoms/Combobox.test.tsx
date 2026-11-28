@@ -309,6 +309,79 @@ describe('Combobox with loadItems', () => {
     expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['Charlie'])
   })
 
+  describe('keyboard selection', () => {
+    const people: ComboboxItem[] = [
+      {id: 'a', label: 'Aaron'},
+      {id: 's', label: 'Schmidt'},
+    ]
+
+    it('selects nothing with Enter while a newer query is still debouncing', async () => {
+      const onChange = vi.fn()
+      const {calls, loadItems} = createDeferredLoader()
+      const {user} = renderWithUi(
+        <Combobox items={[]} value={null} onChange={onChange} loadItems={loadItems} loadDelay={60} />,
+      )
+      await user.click(screen.getByRole('combobox'))
+      await act(async () => calls[0].resolve(people))
+      const input = screen.getByPlaceholderText('Search…')
+      expect(activeOption(input)).toHaveTextContent('Aaron')
+
+      await user.keyboard('Schmidt{Enter}')
+      expect(onChange).not.toHaveBeenCalled()
+      expect(screen.getByRole('listbox')).toBeInTheDocument()
+      expect(activeOption(input)).toBeNull()
+
+      await waitFor(() => expect(loadItems).toHaveBeenCalledTimes(2))
+      expect(calls[1].query).toBe('Schmidt')
+      await user.keyboard('{Enter}')
+      expect(onChange).not.toHaveBeenCalled()
+
+      await act(async () => calls[1].resolve([people[1]]))
+      expect(activeOption(input)).toHaveTextContent('Schmidt')
+      await user.keyboard('{Enter}')
+      expect(onChange).toHaveBeenCalledExactlyOnceWith('s', people[1])
+    })
+
+    it('selects nothing with Enter while the first request is pending, although initial items are shown', async () => {
+      const onChange = vi.fn()
+      const {loadItems} = createDeferredLoader()
+      const {user} = renderWithUi(<Combobox items={people} value={null} onChange={onChange} loadItems={loadItems} />)
+      await user.click(screen.getByRole('combobox'))
+      await user.keyboard('{ArrowDown}{Enter}')
+      expect(onChange).not.toHaveBeenCalled()
+    })
+
+    it('selects nothing with Enter or the arrow keys after a rejected request', async () => {
+      const onChange = vi.fn()
+      const {calls, loadItems} = createDeferredLoader()
+      const {user} = renderWithUi(
+        <Combobox items={[]} value={null} onChange={onChange} loadItems={loadItems} loadDelay={20} />,
+      )
+      await user.click(screen.getByRole('combobox'))
+      await act(async () => calls[0].resolve(people))
+      await user.keyboard('x')
+      await waitFor(() => expect(loadItems).toHaveBeenCalledTimes(2))
+      await act(async () => calls[1].reject(new Error('offline')))
+      expect(screen.getByRole('alert')).toBeInTheDocument()
+
+      await user.keyboard('{ArrowDown}{Home}{Enter}')
+      expect(onChange).not.toHaveBeenCalled()
+      expect(screen.getByRole('alert')).toBeInTheDocument()
+    })
+
+    it('selects with Enter again after a retry succeeded', async () => {
+      const onChange = vi.fn()
+      const {calls, loadItems} = createDeferredLoader()
+      const {user} = renderWithUi(<Combobox items={[]} value={null} onChange={onChange} loadItems={loadItems} />)
+      await user.click(screen.getByRole('combobox'))
+      await act(async () => calls[0].reject(new Error('offline')))
+      await user.click(screen.getByRole('button', {name: 'Retry'}))
+      await act(async () => calls[1].resolve(people))
+      await user.keyboard('{Enter}')
+      expect(onChange).toHaveBeenCalledExactlyOnceWith('a', people[0])
+    })
+  })
+
   it('shows the empty label', async () => {
     const {calls, loadItems} = createDeferredLoader()
     const {user} = renderWithUi(<Combobox items={[]} value={null} onChange={() => {}} loadItems={loadItems} />)

@@ -214,6 +214,14 @@
       "color-contrast": 42
     }
   },
+  "datatable--context-menu": {
+    "dark": {
+      "color-contrast": 9
+    },
+    "light": {
+      "color-contrast": 15
+    }
+  },
   "datatable--custom-cells": {
     "dark": {
       "color-contrast": 9
@@ -316,6 +324,14 @@
     },
     "light": {
       "color-contrast": 15
+    }
+  },
+  "datatable--server-delayed": {
+    "dark": {
+      "color-contrast": 11
+    },
+    "light": {
+      "color-contrast": 24
     }
   },
   "datatable--server-mode": {
@@ -538,6 +554,19 @@
     },
     "light": {
       "label": 3
+    }
+  },
+  "multiselect--in-form-field": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 1
+    }
+  },
+  "multiselect--open": {
+    "dark": {
+      "color-contrast": 1
     }
   },
   "page--with-leading-and-meta": {

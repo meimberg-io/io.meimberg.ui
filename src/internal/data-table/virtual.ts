@@ -66,11 +66,20 @@ export function useVirtualRows({enabled, count, getKey, scrollRef, initialHeight
   useLayoutEffect(() => {
     if (!enabled || !scrollRef.current) return
     const element = scrollRef.current
-    const next = {
-      row: readDensityLength(element, '--density-row-height', DEFAULT_ROW_HEIGHT_REM),
-      header: readDensityLength(element, '--density-header-height', DEFAULT_HEADER_HEIGHT_REM),
+    const read = () => {
+      const next = {
+        row: readDensityLength(element, '--density-row-height', DEFAULT_ROW_HEIGHT_REM),
+        header: readDensityLength(element, '--density-header-height', DEFAULT_HEADER_HEIGHT_REM),
+      }
+      setHeights(previous => (previous.row === next.row && previous.header === next.header ? previous : next))
     }
-    setHeights(previous => (previous.row === next.row && previous.header === next.header ? previous : next))
+    read()
+    // A change of the density tier at run time changes the height of the header; the heights are read again then.
+    const header = element.querySelector('thead')
+    if (!header || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(read)
+    observer.observe(header)
+    return () => observer.disconnect()
   }, [enabled, count, scrollRef])
 
   useLayoutEffect(() => {

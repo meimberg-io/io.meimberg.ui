@@ -20,21 +20,23 @@ import {cn} from '../lib/cn'
 import {filterItems, findEnabled} from './internal/itemList'
 import {DEFAULT_LOAD_DELAY, DEFAULT_PAGE_SIZE, useAsyncItems, type AsyncItemsLoader} from './internal/useAsyncItems'
 
+export type {AsyncItemsLoader}
+
 export interface ComboboxLabels {
-  /** Trigger ohne Auswahl. */
+  /** Trigger without a selection. */
   placeholder: string
   searchPlaceholder: string
-  /** Leere Trefferliste bei aktiver Suche. */
+  /** Empty hit list during a search. */
   noResults: string
-  /** Leere Item-Liste ohne Suche. */
+  /** Empty item list without a search. */
   noOptions: string
-  /** Zeile während `loadItems` läuft. */
+  /** Row while `loadItems` runs. */
   loading: string
-  /** Zeile, wenn `loadItems` fehlschlägt. */
+  /** Row when `loadItems` fails. */
   loadError: string
-  /** Button neben `loadError`. */
+  /** Button next to `loadError`. */
   retry: string
-  /** Hinweis, wenn `loadItems` genau `pageSize` Einträge liefert. */
+  /** Hint when `loadItems` returns exactly `pageSize` items. */
   narrow: string
   /** Accessible name of the popover and its list. */
   options: string
@@ -70,17 +72,19 @@ export interface ComboboxProps<T extends ComboboxItem>
   searchable?: boolean
   filterItem?: (item: T, query: string) => boolean
   /**
-   * Lädt die Liste vom Server statt `items` lokal zu filtern (impliziert die
-   * Suche). Läuft beim Öffnen (leere Query) und bei jeder Query-Änderung
-   * (entprellt); eine neuere Anfrage bricht die vorige über das Signal ab.
-   * `items` dient dann als Anfangsliste und zum Auflösen des gewählten Eintrags.
+   * Loads the list from the server instead of filtering `items` locally
+   * (implies the search). Runs when the popover opens (empty query) and on
+   * every query change (debounced); a newer request aborts the previous one
+   * through its signal. Until the list answers the current query, no item is
+   * active and Enter selects nothing. `items` serves as the initial list and
+   * resolves the selected item.
    */
   loadItems?: AsyncItemsLoader<T>
-  /** Entprellung für `loadItems` in ms. Default 250. */
+  /** Debounce for `loadItems` in ms. Default 250. */
   loadDelay?: number
-  /** Listengröße einer Server-Seite; bei genau so vielen Treffern erscheint der Eingrenzen-Hinweis. Default 50. */
+  /** Size of one server page; exactly that many hits show the narrowing hint. Default 50. */
   pageSize?: number
-  /** Der gewählte Eintrag, falls er nicht in `items` bzw. der geladenen Liste steht. */
+  /** The selected item, if it is not in `items` or the loaded list. */
   selectedItem?: T | null
   /** Trigger-Inhalt bei Auswahl (Default: Label). */
   renderSelected?: (item: T) => ReactNode
@@ -128,7 +132,7 @@ export function Combobox<T extends ComboboxItem>({
 
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [activeIndex, setActiveIndex] = useState(-1)
+  const [activeState, setActiveIndex] = useState(-1)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -140,6 +144,10 @@ export function Combobox<T extends ComboboxItem>({
     () => (remote ? remoteList.items : filterItems(items, query, isSearchable, filterItem)),
     [remote, remoteList.items, items, query, isSearchable, filterItem],
   )
+  // A list that does not answer the current query (debouncing, loading, failed) has no active item and
+  // nothing in it can be picked with the keyboard.
+  const ready = !remote || remoteList.settled
+  const activeIndex = ready ? activeState : -1
   const selected = value != null
     ? [selectedItem, ...items, ...(remote ? remoteList.items : [])].find(item => item != null && item.id === value) ?? null
     : null
@@ -175,6 +183,10 @@ export function Combobox<T extends ComboboxItem>({
   }, [open, activeIndex, listId])
 
   const handleListKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (!ready && ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter'].includes(event.key)) {
+      event.preventDefault()
+      return
+    }
     switch (event.key) {
       case 'ArrowDown': {
         event.preventDefault()

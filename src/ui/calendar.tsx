@@ -7,19 +7,33 @@ import { DateLib, DayPicker, type DateLibOptions, type Modifiers } from "react-d
 import { cn } from "../lib/cn";
 import { buttonVariants } from "../atoms/Button";
 
-export type CalendarProps = React.ComponentProps<typeof DayPicker>;
+export interface CalendarDayWords {
+  /** Prefix of the accessible name of today's day button. */
+  today: string;
+  /** Suffix of the accessible name of a selected day button. */
+  selected: string;
+}
+
+export type CalendarProps = React.ComponentProps<typeof DayPicker> & {
+  /** The words added to a day button's accessible name. */
+  dayWords?: CalendarDayWords;
+};
+
+const defaultDayWords: CalendarDayWords = { today: "Today", selected: "selected" };
 
 // The accessible name of a day button must contain its visible text, the day
 // number as its own word ("Sunday, 26 April 2026"); the library default
 // ("April 26th, 2026") only has "26th".
-function labelDayButton(date: Date, modifiers: Modifiers, options?: DateLibOptions, dateLib?: DateLib): string {
-  let label = (dateLib ?? new DateLib(options)).format(date, "EEEE, d MMMM yyyy");
-  if (modifiers.today) label = `Today, ${label}`;
-  if (modifiers.selected) label = `${label}, selected`;
-  return label;
+function createDayButtonLabel(words: CalendarDayWords) {
+  return function labelDayButton(date: Date, modifiers: Modifiers, options?: DateLibOptions, dateLib?: DateLib): string {
+    let label = (dateLib ?? new DateLib(options)).format(date, "EEEE, d MMMM yyyy");
+    if (modifiers.today) label = `${words.today}, ${label}`;
+    if (modifiers.selected) label = `${label}, ${words.selected}`;
+    return label;
+  };
 }
 
-function Calendar({ className, classNames, showOutsideDays = true, ...props }: CalendarProps) {
+function Calendar({ className, classNames, showOutsideDays = true, dayWords = defaultDayWords, ...props }: CalendarProps) {
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
@@ -79,7 +93,7 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
         },
       }}
       {...props}
-      labels={{ labelDayButton, ...props.labels }}
+      labels={{ labelDayButton: createDayButtonLabel(dayWords), ...props.labels }}
     />
   );
 }

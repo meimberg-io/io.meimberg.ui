@@ -1,13 +1,14 @@
 'use client'
 
-import {useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent} from 'react'
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent} from 'react'
 import {cn} from '../../lib/cn'
 import {getFieldValue, type FieldDefinition} from '../../lib/fields'
 import {acceptsTypedStart, adjacentColumn, adjacentEditableColumn, cellId, editorKindOf, isCellEditable, isPrintableKey, sameValue} from './cell-edit'
 import type {CellFormatOptions} from './cell-format'
-import {DataRow, FooterRow, GroupRow, SkeletonRow, type RowContext} from './BodyRows'
+import {DataRow, FooterRow, GroupRow, SkeletonRow, contextMenuActions, type RowContext} from './BodyRows'
 import type {EditMove, EditResult} from './CellEditor'
 import type {GridEditing} from './GridCell'
+import {dataAttributes, tableName} from './frame-props'
 import {HeaderCell} from './HeaderCell'
 import {indexItemsByKey} from './list-model'
 import {isNavigationKey, nextIndex} from './keyboard'
@@ -52,10 +53,11 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
   useEffect(() => {
     latest.current = {items, indexByKey}
   })
+  const getKey = useCallback((index: number) => items[index]?.key ?? String(index), [items])
   const virtual = useVirtualRows({
     enabled: virtualised && showRows,
     count: items.length,
-    getKey: index => items[index]?.key ?? String(index),
+    getKey,
     scrollRef,
     initialHeight: typeof maxHeight === 'number' ? maxHeight : FALLBACK_AREA_HEIGHT,
   })
@@ -135,15 +137,26 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
     })
   }
 
-  // An open editor outlives a re-render but not its row. A row that has left the visible window commits its edit
-  // before it is unmounted; a row that left it in one jump commits the last draft.
   const editingIndex = session ? indexByKey.get(session.rowKey) : undefined
+  const editedRow = useRef<{index: number; columnId: string} | null>(null)
+
+  // An open editor outlives a re-render but not its row. A row that has left the visible window commits its edit
+  // before it is unmounted; a row that left it in one jump commits the last draft. A row that is gone leaves the
+  // focus on its neighbour. A row that only moves (re-sort, another group) keeps the editor and its focus: React
+  // restores the focus after it has moved the row in the DOM.
   useEffect(() => {
-    if (!session) return
-    if (editingIndex === undefined) {
-      setSession(null)
+    if (!session) {
+      editedRow.current = null
       return
     }
+    if (editingIndex === undefined) {
+      const gone = editedRow.current
+      setSession(null)
+      const active = document.activeElement
+      if (gone && (active === null || active === document.body)) focusItem(Math.min(gone.index, latest.current.items.length - 1), gone.columnId)
+      return
+    }
+    editedRow.current = {index: editingIndex, columnId: session.columnId}
     if (!virtualised) return
     if (!renderedIndexes.includes(editingIndex)) {
       const item = items[editingIndex]
@@ -178,7 +191,8 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
   const onCellKeyDown = (event: KeyboardEvent<HTMLDivElement>, rowKey: string, rowId: string, row: Row, columnId: string) => {
     const field = fieldOf(columnId)
     if (!field) return
-    const editable = isCellEditable(field, row, true) && saves[cellId(rowKey, columnId)]?.status !== 'pending'
+    const pending = saves[cellId(rowKey, columnId)]?.status === 'pending'
+    const editable = isCellEditable(field, row, true) && !pending
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault()
       const column = adjacentColumn(columnViews, columnId, event.key === 'ArrowRight' ? 1 : -1)
@@ -191,7 +205,7 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
       if (editable && editorKindOf(field) !== 'toggle') {
         event.preventDefault()
         startEdit(rowKey, columnId)
-      } else if (event.key === 'Enter' && props.onRowOpen) {
+      } else if (event.key === 'Enter' && props.onRowOpen && !pending) {
         event.preventDefault()
         props.onRowOpen(row)
       }
@@ -220,6 +234,13 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
     const item = items[index]
     if (!item) return
 
+    if ((event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) && item.kind === 'row' && contextMenuActions(props, item.row).length > 0) {
+      // The keyboard opens the menu of the row under the focus, at the focus.
+      event.preventDefault()
+      const anchor = target.getBoundingClientRect()
+      rowElement.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: anchor.left, clientY: anchor.bottom}))
+      return
+    }
     if (isNavigationKey(event.key)) {
       event.preventDefault()
       focusItem(nextIndex(event.key, index, items.length), editingOn ? focusColumn : undefined)
@@ -248,15 +269,16 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
     }
   }
 
+  const name = tableName(props, labels)
   const hasFooter = model.showFooter && showRows
   const rowCountForAria = items.length + 1 + (hasFooter ? 1 : 0)
 
   return (
-    <div className={cn('overflow-hidden rounded-lg border bg-card', className)} data-slot="data-table">
+    <div className={cn('overflow-hidden rounded-lg border bg-card', className)} {...dataAttributes(props)} data-slot="data-table">
       <div
         ref={scrollRef}
         role="region"
-        aria-label={labels.region}
+        {...name}
         aria-busy={loading || undefined}
         tabIndex={scroll.scrolls ? 0 : undefined}
         style={{maxHeight}}
@@ -266,14 +288,15 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
       >
         <table
           role={editingOn ? 'grid' : undefined}
+          {...name}
           aria-rowcount={rowCountForAria}
-          aria-colcount={columnViews.length}
+          aria-colcount={columnViews.filter(view => view.kind !== 'filler').length}
           className="body table-fixed border-separate border-spacing-0"
           style={{width: model.totalSize, minWidth: '100%'}}
         >
           <colgroup>
             {columnViews.map(view => (
-              <col key={view.id} style={{width: view.size}} />
+              <col key={view.id} style={view.kind === 'filler' ? undefined : {width: view.size}} />
             ))}
           </colgroup>
           <thead>

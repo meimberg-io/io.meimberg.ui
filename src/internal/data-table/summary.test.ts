@@ -3,7 +3,7 @@ import {summaryCells} from './summary'
 import type {ColumnView} from './use-data-table'
 
 function view(id: string, kind: ColumnView<unknown>['kind'] = 'field'): ColumnView<unknown> {
-  return {id, kind, size: 100, minSize: 64, pin: false, offset: 0, edge: false, numeric: false, sortable: false, sortDirection: false, sortIndex: -1}
+  return {id, kind, size: 100, minSize: 64, maxSize: 1200, pin: false, offset: 0, edge: false, numeric: false, sortable: false, sortDirection: false, sortIndex: -1}
 }
 
 describe('summaryCells', () => {
@@ -24,12 +24,19 @@ describe('summaryCells', () => {
     expect(cells.map(cell => cell.kind)).toEqual(['label', 'aggregate', 'empty'])
   })
 
-  it('gives the label one column when the first column has the aggregate', () => {
-    const cells = summaryCells([view('budget'), view('hours')], new Set(['budget', 'hours']))
+  it('gives the label one column and the aggregate of the column when the first column has one', () => {
+    const budget = view('budget')
+    const cells = summaryCells([budget, view('hours')], new Set(['budget', 'hours']))
     expect(cells.map(cell => [cell.kind, cell.colSpan])).toEqual([
       ['label', 1],
       ['aggregate', 1],
     ])
+    expect(cells[0]).toMatchObject({aggregate: budget})
+  })
+
+  it('carries no aggregate on a label that spans several columns', () => {
+    const cells = summaryCells([view('title'), view('budget')], new Set(['budget']))
+    expect(cells[0]).not.toHaveProperty('aggregate')
   })
 
   it('spans the whole width without aggregates', () => {

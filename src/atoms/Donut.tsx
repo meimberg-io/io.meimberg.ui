@@ -24,9 +24,9 @@ export interface DonutProps extends Omit<SVGProps<SVGSVGElement>, 'children'> {
  *
  * @example
  *   <Donut segments={[
- *     { value: 4, color: 'var(--p1)' },
- *     { value: 6, color: 'var(--p2)' },
- *     { value: 12, color: 'var(--p3)' },
+ *     { value: 4, color: 'var(--primary)' },
+ *     { value: 6, color: 'var(--success)' },
+ *     { value: 12, color: 'var(--warning)' },
  *   ]} />
  */
 export function Donut({

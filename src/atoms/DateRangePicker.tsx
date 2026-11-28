@@ -52,6 +52,8 @@ export interface DateRangePickerLabels extends DateRangePresetLabels {
   presets: string
   /** Accessible name of the popover. */
   dialog: string
+  /** Added to the accessible name of the selected day buttons. */
+  selected: string
 }
 
 const defaultLabels: DateRangePickerLabels = {
@@ -59,6 +61,7 @@ const defaultLabels: DateRangePickerLabels = {
   clear: 'Clear range',
   presets: 'Quick ranges',
   dialog: 'Date range',
+  selected: 'selected',
   today: 'Today',
   thisWeek: 'This week',
   lastWeek: 'Last week',
@@ -143,6 +146,8 @@ function parseDay(value: string | null | undefined): Date | undefined {
   const parsed = parseISO(value)
   return Number.isNaN(parsed.getTime()) ? undefined : parsed
 }
+
+function noop() {}
 
 function sameRange(a: FieldDateRange, b: FieldDateRange): boolean {
   return a.from === b.from && a.to === b.to
@@ -282,6 +287,10 @@ export function DateRangePicker({
         <Calendar
           mode="range"
           selected={from ? {from, to} : undefined}
+          // The value alone decides what is highlighted: with an `onSelect` the calendar keeps no range of its own.
+          // The click handler below turns the click into the next value.
+          onSelect={noop}
+          dayWords={{today: l.today, selected: l.selected}}
           defaultMonth={from ?? today}
           numberOfMonths={isMobile ? 1 : 2}
           today={today}

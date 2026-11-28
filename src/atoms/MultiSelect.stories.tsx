@@ -1,5 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
+import {userEvent, within} from 'storybook/test'
 import {MultiSelect} from './MultiSelect'
 import type {ComboboxItem} from './Combobox'
 import {FormField} from '../molecules/FormField'
@@ -80,6 +81,32 @@ export const DisabledItems: Story = {
       items={TEAMS.map(item => (item.id === 'legal' || item.id === 'finance' ? {...item, disabled: true} : item))}
     />
   ),
+}
+
+async function openList({canvasElement}: {canvasElement: HTMLElement}) {
+  await userEvent.click(within(canvasElement).getByRole('combobox'))
+}
+
+// The popover opens on mount of the story, so the accessibility check sees the list.
+export const Open: Story = {
+  play: openList,
+  render: () => <Demo initial={['design']} />,
+}
+
+function InFormFieldDemo() {
+  const [value, setValue] = useState<string[]>(['design'])
+  return (
+    <div className="h-80 w-96">
+      <FormField label="Teams" description="The label names the field and focuses it on click.">
+        <MultiSelect items={TEAMS} value={value} onChange={setValue} placeholder="Pick teams" />
+      </FormField>
+    </div>
+  )
+}
+
+export const InFormField: Story = {
+  play: openList,
+  render: () => <InFormFieldDemo />,
 }
 
 export const Disabled: Story = {

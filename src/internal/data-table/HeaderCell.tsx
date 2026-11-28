@@ -21,6 +21,8 @@ export function HeaderCell<Row extends object>({view, model, scroll}: HeaderCell
   const sorted = view.sortDirection
   const nextTitle = sorted === false ? labels.sortAscending : sorted === 'asc' ? labels.sortDescending : labels.sortClear
 
+  if (view.kind === 'filler') return <th aria-hidden className="sticky top-0 z-20 h-row-head border-b bg-card" />
+
   let content
   if (view.kind === 'select') {
     content = <SelectCheckbox state={model.allState} label={labels.selectAll} onToggle={() => model.toggleAll()} />
@@ -75,6 +77,7 @@ export function HeaderCell<Row extends object>({view, model, scroll}: HeaderCell
           label={fillLabel(labels.resizeColumn, {field: view.field?.label ?? view.id})}
           size={view.size}
           minSize={view.minSize}
+          maxSize={view.maxSize}
           onResize={size => model.resize(view.id, size)}
         />
       )}

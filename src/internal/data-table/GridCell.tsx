@@ -4,7 +4,7 @@
 // focus stop, the editor when it is open, and the marks of a value that is
 // being saved or was rejected.
 
-import type {MutableRefObject} from 'react'
+import {useId, type MutableRefObject} from 'react'
 import {cn} from '../../lib/cn'
 import {getFieldValue, type FieldDefinition} from '../../lib/fields'
 import {EditIcon, LoaderCircle} from '../../particles/icons'
@@ -46,6 +46,7 @@ interface GridCellProps<Row extends object> {
 export function GridCell<Row extends object>({view, field, item, rowActive, ctx, edit}: GridCellProps<Row>) {
   const {labels} = ctx.model
   const id = cellId(item.key, view.id)
+  const errorId = `${useId()}-error`
   const save = edit.saves[id]
   const pending = save?.status === 'pending'
   const failed = save?.status === 'error'
@@ -65,7 +66,7 @@ export function GridCell<Row extends object>({view, field, item, rowActive, ctx,
       tabIndex={rowActive && edit.activeColumn === view.id ? 0 : -1}
       aria-invalid={failed || undefined}
       aria-busy={pending || undefined}
-      aria-describedby={failed ? `${id}:error` : undefined}
+      aria-describedby={failed ? errorId : undefined}
       data-editable={editable || undefined}
       title={message}
       style={pinStyle(view)}
@@ -117,7 +118,7 @@ export function GridCell<Row extends object>({view, field, item, rowActive, ctx,
             </>
           )}
           {failed && (
-            <span id={`${id}:error`} className="sr-only">
+            <span id={errorId} className="sr-only">
               {message}
             </span>
           )}

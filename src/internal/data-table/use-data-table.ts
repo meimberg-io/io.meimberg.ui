@@ -8,18 +8,25 @@ import {useLabels, useUiLocale} from '../../i18n/context'
 import {aggregateFields, buildClientGroups, buildServerGroups, flattenItems, rowItems, type GroupModel, type ListItem} from './list-model'
 import {defaultLabels, type DataTableLabels} from './labels'
 import {checkStateOf, rangeBetween, setSelected, type CheckState} from './selection'
-import {ACTIONS_COLUMN_ID, SELECT_COLUMN_ID, minSizeOf, useTableModel, type TableInstance} from './table-model'
+import {ACTIONS_COLUMN_ID, SELECT_COLUMN_ID, maxSizeOf, minSizeOf, useTableModel, type TableInstance} from './table-model'
 import type {DataTableProps, DataTableServerGroup, DataTableSort} from './types'
 import {useControllable} from './useControllable'
 
 const NO_SERVER_GROUPS: DataTableServerGroup[] = []
 
+export const FILLER_COLUMN_ID = '__filler'
+
 export interface ColumnView<Row> {
   id: string
-  kind: 'select' | 'field' | 'actions'
+  /**
+   * `filler` is the column that takes the width the other columns leave when the table is narrower than its
+   * container; it sits before the end-pinned columns and holds no content.
+   */
+  kind: 'select' | 'field' | 'actions' | 'filler'
   field?: FieldDefinition<Row>
   size: number
   minSize: number
+  maxSize: number
   /** Pinned side, or `false`. */
   pin: false | 'start' | 'end'
   /** Distance to the left edge (pinned start) or right edge (pinned end) in px. */
@@ -73,7 +80,7 @@ function buildColumnViews<Row extends object>(table: TableInstance<Row>, fieldsB
   const start = table.getStartLeafColumns()
   const center = table.getCenterLeafColumns()
   const end = table.getEndLeafColumns()
-  return [...start, ...center, ...end].map(column => {
+  const views = [...start, ...center, ...end].map((column): ColumnView<Row> => {
     const field = fieldsById.get(column.id)
     const pin = column.getIsPinned()
     const isStartEdge = pin === 'start' && column.id === start[start.length - 1]?.id
@@ -84,6 +91,7 @@ function buildColumnViews<Row extends object>(table: TableInstance<Row>, fieldsB
       field,
       size: column.getSize(),
       minSize: field ? minSizeOf(field) : column.getSize(),
+      maxSize: field ? maxSizeOf(field) : column.getSize(),
       pin,
       offset: pin === 'start' ? column.getStart('start') : pin === 'end' ? column.getAfter('end') : 0,
       edge: isStartEdge || isEndEdge,
@@ -93,6 +101,22 @@ function buildColumnViews<Row extends object>(table: TableInstance<Row>, fieldsB
       sortIndex: column.getSortIndex(),
     }
   })
+  const firstEnd = views.findIndex(view => view.pin === 'end')
+  const filler: ColumnView<Row> = {
+    id: FILLER_COLUMN_ID,
+    kind: 'filler',
+    size: 0,
+    minSize: 0,
+    maxSize: 0,
+    pin: false,
+    offset: 0,
+    edge: false,
+    numeric: false,
+    sortable: false,
+    sortDirection: false,
+    sortIndex: -1,
+  }
+  return firstEnd === -1 ? [...views, filler] : [...views.slice(0, firstEnd), filler, ...views.slice(firstEnd)]
 }
 
 export function useDataTable<Row extends object>(props: DataTableProps<Row>): DataTableModel<Row> {
@@ -154,8 +178,11 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>): Da
   }, [mode, props.totals, rows, aggregateFieldList])
 
   const selectedSet = useMemo(() => new Set(selection), [selection])
+  // Select all and the header state cover every row of the table, collapsed groups included.
+  const allIds = useMemo(() => sortedRows.map(getRowId), [sortedRows, getRowId])
+  // A range runs over the rows that are shown.
   const shownIds = useMemo(() => rowItems(items).map(item => item.id), [items])
-  const allState = checkStateOf(shownIds, selectedSet)
+  const allState = checkStateOf(allIds, selectedSet)
   const anchor = useRef<string | null>(null)
 
   const columnViews = buildColumnViews(table, fieldsById)
@@ -172,7 +199,7 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>): Da
     resizable: props.onColumnSizeChange !== undefined,
     resize: (columnId, size) => {
       const field = fieldsById.get(columnId)
-      const next = Math.max(field ? minSizeOf(field) : 0, Math.round(size))
+      const next = field ? Math.min(maxSizeOf(field), Math.max(minSizeOf(field), Math.round(size))) : Math.max(0, Math.round(size))
       if (sizes[columnId] !== next) setSizes({...sizes, [columnId]: next})
     },
     groupField,
@@ -187,7 +214,7 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>): Da
     isSelected: id => selectedSet.has(id),
     selectedCount: selection.length,
     allState,
-    toggleAll: () => setSelection(setSelected(selection, shownIds, allState !== true)),
+    toggleAll: () => setSelection(setSelected(selection, allIds, allState !== true)),
     toggleRow: (id, range) => {
       const on = !selectedSet.has(id)
       const ids = range && anchor.current !== null ? rangeBetween(shownIds, anchor.current, id) : [id]

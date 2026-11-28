@@ -53,7 +53,8 @@ const scrollArea = (page: Page) => page.getByRole('region', {name: 'Data table'}
 
 const MAX_RENDERED_ROWS = 80
 const TOTAL_ROWS = 10_000
-// The comfortable row height of the density tier is 40 px; the tolerance covers a different tier or rounding.
+// The comfortable row height of the density tier is 40 px; the tolerance covers rounding only. The compact tier is
+// 20 % lower and would fail this check, so the stories here run in the comfortable tier.
 const ROW_HEIGHT = 40
 const HEIGHT_TOLERANCE = 0.05
 
@@ -80,7 +81,8 @@ test.describe('virtualisation', () => {
     await expect.poll(() => scrollArea(page).evaluate(element => element.scrollTop)).toBeGreaterThan(scrollHeight / 4)
     await expect(dataRows(page).first()).toBeVisible()
     expect(await dataRows(page).count()).toBeLessThan(MAX_RENDERED_ROWS)
-    expect(await firstCellText(dataRows(page).first())).not.toBe('WO-1001')
+    // The window follows the scroll position after a render, not at once.
+    await expect.poll(() => firstCellText(dataRows(page).first())).not.toBe('WO-1001')
 
     await scrollTo(page, 'end')
     // The data set numbers its work orders from WO-1001: the 10,000th is WO-11000.
@@ -96,33 +98,31 @@ test.describe('virtualisation', () => {
 
     await scrollTo(page, 'middle')
     await expect.poll(() => scrollArea(page).evaluate(element => element.scrollTop)).toBeGreaterThan(0)
+    // The window has moved on when the first group header has left it.
+    await expect(page.locator('tbody tr[data-key^="group:"][data-index="0"]')).toHaveCount(0)
     expect(await dataRows(page).count()).toBeLessThan(MAX_RENDERED_ROWS)
     await scrollArea(page).evaluate(element => {
       element.scrollTop = 0
     })
+    // Back at the top the first group header is rendered again, with its rows after it.
+    const firstGroup = page.locator('tbody tr[data-key^="group:"][data-index="0"]')
+    await expect(firstGroup).toBeVisible()
+    await expect(firstGroup.getByRole('button', {name: 'Collapse group'})).toBeVisible()
+    const nextKey = (row: Locator) => row.evaluate(element => element.nextElementSibling?.getAttribute('data-key') ?? null)
+    expect(await nextKey(firstGroup)).toMatch(/^row:/)
 
-    // The first group is on screen: its rows follow its header.
-    const firstRowKey = await dataRows(page).first().getAttribute('data-key')
-    expect(firstRowKey).not.toBeNull()
-    await groupRows(page).first().getByRole('button', {name: 'Collapse group'}).click()
+    await firstGroup.getByRole('button', {name: 'Collapse group'}).click()
 
-    await expect(page.locator(`tbody tr[data-key="${firstRowKey}"]`)).toHaveCount(0)
-    await expect(groupRows(page).first().getByRole('button', {name: 'Expand group'})).toBeVisible()
+    // Whatever the window shows: the group's rows are gone, the next group header follows its header directly.
+    await expect(firstGroup.getByRole('button', {name: 'Expand group'})).toBeVisible()
+    await expect(firstGroup).toHaveAttribute('data-state', 'collapsed')
+    await expect.poll(() => nextKey(firstGroup)).toMatch(/^group:/)
     await expect.poll(() => scrollArea(page).evaluate(element => element.scrollHeight)).toBeLessThan(expanded)
     expect(await dataRows(page).count()).toBeLessThan(MAX_RENDERED_ROWS)
   })
 })
 
 test.describe('keyboard', () => {
-  /** Presses Tab until `target` has the focus; the scroll area and the sort buttons of the header come first. */
-  async function tabTo(page: Page, target: Locator) {
-    for (let press = 0; press < 40; press += 1) {
-      await page.keyboard.press('Tab')
-      if (await target.evaluate(element => element === document.activeElement)) return
-    }
-    throw new Error('The focus did not reach the target')
-  }
-
   test('Selection: one tab stop, arrow keys move the row, Space selects, End jumps to the last row', async ({page}) => {
     await openStory(page, 'Selection')
     const rows = dataRows(page)
@@ -130,7 +130,8 @@ test.describe('keyboard', () => {
 
     // One tab stop in the body: the first row is it, the others are only reachable with the arrow keys.
     await expect(page.locator('tbody tr[tabindex="0"]')).toHaveCount(1)
-    await tabTo(page, rows.first())
+    await expect(rows.first()).toHaveAttribute('tabindex', '0')
+    await rows.first().focus()
     await expect(rows.first()).toBeFocused()
 
     await page.keyboard.press('ArrowDown')
@@ -152,6 +153,30 @@ test.describe('keyboard', () => {
     await expect(page.locator('tbody tr:focus-within')).toHaveCount(0)
   })
 
+  test('Virtualised: End and Home reach rows outside the rendered window, Page Down moves by a page', async ({page}) => {
+    await openStory(page, 'Virtualised')
+    const rows = dataRows(page)
+    await expect(rows.first()).toBeVisible()
+    await expect(page.locator('tbody tr[data-key="row:WO-11000"]')).toHaveCount(0)
+
+    await rows.first().focus()
+    await expect(rows.first()).toBeFocused()
+
+    await page.keyboard.press('End')
+    const last = page.locator('tbody tr[data-key="row:WO-11000"]')
+    await expect(last).toBeFocused()
+    expect(await rows.count()).toBeLessThan(MAX_RENDERED_ROWS)
+
+    await page.keyboard.press('Home')
+    const first = page.locator('tbody tr[data-key="row:WO-1001"]')
+    await expect(first).toBeFocused()
+
+    await page.keyboard.press('PageDown')
+    // Ten rows on: the eleventh work order.
+    await expect(page.locator('tbody tr[data-key="row:WO-1011"]')).toBeFocused()
+    expect(await rows.count()).toBeLessThan(MAX_RENDERED_ROWS)
+  })
+
   test('Editable: F2 opens the editor in the focused cell, typing and Enter commit the value', async ({page}) => {
     await openStory(page, 'Editable')
     const grid = page.getByRole('grid')
@@ -160,7 +185,8 @@ test.describe('keyboard', () => {
 
     // The cell with the tab stop is the first one, a number that cannot be edited; the title is next to it.
     const first = firstRow.getByRole('gridcell').first()
-    await tabTo(page, first)
+    await first.focus()
+    await expect(first).toBeFocused()
     await page.keyboard.press('ArrowRight')
     const title = firstRow.getByRole('gridcell').nth(1)
     await expect(title).toBeFocused()
@@ -176,5 +202,49 @@ test.describe('keyboard', () => {
     // The save resolves after a short delay and the parent writes the value into the rows.
     await expect(title).not.toHaveAttribute('aria-busy', 'true')
     await expect(title).toContainText('Renamed order')
+  })
+})
+
+test.describe('context menu', () => {
+  test('RowActions: a right click opens the actions of the row, Escape gives the focus back', async ({page}) => {
+    await openStory(page, 'RowActions')
+    const row = dataRows(page).nth(1)
+    await expect(row).toBeVisible()
+    await row.focus()
+    await row.click({button: 'right'})
+    const menu = page.getByRole('menu', {name: 'More actions'})
+    await expect(menu).toBeVisible()
+    const labels = await menu.getByRole('menuitem').allTextContents()
+    expect(labels[0]).toMatch(/^Open WO-/)
+    expect(labels.slice(1).map(label => label.trim().replace(/\s+/g, ' '))).toEqual([expect.stringMatching(/^Edit/), expect.stringMatching(/^Archive/), expect.stringMatching(/^Delete/)])
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    await expect(row).toBeFocused()
+  })
+
+  test('RowActions: the context menu key and Shift+F10 open the menu of the focused row', async ({page}) => {
+    await openStory(page, 'RowActions')
+    const row = dataRows(page).first()
+    await row.focus()
+    await page.keyboard.press('ContextMenu')
+    await expect(page.getByRole('menu', {name: 'More actions'})).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await page.keyboard.press('Shift+F10')
+    await expect(page.getByRole('menu', {name: 'More actions'})).toBeVisible()
+  })
+})
+
+test.describe('layout', () => {
+  test('Thresholds: a table narrower than its container keeps the widths of its columns and fills the rest', async ({page}) => {
+    await openStory(page, 'Thresholds')
+    const head = page.locator('thead th[data-column]')
+    await expect(head.first()).toBeVisible()
+    const widths = await head.evaluateAll(cells => cells.map(cell => Math.round(cell.getBoundingClientRect().width)))
+    // Title 280, then three columns of 112 to 128 px: no column is stretched.
+    expect(widths[0]).toBe(280)
+    for (const width of widths.slice(1)) expect(width).toBeLessThanOrEqual(128)
+    const filler = page.locator('thead th[aria-hidden="true"]')
+    expect(await filler.evaluate(cell => cell.getBoundingClientRect().width)).toBeGreaterThan(100)
   })
 })

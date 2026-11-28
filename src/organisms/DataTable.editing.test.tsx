@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import {de} from '../i18n/de'
 import {UiI18nProvider} from '../i18n/context'
 import {defineFields} from '../lib/fields'
-import {DataTable, type DataTableCellCommitContext, type DataTableProps} from './DataTable'
+import {DataTable, type DataTableCellCommitContext, type DataTableCellEditorContext, type DataTableProps} from './DataTable'
 import {
   editableWorkOrderFields,
   findOwners,
@@ -398,6 +398,125 @@ describe('editors commit the value of the field type', () => {
   })
 })
 
+describe('custom editors', () => {
+  const textEditor = (extra: {blurCommits?: boolean} = {}) => ({
+    title: ({value, onChange, commit}: DataTableCellEditorContext<EditableWorkOrder>) => (
+      <input
+        aria-label="Custom title"
+        value={String(value)}
+        onChange={event => onChange(event.target.value)}
+        onBlur={extra.blurCommits ? event => commit(event.target.value) : undefined}
+      />
+    ),
+  })
+  const custom = () => screen.getByRole('textbox', {name: 'Custom title'})
+
+  it('commits typed text on Tab and moves on to the next editable cell', async () => {
+    const user = userEvent.setup()
+    const onCommit = vi.fn()
+    render(<Harness onCommit={onCommit} editors={textEditor()} />)
+    cell(0, 'title').focus()
+    await user.keyboard('{Enter}')
+    expect(custom()).toHaveFocus()
+    await user.clear(custom())
+    await user.keyboard('New{Tab}')
+    await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1))
+    expect(onCommit.mock.calls[0]![0].value).toBe('New')
+    await waitFor(() => expect(cell(0, 'status')).toHaveFocus())
+    expect(screen.queryByRole('textbox', {name: 'Custom title'})).toBeNull()
+  })
+
+  it('commits typed text on Shift+Tab and moves to the previous editable cell', async () => {
+    const user = userEvent.setup()
+    const onCommit = vi.fn()
+    render(<Harness onCommit={onCommit} editors={textEditor()} />)
+    cell(0, 'title').focus()
+    await user.keyboard('{Enter}')
+    await user.clear(custom())
+    await user.keyboard('Back{Shift>}{Tab}{/Shift}')
+    await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1))
+    expect(onCommit.mock.calls[0]![0].value).toBe('Back')
+    // Nothing editable lies before the title: the focus stays on the cell.
+    await waitFor(() => expect(cell(0, 'title')).toHaveFocus())
+  })
+
+  it('commits typed text on Enter and moves down', async () => {
+    const user = userEvent.setup()
+    const onCommit = vi.fn()
+    render(<Harness onCommit={onCommit} editors={textEditor()} />)
+    cell(0, 'title').focus()
+    await user.keyboard('{Enter}')
+    await user.clear(custom())
+    await user.keyboard('Entered{Enter}')
+    await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1))
+    expect(onCommit.mock.calls[0]![0].value).toBe('Entered')
+    await waitFor(() => expect(cell(1, 'title')).toHaveFocus())
+  })
+
+  it('commits on blur by a click outside and leaves the focus where it was put', async () => {
+    const user = userEvent.setup()
+    const onCommit = vi.fn()
+    render(<Harness onCommit={onCommit} editors={textEditor()} />)
+    cell(0, 'title').focus()
+    await user.keyboard('{Enter}')
+    await user.clear(custom())
+    await user.keyboard('Outside')
+    await user.click(cell(2, 'id'))
+    await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1))
+    expect(onCommit.mock.calls[0]![0].value).toBe('Outside')
+    expect(cell(2, 'id')).toHaveFocus()
+  })
+
+  it('does not pull the focus back when the input commits from its own blur', async () => {
+    const user = userEvent.setup()
+    const onCommit = vi.fn()
+    render(<Harness onCommit={onCommit} editors={textEditor({blurCommits: true})} />)
+    cell(0, 'title').focus()
+    await user.keyboard('{Enter}')
+    await user.clear(custom())
+    await user.keyboard('Own blur')
+    await user.click(cell(2, 'id'))
+    await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1))
+    expect(onCommit.mock.calls[0]![0].value).toBe('Own blur')
+    expect(cell(2, 'id')).toHaveFocus()
+  })
+
+  it('cancels on Escape and keeps the focus on the cell', async () => {
+    const user = userEvent.setup()
+    const onCommit = vi.fn()
+    render(<Harness onCommit={onCommit} editors={textEditor()} />)
+    cell(0, 'title').focus()
+    await user.keyboard('{Enter}')
+    await user.keyboard('Discarded{Escape}')
+    expect(screen.queryByRole('textbox', {name: 'Custom title'})).toBeNull()
+    expect(cell(0, 'title')).toHaveFocus()
+    expect(onCommit).not.toHaveBeenCalled()
+  })
+
+  it('commits a value given to commit and moves where it says', async () => {
+    const user = userEvent.setup()
+    const onCommit = vi.fn()
+    render(
+      <Harness
+        onCommit={onCommit}
+        editors={{
+          title: ({commit}) => (
+            <button type="button" onClick={() => commit('Given', 'down')}>
+              Give
+            </button>
+          ),
+        }}
+      />,
+    )
+    cell(0, 'title').focus()
+    await user.keyboard('{Enter}')
+    await user.click(screen.getByRole('button', {name: 'Give'}))
+    await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1))
+    expect(onCommit.mock.calls[0]![0].value).toBe('Given')
+    await waitFor(() => expect(cell(1, 'title')).toHaveFocus())
+  })
+})
+
 describe('ending an edit', () => {
   it('Enter commits and moves to the same column in the next row', async () => {
     const user = userEvent.setup()
@@ -501,6 +620,43 @@ describe('saving', () => {
     await waitFor(() => expect(cell(0, 'title')).not.toHaveAttribute('aria-busy'))
     expect(cell(0, 'title')).toHaveTextContent('Saved title')
     expect(cell(0, 'title')).toHaveAttribute('data-editable')
+  })
+
+  it('does nothing on Enter in a cell that is being saved, not even opening the row', async () => {
+    const user = userEvent.setup()
+    const save = deferred()
+    const onRowOpen = vi.fn()
+    render(<Harness onCommit={() => save.promise} onRowOpen={onRowOpen} />)
+    cell(0, 'title').focus()
+    await user.keyboard('{Enter}Saved title{Enter}')
+    await waitFor(() => expect(cell(0, 'title')).toHaveAttribute('aria-busy', 'true'))
+    cell(0, 'title').focus()
+    await user.keyboard('{Enter}')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(onRowOpen).not.toHaveBeenCalled()
+    await act(async () => {
+      save.resolve()
+      await save.promise
+    })
+    await waitFor(() => expect(cell(0, 'title')).not.toHaveAttribute('aria-busy'))
+  })
+
+  it('names the error of a cell with an id that is a valid reference and unique per table', async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <Harness onCommit={() => Promise.reject(new Error('Title is taken'))} />
+        <Harness onCommit={() => Promise.reject(new Error('Title is taken'))} />
+      </>,
+    )
+    const firstCell = Array.from(document.querySelectorAll<HTMLElement>('td[data-column="title"]'))[0]!
+    firstCell.focus()
+    await user.keyboard('{Enter}Rejected{Enter}')
+    await waitFor(() => expect(firstCell).toHaveAttribute('aria-invalid', 'true'))
+    const id = firstCell.getAttribute('aria-describedby')!
+    expect(id).not.toMatch(/[\s\u0000]/)
+    expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1)
+    expect(document.getElementById(id)).toHaveTextContent('Title is taken')
   })
 
   it('shows the value of the rows again when the parent does not take the change', async () => {
@@ -630,6 +786,72 @@ describe('editing and the rest of the table', () => {
     cell(0, 'title').focus()
     await user.keyboard('{Enter}')
     expect(editor('Edit Title')).toHaveFocus()
+  })
+})
+
+describe('an open editor and the row it sits in', () => {
+  const props = {fields: editableWorkOrderFields, getRowId: getWorkOrderId, onCellCommit: vi.fn()}
+
+  it('keeps the focus and the draft when the row moves to another position', async () => {
+    const user = userEvent.setup()
+    const rows = makeEditableWorkOrders(4).map((row, index) => ({...row, budget: 100 * (index + 1)}))
+    const {rerender} = render(<DataTable<EditableWorkOrder> {...props} rows={rows} sort={[{field: 'budget', direction: 'asc'}]} />)
+    const editedId = rows[0]!.id
+    cell(0, 'title').focus()
+    await user.keyboard('{Enter}Moving')
+    // The edited row now has the highest budget and sorts to the end.
+    rerender(<DataTable<EditableWorkOrder> {...props} rows={rows.map(row => (row.id === editedId ? {...row, budget: 900} : row))} sort={[{field: 'budget', direction: 'asc'}]} />)
+    expect(bodyRows().at(-1)!.querySelector('td[data-column="id"]')).toHaveTextContent(editedId)
+    expect(editor('Edit Title')).toHaveFocus()
+    expect(editor('Edit Title')).toHaveValue('Moving')
+    expect(props.onCellCommit).not.toHaveBeenCalled()
+  })
+
+  it('keeps the focus when the row changes its group', async () => {
+    const user = userEvent.setup()
+    const rows = makeEditableWorkOrders(4)
+    const {rerender} = render(<DataTable<EditableWorkOrder> {...props} rows={rows} grouping="status" />)
+    const row = bodyRows().find(entry => entry.dataset.key?.startsWith('row:'))!
+    const editedId = row.dataset.key!.slice('row:'.length)
+    row.querySelector<HTMLElement>('td[data-column="title"]')!.focus()
+    await user.keyboard('{Enter}Regrouped')
+    const other = rows.find(entry => entry.id === editedId)!.status === 'done' ? 'open' : 'done'
+    rerender(<DataTable<EditableWorkOrder> {...props} rows={rows.map(entry => (entry.id === editedId ? {...entry, status: other} : entry))} grouping="status" />)
+    expect(editor('Edit Title')).toHaveFocus()
+    expect(editor('Edit Title')).toHaveValue('Regrouped')
+  })
+
+  it('moves the focus to the neighbouring row when the edited row disappears', async () => {
+    const user = userEvent.setup()
+    const rows = makeEditableWorkOrders(4)
+    const {rerender} = render(<DataTable<EditableWorkOrder> {...props} rows={rows} />)
+    cell(1, 'title').focus()
+    await user.keyboard('{Enter}Vanishing')
+    rerender(<DataTable<EditableWorkOrder> {...props} rows={rows.filter(row => row.id !== rows[1]!.id)} />)
+    expect(screen.queryByRole('textbox')).toBeNull()
+    await waitFor(() => expect(cell(1, 'title')).toHaveFocus())
+    expect(cell(1, 'id')).toHaveTextContent(rows[2]!.id)
+  })
+
+  it('moves the focus to the previous row when the last row disappears', async () => {
+    const user = userEvent.setup()
+    const rows = makeEditableWorkOrders(3)
+    const {rerender} = render(<DataTable<EditableWorkOrder> {...props} rows={rows} />)
+    cell(2, 'title').focus()
+    await user.keyboard('{Enter}Vanishing')
+    rerender(<DataTable<EditableWorkOrder> {...props} rows={rows.slice(0, 2)} />)
+    await waitFor(() => expect(cell(1, 'title')).toHaveFocus())
+  })
+
+  it('leaves the focus alone when the user has moved on before the row disappears', async () => {
+    const user = userEvent.setup()
+    const rows = makeEditableWorkOrders(4)
+    const {rerender} = render(<DataTable<EditableWorkOrder> {...props} rows={rows} />)
+    cell(1, 'title').focus()
+    await user.keyboard('{Enter}Vanishing')
+    await user.click(cell(3, 'id'))
+    rerender(<DataTable<EditableWorkOrder> {...props} rows={rows.filter(row => row.id !== rows[1]!.id)} />)
+    await waitFor(() => expect(cell(2, 'id')).toHaveFocus())
   })
 })
 

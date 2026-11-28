@@ -17,6 +17,7 @@ import {cn} from '../lib/cn'
 
 interface FormFieldContextValue {
   id: string
+  labelId: string
 }
 const FormFieldContext = createContext<FormFieldContextValue | null>(null)
 
@@ -24,6 +25,17 @@ const FormFieldContext = createContext<FormFieldContextValue | null>(null)
 export function useFormFieldId(): string | undefined {
   return useContext(FormFieldContext)?.id
 }
+
+/**
+ * Id des Labels im umgebenden `<FormField>` — für Controls, die kein beschriftbares Element sind
+ * (z. B. `div role="combobox"`) und den Namen per `aria-labelledby` beziehen.
+ */
+export function useFormFieldLabelId(): string | undefined {
+  return useContext(FormFieldContext)?.labelId
+}
+
+/** Elemente, die ein `<label for>` selbst aktiviert; auf alles andere setzt das Label den Fokus. */
+const LABELABLE = 'input, select, textarea, button, meter, output, progress'
 
 export interface FormFieldProps {
   /** Label-Text oder -Node. */
@@ -65,17 +77,24 @@ export function FormField({
   const child = singleElement(children)
   const childId = child?.props.id
   const id = htmlFor ?? childId ?? autoId
+  const labelId = `${autoId}-label`
   // Mit explizitem `htmlFor` setzt der Caller die ID selbst (verschachteltes Control).
   const content = child && childId == null && htmlFor == null ? cloneElement(child, {id}) : children
   return (
-    <FormFieldContext.Provider value={{id}}>
+    <FormFieldContext.Provider value={{id, labelId}}>
       <div className={cn('min-w-0', className)}>
         {/* Label-Text steht direkt als Kind — `getByLabelText('Title')`
          *  matcht gegen den textContent. Der Required-Stern läuft per
          *  CSS-`::after` (`form-field-required`), damit er nicht im
          *  Accessible Name landet. */}
         <label
+          id={labelId}
           htmlFor={id}
+          onClick={event => {
+            // Ein Control ohne beschriftbares Element (`div role="combobox"`) bekommt den Fokus vom Label.
+            const target = document.getElementById(id)
+            if (target && !target.matches(LABELABLE) && !event.defaultPrevented) target.focus()
+          }}
           className={cn('caption text-muted-foreground mb-1.5 block', required && 'form-field-required')}
         >
           {label}

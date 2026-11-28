@@ -8,11 +8,12 @@ interface ResizeHandleProps {
   label: string
   size: number
   minSize: number
+  maxSize: number
   onResize: (size: number) => void
 }
 
 /** Drag handle on the right edge of a column header. Arrow keys resize in steps of 16 px. */
-export function ResizeHandle({label, size, minSize, onResize}: ResizeHandleProps) {
+export function ResizeHandle({label, size, minSize, maxSize, onResize}: ResizeHandleProps) {
   const drag = useRef<{startX: number; startSize: number} | null>(null)
 
   const release = (event: PointerEvent<HTMLDivElement>) => {
@@ -35,6 +36,7 @@ export function ResizeHandle({label, size, minSize, onResize}: ResizeHandleProps
       aria-label={label}
       aria-valuenow={size}
       aria-valuemin={minSize}
+      aria-valuemax={maxSize}
       tabIndex={0}
       data-slot="resize-handle"
       className="absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none select-none rounded-sm hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-none"

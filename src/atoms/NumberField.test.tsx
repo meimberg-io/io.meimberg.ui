@@ -201,6 +201,65 @@ describe('NumberField', () => {
     expect(field().value).toBe('2,500')
   })
 
+  it('treats NaN as no value', () => {
+    render(<NumberField aria-label="field" value={Number.NaN} onChange={() => {}} />)
+    expect(field().value).toBe('')
+  })
+
+  it('follows an external value change while focused and untouched, and does not commit it on blur', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const {rerender} = render(<NumberField aria-label="field" value={null} onChange={onChange} />)
+    await user.click(field())
+    rerender(<NumberField aria-label="field" value={2500} onChange={onChange} />)
+    expect(field().value).toBe('2,500')
+    await user.tab()
+    expect(onChange).not.toHaveBeenCalled()
+    expect(field().value).toBe('2,500')
+  })
+
+  it('keeps typed text when the value changes from outside', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const {rerender} = render(<NumberField aria-label="field" value={1} onChange={onChange} />)
+    await user.click(field())
+    await user.keyboard('7')
+    rerender(<NumberField aria-label="field" value={2} onChange={onChange} />)
+    expect(field().value).toBe('17')
+    await user.tab()
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(17)
+  })
+
+  it('reports a number once when the parent keeps the old value (Enter, then blur)', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<NumberField aria-label="field" value={1} onChange={onChange} />)
+    await user.click(field())
+    await user.clear(field())
+    await user.type(field(), '5{Enter}')
+    await user.tab()
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(5)
+  })
+
+  it('rounds negative values half away from zero', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<NumberField aria-label="field" value={null} decimals={2} onChange={onChange} />)
+    await user.type(field(), '-2.345')
+    await user.tab()
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(-2.35)
+  })
+
+  it('marks a wrongly grouped number invalid instead of reading it', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<NumberField aria-label="field" value={null} onChange={onChange} />, {wrapper: germanProvider})
+    await user.type(field(), '1.5')
+    await user.tab()
+    expect(onChange).not.toHaveBeenCalled()
+    expect(field()).toHaveAttribute('aria-invalid', 'true')
+  })
+
   it('does not change a disabled field', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()

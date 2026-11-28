@@ -9,8 +9,10 @@ export interface DataTableLabels {
   sortClear: string
   groupExpand: string
   groupCollapse: string
-  /** `{count}` is the number of rows. */
+  /** `{count}` is the number of rows; used for every count except one. */
   rowCount: string
+  /** `{count}` is the number of rows; used for a count of exactly one. */
+  rowCountOne: string
   totals: string
   loading: string
   emptyTitle: string
@@ -44,6 +46,7 @@ export const defaultLabels: DataTableLabels = {
   groupExpand: 'Expand group',
   groupCollapse: 'Collapse group',
   rowCount: '{count} rows',
+  rowCountOne: '{count} row',
   totals: 'Total',
   loading: 'Loading',
   emptyTitle: 'Nothing here yet',
@@ -60,6 +63,11 @@ export const defaultLabels: DataTableLabels = {
   noValue: 'No value',
   yes: 'Yes',
   no: 'No',
+}
+
+/** The row count in words, in the singular for exactly one row. */
+export function rowCountLabel(labels: Pick<DataTableLabels, 'rowCount' | 'rowCountOne'>, count: number): string {
+  return fillLabel(count === 1 ? labels.rowCountOne : labels.rowCount, {count})
 }
 
 /** Replaces `{name}` placeholders in a label. */

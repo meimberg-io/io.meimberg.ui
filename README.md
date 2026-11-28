@@ -283,6 +283,7 @@ export const orderFields = defineFields<Order>([
 | Spaltenbreite | Ziehen am Spaltenrand oder Pfeiltasten am Griff, mit `onColumnSizeChange` |
 | Virtualisierung | mit `maxHeight` stehen nur die sichtbaren Zeilen im DOM, auch mit Gruppen |
 | Server-Betrieb | `mode="server"`: Die Zeilen kommen sortiert, `groups` und `totals` liefern Anzahl und Summen |
+| Zeilenaktionen | `rowActions`: eine direkte Aktion und ein Menü; dieselben Einträge öffnen sich als Kontextmenü per Rechtsklick, Kontextmenü-Taste oder Umschalt+F10 |
 | Zustände | `loading`, `error`, `empty`; beim Nachladen bleiben die Zeilen stehen |
 | Bearbeiten in der Zelle | `onCellCommit` schaltet es für Felder mit `editable` ein; Eingabe, F2, Doppelklick oder ein getipptes Zeichen öffnen den Editor des Feldtyps, Eingabe speichert und geht eine Zeile tiefer, Tab zur nächsten bearbeitbaren Zelle, Escape verwirft; `editors` ersetzt den Editor je Feld |
 | Tastatur | Pfeile, Pos1 und Ende wechseln die Zeile, Eingabe öffnet, Leertaste wählt aus; mit Bearbeiten wechseln Pfeil links und rechts die Zelle |

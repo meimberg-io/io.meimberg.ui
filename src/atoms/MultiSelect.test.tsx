@@ -5,6 +5,7 @@ import {renderWithUi} from '../testing'
 import {multiSelect as multiSelectDe} from '../i18n/de/multiSelect'
 import {MultiSelect} from './MultiSelect'
 import type {ComboboxItem} from './Combobox'
+import {FormField} from '../molecules/FormField'
 
 const items: ComboboxItem[] = [
   {id: 'a', label: 'Alpha', sub: 'First letter'},
@@ -197,10 +198,45 @@ describe('MultiSelect', () => {
     expect(screen.queryByRole('button', {name: 'Clear all'})).not.toBeInTheDocument()
   })
 
+  it('shows the empty label outside the listbox', async () => {
+    const {user} = renderWithUi(<Controlled items={[]} />)
+    await user.click(screen.getByRole('combobox', {name: 'Letters'}))
+    expect(screen.getByText('No options')).toBeInTheDocument()
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
   it('renders German labels from the message pack', () => {
     renderWithUi(<Controlled initial={['a']} />, {messages: {multiSelect: multiSelectDe}})
     expect(screen.getByRole('button', {name: 'Auswahl aufheben'})).toBeInTheDocument()
     expect(screen.getByRole('button', {name: 'Entfernen: Alpha'})).toBeInTheDocument()
+  })
+
+  it('names the popover from the German labels', async () => {
+    const {user} = renderWithUi(<Controlled />, {messages: {multiSelect: multiSelectDe}})
+    await user.click(screen.getByRole('combobox', {name: 'Letters'}))
+    expect(screen.getByRole('dialog', {name: 'Optionen'})).toBeInTheDocument()
+    expect(screen.getByRole('listbox', {name: 'Optionen'})).toBeInTheDocument()
+  })
+
+  it('is named by the label of the surrounding FormField, which focuses it on click', async () => {
+    const {user} = renderWithUi(
+      <FormField label="Letters field">
+        <Controlled aria-label={undefined} />
+      </FormField>,
+    )
+    const trigger = screen.getByRole('combobox', {name: 'Letters field'})
+    await user.click(screen.getByText('Letters field'))
+    expect(trigger).toHaveFocus()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('keeps its own aria-label inside a FormField', () => {
+    renderWithUi(
+      <FormField label="Letters field">
+        <Controlled aria-label="Own name" />
+      </FormField>,
+    )
+    expect(screen.getByRole('combobox', {name: 'Own name'})).toBeInTheDocument()
   })
 
   it('renders without search when searchable is false and navigates on the listbox', async () => {
@@ -251,6 +287,68 @@ describe('MultiSelect with loadItems', () => {
     expect(calls[0].signal.aborted).toBe(true)
     await act(async () => calls[1].resolve([items[3]]))
     expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['Delta'])
+  })
+
+  it('toggles nothing with Enter or Space while a newer query is still debouncing', async () => {
+    const onChange = vi.fn()
+    const {calls, loadItems} = createLoader()
+    const {user} = renderWithUi(<Controlled items={[]} loadItems={loadItems} loadDelay={60} onChange={onChange} />)
+    await user.click(screen.getByRole('combobox', {name: 'Letters'}))
+    await act(async () => calls[0].resolve([items[0], items[2]]))
+    const input = screen.getByPlaceholderText('Search…')
+    expect(activeOption(input)).toHaveTextContent('Alpha')
+
+    await user.keyboard('Charlie')
+    await user.keyboard('{Enter}')
+    expect(onChange).not.toHaveBeenCalled()
+    expect(activeOption(input)).toBeNull()
+
+    await waitFor(() => expect(loadItems).toHaveBeenCalledTimes(2))
+    await user.keyboard('{Enter}')
+    expect(onChange).not.toHaveBeenCalled()
+
+    await act(async () => calls[1].resolve([items[2]]))
+    await user.keyboard('{Enter}')
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(['c'])
+  })
+
+  it('toggles nothing with Enter or Space while the first request is pending, although initial items are shown', async () => {
+    const onChange = vi.fn()
+    const {loadItems} = createLoader()
+    const {user} = renderWithUi(<Controlled items={items} loadItems={loadItems} onChange={onChange} />)
+    await user.click(screen.getByRole('combobox', {name: 'Letters'}))
+    await user.keyboard('{Enter} ')
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('toggles nothing with Enter or the arrow keys after a rejected request', async () => {
+    const onChange = vi.fn()
+    let fail = false
+    const loadItems = vi.fn(async () => {
+      if (fail) throw new Error('offline')
+      return [items[0], items[2]]
+    })
+    const {user} = renderWithUi(<Controlled items={[]} loadItems={loadItems} loadDelay={20} onChange={onChange} />)
+    await user.click(screen.getByRole('combobox', {name: 'Letters'}))
+    expect(await screen.findByRole('option', {name: /Alpha/})).toBeInTheDocument()
+    fail = true
+    await user.keyboard('x')
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+    await user.keyboard('{ArrowDown}{Home}{Enter}')
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('names the popover and the listbox, and keeps the loading and error rows out of the listbox', async () => {
+    const {calls, loadItems} = createLoader()
+    const {user} = renderWithUi(<Controlled items={[]} loadItems={loadItems} />)
+    await user.click(screen.getByRole('combobox', {name: 'Letters'}))
+    expect(screen.getByRole('dialog', {name: 'Options'})).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    await act(async () => calls[0].resolve([items[0]]))
+    const listbox = screen.getByRole('listbox', {name: 'Options'})
+    expect(Array.from(listbox.children).every(child => child.getAttribute('role') === 'option')).toBe(true)
   })
 
   it('keeps the label of an item toggled from a loaded list', async () => {

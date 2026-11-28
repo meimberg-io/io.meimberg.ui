@@ -52,6 +52,8 @@ export interface DatePickerLabels {
   nextWeekend: string
   nextWeek: string
   noDate: string
+  /** Added to the accessible name of the selected day button. */
+  selected: string
 }
 
 const defaultLabels: DatePickerLabels = {
@@ -62,6 +64,7 @@ const defaultLabels: DatePickerLabels = {
   nextWeekend: 'Next weekend',
   nextWeek: 'Next week',
   noDate: 'No date',
+  selected: 'selected',
 }
 
 export interface DatePickerProps
@@ -259,6 +262,7 @@ export function DatePicker({
         )}
         <Calendar
           mode="single"
+          dayWords={{today: l.today, selected: l.selected}}
           selected={parsed ?? undefined}
           defaultMonth={month}
           onSelect={handleSelect}

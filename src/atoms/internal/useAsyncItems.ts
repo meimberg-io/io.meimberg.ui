@@ -4,7 +4,9 @@
 // popover: it loads when the popover opens (empty query, no delay) and again
 // for every query change (debounced). A newer request aborts the previous one
 // through its `AbortSignal`; a response that arrives after its request was
-// aborted is dropped.
+// aborted is dropped. `settled` tells whether the items are the answer to the
+// current query; until then (debouncing, loading, after an error) a picker must
+// not act on them.
 
 import {useCallback, useEffect, useRef, useState} from 'react'
 
@@ -29,6 +31,8 @@ export interface UseAsyncItemsOptions<T> {
 export interface UseAsyncItemsResult<T> {
   items: ReadonlyArray<T>
   status: AsyncItemsStatus
+  /** The items are the response to the current `query`. */
+  settled: boolean
   /** Repeats the last query without delay. */
   retry: () => void
 }
@@ -47,7 +51,7 @@ export function useAsyncItems<T>({
   })
   const enabled = active && loadItems !== undefined
 
-  const [loaded, setLoaded] = useState<ReadonlyArray<T> | null>(null)
+  const [loaded, setLoaded] = useState<{query: string; items: ReadonlyArray<T>} | null>(null)
   const [status, setStatus] = useState<AsyncItemsStatus>('idle')
   const [attempt, setAttempt] = useState(0)
   // The first request after opening and every retry run without delay.
@@ -65,7 +69,7 @@ export function useAsyncItems<T>({
       loaderRef.current?.(query, controller.signal).then(
         result => {
           if (controller.signal.aborted) return
-          setLoaded(result)
+          setLoaded({query, items: result})
           setStatus('success')
         },
         () => {
@@ -92,5 +96,5 @@ export function useAsyncItems<T>({
     setAttempt(n => n + 1)
   }, [])
 
-  return {items: loaded ?? initialItems, status, retry}
+  return {items: loaded?.items ?? initialItems, status, settled: status === 'success' && loaded?.query === query, retry}
 }

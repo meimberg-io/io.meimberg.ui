@@ -77,8 +77,39 @@ describe('parseNumber', () => {
     expect(parseNumber(' -12 ', 'en-US')).toBe(-12)
   })
 
+  it('reads plain and grouped numbers without a fraction part', () => {
+    expect(parseNumber('1.500', 'de-DE')).toBe(1500)
+    expect(parseNumber('1,500', 'en-US')).toBe(1500)
+    expect(parseNumber('1.234.567,89', 'de-DE')).toBe(1234567.89)
+    expect(parseNumber('1234,5', 'de-DE')).toBe(1234.5)
+    expect(parseNumber('1500', 'de-DE')).toBe(1500)
+    expect(parseNumber(',5', 'de-DE')).toBe(0.5)
+    expect(parseNumber('-.5', 'en-US')).toBe(-0.5)
+    expect(parseNumber('5.', 'en-US')).toBe(5)
+  })
+
+  it('accepts a space or apostrophe as group separator', () => {
+    expect(parseNumber('1 234,5', 'fr-FR')).toBe(1234.5)
+    expect(parseNumber('1\u202f234,5', 'fr-FR')).toBe(1234.5)
+    expect(parseNumber("1'234.5", 'de-CH')).toBe(1234.5)
+    expect(parseNumber('1’234.5', 'de-CH')).toBe(1234.5)
+  })
+
+  it('rejects a group separator that is not in a well-formed grouped number', () => {
+    expect(parseNumber('1.5', 'de-DE')).toBeNaN()
+    expect(parseNumber('1.50', 'de-DE')).toBeNaN()
+    expect(parseNumber('1.2.3', 'de-DE')).toBeNaN()
+    expect(parseNumber('1,5', 'en-US')).toBeNaN()
+    expect(parseNumber('1,2345', 'en-US')).toBeNaN()
+    expect(parseNumber('1234,567', 'en-US')).toBeNaN()
+    expect(parseNumber(',123', 'en-US')).toBeNaN()
+    expect(parseNumber('1,234,5', 'en-US')).toBeNaN()
+    expect(parseNumber('1 5', 'en-US')).toBeNaN()
+  })
+
   it('returns null for an empty string and NaN for text', () => {
     expect(parseNumber('  ', 'en-US')).toBeNull()
+    expect(parseNumber('.', 'en-US')).toBeNaN()
     expect(parseNumber('abc', 'en-US')).toBeNaN()
     expect(parseNumber('1.2.3', 'en-US')).toBeNaN()
   })
@@ -93,6 +124,12 @@ describe('parseDuration', () => {
     expect(parseDuration('1,5', 'de-DE')).toBe(90)
     expect(parseDuration('1.5', 'en-US')).toBe(90)
     expect(parseDuration('-0:15', 'en-US')).toBe(-15)
+    expect(parseDuration('1.234,5', 'de-DE')).toBe(74070)
+  })
+
+  it('rejects decimal hours in the notation of the other locale', () => {
+    expect(parseDuration('1.5', 'de-DE')).toBeNaN()
+    expect(parseDuration('1,5', 'en-US')).toBeNaN()
   })
 
   it('returns null for an empty string and NaN for text', () => {

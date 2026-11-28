@@ -12,15 +12,16 @@
 // search query resets on close.
 //
 // The trigger is a `div role="combobox"` because it holds the chips' remove
-// buttons. A `FormField` label cannot name it through `htmlFor`: pass
-// `aria-label` or `aria-labelledby`.
+// buttons. Inside a `FormField` it is named by the field's label through
+// `aria-labelledby` and the label focuses it on click; outside, or with a
+// different `id`, pass `aria-label` or `aria-labelledby`.
 
 import {useEffect, useId, useMemo, useRef, useState} from 'react'
 import type {ComponentPropsWithoutRef, KeyboardEvent, MouseEvent, ReactNode} from 'react'
 import * as PopoverPrimitive from '@radix-ui/react-popover'
 import {Check, ChevronDown, CloseIcon, Search} from '../particles/icons'
 import {Skeleton} from '../ui/skeleton'
-import {useFormFieldId} from '../molecules/FormField'
+import {useFormFieldId, useFormFieldLabelId} from '../molecules/FormField'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
 import {Chip} from './Chip'
@@ -48,6 +49,8 @@ export interface MultiSelectLabels {
   clearAll: string
   /** Accessible-name prefix of a chip's remove button, followed by the item label. */
   remove: string
+  /** Accessible name of the popover and its list. */
+  options: string
 }
 
 const defaultLabels: MultiSelectLabels = {
@@ -61,6 +64,7 @@ const defaultLabels: MultiSelectLabels = {
   narrow: 'Type to narrow the results',
   clearAll: 'Clear all',
   remove: 'Remove',
+  options: 'Options',
 }
 
 export interface MultiSelectProps<T extends ComboboxItem>
@@ -117,12 +121,13 @@ export function MultiSelect<T extends ComboboxItem>({
 }: MultiSelectProps<T>) {
   const l = useLabels('multiSelect', defaultLabels, labels)
   const contextId = useFormFieldId()
+  const contextLabelId = useFormFieldLabelId()
   const listId = useId()
   const optionId = (index: number) => `${listId}-${index}`
 
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [activeIndex, setActiveIndex] = useState(-1)
+  const [activeState, setActiveIndex] = useState(-1)
   // Values selected when the popover opened: they are listed first.
   const [pinned, setPinned] = useState<ReadonlyArray<string>>([])
   // Items toggled from a loaded list stay resolvable after the list changes.
@@ -130,6 +135,7 @@ export function MultiSelect<T extends ComboboxItem>({
   const triggerRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
 
   const remote = loadItems !== undefined
   const isSearchable = searchable || remote
@@ -147,6 +153,11 @@ export function MultiSelect<T extends ComboboxItem>({
       .filter((item): item is T => item !== undefined)
     return [...missing, ...sorted]
   }, [remote, remoteList.items, items, query, isSearchable, pinned, known, selectedItems])
+
+  // A list that does not answer the current query (debouncing, loading, failed) has no active item and
+  // nothing in it can be picked with the keyboard.
+  const ready = !remote || remoteList.settled
+  const activeIndex = ready ? activeState : -1
 
   const resolve = (valueId: string): ComboboxItem => {
     const found = known[valueId]
@@ -190,6 +201,14 @@ export function MultiSelect<T extends ComboboxItem>({
   const remove = (valueId: string) => onChange(value.filter(v => v !== valueId))
 
   const handleListKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (!ready && ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter'].includes(event.key)) {
+      event.preventDefault()
+      return
+    }
+    if (!ready && event.key === ' ' && !(isSearchable && query !== '')) {
+      event.preventDefault()
+      return
+    }
     switch (event.key) {
       case 'ArrowDown': {
         event.preventDefault()
@@ -276,6 +295,7 @@ export function MultiSelect<T extends ComboboxItem>({
           aria-expanded={open}
           aria-controls={listId}
           aria-disabled={disabled || undefined}
+          aria-labelledby={(id === undefined || id === contextId) && !rest['aria-label'] ? contextLabelId : undefined}
           data-slot="multiselect-trigger"
           data-open={open || undefined}
           className={cn(
@@ -322,13 +342,15 @@ export function MultiSelect<T extends ComboboxItem>({
       </PopoverPrimitive.Anchor>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
+          ref={contentRef}
+          aria-label={l.options}
           align="start"
           sideOffset={6}
           data-slot="multiselect-content"
           onOpenAutoFocus={event => {
             event.preventDefault()
             if (isSearchable) inputRef.current?.focus()
-            else listRef.current?.focus()
+            else (listRef.current ?? contentRef.current)?.focus()
           }}
           onCloseAutoFocus={event => {
             event.preventDefault()
@@ -361,39 +383,40 @@ export function MultiSelect<T extends ComboboxItem>({
               />
             </div>
           )}
-          <div
-            ref={listRef}
-            id={listId}
-            role="listbox"
-            aria-multiselectable="true"
-            tabIndex={isSearchable ? undefined : 0}
-            aria-activedescendant={isSearchable ? undefined : activeDescendant}
-            aria-busy={(remote && remoteList.status === 'loading') || undefined}
-            onKeyDown={isSearchable ? undefined : handleListKeyDown}
-            className="min-h-0 flex-1 overflow-y-auto outline-none"
-          >
-            {showError ? (
-              <div role="alert" className="flex items-center gap-2 px-3 py-3">
-                <span className="caption flex-1 text-destructive">{l.loadError}</span>
-                <button
-                  type="button"
-                  onMouseDown={event => event.preventDefault()}
-                  onClick={remoteList.retry}
-                  className="caption cursor-pointer rounded-md px-2 py-1 text-foreground hover:bg-accent focus-ring"
-                >
-                  {l.retry}
-                </button>
-              </div>
-            ) : showLoading ? (
-              <div role="status" className="flex flex-col gap-2 px-3 py-3">
-                <span className="caption text-muted-foreground">{l.loading}</span>
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-              </div>
-            ) : list.length === 0 ? (
-              <div className="px-3 py-3 caption text-muted-foreground">{emptyText}</div>
-            ) : (
-              list.map((item, index) => {
+          {showError ? (
+            <div id={listId} role="alert" className="flex items-center gap-2 px-3 py-3">
+              <span className="caption flex-1 text-destructive">{l.loadError}</span>
+              <button
+                type="button"
+                onMouseDown={event => event.preventDefault()}
+                onClick={remoteList.retry}
+                className="caption cursor-pointer rounded-md px-2 py-1 text-foreground hover:bg-accent focus-ring"
+              >
+                {l.retry}
+              </button>
+            </div>
+          ) : showLoading ? (
+            <div id={listId} role="status" className="flex flex-col gap-2 px-3 py-3">
+              <span className="caption text-muted-foreground">{l.loading}</span>
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+          ) : list.length === 0 ? (
+            <div id={listId} className="px-3 py-3 caption text-muted-foreground">{emptyText}</div>
+          ) : (
+            <div
+              ref={listRef}
+              id={listId}
+              role="listbox"
+              aria-label={l.options}
+              aria-multiselectable="true"
+              tabIndex={isSearchable ? undefined : 0}
+              aria-activedescendant={isSearchable ? undefined : activeDescendant}
+              aria-busy={(remote && remoteList.status === 'loading') || undefined}
+              onKeyDown={isSearchable ? undefined : handleListKeyDown}
+              className="min-h-0 flex-1 overflow-y-auto outline-none"
+            >
+              {list.map((item, index) => {
                 const selected = value.includes(item.id)
                 return (
                   <div
@@ -430,9 +453,9 @@ export function MultiSelect<T extends ComboboxItem>({
                     {(renderItem ?? defaultRenderItem)(item)}
                   </div>
                 )
-              })
-            )}
-          </div>
+              })}
+            </div>
+          )}
           {showNarrow && (
             <div className="shrink-0 border-t border-border px-3 py-2 caption text-muted-foreground">{l.narrow}</div>
           )}

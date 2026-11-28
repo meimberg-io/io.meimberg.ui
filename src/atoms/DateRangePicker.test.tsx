@@ -34,6 +34,11 @@ function day(name: RegExp): HTMLElement {
   return screen.getAllByRole('button', {name}).filter(el => el.closest('td'))[0]
 }
 
+/** The day numbers of the highlighted cells of the open calendar. */
+function highlighted(): string[] {
+  return Array.from(document.querySelectorAll('td[aria-selected="true"]')).map(cell => cell.textContent ?? '')
+}
+
 describe('defaultDateRangePresets', () => {
   it('lists the eight presets with their labels', () => {
     expect(defaultDateRangePresets(presetLabels).map(p => [p.id, p.label])).toEqual([
@@ -183,6 +188,46 @@ describe('DateRangePicker', () => {
     await user.click(day(/3 June 2026/))
     expect(onChange).toHaveBeenLastCalledWith({from: '2026-05-12', to: '2026-06-03'})
     expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+  })
+
+  it('highlights the value, not the clicks, when the parent keeps the value', async () => {
+    const {user} = renderWithUi(
+      <DateRangePicker value={{from: '2026-05-12', to: '2026-05-14'}} onChange={() => {}} referenceDate={reference} />,
+    )
+    await user.click(trigger())
+    expect(highlighted()).toEqual(['12', '13', '14'])
+    await user.click(day(/20 May 2026/))
+    expect(highlighted()).toEqual(['12', '13', '14'])
+  })
+
+  it('highlights only the start while the range is open, whatever is clicked before it', async () => {
+    const {user} = renderWithUi(
+      <DateRangePicker value={{from: '2026-05-12', to: null}} onChange={() => {}} referenceDate={reference} />,
+    )
+    await user.click(trigger())
+    expect(highlighted()).toEqual(['12'])
+    await user.click(day(/5 May 2026/))
+    expect(highlighted()).toEqual(['12'])
+  })
+
+  it('moves the highlight when the value changes', async () => {
+    const {user, rerender} = renderWithUi(
+      <DateRangePicker value={{from: '2026-05-12', to: null}} onChange={() => {}} referenceDate={reference} />,
+    )
+    await user.click(trigger())
+    rerender(<DateRangePicker value={{from: '2026-05-20', to: '2026-05-22'}} onChange={() => {}} referenceDate={reference} />)
+    expect(highlighted()).toEqual(['20', '21', '22'])
+  })
+
+  it('names the today and selected day buttons with the label texts', async () => {
+    const {user} = renderWithUi(
+      <DateRangePicker value={{from: '2026-05-20', to: '2026-05-21'}} onChange={() => {}} referenceDate={reference} />,
+      {providers: german},
+    )
+    await user.click(trigger())
+    expect(screen.getByRole('button', {name: /^Heute, .*20 Mai 2026, ausgewählt$/})).toBeInTheDocument()
+    expect(screen.getByRole('button', {name: /21 Mai 2026, ausgewählt$/})).toBeInTheDocument()
+    expect(screen.queryByRole('button', {name: /Today|, selected/})).not.toBeInTheDocument()
   })
 
   it('restarts the range when the second click is before from', async () => {

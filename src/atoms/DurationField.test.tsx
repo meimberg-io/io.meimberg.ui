@@ -31,6 +31,46 @@ const germanProvider = ({children}: {children: React.ReactNode}) => (
 )
 
 describe('DurationField', () => {
+  it('opens a keypad with a colon', () => {
+    render(<Harness initial={90} />)
+    expect(field()).toHaveAttribute('inputmode', 'text')
+  })
+
+  it('treats NaN as no value', () => {
+    render(<DurationField aria-label="field" value={Number.NaN} onChange={() => {}} />)
+    expect(field().value).toBe('')
+  })
+
+  it('follows an external value change while focused and untouched, and does not commit it on blur', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const {rerender} = render(<DurationField aria-label="field" value={null} onChange={onChange} />)
+    await user.click(field())
+    rerender(<DurationField aria-label="field" value={90} onChange={onChange} />)
+    expect(field().value).toBe('1:30')
+    await user.tab()
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('reports a duration once when the parent keeps the old value (Enter, then blur)', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<DurationField aria-label="field" value={null} onChange={onChange} />)
+    await user.type(field(), '1:30{Enter}')
+    await user.tab()
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(90)
+  })
+
+  it('marks decimal hours in the notation of the other locale invalid', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<DurationField aria-label="field" value={null} onChange={onChange} />, {wrapper: germanProvider})
+    await user.type(field(), '1.5')
+    await user.tab()
+    expect(onChange).not.toHaveBeenCalled()
+    expect(field()).toHaveAttribute('aria-invalid', 'true')
+  })
+
   it('shows minutes as h:mm', () => {
     render(<Harness initial={90} />)
     expect(field().value).toBe('1:30')

@@ -1,8 +1,8 @@
 'use client'
 
 // ActionMenu — renders `Action[]` as a dropdown menu behind a "more" icon
-// button. `ActionMenuItems` holds the items alone, so another menu frame (a
-// context menu) can show the same actions.
+// button. `ActionMenuItems` holds the items alone and renders them for a
+// dropdown or a context menu frame, so both show the same actions the same way.
 
 import {Fragment} from 'react'
 import {IconButton} from '../atoms/IconButton'
@@ -12,6 +12,7 @@ import {formatShortcut} from '../lib/shortcut'
 import type {ControlSize} from '../lib/variants'
 import {MoreVertical} from '../particles/icons'
 import {useLabels} from '../i18n/context'
+import {ContextMenuItem, ContextMenuShortcut} from '../ui/context-menu'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger} from '../ui/dropdown-menu'
 import type {ActionLinkComponent} from './ActionButton'
 
@@ -28,13 +29,21 @@ const DefaultLink: ActionLinkComponent = props => <a {...props} />
 
 const ITEM_TONE_CLASS = 'text-destructive focus:bg-destructive/10 focus:text-destructive'
 
+const MENU_PARTS = {
+  dropdown: {Item: DropdownMenuItem, Shortcut: DropdownMenuShortcut},
+  context: {Item: ContextMenuItem, Shortcut: ContextMenuShortcut},
+}
+
 export interface ActionMenuItemsProps {
   actions: readonly Action[]
+  /** The menu frame the items sit in. Default `dropdown`. */
+  frame?: 'dropdown' | 'context'
   /** Renders `href` actions; default a plain anchor. */
   linkComponent?: ActionLinkComponent
 }
 
-export function ActionMenuItems({actions, linkComponent: Link = DefaultLink}: ActionMenuItemsProps) {
+export function ActionMenuItems({actions, frame = 'dropdown', linkComponent: Link = DefaultLink}: ActionMenuItemsProps) {
+  const {Item, Shortcut} = MENU_PARTS[frame]
   return (
     <>
       {visibleActions(actions).map(action => {
@@ -48,19 +57,19 @@ export function ActionMenuItems({actions, linkComponent: Link = DefaultLink}: Ac
               <span className="truncate">{action.label}</span>
               {reason && <span className="caption text-muted-foreground">{reason}</span>}
             </span>
-            {action.shortcut && <DropdownMenuShortcut className="pl-4">{formatShortcut(action.shortcut)}</DropdownMenuShortcut>}
+            {action.shortcut && <Shortcut className="pl-4">{formatShortcut(action.shortcut)}</Shortcut>}
           </Fragment>
         )
         const className = cn(action.tone === 'destructive' && ITEM_TONE_CLASS)
         if (action.href !== undefined && !disabled) {
           return (
-            <DropdownMenuItem key={action.id} asChild className={className}>
+            <Item key={action.id} asChild className={className}>
               <Link href={action.href}>{content}</Link>
-            </DropdownMenuItem>
+            </Item>
           )
         }
         return (
-          <DropdownMenuItem
+          <Item
             key={action.id}
             disabled={disabled}
             className={className}
@@ -69,7 +78,7 @@ export function ActionMenuItems({actions, linkComponent: Link = DefaultLink}: Ac
             }}
           >
             {content}
-          </DropdownMenuItem>
+          </Item>
         )
       })}
     </>

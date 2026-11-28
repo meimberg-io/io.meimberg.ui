@@ -42,14 +42,28 @@ export interface DataTableCellCommitContext<Row> {
   value: unknown
 }
 
-/** What a custom cell editor receives. */
+/**
+ * Where the focus goes when an edit ends: `stay` on the cell, `down` to the cell in the next row, `next` or
+ * `previous` to the next or previous editable cell, `leave` to keep it wherever the user has put it.
+ */
+export type DataTableCellEditMove = 'stay' | 'down' | 'next' | 'previous' | 'leave'
+
+/**
+ * What a custom cell editor receives. The table ends the edit on Tab, Shift+Tab, Enter in an input and on blur
+ * and saves the draft then, so an input only has to call `onChange`.
+ */
 export interface DataTableCellEditorContext<Row> {
   row: Row
   field: FieldDefinition<Row>
-  /** The draft value: the stored value, or the attempted value after a failed save. */
+  /** The draft value: the stored value, the attempted value after a failed save, or what `onChange` last set. */
   value: unknown
-  /** Saves `value` and ends the edit; the focus moves to the next row. */
-  commit: (value: unknown) => void
+  /** Sets the draft without ending the edit. */
+  onChange: (value: unknown) => void
+  /**
+   * Saves `value` (default: the draft) and ends the edit. `move` says where the focus goes; default `stay`.
+   * `stay` becomes `leave` when the focus is no longer inside the editor, e.g. a commit from the input's own blur.
+   */
+  commit: (value?: unknown, move?: DataTableCellEditMove) => void
   /** Ends the edit and keeps the stored value; the focus stays on the cell. */
   cancel: () => void
 }
@@ -61,6 +75,13 @@ export interface DataTableGroupLabelContext<Row> {
 }
 
 export interface DataTableProps<Row> {
+  /** Accessible name of the table and its scroll area; default `labels.region`. */
+  'aria-label'?: string
+  /** Id of the element that names the table; takes precedence over `aria-label`. */
+  'aria-labelledby'?: string
+  /** `data-*` attributes land on the frame of the table. */
+  [dataAttribute: `data-${string}`]: string | number | boolean | undefined
+
   fields: FieldDefinition<Row>[]
   rows: Row[]
   getRowId: (row: Row) => string
@@ -105,9 +126,9 @@ export interface DataTableProps<Row> {
    * whose message is shown at the cell.
    */
   onCellCommit?: (context: DataTableCellCommitContext<Row>) => void | Promise<void>
-  /** Overrides the editor per field id. Receives the draft value and commit/cancel callbacks. */
+  /** Overrides the editor per field id. Receives the draft value and the `onChange`, `commit` and `cancel` callbacks. */
   editors?: {[fieldId: string]: (context: DataTableCellEditorContext<Row>) => ReactNode}
-  /** Presentation overrides by field id; Fachinhalt lives here, not in the field definition. */
+  /** Presentation overrides by field id; domain-specific rendering lives here, not in the field definition. */
   cells?: {[fieldId: string]: (context: DataTableCellContext<Row>) => ReactNode}
   /** Renders a group header label; default: the option label, reference label or formatted value. */
   groupLabel?: (context: DataTableGroupLabelContext<Row>) => ReactNode

@@ -31,6 +31,8 @@ const DEFAULT_COLUMN_SIZE = 176
 const DEFAULT_NUMERIC_SIZE = 128
 const DEFAULT_PRIMARY_SIZE = 280
 export const DEFAULT_MIN_COLUMN_SIZE = 64
+/** The widest a column grows by resizing, in px. */
+export const MAX_COLUMN_SIZE = 1200
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -50,6 +52,10 @@ function defaultSize<Row>(field: FieldDefinition<Row>): number {
 
 export function minSizeOf<Row>(field: FieldDefinition<Row>): number {
   return field.minWidth ?? DEFAULT_MIN_COLUMN_SIZE
+}
+
+export function maxSizeOf<Row>(field: FieldDefinition<Row>): number {
+  return Math.max(MAX_COLUMN_SIZE, defaultSize(field), field.minWidth ?? 0)
 }
 
 /**
@@ -76,6 +82,7 @@ export function buildColumnDefs<Row extends object>(
       sortFn: (a, b, id) => compareSortValues(a.getValue(id), b.getValue(id), collator),
       size: defaultSize(field),
       minSize: minSizeOf(field),
+      maxSize: maxSizeOf(field),
     })
   }
   if (hasActions) {

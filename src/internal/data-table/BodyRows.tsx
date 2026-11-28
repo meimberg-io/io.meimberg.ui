@@ -2,17 +2,19 @@
 
 import type {ReactNode} from 'react'
 import {ActionButton} from '../../molecules/ActionButton'
-import {ActionMenu} from '../../molecules/ActionMenu'
+import {ActionMenu, ActionMenuItems} from '../../molecules/ActionMenu'
 import {Badge} from '../../atoms/Badge'
+import {visibleActions, type Action} from '../../lib/actions'
 import {cn} from '../../lib/cn'
 import {getFieldValue} from '../../lib/fields'
 import {ChevronRight} from '../../particles/icons'
+import {ContextMenu, ContextMenuContent, ContextMenuTrigger} from '../../ui/context-menu'
 import {Skeleton} from '../../ui/skeleton'
 import {formatAggregate, type CellFormatOptions} from './cell-format'
 import {FieldCell} from './cells'
 import {GridCell, type GridEditing} from './GridCell'
 import {defaultGroupLabel} from './group-label'
-import {fillLabel} from './labels'
+import {rowCountLabel} from './labels'
 import type {GroupItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
 import {summaryCells, type SummaryCell} from './summary'
@@ -33,6 +35,12 @@ export interface RowContext<Row extends object> {
 const ROW_INDEX_OFFSET = 2
 
 const ROW_FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+
+/** The actions of the context menu of a row: the primary action first, then the menu. */
+export function contextMenuActions<Row>(props: Pick<DataTableProps<Row>, 'rowActions'>, row: Row): Action[] {
+  const actions = props.rowActions?.(row)
+  return visibleActions([...(actions?.primary ? [actions.primary] : []), ...(actions?.menu ?? [])])
+}
 
 function RowActionsCell<Row extends object>({row, ctx, tabbable}: {row: Row; ctx: RowContext<Row>; tabbable: boolean}) {
   const actions = ctx.props.rowActions?.(row) ?? {}
@@ -66,7 +74,8 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
   const {model, props} = ctx
   const selected = model.isSelected(item.id)
   const onOpen = props.onRowOpen ? () => props.onRowOpen?.(item.row) : undefined
-  return (
+  const menuActions = props.rowActions ? contextMenuActions(props, item.row) : []
+  const rowElement = (
     <tr
       ref={measureRef}
       data-key={item.key}
@@ -106,12 +115,32 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
           )
         }
         return (
-          <td key={view.id} style={pinStyle(view)} className={cn(bodyCellClass(view, ctx.scroll), view.kind === 'actions' && 'overflow-visible')}>
+          <td
+            key={view.id}
+            aria-hidden={view.kind === 'filler' || undefined}
+            style={pinStyle(view)}
+            className={cn(bodyCellClass(view, ctx.scroll), view.kind === 'actions' && 'overflow-visible')}
+          >
             {content}
           </td>
         )
       })}
     </tr>
+  )
+  if (!props.rowActions) return rowElement
+  // A row without actions keeps the browser's menu. The menu is not modal:
+  // the rest of the table stays reachable for assistive technology while it is open.
+  return (
+    <ContextMenu modal={false}>
+      <ContextMenuTrigger asChild disabled={menuActions.length === 0}>
+        {rowElement}
+      </ContextMenuTrigger>
+      {menuActions.length > 0 && (
+        <ContextMenuContent aria-label={model.labels.moreActions}>
+          <ActionMenuItems frame="context" actions={menuActions} />
+        </ContextMenuContent>
+      )}
+    </ContextMenu>
   )
 }
 
@@ -141,12 +170,19 @@ function summaryCellElement<Row extends object>(
       )
     case 'actions':
       return <td key={cell.key} style={pinStyle(cell.view)} className={cn('h-row', base, stickyClass, 'z-20', edgeClass(cell.view, ctx.scroll))} />
+    case 'filler':
+      return <td key={cell.key} aria-hidden className={cn('h-row', base, stickyClass)} />
     case 'label': {
       const first = cell.views[0]!
       return (
         <td key={cell.key} colSpan={cell.colSpan} className={cn('h-row', base, stickyClass)}>
           <div className="sticky flex min-w-0 items-center gap-2" style={{left: first.pin === 'start' ? first.offset : 0}}>
-            {options.label}
+            <div className="flex min-w-0 flex-1 items-center gap-2">{options.label}</div>
+            {cell.aggregate && (
+              <span className="shrink-0">
+                <AggregateText view={cell.aggregate} value={options.aggregates[cell.aggregate.id]} ctx={ctx} />
+              </span>
+            )}
           </div>
         </td>
       )
@@ -210,7 +246,7 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
               <span className="truncate">{label}</span>
               <Badge compact>
                 <span aria-hidden>{group.count}</span>
-                <span className="sr-only">{fillLabel(model.labels.rowCount, {count: group.count})}</span>
+                <span className="sr-only">{rowCountLabel(model.labels, group.count)}</span>
               </Badge>
             </>
           ),
@@ -241,7 +277,7 @@ export function FooterRow<Row extends object>({ctx, ariaRowIndex}: {ctx: RowCont
           label: (
             <>
               <span>{model.labels.totals}</span>
-              <span className="text-muted-foreground">{fillLabel(model.labels.rowCount, {count: model.totals.count})}</span>
+              <span className="text-muted-foreground">{rowCountLabel(model.labels, model.totals.count)}</span>
             </>
           ),
           selectCell: null,

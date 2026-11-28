@@ -44,5 +44,6 @@ export { Logo } from '../particles/Logo'
 export type { LogoProps, LogoSize } from '../particles/Logo'
 
 export * from '../lib/format'
+export { formatDateValue, formatMonthValue, formatTimeValue } from '../lib/datetime'
 export * from '../lib/fields'
 export * from '../lib/actions'

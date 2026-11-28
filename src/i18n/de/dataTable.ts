@@ -11,6 +11,7 @@ export const dataTable: DataTableLabels = {
   groupExpand: 'Gruppe aufklappen',
   groupCollapse: 'Gruppe zuklappen',
   rowCount: '{count} Zeilen',
+  rowCountOne: '{count} Zeile',
   totals: 'Summe',
   loading: 'Lädt',
   emptyTitle: 'Noch nichts da',

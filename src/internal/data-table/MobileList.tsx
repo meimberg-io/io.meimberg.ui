@@ -11,9 +11,10 @@ import {Skeleton} from '../../ui/skeleton'
 import {formatAggregate, type CellFormatOptions} from './cell-format'
 import {FieldCell} from './cells'
 import {defaultGroupLabel} from './group-label'
-import {fillLabel} from './labels'
+import {rowCountLabel} from './labels'
 import type {GroupItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
+import {dataAttributes, tableName} from './frame-props'
 import {EmptyBlock, ErrorBlock} from './StateBlocks'
 import type {DataTableProps} from './types'
 import type {DataTableModel} from './use-data-table'
@@ -109,7 +110,6 @@ function GroupHeading<Row extends object>({item, model, props, format}: MobileLi
           <button
             type="button"
             aria-expanded={!collapsed}
-            aria-label={collapsed ? model.labels.groupExpand : model.labels.groupCollapse}
             className="flex w-full cursor-pointer items-center gap-2 rounded-sm text-left font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => model.toggleGroup(group.key)}
           >
@@ -117,7 +117,7 @@ function GroupHeading<Row extends object>({item, model, props, format}: MobileLi
             <span className="truncate">{label}</span>
             <Badge compact>
               <span aria-hidden>{group.count}</span>
-              <span className="sr-only">{fillLabel(model.labels.rowCount, {count: group.count})}</span>
+              <span className="sr-only">{rowCountLabel(model.labels, group.count)}</span>
             </Badge>
           </button>
         </h3>
@@ -132,8 +132,15 @@ export function MobileList<Row extends object>({model, props, format}: MobileLis
   const {loading = false, error = null, className} = props
   const noRows = props.rows.length === 0
   const shared = {model, props, format}
+  const named = props['aria-label'] !== undefined || props['aria-labelledby'] !== undefined
   return (
-    <div className={cn('flex flex-col gap-3', className)} data-slot="data-table" aria-busy={loading || undefined}>
+    <div
+      className={cn('flex flex-col gap-3', className)}
+      {...dataAttributes(props)}
+      {...(named ? {role: 'group', ...tableName(props, model.labels)} : {})}
+      data-slot="data-table"
+      aria-busy={loading || undefined}
+    >
       {error && <ErrorBlock error={error} labels={model.labels} />}
       {!error && loading && noRows && Array.from({length: SKELETON_CARDS}, (_, index) => (
         <Card key={index} aria-hidden className="flex flex-col gap-2 p-4">
@@ -151,7 +158,7 @@ export function MobileList<Row extends object>({model, props, format}: MobileLis
         <Card className="flex flex-col gap-1 p-4">
           <div className="flex items-baseline gap-2 font-medium">
             <span>{model.labels.totals}</span>
-            <span className="text-muted-foreground">{fillLabel(model.labels.rowCount, {count: model.totals.count})}</span>
+            <span className="text-muted-foreground">{rowCountLabel(model.labels, model.totals.count)}</span>
           </div>
           <AggregateLines model={model} aggregates={model.totals.aggregates} format={format} />
         </Card>

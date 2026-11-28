@@ -26,10 +26,10 @@ export function clamp(value: number, min?: number, max?: number): number {
   return result
 }
 
-/** Rounds to a number of fraction digits. */
+/** Rounds to a number of fraction digits, half away from zero (`-2.5` is `-3`, as `Intl` shows it). */
 export function roundTo(value: number, decimals: number): number {
   const factor = 10 ** decimals
-  return Math.round((value + Number.EPSILON) * factor) / factor
+  return (Math.sign(value) * Math.round((Math.abs(value) + Number.EPSILON) * factor)) / factor + 0
 }
 
 /** Drops floating point noise such as `0.30000000000000004`. */

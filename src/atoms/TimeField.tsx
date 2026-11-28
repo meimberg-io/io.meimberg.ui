@@ -1,7 +1,7 @@
 'use client'
 
 // TimeField — time of day as `HH:mm`, 24-hour, no seconds. Accepts `9`, `930`,
-// `9:30`, `09:30` and `9.30`.
+// `9:30`, `09:30`, `9.30` and `9,30`.
 
 import {forwardRef} from 'react'
 import {useLabels} from '../i18n/context'
@@ -37,7 +37,7 @@ function fromMinutes(minutes: number): string {
 function parseTime(text: string): string | null | undefined {
   const trimmed = text.trim()
   if (trimmed === '') return null
-  const match = /^(\d{1,2})(?:[:.](\d{2}))?$/.exec(trimmed) ?? /^(\d{1,2})(\d{2})$/.exec(trimmed)
+  const match = /^(\d{1,2})(?:[:.,](\d{2}))?$/.exec(trimmed) ?? /^(\d{1,2})(\d{2})$/.exec(trimmed)
   if (!match) return undefined
   const hours = Number(match[1])
   const minutes = Number(match[2] ?? 0)
@@ -58,6 +58,7 @@ export const TimeField = forwardRef<HTMLInputElement, TimeFieldProps>(function T
     normalise: v => fromMinutes(clamp(toMinutes(v), min ? toMinutes(min) : undefined, max ? toMinutes(max) : undefined)),
     step: (current, direction) =>
       fromMinutes(clamp((current ? toMinutes(current) : 0) + direction * step, 0, DAY_MINUTES - 1)),
+    inputMode: 'text',
     invalid,
     disabled: rest.disabled,
     readOnly: rest.readOnly,

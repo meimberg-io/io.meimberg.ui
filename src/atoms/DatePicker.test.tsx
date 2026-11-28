@@ -46,6 +46,9 @@ describe('DatePicker', () => {
     expect(screen.getByText('Nächste Woche')).toBeInTheDocument()
     // Kalender-Caption in date-fns-de: "Mai 2026"
     expect(screen.getByText(/^Mai 2026$/)).toBeInTheDocument()
+    // The selected day button is named in German too.
+    expect(screen.getByRole('button', {name: /Dienstag, 19 Mai 2026, ausgewählt$/})).toBeInTheDocument()
+    expect(screen.queryByRole('button', {name: /, selected$/})).not.toBeInTheDocument()
   })
 
   it('opens the calendar popover on trigger click', async () => {

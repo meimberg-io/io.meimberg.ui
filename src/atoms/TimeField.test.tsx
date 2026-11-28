@@ -24,6 +24,20 @@ function Harness({initial = null, onChange, ...rest}: Props & {initial?: string 
 const field = () => screen.getByLabelText('field') as HTMLInputElement
 
 describe('TimeField', () => {
+  it('opens a keypad with a colon', () => {
+    render(<Harness initial="09:30" />)
+    expect(field()).toHaveAttribute('inputmode', 'text')
+  })
+
+  it('accepts a comma as separator', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<Harness onChange={onChange} />)
+    await user.type(field(), '9,30')
+    await user.tab()
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('09:30')
+  })
+
   it('shows the value as HH:mm', () => {
     render(<Harness initial="09:30" />)
     expect(field().value).toBe('09:30')

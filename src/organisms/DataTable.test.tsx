@@ -1,11 +1,11 @@
 import {useState} from 'react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import {fireEvent, render, screen, within} from '@testing-library/react'
+import {fireEvent, render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {de} from '../i18n/de'
 import {UiI18nProvider} from '../i18n/context'
 import {defineFields} from '../lib/fields'
-import {DataTable, type DataTableProps, type DataTableSort} from './DataTable'
+import {DataTable, type DataTableProps} from './DataTable'
 import {getWorkOrderId, makeServerExample, makeWorkOrder, makeWorkOrders, workOrderFields, type WorkOrder} from '../internal/data-table/story-data'
 
 const isMobile = vi.hoisted(() => ({value: false}))
@@ -266,6 +266,24 @@ describe('selection', () => {
     expect(all()).toHaveAttribute('aria-checked', 'false')
   })
 
+  it('selects every row with select all, collapsed groups included, and reflects them in the header', async () => {
+    const user = userEvent.setup()
+    const onSelectionChange = vi.fn()
+    render(<Table grouping="status" collapsedGroups={['done']} selection={['B']} onSelectionChange={onSelectionChange} />)
+    const all = screen.getByRole('checkbox', {name: 'Select all rows'})
+    // B is one of four rows: the header shows a part, not everything.
+    expect(all).toHaveAttribute('aria-checked', 'mixed')
+    await user.click(all)
+    expect([...onSelectionChange.mock.calls.at(-1)![0]].sort()).toEqual(['A', 'B', 'C', 'D'])
+  })
+
+  it('shows the header as checked only when the rows of collapsed groups are selected too', () => {
+    const {rerender} = render(<Table grouping="status" collapsedGroups={['done']} selection={['B', 'D']} onSelectionChange={() => {}} />)
+    expect(screen.getByRole('checkbox', {name: 'Select all rows'})).toHaveAttribute('aria-checked', 'mixed')
+    rerender(<Table grouping="status" collapsedGroups={['done']} selection={['A', 'B', 'C', 'D']} onSelectionChange={() => {}} />)
+    expect(screen.getByRole('checkbox', {name: 'Select all rows'})).toHaveAttribute('aria-checked', 'true')
+  })
+
   it('selects a range with Shift+click', async () => {
     const user = userEvent.setup()
     const onSelectionChange = vi.fn()
@@ -387,6 +405,36 @@ describe('grouping and totals', () => {
     expect(footer).toHaveTextContent('€1,000.00')
   })
 
+  it('shows the sum of the first field column next to the label in group headers and the footer', () => {
+    render(<Table grouping="status" columns={['budget', 'hoursPlanned', 'title']} />)
+    const footer = screen.getAllByRole('row').at(-1)!
+    const firstCell = footer.querySelector('td')!
+    expect(firstCell).toHaveTextContent('Total')
+    expect(firstCell).toHaveTextContent('4 rows')
+    expect(firstCell).toHaveTextContent('€1,000.00')
+    const doneHeader = bodyRows().find(row => row.dataset.key === 'group:done')!
+    const doneCell = doneHeader.querySelector('td')!
+    expect(doneCell).toHaveTextContent('Done')
+    expect(doneCell).toHaveTextContent('€500.00')
+  })
+
+  it('counts one row in the singular', () => {
+    render(<Table rows={[rows[0]!]} grouping="status" />)
+    const footer = screen.getAllByRole('row').at(-1)!
+    expect(footer).toHaveTextContent('1 row')
+    expect(footer).not.toHaveTextContent('1 rows')
+    expect(bodyRows()[0]).toHaveTextContent('1 row')
+  })
+
+  it('counts one row in the singular in German', () => {
+    render(
+      <UiI18nProvider {...de}>
+        <Table rows={[rows[0]!]} />
+      </UiI18nProvider>,
+    )
+    expect(screen.getAllByRole('row').at(-1)).toHaveTextContent('1 Zeile')
+  })
+
   it('hides the footer with showFooter false and shows it without aggregates when asked', () => {
     const {rerender} = render(<Table showFooter={false} />)
     expect(screen.queryByText('Total')).toBeNull()
@@ -398,7 +446,7 @@ describe('grouping and totals', () => {
 describe('server mode', () => {
   const server = makeServerExample(rows)
 
-  it('keeps the order of the rows and takes counts and sums from the server', () => {
+  it('takes counts and sums from the server', () => {
     const groups = server.groups.map(group => ({...group, count: group.count + 100}))
     render(<Table mode="server" rows={server.rows} grouping="status" groups={groups} totals={{count: 999, aggregates: {budget: 123456}}} />)
     const groupRows = bodyRows().filter(row => isGroupRow(row))
@@ -407,6 +455,12 @@ describe('server mode', () => {
     const footer = screen.getAllByRole('row').at(-1)!
     expect(footer).toHaveTextContent('999 rows')
     expect(footer).toHaveTextContent('€123,456.00')
+  })
+
+  it('keeps the order of the rows it is given inside a group', () => {
+    const done = [rows[2]!, rows[0]!]
+    render(<Table mode="server" rows={done} grouping="status" groups={[{key: 'done', label: 'Done', count: 2}]} />)
+    expect(rowIds().filter(id => id !== undefined && id.length === 1)).toEqual(['C', 'A'])
   })
 
   it('does not sort the rows itself but reports the sort', async () => {
@@ -459,7 +513,37 @@ describe('columns, pinning and resizing', () => {
   it('uses the width of the field and the sizes prop', () => {
     const {container} = render(<Table columns={['title', 'budget']} columnSizes={{budget: 200}} />)
     const widths = Array.from(container.querySelectorAll('col')).map(col => col.style.width)
-    expect(widths).toEqual(['280px', '200px'])
+    // The last column is the filler: it has no width and takes what the others leave.
+    expect(widths).toEqual(['280px', '200px', ''])
+  })
+
+  it('ends with a filler column that is hidden from assistive technology', () => {
+    const {container} = render(<Table columns={['title', 'budget']} rowActions={() => ({menu: [{id: 'x', label: 'X'}]})} />)
+    const heads = Array.from(container.querySelectorAll('thead th'))
+    // The filler sits before the pinned actions column, so the actions stay at the right edge.
+    expect(heads.map(head => head.getAttribute('data-column'))).toEqual(['title', 'budget', null, '__actions'])
+    expect(heads[2]).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getAllByRole('columnheader')).toHaveLength(3)
+    expect(container.querySelector('table')).toHaveAttribute('aria-colcount', '3')
+    const widths = Array.from(container.querySelectorAll('col')).map(col => col.style.width)
+    expect(widths).toEqual(['280px', '128px', '', '104px'])
+    expect(bodyRows()[0]!.querySelectorAll('td')).toHaveLength(4)
+  })
+
+  it('gives the resize handle its minimum and maximum', () => {
+    render(<Table columns={['budget']} onColumnSizeChange={() => {}} />)
+    const handle = screen.getByRole('separator', {name: 'Resize column Budget'})
+    expect(handle).toHaveAttribute('aria-valuemin', '64')
+    expect(handle).toHaveAttribute('aria-valuemax', '1200')
+  })
+
+  it('does not grow a column beyond the maximum', async () => {
+    const user = userEvent.setup()
+    const onColumnSizeChange = vi.fn()
+    render(<Table columns={['budget']} columnSizes={{budget: 1196}} onColumnSizeChange={onColumnSizeChange} />)
+    screen.getByRole('separator', {name: 'Resize column Budget'}).focus()
+    await user.keyboard('{ArrowRight}')
+    expect(onColumnSizeChange).toHaveBeenLastCalledWith({budget: 1200})
   })
 
   it('resizes a column with the arrow keys, 16 px per step, down to the minimum width', async () => {
@@ -507,6 +591,106 @@ describe('columns, pinning and resizing', () => {
     screen.getByRole('separator').focus()
     await user.keyboard('{ArrowRight}')
     expect(container.querySelector('col')!.style.width).toBe('144px')
+  })
+})
+
+describe('accessible name and attributes', () => {
+  it('names the table and its scroll area with aria-label and passes data attributes to the frame', () => {
+    const {container} = render(<Table aria-label="Work orders" data-testid="orders" onCellCommit={() => {}} />)
+    expect(screen.getByRole('region', {name: 'Work orders'})).toBeInTheDocument()
+    expect(screen.getByRole('grid', {name: 'Work orders'})).toBeInTheDocument()
+    expect(container.querySelector('[data-slot="data-table"]')).toHaveAttribute('data-testid', 'orders')
+  })
+
+  it('names the table by aria-labelledby, which wins over aria-label', () => {
+    render(
+      <>
+        <h2 id="title">Open work orders</h2>
+        <Table aria-labelledby="title" aria-label="Ignored" />
+      </>,
+    )
+    expect(screen.getByRole('region', {name: 'Open work orders'})).toBeInTheDocument()
+    expect(screen.getByRole('table', {name: 'Open work orders'})).toBeInTheDocument()
+  })
+
+  it('falls back to the region label', () => {
+    render(<Table />)
+    expect(screen.getByRole('region', {name: 'Data table'})).toBeInTheDocument()
+    expect(screen.getByRole('table', {name: 'Data table'})).toBeInTheDocument()
+  })
+
+  it('names and marks the card list on narrow screens only when asked to', () => {
+    isMobile.value = true
+    const {container, rerender} = render(<Table aria-label="Work orders" data-testid="orders" />)
+    expect(screen.getByRole('group', {name: 'Work orders'})).toHaveAttribute('data-testid', 'orders')
+    rerender(<Table />)
+    expect(container.querySelector('[role="group"]')).toBeNull()
+  })
+})
+
+describe('context menu', () => {
+  const actions = (row: WorkOrder) => ({
+    primary: {id: 'open', label: `Open ${row.id}`, run: vi.fn()},
+    menu: [
+      {id: 'edit', label: 'Edit', run: vi.fn()},
+      {id: 'hidden', label: 'Hidden', hidden: true},
+      {id: 'delete', label: 'Delete', tone: 'destructive' as const, run: vi.fn()},
+    ],
+  })
+
+  it('opens the actions of the row on a right click, the primary action first', async () => {
+    const user = userEvent.setup()
+    render(<Table rowActions={actions} />)
+    await user.pointer({keys: '[MouseRight]', target: bodyRows()[1]!})
+    const menu = await screen.findByRole('menu', {name: 'More actions'})
+    expect(within(menu).getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Open B', 'Edit', 'Delete'])
+  })
+
+  it('runs the chosen action', async () => {
+    const user = userEvent.setup()
+    const run = vi.fn()
+    render(<Table rowActions={() => ({menu: [{id: 'edit', label: 'Edit', run}]})} />)
+    await user.pointer({keys: '[MouseRight]', target: bodyRows()[0]!})
+    await user.click(await screen.findByRole('menuitem', {name: 'Edit'}))
+    expect(run).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens from the keyboard with the context menu key and with Shift+F10', async () => {
+    const user = userEvent.setup()
+    render(<Table rowActions={actions} />)
+    bodyRows()[0]!.focus()
+    await user.keyboard('{ContextMenu}')
+    expect(await screen.findByRole('menu')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+    expect(bodyRows()[0]).toHaveFocus()
+    await user.keyboard('{Shift>}{F10}{/Shift}')
+    expect(await screen.findByRole('menu')).toBeInTheDocument()
+  })
+
+  it('leaves the browser menu to rows without actions', () => {
+    render(<Table rowActions={row => (row.id === 'B' ? {} : {menu: [{id: 'x', label: 'X'}]})} />)
+    expect(fireEvent.contextMenu(bodyRows()[1]!)).toBe(true)
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(fireEvent.contextMenu(bodyRows()[0]!)).toBe(false)
+  })
+
+  it('has no context menu without row actions', () => {
+    render(<Table />)
+    expect(fireEvent.contextMenu(bodyRows()[0]!)).toBe(true)
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('shows the same items as the row menu', async () => {
+    const user = userEvent.setup()
+    render(<Table rowActions={() => ({menu: [{id: 'edit', label: 'Edit', shortcut: 'e'}, {id: 'archive', label: 'Archive', disabled: 'Not now'}]})} />)
+    await user.click(within(bodyRows()[0]!).getByRole('button', {name: 'More actions'}))
+    const dropdown = (await screen.findAllByRole('menuitem')).map(item => item.textContent)
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+    await user.pointer({keys: '[MouseRight]', target: bodyRows()[0]!})
+    const context = (await screen.findAllByRole('menuitem')).map(item => item.textContent)
+    expect(context).toEqual(dropdown)
   })
 })
 
@@ -693,7 +877,12 @@ describe('narrow screens', () => {
     const headings = screen.getAllByRole('heading', {level: 3})
     expect(headings.map(h => h.textContent)).toEqual(expect.arrayContaining([expect.stringContaining('Done')]))
     expect(screen.getAllByText('Budget').length).toBeGreaterThan(4)
-    await user.click(screen.getAllByRole('button', {name: 'Collapse group'})[0]!)
+    // The heading keeps its name: the group label and the count.
+    const toggle = within(headings[0]!).getByRole('button')
+    expect(toggle).toHaveAccessibleName(/Open.*1 row/)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('Order B')).toBeNull()
   })
 
@@ -704,12 +893,5 @@ describe('narrow screens', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument()
     rerender(<Table rows={[]} loading />)
     expect(screen.getByRole('status')).toHaveTextContent('Loading')
-  })
-})
-
-describe('sort type guards', () => {
-  it('keeps DataTableSort as field and direction', () => {
-    const sort: DataTableSort = {field: 'a', direction: 'asc'}
-    expect(sort).toEqual({field: 'a', direction: 'asc'})
   })
 })

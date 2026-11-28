@@ -42,6 +42,7 @@ export const DurationField = forwardRef<HTMLInputElement, DurationFieldProps>(fu
       return parsed !== null && Number.isNaN(parsed) ? undefined : parsed
     },
     normalise: v => clamp(Math.round(v), min, max),
+    inputMode: 'text',
     invalid,
     disabled: rest.disabled,
     readOnly: rest.readOnly,

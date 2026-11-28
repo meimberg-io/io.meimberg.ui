@@ -25,6 +25,7 @@ export type {DataTableLabels} from '../internal/data-table/labels'
 export type {
   DataTableCellCommitContext,
   DataTableCellContext,
+  DataTableCellEditMove,
   DataTableCellEditorContext,
   DataTableError,
   DataTableGroupLabelContext,

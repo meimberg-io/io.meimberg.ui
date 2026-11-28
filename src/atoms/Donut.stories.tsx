@@ -12,10 +12,10 @@ type Story = StoryObj<typeof Donut>
 export const Default: Story = {
   args: {
     segments: [
-      {value: 4, color: 'var(--p1)'},
-      {value: 6, color: 'var(--p2)'},
-      {value: 12, color: 'var(--p3)'},
-      {value: 8, color: 'var(--p4)'},
+      {value: 4, color: 'var(--primary)'},
+      {value: 6, color: 'var(--success)'},
+      {value: 12, color: 'var(--warning)'},
+      {value: 8, color: 'var(--info)'},
     ],
     size: 96,
     strokeWidth: 10,
@@ -25,8 +25,8 @@ export const Default: Story = {
 export const Small: Story = {
   args: {
     segments: [
-      {value: 1, color: 'var(--p1)'},
-      {value: 2, color: 'var(--p2)'},
+      {value: 1, color: 'var(--primary)'},
+      {value: 2, color: 'var(--success)'},
     ],
     size: 48,
     strokeWidth: 6,
