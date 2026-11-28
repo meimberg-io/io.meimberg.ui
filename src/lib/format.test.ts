@@ -1,0 +1,94 @@
+import {describe, expect, it} from 'vitest'
+import {EMPTY_VALUE, formatCurrency, formatDuration, formatNumber, formatPercent, parseDuration, parseNumber} from './format'
+
+const nbsp = (text: string) => text.replace(/[  ]/g, ' ')
+
+describe('formatNumber', () => {
+  it('uses the grouping and decimal separators of the locale', () => {
+    expect(formatNumber(1234567.891, {locale: 'en-US'})).toBe('1,234,567.89')
+    expect(formatNumber(1234567.891, {locale: 'de-DE'})).toBe('1.234.567,89')
+  })
+
+  it('pads to a fixed number of decimals', () => {
+    expect(formatNumber(12, {locale: 'de-DE', decimals: 2})).toBe('12,00')
+    expect(formatNumber(12.345, {locale: 'en-US', decimals: 1})).toBe('12.3')
+  })
+
+  it('shows the placeholder for a missing value', () => {
+    expect(formatNumber(null, {locale: 'en-US'})).toBe(EMPTY_VALUE)
+    expect(formatNumber(undefined, {locale: 'en-US'})).toBe(EMPTY_VALUE)
+    expect(formatNumber(Number.NaN, {locale: 'en-US'})).toBe(EMPTY_VALUE)
+  })
+})
+
+describe('formatCurrency', () => {
+  it('formats with the currency of the field and the notation of the locale', () => {
+    expect(formatCurrency(1234.5, {locale: 'en-US', currency: 'USD'})).toBe('$1,234.50')
+    expect(nbsp(formatCurrency(1234.5, {locale: 'de-DE', currency: 'EUR'}))).toBe('1.234,50 €')
+  })
+
+  it('honours a fixed number of decimals', () => {
+    expect(nbsp(formatCurrency(1234.5, {locale: 'de-DE', currency: 'EUR', decimals: 0}))).toBe('1.235 €')
+  })
+})
+
+describe('formatPercent', () => {
+  it('reads a fraction by default', () => {
+    expect(formatPercent(0.256, {locale: 'en-US'})).toBe('26%')
+    expect(nbsp(formatPercent(0.256, {locale: 'de-DE', decimals: 1}))).toBe('25,6 %')
+  })
+
+  it('reads a percent value when told so', () => {
+    expect(formatPercent(25, {locale: 'en-US', basis: 'percent'})).toBe('25%')
+  })
+})
+
+describe('formatDuration', () => {
+  it('shows hours and minutes', () => {
+    expect(formatDuration(90, {locale: 'en-US'})).toBe('1:30')
+    expect(formatDuration(5, {locale: 'en-US'})).toBe('0:05')
+    expect(formatDuration(-75, {locale: 'en-US'})).toBe('-1:15')
+    expect(formatDuration(6000, {locale: 'en-US'})).toBe('100:00')
+  })
+
+  it('shows decimal hours in the notation of the locale', () => {
+    expect(formatDuration(90, {locale: 'de-DE', display: 'decimal'})).toBe('1,50')
+    expect(formatDuration(90, {locale: 'en-US', display: 'decimal'})).toBe('1.50')
+  })
+
+  it('shows the placeholder for a missing value', () => {
+    expect(formatDuration(null, {locale: 'en-US'})).toBe(EMPTY_VALUE)
+  })
+})
+
+describe('parseNumber', () => {
+  it('reads the notation of the locale', () => {
+    expect(parseNumber('1.234,5', 'de-DE')).toBe(1234.5)
+    expect(parseNumber('1,234.5', 'en-US')).toBe(1234.5)
+    expect(parseNumber(' -12 ', 'en-US')).toBe(-12)
+  })
+
+  it('returns null for an empty string and NaN for text', () => {
+    expect(parseNumber('  ', 'en-US')).toBeNull()
+    expect(parseNumber('abc', 'en-US')).toBeNaN()
+    expect(parseNumber('1.2.3', 'en-US')).toBeNaN()
+  })
+})
+
+describe('parseDuration', () => {
+  it('reads clock notation, units and decimal hours', () => {
+    expect(parseDuration('1:30', 'en-US')).toBe(90)
+    expect(parseDuration('1h 30m', 'en-US')).toBe(90)
+    expect(parseDuration('90m', 'en-US')).toBe(90)
+    expect(parseDuration('2h', 'en-US')).toBe(120)
+    expect(parseDuration('1,5', 'de-DE')).toBe(90)
+    expect(parseDuration('1.5', 'en-US')).toBe(90)
+    expect(parseDuration('-0:15', 'en-US')).toBe(-15)
+  })
+
+  it('returns null for an empty string and NaN for text', () => {
+    expect(parseDuration('', 'en-US')).toBeNull()
+    expect(parseDuration('soon', 'en-US')).toBeNaN()
+    expect(parseDuration('1:75', 'en-US')).toBeNaN()
+  })
+})
