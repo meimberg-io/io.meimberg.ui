@@ -1,0 +1,36 @@
+export interface RowListLabels {
+  /** Accessible name of the list when the caller gives none. */
+  region: string
+  selectRow: string
+  selectGroup: string
+  groupExpand: string
+  groupCollapse: string
+  /** `{count}` is the number of entries; used for every count except one. */
+  rowCount: string
+  /** `{count}` is the number of entries; used for a count of exactly one. */
+  rowCountOne: string
+  moreActions: string
+  loading: string
+  emptyTitle: string
+  emptyDescription: string
+  errorTitle: string
+  errorDescription: string
+  retry: string
+}
+
+export const defaultRowListLabels: RowListLabels = {
+  region: 'List',
+  selectRow: 'Select entry',
+  selectGroup: 'Select group',
+  groupExpand: 'Expand group',
+  groupCollapse: 'Collapse group',
+  rowCount: '{count} entries',
+  rowCountOne: '{count} entry',
+  moreActions: 'More actions',
+  loading: 'Loading',
+  emptyTitle: 'Nothing here yet',
+  emptyDescription: 'There are no entries to show.',
+  errorTitle: 'The data could not be loaded',
+  errorDescription: 'Try again in a moment.',
+  retry: 'Try again',
+}

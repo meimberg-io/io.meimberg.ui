@@ -4,9 +4,11 @@ import {SubNavLayout} from './SubNavLayout'
 import {Avatar} from '../atoms/Avatar'
 import {Badge} from '../atoms/Badge'
 import {Button} from '../atoms/Button'
+import {InfoBanner} from '../atoms/InfoBanner'
+import type {Action} from '../lib/actions'
 import {PageContainer} from '../particles/PageContainer'
 import {DashboardCard} from '../molecules/DashboardCard'
-import {Bell, Plus, Settings, User} from '../particles/icons'
+import {Archive, Bell, Download, Plus, Settings, Upload, User} from '../particles/icons'
 
 const meta: Meta<typeof Page> = {
   title: '05 Templates/Page',
@@ -39,6 +41,46 @@ export const WithLeadingAndMeta: Story = {
       actions={<><Button variant="outline">Message</Button><Button>Edit profile</Button></>}
     >
       <DashboardCard>Profile details</DashboardCard>
+    </Page>
+  ),
+}
+
+const requestActions: Action[] = [
+  {id: 'create', label: 'New request', icon: Plus, shortcut: 'c', run: () => {}},
+  {id: 'import', label: 'Import', icon: Upload, run: () => {}},
+  {id: 'export', label: 'Export', icon: Download, run: () => {}},
+  {id: 'archive', label: 'Archive closed requests', icon: Archive, run: () => {}},
+  {id: 'settings', label: 'List settings', icon: Settings, href: '#settings'},
+]
+
+// Actions as data: the first is the primary button, two more are outline
+// buttons, the rest sits in the menu.
+export const WithActionData: Story = {
+  render: () => (
+    <Page title="Service requests" description="Requests of all teams." actions={requestActions}>
+      <DashboardCard>Page content</DashboardCard>
+    </Page>
+  ),
+}
+
+export const WithSingleAction: Story = {
+  render: () => (
+    <Page title="Service requests" actions={requestActions.slice(0, 1)}>
+      <DashboardCard>Page content</DashboardCard>
+    </Page>
+  ),
+}
+
+// A state of the page stands as a banner directly under the header (R-23).
+export const WithBanner: Story = {
+  render: () => (
+    <Page
+      title="Service requests"
+      description="Requests of all teams."
+      actions={requestActions.slice(0, 2)}
+      banner={<InfoBanner italic={false}>The list is read only during the inventory until Friday.</InfoBanner>}
+    >
+      <DashboardCard>Page content</DashboardCard>
     </Page>
   ),
 }

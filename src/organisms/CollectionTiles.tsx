@@ -1,0 +1,50 @@
+'use client'
+
+// CollectionTiles — the collection around it as a grid of tiles (AA-03). It
+// reads rows, sorting, grouping, selection, density and the states from the
+// collection and the row actions from the list page, like `CollectionList`
+// and the table; a group is a section with heading, count and sums (R-10).
+// The app supplies the content of a tile.
+//
+// The arrow keys move the focus through the grid: left and right to the
+// neighbour, up and down within the column. Enter opens a tile, Space selects it.
+
+import type {ReactNode} from 'react'
+import {useLabels} from '../i18n/context'
+import type {RowActions} from '../lib/actions'
+import type {DataTableServerGroup} from '../internal/data-table/types'
+import {defaultRowListLabels, type RowListLabels} from '../internal/record-list/labels'
+import {RecordList} from '../internal/record-list/RecordList'
+import type {RowListItemContext} from '../internal/record-list/types'
+import {useCollectionRecords} from '../internal/record-list/use-collection-records'
+
+export interface CollectionTilesProps<Row> {
+  /** The content of one tile; domain-specific and therefore the app's. */
+  renderTile: (row: Row, context: RowListItemContext) => ReactNode
+  /** The narrowest a tile gets, as a CSS length; as many columns as fit. Default `16rem`. */
+  minTileWidth?: string
+  /** Overrides the row actions of the list page. */
+  rowActions?: (row: Row) => RowActions
+  /** Overrides how the list page opens a row. */
+  onRowOpen?: (row: Row) => void
+  /** Offers selection also when the list page has no bulk actions. */
+  selectable?: boolean
+  /** Server mode: the groups of the answer with their counts and sums. */
+  groups?: DataTableServerGroup[]
+  /** Replaces the default empty state. */
+  empty?: ReactNode
+  'aria-label'?: string
+  'aria-labelledby'?: string
+  className?: string
+  labels?: Partial<RowListLabels>
+}
+
+export function CollectionTiles<Row>({renderTile, minTileWidth, rowActions, onRowOpen, selectable, groups, empty, className, labels, ...name}: CollectionTilesProps<Row>) {
+  const {density, ...records} = useCollectionRecords<Row>({groups, rowActions, onRowOpen, selectable})
+  const l = useLabels('rowList', defaultRowListLabels, labels)
+  return (
+    <div data-slot="collection-tiles" data-density={density} className={className}>
+      <RecordList<Row> {...records} {...name} layout="tiles" slot="tiles" labels={l} renderItem={renderTile} minTileWidth={minTileWidth} empty={empty} />
+    </div>
+  )
+}

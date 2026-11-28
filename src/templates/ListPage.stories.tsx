@@ -1,16 +1,26 @@
+// The list page (ST-01) with every zone on the invented service requests. The
+// page reads one collection; the stories differ in the state it starts with.
+
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {useState} from 'react'
-import {ListPage} from './ListPage'
-import {Badge} from '../atoms/Badge'
-import {Button} from '../atoms/Button'
-import {Chip} from '../atoms/Chip'
-import {SearchInput} from '../atoms/SearchInput'
-import {SegmentedControl} from '../atoms/SegmentedControl'
-import {Select} from '../atoms/Select'
-import {DashboardCard} from '../molecules/DashboardCard'
-import {EmptyState} from '../molecules/EmptyState'
+import {expect, userEvent, within} from 'storybook/test'
+import {InfoBanner} from '../atoms/InfoBanner'
+import {RequestRow, RequestTile, requestBulkActions, requestRowActions} from '../internal/record-list/story-parts'
+import type {Action} from '../lib/actions'
 import {KpiTile} from '../molecules/KpiTile'
-import {Download, LayoutGrid, List, ListTodo, Plus} from '../particles/icons'
+import {CollectionBreakdown} from '../organisms/CollectionBreakdown'
+import {CollectionList} from '../organisms/CollectionList'
+import {CollectionTable} from '../organisms/CollectionTable'
+import {CollectionTiles} from '../organisms/CollectionTiles'
+import {
+  serviceRequestUserViews,
+  serviceRequests,
+  useStoryCollection,
+  type ServiceRequest,
+  type StoryCollectionOptions,
+} from '../organisms/collection-story-data'
+import type {DisplayOption, DisplayViewType} from '../organisms/DisplayMenu'
+import {Download, LayoutGrid, List, Plus, Table2, Upload} from '../particles/icons'
+import {ListPage, type ListPageProps} from './ListPage'
 
 const meta: Meta<typeof ListPage> = {
   title: '05 Templates/ListPage',
@@ -19,125 +29,162 @@ const meta: Meta<typeof ListPage> = {
 }
 export default meta
 
-type Story = StoryObj<typeof ListPage>
+type Story = StoryObj<typeof meta>
 
-type Status = 'open' | 'done'
-type Sort = 'due' | 'created' | 'title'
-type View = 'list' | 'board'
+const ROWS = serviceRequests.slice(0, 24)
+const countWhere = (test: (request: ServiceRequest) => boolean) => ROWS.filter(test).length
 
-interface Task {
-  id: number
-  title: string
-  status: Status
-  due: string
-}
-
-const TASKS: Task[] = [
-  {id: 1, title: 'Draft the release notes', status: 'open', due: '2026-10-02'},
-  {id: 2, title: 'Review onboarding copy', status: 'open', due: '2026-10-05'},
-  {id: 3, title: 'Archive old invoices', status: 'done', due: '2026-09-20'},
-  {id: 4, title: 'Book the team offsite', status: 'open', due: '2026-10-12'},
+const PAGE_ACTIONS: Action[] = [
+  {id: 'create', label: 'New request', icon: Plus, shortcut: 'c', run: () => {}},
+  {id: 'import', label: 'Import', icon: Upload, run: () => {}},
 ]
 
-const SORTERS: Record<Sort, (a: Task, b: Task) => number> = {
-  due: (a, b) => a.due.localeCompare(b.due),
-  created: (a, b) => b.id - a.id,
-  title: (a, b) => a.title.localeCompare(b.title),
+const TOOLBAR_ACTIONS: Action[] = [{id: 'export', label: 'Export', icon: Download, run: () => {}}]
+
+const VIEW_TYPES: DisplayViewType[] = [
+  {key: 'table', label: 'Table', icon: Table2},
+  {key: 'list', label: 'List', icon: List},
+  {key: 'tiles', label: 'Tiles', icon: LayoutGrid},
+]
+
+const DISPLAY_OPTIONS: DisplayOption[] = [
+  {
+    key: 'duration',
+    label: 'Durations',
+    choices: [
+      {value: 'hm', label: 'Hours and minutes'},
+      {value: 'decimal', label: 'Decimal hours'},
+    ],
+  },
+]
+
+const CONTENT = {
+  table: <CollectionTable<ServiceRequest> aria-label="Service requests" pinned={['id', 'title']} />,
+  list: <CollectionList<ServiceRequest> aria-label="Service requests" renderRow={request => <RequestRow request={request} />} />,
+  tiles: <CollectionTiles<ServiceRequest> aria-label="Service requests" renderTile={request => <RequestTile request={request} />} />,
 }
 
-function TaskListPage({withIntro = false, withFilters = true}: {withIntro?: boolean; withFilters?: boolean}) {
-  const [status, setStatus] = useState<Status | null>(null)
-  const [sort, setSort] = useState<Sort>('due')
-  const [overdue, setOverdue] = useState(false)
-  const [view, setView] = useState<View>('list')
-  const [query, setQuery] = useState('')
+// Each tile is bound to a filter of the collection (R-06): a click sets it in the toolbar and the filter row shows it.
+const KPIS = (
+  <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <KpiTile label="New" value={countWhere(request => request.status === 'new')} filter={{field: 'status', value: 'new'}} />
+    <KpiTile label="In progress" value={countWhere(request => request.status === 'active')} filter={{field: 'status', value: 'active'}} />
+    <KpiTile label="Waiting" value={countWhere(request => request.status === 'waiting')} tone="warning" filter={{field: 'status', value: 'waiting'}} />
+    <KpiTile label="Urgent" value={countWhere(request => request.priority === 'urgent')} tone="destructive" filter={{field: 'priority', value: 'urgent'}} />
+  </div>
+)
 
-  const rows = TASKS
-    .filter(t => status == null || t.status === status)
-    .filter(t => !overdue || t.due < '2026-09-26')
-    .filter(t => t.title.toLowerCase().includes(query.toLowerCase()))
-    .sort(SORTERS[sort])
+interface RequestsPageProps extends Partial<ListPageProps<ServiceRequest>> {
+  /** The state the collection of the story starts with. */
+  start?: StoryCollectionOptions
+}
 
+function RequestsPage({start, ...props}: RequestsPageProps) {
+  const collection = useStoryCollection({rows: ROWS, viewTypes: ['table', 'list', 'tiles'], initialUserViews: serviceRequestUserViews, ...start})
   return (
-    <ListPage
-      title="Tasks"
-      description={`${rows.length} of ${TASKS.length} tasks`}
-      actions={<Button icon={Plus}>New task</Button>}
-      intro={
-        withIntro ? (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <KpiTile label="Open" value={3} />
-            <KpiTile label="Due this week" value={2} tone="warning" />
-            <KpiTile label="Overdue" value={0} tone="success" />
-            <KpiTile label="Done" value={1} delta={{value: 12, direction: 'up'}} />
-          </div>
-        ) : undefined
-      }
-      filters={
-        withFilters ? (
-          <>
-            <Select
-              variant="pill"
-              value={status}
-              onChange={setStatus}
-              clearLabel="All statuses"
-              options={[{value: 'open', label: 'Open'}, {value: 'done', label: 'Done'}]}
-            />
-            <Select
-              variant="pill"
-              value={sort}
-              onChange={setSort}
-              options={[
-                {value: 'due', label: 'By due date'},
-                {value: 'created', label: 'Newest first'},
-                {value: 'title', label: 'Alphabetical'},
-              ]}
-            />
-            <Chip active={overdue} onClick={() => setOverdue(o => !o)}>Overdue</Chip>
-          </>
-        ) : undefined
-      }
-      view={
-        withFilters ? (
-          <SegmentedControl
-            size="xs"
-            value={view}
-            onChange={setView}
-            aria-label="View"
-            options={[{value: 'list', label: 'List', icon: List}, {value: 'board', label: 'Board', icon: LayoutGrid}]}
-          />
-        ) : undefined
-      }
-      search={withFilters ? <SearchInput size="xs" value={query} onChange={setQuery} placeholder="Search tasks" /> : undefined}
-      filterActions={withFilters ? <Button variant="ghost" size="xs" icon={Download}>Export</Button> : undefined}
-    >
-      {rows.length === 0 ? (
-        <EmptyState icon={ListTodo} title="No tasks" description="Nothing matches the active filters." />
-      ) : (
-        <div className={view === 'board' ? 'grid gap-3 md:grid-cols-2' : 'flex flex-col gap-2'}>
-          {rows.map(t => (
-            <DashboardCard key={t.id} padding="compact">
-              <div className="flex items-center justify-between gap-3">
-                <span>{t.title}</span>
-                <Badge tone={t.status === 'done' ? 'success' : 'neutral'} variant="soft">{t.status}</Badge>
-              </div>
-            </DashboardCard>
-          ))}
-        </div>
-      )}
-    </ListPage>
+    <ListPage<ServiceRequest>
+      title="Service requests"
+      description="Requests of all teams."
+      actions={PAGE_ACTIONS}
+      collection={collection}
+      content={CONTENT}
+      viewTypes={VIEW_TYPES}
+      displayOptions={DISPLAY_OPTIONS}
+      toolbarActions={TOOLBAR_ACTIONS}
+      rowActions={requestRowActions}
+      onRowOpen={() => {}}
+      searchPlaceholder="Search requests"
+      {...props}
+    />
   )
 }
 
-export const Default: Story = {
-  render: () => <TaskListPage />,
+export const TableView: Story = {
+  render: () => <RequestsPage />,
 }
 
-export const WithIntroKpis: Story = {
-  render: () => <TaskListPage withIntro />,
+// The row list with the row an app would bring: the same collection, the same row actions.
+export const ListView: Story = {
+  render: () => <RequestsPage start={{defaults: {viewType: 'list'}}} />,
 }
 
-// No filter slot → no FilterBar.
-export const WithoutFilters: Story = {
-  render: () => <TaskListPage withFilters={false} />,
+export const TilesView: Story = {
+  render: () => <RequestsPage start={{defaults: {viewType: 'tiles'}}} />,
+}
+
+export const GroupedList: Story = {
+  render: () => <RequestsPage start={{defaults: {viewType: 'list'}, initialView: 'due-this-week'}} />,
+}
+
+// The KPI tiles filter through the collection; one filter is set at the start.
+export const WithIntroKpisThatFilter: Story = {
+  render: () => <RequestsPage intro={KPIS} start={{initialState: {filters: [{field: 'status', operator: 'in', values: ['waiting']}]}}} />,
+}
+
+// With bulk actions the content offers selection; the bar appears for the selected rows (R-11).
+export const WithBulkActions: Story = {
+  render: () => <RequestsPage bulkActions={requestBulkActions} start={{initialSelection: ['SR-2002', 'SR-2003', 'SR-2007']}} />,
+}
+
+// The aside is closed in the resting state (R-21); the story opens it.
+export const WithAsideOpen: Story = {
+  render: () => <RequestsPage aside={<CollectionBreakdown field="status" />} asideTitle="By status" />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', {name: 'Show By status'}))
+    await expect(canvas.getByRole('complementary', {name: 'By status'})).toHaveAttribute('data-state', 'open')
+  },
+}
+
+export const WithAsideClosed: Story = {
+  render: () => <RequestsPage aside={<CollectionBreakdown field="status" />} asideTitle="By status" />,
+}
+
+// The state deviates from the saved view: the tab is marked and offers to save (R-07).
+export const DirtyView: Story = {
+  render: () => (
+    <RequestsPage
+      start={{
+        initialView: 'view-urgent',
+        initialState: {
+          filters: [
+            {field: 'priority', operator: 'in', values: ['urgent', 'high']},
+            {field: 'team', operator: 'in', values: ['infrastructure']},
+          ],
+          sort: [{field: 'cost', direction: 'desc'}],
+          grouping: 'status',
+        },
+      }}
+    />
+  ),
+}
+
+// A state of the page stands as a banner under the header (R-23).
+export const WithBanner: Story = {
+  render: () => <RequestsPage banner={<InfoBanner italic={false}>The list is read only during the inventory until Friday.</InfoBanner>} />,
+}
+
+// The filters match nothing: the content shows its empty state, the zones stay (R-21, R-25).
+export const EmptyResult: Story = {
+  render: () => <RequestsPage start={{initialState: {search: 'no request has this text', filters: [{field: 'status', operator: 'in', values: ['done']}]}}} />,
+}
+
+export const Loading: Story = {
+  render: () => <RequestsPage start={{rows: [], loading: true}} />,
+}
+
+export const Error: Story = {
+  render: () => (
+    <RequestsPage start={{rows: [], error: {title: 'The requests could not be loaded', description: 'The service did not answer.', onRetry: () => {}}}} />
+  ),
+}
+
+// The density belongs to the view (R-22): the view "Billable" is compact.
+export const CompactDensity: Story = {
+  render: () => <RequestsPage bulkActions={requestBulkActions} start={{initialView: 'billable'}} />,
+}
+
+// Without views, intro, filters, selection and aside only header, toolbar, content and footer are left (R-21).
+export const RestingState: Story = {
+  render: () => <RequestsPage start={{views: [], initialUserViews: null}} actions={PAGE_ACTIONS.slice(0, 1)} toolbarActions={undefined} />,
 }

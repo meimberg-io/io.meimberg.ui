@@ -223,6 +223,38 @@ describe('useUrlCollection', () => {
     expect(result.current.onSnapshotChange).toBe(first.onSnapshotChange)
   })
 
+  it('takes the first view type as the default, like the collection does', () => {
+    const {result} = setup({viewTypes: ['list', 'table']})
+    expect(result.current.snapshot).toEqual(snapshot('all', {viewType: 'list'}))
+    act(() => result.current.onSnapshotChange(snapshot('all', {viewType: 'list', search: 'p'})))
+    expect(lastHref()).toBe('/tasks?q=p')
+    act(() => result.current.onSnapshotChange(snapshot('all', {viewType: 'table'})))
+    expect(lastHref()).toBe('/tasks?as=table')
+  })
+
+  it('lets the defaults name the view type over the list of view types', () => {
+    const {result} = setup({viewTypes: ['list', 'table'], defaults: {viewType: 'table'}})
+    expect(result.current.snapshot).toEqual(snapshot('all', {viewType: 'table'}))
+  })
+
+  it('keeps its result while the view types are written inline', () => {
+    const {result, rerender} = setup({viewTypes: ['list', 'table']})
+    const first = result.current
+    rerender({viewTypes: ['list', 'table']})
+    expect(result.current).toBe(first)
+  })
+
+  it('opens a collection with several view types without a view type in the address', () => {
+    const {result} = renderHook(() => {
+      const address = useUrlCollection({fields, views, viewTypes: ['list', 'table']})
+      return useCollection({id: 'tasks', fields, views, rows, getRowId: row => row.id, viewTypes: ['list', 'table'], ...address})
+    })
+    expect(result.current.state.viewType).toBe('list')
+    expect(result.current.dirty).toBe(false)
+    act(() => result.current.setSearch('router'))
+    expect(lastHref()).toBe('/tasks?q=router')
+  })
+
   it('drives a collection through the address', () => {
     navigation.query = 'view=open'
     const {result, rerender} = renderHook(() => {

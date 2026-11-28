@@ -7,12 +7,24 @@ import type {BreadcrumbsLabels} from '../../organisms/Breadcrumbs'
 import type {DataTableLabels} from '../../organisms/DataTable'
 import type {ItemActionsMenuLabels} from '../../molecules/ItemActionsMenu'
 import type {KpiTileLabels} from '../../molecules/KpiTile'
+import type {ListPageLabels} from '../../templates/ListPage'
 import type {RouteErrorStateLabels} from '../../organisms/route-error-state'
+import type {RowListLabels} from '../../organisms/RowList'
 import type {SearchInputLabels} from '../../atoms/SearchInput'
 import type {SelectedItemsBarLabels} from '../../molecules/SelectedItemsBar'
 import type {SidebarLabels} from '../../ui/sidebar'
 import type {SubNavLayoutLabels} from '../../templates/SubNavLayout'
 import type {UserMenuLabels} from '../../organisms/UserMenu'
+import type {BulkActionBarLabels} from '../../organisms/BulkActionBar'
+import type {CollectionBreakdownLabels} from '../../organisms/CollectionBreakdown'
+import type {DisplayMenuLabels} from '../../organisms/DisplayMenu'
+import type {FilterMenuLabels} from '../../organisms/FilterMenu'
+import type {FilterOperatorLabels} from '../../lib/collection'
+import type {FilterRowLabels} from '../../organisms/FilterRow'
+import type {ListAsideLabels} from '../../organisms/ListAside'
+import type {ListFooterLabels} from '../../organisms/ListFooter'
+import type {ToolbarLabels} from '../../organisms/Toolbar'
+import type {ViewTabsLabels} from '../../organisms/ViewTabs'
 
 export interface LayoutMessages {
   actionMenu: ActionMenuLabels
@@ -22,10 +34,22 @@ export interface LayoutMessages {
   dataTable: DataTableLabels
   itemActionsMenu: ItemActionsMenuLabels
   kpiTile: KpiTileLabels
+  listPage: ListPageLabels
   routeErrorState: RouteErrorStateLabels
+  rowList: RowListLabels
   searchInput: SearchInputLabels
   selectedItemsBar: SelectedItemsBarLabels
   sidebar: SidebarLabels
   subNavLayout: SubNavLayoutLabels
   userMenu: UserMenuLabels
+  bulkActionBar: BulkActionBarLabels
+  collectionBreakdown: CollectionBreakdownLabels
+  displayMenu: DisplayMenuLabels
+  filterMenu: FilterMenuLabels
+  filterOperators: FilterOperatorLabels
+  filterRow: FilterRowLabels
+  listAside: ListAsideLabels
+  listFooter: ListFooterLabels
+  toolbar: ToolbarLabels
+  viewTabs: ViewTabsLabels
 }

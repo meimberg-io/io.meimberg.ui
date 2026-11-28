@@ -15,8 +15,14 @@
 //   • `variant` replaces separate emphasis/muted booleans (mutually exclusive).
 //   • The delta's comparison text (`labels.comparison`) names the reference
 //     period; the component itself has no notion of which period that is.
+//   • `filter` binds the tile to the collection of the surrounding
+//     `CollectionProvider` (R-06): the tile is a toggle for that filter value
+//     and shows whether it is set. It keeps no state of its own; outside of a
+//     provider the prop has no effect.
 
-import type {HTMLAttributes, ReactNode} from 'react'
+import type {HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode} from 'react'
+import {useOptionalCollectionContext} from '../hooks/collection-context'
+import {filterWriter} from '../internal/collection/filters'
 import {Sparkline} from '../atoms/Sparkline'
 import {ArrowDown, ArrowRight, ArrowUp} from '../particles/icons'
 import {cn} from '../lib/cn'
@@ -36,6 +42,14 @@ export interface KpiDelta {
    * (`isPositive: true` with `direction: 'down'`).
    */
   isPositive?: boolean
+}
+
+/** A filter value of the surrounding collection the tile toggles. */
+export interface KpiTileFilter {
+  /** Id of the field. */
+  field: string
+  /** The value in the notation of the field type: an option value, a reference id, `true` or `false`. */
+  value: string
 }
 
 export interface KpiTileLabels {
@@ -60,6 +74,8 @@ export interface KpiTileProps extends HTMLAttributes<HTMLDivElement> {
   /** Free-form ReactNode slot in the tone chip top-left — overrides `icon`. */
   accent?: ReactNode
   variant?: KpiVariant
+  /** Makes the tile a toggle for this filter value of the surrounding collection. */
+  filter?: KpiTileFilter
   labels?: Partial<KpiTileLabels>
 }
 
@@ -94,11 +110,41 @@ export function KpiTile({
   icon: IconCmp,
   accent,
   variant = 'default',
+  filter,
   className,
   labels,
+  onClick,
+  onKeyDown,
   ...rest
 }: KpiTileProps) {
   const l = useLabels('kpiTile', defaultLabels, labels)
+  const collection = useOptionalCollectionContext()
+  const filterField = filter === undefined ? undefined : collection?.fields.find(field => field.id === filter.field)
+  const bound = collection !== null && filter !== undefined && filterField !== undefined
+  // A boolean field carries one value under `is`; every other field a set of values under `in`.
+  const operator = filterField?.type === 'boolean' ? 'is' : 'in'
+  const condition = bound ? collection.state.filters.find(entry => entry.field === filter.field && entry.operator === operator) : undefined
+  const pressed = bound && condition !== undefined && condition.values.includes(filter.value)
+
+  const toggle = () => {
+    if (!bound) return
+    const writer = filterWriter(collection)
+    if (operator === 'in') writer.toggle(filter.field, filter.value, 'in')
+    else if (pressed && condition !== undefined) writer.remove(condition)
+    else writer.put({field: filter.field, operator, values: [filter.value]})
+  }
+  const handleClick = (event: MouseEvent<HTMLDivElement>) => {
+    onClick?.(event)
+    if (!event.defaultPrevented) toggle()
+  }
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(event)
+    if (event.defaultPrevented || event.target !== event.currentTarget) return
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      toggle()
+    }
+  }
   const chip = accent ?? (IconCmp ? <IconCmp className="size-3" /> : null)
   const isMuted = variant === 'muted'
   const isEmphasis = variant === 'emphasis'
@@ -111,9 +157,14 @@ export function KpiTile({
       className={cn(
         'rounded-lg border border-border bg-card p-4 flex flex-col gap-2',
         isEmphasis && 'ring-1 ring-success/30',
+        bound &&
+          'cursor-pointer text-left transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary',
         className,
       )}
       {...rest}
+      {...(bound
+        ? {role: 'button', tabIndex: 0, 'aria-pressed': pressed, onClick: handleClick, onKeyDown: handleKeyDown}
+        : {onClick, onKeyDown})}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">

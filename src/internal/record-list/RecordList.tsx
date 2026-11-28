@@ -1,0 +1,508 @@
+'use client'
+
+// A list of records as rows or as tiles. The frame around an entry (checkbox,
+// actions, context menu, focus) and the mechanics (grouping, selection,
+// keyboard, states) are the list's; what an entry shows is the caller's.
+//
+// The entries are list items and not options of a listbox: an entry holds
+// controls of its own (checkbox, action button, menu, whatever the caller
+// renders), which an option must not, and selecting is one thing an entry
+// offers beside opening it, not the purpose of the list.
+
+import {useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
+import {Badge} from '../../atoms/Badge'
+import {cn} from '../../lib/cn'
+import {ActionButton} from '../../molecules/ActionButton'
+import {ActionMenu, ActionMenuItems} from '../../molecules/ActionMenu'
+import {Grid} from '../../particles/Grid'
+import {ChevronRight} from '../../particles/icons'
+import {Card} from '../../ui/card'
+import {ContextMenu, ContextMenuContent, ContextMenuTrigger} from '../../ui/context-menu'
+import {Skeleton} from '../../ui/skeleton'
+import {contextMenuActions} from '../data-table/BodyRows'
+import {isNavigationKey, nextIndex} from '../data-table/keyboard'
+import {rowCountLabel} from '../data-table/labels'
+import {flattenItems, indexItemsByKey, rowItems, type GroupItem, type GroupModel, type ListItem, type RowItem} from '../data-table/list-model'
+import {SelectCheckbox} from '../data-table/SelectCheckbox'
+import {EmptyBlock, ErrorBlock} from '../data-table/StateBlocks'
+import {useControllable} from '../data-table/useControllable'
+import {useRowSelection, type RowSelection} from '../data-table/use-row-selection'
+import {useVirtualRows} from '../data-table/virtual'
+import type {RowListLabels} from './labels'
+import type {RecordListBaseProps, RowListGroup, RowListItemContext} from './types'
+
+const SKELETON_ENTRIES = 6
+const FALLBACK_AREA_HEIGHT = 480
+const DEFAULT_MIN_TILE_WIDTH = '16rem'
+
+const ITEM_FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+
+/** A click on one of these inside an entry belongs to the control, not to the entry. */
+const INTERACTIVE = 'a[href], button, input, select, textarea, label, [role="button"], [role="checkbox"], [role="menuitem"], [contenteditable="true"]'
+
+export interface RecordListProps<Row> extends RecordListBaseProps<Row> {
+  layout: 'rows' | 'tiles'
+  labels: RowListLabels
+  renderItem: (row: Row, context: RowListItemContext) => ReactNode
+  /** Rows only: height of the scroll area; with it the entries are virtualised. */
+  maxHeight?: number | string
+  /** Tiles only: the narrowest a tile gets, as a CSS length. */
+  minTileWidth?: string
+  /** `data-slot` of the root element. */
+  slot: string
+}
+
+/** Consecutive rendered entries of one group: its header when it is rendered, then its rows. */
+interface Block<Row> {
+  groupKey: string | null
+  header: {item: GroupItem<Row>; index: number} | null
+  rows: {item: RowItem<Row>; index: number}[]
+}
+
+function toBlocks<Row>(items: readonly ListItem<Row>[], indexes: readonly number[]): Block<Row>[] {
+  const blocks: Block<Row>[] = []
+  for (const index of indexes) {
+    const item = items[index]
+    if (!item) continue
+    const {groupKey} = item
+    let block = blocks[blocks.length - 1]
+    if (!block || block.groupKey !== groupKey || item.kind === 'group') {
+      block = {groupKey, header: null, rows: []}
+      blocks.push(block)
+    }
+    if (item.kind === 'group') block.header = {item, index}
+    else block.rows.push({item, index})
+  }
+  return blocks
+}
+
+/**
+ * Where ArrowDown or ArrowUp leads in a grid of tiles: to the nearest entry in
+ * that direction that stands in the same column; a group header on the way
+ * takes the focus. Without a layout (no width) the entries count as one column.
+ */
+function verticalTarget<Row>(container: HTMLElement, items: readonly ListItem<Row>[], current: number, step: 1 | -1): number {
+  const last = items.length - 1
+  const linear = Math.min(last, Math.max(0, current + step))
+  if (items[current]?.kind !== 'row') return linear
+  const elements = new Map(Array.from(container.querySelectorAll<HTMLElement>('[data-key]')).map(element => [element.dataset.key, element]))
+  const origin = elements.get(items[current]!.key)?.getBoundingClientRect()
+  if (!origin || origin.width === 0) return linear
+  for (let index = current + step; index >= 0 && index <= last; index += step) {
+    const item = items[index]!
+    if (item.kind === 'group') return index
+    const rect = elements.get(item.key)?.getBoundingClientRect()
+    if (rect && Math.abs(rect.left - origin.left) < 1 && Math.abs(rect.top - origin.top) >= 1) return index
+  }
+  return step === 1 ? last : 0
+}
+
+interface EntryShared<Row> {
+  layout: 'rows' | 'tiles'
+  labels: RowListLabels
+  selectable: boolean
+  selection: RowSelection
+  measureRef?: (element: Element | null) => void
+  onActivate: (key: string) => void
+  props: Pick<RecordListProps<Row>, 'rowActions' | 'onRowOpen' | 'renderItem' | 'getRowId'>
+}
+
+interface EntryProps<Row> extends EntryShared<Row> {
+  item: RowItem<Row>
+  index: number
+  active: boolean
+  focused: boolean
+}
+
+function Entry<Row>({item, index, active, focused, layout, labels, selectable, selection, measureRef, onActivate, props}: EntryProps<Row>) {
+  const {rowActions, onRowOpen, renderItem} = props
+  const selected = selection.isSelected(item.id)
+  const actions = rowActions?.(item.row)
+  const primary = actions?.primary && !actions.primary.hidden ? actions.primary : undefined
+  const menuActions = rowActions ? contextMenuActions({rowActions}, item.row) : []
+
+  const onClick = onRowOpen
+    ? (event: MouseEvent<HTMLElement>) => {
+        const target = event.target as HTMLElement
+        // A click inside a menu of the entry reaches it through the portal of the menu.
+        if (!event.currentTarget.contains(target) || target.closest(INTERACTIVE)) return
+        if (window.getSelection()?.toString()) return
+        onRowOpen(item.row)
+      }
+    : undefined
+
+  const primaryButton = primary && (
+    <span className="hover-reveal inline-flex">
+      <ActionButton action={primary} iconOnly size="sm" tabIndex={active ? 0 : -1} />
+    </span>
+  )
+  const content = (
+    <>
+      {selectable && (
+        <SelectCheckbox
+          state={selected}
+          label={labels.selectRow}
+          tabbable={false}
+          className={layout === 'tiles' ? 'mt-0.5 shrink-0' : 'shrink-0'}
+          onToggle={range => selection.toggleRow(item.id, range)}
+        />
+      )}
+      <div data-slot="content" className="min-w-0 flex-1">
+        {renderItem(item.row, {selected, focused})}
+      </div>
+      {actions && (primary || actions.menu) && (
+        <div data-slot="actions" className={cn('flex shrink-0 items-center gap-1', layout === 'tiles' && 'flex-col')}>
+          {layout === 'rows' && primaryButton}
+          {actions.menu && <ActionMenu actions={actions.menu} label={labels.moreActions} tabIndex={active ? 0 : -1} />}
+          {/* In a tile the two controls stand above each other, the menu first: the content keeps its width. */}
+          {layout === 'tiles' && primaryButton}
+        </div>
+      )}
+    </>
+  )
+
+  const shared = {
+    ref: measureRef,
+    role: 'listitem',
+    'data-slot': 'entry',
+    'data-key': item.key,
+    'data-index': index,
+    'data-selected': selected || undefined,
+    tabIndex: active ? 0 : -1,
+    onFocus: () => onActivate(item.key),
+    onClick,
+  }
+  const element =
+    layout === 'tiles' ? (
+      <Card
+        {...shared}
+        className={cn(
+          'group relative flex h-full items-start gap-3 p-4 transition-colors hover:border-muted-foreground/40 data-[selected]:border-primary data-[selected]:bg-surface-2',
+          ITEM_FOCUS,
+          onRowOpen && 'cursor-pointer',
+        )}
+      >
+        {content}
+      </Card>
+    ) : (
+      <div
+        {...shared}
+        className={cn(
+          'group relative flex min-h-row items-center gap-3 border-b px-cell-x py-1.5 hover:bg-surface-2 data-[selected]:bg-surface-2',
+          ITEM_FOCUS,
+          onRowOpen && 'cursor-pointer',
+        )}
+      >
+        {content}
+      </div>
+    )
+
+  if (!rowActions) return element
+  // An entry without actions keeps the browser's menu. The menu is not modal:
+  // the rest of the list stays reachable for assistive technology while it is open.
+  return (
+    <ContextMenu modal={false}>
+      <ContextMenuTrigger asChild disabled={menuActions.length === 0}>
+        {element}
+      </ContextMenuTrigger>
+      {menuActions.length > 0 && (
+        <ContextMenuContent aria-label={labels.moreActions}>
+          <ActionMenuItems frame="context" actions={menuActions} />
+        </ContextMenuContent>
+      )}
+    </ContextMenu>
+  )
+}
+
+interface GroupHeaderProps<Row> extends EntryShared<Row> {
+  item: GroupItem<Row>
+  index: number
+  active: boolean
+  group: RowListGroup<Row> | undefined
+  labelId: string
+  onToggle: (key: string) => void
+}
+
+function GroupHeader<Row>({item, index, active, group, labelId, layout, labels, selectable, selection, measureRef, onActivate, onToggle, props}: GroupHeaderProps<Row>) {
+  const {collapsed, groupKey} = item
+  const ids = item.group.rows.map(props.getRowId)
+  return (
+    <div
+      ref={measureRef}
+      data-slot="group-header"
+      data-key={item.key}
+      data-index={index}
+      data-state={collapsed ? 'collapsed' : 'expanded'}
+      tabIndex={active ? 0 : -1}
+      className={cn(
+        'flex min-h-row flex-wrap items-center gap-x-2 gap-y-1 py-1 font-medium',
+        layout === 'rows' ? 'border-b bg-surface-2 px-cell-x' : 'rounded-md border-b px-1',
+        ITEM_FOCUS,
+      )}
+      onFocus={() => onActivate(item.key)}
+    >
+      {selectable && (
+        <SelectCheckbox state={selection.stateOf(ids)} label={labels.selectGroup} tabbable={false} className="shrink-0" onToggle={() => selection.toggleMany(ids)} />
+      )}
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-expanded={!collapsed}
+        aria-label={collapsed ? labels.groupExpand : labels.groupCollapse}
+        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm hover:bg-foreground/10"
+        onClick={() => onToggle(groupKey)}
+      >
+        <ChevronRight aria-hidden className={cn('size-4', !collapsed && 'rotate-90')} />
+      </button>
+      <span id={labelId} className="min-w-0 truncate">
+        {group?.label ?? groupKey}
+      </span>
+      <Badge compact>
+        <span aria-hidden>{item.group.count}</span>
+        <span className="sr-only">{rowCountLabel(labels, item.group.count)}</span>
+      </Badge>
+      {group?.aggregates && group.aggregates.length > 0 && (
+        <dl data-slot="aggregates" className="ml-auto flex flex-wrap items-baseline justify-end gap-x-4 gap-y-1">
+          {group.aggregates.map(aggregate => (
+            <div key={aggregate.label} className="flex items-baseline gap-1">
+              <dt className="caption font-normal text-muted-foreground">{aggregate.label}</dt>
+              <dd className="body-sm font-medium tabular-nums">{aggregate.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  )
+}
+
+function SkeletonEntries({layout, minTileWidth}: {layout: 'rows' | 'tiles'; minTileWidth: string}) {
+  const entries = Array.from({length: SKELETON_ENTRIES}, (_, index) => index)
+  if (layout === 'tiles') {
+    return (
+      <Grid aria-hidden minItemWidth={minTileWidth} gap="md">
+        {entries.map(index => (
+          <Card key={index} className="flex flex-col gap-2 p-4">
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-1/3" />
+          </Card>
+        ))}
+      </Grid>
+    )
+  }
+  return (
+    <div aria-hidden>
+      {entries.map(index => (
+        <div key={index} className="flex min-h-row items-center gap-3 border-b px-cell-x py-1.5">
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="h-4 w-1/5" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function RecordList<Row>(props: RecordListProps<Row>) {
+  const {layout, labels, rows, getRowId, groups, maxHeight, loading = false, error = null, empty, className, slot} = props
+  const minTileWidth = props.minTileWidth ?? DEFAULT_MIN_TILE_WIDTH
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const idPrefix = useId()
+
+  const groupsByKey = useMemo(() => new Map((groups ?? []).map(group => [group.key, group])), [groups])
+  const groupModels = useMemo<GroupModel<Row>[] | null>(
+    () => (groups ? groups.map(group => ({key: group.key, rows: group.rows, count: group.count ?? group.rows.length, aggregates: {}})) : null),
+    [groups],
+  )
+  const [collapsed, setCollapsed] = useControllable<string[]>(props.collapsedGroups, props.onCollapsedGroupsChange, [])
+  const collapsedSet = useMemo(() => new Set(collapsed), [collapsed])
+  const items = useMemo(() => flattenItems(rows, groupModels, getRowId, collapsedSet), [rows, groupModels, getRowId, collapsedSet])
+  const indexByKey = useMemo(() => indexItemsByKey(items), [items])
+
+  const [selected, setSelected] = useControllable<string[]>(props.selection, props.onSelectionChange, [])
+  const selectable = props.selection !== undefined || props.onSelectionChange !== undefined
+  // Select all of a group covers its rows also while it is collapsed.
+  const allIds = useMemo(
+    () => (groupModels ? groupModels.flatMap(group => group.rows.map(getRowId)) : rows.map(getRowId)),
+    [groupModels, rows, getRowId],
+  )
+  const shownIds = useMemo(() => rowItems(items).map(item => item.id), [items])
+  const selection = useRowSelection({selection: selected, onChange: setSelected, allIds, shownIds})
+
+  const noRows = allIds.length === 0
+  const showSkeleton = loading && noRows && !error
+  const showEmpty = !loading && noRows && !error
+  const showItems = !error && !noRows
+  const virtualised = layout === 'rows' && maxHeight !== undefined
+
+  const getKey = useCallback((index: number) => items[index]?.key ?? String(index), [items])
+  const virtual = useVirtualRows({
+    enabled: virtualised && showItems,
+    count: items.length,
+    getKey,
+    scrollRef,
+    initialHeight: typeof maxHeight === 'number' ? maxHeight : FALLBACK_AREA_HEIGHT,
+    header: false,
+  })
+  const renderedIndexes = useMemo(() => (virtualised ? virtual.indexes : items.map((_, index) => index)), [virtualised, virtual.indexes, items])
+  const blocks = useMemo(() => toBlocks(items, renderedIndexes), [items, renderedIndexes])
+
+  const [activeKey, setActiveKey] = useState<string | null>(null)
+  const [focusWithin, setFocusWithin] = useState(false)
+  const firstRendered = renderedIndexes[0] !== undefined ? items[renderedIndexes[0]]?.key : undefined
+  const tabbableKey = activeKey !== null && renderedIndexes.some(index => items[index]?.key === activeKey) ? activeKey : firstRendered
+
+  const pendingFocus = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const key = pendingFocus.current
+    if (key === null || !scrollRef.current) return
+    const element = Array.from(scrollRef.current.querySelectorAll<HTMLElement>('[data-key]')).find(candidate => candidate.dataset.key === key)
+    if (!element) return
+    pendingFocus.current = null
+    element.focus()
+  })
+
+  const focusItem = (index: number) => {
+    const item = items[index]
+    if (!item) return
+    pendingFocus.current = item.key
+    if (virtualised) virtual.virtualizer.scrollToIndex(index, {align: 'auto'})
+    if (item.key === activeKey) {
+      scrollRef.current?.querySelector<HTMLElement>(`[data-index="${index}"]`)?.focus()
+      return
+    }
+    setActiveKey(item.key)
+  }
+
+  const toggleGroup = (key: string) => setCollapsed(collapsedSet.has(key) ? collapsed.filter(entry => entry !== key) : [...collapsed, key])
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement
+    // Keys pressed in a control of an entry belong to the control.
+    if (target.dataset.key === undefined) return
+    const index = indexByKey.get(target.dataset.key) ?? -1
+    const item = items[index]
+    if (!item) return
+
+    if ((event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) && item.kind === 'row' && contextMenuActions(props, item.row).length > 0) {
+      // The keyboard opens the menu of the entry under the focus, at the focus.
+      event.preventDefault()
+      const anchor = target.getBoundingClientRect()
+      target.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: anchor.left, clientY: anchor.bottom}))
+      return
+    }
+    if (layout === 'tiles' && (event.key === 'ArrowDown' || event.key === 'ArrowUp') && scrollRef.current) {
+      event.preventDefault()
+      focusItem(verticalTarget(scrollRef.current, items, index, event.key === 'ArrowDown' ? 1 : -1))
+      return
+    }
+    if (isNavigationKey(event.key)) {
+      event.preventDefault()
+      focusItem(nextIndex(event.key, index, items.length))
+      return
+    }
+    if (item.kind === 'group') {
+      if (event.key === 'Enter' || (event.key === 'ArrowRight' && item.collapsed) || (event.key === 'ArrowLeft' && !item.collapsed)) {
+        event.preventDefault()
+        toggleGroup(item.groupKey)
+      } else if (event.key === ' ' && selectable) {
+        event.preventDefault()
+        selection.toggleMany(item.group.rows.map(getRowId))
+      }
+      return
+    }
+    if (layout === 'tiles' && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+      event.preventDefault()
+      focusItem(nextIndex(event.key === 'ArrowRight' ? 'ArrowDown' : 'ArrowUp', index, items.length))
+    } else if (event.key === 'Enter' && props.onRowOpen) {
+      event.preventDefault()
+      props.onRowOpen(item.row)
+    } else if (event.key === ' ' && selectable) {
+      event.preventDefault()
+      selection.toggleRow(item.id, event.shiftKey)
+    }
+  }
+
+  const labelledBy = props['aria-labelledby']
+  const name = {'aria-labelledby': labelledBy, 'aria-label': labelledBy ? undefined : (props['aria-label'] ?? labels.region)}
+  const shared: EntryShared<Row> = {
+    layout,
+    labels,
+    selectable,
+    selection,
+    measureRef: virtualised ? virtual.virtualizer.measureElement : undefined,
+    onActivate: setActiveKey,
+    props,
+  }
+
+  const renderRows = (block: Block<Row>) =>
+    block.rows.map(({item, index}) => (
+      <Entry key={item.key} item={item} index={index} active={item.key === tabbableKey} focused={focusWithin && item.key === activeKey} {...shared} />
+    ))
+  const listOf = (block: Block<Row>, listName: {'aria-labelledby'?: string; 'aria-label'?: string}) =>
+    layout === 'tiles' ? (
+      <Grid role="list" {...listName} minItemWidth={minTileWidth} gap="md">
+        {renderRows(block)}
+      </Grid>
+    ) : (
+      <div role="list" {...listName}>
+        {renderRows(block)}
+      </div>
+    )
+
+  const grouped = groupModels !== null
+  const body = showItems && (
+    <div
+      {...(grouped ? {role: 'group', ...name} : {})}
+      className={cn(layout === 'tiles' ? 'flex flex-col gap-4' : '-mb-px', loading && 'opacity-60')}
+      style={virtualised ? {paddingTop: virtual.paddingTop, paddingBottom: virtual.paddingBottom} : undefined}
+    >
+      {blocks.map(block => {
+        if (block.groupKey === null) return <div key="rows">{listOf(block, name)}</div>
+        const header = block.header
+        // A group whose header is outside the rendered window has no element that names it.
+        const labelId = header ? `${idPrefix}-group-${header.index}` : ''
+        const groupName = header ? {'aria-labelledby': labelId} : {}
+        return (
+          <div key={`group:${block.groupKey}`} role="group" {...groupName} className={layout === 'tiles' ? 'flex flex-col gap-3' : undefined}>
+            {header && (
+              <GroupHeader
+                item={header.item}
+                index={header.index}
+                active={header.item.key === tabbableKey}
+                group={groupsByKey.get(block.groupKey)}
+                labelId={labelId}
+                onToggle={toggleGroup}
+                {...shared}
+              />
+            )}
+            {block.rows.length > 0 && listOf(block, groupName)}
+          </div>
+        )
+      })}
+    </div>
+  )
+
+  return (
+    <div data-slot={slot} className={cn(layout === 'rows' && 'overflow-hidden rounded-lg border bg-card', className)}>
+      <div
+        ref={scrollRef}
+        aria-busy={loading || undefined}
+        style={virtualised ? {maxHeight} : undefined}
+        className={cn(virtualised && 'overflow-auto')}
+        onKeyDown={onKeyDown}
+        onFocus={() => setFocusWithin(true)}
+        onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false)
+        }}
+      >
+        {error && <ErrorBlock error={error} labels={labels} />}
+        {showSkeleton && <SkeletonEntries layout={layout} minTileWidth={minTileWidth} />}
+        {showEmpty && <EmptyBlock empty={empty} labels={labels} />}
+        {body}
+      </div>
+      <div role="status" className="sr-only">
+        {loading ? labels.loading : null}
+      </div>
+    </div>
+  )
+}

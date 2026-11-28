@@ -13,6 +13,16 @@ describe('EmptyState', () => {
     expect(screen.getByText('Add your first one')).toBeInTheDocument()
   })
 
+  it('renders the title as a level 3 heading, or as the element it is given', () => {
+    const {rerender} = renderWithUi(<EmptyState title='No items' description='Add your first one' />)
+    expect(screen.getByRole('heading', {level: 3, name: 'No items'})).toBeInTheDocument()
+    rerender(<EmptyState title='No items' description='Add your first one' titleAs='h2' />)
+    expect(screen.getByRole('heading', {level: 2, name: 'No items'})).toBeInTheDocument()
+    rerender(<EmptyState title='No items' description='Add your first one' titleAs='p' variant='dashed' />)
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+    expect(screen.getByText('No items').tagName).toBe('P')
+  })
+
   it('renders the action button only when actionLabel + onAction are given', async () => {
     const onAction = vi.fn()
     const {user} = renderWithUi(

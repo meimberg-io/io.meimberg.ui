@@ -1,13 +1,12 @@
 'use client'
 
-// SearchInput — Such-Eingabe mit Lupe, Clear-Button und optionalem Debounce.
+// SearchInput — search input with magnifier, clear button and optional debounce.
 //
-// Größen:
-//   • `lg` (Default, 40 px): umrandetes Formularfeld (`ui/input`).
-//   • `xs` (26 px): randlose Filterleisten-Optik (ex Pulse `FilterSearch`) —
-//     fügt sich in die 26-px-Reihe der Pills/Chips einer `FilterBar` ein,
-//     `w-full md:w-[200px]`.
-// Der Accessible Name ist der Placeholder, sofern kein `aria-label` kommt.
+// Sizes:
+//   • `lg` (default, 40 px): bordered form field (`ui/input`).
+//   • `xs` (26 px): borderless look for toolbars — fits the 26 px row of
+//     pills and chips of a `Toolbar`, `w-full md:w-[200px]`.
+// The accessible name is the placeholder unless an `aria-label` is given.
 
 import {useEffect, useState, type ChangeEvent, type InputHTMLAttributes} from 'react'
 import {Input} from '../ui/input'

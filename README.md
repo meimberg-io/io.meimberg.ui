@@ -12,8 +12,8 @@ Fünf Ebenen nach Atomic Design, geschnitten nach **Komposition**. Was eine Mask
 | --- | --- | --- |
 | Particles | `src/particles/` | Tokens (`tokens/`) und Grundelemente ohne Bedienung: `Text`, `Heading`, `Icon`, `IconByName`, `icons`, `Logo`, `Surface`, `Stack`, `Grid`, `PageContainer`, `ScrollableContent` |
 | Atoms | `src/atoms/` | Ein Element: Controls (`Button`, `IconButton`, `Select`, `Combobox`, `TextField`, `DatePicker`, `SearchInput`, `SegmentedControl`, `Chip`, …) und Anzeige (`Badge`, `Avatar`, `Donut`, `Sparkline`, …) |
-| Molecules | `src/molecules/` | Kompositionen aus mehreren Elementen: `FormField`, `FormRow`, `FormSection`, `FormActions`, `FilterBar`, `KpiTile`, `EmptyState`, `PageHeader`, `EditableSection`, … |
-| Organisms | `src/organisms/` | Große Kompositionen, die eine Zone füllen: `AppSidebar`, `Breadcrumbs`, `UserMenu`, `FormDialog`, `DataTable`, `IconUploadCropDialog`, `markdown-editor`, … |
+| Molecules | `src/molecules/` | Kompositionen aus mehreren Elementen: `FormField`, `FormRow`, `FormSection`, `FormActions`, `KpiTile`, `EmptyState`, `PageHeader`, `EditableSection`, … |
+| Organisms | `src/organisms/` | Große Kompositionen, die eine Zone füllen: `AppSidebar`, `Breadcrumbs`, `UserMenu`, `FormDialog`, `DataTable`, `RowList`, `CollectionTable`, `CollectionList`, `CollectionTiles`, `CollectionSection`, `IconUploadCropDialog`, `markdown-editor`, … |
 | Templates | `src/templates/` | Rahmen und Seitentypen: `AppShell`, `SubNavLayout`, `Page`, `ListPage` |
 
 `src/ui/` ist keine Ebene. Dort liegen nur die unveränderten shadcn- und Radix-Primitives (Dialog, Popover, Sheet, Sidebar, Card, …). Eigenbauten liegen nie dort; Abweichungen von Upstream stehen unter „Vendor-Änderungen".
@@ -197,7 +197,7 @@ export function Shell({ children }: { children: ReactNode }) {
 }
 ```
 
-`header`/`footer` bekommen `{ collapsed, isMobile, closeMobile }` — `closeMobile()` schließt die Sidebar auf dem Handy, z. B. nach einer Aktion im Footer. Sekundär-Navigation (Settings-Stil): `<SubNavLayout items currentPath linkComponent onNavigate>`. Filterleisten: `<FilterBar>` mit `<Select variant="pill">`, `<Chip>` und `<SearchInput size="xs">`. Fehlerseite: `app/error.tsx` rendert `<RouteErrorState error reset />`.
+`header`/`footer` bekommen `{ collapsed, isMobile, closeMobile }` — `closeMobile()` schließt die Sidebar auf dem Handy, z. B. nach einer Aktion im Footer. Sekundär-Navigation (Settings-Stil): `<SubNavLayout items currentPath linkComponent onNavigate>`. Listenseiten: `<ListPage>` mit einer Sammlung, siehe „Seiten und Listen-Seiten". Fehlerseite: `app/error.tsx` rendert `<RouteErrorState error reset />`.
 
 ### 7. Toast
 
@@ -440,34 +440,125 @@ Eigene Skalen haben nur Anzeige-Elemente: `Icon` (`xs`–`lg`, 12–20 px), `Ava
 
 **Seiten und Listen-Seiten** (Seitenaufbau, den Apps nicht frei komponieren):
 
-- Jede Top-Level-Seite ist ein `Page`: `PageContainer` > `PageHeader` > `children`. Props `title`, `description`, `leading`, `meta`, `actions` (Action-Bereich des Headers: die primäre Anlegen-Aktion „Neu …", ggf. weitere Header-Buttons), `contained` (Default `true`; `false`, wenn ein Layout den Container schon stellt, z. B. eine Settings-Shell mit `SubNavLayout`). Seiten stapeln `PageContainer` und `PageHeader` nicht selbst — erzwingbar per `pageComposition` (§ ESLint-Regeln für Apps).
-- Listen-Seiten sind ein `ListPage`: alles aus `Page`, dazu `intro` (zwischen Header und Filterleiste: KPI-Leiste, Shortcut-Tabs), die Filterleisten-Slots `filters`, `view`, `search`, `filterActions` sowie `filterTint`/`filterBelow`; `children` ist die Liste. Die `FilterBar` erscheint nur, wenn mindestens einer der vier Slots gesetzt ist. Rhythmus: Header `mb-8`, Intro `mb-4`, FilterBar `mb-5`.
-- `FilterBar` hat keine freien `children`, sondern Slots mit fester Reihenfolge **filters → view → [rechtsbündig: search → actions]**:
+**`Page`** ist das Gerüst jeder Seite: `PageContainer`, Seitenkopf, Banner, Inhalt. Seiten stapeln `PageContainer` und `PageHeader` nicht selbst; `pageComposition` erzwingt das (siehe „ESLint-Regeln für Apps").
 
-| Slot | Inhalt |
+| Prop | Inhalt |
 | --- | --- |
-| `filters` | Filter und Sortierung als `Select variant="pill"`, an/aus-Filter als `Chip` |
-| `view` | Ansichts-Umschalter (Liste/Wolke, Board/Liste) als `SegmentedControl size="xs"` |
-| `search` | `SearchInput size="xs"`; beginnt die rechtsbündige Gruppe (`ml-auto`) |
-| `actions` | sekundäre Aktionen nach der Suche als `Button variant="ghost" size="xs"` |
+| `title`, `description`, `leading`, `meta` | Seitenkopf |
+| `actions` | Aktionen als Daten (`Action[]`): Die erste ist der Hauptknopf, bis zu zwei weitere stehen als Knöpfe mit Rahmen davor, der Rest im Menü. Eine Aktion mit `hidden` entfällt, eine mit `href` rendert `linkComponent`. Ein `ReactNode` wird wie bisher unverändert gerendert. |
+| `banner` | Ein Zustand der Seite direkt unter dem Seitenkopf (`R-23`), etwa ein `InfoBanner`. Das Ergebnis einer Aktion bleibt ein Toast. |
+| `contained` | Vorgabe `true`. `false`, wenn ein Layout den Container schon stellt, etwa `SubNavLayout`. |
+| `children` | Freier Inhalt. Ihn brauchen die Übersicht (`ST-06`) und die Inhaltsseite (`ST-08`). |
 
-Unter `md` bricht alles um, die Suche nimmt die volle Breite. Jede Gruppe trägt `data-slot` (`filters`, `view`, `end` mit `search`/`actions`). Außerhalb von `ListPage` (Toolbars innerhalb einer Seite, z. B. über einer Mitglieder-Liste) wird `FilterBar` direkt mit denselben Slots genutzt.
+**`ListPage`** ist der Seitentyp `ST-01`: eine Sammlung in festen Zonen, ohne freien Inhalt. Die Sammlung kommt aus `useCollection` und geht als `collection` an die Seite. Jede Zone liest und schreibt nur sie; für Filter, Sortierung, Suche und den Wechsel der Ansichtsart hat die Seite keine Slots. Die Props von `Page` gelten weiter, außer `children`.
 
-- Sortierung ist nie ein `SegmentedControl` — Optionen einer Sortierung sind Werte, keine Ansichten. Die Option benennt die Sortierung selbst („Nach Häufigkeit", „Alphabetisch").
+| Zone | Baustein | Props an `ListPage` | Ruhezustand (`R-21`) |
+| --- | --- | --- | --- |
+| Seitenkopf, Banner | `Page` | `title`, `description`, `actions`, `banner` | sichtbar, Banner nur wenn gesetzt |
+| Ansichtenleiste | `ViewTabs` | keine, die Ansichten gehören zur Sammlung | ab der zweiten Ansicht oder sobald der Zustand abweicht |
+| Einstieg | Inhalt der Anwendung, passiv (`R-06`) | `intro` | ausgeblendet, wenn leer |
+| Werkzeugleiste | `Toolbar` | `toolbarActions`, `viewTypes`, `displayOptions`, `searchPlaceholder` | sichtbar |
+| Filterzeile | `FilterRow` | keine | ausgeblendet ohne Filter, Sortierung und Suche |
+| Inhalt | `CollectionTable`, `CollectionList`, `CollectionTiles` | `content`, `rowActions`, `onRowOpen` | sichtbar |
+| Auswahlleiste | `BulkActionBar` | `bulkActions` | nur bei Auswahl |
+| Fuß | `ListFooter` | `pageSize`, `totals` | sichtbar |
+| Seitenleiste | `ListAside` | `aside`, `asideTitle` | eingeklappt; unter `md` steht sie unter der Liste |
+
+- **Inhalt je Ansichtsart.** `content` hält je Schlüssel einer Ansichtsart einen Inhalt-Baustein. Gezeigt wird der zur Ansichtsart der Sammlung, sonst der erste. Filter, Suche und Auswahl bleiben beim Wechsel erhalten. `viewTypes` gibt den Ansichtsarten im Anzeige-Menü Beschriftung und Icon.
+- **Aktionen an der Zeile und an der Auswahl.** `rowActions`, `onRowOpen` und `bulkActions` setzt die Seite. Die Inhalt-Bausteine lesen sie aus dem Kontext der Seite, deshalb zeigen Tabelle, Zeilenliste und Kartenraster dieselben Aktionen, auch im Kontextmenü (`R-12`). Mit `bulkActions` bietet der Inhalt die Auswahl an (`R-11`).
+- **Ein Ort für Summen.** Der Fuß der Seite zeigt Anzahl und Summen. Die Tabelle lässt ihre eigene Summenzeile dort weg; `showFooter` an `CollectionTable` holt sie zurück.
+- **Kennzahl als Filter.** Eine `KpiTile` im Einstieg filtert über ihre Bindung `filter` an die Sammlung und führt keinen eigenen Zustand.
+
+**Inhalt-Bausteine an der Sammlung.** Sie lesen Zeilen, Sortierung, Gruppierung, Auswahl, Dichte und die Zustände Laden, Leer und Fehler (`R-25`) aus der Sammlung. Als Props bleibt, was nur diese Darstellung betrifft.
+
+| Baustein | Ansichtsart | Eigene Props |
+| --- | --- | --- |
+| `CollectionTable` | `AA-01 Tabelle` | Alles von `DataTable`, was nicht aus der Sammlung kommt: `pinned`, `cells`, `maxHeight`, `onCellCommit`, `editors`, `groups`, `totals`, `showFooter`, `labels` |
+| `CollectionList` | `AA-02 Zeilenliste` | `renderRow` für den Inhalt einer Zeile, `maxHeight` für die Virtualisierung |
+| `CollectionTiles` | `AA-03 Kartenraster` | `renderTile` für den Inhalt einer Karte, `minTileWidth` |
+
+- **Fachinhalt bleibt in der Anwendung** (`R-30`). `renderRow` und `renderTile` bekommen die Zeile und `{selected, focused}`. Den Rahmen stellt die Bibliothek: Kästchen, die direkte Aktion bei Hover oder Fokus, das Menü, Gruppenkopf mit Anzahl und Summen (`R-10`).
+- **Tastatur.** Zeilenliste und Kartenraster haben einen Tab-Stopp. Pfeiltasten, Pos1 und Ende wechseln den Eintrag, Eingabe öffnet ihn, die Leertaste wählt ihn aus, mit Umschalt den Bereich. Auf einem Gruppenkopf klappt Eingabe die Gruppe ein und aus.
+- **Überschreiben.** `rowActions`, `onRowOpen` und `selectable` an einem Inhalt-Baustein gehen dem Kontext der Seite vor.
+- **`RowList`** ist die Zeilenliste ohne Sammlung: `rows`, `groups`, `selection` und die Zustände kommen als Props. `CollectionList` verdrahtet sie.
+
+**`CollectionSection`** ist eine Sammlung innerhalb einer anderen Seite (`R-20`), etwa die Positionen an einem Auftrag: Überschrift (`title`, `description`, `headingLevel`), Aktionen (`actions`), ein Inhalt-Baustein als `children`. Sie hat eine eigene Sammlung (`collection`), keine Ansichtenleiste und keinen Einstieg. Eine Werkzeugleiste zeigt sie nur mit `toolbar`, also wenn gefiltert werden muss; der Fuß erscheint, sobald ein sichtbares Feld eine Summe hat (`footer`). Sie ist der eine Ort für eine Werkzeugleiste außerhalb einer Listenseite.
 
 ```tsx
-<ListPage
-  title="Aufgaben"
-  actions={<Button icon={AddIcon} onClick={create}>Neue Aufgabe</Button>}
-  intro={<KpiStrip />}
-  filters={<><Select variant="pill" … /><Select variant="pill" … /><Chip … /></>}
-  view={<SegmentedControl size="xs" … />}
-  search={<SearchInput size="xs" value={q} onChange={setQ} />}
-  filterActions={<Button variant="ghost" size="xs">Export</Button>}
->
-  <TaskList rows={rows} />
-</ListPage>
+'use client'
+
+const fields = defineFields<Order>([
+  {id: 'number', label: 'Nr.', type: 'text'},
+  {id: 'title', label: 'Titel', type: 'text', primary: true},
+  {id: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS},
+  {id: 'due', label: 'Fällig', type: 'date'},
+  {id: 'budget', label: 'Budget', type: 'currency', currency: 'EUR', aggregate: 'sum'},
+])
+
+const views: CollectionView[] = [
+  {id: 'all', label: 'Alle', state: {}, pinnedFilters: ['status']},
+  {id: 'open', label: 'Offen', state: {filters: [{field: 'status', operator: 'in', values: ['new', 'active']}]}},
+]
+
+export function OrdersPage({orders}: {orders: Order[]}) {
+  const [userViews, setUserViews] = useLocalStorageViews('orders')
+  const collection = useCollection({
+    id: 'orders',
+    fields,
+    rows: orders,
+    getRowId: order => order.id,
+    views,
+    userViews,
+    onUserViewsChange: setUserViews,
+    viewTypes: ['table', 'list'],
+  })
+
+  return (
+    <ListPage
+      title="Aufträge"
+      actions={[{id: 'create', label: 'Neuer Auftrag', icon: AddIcon, href: '/orders/new'}]}
+      linkComponent={Link}
+      collection={collection}
+      intro={<KpiTile label="Offen" value={12} filter={{field: 'status', value: 'active'}} />}
+      viewTypes={[{key: 'table', label: 'Tabelle'}, {key: 'list', label: 'Liste'}]}
+      rowActions={order => ({primary: openOrder(order), menu: [assign(order), archive(order)]})}
+      bulkActions={selected => [assignAll(selected), archiveAll(selected)]}
+      aside={<CollectionBreakdown field="status" />}
+      asideTitle="Nach Status"
+      content={{
+        table: <CollectionTable pinned={['number', 'title']} />,
+        list: <CollectionList renderRow={order => <OrderRow order={order} />} />,
+      }}
+    />
+  )
+}
 ```
+
+Auf einer Datensatzseite steht dieselbe Sammlungsmechanik als Abschnitt:
+
+```tsx
+<CollectionSection title="Positionen" collection={positions} actions={[addPosition]}>
+  <CollectionTable onCellCommit={savePosition} />
+</CollectionSection>
+```
+
+**Zonen der Liste einzeln.** `ListPage` setzt die Zonen zusammen; jede ist auch für sich nutzbar, innerhalb eines `CollectionProvider`. Keine Zone hält Filter, Sortierung, Gruppierung oder Ansicht selbst.
+
+| Baustein | Props | Verhalten |
+| --- | --- | --- |
+| `ViewTabs` | keine | Ansichten als Tabs (`R-07`, `R-08`). Weicht der Zustand ab, trägt der aktive Tab eine Markierung, daneben stehen „Zurücksetzen", „Speichern" (nur eigene Ansicht) und „Speichern als…". Der aktive Tab einer eigenen Ansicht öffnet ein Menü mit „Umbenennen" und „Löschen". Tabs, die nicht passen, stehen unter „Mehr". |
+| `FilterMenu` | `defaultOpen` | Knopf „Filter": Liste der filterbaren Felder (ab neun durchsuchbar), danach Operator und Wert-Editor nach Feldtyp. Auswahlfelder nehmen mehrere Werte (`R-05`). Ein Feld mit `dependsOn` ist gesperrt, bis das andere Feld einen Filter trägt; ändert sich dieser, entfällt der abhängige Filter (`R-04`). |
+| `FilterControl` | `field` | Der Editor eines Feldes als Pill für einen angehefteten Filter (`pinnedFilters` der Ansicht, `R-03`). |
+| `DisplayMenu` | `viewTypes`, `options`, `defaultOpen` | Knopf „Anzeige": Ansichtsart (ab zwei `viewTypes` der Sammlung), Gruppierung, Sortierung in bis zu zwei Ebenen, Spalten, Dichte und eigene Optionen der Anwendung (`DisplayOption`, gespeichert über `setDisplay`). |
+| `Toolbar` | `actions`, `viewTypes`, `displayOptions`, `searchPlaceholder`, `search`, `maxActions` | Vier Gruppen in fester Reihenfolge (`R-01`): angeheftete Filter und Filter-Menü, Anzeige, Suche, Aktionen. Bleibt einzeilig: angeheftete Filter, die nicht passen, entfallen und bleiben über das Filter-Menü erreichbar. Unter `md` Suche und ein Knopf, der ein Blatt mit Filter und Anzeige öffnet (`R-26`). |
+| `FilterRow` | keine | Ein Chip je Bedingung in Worten; der Text öffnet den Editor, das Kreuz entfernt sie. Dazu je ein Chip für Sortierung und Suchbegriff und „Alle entfernen". |
+| `BulkActionBar` | `actions(rows)` | Erscheint bei Auswahl (`R-11`): Anzahl, Sammelaktionen, „Auswahl aufheben". Klebt am unteren Rand der Liste und sagt die Anzahl an. |
+| `ListFooter` | `pageSize`, `totals`, `showAggregates`, `durationDisplay` | Anzahl („12 von 60 Zeilen", wenn Filter sie verringern), die Summen der sichtbaren Felder mit `aggregate` und Blättern, sobald `pageSize` gesetzt ist. Im Server-Betrieb kommen Anzahl und Summen von `collection.total` und `totals`. |
+| `ListAside`, `CollectionBreakdown` | `title`, `defaultOpen`; `field` | Einklappbare Seitenleiste (`R-21`) und darin die Verteilung der aktuellen Zeilen über die Werte eines Feldes; ein Klick auf einen Wert schaltet ihn im Filter um. |
+
+Die Texte der Operatoren („ist eines von", „zwischen") stehen als `filterOperators` im Sprachpaket; Filterzeile, Filter-Menü und angeheftete Filter lesen dieselben.
+
+**Auswahl im Server-Betrieb.** Mit `mode: 'server'` behält `useCollection` die Auswahl über Seiten hinweg; `selectedRows` enthält dann nur die geladenen Zeilen. `useUrlCollection` nimmt `viewTypes` wie `useCollection`, damit die Adresse die Ansichtsart weglässt, mit der die Sammlung öffnet.
 
 ## ESLint-Regeln für Apps
 
@@ -479,7 +570,7 @@ Unter `md` bricht alles um, die Suche nimmt die volle Breite. Jede Gruppe trägt
 | `restrictedImportPatterns` | Einträge für `patterns`: pfadbasierte `KpiTile`-Importe (→ Root-Barrel), sonstige `@radix-ui/*` (→ `@meimberg/ui/ui/*`). |
 | `restrictedSyntax` | Selektoren für `no-restricted-syntax`: rohes `<input>`/`<textarea>`/`<select>` (→ `TextField`, `Select`, `Combobox`), `<h1 className="heading-1">` (→ `Page`/`ListPage`), `max-w-[1440px]` (→ `Page`/`ListPage` bzw. `PageContainer`), Inline-Card-Frame `bg-card border rounded-lg shadow-card` (→ `Card`/`DashboardCard`), `hover-lift` (→ `Card interactive`), `setTheme(...)` (→ `ThemeToggle`). |
 | `recommended` (auch Default-Export) | Fertiges Flat-Config-Array für `**/*.{ts,tsx}` aus allen drei Listen; registriert das Plugin als `meimberg` und setzt `meimberg/no-raw-motion` auf `warn`. |
-| `pageCompositionPaths` | Opt-in-Einträge für `paths`: `PageHeader` und `PageContainer` aus `@meimberg/ui` (per `importNames`) → `Page`/`ListPage`. `FilterBar` bleibt erlaubt, seine Slots legen die Reihenfolge fest. |
+| `pageCompositionPaths` | Opt-in-Einträge für `paths`: `PageHeader` und `PageContainer` aus `@meimberg/ui` (per `importNames`) → `Page`/`ListPage`. |
 | `pageComposition(files, {ignores?})` | Flat-Config-Array, das `pageCompositionPaths` plus die Basis-Listen für `files` setzt; nach `recommended` einhängen. |
 | `meimberg/no-raw-motion` · `motionRules(files, {ignores?})` | Regel im Plugin `plugin`: meldet die Klassen `duration-<n>`, `duration-[…]`, `duration-(--x)`, `ease-linear`/`-in`/`-out`/`-in-out`, `ease-[…]`, `ease-(--x)` und `transition-all` (auch mit Varianten-Präfix und mit `!` davor oder danach). Geprüft werden nur Klassen-Kontexte: String- und Template-Literale in einem JSX-`className`/`class` und in den Argumenten von `cn`, `clsx`, `cva`, `twMerge` und `twJoin` (in beliebiger Tiefe, auch Objekt-Schlüssel und Array-Elemente). Literale an anderer Stelle (`{easing: 'ease-in-out'}`, `animationEasing="ease-out"`) bleiben unberührt und verweist auf die Bewegungsrollen `motion-feedback`, `motion-overlay`, `motion-panel`, `motion-layout`, `motion-move`. `recommended` setzt sie auf `warn`; `motionRules` setzt sie für `files` auf `error`. |
 

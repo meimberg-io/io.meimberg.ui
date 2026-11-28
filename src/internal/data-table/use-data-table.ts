@@ -2,15 +2,16 @@
 // card view: which fields are visible, the sorted rows, the groups, the flat
 // list of group headers and rows, the selection and the column geometry.
 
-import {useMemo, useRef} from 'react'
+import {useMemo} from 'react'
 import {isNumericField, type FieldDefinition} from '../../lib/fields'
 import {useLabels, useUiLocale} from '../../i18n/context'
 import {aggregateFields, buildClientGroups, buildServerGroups, flattenItems, rowItems, type GroupModel, type ListItem} from './list-model'
 import {defaultLabels, type DataTableLabels} from './labels'
-import {checkStateOf, rangeBetween, setSelected, type CheckState} from './selection'
+import type {CheckState} from './selection'
 import {ACTIONS_COLUMN_ID, SELECT_COLUMN_ID, maxSizeOf, minSizeOf, useTableModel, type TableInstance} from './table-model'
 import type {DataTableProps, DataTableServerGroup, DataTableSort} from './types'
 import {useControllable} from './useControllable'
+import {useRowSelection} from './use-row-selection'
 
 const NO_SERVER_GROUPS: DataTableServerGroup[] = []
 
@@ -177,13 +178,11 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>): Da
     return {count: rows.length, aggregates: aggregateFields(aggregateFieldList, rows)}
   }, [mode, props.totals, rows, aggregateFieldList])
 
-  const selectedSet = useMemo(() => new Set(selection), [selection])
   // Select all and the header state cover every row of the table, collapsed groups included.
   const allIds = useMemo(() => sortedRows.map(getRowId), [sortedRows, getRowId])
   // A range runs over the rows that are shown.
   const shownIds = useMemo(() => rowItems(items).map(item => item.id), [items])
-  const allState = checkStateOf(allIds, selectedSet)
-  const anchor = useRef<string | null>(null)
+  const rowSelection = useRowSelection({selection, onChange: setSelection, allIds, shownIds})
 
   const columnViews = buildColumnViews(table, fieldsById)
 
@@ -211,21 +210,13 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>): Da
     showFooter: showFooter ?? aggregateFieldList.length > 0,
     toggleGroup: key => setCollapsed(collapsedSet.has(key) ? collapsed.filter(entry => entry !== key) : [...collapsed, key]),
     selectable,
-    isSelected: id => selectedSet.has(id),
-    selectedCount: selection.length,
-    allState,
-    toggleAll: () => setSelection(setSelected(selection, allIds, allState !== true)),
-    toggleRow: (id, range) => {
-      const on = !selectedSet.has(id)
-      const ids = range && anchor.current !== null ? rangeBetween(shownIds, anchor.current, id) : [id]
-      anchor.current = id
-      setSelection(setSelected(selection, ids, on))
-    },
-    groupState: (group, getId) => checkStateOf(group.rows.map(getId), selectedSet),
-    toggleGroupSelection: (group, getId) => {
-      const ids = group.rows.map(getId)
-      setSelection(setSelected(selection, ids, checkStateOf(ids, selectedSet) !== true))
-    },
+    isSelected: rowSelection.isSelected,
+    selectedCount: rowSelection.selectedCount,
+    allState: rowSelection.allState,
+    toggleAll: rowSelection.toggleAll,
+    toggleRow: rowSelection.toggleRow,
+    groupState: (group, getId) => rowSelection.stateOf(group.rows.map(getId)),
+    toggleGroupSelection: (group, getId) => rowSelection.toggleMany(group.rows.map(getId)),
     hasActions,
   }
 }

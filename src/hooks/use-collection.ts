@@ -112,9 +112,13 @@ export interface Collection<Row> {
   allRows: Row[]
   /** Number of rows that match: `rows.length` in client mode, the `total` option in server mode. */
   total: number
-  /** Ids of the selected rows. An id whose row left `allRows` is dropped; filtering and searching keep the selection. */
+  /**
+   * Ids of the selected rows. Filtering and searching keep the selection. Client mode: an id whose row left
+   * `allRows` is dropped. Server mode: `rows` is one page of the answer, so an id stays until it is deselected.
+   */
   selection: string[]
   setSelection: (next: string[] | ((current: string[]) => string[])) => void
+  /** The selected rows among `allRows`; in server mode the ones that are loaded. */
   selectedRows: Row[]
   clearSelection: () => void
   loading: boolean
@@ -330,12 +334,13 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
   const rowIds = useMemo(() => allRows.map(row => options.getRowId(row)), [allRows]) // eslint-disable-line react-hooks/exhaustive-deps -- an inline `getRowId` is a new function on every render and reads the same id
   const [storedSelection, setStoredSelection] = useState<string[]>(NO_SELECTION)
   const selection = useMemo(() => {
-    // While a server answer is pending, `allRows` is not yet the answer to the snapshot.
-    if (storedSelection.length === 0 || loading) return storedSelection
+    // In server mode the rows are one page: a row on another page stays selected.
+    // While rows are loading, `allRows` is not yet the full list.
+    if (storedSelection.length === 0 || mode === 'server' || loading) return storedSelection
     const present = new Set(rowIds)
     const kept = storedSelection.filter(rowId => present.has(rowId))
     return kept.length === storedSelection.length ? storedSelection : kept
-  }, [storedSelection, rowIds, loading])
+  }, [storedSelection, rowIds, mode, loading])
   if (selection !== storedSelection) setStoredSelection(selection)
   const selectedRows = useMemo(() => {
     if (selection.length === 0) return []

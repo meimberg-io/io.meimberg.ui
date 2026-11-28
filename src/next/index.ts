@@ -23,6 +23,8 @@ export interface UseUrlCollectionOptions<Row> {
   views: CollectionView[]
   defaults?: Partial<CollectionState>
   defaultView?: string
+  /** The view types the collection offers, as passed to `useCollection`: the first is the default view type unless `defaults.viewType` names one. */
+  viewTypes?: string[]
   /** Puts the collection's parameters behind `<prefix>.`, for two collections on one page. */
   prefix?: string
   /** `replace` (default) keeps one history entry for the page; `push` adds one per change. */
@@ -63,7 +65,14 @@ function settle(pending: Pending | null, pathname: string, query: string): Pendi
  * touching the parameters of anything else on the page.
  */
 export function useUrlCollection<Row>(options: UseUrlCollectionOptions<Row>): UrlCollection {
-  const {fields, views, defaults, defaultView, prefix, history = 'replace'} = options
+  const {fields, views, defaultView, prefix, history = 'replace'} = options
+  const firstViewType = options.viewTypes?.[0]
+  const givenDefaults = options.defaults
+  // The same defaults `useCollection` resolves, so the address leaves out the view type the collection opens with.
+  const defaults = useMemo(
+    () => (firstViewType === undefined ? givenDefaults : {viewType: firstViewType, ...givenDefaults}),
+    [firstViewType, givenDefaults],
+  )
   const router = useRouter()
   const pathname = usePathname() ?? ''
   const query = useSearchParams()?.toString() ?? ''

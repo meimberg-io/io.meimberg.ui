@@ -1,0 +1,18 @@
+import type {RowListLabels} from '../../organisms/RowList'
+
+export const rowList: RowListLabels = {
+  region: 'Liste',
+  selectRow: 'Eintrag auswählen',
+  selectGroup: 'Gruppe auswählen',
+  groupExpand: 'Gruppe aufklappen',
+  groupCollapse: 'Gruppe zuklappen',
+  rowCount: '{count} Einträge',
+  rowCountOne: '{count} Eintrag',
+  moreActions: 'Weitere Aktionen',
+  loading: 'Lädt',
+  emptyTitle: 'Noch nichts da',
+  emptyDescription: 'Es gibt keine Einträge zum Anzeigen.',
+  errorTitle: 'Die Daten konnten nicht geladen werden',
+  errorDescription: 'Versuche es gleich noch einmal.',
+  retry: 'Erneut versuchen',
+}

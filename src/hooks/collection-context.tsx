@@ -18,6 +18,11 @@ export function CollectionProvider<Row>({collection, children}: CollectionProvid
   return <CollectionContext.Provider value={collection as unknown as Collection<unknown>}>{children}</CollectionContext.Provider>
 }
 
+/** The collection of the nearest `CollectionProvider`, or `null` outside of one. */
+export function useOptionalCollectionContext<Row = unknown>(): Collection<Row> | null {
+  return useContext(CollectionContext) as unknown as Collection<Row> | null
+}
+
 /** The collection of the nearest `CollectionProvider`. Throws outside of one. */
 export function useCollectionContext<Row = unknown>(): Collection<Row> {
   const collection = useContext(CollectionContext)

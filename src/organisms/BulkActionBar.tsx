@@ -1,0 +1,91 @@
+'use client'
+
+// The selection bar of a list page (R-11): appears as soon as rows are
+// selected and shows their number, the bulk actions for them and "Clear
+// selection". It sticks to the bottom of the list area. Actions that do not
+// fit move into a menu.
+//
+// Resting state: without a selection only an empty live region is rendered,
+// so a screen reader hears the count when the first row is selected.
+
+import {useCollectionContext} from '../hooks/collection-context'
+import type {Collection} from '../hooks/use-collection'
+import {Button} from '../atoms/Button'
+import {useLabels} from '../i18n/context'
+import {defaultBulkActionBarLabels, fillLabel, type BulkActionBarLabels} from '../internal/collection/labels'
+import {useOverflow} from '../internal/collection/use-overflow'
+import {visibleActions, type Action} from '../lib/actions'
+import {cn} from '../lib/cn'
+import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
+import {ActionMenu} from '../molecules/ActionMenu'
+
+export type {BulkActionBarLabels}
+
+export interface BulkActionBarProps<Row> {
+  /** The actions for the selected rows. In server mode `rows` holds the selected rows that are loaded. */
+  actions: (rows: Row[]) => Action[]
+  /** Renders `href` actions; default a plain anchor. */
+  linkComponent?: ActionLinkComponent
+  className?: string
+  labels?: Partial<BulkActionBarLabels>
+}
+
+export function BulkActionBar<Row>(props: BulkActionBarProps<Row>) {
+  const collection = useCollectionContext<Row>()
+  const l = useLabels('bulkActionBar', defaultBulkActionBarLabels, props.labels)
+  const count = collection.selection.length
+  const countText = count === 0 ? '' : fillLabel(l.selected, {count})
+  return (
+    <>
+      <div aria-live="polite" role="status" className="sr-only">
+        {countText}
+      </div>
+      {count > 0 && <Bar {...props} collection={collection} countText={countText} labels={l} />}
+    </>
+  )
+}
+
+interface BarProps<Row> extends Omit<BulkActionBarProps<Row>, 'labels'> {
+  collection: Collection<Row>
+  countText: string
+  labels: BulkActionBarLabels
+}
+
+function Bar<Row>({actions, linkComponent, className, collection, countText, labels: l}: BarProps<Row>) {
+  const shown = visibleActions(actions(collection.selectedRows))
+  const {containerRef, visible, hidden} = useOverflow<HTMLDivElement>({
+    count: shown.length,
+    signature: shown.map(action => `${action.id}\n${action.label}`).join('\n'),
+  })
+  const rest = hidden.map(index => shown[index])
+  return (
+    <div
+      role="group"
+      aria-label={l.region}
+      data-slot="bulk-action-bar"
+      className={cn('sticky bottom-4 z-10 flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 shadow-floating', className)}
+    >
+      {/* The live region above announces the count; here it is read as part of the bar. */}
+      <span data-slot="count" className="shrink-0 body-sm font-medium tabular-nums text-foreground">
+        {countText}
+      </span>
+      <div ref={containerRef} data-slot="actions" className="flex min-w-0 flex-1 items-center gap-2">
+        {shown.map((action, index) =>
+          visible === null || visible.includes(index) ? (
+            <span key={action.id} data-overflow-item={index} className="inline-flex shrink-0">
+              <ActionButton action={action} size="sm" linkComponent={linkComponent} />
+            </span>
+          ) : null,
+        )}
+        {rest.length > 0 && (
+          <span data-overflow-more className="inline-flex shrink-0">
+            <ActionMenu actions={rest} label={l.moreActions} linkComponent={linkComponent} />
+          </span>
+        )}
+      </div>
+      <Button variant="ghost" size="sm" className="shrink-0" onClick={collection.clearSelection}>
+        {l.clear}
+      </Button>
+    </div>
+  )
+}

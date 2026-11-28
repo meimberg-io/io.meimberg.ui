@@ -1,0 +1,396 @@
+import {useState} from 'react'
+import {afterEach, describe, expect, it, vi} from 'vitest'
+import {fireEvent, render, screen, within} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {de} from '../i18n/de'
+import {UiI18nProvider} from '../i18n/context'
+import type {RowActions} from '../lib/actions'
+import {RowList, type RowListGroup, type RowListProps} from './RowList'
+
+interface Task {
+  id: string
+  title: string
+  team: string
+}
+
+const tasks: Task[] = [
+  {id: 'a', title: 'Replace printer toner', team: 'desk'},
+  {id: 'b', title: 'Update router firmware', team: 'network'},
+  {id: 'c', title: 'Renew licence', team: 'desk'},
+  {id: 'd', title: 'Order printer paper', team: 'network'},
+  {id: 'e', title: 'Move a desk phone', team: 'desk'},
+]
+
+const groups: RowListGroup<Task>[] = [
+  {key: 'desk', label: 'Service desk', rows: tasks.filter(task => task.team === 'desk'), aggregates: [{label: 'Estimate', value: '2:30 h'}]},
+  {key: 'network', label: 'Network', rows: tasks.filter(task => task.team === 'network'), aggregates: [{label: 'Estimate', value: '1:15 h'}]},
+]
+
+const getRowId = (task: Task) => task.id
+const renderRow: RowListProps<Task>['renderRow'] = (task, context) => (
+  <span data-selected={context.selected} data-focused={context.focused}>
+    {task.title}
+  </span>
+)
+
+function List(props: Partial<RowListProps<Task>>) {
+  return <RowList<Task> rows={tasks} getRowId={getRowId} renderRow={renderRow} {...props} />
+}
+
+/** A list that keeps its selection, like a page would. */
+function SelectableList({initial = [], onChange, ...props}: Partial<RowListProps<Task>> & {initial?: string[]; onChange?: (ids: string[]) => void}) {
+  const [selection, setSelection] = useState(initial)
+  return (
+    <List
+      {...props}
+      selection={selection}
+      onSelectionChange={ids => {
+        onChange?.(ids)
+        setSelection(ids)
+      }}
+    />
+  )
+}
+
+const entries = () => screen.getAllByRole('listitem')
+const entry = (title: string) => screen.getByText(title).closest<HTMLElement>('[role="listitem"]')!
+const groupHeader = (label: string) => screen.getByText(label).closest<HTMLElement>('[data-slot="group-header"]')!
+const titles = () => entries().map(item => within(item).getByText(/./, {selector: '[data-slot="content"] span'}).textContent)
+const checkboxOf = (element: HTMLElement) => within(element).getByRole('checkbox')
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('RowList', () => {
+  describe('structure', () => {
+    it('renders the rows as items of a named list', () => {
+      render(<List aria-label="Tasks" />)
+      const list = screen.getByRole('list', {name: 'Tasks'})
+      expect(within(list).getAllByRole('listitem')).toHaveLength(5)
+      expect(titles()).toEqual(tasks.map(task => task.title))
+    })
+
+    it('names the list from the labels without an aria-label, and from aria-labelledby with one', () => {
+      const {rerender} = render(<List />)
+      expect(screen.getByRole('list', {name: 'List'})).toBeInTheDocument()
+      rerender(
+        <>
+          <h2 id="heading">Open tasks</h2>
+          <List aria-labelledby="heading" aria-label="ignored" />
+        </>,
+      )
+      expect(screen.getByRole('list', {name: 'Open tasks'})).toBeInTheDocument()
+    })
+
+    it('shows no checkbox and no actions unless asked to', () => {
+      render(<List />)
+      expect(screen.queryByRole('checkbox')).toBeNull()
+      expect(screen.queryByRole('button')).toBeNull()
+    })
+
+    it('uses the German labels of the language pack', () => {
+      render(
+        <UiI18nProvider {...de}>
+          <SelectableList />
+        </UiI18nProvider>,
+      )
+      expect(screen.getByRole('list', {name: 'Liste'})).toBeInTheDocument()
+      expect(screen.getAllByRole('checkbox', {name: 'Eintrag auswählen'})).toHaveLength(5)
+    })
+  })
+
+  describe('keyboard', () => {
+    it('has one tab stop and moves the focus with the arrow keys, Home and End', async () => {
+      const user = userEvent.setup()
+      render(<List />)
+      expect(entries().filter(item => item.tabIndex === 0)).toHaveLength(1)
+      await user.tab()
+      expect(entry('Replace printer toner')).toHaveFocus()
+      await user.keyboard('{ArrowDown}')
+      expect(entry('Update router firmware')).toHaveFocus()
+      expect(entries().filter(item => item.tabIndex === 0)).toEqual([entry('Update router firmware')])
+      await user.keyboard('{End}')
+      expect(entry('Move a desk phone')).toHaveFocus()
+      await user.keyboard('{ArrowDown}')
+      expect(entry('Move a desk phone')).toHaveFocus()
+      await user.keyboard('{ArrowUp}')
+      expect(entry('Order printer paper')).toHaveFocus()
+      await user.keyboard('{Home}')
+      expect(entry('Replace printer toner')).toHaveFocus()
+      await user.tab()
+      expect(document.body).toHaveFocus()
+    })
+
+    it('opens the focused row with Enter', async () => {
+      const user = userEvent.setup()
+      const onRowOpen = vi.fn()
+      render(<List onRowOpen={onRowOpen} />)
+      await user.tab()
+      await user.keyboard('{ArrowDown}{Enter}')
+      expect(onRowOpen).toHaveBeenCalledExactlyOnceWith(tasks[1])
+    })
+
+    it('selects the focused row with Space and a range with Shift+Space', async () => {
+      const user = userEvent.setup()
+      const onChange = vi.fn()
+      render(<SelectableList onChange={onChange} />)
+      await user.tab()
+      await user.keyboard(' ')
+      expect(onChange).toHaveBeenLastCalledWith(['a'])
+      await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{Shift>} {/Shift}')
+      expect(onChange).toHaveBeenLastCalledWith(['a', 'b', 'c', 'd'])
+      await user.keyboard(' ')
+      expect(onChange).toHaveBeenLastCalledWith(['a', 'b', 'c'])
+    })
+
+    it('does not select with Space when the list has no selection', async () => {
+      const user = userEvent.setup()
+      render(<List />)
+      await user.tab()
+      await user.keyboard(' ')
+      expect(screen.queryByRole('checkbox')).toBeNull()
+    })
+
+    it('tells the row renderer which row is selected and which holds the focus', async () => {
+      const user = userEvent.setup()
+      render(<SelectableList initial={['b']} />)
+      expect(screen.getByText('Update router firmware')).toHaveAttribute('data-selected', 'true')
+      expect(screen.getByText('Replace printer toner')).toHaveAttribute('data-selected', 'false')
+      expect(screen.getByText('Replace printer toner')).toHaveAttribute('data-focused', 'false')
+      await user.tab()
+      expect(screen.getByText('Replace printer toner')).toHaveAttribute('data-focused', 'true')
+      await user.keyboard('{ArrowDown}')
+      expect(screen.getByText('Replace printer toner')).toHaveAttribute('data-focused', 'false')
+      expect(screen.getByText('Update router firmware')).toHaveAttribute('data-focused', 'true')
+      await user.tab()
+      expect(screen.getByText('Update router firmware')).toHaveAttribute('data-focused', 'false')
+    })
+  })
+
+  describe('pointer', () => {
+    it('opens a row on click, but not when the click hits its checkbox', async () => {
+      const user = userEvent.setup()
+      const onRowOpen = vi.fn()
+      render(<SelectableList onRowOpen={onRowOpen} />)
+      await user.click(screen.getByText('Renew licence'))
+      expect(onRowOpen).toHaveBeenCalledExactlyOnceWith(tasks[2])
+      await user.click(checkboxOf(entry('Renew licence')))
+      expect(onRowOpen).toHaveBeenCalledTimes(1)
+      expect(checkboxOf(entry('Renew licence'))).toBeChecked()
+    })
+
+    it('selects a range with a Shift click on a checkbox', async () => {
+      const user = userEvent.setup()
+      const onChange = vi.fn()
+      render(<SelectableList onChange={onChange} />)
+      await user.click(checkboxOf(entry('Update router firmware')))
+      await user.keyboard('{Shift>}')
+      await user.click(checkboxOf(entry('Move a desk phone')))
+      await user.keyboard('{/Shift}')
+      expect(onChange).toHaveBeenLastCalledWith(['b', 'c', 'd', 'e'])
+      expect(entry('Renew licence')).toHaveAttribute('data-selected', 'true')
+      expect(entry('Replace printer toner')).not.toHaveAttribute('data-selected')
+    })
+  })
+
+  describe('grouping', () => {
+    it('shows a header per group with label, count and sums, and names the list of each group', () => {
+      render(<List groups={groups} aria-label="Tasks" />)
+      const desk = groupHeader('Service desk')
+      expect(within(desk).getByText('3 entries')).toBeInTheDocument()
+      expect(within(desk).getByText('Estimate')).toBeInTheDocument()
+      expect(within(desk).getByText('2:30 h')).toBeInTheDocument()
+      expect(within(groupHeader('Network')).getByText('2 entries')).toBeInTheDocument()
+      expect(within(screen.getByRole('list', {name: 'Service desk'})).getAllByRole('listitem')).toHaveLength(3)
+      expect(within(screen.getByRole('list', {name: 'Network'})).getAllByRole('listitem')).toHaveLength(2)
+      expect(titles()).toEqual(['Replace printer toner', 'Renew licence', 'Move a desk phone', 'Update router firmware', 'Order printer paper'])
+    })
+
+    it('uses the count a group names instead of the number of its rows', () => {
+      render(<List groups={[{...groups[0], count: 40}]} />)
+      expect(within(groupHeader('Service desk')).getByText('40 entries')).toBeInTheDocument()
+    })
+
+    it('collapses and expands a group with its button', async () => {
+      const user = userEvent.setup()
+      const onCollapsedGroupsChange = vi.fn()
+      render(<List groups={groups} onCollapsedGroupsChange={onCollapsedGroupsChange} />)
+      const toggle = within(groupHeader('Service desk')).getByRole('button', {name: 'Collapse group'})
+      expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      await user.click(toggle)
+      expect(onCollapsedGroupsChange).toHaveBeenLastCalledWith(['desk'])
+      expect(entries()).toHaveLength(2)
+      expect(within(groupHeader('Service desk')).getByText('3 entries')).toBeInTheDocument()
+      await user.click(within(groupHeader('Service desk')).getByRole('button', {name: 'Expand group'}))
+      expect(entries()).toHaveLength(5)
+    })
+
+    it('keeps the collapsed groups it is given', () => {
+      render(<List groups={groups} collapsedGroups={['network']} />)
+      expect(entries()).toHaveLength(3)
+      expect(groupHeader('Network')).toHaveAttribute('data-state', 'collapsed')
+    })
+
+    it('includes the group headers in the arrow keys and toggles a focused header with Enter', async () => {
+      const user = userEvent.setup()
+      render(<List groups={groups} />)
+      await user.tab()
+      expect(groupHeader('Service desk')).toHaveFocus()
+      await user.keyboard('{Enter}')
+      expect(entries()).toHaveLength(2)
+      expect(groupHeader('Service desk')).toHaveFocus()
+      await user.keyboard('{ArrowDown}')
+      expect(groupHeader('Network')).toHaveFocus()
+      await user.keyboard('{ArrowLeft}')
+      expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+      await user.keyboard('{ArrowRight}{ArrowDown}')
+      expect(entry('Update router firmware')).toHaveFocus()
+    })
+
+    it('selects a whole group with its checkbox and shows a partly selected group as indeterminate', async () => {
+      const user = userEvent.setup()
+      const onChange = vi.fn()
+      render(<SelectableList groups={groups} onChange={onChange} initial={['b']} />)
+      const network = checkboxOf(groupHeader('Network'))
+      expect(network).toHaveAttribute('data-state', 'indeterminate')
+      await user.click(network)
+      expect(onChange).toHaveBeenLastCalledWith(['b', 'd'])
+      expect(checkboxOf(groupHeader('Network'))).toBeChecked()
+      await user.click(checkboxOf(groupHeader('Network')))
+      expect(onChange).toHaveBeenLastCalledWith([])
+    })
+
+    it('selects a group with Space on its header, also while it is collapsed', async () => {
+      const user = userEvent.setup()
+      const onChange = vi.fn()
+      render(<SelectableList groups={groups} collapsedGroups={['desk']} onChange={onChange} />)
+      await user.tab()
+      await user.keyboard(' ')
+      expect(onChange).toHaveBeenLastCalledWith(['a', 'c', 'e'])
+    })
+
+    it('runs a range over the rows that are shown', async () => {
+      const user = userEvent.setup()
+      const onChange = vi.fn()
+      render(<SelectableList groups={groups} onChange={onChange} />)
+      await user.click(checkboxOf(entry('Move a desk phone')))
+      await user.keyboard('{Shift>}')
+      await user.click(checkboxOf(entry('Order printer paper')))
+      await user.keyboard('{/Shift}')
+      expect(onChange).toHaveBeenLastCalledWith(['e', 'b', 'd'])
+    })
+  })
+
+  describe('row actions', () => {
+    const run = {open: vi.fn(), assign: vi.fn(), close: vi.fn()}
+    const rowActions = (task: Task): RowActions => ({
+      primary: {id: 'open', label: `Open ${task.id}`, run: () => run.open(task.id)},
+      menu: [
+        {id: 'assign', label: 'Assign', run: () => run.assign(task.id)},
+        {id: 'close', label: 'Close', tone: 'destructive', run: () => run.close(task.id)},
+      ],
+    })
+
+    it('shows one direct action and a menu per row, without opening the row', async () => {
+      const user = userEvent.setup()
+      const onRowOpen = vi.fn()
+      render(<List rowActions={rowActions} onRowOpen={onRowOpen} />)
+      const row = entry('Renew licence')
+      await user.click(within(row).getByRole('button', {name: 'Open c'}))
+      expect(run.open).toHaveBeenLastCalledWith('c')
+      await user.click(within(row).getByRole('button', {name: 'More actions'}))
+      expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Assign', 'Close'])
+      await user.click(screen.getByRole('menuitem', {name: 'Assign'}))
+      expect(run.assign).toHaveBeenLastCalledWith('c')
+      expect(onRowOpen).not.toHaveBeenCalled()
+    })
+
+    it('offers the same actions as a context menu, the direct action first', async () => {
+      const user = userEvent.setup()
+      render(<List rowActions={rowActions} />)
+      fireEvent.contextMenu(entry('Update router firmware'))
+      const menu = await screen.findByRole('menu', {name: 'More actions'})
+      expect(within(menu).getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Open b', 'Assign', 'Close'])
+      await user.click(within(menu).getByRole('menuitem', {name: 'Close'}))
+      expect(run.close).toHaveBeenLastCalledWith('b')
+    })
+
+    it('opens the context menu of the focused row with Shift+F10', async () => {
+      const user = userEvent.setup()
+      render(<List rowActions={rowActions} />)
+      await user.tab()
+      await user.keyboard('{Shift>}{F10}{/Shift}')
+      expect(await screen.findByRole('menu', {name: 'More actions'})).toBeInTheDocument()
+    })
+
+    it('makes the controls of the active row reachable with Tab only', () => {
+      render(<List rowActions={rowActions} />)
+      const first = within(entry('Replace printer toner')).getAllByRole('button')
+      const second = within(entry('Update router firmware')).getAllByRole('button')
+      expect(first.map(button => button.tabIndex)).toEqual([0, 0])
+      expect(second.map(button => button.tabIndex)).toEqual([-1, -1])
+    })
+  })
+
+  describe('states', () => {
+    it('shows skeleton rows while the first rows load', () => {
+      const {container} = render(<List rows={[]} loading />)
+      expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+      expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
+      expect(screen.getByRole('status')).toHaveTextContent('Loading')
+      expect(screen.queryByText('Nothing here yet')).toBeNull()
+    })
+
+    it('keeps the rows while more load', () => {
+      render(<List loading />)
+      expect(entries()).toHaveLength(5)
+      expect(screen.getByRole('status')).toHaveTextContent('Loading')
+    })
+
+    it('shows the empty state, or the one it is given', () => {
+      const {rerender} = render(<List rows={[]} />)
+      expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
+      expect(screen.queryByRole('list')).toBeNull()
+      rerender(<List rows={[]} empty={<p>No task matches the filters.</p>} />)
+      expect(screen.getByText('No task matches the filters.')).toBeInTheDocument()
+      expect(screen.queryByText('Nothing here yet')).toBeNull()
+    })
+
+    it('counts a grouped list without rows as empty', () => {
+      render(<List groups={[]} />)
+      expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
+    })
+
+    it('shows the error instead of the rows and offers to retry', async () => {
+      const user = userEvent.setup()
+      const onRetry = vi.fn()
+      render(<List error={{title: 'The tasks could not be loaded', onRetry}} />)
+      expect(screen.getByRole('alert')).toHaveTextContent('The tasks could not be loaded')
+      expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+      await user.click(screen.getByRole('button', {name: 'Try again'}))
+      expect(onRetry).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('virtualisation', () => {
+    const many = Array.from({length: 2000}, (_, index) => ({id: `t${index}`, title: `Task ${index}`, team: 'desk'}))
+
+    it('renders only a window of the rows with maxHeight', () => {
+      // jsdom lays nothing out: the scroll area reports 300 px and every row 40 px.
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300)
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40)
+      const {container} = render(<List rows={many} maxHeight={300} />)
+      const count = screen.queryAllByRole('listitem').length
+      expect(count).toBeGreaterThan(5)
+      expect(count).toBeLessThan(40)
+      expect(screen.getByText('Task 0')).toBeInTheDocument()
+      expect(container.querySelector('[style*="max-height: 300px"]')).not.toBeNull()
+    })
+
+    it('renders every row without maxHeight', () => {
+      render(<List rows={many.slice(0, 200)} />)
+      expect(entries()).toHaveLength(200)
+    })
+  })
+})

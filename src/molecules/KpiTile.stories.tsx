@@ -1,6 +1,9 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {KpiTile} from './KpiTile'
 import {Inbox, ListTodo, Radio} from '../particles/icons'
+import {FilterRow} from '../organisms/FilterRow'
+import {StoryCollection, type ServiceRequest} from '../organisms/collection-story-data'
+import {useCollectionContext} from '../hooks/collection-context'
 
 const meta: Meta<typeof KpiTile> = {
   title: '03 Molecules/KpiTile',
@@ -148,4 +151,32 @@ export const CustomComparison: Story = {
     delta: {value: 8, direction: 'up'},
     labels: {comparison: 'vs. last month'},
   },
+}
+
+function StatusTiles() {
+  const {allRows} = useCollectionContext<ServiceRequest>()
+  const count = (status: ServiceRequest['status']) => allRows.filter(row => row.status === status).length
+  return (
+    <div className="flex flex-col gap-3">
+      <KpiTile label="New" value={count('new')} filter={{field: 'status', value: 'new'}} />
+      <KpiTile label="In progress" value={count('active')} filter={{field: 'status', value: 'active'}} />
+      <KpiTile label="Waiting" value={count('waiting')} tone="warning" filter={{field: 'status', value: 'waiting'}} />
+    </div>
+  )
+}
+
+/**
+ * Inside a `CollectionProvider` a tile with `filter` is a toggle for that
+ * filter value (R-06): it sets a filter of the toolbar, shows up in the filter
+ * row and keeps no state of its own.
+ */
+export const AsFilter: Story = {
+  render: () => (
+    <StoryCollection initialState={{filters: [{field: 'status', operator: 'in', values: ['active']}]}}>
+      <div className="flex flex-col gap-4">
+        <StatusTiles />
+        <FilterRow />
+      </div>
+    </StoryCollection>
+  ),
 }

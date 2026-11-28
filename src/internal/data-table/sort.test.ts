@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {defineFields} from '../../lib/fields'
-import {compareSortValues, fromSortingState, getSortValue, toSortingState} from './sort'
+import {compareSortValues, fromSortingState, getSortValue, sortRows, toSortingState} from './sort'
 
 const fields = defineFields<Record<string, unknown>>([
   {id: 'text', label: 'Text', type: 'text'},
@@ -60,5 +60,38 @@ describe('sort state conversion', () => {
     const sort = [{field: 'a', direction: 'desc' as const}, {field: 'b', direction: 'asc' as const}]
     expect(toSortingState(sort)).toEqual([{id: 'a', desc: true}, {id: 'b', desc: false}])
     expect(fromSortingState(toSortingState(sort))).toEqual(sort)
+  })
+})
+
+describe('sortRows', () => {
+  const collator = new Intl.Collator('en-US')
+  const rows = [
+    {id: '1', text: 'pear', amount: 20, state: 'a'},
+    {id: '2', text: 'apple', amount: null, state: 'b'},
+    {id: '3', text: 'fig', amount: 5, state: 'a'},
+    {id: '4', text: 'kiwi', amount: 20, state: 'b'},
+  ]
+  const ids = (sorted: Record<string, unknown>[]) => sorted.map(row => row.id)
+
+  it('keeps the order without a sort and returns a new array', () => {
+    const sorted = sortRows(rows, fields, [], collator)
+    expect(ids(sorted)).toEqual(['1', '2', '3', '4'])
+    expect(sorted).not.toBe(rows)
+  })
+
+  it('puts missing values last in both directions', () => {
+    expect(ids(sortRows(rows, fields, [{field: 'amount', direction: 'asc'}], collator))).toEqual(['3', '1', '4', '2'])
+    expect(ids(sortRows(rows, fields, [{field: 'amount', direction: 'desc'}], collator))).toEqual(['1', '4', '3', '2'])
+  })
+
+  it('sorts by several fields and by option order', () => {
+    const sort = [{field: 'state', direction: 'asc' as const}, {field: 'text', direction: 'desc' as const}]
+    expect(ids(sortRows(rows, fields, sort, collator))).toEqual(['4', '2', '1', '3'])
+  })
+
+  it('skips unknown fields and fields that are not sortable', () => {
+    const locked = fields.map(entry => (entry.id === 'text' ? {...entry, sortable: false} : entry))
+    const sort = [{field: 'missing', direction: 'asc' as const}, {field: 'text', direction: 'asc' as const}]
+    expect(ids(sortRows(rows, locked, sort, collator))).toEqual(['1', '2', '3', '4'])
   })
 })

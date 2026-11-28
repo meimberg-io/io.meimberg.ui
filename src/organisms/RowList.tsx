@@ -1,0 +1,41 @@
+'use client'
+
+// RowList — a collection as a list of rows (AA-02): one row per record, a
+// title and a few properties. What a row shows is the app's (`renderRow`); the
+// frame around it is the list's: checkbox, the direct action and the menu
+// (R-12), the same actions as a context menu, grouping with count and sums
+// (R-10), keyboard, and the states for loading, empty and error (R-25).
+//
+// The rows are `listitem`s in a `list`, not options in a `listbox`: a row
+// holds controls of its own, which an option must not, and a click or Enter
+// opens a row while its checkbox selects it. The selection state is the state
+// of that checkbox.
+//
+// One tab stop: ArrowUp, ArrowDown, Home, End, PageUp and PageDown move the
+// focus, Enter opens the row, Space selects it (with Shift the range from the
+// row toggled before), the context menu key or Shift+F10 opens the menu. On a
+// group header Enter collapses or expands and Space selects the group.
+//
+// `CollectionList` is this list bound to a collection.
+
+import type {ReactNode} from 'react'
+import {useLabels} from '../i18n/context'
+import {defaultRowListLabels, type RowListLabels} from '../internal/record-list/labels'
+import {RecordList} from '../internal/record-list/RecordList'
+import type {RecordListBaseProps, RowListItemContext} from '../internal/record-list/types'
+
+export type {RowListLabels} from '../internal/record-list/labels'
+export type {RowListError, RowListGroup, RowListItemContext} from '../internal/record-list/types'
+
+export interface RowListProps<Row> extends RecordListBaseProps<Row> {
+  /** The content of one row; domain-specific and therefore the app's. */
+  renderRow: (row: Row, context: RowListItemContext) => ReactNode
+  /** Height of the scroll area; with it only the rows in view are in the DOM. Without it the list grows with its content. */
+  maxHeight?: number | string
+  labels?: Partial<RowListLabels>
+}
+
+export function RowList<Row>({renderRow, labels, ...rest}: RowListProps<Row>) {
+  const l = useLabels('rowList', defaultRowListLabels, labels)
+  return <RecordList {...rest} layout="rows" slot="row-list" labels={l} renderItem={renderRow} />
+}

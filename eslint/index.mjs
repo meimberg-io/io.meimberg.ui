@@ -119,8 +119,7 @@ export const restrictedSyntax = [
  * `PageHeader` by hand. Opt-in, because it only applies to the app's route
  * files (e.g. Next `app/**`); components that intentionally render a
  * `PageHeader` inside an existing container (hero headers) stay outside the
- * file set or are listed in `ignores`. `FilterBar` stays allowed — its slots
- * fix the control order.
+ * file set or are listed in `ignores`.
  */
 export const pageCompositionPaths = [
   {

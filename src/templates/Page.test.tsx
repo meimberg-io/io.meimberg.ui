@@ -1,6 +1,10 @@
-import {describe, expect, it} from 'vitest'
-import {render, screen} from '@testing-library/react'
+import {describe, expect, it, vi} from 'vitest'
+import {render, screen, within} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type {Action} from '../lib/actions'
 import {Page} from './Page'
+
+const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
 describe('Page', () => {
   it('wraps header and content in the PageContainer by default', () => {
@@ -43,5 +47,94 @@ describe('Page', () => {
     expect(screen.getByText('Glyph').closest('[data-slot="leading"]')).not.toBeNull()
     expect(screen.getByText('3 overdue').closest('[data-slot="meta"]')).not.toBeNull()
     expect(screen.getByTestId('page').className).toContain('gap-2')
+  })
+
+  describe('actions as data', () => {
+    const actions = (overrides: Partial<Record<string, Partial<Action>>> = {}): Action[] =>
+      [
+        {id: 'create', label: 'New request'},
+        {id: 'import', label: 'Import'},
+        {id: 'export', label: 'Export'},
+        {id: 'archive', label: 'Archive'},
+        {id: 'settings', label: 'Settings'},
+      ].map(action => ({...action, ...overrides[action.id]}))
+
+    it('renders the first action as the primary button and two more as outline buttons', () => {
+      render(<Page title="Requests" actions={actions()}>x</Page>)
+      const area = screen.getByRole('button', {name: 'New request'}).closest<HTMLElement>('[data-slot="actions"]')!
+      expect(screen.getByRole('button', {name: 'New request'}).className).toContain('bg-primary')
+      for (const name of ['Import', 'Export']) {
+        const button = within(area).getByRole('button', {name})
+        expect(button.className).toContain('border')
+        expect(button.className).not.toContain('bg-primary')
+      }
+      expect(within(area).queryByRole('button', {name: 'Archive'})).toBeNull()
+      expect(within(area).queryByRole('button', {name: 'Settings'})).toBeNull()
+    })
+
+    it('moves the actions after the third into a menu', async () => {
+      const user = userEvent.setup()
+      const run = vi.fn()
+      render(<Page title="Requests" actions={actions({archive: {run}})}>x</Page>)
+      await user.click(screen.getByRole('button', {name: 'More actions'}))
+      expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Archive', 'Settings'])
+      await user.click(screen.getByRole('menuitem', {name: 'Archive'}))
+      expect(run).toHaveBeenCalledTimes(1)
+    })
+
+    it('shows no menu for up to three actions and runs an action on click', async () => {
+      const user = userEvent.setup()
+      const run = vi.fn()
+      render(<Page title="Requests" actions={actions({create: {run}}).slice(0, 3)}>x</Page>)
+      expect(screen.queryByRole('button', {name: 'More actions'})).toBeNull()
+      await user.click(screen.getByRole('button', {name: 'New request'}))
+      expect(run).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves hidden actions out, so the next one becomes the primary button', () => {
+      render(<Page title="Requests" actions={actions({create: {hidden: true}})}>x</Page>)
+      expect(screen.queryByRole('button', {name: 'New request'})).toBeNull()
+      expect(screen.getByRole('button', {name: 'Import'}).className).toContain('bg-primary')
+    })
+
+    it('renders an action with href as a link', () => {
+      render(<Page title="Requests" actions={[{id: 'create', label: 'New request', href: '/requests/new'}]}>x</Page>)
+      expect(screen.getByRole('link', {name: 'New request'})).toHaveAttribute('href', '/requests/new')
+    })
+
+    it('renders no action area without a visible action', () => {
+      const {container, rerender} = render(<Page title="Requests" actions={[]}>x</Page>)
+      expect(container.querySelector('[data-slot="actions"]')).toBeNull()
+      rerender(<Page title="Requests" actions={[{id: 'create', label: 'New request', hidden: true}]}>x</Page>)
+      expect(container.querySelector('[data-slot="actions"]')).toBeNull()
+    })
+
+    it('still renders an array of elements as given', () => {
+      render(
+        <Page title="Requests" actions={[<button key="a" type="button">First</button>, <button key="b" type="button">Second</button>]}>
+          x
+        </Page>,
+      )
+      const first = screen.getByRole('button', {name: 'First'})
+      expect(first.className).toBe('')
+      expect(follows(first, screen.getByRole('button', {name: 'Second'}))).toBe(true)
+    })
+  })
+
+  describe('banner', () => {
+    it('renders the banner between the header and the content', () => {
+      render(<Page title="Requests" banner={<p>Read only this week</p>}><p>Body</p></Page>)
+      const banner = screen.getByText('Read only this week')
+      expect(banner.closest('[data-slot="banner"]')).not.toBeNull()
+      expect(follows(screen.getByRole('heading', {name: 'Requests'}), banner)).toBe(true)
+      expect(follows(banner, screen.getByText('Body'))).toBe(true)
+    })
+
+    it('renders no banner wrapper without a banner', () => {
+      const {container, rerender} = render(<Page title="Requests">x</Page>)
+      expect(container.querySelector('[data-slot="banner"]')).toBeNull()
+      rerender(<Page title="Requests" banner={false}>x</Page>)
+      expect(container.querySelector('[data-slot="banner"]')).toBeNull()
+    })
   })
 })

@@ -452,13 +452,41 @@ describe('useCollection', () => {
       expect(result.current.selection).toEqual(['1'])
     })
 
-    it('keeps the selection while an answer is pending', () => {
+    it('keeps the selection while the rows are loading', () => {
+      const {result, rerender} = setup()
+      act(() => result.current.setSelection(['1', '3']))
+      rerender({rows: [], loading: true})
+      expect(result.current.selection).toEqual(['1', '3'])
+      rerender({rows: rows.slice(0, 2), loading: false})
+      expect(result.current.selection).toEqual(['1'])
+    })
+
+    it('keeps the selection across pages in server mode', () => {
+      const {result, rerender} = setup({mode: 'server', rows: rows.slice(0, 2), total: 4})
+      act(() => result.current.setSelection(['1', '2']))
+      // The next page arrives: the rows of the first page are not loaded any more.
+      rerender({mode: 'server', rows: rows.slice(2), total: 4})
+      expect(result.current.selection).toEqual(['1', '2'])
+      expect(result.current.selectedRows).toEqual([])
+      act(() => result.current.setSelection(current => [...current, '3']))
+      expect(result.current.selection).toEqual(['1', '2', '3'])
+      expect(ids(result.current.selectedRows)).toEqual(['3'])
+      // Back on the first page the rows selected there are loaded again.
+      rerender({mode: 'server', rows: rows.slice(0, 2), total: 4})
+      expect(result.current.selection).toEqual(['1', '2', '3'])
+      expect(ids(result.current.selectedRows)).toEqual(['1', '2'])
+    })
+
+    it('keeps the selection in server mode while an answer is pending and after it', () => {
       const {result, rerender} = setup({mode: 'server'})
       act(() => result.current.setSelection(['1', '3']))
       rerender({mode: 'server', rows: [], loading: true})
       expect(result.current.selection).toEqual(['1', '3'])
       rerender({mode: 'server', rows: rows.slice(0, 2), loading: false})
-      expect(result.current.selection).toEqual(['1'])
+      expect(result.current.selection).toEqual(['1', '3'])
+      expect(ids(result.current.selectedRows)).toEqual(['1'])
+      act(() => result.current.clearSelection())
+      expect(result.current.selection).toEqual([])
     })
   })
 

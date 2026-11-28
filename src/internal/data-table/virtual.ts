@@ -37,17 +37,20 @@ interface VirtualRowsOptions {
   scrollRef: RefObject<HTMLDivElement | null>
   /** Height of the scroll area, used until the area is measured. */
   initialHeight: number
+  /** Whether a sticky header row stands above the rows. Default true; a list without a table header passes false. */
+  header?: boolean
 }
 
 /**
- * Windows a list of equally tall rows. Rows are padded by spacer rows instead
- * of being positioned absolutely, so the table keeps its layout and sticky
- * cells keep working.
+ * Windows a list of rows. The height of the density tier is the estimate of a
+ * row; a row that is measured (`virtualizer.measureElement`) counts with its
+ * own height. Rows are padded by spacers instead of being positioned
+ * absolutely, so the table keeps its layout and sticky cells keep working.
  */
-export function useVirtualRows({enabled, count, getKey, scrollRef, initialHeight}: VirtualRowsOptions): VirtualRows {
+export function useVirtualRows({enabled, count, getKey, scrollRef, initialHeight, header = true}: VirtualRowsOptions): VirtualRows {
   const [heights, setHeights] = useState({
     row: DEFAULT_ROW_HEIGHT_REM * DEFAULT_ROOT_FONT_SIZE,
-    header: DEFAULT_HEADER_HEIGHT_REM * DEFAULT_ROOT_FONT_SIZE,
+    header: header ? DEFAULT_HEADER_HEIGHT_REM * DEFAULT_ROOT_FONT_SIZE : 0,
   })
   // The virtualizer is used only inside this hook; no memoised component receives its functions.
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -69,18 +72,18 @@ export function useVirtualRows({enabled, count, getKey, scrollRef, initialHeight
     const read = () => {
       const next = {
         row: readDensityLength(element, '--density-row-height', DEFAULT_ROW_HEIGHT_REM),
-        header: readDensityLength(element, '--density-header-height', DEFAULT_HEADER_HEIGHT_REM),
+        header: header ? readDensityLength(element, '--density-header-height', DEFAULT_HEADER_HEIGHT_REM) : 0,
       }
       setHeights(previous => (previous.row === next.row && previous.header === next.header ? previous : next))
     }
     read()
     // A change of the density tier at run time changes the height of the header; the heights are read again then.
-    const header = element.querySelector('thead')
-    if (!header || typeof ResizeObserver === 'undefined') return
+    const headerElement = element.querySelector('thead')
+    if (!headerElement || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(read)
-    observer.observe(header)
+    observer.observe(headerElement)
     return () => observer.disconnect()
-  }, [enabled, count, scrollRef])
+  }, [enabled, count, scrollRef, header])
 
   useLayoutEffect(() => {
     virtualizer.measure()

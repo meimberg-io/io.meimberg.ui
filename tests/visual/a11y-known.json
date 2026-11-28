@@ -110,6 +110,11 @@
       "listitem": 2
     }
   },
+  "bulkactionbar--selected": {
+    "dark": {
+      "color-contrast": 1
+    }
+  },
   "button--busy": {
     "light": {
       "color-contrast": 1
@@ -159,6 +164,214 @@
   "chip--with-icon-and-count": {
     "light": {
       "color-contrast": 1
+    }
+  },
+  "collectionlist--compact": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 11
+    }
+  },
+  "collectionlist--default": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 11
+    }
+  },
+  "collectionlist--grouped": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 11
+    }
+  },
+  "collectionlist--grouped-by-owner-sorted": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 11
+    }
+  },
+  "collectionlist--row-actions": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 11
+    }
+  },
+  "collectionlist--selection": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 11
+    }
+  },
+  "collectionsection--as-row-list": {
+    "dark": {
+      "color-contrast": 1
+    },
+    "light": {
+      "color-contrast": 6
+    }
+  },
+  "collectionsection--compact": {
+    "dark": {
+      "color-contrast": 5
+    },
+    "light": {
+      "color-contrast": 10
+    }
+  },
+  "collectionsection--default": {
+    "dark": {
+      "color-contrast": 5
+    },
+    "light": {
+      "color-contrast": 10
+    }
+  },
+  "collectionsection--with-filter-set": {
+    "dark": {
+      "color-contrast": 7
+    },
+    "light": {
+      "color-contrast": 11
+    }
+  },
+  "collectionsection--with-toolbar": {
+    "dark": {
+      "color-contrast": 13
+    },
+    "light": {
+      "color-contrast": 25
+    }
+  },
+  "collectionsection--without-footer": {
+    "dark": {
+      "color-contrast": 5
+    },
+    "light": {
+      "color-contrast": 10
+    }
+  },
+  "collectiontable--columns-of-the-view": {
+    "dark": {
+      "color-contrast": 6
+    },
+    "light": {
+      "color-contrast": 6
+    }
+  },
+  "collectiontable--compact": {
+    "dark": {
+      "color-contrast": 10
+    },
+    "light": {
+      "color-contrast": 29
+    }
+  },
+  "collectiontable--default": {
+    "dark": {
+      "color-contrast": 10
+    },
+    "light": {
+      "color-contrast": 29
+    }
+  },
+  "collectiontable--duration-as-decimal": {
+    "dark": {
+      "color-contrast": 10
+    },
+    "light": {
+      "color-contrast": 29
+    }
+  },
+  "collectiontable--row-actions": {
+    "dark": {
+      "color-contrast": 10
+    },
+    "light": {
+      "color-contrast": 29
+    }
+  },
+  "collectiontable--selection": {
+    "dark": {
+      "color-contrast": 10
+    },
+    "light": {
+      "color-contrast": 29
+    }
+  },
+  "collectiontable--sorted-and-grouped": {
+    "dark": {
+      "color-contrast": 10
+    },
+    "light": {
+      "color-contrast": 29
+    }
+  },
+  "collectiontable--virtualised": {
+    "dark": {
+      "color-contrast": 8
+    },
+    "light": {
+      "color-contrast": 21
+    }
+  },
+  "collectiontiles--compact": {
+    "dark": {
+      "color-contrast": 4
+    },
+    "light": {
+      "color-contrast": 17
+    }
+  },
+  "collectiontiles--default": {
+    "dark": {
+      "color-contrast": 4
+    },
+    "light": {
+      "color-contrast": 17
+    }
+  },
+  "collectiontiles--grouped": {
+    "dark": {
+      "color-contrast": 4
+    },
+    "light": {
+      "color-contrast": 17
+    }
+  },
+  "collectiontiles--row-actions": {
+    "dark": {
+      "color-contrast": 4
+    },
+    "light": {
+      "color-contrast": 17
+    }
+  },
+  "collectiontiles--selection": {
+    "dark": {
+      "color-contrast": 4
+    },
+    "light": {
+      "color-contrast": 17
+    }
+  },
+  "collectiontiles--wide-tiles": {
+    "dark": {
+      "color-contrast": 4
+    },
+    "light": {
+      "color-contrast": 17
     }
   },
   "colors--all": {
@@ -405,9 +618,12 @@
       "color-contrast": 1
     }
   },
-  "filterbar--with-below-row": {
+  "filtermenu--date-editor": {
+    "dark": {
+      "color-contrast": 1
+    },
     "light": {
-      "color-contrast": 4
+      "color-contrast": 1
     }
   },
   "formactions--custom-labels": {
@@ -528,19 +744,94 @@
       "color-contrast": 1
     }
   },
-  "listpage--default": {
+  "listpage--compact-density": {
+    "dark": {
+      "color-contrast": 12
+    },
     "light": {
+      "color-contrast": 33
+    }
+  },
+  "listpage--dirty-view": {
+    "dark": {
+      "color-contrast": 4
+    },
+    "light": {
+      "color-contrast": 7
+    }
+  },
+  "listpage--grouped-list": {
+    "light": {
+      "color-contrast": 3
+    }
+  },
+  "listpage--list-view": {
+    "dark": {
+      "color-contrast": 4
+    },
+    "light": {
+      "color-contrast": 19
+    }
+  },
+  "listpage--resting-state": {
+    "dark": {
+      "color-contrast": 18
+    },
+    "light": {
+      "color-contrast": 50
+    }
+  },
+  "listpage--table-view": {
+    "dark": {
+      "color-contrast": 18
+    },
+    "light": {
+      "color-contrast": 50
+    }
+  },
+  "listpage--tiles-view": {
+    "dark": {
+      "color-contrast": 7
+    },
+    "light": {
+      "color-contrast": 36
+    }
+  },
+  "listpage--with-aside-closed": {
+    "dark": {
+      "color-contrast": 18
+    },
+    "light": {
+      "color-contrast": 50
+    }
+  },
+  "listpage--with-aside-open": {
+    "dark": {
+      "color-contrast": 7
+    },
+    "light": {
+      "color-contrast": 39
+    }
+  },
+  "listpage--with-banner": {
+    "dark": {
+      "color-contrast": 18
+    },
+    "light": {
+      "color-contrast": 50
+    }
+  },
+  "listpage--with-bulk-actions": {
+    "dark": {
       "color-contrast": 1
     }
   },
-  "listpage--with-intro-kpis": {
+  "listpage--with-intro-kpis-that-filter": {
+    "dark": {
+      "color-contrast": 3
+    },
     "light": {
-      "color-contrast": 2
-    }
-  },
-  "listpage--without-filters": {
-    "light": {
-      "color-contrast": 1
+      "color-contrast": 11
     }
   },
   "markdownrenderer--code-and-links": {
@@ -588,6 +879,86 @@
     },
     "light": {
       "heading-order": 1
+    }
+  },
+  "rowlist--compact": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 9
+    }
+  },
+  "rowlist--default": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 9
+    }
+  },
+  "rowlist--german-locale": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 9
+    }
+  },
+  "rowlist--grouped": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 9
+    }
+  },
+  "rowlist--grouped-collapsed": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 5
+    }
+  },
+  "rowlist--grouped-selection": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 9
+    }
+  },
+  "rowlist--loading-more": {
+    "dark": {
+      "color-contrast": 48
+    },
+    "light": {
+      "color-contrast": 60
+    }
+  },
+  "rowlist--row-actions": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 9
+    }
+  },
+  "rowlist--selection": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 9
+    }
+  },
+  "rowlist--virtualised": {
+    "dark": {
+      "color-contrast": 2
+    },
+    "light": {
+      "color-contrast": 8
     }
   },
   "scrollablecontent--overflowing": {
@@ -679,6 +1050,11 @@
     },
     "light": {
       "label-content-name-mismatch": 1
+    }
+  },
+  "viewtabs--user-view-with-menu": {
+    "dark": {
+      "color-contrast": 1
     }
   }
 }

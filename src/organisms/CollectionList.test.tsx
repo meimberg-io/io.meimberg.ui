@@ -1,0 +1,195 @@
+import {describe, expect, it, vi} from 'vitest'
+import {act, render, screen, within} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type {Collection} from '../hooks/use-collection'
+import {TicketCollection, tickets, type Ticket, type TicketCollectionProps} from '../internal/record-list/test-harness'
+import type {RowActions} from '../lib/actions'
+import {CollectionList, type CollectionListProps} from './CollectionList'
+
+function setup(props: Partial<CollectionListProps<Ticket>> = {}, harness: Omit<TicketCollectionProps, 'children' | 'onCollection'> = {}) {
+  const latest: {collection: Collection<Ticket> | null} = {collection: null}
+  const view = render(
+    <TicketCollection {...harness} onCollection={collection => (latest.collection = collection)}>
+      <CollectionList<Ticket> renderRow={ticket => <span>{ticket.title}</span>} {...props} />
+    </TicketCollection>,
+  )
+  return {...view, collection: () => latest.collection!}
+}
+
+const entries = () => screen.queryAllByRole('listitem')
+const titles = () => entries().map(item => item.querySelector('[data-slot="content"]')?.textContent)
+const entry = (title: string) => screen.getByText(title).closest<HTMLElement>('[role="listitem"]')!
+const groupHeader = (label: string) => screen.getByText(label).closest<HTMLElement>('[data-slot="group-header"]')!
+const groupLabels = () => Array.from(document.querySelectorAll('[data-slot="group-header"] > span[id]')).map(label => label.textContent)
+
+describe('CollectionList', () => {
+  it('shows the rows of the collection through the row renderer', () => {
+    setup({'aria-label': 'Tickets'})
+    expect(screen.getByRole('list', {name: 'Tickets'})).toBeInTheDocument()
+    expect(titles()).toEqual(tickets.map(ticket => ticket.title))
+  })
+
+  it('follows the search, the filters and the sorting of the collection', () => {
+    const {collection} = setup()
+    act(() => collection().setSort([{field: 'cost', direction: 'desc'}]))
+    expect(titles()).toEqual(['Move phone', 'Renew licence', 'Check backup', 'Unlock account'])
+    act(() => collection().setFilters([{field: 'status', operator: 'in', values: ['done']}]))
+    expect(titles()).toEqual(['Renew licence', 'Check backup'])
+    act(() => collection().setSearch('backup'))
+    expect(titles()).toEqual(['Check backup'])
+  })
+
+  it('groups by the grouping of the collection, with label, count and the sums of the fields', () => {
+    const {collection} = setup()
+    act(() => collection().setGrouping('status'))
+    expect(groupLabels()).toEqual(['New', 'In progress', 'Done'])
+    const done = groupHeader('Done')
+    expect(within(done).getByText('2 entries')).toBeInTheDocument()
+    expect(within(done).getByText('Estimate').nextElementSibling).toHaveTextContent('2:00')
+    expect(within(done).getByText('Cost').nextElementSibling).toHaveTextContent('€500.00')
+    expect(within(screen.getByRole('list', {name: 'Done'})).getAllByRole('listitem')).toHaveLength(2)
+    act(() => collection().setGrouping(null))
+    expect(groupLabels()).toEqual([])
+  })
+
+  it('orders the groups by the sort direction of the grouping field', () => {
+    const {collection} = setup()
+    act(() => {
+      collection().setGrouping('status')
+      collection().setSort([{field: 'status', direction: 'desc'}])
+    })
+    expect(groupLabels()).toEqual(['Done', 'In progress', 'New'])
+  })
+
+  it('sums only the visible fields and formats durations by the display option', () => {
+    const {collection} = setup()
+    act(() => {
+      collection().setGrouping('status')
+      collection().setDisplay('duration', 'decimal')
+    })
+    expect(within(groupHeader('Done')).getByText('Estimate').nextElementSibling).toHaveTextContent('2.00')
+    act(() => collection().setColumns(['title', 'cost']))
+    expect(within(groupHeader('Done')).queryByText('Estimate')).toBeNull()
+    expect(within(groupHeader('Done')).getByText('Cost')).toBeInTheDocument()
+  })
+
+  it('carries the density of the collection', () => {
+    const {container, collection} = setup()
+    expect(container.querySelector('[data-slot="collection-list"]')).toHaveAttribute('data-density', 'comfortable')
+    act(() => collection().setDensity('compact'))
+    expect(container.querySelector('[data-slot="collection-list"]')).toHaveAttribute('data-density', 'compact')
+  })
+
+  describe('selection', () => {
+    it('offers no selection without bulk actions', () => {
+      setup()
+      expect(screen.queryByRole('checkbox')).toBeNull()
+    })
+
+    it('offers selection when the list page has bulk actions, and writes it to the collection', async () => {
+      const user = userEvent.setup()
+      const {collection} = setup({}, {page: {bulkActions: () => []}})
+      await user.click(within(entry('Unlock account')).getByRole('checkbox'))
+      expect(collection().selection).toEqual(['B'])
+      expect(collection().selectedRows).toEqual([tickets[1]])
+    })
+
+    it('shows the selection of the collection', () => {
+      const {collection} = setup({selectable: true})
+      act(() => collection().setSelection(['C']))
+      expect(within(entry('Check backup')).getByRole('checkbox')).toBeChecked()
+      expect(within(entry('Renew licence')).getByRole('checkbox')).not.toBeChecked()
+      act(() => collection().clearSelection())
+      expect(within(entry('Check backup')).getByRole('checkbox')).not.toBeChecked()
+    })
+
+    it('selects a group of the collection', async () => {
+      const user = userEvent.setup()
+      const {collection} = setup({selectable: true})
+      act(() => collection().setGrouping('status'))
+      await user.click(within(groupHeader('Done')).getByRole('checkbox'))
+      expect(collection().selection).toEqual(['A', 'C'])
+    })
+  })
+
+  describe('row actions', () => {
+    const rowActions = (ticket: Ticket): RowActions => ({
+      primary: {id: 'open', label: `Open ${ticket.id}`},
+      menu: [{id: 'close', label: 'Close'}],
+    })
+
+    it('takes the row actions and the open handler from the list page', async () => {
+      const user = userEvent.setup()
+      const onRowOpen = vi.fn()
+      setup({}, {page: {rowActions, onRowOpen}})
+      expect(within(entry('Move phone')).getByRole('button', {name: 'Open D'})).toBeInTheDocument()
+      expect(within(entry('Move phone')).getByRole('button', {name: 'More actions'})).toBeInTheDocument()
+      await user.click(screen.getByText('Move phone'))
+      expect(onRowOpen).toHaveBeenCalledExactlyOnceWith(tickets[3])
+    })
+
+    it('lets its own props override the list page', async () => {
+      const user = userEvent.setup()
+      const fromPage = vi.fn()
+      const own = vi.fn()
+      setup(
+        {rowActions: ticket => ({primary: {id: 'edit', label: `Edit ${ticket.id}`}}), onRowOpen: own},
+        {page: {rowActions, onRowOpen: fromPage}},
+      )
+      expect(within(entry('Move phone')).getByRole('button', {name: 'Edit D'})).toBeInTheDocument()
+      expect(within(entry('Move phone')).queryByRole('button', {name: 'Open D'})).toBeNull()
+      await user.click(screen.getByText('Move phone'))
+      expect(own).toHaveBeenCalledTimes(1)
+      expect(fromPage).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('states', () => {
+    it('shows the loading state of the collection', () => {
+      setup({}, {options: {rows: [], loading: true}})
+      expect(screen.getByRole('status')).toHaveTextContent('Loading')
+      expect(entries()).toHaveLength(0)
+    })
+
+    it('shows the error of the collection', () => {
+      setup({}, {options: {error: {title: 'The tickets could not be loaded'}}})
+      expect(screen.getByRole('alert')).toHaveTextContent('The tickets could not be loaded')
+    })
+
+    it('shows the empty state when the filters match nothing, or the one it is given', () => {
+      const {collection, rerender} = setup()
+      act(() => collection().setSearch('no such ticket'))
+      expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
+      rerender(
+        <TicketCollection options={{rows: []}}>
+          <CollectionList<Ticket> renderRow={ticket => ticket.title} empty={<p>No ticket matches.</p>} />
+        </TicketCollection>,
+      )
+      expect(screen.getByText('No ticket matches.')).toBeInTheDocument()
+    })
+  })
+
+  describe('server mode', () => {
+    it('keeps the order of the rows and takes counts and sums of the groups from the answer', () => {
+      const {collection} = setup(
+        {groups: [{key: 'done', label: 'Done', count: 12, aggregates: {cost: 4200}}, {key: 'new', label: 'New', count: 7}]},
+        {options: {mode: 'server', total: 19}},
+      )
+      act(() => collection().setSort([{field: 'cost', direction: 'desc'}]))
+      expect(titles()).toEqual(tickets.map(ticket => ticket.title))
+      act(() => collection().setGrouping('status'))
+      expect(groupLabels()).toEqual(['Done', 'New', 'active'])
+      const done = groupHeader('Done')
+      expect(within(done).getByText('12 entries')).toBeInTheDocument()
+      expect(within(done).getByText('Cost').nextElementSibling).toHaveTextContent('€4,200.00')
+      expect(within(done).queryByText('Estimate')).toBeNull()
+    })
+
+    it('groups the rows as they arrive when the answer names no groups', () => {
+      const {collection} = setup({}, {options: {mode: 'server'}})
+      act(() => collection().setGrouping('status'))
+      expect(groupLabels()).toEqual(['Done', 'New', 'In progress'])
+      expect(within(groupHeader('Done')).getByText('Cost').nextElementSibling).toHaveTextContent('€500.00')
+    })
+  })
+})

@@ -1,0 +1,28 @@
+import type {FilterOperatorLabels} from '../../lib/collection'
+
+export const filterOperators: FilterOperatorLabels = {
+  in: 'ist',
+  inMany: 'ist eines von',
+  notIn: 'ist nicht',
+  notInMany: 'ist keines von',
+  has: 'enthält',
+  hasAny: 'enthält eines von',
+  hasNot: 'enthält nicht',
+  hasNone: 'enthält keines von',
+  contains: 'enthält',
+  notContains: 'enthält nicht',
+  eq: 'ist',
+  neq: 'ist nicht',
+  lt: 'kleiner als',
+  lte: 'höchstens',
+  gt: 'größer als',
+  gte: 'mindestens',
+  before: 'vor',
+  after: 'nach',
+  between: 'zwischen',
+  is: 'ist',
+  empty: 'ist leer',
+  notEmpty: 'ist nicht leer',
+  true: 'Ja',
+  false: 'Nein',
+}

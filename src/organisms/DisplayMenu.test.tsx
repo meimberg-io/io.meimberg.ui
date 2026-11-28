@@ -1,0 +1,186 @@
+import {describe, expect, it} from 'vitest'
+import {screen, within} from '@testing-library/react'
+import {renderZone, type ZoneOptions} from '../internal/collection/test-harness'
+import {serviceRequestFields} from './collection-story-data'
+import {DisplayMenu, type DisplayMenuProps} from './DisplayMenu'
+
+const ALL_COLUMNS = serviceRequestFields.map(field => field.id)
+
+async function openMenu(options: ZoneOptions = {}, props: DisplayMenuProps = {}) {
+  const zone = renderZone(<DisplayMenu {...props} />, options)
+  await zone.user.click(screen.getByRole('button', {name: options.german ? 'Anzeige' : 'Display'}))
+  const dialog = await screen.findByRole('dialog')
+  return {...zone, dialog}
+}
+
+type User = ReturnType<typeof renderZone>['user']
+
+async function choose(user: User, combobox: string, option: string) {
+  await user.click(screen.getByRole('combobox', {name: combobox}))
+  await user.click(await screen.findByRole('option', {name: option}))
+}
+
+describe('DisplayMenu', () => {
+  it('opens with the sections of a collection with one view type', async () => {
+    const {dialog} = await openMenu()
+    expect(within(dialog).getAllByRole('heading').map(heading => heading.textContent)).toEqual(['Grouping', 'Sorting', 'Columns', 'Density'])
+  })
+
+  describe('view type', () => {
+    const viewTypes = [
+      {key: 'table', label: 'Table'},
+      {key: 'cards', label: 'Cards'},
+    ]
+
+    it('offers the view types of the collection with the labels of the prop', async () => {
+      const {user, dialog, collection} = await openMenu({viewTypes: ['table', 'list', 'cards']}, {viewTypes})
+      const group = within(dialog).getByRole('radiogroup', {name: 'View as'})
+      // A view type without an entry shows its key.
+      expect(within(group).getAllByRole('radio').map(radio => radio.textContent)).toEqual(['Table', 'list', 'Cards'])
+      expect(within(group).getByRole('radio', {name: 'Table'})).toBeChecked()
+      await user.click(within(group).getByRole('radio', {name: 'Cards'}))
+      expect(collection().state.viewType).toBe('cards')
+      expect(collection().dirty).toBe(true)
+    })
+
+    it('is left out with a single view type', async () => {
+      const {dialog} = await openMenu({}, {viewTypes})
+      expect(within(dialog).queryByRole('radiogroup', {name: 'View as'})).not.toBeInTheDocument()
+    })
+  })
+
+  describe('grouping', () => {
+    it('offers the groupable fields and "None"', async () => {
+      const {user, dialog, collection} = await openMenu()
+      expect(within(dialog).getByRole('combobox', {name: 'Grouping'})).toHaveTextContent('None')
+      await user.click(within(dialog).getByRole('combobox', {name: 'Grouping'}))
+      const options = (await screen.findAllByRole('option')).map(option => option.textContent)
+      expect(options).toEqual(['None', 'Status', 'Priority', 'Team', 'Owner', 'Due', 'Billable'])
+      await user.click(screen.getByRole('option', {name: 'Status'}))
+      expect(collection().state.grouping).toBe('status')
+
+      await choose(user, 'Grouping', 'None')
+      expect(collection().state.grouping).toBeNull()
+    })
+  })
+
+  describe('sorting', () => {
+    it('sets a field and its direction', async () => {
+      const {user, dialog, collection} = await openMenu()
+      expect(within(dialog).queryByRole('radiogroup', {name: 'Direction of sort level 1'})).not.toBeInTheDocument()
+      await choose(user, 'Sort level 1', 'Cost')
+      expect(collection().state.sort).toEqual([{field: 'cost', direction: 'asc'}])
+      await user.click(within(dialog).getByRole('radio', {name: 'Descending'}))
+      expect(collection().state.sort).toEqual([{field: 'cost', direction: 'desc'}])
+    })
+
+    it('adds a second level, changes it and removes a level with "None"', async () => {
+      const {user, dialog, collection} = await openMenu({initialView: 'open'})
+      expect(collection().state.sort).toEqual([{field: 'due', direction: 'asc'}])
+      await user.click(within(dialog).getByRole('button', {name: 'Add a second level'}))
+      expect(collection().state.sort).toEqual([
+        {field: 'due', direction: 'asc'},
+        {field: 'id', direction: 'asc'},
+      ])
+      expect(within(dialog).queryByRole('button', {name: 'Add a second level'})).not.toBeInTheDocument()
+
+      await choose(user, 'Sort level 2', 'Cost')
+      await user.click(within(within(dialog).getByRole('radiogroup', {name: 'Direction of sort level 2'})).getByRole('radio', {name: 'Descending'}))
+      expect(collection().state.sort).toEqual([
+        {field: 'due', direction: 'asc'},
+        {field: 'cost', direction: 'desc'},
+      ])
+
+      await choose(user, 'Sort level 1', 'None')
+      expect(collection().state.sort).toEqual([{field: 'cost', direction: 'desc'}])
+      await choose(user, 'Sort level 1', 'None')
+      expect(collection().state.sort).toEqual([])
+    })
+
+    it('does not offer a field that another level sorts by', async () => {
+      const {user} = await openMenu({initialState: {sort: [{field: 'due', direction: 'asc'}, {field: 'cost', direction: 'desc'}]}})
+      await user.click(screen.getByRole('combobox', {name: 'Sort level 2'}))
+      const options = (await screen.findAllByRole('option')).map(option => option.textContent)
+      expect(options).toContain('Cost')
+      expect(options).not.toContain('Due')
+    })
+  })
+
+  describe('columns', () => {
+    it('lists the fields in order and hides and shows a column', async () => {
+      const {user, dialog, collection} = await openMenu()
+      const group = within(dialog).getByRole('group', {name: 'Columns'})
+      expect(within(group).getAllByRole('checkbox')).toHaveLength(10)
+      expect(within(dialog).getByRole('button', {name: 'Show all'})).toBeDisabled()
+
+      await user.click(within(group).getByRole('checkbox', {name: 'Team'}))
+      await user.click(within(group).getByRole('checkbox', {name: 'Billable'}))
+      expect(collection().state.columns).toEqual(ALL_COLUMNS.filter(id => id !== 'team' && id !== 'billable'))
+      expect(within(group).getByRole('checkbox', {name: 'Team'})).not.toBeChecked()
+
+      // A column comes back at its place in the definition.
+      await user.click(within(group).getByRole('checkbox', {name: 'Team'}))
+      expect(collection().state.columns).toEqual(ALL_COLUMNS.filter(id => id !== 'billable'))
+      await user.click(within(group).getByRole('checkbox', {name: 'Billable'}))
+      expect(collection().state.columns).toBeNull()
+      expect(collection().dirty).toBe(false)
+    })
+
+    it('shows all columns again', async () => {
+      const {user, dialog, collection} = await openMenu({initialState: {columns: ['title', 'status']}})
+      const group = within(dialog).getByRole('group', {name: 'Columns'})
+      // The visible columns come first, in the order of the view.
+      expect(within(group).getAllByRole('checkbox').slice(0, 2).map(box => box.closest('label')?.textContent)).toEqual(['Title', 'Status'])
+      await user.click(within(dialog).getByRole('button', {name: 'Show all'}))
+      expect(collection().state.columns).toBeNull()
+    })
+
+    it('appends a column to a custom order and keeps the last column', async () => {
+      const {user, dialog, collection} = await openMenu({initialState: {columns: ['status', 'title']}})
+      const group = within(dialog).getByRole('group', {name: 'Columns'})
+      await user.click(within(group).getByRole('checkbox', {name: 'Number'}))
+      expect(collection().state.columns).toEqual(['status', 'title', 'id'])
+      await user.click(within(group).getByRole('checkbox', {name: 'Number'}))
+      await user.click(within(group).getByRole('checkbox', {name: 'Title'}))
+      expect(collection().state.columns).toEqual(['status'])
+      expect(within(group).getByRole('checkbox', {name: 'Status'})).toBeDisabled()
+    })
+  })
+
+  describe('density and display options', () => {
+    it('sets the density', async () => {
+      const {user, dialog, collection} = await openMenu()
+      const group = within(dialog).getByRole('radiogroup', {name: 'Density'})
+      expect(within(group).getByRole('radio', {name: 'Comfortable'})).toBeChecked()
+      await user.click(within(group).getByRole('radio', {name: 'Compact'}))
+      expect(collection().state.density).toBe('compact')
+    })
+
+    it('stores the display options of the app with the state', async () => {
+      const options = [
+        {key: 'duration', label: 'Durations', choices: [{value: 'hm', label: 'Hours and minutes'}, {value: 'decimal', label: 'Decimal hours'}]},
+        {
+          key: 'rows',
+          label: 'Row height',
+          choices: [{value: 's', label: 'Small'}, {value: 'm', label: 'Medium'}, {value: 'l', label: 'Large'}, {value: 'xl', label: 'Extra large'}],
+        },
+      ]
+      const {user, dialog, collection} = await openMenu({}, {options})
+      const durations = within(dialog).getByRole('radiogroup', {name: 'Durations'})
+      // The first choice applies while the view stores none.
+      expect(within(durations).getByRole('radio', {name: 'Hours and minutes'})).toBeChecked()
+      await user.click(within(durations).getByRole('radio', {name: 'Decimal hours'}))
+      expect(collection().state.display).toEqual({duration: 'decimal'})
+
+      await choose(user, 'Row height', 'Large')
+      expect(collection().state.display).toEqual({duration: 'decimal', rows: 'l'})
+    })
+  })
+
+  it('takes the German labels from the language package', async () => {
+    const {dialog} = await openMenu({german: true})
+    expect(within(dialog).getAllByRole('heading').map(heading => heading.textContent)).toEqual(['Gruppierung', 'Sortierung', 'Spalten', 'Dichte'])
+    expect(within(dialog).getByRole('combobox', {name: 'Gruppierung'})).toHaveTextContent('Keine')
+    expect(within(dialog).getByRole('radio', {name: 'Dicht'})).toBeInTheDocument()
+  })
+})

@@ -1,5 +1,7 @@
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 import {render, screen} from '@testing-library/react'
+import {renderZone} from '../internal/collection/test-harness'
+import {dependentServiceRequestFields} from '../organisms/collection-story-data'
 import {KpiTile, type KpiTone} from './KpiTile'
 import {Inbox} from '../particles/icons'
 import {UiI18nProvider} from '../i18n/context'
@@ -145,5 +147,92 @@ describe('KpiTile', () => {
     expect(container.querySelector('[data-testid]')).toBeNull()
     rerender(<KpiTile {...baseProps} data-testid="revenue-kpi" />)
     expect(screen.getByTestId('revenue-kpi')).toBe(container.firstElementChild)
+  })
+})
+
+describe('KpiTile as a filter (R-06)', () => {
+  const tiles = (
+    <>
+      <KpiTile label="New" value={12} filter={{field: 'status', value: 'new'}} />
+      <KpiTile label="Waiting" value={12} filter={{field: 'status', value: 'waiting'}} />
+      <KpiTile label="Billable" value={40} filter={{field: 'billable', value: 'true'}} />
+      <KpiTile label="All" value={60} />
+    </>
+  )
+
+  it('is a plain tile outside of a collection', () => {
+    const {container} = render(<KpiTile label="New" value={12} filter={{field: 'status', value: 'new'}} />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(container.firstElementChild).not.toHaveAttribute('aria-pressed')
+    expect(container.firstElementChild).not.toHaveAttribute('tabindex')
+  })
+
+  it('is a toggle for its filter value inside a collection', async () => {
+    const {user, collection} = renderZone(tiles)
+    expect(screen.getAllByRole('button')).toHaveLength(3)
+    const fresh = screen.getByRole('button', {name: /New/})
+    expect(fresh).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(fresh)
+    expect(collection().state.filters).toEqual([{field: 'status', operator: 'in', values: ['new']}])
+    expect(fresh).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(screen.getByRole('button', {name: /Waiting/}))
+    expect(collection().state.filters).toEqual([{field: 'status', operator: 'in', values: ['new', 'waiting']}])
+
+    await user.click(fresh)
+    expect(collection().state.filters).toEqual([{field: 'status', operator: 'in', values: ['waiting']}])
+    expect(fresh).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('shows the state of the collection and keeps none of its own', () => {
+    const {collection} = renderZone(tiles, {initialView: 'open'})
+    expect(screen.getByRole('button', {name: /New/})).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', {name: /Waiting/})).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', {name: /Billable/})).toHaveAttribute('aria-pressed', 'false')
+    expect(collection().dirty).toBe(false)
+  })
+
+  it('toggles with Enter and Space', async () => {
+    const {user, collection} = renderZone(tiles)
+    const fresh = screen.getByRole('button', {name: /New/})
+    expect(fresh).toHaveAttribute('tabindex', '0')
+    fresh.focus()
+    await user.keyboard('{Enter}')
+    expect(collection().state.filters).toHaveLength(1)
+    await user.keyboard(' ')
+    expect(collection().state.filters).toEqual([])
+  })
+
+  it('sets a single value for a boolean field', async () => {
+    const {user, collection} = renderZone(tiles)
+    const billable = screen.getByRole('button', {name: /Billable/})
+    await user.click(billable)
+    expect(collection().state.filters).toEqual([{field: 'billable', operator: 'is', values: ['true']}])
+    expect(billable).toHaveAttribute('aria-pressed', 'true')
+    await user.click(billable)
+    expect(collection().state.filters).toEqual([])
+  })
+
+  it('removes the filter that depends on its field', async () => {
+    const {user, collection} = renderZone(<KpiTile label="Workplace" value={9} filter={{field: 'team', value: 'workplace'}} />, {
+      fields: dependentServiceRequestFields,
+      initialState: {filters: [{field: 'team', operator: 'in', values: ['infrastructure']}, {field: 'owner', operator: 'in', values: ['p-03']}]},
+    })
+    await user.click(screen.getByRole('button', {name: /Workplace/}))
+    expect(collection().state.filters).toEqual([{field: 'team', operator: 'in', values: ['infrastructure', 'workplace']}])
+  })
+
+  it('is a plain tile for a field the collection does not have', () => {
+    renderZone(<KpiTile label="Gone" value={1} filter={{field: 'gone', value: 'x'}} />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('calls the handlers of the caller, which can hold the toggle back', async () => {
+    const onClick = vi.fn((event: {preventDefault: () => void}) => event.preventDefault())
+    const {user, collection} = renderZone(<KpiTile label="New" value={12} filter={{field: 'status', value: 'new'}} onClick={onClick} />)
+    await user.click(screen.getByRole('button', {name: /New/}))
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(collection().state.filters).toEqual([])
   })
 })

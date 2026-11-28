@@ -26,6 +26,12 @@ export interface EmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
    *   heading-3). Für gefilterte Listen-/Grid-Leerzustände.
    */
   variant?: EmptyStateVariant;
+  /**
+   * Element of the title. Default `h3`. `p` where the state is a message
+   * inside a zone (a table, a list) and not a section of the page, so it
+   * cannot break the order of the headings around it.
+   */
+  titleAs?: 'h2' | 'h3' | 'h4' | 'p';
 }
 
 export function EmptyState({
@@ -36,6 +42,7 @@ export function EmptyState({
   onAction,
   action,
   variant = 'plain',
+  titleAs: Title = 'h3',
   className,
   ...rest
 }: EmptyStateProps) {
@@ -57,7 +64,7 @@ export function EmptyState({
         {...rest}
       >
         {Icon && <Icon className="size-8 text-muted-foreground mb-3" />}
-        <h3 className="heading-3 text-foreground mb-1">{title}</h3>
+        <Title className="heading-3 text-foreground mb-1">{title}</Title>
         <p className="body-sm text-muted-foreground max-w-sm">{description}</p>
         {resolvedAction && <div className="mt-3">{resolvedAction}</div>}
       </div>
@@ -74,7 +81,7 @@ export function EmptyState({
           <div className="absolute -inset-1 rounded-2xl bg-primary/5 blur-xl -z-10" />
         </div>
       )}
-      <h3 className="heading-2 font-semibold text-foreground mb-2">{title}</h3>
+      <Title className="heading-2 font-semibold text-foreground mb-2">{title}</Title>
       <p className="body text-muted-foreground max-w-xs mb-6">{description}</p>
       {resolvedAction}
     </div>

@@ -42,9 +42,9 @@ export const Debounced: Story = {
   render: () => <Controlled placeholder="Search (300ms debounce)…" debounceMs={300} />,
 }
 
-/** `xs`: borderless 26 px filter-bar look — sits in a row of pills inside a `FilterBar`. */
+/** `xs`: borderless 26 px toolbar look — sits in the row of pills of a `Toolbar`. */
 export const SizeXs: Story = {
-  name: 'Size xs (filter bar)',
+  name: 'Size xs (toolbar)',
   render: () => <Controlled size="xs" placeholder="Search" />,
 }
 

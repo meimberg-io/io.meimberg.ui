@@ -41,8 +41,8 @@ function stripAs<T extends {as?: unknown}>(props: T): Omit<T, 'as'> {
   return rest
 }
 
-// Icon-Slab-Breite: 14px-Icon (Lucide-Default in der FilterBar) + 12px
-// Außenrand + 10px Innenabstand = 36px Padding. Reicht auch für 16px-Icons.
+// Width of the icon slab: 14 px icon (the size in a toolbar) + 12 px outer
+// edge + 10 px inner gap = 36 px padding. Also fits 16 px icons.
 const ICON_SLAB = 36
 
 export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, TextFieldProps>(

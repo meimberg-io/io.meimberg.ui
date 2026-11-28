@@ -8,12 +8,24 @@ import {breadcrumbs} from '../breadcrumbs'
 import {dataTable} from '../dataTable'
 import {itemActionsMenu} from '../itemActionsMenu'
 import {kpiTile} from '../kpiTile'
+import {listPage} from '../listPage'
 import {routeErrorState} from '../routeErrorState'
+import {rowList} from '../rowList'
 import {searchInput} from '../searchInput'
 import {selectedItemsBar} from '../selectedItemsBar'
 import {sidebar} from '../sidebar'
 import {subNavLayout} from '../subNavLayout'
 import {userMenu} from '../userMenu'
+import {bulkActionBar} from '../bulkActionBar'
+import {collectionBreakdown} from '../collectionBreakdown'
+import {displayMenu} from '../displayMenu'
+import {filterMenu} from '../filterMenu'
+import {filterOperators} from '../filterOperators'
+import {filterRow} from '../filterRow'
+import {listAside} from '../listAside'
+import {listFooter} from '../listFooter'
+import {toolbar} from '../toolbar'
+import {viewTabs} from '../viewTabs'
 
 export const layoutMessages: LayoutMessages = {
   actionMenu,
@@ -23,10 +35,22 @@ export const layoutMessages: LayoutMessages = {
   dataTable,
   itemActionsMenu,
   kpiTile,
+  listPage,
   routeErrorState,
+  rowList,
   searchInput,
   selectedItemsBar,
   sidebar,
   subNavLayout,
   userMenu,
+  bulkActionBar,
+  collectionBreakdown,
+  displayMenu,
+  filterMenu,
+  filterOperators,
+  filterRow,
+  listAside,
+  listFooter,
+  toolbar,
+  viewTabs,
 }

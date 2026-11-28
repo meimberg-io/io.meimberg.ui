@@ -1,30 +1,73 @@
-// Page — das Seiten-Skelett jeder Top-Level-Route: `PageContainer` >
-// `PageHeader` > Inhalt. Apps komponieren Seiten über `Page` bzw. `ListPage`
-// statt `PageContainer`/`PageHeader` von Hand zu stapeln — so kann der Header
-// nicht außerhalb des Containers landen (siehe `pageCompositionPaths` in
-// `@meimberg/ui/eslint`).
+// Page — the skeleton of every top-level route: `PageContainer` >
+// `PageHeader` > `banner` > content. Apps compose pages through `Page` or one
+// of the page types built on it instead of stacking `PageContainer` and
+// `PageHeader` by hand, so the header cannot land outside the container (see
+// `pageCompositionPaths` in `@meimberg/ui/eslint`).
 //
-// `contained={false}`, wenn ein Layout den Container schon stellt (z. B. eine
-// Settings-Shell mit `SubNavLayout`): dann ohne `PageContainer`, der Header
-// bleibt derselbe.
+// `contained={false}` when a layout already provides the container (e.g. a
+// settings shell with `SubNavLayout`): no `PageContainer`, same header.
 
-import type {HTMLAttributes, ReactNode} from 'react'
-import {PageContainer} from '../particles/PageContainer'
+import {isValidElement, type HTMLAttributes, type ReactNode} from 'react'
+import {visibleActions, type Action} from '../lib/actions'
+import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
+import {ActionMenu} from '../molecules/ActionMenu'
 import {PageHeader} from '../molecules/PageHeader'
+import {PageContainer} from '../particles/PageContainer'
+
+/** Actions shown as buttons beside the primary one; the rest moves into the menu. */
+const MAX_SECONDARY_ACTIONS = 2
 
 export interface PageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
   title: ReactNode
-  /** Untertitel unter dem Titel (String oder JSX mit Inline-Counts/Highlights). */
+  /** Line under the title (a string, or JSX with inline counts and highlights). */
   description?: ReactNode
-  /** Glyph/Avatar vor dem Titelblock. */
+  /** Glyph or avatar before the title block. */
   leading?: ReactNode
-  /** Zeile unter der Beschreibung (Badges, Meta-Infos). */
+  /** Row under the description (badges, meta information). */
   meta?: ReactNode
-  /** Action-Bereich rechts im Header — die primäre Anlegen-Aktion („New …") und ggf. Header-Buttons. */
-  actions?: ReactNode
-  /** Default `true`: umschließt die Seite mit `PageContainer`. `false`, wenn ein Layout den Container stellt. */
+  /**
+   * The actions of the page. As data (`Action[]`): the first is the primary
+   * button, up to two more are outline buttons, the rest sits in a menu. As
+   * `ReactNode`: rendered as given.
+   */
+  actions?: Action[] | ReactNode
+  /** Renders `href` actions of an `Action[]`; default a plain anchor. */
+  linkComponent?: ActionLinkComponent
+  /** A state of the page, e.g. an `InfoBanner`; sits directly under the header (R-23). */
+  banner?: ReactNode
+  /** Default `true`: wraps the page in a `PageContainer`. `false` when a layout provides the container. */
   contained?: boolean
   children?: ReactNode
+}
+
+function isActionList(actions: Action[] | ReactNode): actions is Action[] {
+  return (
+    Array.isArray(actions) &&
+    actions.every(
+      entry =>
+        typeof entry === 'object' &&
+        entry !== null &&
+        !isValidElement(entry) &&
+        typeof (entry as Action).id === 'string' &&
+        typeof (entry as Action).label === 'string',
+    )
+  )
+}
+
+function HeaderActions({actions, linkComponent}: {actions: Action[]; linkComponent?: ActionLinkComponent}) {
+  const [primary, ...others] = visibleActions(actions)
+  if (primary === undefined) return null
+  const secondary = others.slice(0, MAX_SECONDARY_ACTIONS)
+  const overflow = others.slice(MAX_SECONDARY_ACTIONS)
+  return (
+    <>
+      {secondary.map(action => (
+        <ActionButton key={action.id} action={action} variant="outline" linkComponent={linkComponent} />
+      ))}
+      <ActionMenu actions={overflow} size="md" linkComponent={linkComponent} />
+      <ActionButton action={primary} variant="solid" linkComponent={linkComponent} />
+    </>
+  )
 }
 
 export function Page({
@@ -33,15 +76,27 @@ export function Page({
   leading,
   meta,
   actions,
+  linkComponent,
+  banner,
   contained = true,
   children,
   ...rest
 }: PageProps) {
+  const headerActions = isActionList(actions)
+    ? visibleActions(actions).length > 0
+      ? <HeaderActions actions={actions} linkComponent={linkComponent} />
+      : undefined
+    : actions
   const body = (
     <>
       <PageHeader title={title} description={description} leading={leading} meta={meta}>
-        {actions}
+        {headerActions}
       </PageHeader>
+      {banner != null && banner !== false && (
+        <div data-slot="banner" className="mb-6 empty:hidden">
+          {banner}
+        </div>
+      )}
       {children}
     </>
   )
