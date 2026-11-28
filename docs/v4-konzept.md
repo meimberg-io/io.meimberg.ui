@@ -107,7 +107,7 @@ Technische Festlegungen, die aus den Entscheidungen folgen. Sie werden mit dem K
 - **Routing bleibt außen.** Der Kern importiert weiterhin nichts aus `next/*`. Den Zustand in der Adresse verbindet ein kleiner Adapter unter `@meimberg/ui/next`. Er ist der einzige Ort mit Next-Importen.
 - **Bewegung nur mit CSS.** Kein Animations-Framework. Übergänge laufen über Tokens, `tw-animate-css` und die Zustände von Radix.
 - **Texte.** Englische Vorgaben, deutsches Paket, wie bisher.
-- **Vorab-Versionen.** Am Ende von `S-03`, `S-04` und `S-05` entsteht ein Tag `v4.0.0-next.N`. Ein neues Frontend und die Umstellung von Pulse können damit beginnen, bevor v4.0.0 erscheint.
+- **Vorab-Versionen.** Am Ende von `S-03`, `S-04` und `S-05` entsteht ein Tag `v4.0.0-next.N`, gezählt ab 0, wie Changesets im Vorab-Modus zählt. Ein neues Frontend und die Umstellung von Pulse können damit beginnen, bevor v4.0.0 erscheint.
 - **Korrekturen an v3.** Braucht Pulse vor der Umstellung einen Fix, entsteht dafür ein Zweig `v3` ab dem Tag `v3.2.0`, und der Fix erscheint als v3.2.x. Den Zweig legt der Inhaber an; Agenten legen in diesem Repository keine Zweige an.
 - **Maßstab für Entwurfsfragen.** Es entscheidet der sauberere Weg. Der Aufwand einer Umstellung in Bibliothek oder Anwendung ist kein Argument dagegen.
 
@@ -393,6 +393,7 @@ Was beim Umsetzen auffällt und nicht sofort behoben wird, steht hier, bis es er
 | Eine Zustandsfarbe als Textfarbe (`text-success` statt `text-success-text`) hält den Kontrast nicht. Das Farb-Skript stellt eine Anwendung um, eine Lint-Regel dagegen fehlt. | `S-03` | Regel in `S-06` mit den übrigen Lint-Regeln. |
 | axe misst weder Hover noch Fokus und stuft je Theme rund 490 Stellen als nicht bestimmbar ein. Der Kontrast dieser Zustände ist nur über die Token-Werte gerechnet. | `S-03` | In `S-06` die Zustände Hover und Fokus der gefüllten Bausteine einmal nachmessen. |
 | Auf schmalen Bildschirmen rendern Tabelle, Werkzeugleiste und Listenseite zuerst ihre breite Form und schalten nach dem ersten Messen um. Das gerenderte HTML des Servers ist immer die breite Form; es flackert kurz und montiert doppelt. | `S-03` | Mit `S-05` prüfen, ob die schmale Form allein über CSS-Container wählbar ist; bis dahin kein Handlungsbedarf. |
+| Die Liste der bekannten axe-Befunde führt noch 13 Stories, ohne Kontrast: Beschriftung bei `TextField` und Tabellen im Markdown, Reihenfolge der Überschriften im Kartenraster (die Gruppe ist immer eine `h3`), scrollbare Bereiche ohne Fokus in zwei Foundation-Stories, ein Pill-Select ohne Namen, eine doppelte Landmarke. | `S-03` | In `S-06` die Liste leeren; die Ebene der Gruppenüberschrift folgt dann der Seite. |
 | Farbverläufe weichen seit der Umstellung der Farb-Tokens um höchstens eine von 255 Stufen je Kanal ab, weil der Build Farbwerte auf Hex rundet. Flächenfarben sind unverändert. | `S-01` | Kein Handlungsbedarf. |
 
 ## Lücken aus den Beispielen
@@ -508,7 +509,7 @@ Kein Bruch: die Umsortierung der Ebenen, das neutrale Theme, die bequeme Dichte,
 
 Pulse bleibt auf v3.2.0, bis alle Listen umgestellt sind. Die Arbeit läuft auf einem Zweig gegen den Vorab-Tag.
 
-1. Zweig anlegen, auf `v4.0.0-next.1` heben, Farb-Skript laufen lassen, neue Lint-Regeln einhängen.
+1. Zweig anlegen, auf `v4.0.0-next.0` heben, Farb-Skript laufen lassen, neue Lint-Regeln einhängen.
 2. Die Felder der Sammlungen definieren: Todos, Inbox, Signals, Garden, Missions, Tags. Datenteil für den Server, Darstellung für den Client.
 3. Die Ablage der Ansichten an `user_view_prefs` anschließen und bestehende Einträge zuordnen. Die Filter auf dem Server lesen das neue Format der Adresse.
 4. Die Listen umstellen. Todo und Inbox zuerst, weil dort der Aufwand liegt: fünf und zwei eigene Leisten und Umschalter, eigenes Adress-Format, gespeicherte Einstellungen. Dabei entfallen `ShortcutTabs`, beide Gruppierungs-Umschalter, `PrioFilterChip` und die eigenen Filterleisten samt ihren Tests.
