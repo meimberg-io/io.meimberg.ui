@@ -127,19 +127,30 @@ describe('DateRangePicker', () => {
     expect(screen.queryByRole('group')).not.toBeInTheDocument()
   })
 
-  it('applies every default preset with the weeks of the date locale (Sunday for en-US)', async () => {
-    const expected = rangesOf(reference, 0)
-    for (const preset of defaultDateRangePresets(presetLabels, 0)) {
-      const onChange = vi.fn()
-      const {user, unmount} = renderWithUi(
-        <DateRangePicker value={EMPTY} onChange={onChange} referenceDate={reference} />,
-        {dateLocale: enUS},
-      )
-      await user.click(trigger())
-      await user.click(screen.getByRole('button', {name: preset.label}))
-      expect(onChange).toHaveBeenCalledWith(expected[preset.id])
-      unmount()
-    }
+  // The reference date is Wednesday, 20 May 2026.
+  it('computes every default preset', () => {
+    const sunday = Object.fromEntries(defaultDateRangePresets(presetLabels, 0).map(preset => [preset.id, preset.range(reference)]))
+    expect(sunday).toEqual({
+      today: {from: '2026-05-20', to: '2026-05-20'},
+      thisWeek: {from: '2026-05-17', to: '2026-05-23'},
+      lastWeek: {from: '2026-05-10', to: '2026-05-16'},
+      thisMonth: {from: '2026-05-01', to: '2026-05-31'},
+      lastMonth: {from: '2026-04-01', to: '2026-04-30'},
+      thisQuarter: {from: '2026-04-01', to: '2026-06-30'},
+      thisYear: {from: '2026-01-01', to: '2026-12-31'},
+      last30Days: {from: '2026-04-21', to: '2026-05-20'},
+    })
+    const monday = Object.fromEntries(defaultDateRangePresets(presetLabels, 1).map(preset => [preset.id, preset.range(reference)]))
+    expect(monday.thisWeek).toEqual({from: '2026-05-18', to: '2026-05-24'})
+    expect(monday.lastWeek).toEqual({from: '2026-05-11', to: '2026-05-17'})
+  })
+
+  it('applies a preset from the list with the week start of the date locale (Sunday for en-US)', async () => {
+    const onChange = vi.fn()
+    const {user} = renderWithUi(<DateRangePicker value={EMPTY} onChange={onChange} referenceDate={reference} />, {dateLocale: enUS})
+    await user.click(trigger())
+    await user.click(screen.getByRole('button', {name: presetLabels.thisWeek}))
+    expect(onChange).toHaveBeenCalledWith({from: '2026-05-17', to: '2026-05-23'})
   })
 
   it('starts weeks on Monday with the German date locale and labels', async () => {
@@ -164,12 +175,12 @@ describe('DateRangePicker', () => {
     const {user, rerender} = renderWithUi(<DateRangePicker value={EMPTY} onChange={onChange} referenceDate={reference} />)
     await user.click(trigger())
     expect(screen.getAllByRole('grid')).toHaveLength(2)
-    await user.click(day(/May 12th, 2026/))
+    await user.click(day(/12 May 2026/))
     expect(onChange).toHaveBeenLastCalledWith({from: '2026-05-12', to: null})
     expect(screen.getAllByRole('grid')).toHaveLength(2)
 
     rerender(<DateRangePicker value={{from: '2026-05-12', to: null}} onChange={onChange} referenceDate={reference} />)
-    await user.click(day(/June 3rd, 2026/))
+    await user.click(day(/3 June 2026/))
     expect(onChange).toHaveBeenLastCalledWith({from: '2026-05-12', to: '2026-06-03'})
     expect(screen.queryByRole('grid')).not.toBeInTheDocument()
   })
@@ -180,7 +191,7 @@ describe('DateRangePicker', () => {
       <DateRangePicker value={{from: '2026-05-12', to: null}} onChange={onChange} referenceDate={reference} />,
     )
     await user.click(trigger())
-    await user.click(day(/May 5th, 2026/))
+    await user.click(day(/5 May 2026/))
     expect(onChange).toHaveBeenLastCalledWith({from: '2026-05-05', to: null})
     expect(screen.getAllByRole('grid')).toHaveLength(2)
   })
@@ -191,7 +202,7 @@ describe('DateRangePicker', () => {
       <DateRangePicker value={{from: '2026-05-12', to: '2026-05-14'}} onChange={onChange} referenceDate={reference} />,
     )
     await user.click(trigger())
-    await user.click(day(/May 20th, 2026/))
+    await user.click(day(/20 May 2026/))
     expect(onChange).toHaveBeenLastCalledWith({from: '2026-05-20', to: null})
   })
 
@@ -201,6 +212,35 @@ describe('DateRangePicker', () => {
     await user.click(screen.getByRole('button', {name: 'Clear range'}))
     expect(onChange).toHaveBeenCalledWith({from: null, to: null})
     expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+  })
+
+  it('names the popover', async () => {
+    const {user} = renderWithUi(<DateRangePicker value={EMPTY} onChange={() => {}} referenceDate={reference} />)
+    await user.click(trigger())
+    expect(screen.getByRole('dialog', {name: 'Date range'})).toBeInTheDocument()
+  })
+
+  it('names the popover with the German labels', async () => {
+    const {user} = renderWithUi(<DateRangePicker value={EMPTY} onChange={() => {}} referenceDate={reference} />, {providers: german})
+    await user.click(trigger())
+    expect(screen.getByRole('dialog', {name: 'Zeitraum'})).toBeInTheDocument()
+  })
+
+  it('keeps the clear button outside the trigger button', () => {
+    renderWithUi(<DateRangePicker value={{from: '2026-05-12', to: '2026-05-14'}} onChange={() => {}} />)
+    const clear = screen.getByRole('button', {name: 'Clear range'})
+    expect(trigger()).not.toContainElement(clear)
+    expect(clear.closest('button[aria-haspopup="dialog"]')).toBeNull()
+  })
+
+  it('puts the visible day number into the name of each day button', async () => {
+    const {user} = renderWithUi(<DateRangePicker value={EMPTY} onChange={() => {}} referenceDate={reference} />)
+    await user.click(trigger())
+    const days = screen.getAllByRole('button').filter(el => el.closest('td'))
+    expect(days.length).toBeGreaterThan(50)
+    for (const button of days) {
+      expect(button.getAttribute('aria-label')!.split(/[ ,]+/)).toContain(button.textContent)
+    }
   })
 
   it('offers no clear button when clearable is false or the range is empty', () => {
@@ -216,9 +256,9 @@ describe('DateRangePicker', () => {
       <DateRangePicker value={EMPTY} onChange={onChange} referenceDate={reference} min="2026-05-10" max="2026-05-25" />,
     )
     await user.click(trigger())
-    expect(day(/May 9th, 2026/)).toBeDisabled()
-    expect(day(/May 26th, 2026/)).toBeDisabled()
-    expect(day(/May 10th, 2026/)).toBeEnabled()
+    expect(day(/9 May 2026/)).toBeDisabled()
+    expect(day(/26 May 2026/)).toBeDisabled()
+    expect(day(/10 May 2026/)).toBeEnabled()
     expect(screen.getByRole('button', {name: 'This month'})).toBeDisabled()
     expect(screen.getByRole('button', {name: 'Today'})).toBeEnabled()
     await user.click(screen.getByRole('button', {name: 'This month'}))

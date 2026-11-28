@@ -22,6 +22,12 @@ export interface DataTableLabels {
   resizeColumn: string
   actionsColumn: string
   moreActions: string
+  /** Accessible name of a cell editor; `{field}` is the label of the column. */
+  editCell: string
+  /** Shown to screen readers while a value is being saved. */
+  saving: string
+  /** Prefix of the message of a failed save. */
+  saveFailed: string
   noValue: string
   yes: string
   no: string
@@ -48,6 +54,9 @@ export const defaultLabels: DataTableLabels = {
   resizeColumn: 'Resize column {field}',
   actionsColumn: 'Actions',
   moreActions: 'More actions',
+  editCell: 'Edit {field}',
+  saving: 'Saving',
+  saveFailed: 'Not saved',
   noValue: 'No value',
   yes: 'Yes',
   no: 'No',

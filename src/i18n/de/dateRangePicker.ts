@@ -4,6 +4,7 @@ export const dateRangePicker: DateRangePickerLabels = {
   placeholder: 'Zeitraum wählen…',
   clear: 'Zeitraum löschen',
   presets: 'Schnellauswahl',
+  dialog: 'Zeitraum',
   today: 'Heute',
   thisWeek: 'Diese Woche',
   lastWeek: 'Letzte Woche',

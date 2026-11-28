@@ -284,10 +284,13 @@ export const orderFields = defineFields<Order>([
 | Virtualisierung | mit `maxHeight` stehen nur die sichtbaren Zeilen im DOM, auch mit Gruppen |
 | Server-Betrieb | `mode="server"`: Die Zeilen kommen sortiert, `groups` und `totals` liefern Anzahl und Summen |
 | Zustände | `loading`, `error`, `empty`; beim Nachladen bleiben die Zeilen stehen |
-| Tastatur | Pfeile, Pos1 und Ende wechseln die Zeile, Eingabe öffnet, Leertaste wählt aus |
+| Bearbeiten in der Zelle | `onCellCommit` schaltet es für Felder mit `editable` ein; Eingabe, F2, Doppelklick oder ein getipptes Zeichen öffnen den Editor des Feldtyps, Eingabe speichert und geht eine Zeile tiefer, Tab zur nächsten bearbeitbaren Zelle, Escape verwirft; `editors` ersetzt den Editor je Feld |
+| Tastatur | Pfeile, Pos1 und Ende wechseln die Zeile, Eingabe öffnet, Leertaste wählt aus; mit Bearbeiten wechseln Pfeil links und rechts die Zelle |
 | Schmale Bildschirme | eine Karte je Zeile |
 
 Jeder Zustand lässt sich von außen steuern oder der Tabelle überlassen. Die Höhe der Zeilen folgt der Dichte.
+
+**Bearbeiten in der Zelle.** `onCellCommit({row, field, value})` speichert einen Wert im Typ des Feldes; lehnt es mit einem `Error` ab (Wurf oder abgelehntes Promise), steht dessen Meldung an der Zelle, sonst zeigt die Zelle den Wert aus `rows`, den die Anwendung aktualisiert. In der Zelle werden nur Datensätze bearbeitet, die je Feld speichern (`R-17`), und nur Felder ohne `dependsOn` (`R-31`); Datensätze mit ausdrücklichem Speichern und abhängige Felder öffnen stattdessen das Detail.
 
 ## Themes, Dichte, Bewegung
 

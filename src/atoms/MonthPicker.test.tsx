@@ -35,7 +35,7 @@ describe('MonthPicker', () => {
     expect(trigger()).toHaveTextContent('März 2026')
     await user.click(trigger())
     expect(cell('Mai 2026')).toHaveTextContent('Mai')
-    expect(cell('Dezember 2026')).toHaveTextContent('Dez')
+    expect(cell('Dez 2026')).toHaveTextContent('Dez')
     expect(screen.getByRole('button', {name: 'Vorheriges Jahr'})).toBeInTheDocument()
   })
 
@@ -43,7 +43,7 @@ describe('MonthPicker', () => {
     const {user, rerender} = renderWithUi(<MonthPicker value="2024-08" onChange={() => {}} />)
     await user.click(trigger())
     expect(screen.getByText('2024')).toBeInTheDocument()
-    expect(cell('August 2024')).toHaveAttribute('aria-selected', 'true')
+    expect(cell('Aug 2024')).toHaveAttribute('aria-selected', 'true')
     await user.keyboard('{Escape}')
     rerender(<MonthPicker value={null} onChange={() => {}} referenceDate={reference} />)
     await user.click(trigger())
@@ -63,7 +63,7 @@ describe('MonthPicker', () => {
     const onChange = vi.fn()
     const {user} = renderWithUi(<MonthPicker value={null} onChange={onChange} referenceDate={reference} />)
     await user.click(trigger())
-    await user.click(cell('September 2026'))
+    await user.click(cell('Sep 2026'))
     expect(onChange).toHaveBeenCalledWith('2026-09')
     expect(screen.queryByRole('grid')).not.toBeInTheDocument()
   })
@@ -76,7 +76,7 @@ describe('MonthPicker', () => {
     expect(screen.getByText('2027')).toBeInTheDocument()
     await user.click(screen.getByRole('button', {name: 'Previous year'}))
     await user.click(screen.getByRole('button', {name: 'Previous year'}))
-    await user.click(cell('January 2025'))
+    await user.click(cell('Jan 2025'))
     expect(onChange).toHaveBeenCalledWith('2025-01')
   })
 
@@ -84,16 +84,16 @@ describe('MonthPicker', () => {
     const onChange = vi.fn()
     const {user} = renderWithUi(<MonthPicker value="2026-12" onChange={onChange} />)
     await user.click(trigger())
-    expect(cell('December 2026')).toHaveFocus()
+    expect(cell('Dec 2026')).toHaveFocus()
     await user.keyboard('{ArrowRight}')
     expect(screen.getByText('2027')).toBeInTheDocument()
-    expect(cell('January 2027')).toHaveFocus()
+    expect(cell('Jan 2027')).toHaveFocus()
     await user.keyboard('{ArrowDown}')
     expect(cell('May 2027')).toHaveFocus()
     await user.keyboard('{ArrowLeft}{ArrowUp}')
-    expect(cell('December 2026')).toHaveFocus()
+    expect(cell('Dec 2026')).toHaveFocus()
     await user.keyboard('{ArrowUp}{ArrowUp}')
-    expect(cell('April 2026')).toHaveFocus()
+    expect(cell('Apr 2026')).toHaveFocus()
     await user.keyboard('{Enter}')
     expect(onChange).toHaveBeenCalledWith('2026-04')
   })
@@ -112,11 +112,11 @@ describe('MonthPicker', () => {
     const onChange = vi.fn()
     const {user} = renderWithUi(<MonthPicker value="2026-05" onChange={onChange} min="2026-03" max="2026-08" />)
     await user.click(trigger())
-    expect(cell('February 2026')).toHaveAttribute('aria-disabled', 'true')
-    expect(cell('September 2026')).toHaveAttribute('aria-disabled', 'true')
-    expect(cell('March 2026')).not.toHaveAttribute('aria-disabled')
-    expect(cell('August 2026')).not.toHaveAttribute('aria-disabled')
-    await user.click(cell('February 2026'))
+    expect(cell('Feb 2026')).toHaveAttribute('aria-disabled', 'true')
+    expect(cell('Sep 2026')).toHaveAttribute('aria-disabled', 'true')
+    expect(cell('Mar 2026')).not.toHaveAttribute('aria-disabled')
+    expect(cell('Aug 2026')).not.toHaveAttribute('aria-disabled')
+    await user.click(cell('Feb 2026'))
     expect(onChange).not.toHaveBeenCalled()
     expect(screen.getByRole('button', {name: 'Previous year'})).toBeDisabled()
     expect(screen.getByRole('button', {name: 'Next year'})).toBeDisabled()
@@ -128,6 +128,34 @@ describe('MonthPicker', () => {
     await user.click(screen.getByRole('button', {name: 'Clear month'}))
     expect(onChange).toHaveBeenCalledWith(null)
     expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+  })
+
+  it('names the popover', async () => {
+    const {user} = renderWithUi(<MonthPicker value={null} onChange={() => {}} />)
+    await user.click(trigger())
+    expect(screen.getByRole('dialog', {name: 'Month'})).toBeInTheDocument()
+  })
+
+  it('names the popover with the German labels', async () => {
+    const {user} = renderWithUi(<MonthPicker value={null} onChange={() => {}} />, {providers: german})
+    await user.click(trigger())
+    expect(screen.getByRole('dialog', {name: 'Monat'})).toBeInTheDocument()
+  })
+
+  it('keeps the clear button outside the trigger button', () => {
+    renderWithUi(<MonthPicker value="2026-05" onChange={() => {}} />)
+    const clear = screen.getByRole('button', {name: 'Clear month'})
+    expect(trigger()).not.toContainElement(clear)
+    expect(clear.closest('button[aria-haspopup="dialog"]')).toBeNull()
+  })
+
+  it('puts the visible month text into the name of each month button', async () => {
+    const {user} = renderWithUi(<MonthPicker value={null} onChange={() => {}} referenceDate={reference} />)
+    await user.click(trigger())
+    for (const gridcell of screen.getAllByRole('gridcell')) {
+      const name = gridcell.getAttribute('aria-label') ?? ''
+      expect(name.split(' ')).toContain(gridcell.textContent)
+    }
   })
 
   it('hides the clear button when clearable is false', () => {

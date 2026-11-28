@@ -116,7 +116,9 @@ export const RichItems: Story = {
 function EmptyDemo() {
   return (
     <div className="w-80">
-      <Combobox items={[]} value={null} onChange={() => {}} />
+      <FormField label="Owner">
+        <Combobox items={[]} value={null} onChange={() => {}} />
+      </FormField>
     </div>
   )
 }

@@ -14,7 +14,7 @@
 //   the today marker. The week starts where the date locale says.
 
 import {useMemo, useState} from 'react'
-import type {ButtonHTMLAttributes, MouseEvent, ReactNode} from 'react'
+import type {ButtonHTMLAttributes, ReactNode} from 'react'
 import {
   endOfMonth, endOfQuarter, endOfWeek, endOfYear, format, parseISO, startOfDay, startOfMonth, startOfQuarter,
   startOfWeek, startOfYear, subDays, subMonths, subWeeks,
@@ -50,12 +50,15 @@ export interface DateRangePickerLabels extends DateRangePresetLabels {
   clear: string
   /** Accessible name of the preset list. */
   presets: string
+  /** Accessible name of the popover. */
+  dialog: string
 }
 
 const defaultLabels: DateRangePickerLabels = {
   placeholder: 'Pick a date range…',
   clear: 'Clear range',
   presets: 'Quick ranges',
+  dialog: 'Date range',
   today: 'Today',
   thisWeek: 'This week',
   lastWeek: 'Last week',
@@ -205,12 +208,7 @@ export function DateRangePicker({
     }
   }
 
-  const handleClear = (event: MouseEvent) => {
-    // The popover must not open when the X is clicked.
-    event.stopPropagation()
-    onChange({from: null, to: null})
-  }
-
+  const showClear = clearable && hasValue && !disabled
   const formatDay = (day: Date) => formatAbsoluteDate(day, 'list', uiLocale)
   const triggerText = !hasValue
     ? (placeholder ?? l.placeholder)
@@ -220,29 +218,32 @@ export function DateRangePicker({
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
-      <PopoverTrigger
-        {...rest}
-        id={ownId ?? contextId}
-        type="button"
-        disabled={disabled}
-        className={pickerTriggerClass(size, className)}
-      >
-        <CalendarDays width={14} height={14} className="text-muted-foreground shrink-0" aria-hidden="true" />
-        <span className={cn('flex-1 truncate', !hasValue && 'text-muted-foreground')}>{triggerText}</span>
-        {clearable && hasValue && !disabled && (
-          <span
-            role="button"
-            tabIndex={-1}
+      {/* The clear button is a sibling of the trigger: a button inside a button is not valid. */}
+      <div className={cn('relative', size === 'sm' ? 'inline-flex' : 'flex')}>
+        <PopoverTrigger
+          {...rest}
+          id={ownId ?? contextId}
+          type="button"
+          disabled={disabled}
+          className={pickerTriggerClass(size, cn(showClear && 'pr-8', className))}
+        >
+          <CalendarDays width={14} height={14} className="text-muted-foreground shrink-0" aria-hidden="true" />
+          <span className={cn('flex-1 truncate', !hasValue && 'text-muted-foreground')}>{triggerText}</span>
+        </PopoverTrigger>
+        {showClear && (
+          <button
+            type="button"
             aria-label={l.clear}
-            onClick={handleClear}
-            className="text-muted-foreground hover:text-foreground shrink-0 inline-flex items-center justify-center"
+            onClick={() => onChange({from: null, to: null})}
+            className="absolute right-2 top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X width={14} height={14} />
-          </span>
+            <X width={14} height={14} aria-hidden="true" />
+          </button>
         )}
-      </PopoverTrigger>
+      </div>
       <PopoverContent
         align="start"
+        aria-label={l.dialog}
         className={cn('w-auto p-0 flex', isMobile ? 'flex-col' : 'flex-row')}
       >
         {list.length > 0 && (

@@ -2,12 +2,22 @@
 
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { DayPicker } from "react-day-picker";
+import { DateLib, DayPicker, type DateLibOptions, type Modifiers } from "react-day-picker";
 
 import { cn } from "../lib/cn";
 import { buttonVariants } from "../atoms/Button";
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
+
+// The accessible name of a day button must contain its visible text, the day
+// number as its own word ("Sunday, 26 April 2026"); the library default
+// ("April 26th, 2026") only has "26th".
+function labelDayButton(date: Date, modifiers: Modifiers, options?: DateLibOptions, dateLib?: DateLib): string {
+  let label = (dateLib ?? new DateLib(options)).format(date, "EEEE, d MMMM yyyy");
+  if (modifiers.today) label = `Today, ${label}`;
+  if (modifiers.selected) label = `${label}, selected`;
+  return label;
+}
 
 function Calendar({ className, classNames, showOutsideDays = true, ...props }: CalendarProps) {
   return (
@@ -56,7 +66,7 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
           "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
         today: "bg-accent text-accent-foreground",
         outside:
-          "day-outside text-muted-foreground opacity-50 aria-selected:bg-accent/50 aria-selected:text-muted-foreground",
+          "day-outside text-muted-foreground aria-selected:bg-accent/50 aria-selected:text-muted-foreground",
         disabled: "text-muted-foreground opacity-50",
         range_middle: "aria-selected:bg-accent aria-selected:text-accent-foreground",
         hidden: "invisible",
@@ -69,6 +79,7 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
         },
       }}
       {...props}
+      labels={{ labelDayButton, ...props.labels }}
     />
   );
 }

@@ -4,19 +4,23 @@
 
 import {useState, type ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
+import {expect, userEvent, waitFor} from 'storybook/test'
 import {Badge, BadgeDot} from '../atoms/Badge'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
 import {formatCurrency} from '../lib/format'
 import type {Action, RowActions as RowActionsOf} from '../lib/actions'
 import {DeleteIcon, EditIcon, ExternalLink} from '../particles/icons'
-import {DataTable, type DataTableSort} from './DataTable'
+import {DataTable, type DataTableCellCommitContext, type DataTableSort} from './DataTable'
 import {
+  editableWorkOrderFields,
   getWorkOrderId,
+  makeEditableWorkOrders,
   makeServerExample,
   makeWorkOrders,
   workOrderFields,
   workOrders,
+  type EditableWorkOrder,
   type WorkOrder,
 } from '../internal/data-table/story-data'
 
@@ -62,6 +66,37 @@ function GroupedTable({initialCollapsed = [], ...props}: TableProps & {initialCo
 function ResizableTable(props: TableProps) {
   const [sizes, setSizes] = useState<Record<string, number>>({})
   return <Table columnSizes={sizes} onColumnSizeChange={setSizes} {...props} />
+}
+
+const SAVE_DELAY = 600
+const REJECTION = 'The amount exceeds the approved limit'
+
+type EditableProps = Partial<ComponentProps<typeof DataTable<EditableWorkOrder>>> & {
+  /** Id of the field whose save is rejected. */
+  rejectField?: string
+}
+
+// The parent owns the rows: a save resolves after a short delay and then updates them.
+function EditableTable({rejectField, ...props}: EditableProps) {
+  const [rows, setRows] = useState(() => makeEditableWorkOrders(12))
+  const onCellCommit = ({row, field, value}: DataTableCellCommitContext<EditableWorkOrder>) => {
+    if (field.id === rejectField) return Promise.reject(new globalThis.Error(REJECTION))
+    return new Promise<void>(resolve => {
+      setTimeout(() => {
+        setRows(current => current.map(entry => (entry.id === row.id ? {...entry, [field.id]: value} : entry)))
+        resolve()
+      }, SAVE_DELAY)
+    })
+  }
+  return (
+    <DataTable<EditableWorkOrder>
+      fields={editableWorkOrderFields}
+      rows={rows}
+      getRowId={getWorkOrderId}
+      onCellCommit={onCellCommit}
+      {...props}
+    />
+  )
 }
 
 const rowActions = (row: WorkOrder): RowActionsOf => {
@@ -200,5 +235,32 @@ export const GermanLocale: Story = {
     <UiI18nProvider {...de}>
       <SelectableTable grouping="status" rows={workOrders.slice(0, 20)} rowActions={rowActions} />
     </UiI18nProvider>
+  ),
+}
+
+// Enter, F2, a double click or typing starts an edit; Enter commits and moves down, Tab moves right, Escape cancels.
+// Closed orders keep their budget; the Urgent column toggles with Space or a click.
+export const Editable: Story = {
+  render: () => <EditableTable />,
+}
+
+// The save of the budget is rejected: the cell keeps the attempted value and shows the message.
+export const EditableError: Story = {
+  render: () => <EditableTable rejectField="budget" />,
+  play: async ({canvasElement}) => {
+    const cell = canvasElement.querySelector<HTMLElement>('tbody td[data-column="budget"]')
+    if (!cell) throw new globalThis.Error('Budget cell not found')
+    await userEvent.dblClick(cell)
+    await userEvent.keyboard('9999{Enter}')
+    await waitFor(() => expect(cell).toHaveAttribute('aria-invalid', 'true'))
+    await waitFor(() => expect(cell).toHaveFocus())
+  },
+}
+
+export const EditableCompact: Story = {
+  render: () => (
+    <div data-density="compact">
+      <EditableTable />
+    </div>
   ),
 }

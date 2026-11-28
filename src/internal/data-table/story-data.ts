@@ -1,7 +1,7 @@
 // One invented, deterministic data set for the DataTable stories and tests:
 // work orders with a status, an owner, a due date, hours and a budget.
 
-import {defineFields, type FieldReference} from '../../lib/fields'
+import {defineFields, type FieldDefinition, type FieldReference} from '../../lib/fields'
 import {aggregateFields} from './list-model'
 import type {DataTableServerGroup, DataTableTotals} from './types'
 
@@ -121,3 +121,37 @@ export function makeServerExample(source: readonly WorkOrder[] = workOrders): Se
   }
   return {rows, groups, totals: {count: source.length, aggregates: aggregateFields(workOrderFields, source)}}
 }
+
+export interface EditableWorkOrder extends WorkOrder {
+  urgent: boolean
+}
+
+export function makeEditableWorkOrders(count: number): EditableWorkOrder[] {
+  return makeWorkOrders(count).map((order, index) => ({...order, urgent: index % 5 === 0}))
+}
+
+/** Owner candidates whose name contains `query`. */
+export async function findOwners(query: string): Promise<FieldReference[]> {
+  const needle = query.trim().toLowerCase()
+  return OWNERS.filter(owner => owner.label.toLowerCase().includes(needle))
+}
+
+const EDITABLE_FIELDS: Record<string, NonNullable<FieldDefinition<EditableWorkOrder>['editable']>> = {
+  title: true,
+  status: true,
+  owner: true,
+  due: true,
+  hoursPlanned: true,
+  // Closed orders keep their budget.
+  budget: row => row.status !== 'done',
+}
+
+/** The work order fields with editing switched on where a person may change the value, and one yes/no field. */
+export const editableWorkOrderFields: FieldDefinition<EditableWorkOrder>[] = [
+  ...workOrderFields.map((field): FieldDefinition<EditableWorkOrder> => {
+    const editable = EDITABLE_FIELDS[field.id]
+    if (editable === undefined) return field
+    return field.type === 'person' ? {...field, editable, loadOptions: findOwners} : {...field, editable}
+  }),
+  {id: 'urgent', label: 'Urgent', type: 'boolean', width: 112, editable: true},
+]

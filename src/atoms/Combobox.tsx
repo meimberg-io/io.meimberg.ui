@@ -36,6 +36,8 @@ export interface ComboboxLabels {
   retry: string
   /** Hinweis, wenn `loadItems` genau `pageSize` Einträge liefert. */
   narrow: string
+  /** Accessible name of the popover and its list. */
+  options: string
 }
 
 const defaultLabels: ComboboxLabels = {
@@ -47,6 +49,7 @@ const defaultLabels: ComboboxLabels = {
   loadError: 'Could not load the list',
   retry: 'Retry',
   narrow: 'Type to narrow the results',
+  options: 'Options',
 }
 
 export interface ComboboxItem {
@@ -128,6 +131,7 @@ export function Combobox<T extends ComboboxItem>({
   const [activeIndex, setActiveIndex] = useState(-1)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
 
   const remote = loadItems !== undefined
   const isSearchable = searchable || remote
@@ -215,6 +219,9 @@ export function Combobox<T extends ComboboxItem>({
   const emptyText = isSearchable && query.trim() !== '' ? l.noResults : l.noOptions
   const showLoading = remote && remoteList.status === 'loading' && filtered.length === 0
   const showError = remote && remoteList.status === 'error'
+  // The listbox holds options only; a loading, error or empty state takes its place (and its id, which
+  // `aria-controls` points at).
+  const showList = !showError && !showLoading && filtered.length > 0
   const showNarrow = remote && remoteList.status === 'success' && filtered.length > 0 && filtered.length >= pageSize
 
   return (
@@ -258,13 +265,15 @@ export function Combobox<T extends ComboboxItem>({
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
+          ref={contentRef}
+          aria-label={l.options}
           align="start"
           sideOffset={6}
           data-slot="combobox-content"
           onOpenAutoFocus={event => {
             event.preventDefault()
             if (isSearchable) inputRef.current?.focus()
-            else listRef.current?.focus()
+            else (listRef.current ?? contentRef.current)?.focus()
           }}
           // `z-60` liegt über Dialog-Overlay und -Content (beide z-50).
           className={cn(
@@ -293,38 +302,39 @@ export function Combobox<T extends ComboboxItem>({
               />
             </div>
           )}
-          <div
-            ref={listRef}
-            id={listId}
-            role="listbox"
-            tabIndex={isSearchable ? undefined : 0}
-            aria-activedescendant={isSearchable ? undefined : activeDescendant}
-            onKeyDown={isSearchable ? undefined : handleListKeyDown}
-            aria-busy={(remote && remoteList.status === 'loading') || undefined}
-            className="min-h-0 flex-1 overflow-y-auto outline-none"
-          >
-            {showError ? (
-              <div role="alert" className="flex items-center gap-2 px-3 py-3">
-                <span className="caption flex-1 text-destructive">{l.loadError}</span>
-                <button
-                  type="button"
-                  onMouseDown={event => event.preventDefault()}
-                  onClick={remoteList.retry}
-                  className="caption cursor-pointer rounded-md px-2 py-1 text-foreground hover:bg-accent focus-ring"
-                >
-                  {l.retry}
-                </button>
-              </div>
-            ) : showLoading ? (
-              <div role="status" className="flex flex-col gap-2 px-3 py-3">
-                <span className="caption text-muted-foreground">{l.loading}</span>
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-              </div>
-            ) : filtered.length === 0 ? (
-              <div className="px-3 py-3 caption text-muted-foreground">{emptyText}</div>
-            ) : (
-              filtered.map((item, index) => (
+          {showError ? (
+            <div id={listId} role="alert" className="flex items-center gap-2 px-3 py-3">
+              <span className="caption flex-1 text-destructive">{l.loadError}</span>
+              <button
+                type="button"
+                onMouseDown={event => event.preventDefault()}
+                onClick={remoteList.retry}
+                className="caption cursor-pointer rounded-md px-2 py-1 text-foreground hover:bg-accent focus-ring"
+              >
+                {l.retry}
+              </button>
+            </div>
+          ) : showLoading ? (
+            <div id={listId} role="status" className="flex flex-col gap-2 px-3 py-3">
+              <span className="caption text-muted-foreground">{l.loading}</span>
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+          ) : !showList ? (
+            <div id={listId} className="px-3 py-3 caption text-muted-foreground">{emptyText}</div>
+          ) : (
+            <div
+              ref={listRef}
+              id={listId}
+              role="listbox"
+              aria-label={l.options}
+              tabIndex={isSearchable ? undefined : 0}
+              aria-activedescendant={isSearchable ? undefined : activeDescendant}
+              onKeyDown={isSearchable ? undefined : handleListKeyDown}
+              aria-busy={(remote && remoteList.status === 'loading') || undefined}
+              className="min-h-0 flex-1 overflow-y-auto outline-none"
+            >
+              {filtered.map((item, index) => (
                 <div
                   key={item.id}
                   id={optionId(index)}
@@ -347,9 +357,9 @@ export function Combobox<T extends ComboboxItem>({
                 >
                   {(renderItem ?? defaultRenderItem)(item)}
                 </div>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
           {showNarrow && <div className="shrink-0 border-t border-border px-3 py-2 caption text-muted-foreground">{l.narrow}</div>}
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>

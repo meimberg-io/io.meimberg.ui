@@ -85,6 +85,30 @@ describe('DatePicker', () => {
     expect(onChange).toHaveBeenCalledWith(null)
   })
 
+  it('renders the clear button as a sibling of the trigger and clears by click and keyboard', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<DatePicker value="2026-05-19" onChange={onChange} allowClear />)
+    const trigger = screen.getByRole('button', {name: /May 19, 2026/})
+    const clearButton = screen.getByRole('button', {name: 'Clear date'})
+    expect(trigger.contains(clearButton)).toBe(false)
+    expect(trigger.querySelector('[role="button"], button')).toBeNull()
+
+    await user.click(clearButton)
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenLastCalledWith(null)
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument()
+
+    await user.tab({shift: true})
+    expect(trigger).toHaveFocus()
+    await user.tab()
+    expect(clearButton).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(onChange).toHaveBeenCalledTimes(2)
+    await user.keyboard(' ')
+    expect(onChange).toHaveBeenCalledTimes(3)
+  })
+
   it('does not render the clear button when allowClear is false', () => {
     render(<DatePicker value="2026-05-19" onChange={() => {}} />)
     expect(screen.queryByRole('button', {name: 'Clear date'})).not.toBeInTheDocument()

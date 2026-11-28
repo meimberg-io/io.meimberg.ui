@@ -20,7 +20,7 @@ function Controlled({
   const [value, setValue] = useState<number | null>(initial)
   return (
     <div className="flex flex-col gap-2 w-full max-w-xs">
-      <NumberField decimals={2} unit="pcs" {...rest} value={value} onChange={setValue} />
+      <NumberField aria-label="Quantity" decimals={2} unit="pcs" {...rest} value={value} onChange={setValue} />
       <span className="caption text-muted-foreground">value: {JSON.stringify(value)}</span>
     </div>
   )

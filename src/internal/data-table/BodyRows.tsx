@@ -10,12 +10,13 @@ import {ChevronRight} from '../../particles/icons'
 import {Skeleton} from '../../ui/skeleton'
 import {formatAggregate, type CellFormatOptions} from './cell-format'
 import {FieldCell} from './cells'
+import {GridCell, type GridEditing} from './GridCell'
 import {defaultGroupLabel} from './group-label'
 import {fillLabel} from './labels'
 import type {GroupItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
 import {summaryCells, type SummaryCell} from './summary'
-import {edgeClass, pinStyle} from './table-styles'
+import {bodyCellClass, edgeClass, pinStyle} from './table-styles'
 import type {DataTableProps} from './types'
 import type {ColumnView, DataTableModel} from './use-data-table'
 
@@ -24,23 +25,14 @@ export interface RowContext<Row extends object> {
   props: DataTableProps<Row>
   format: CellFormatOptions
   scroll: {atStart: boolean; atEnd: boolean}
+  /** Set when the table is a grid with editing in the cell. */
+  edit?: GridEditing<Row>
 }
 
 /** The header row is row 1 of the table. */
 const ROW_INDEX_OFFSET = 2
 
-const PINNED_BODY = 'z-10 bg-card group-hover:bg-surface-2 group-aria-selected:bg-surface-2'
-const PINNED_SUMMARY = 'z-10 bg-surface-2'
 const ROW_FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
-
-function bodyCellClass<Row extends object>(view: ColumnView<Row>, ctx: RowContext<Row>, summary = false): string {
-  return cn(
-    'h-row truncate border-b px-cell-x align-middle',
-    view.numeric && 'text-right',
-    view.pin && (summary ? PINNED_SUMMARY : PINNED_BODY),
-    edgeClass(view, ctx.scroll),
-  )
-}
 
 function RowActionsCell<Row extends object>({row, ctx, tabbable}: {row: Row; ctx: RowContext<Row>; tabbable: boolean}) {
   const actions = ctx.props.rowActions?.(row) ?? {}
@@ -81,7 +73,7 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
       data-index={index}
       aria-rowindex={index + ROW_INDEX_OFFSET}
       aria-selected={model.selectable ? selected : undefined}
-      tabIndex={active ? 0 : -1}
+      tabIndex={active && !ctx.edit ? 0 : -1}
       className={cn('group hover:bg-surface-2 aria-selected:bg-surface-2', ROW_FOCUS)}
       onFocus={() => onActivate(item.key)}
     >
@@ -98,6 +90,8 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
           )
         } else if (view.kind === 'actions') {
           content = <RowActionsCell row={item.row} ctx={ctx} tabbable={active} />
+        } else if (view.field && ctx.edit) {
+          return <GridCell key={view.id} view={view} field={view.field} item={item} rowActive={active} ctx={ctx} edit={ctx.edit} />
         } else if (view.field) {
           content = (
             <FieldCell
@@ -112,7 +106,7 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
           )
         }
         return (
-          <td key={view.id} style={pinStyle(view)} className={cn(bodyCellClass(view, ctx), view.kind === 'actions' && 'overflow-visible')}>
+          <td key={view.id} style={pinStyle(view)} className={cn(bodyCellClass(view, ctx.scroll), view.kind === 'actions' && 'overflow-visible')}>
             {content}
           </td>
         )
@@ -263,7 +257,7 @@ export function SkeletonRow<Row extends object>({ctx}: {ctx: RowContext<Row>}) {
   return (
     <tr>
       {ctx.model.columnViews.map(view => (
-        <td key={view.id} style={pinStyle(view)} className={bodyCellClass(view, ctx)}>
+        <td key={view.id} style={pinStyle(view)} className={bodyCellClass(view, ctx.scroll)}>
           {view.kind === 'field' && <Skeleton className="h-4 w-3/4" />}
         </td>
       ))}

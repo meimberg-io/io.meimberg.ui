@@ -15,7 +15,7 @@
 //   `allowClear` — Kein Datum.
 
 import {useState} from 'react'
-import type {ButtonHTMLAttributes, MouseEvent, ReactNode} from 'react'
+import type {ButtonHTMLAttributes, ReactNode} from 'react'
 import {format, parseISO, startOfToday, addDays, nextSaturday, nextMonday} from 'date-fns'
 import type {Locale} from 'date-fns'
 import {CalendarDays, X, Sun, Armchair, CalendarClock, Ban} from '../particles/icons'
@@ -174,50 +174,53 @@ export function DatePicker({
     setOpen(false)
   }
 
-  const handleClear = (event: MouseEvent) => {
-    // Verhindert, dass das Popover öffnet, wenn der User auf den X-Button klickt.
-    event.stopPropagation()
-    onChange(null)
-  }
+  const showClear = Boolean(allowClear && parsed)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      {/* `focus-ring` greift auch auf `[data-state="open"]` (Radix-Trigger)
-          und ersetzt den `focus:ring-*`. */}
-      <PopoverTrigger
-        {...rest}
-        id={ownId ?? contextId}
-        type="button"
-        disabled={disabled}
-        className={cn(
-          'focus-ring inline-flex items-center rounded-md border border-input bg-background text-left transition-colors cursor-pointer',
-          size === undefined ? DEFAULT_SIZE_CLASS : SIZE_CLASS[size],
-          'hover:bg-accent/50 focus:outline-none',
-          'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-background',
-          className,
-        )}
-      >
-        <CalendarDays
-          width={14}
-          height={14}
-          className="text-muted-foreground shrink-0"
-          aria-hidden="true"
-        />
-        <span className={cn('flex-1 truncate', !parsed && 'text-muted-foreground')}>
-          {parsed ? formatAbsoluteDate(parsed, 'list', uiLocale) : (placeholder ?? l.placeholder)}
-        </span>
-        {allowClear && parsed && (
-          <span
-            role="button"
-            tabIndex={-1}
-            aria-label={l.clear}
-            onClick={handleClear}
-            className="text-muted-foreground hover:text-foreground shrink-0 inline-flex items-center justify-center"
-          >
-            <X width={14} height={14} />
+      {/* The clear button is a sibling of the trigger: a button inside a button is not valid.
+          `focus-ring` also applies to `[data-state="open"]` (Radix trigger) and
+          replaces `focus:ring-*`. */}
+      <div className={cn('relative', size === 'sm' ? 'inline-flex' : 'flex')}>
+        <PopoverTrigger
+          {...rest}
+          id={ownId ?? contextId}
+          type="button"
+          disabled={disabled}
+          className={cn(
+            'focus-ring inline-flex items-center rounded-md border border-input bg-background text-left transition-colors cursor-pointer',
+            size === undefined ? DEFAULT_SIZE_CLASS : SIZE_CLASS[size],
+            'hover:bg-accent/50 focus:outline-none',
+            'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-background',
+            showClear && (size === 'sm' ? 'pr-[30px]' : 'pr-[34px]'),
+            className,
+          )}
+        >
+          <CalendarDays
+            width={14}
+            height={14}
+            className="text-muted-foreground shrink-0"
+            aria-hidden="true"
+          />
+          <span className={cn('flex-1 truncate', !parsed && 'text-muted-foreground')}>
+            {parsed ? formatAbsoluteDate(parsed, 'list', uiLocale) : (placeholder ?? l.placeholder)}
           </span>
+        </PopoverTrigger>
+        {showClear && (
+          <button
+            type="button"
+            aria-label={l.clear}
+            disabled={disabled}
+            onClick={() => onChange(null)}
+            className={cn(
+              'absolute top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+              size === 'sm' ? 'right-[11px]' : 'right-[13px]',
+            )}
+          >
+            <X width={14} height={14} aria-hidden="true" />
+          </button>
         )}
-      </PopoverTrigger>
+      </div>
       <PopoverContent className="w-auto p-0" align="start">
         {showShortcuts && (
           <div className="flex flex-col border-b border-border p-2">

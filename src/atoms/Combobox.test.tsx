@@ -29,6 +29,20 @@ describe('Combobox', () => {
     expect(trigger).toHaveTextContent('Select…')
   })
 
+  it('names the popover and the listbox, and the listbox holds only options', async () => {
+    const {user} = renderWithUi(<Combobox items={items} value={null} onChange={() => {}} />)
+    await user.click(screen.getByRole('combobox'))
+    expect(screen.getByRole('dialog', {name: 'Options'})).toBeInTheDocument()
+    const listbox = screen.getByRole('listbox', {name: 'Options'})
+    expect(Array.from(listbox.children).every(child => child.getAttribute('role') === 'option')).toBe(true)
+  })
+
+  it('names the popover from the German labels', async () => {
+    const {user} = renderWithUi(<Combobox items={items} value={null} onChange={() => {}} />, {messages: deMessages})
+    await user.click(screen.getByRole('combobox'))
+    expect(screen.getByRole('dialog', {name: 'Optionen'})).toBeInTheDocument()
+  })
+
   it('renders the selected item via renderSelected', () => {
     renderWithUi(
       <Combobox items={items} value="c" onChange={() => {}} renderSelected={item => <b>Picked {item.label}</b>} />,
@@ -242,7 +256,7 @@ describe('Combobox with loadItems', () => {
     expect(loadItems).toHaveBeenCalledTimes(1)
     expect(calls[0].query).toBe('')
     expect(screen.getByRole('status')).toHaveTextContent('Loading…')
-    expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
 
     await act(async () => calls[0].resolve([items[0], items[2]]))
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
@@ -301,6 +315,7 @@ describe('Combobox with loadItems', () => {
     await user.click(screen.getByRole('combobox'))
     await act(async () => calls[0].resolve([]))
     expect(screen.getByText('No options')).toBeInTheDocument()
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
   it('shows the error label and retries the last query', async () => {
@@ -313,6 +328,7 @@ describe('Combobox with loadItems', () => {
     await waitFor(() => expect(loadItems).toHaveBeenCalledTimes(2))
     await act(async () => calls[1].reject(new Error('offline')))
     expect(screen.getByRole('alert')).toHaveTextContent('Could not load the list')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', {name: 'Retry'}))
     expect(loadItems).toHaveBeenCalledTimes(3)

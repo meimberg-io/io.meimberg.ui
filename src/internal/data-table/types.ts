@@ -35,6 +35,25 @@ export interface DataTableCellContext<Row> {
   field: FieldDefinition<Row>
 }
 
+/** What `onCellCommit` receives: the row, the field and the new value in the type of the field. */
+export interface DataTableCellCommitContext<Row> {
+  row: Row
+  field: FieldDefinition<Row>
+  value: unknown
+}
+
+/** What a custom cell editor receives. */
+export interface DataTableCellEditorContext<Row> {
+  row: Row
+  field: FieldDefinition<Row>
+  /** The draft value: the stored value, or the attempted value after a failed save. */
+  value: unknown
+  /** Saves `value` and ends the edit; the focus moves to the next row. */
+  commit: (value: unknown) => void
+  /** Ends the edit and keeps the stored value; the focus stays on the cell. */
+  cancel: () => void
+}
+
 export interface DataTableGroupLabelContext<Row> {
   field: FieldDefinition<Row>
   key: string
@@ -80,6 +99,14 @@ export interface DataTableProps<Row> {
   rowActions?: (row: Row) => RowActions
   /** Click on the primary cell, Enter on a focused row. */
   onRowOpen?: (row: Row) => void
+  /**
+   * Saves one value. Presence of this prop turns editing in the cell on for fields with `editable`
+   * (not for fields with `dependsOn`). Reject (throw or return a rejected promise) with an `Error`
+   * whose message is shown at the cell.
+   */
+  onCellCommit?: (context: DataTableCellCommitContext<Row>) => void | Promise<void>
+  /** Overrides the editor per field id. Receives the draft value and commit/cancel callbacks. */
+  editors?: {[fieldId: string]: (context: DataTableCellEditorContext<Row>) => ReactNode}
   /** Presentation overrides by field id; Fachinhalt lives here, not in the field definition. */
   cells?: {[fieldId: string]: (context: DataTableCellContext<Row>) => ReactNode}
   /** Renders a group header label; default: the option label, reference label or formatted value. */

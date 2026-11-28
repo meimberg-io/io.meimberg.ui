@@ -1,14 +1,19 @@
 'use client'
 
-import {useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent} from 'react'
+import {useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent} from 'react'
 import {cn} from '../../lib/cn'
+import {getFieldValue, type FieldDefinition} from '../../lib/fields'
+import {acceptsTypedStart, adjacentColumn, adjacentEditableColumn, cellId, editorKindOf, isCellEditable, isPrintableKey, sameValue} from './cell-edit'
 import type {CellFormatOptions} from './cell-format'
 import {DataRow, FooterRow, GroupRow, SkeletonRow, type RowContext} from './BodyRows'
+import type {EditMove, EditResult} from './CellEditor'
+import type {GridEditing} from './GridCell'
 import {HeaderCell} from './HeaderCell'
 import {indexItemsByKey} from './list-model'
 import {isNavigationKey, nextIndex} from './keyboard'
 import {EmptyBlock, ErrorBlock} from './StateBlocks'
 import type {DataTableProps} from './types'
+import {useCellEditing} from './use-cell-editing'
 import type {DataTableModel} from './use-data-table'
 import {useScrollState, useVirtualRows} from './virtual'
 
@@ -27,7 +32,13 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
   const scrollRef = useRef<HTMLDivElement>(null)
   const scroll = useScrollState(scrollRef)
   const [activeKey, setActiveKey] = useState<string | null>(null)
-  const pendingFocus = useRef<string | null>(null)
+  const [activeColumn, setActiveColumn] = useState<string | null>(null)
+  const pendingFocus = useRef<{key: string; columnId?: string} | null>(null)
+  const flushRef = useRef<(() => void) | null>(null)
+  const draftRef = useRef<unknown>(undefined)
+  const editingOn = props.onCellCommit !== undefined
+  const cellEditing = useCellEditing<Row>(props.onCellCommit)
+  const {session, setSession, saves} = cellEditing
 
   const noRows = props.rows.length === 0
   const showSkeleton = loading && noRows && !error
@@ -36,6 +47,11 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
   const virtualised = maxHeight !== undefined
 
   const indexByKey = useMemo(() => indexItemsByKey(items), [items])
+  // The latest list, for callbacks that run after a save has finished.
+  const latest = useRef({items, indexByKey})
+  useEffect(() => {
+    latest.current = {items, indexByKey}
+  })
   const virtual = useVirtualRows({
     enabled: virtualised && showRows,
     count: items.length,
@@ -51,35 +67,162 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
   const firstRendered = renderedIndexes[0] !== undefined ? items[renderedIndexes[0]]?.key : undefined
   const tabbableKey = activeKey !== null && renderedIndexes.some(index => items[index]?.key === activeKey) ? activeKey : firstRendered
 
+  const columnIds = columnViews.filter(view => view.kind === 'field').map(view => view.id)
+  const focusColumn = activeColumn !== null && columnIds.includes(activeColumn) ? activeColumn : (columnIds[0] ?? '')
+
   useLayoutEffect(() => {
-    const key = pendingFocus.current
-    if (key === null || !scrollRef.current) return
-    const row = Array.from(scrollRef.current.querySelectorAll<HTMLElement>('tr[data-key]')).find(element => element.dataset.key === key)
+    const target = pendingFocus.current
+    if (target === null || !scrollRef.current) return
+    const row = Array.from(scrollRef.current.querySelectorAll<HTMLElement>('tr[data-key]')).find(element => element.dataset.key === target.key)
     if (!row) return
     pendingFocus.current = null
-    row.focus()
+    const cell = editingOn ? Array.from(row.children).find(child => (child as HTMLElement).dataset.column === target.columnId) : undefined
+    ;((cell as HTMLElement | undefined) ?? row).focus()
   })
 
-  const ctx: RowContext<Row> = {model, props, format, scroll}
-
-  const focusItem = (index: number) => {
-    const item = items[index]
+  const focusItem = (index: number, columnId?: string) => {
+    const item = latest.current.items[index]
     if (!item) return
     setActiveKey(item.key)
-    pendingFocus.current = item.key
+    if (columnId !== undefined && item.kind === 'row') setActiveColumn(columnId)
+    pendingFocus.current = {key: item.key, columnId}
     if (virtualised) virtual.virtualizer.scrollToIndex(index, {align: 'auto'})
+  }
+
+  const fieldOf = (columnId: string): FieldDefinition<Row> | undefined => columnViews.find(view => view.id === columnId)?.field
+
+  const startEdit = (rowKey: string, columnId: string, startText?: string) => {
+    const item = items[indexByKey.get(rowKey) ?? -1]
+    const field = fieldOf(columnId)
+    if (!item || item.kind !== 'row' || !field || !isCellEditable(field, item.row, true)) return
+    if (saves[cellId(rowKey, columnId)]?.status === 'pending') return
+    setSession({rowKey, columnId, startText})
+  }
+
+  const toggleBoolean = (rowKey: string, row: Row, field: FieldDefinition<Row>) => {
+    const stored = getFieldValue(field, row)
+    const save = saves[cellId(rowKey, field.id)]
+    const next = (save ? save.value : stored) !== true
+    if (sameValue(stored, next)) cellEditing.revert(rowKey, field.id)
+    else void cellEditing.save(rowKey, row, field, next)
+  }
+
+  const finishEdit = (rowKey: string, row: Row, field: FieldDefinition<Row>, result: EditResult, move: EditMove) => {
+    const saving = cellEditing.finish(rowKey, field.id, row, field, getFieldValue(field, row), result)
+    const index = indexByKey.get(rowKey) ?? -1
+    let target: {index: number; columnId: string} | null = {index, columnId: field.id}
+    if (move === 'leave') target = null
+    else if (move === 'down') {
+      const below = items.findIndex((item, position) => position > index && item.kind === 'row')
+      if (below !== -1) target = {index: below, columnId: field.id}
+    } else if (move === 'next' || move === 'previous') {
+      const column = adjacentEditableColumn(columnViews, field.id, move === 'next' ? 1 : -1, row, true)
+      if (column !== null) target = {index, columnId: column}
+    }
+    if (target && target.index !== -1) focusItem(target.index, target.columnId)
+    // A rejection brings the focus back to the cell, unless the user has moved on since.
+    const movedTo = target && items[target.index] ? {key: items[target.index]!.key, columnId: target.columnId} : null
+    void saving?.then(saved => {
+      if (saved || !movedTo) return
+      const active = document.activeElement
+      const activeCell = active instanceof HTMLElement ? active.closest<HTMLElement>('td[data-column]') : null
+      const activeRow = activeCell?.parentElement
+      const at = (key: string, columnId: string) => activeRow?.dataset.key === key && activeCell?.dataset.column === columnId
+      const untouched = active === null || active === document.body || at(movedTo.key, movedTo.columnId) || at(rowKey, field.id)
+      if (!untouched) return
+      const position = latest.current.indexByKey.get(rowKey)
+      if (position !== undefined) focusItem(position, field.id)
+    })
+  }
+
+  // An open editor outlives a re-render but not its row. A row that has left the visible window commits its edit
+  // before it is unmounted; a row that left it in one jump commits the last draft.
+  const editingIndex = session ? indexByKey.get(session.rowKey) : undefined
+  useEffect(() => {
+    if (!session) return
+    if (editingIndex === undefined) {
+      setSession(null)
+      return
+    }
+    if (!virtualised) return
+    if (!renderedIndexes.includes(editingIndex)) {
+      const item = items[editingIndex]
+      const field = columnViews.find(view => view.id === session.columnId)?.field
+      if (item?.kind === 'row' && field) finishEdit(session.rowKey, item.row, field, {commit: true, value: draftRef.current}, 'leave')
+      return
+    }
+    const range = virtual.virtualizer.range
+    if (range && (editingIndex < range.startIndex || editingIndex > range.endIndex)) flushRef.current?.()
+  })
+
+  const edit: GridEditing<Row> | undefined = editingOn
+    ? {
+        activeColumn: focusColumn,
+        session,
+        saves,
+        flushRef,
+        draftRef,
+        onCellFocus: (rowKey, columnId) => {
+          setActiveKey(rowKey)
+          setActiveColumn(columnId)
+        },
+        start: startEdit,
+        toggle: toggleBoolean,
+        finish: finishEdit,
+      }
+    : undefined
+
+  const ctx: RowContext<Row> = {model, props, format, scroll, edit}
+
+  /** The keys of a focused cell: open the editor, flip a boolean, move between columns. */
+  const onCellKeyDown = (event: KeyboardEvent<HTMLDivElement>, rowKey: string, rowId: string, row: Row, columnId: string) => {
+    const field = fieldOf(columnId)
+    if (!field) return
+    const editable = isCellEditable(field, row, true) && saves[cellId(rowKey, columnId)]?.status !== 'pending'
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault()
+      const column = adjacentColumn(columnViews, columnId, event.key === 'ArrowRight' ? 1 : -1)
+      if (column !== null) focusItem(indexByKey.get(rowKey) ?? -1, column)
+    } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      if (!props.onRowOpen) return
+      event.preventDefault()
+      props.onRowOpen(row)
+    } else if (event.key === 'Enter' || event.key === 'F2') {
+      if (editable && editorKindOf(field) !== 'toggle') {
+        event.preventDefault()
+        startEdit(rowKey, columnId)
+      } else if (event.key === 'Enter' && props.onRowOpen) {
+        event.preventDefault()
+        props.onRowOpen(row)
+      }
+    } else if (event.key === 'Escape') {
+      if (saves[cellId(rowKey, columnId)]) cellEditing.revert(rowKey, columnId)
+    } else if (event.key === ' ') {
+      if (editable && editorKindOf(field) === 'toggle') {
+        event.preventDefault()
+        toggleBoolean(rowKey, row, field)
+      } else if (model.selectable) {
+        event.preventDefault()
+        model.toggleRow(rowId, event.shiftKey)
+      }
+    } else if (editable && acceptsTypedStart(field) && isPrintableKey(event)) {
+      event.preventDefault()
+      startEdit(rowKey, columnId, event.key)
+    }
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement
-    if (target.tagName !== 'TR' || target.dataset.key === undefined) return
-    const index = indexByKey.get(target.dataset.key) ?? -1
+    const cell = editingOn && target.tagName === 'TD' && target.dataset.column !== undefined ? target : null
+    const rowElement = cell ? cell.parentElement : target
+    if (!rowElement || rowElement.tagName !== 'TR' || rowElement.dataset.key === undefined) return
+    const index = indexByKey.get(rowElement.dataset.key) ?? -1
     const item = items[index]
     if (!item) return
 
     if (isNavigationKey(event.key)) {
       event.preventDefault()
-      focusItem(nextIndex(event.key, index, items.length))
+      focusItem(nextIndex(event.key, index, items.length), editingOn ? focusColumn : undefined)
       return
     }
     if (item.kind === 'group') {
@@ -90,6 +233,10 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
         event.preventDefault()
         model.toggleGroupSelection(item.group, props.getRowId)
       }
+      return
+    }
+    if (cell) {
+      onCellKeyDown(event, item.key, item.id, item.row, cell.dataset.column ?? '')
       return
     }
     if (event.key === 'Enter' && props.onRowOpen) {
@@ -118,6 +265,7 @@ export function DesktopTable<Row extends object>({model, props, format}: Desktop
         onKeyDown={onKeyDown}
       >
         <table
+          role={editingOn ? 'grid' : undefined}
           aria-rowcount={rowCountForAria}
           aria-colcount={columnViews.length}
           className="body table-fixed border-separate border-spacing-0"

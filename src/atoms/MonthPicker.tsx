@@ -12,7 +12,7 @@
 //   month and gives the year when there is no value.
 
 import {useEffect, useRef, useState} from 'react'
-import type {ButtonHTMLAttributes, KeyboardEvent, MouseEvent, ReactNode} from 'react'
+import type {ButtonHTMLAttributes, KeyboardEvent, ReactNode} from 'react'
 import {format} from 'date-fns'
 import {CalendarDays, ChevronLeft, ChevronRight, X} from '../particles/icons'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
@@ -29,6 +29,8 @@ export interface MonthPickerLabels {
   clear: string
   previousYear: string
   nextYear: string
+  /** Accessible name of the popover. */
+  dialog: string
 }
 
 const defaultLabels: MonthPickerLabels = {
@@ -36,6 +38,7 @@ const defaultLabels: MonthPickerLabels = {
   clear: 'Clear month',
   previousYear: 'Previous year',
   nextYear: 'Next year',
+  dialog: 'Month',
 }
 
 export interface MonthPickerProps
@@ -153,43 +156,41 @@ export function MonthPicker({
     moveCursor(shiftMonths(cursor, delta))
   }
 
-  const handleClear = (event: MouseEvent) => {
-    // The popover must not open when the X is clicked.
-    event.stopPropagation()
-    onChange(null)
-  }
-
+  const showClear = clearable && selected !== null && !disabled
   const viewYear = cursor.year
   const minYear = parseYearMonth(minKey)?.year
   const maxYear = parseYearMonth(maxKey)?.year
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
-      <PopoverTrigger
-        {...rest}
-        id={ownId ?? contextId}
-        type="button"
-        disabled={disabled}
-        className={pickerTriggerClass(size, className)}
-      >
-        <CalendarDays width={14} height={14} className="text-muted-foreground shrink-0" aria-hidden="true" />
-        <span className={cn('flex-1 truncate', !selected && 'text-muted-foreground')}>
-          {selected ? monthName(selected, 'LLLL yyyy') : (placeholder ?? l.placeholder)}
-        </span>
-        {clearable && selected && !disabled && (
-          <span
-            role="button"
-            tabIndex={-1}
-            aria-label={l.clear}
-            onClick={handleClear}
-            className="text-muted-foreground hover:text-foreground shrink-0 inline-flex items-center justify-center"
-          >
-            <X width={14} height={14} />
+      {/* The clear button is a sibling of the trigger: a button inside a button is not valid. */}
+      <div className={cn('relative', size === 'sm' ? 'inline-flex' : 'flex')}>
+        <PopoverTrigger
+          {...rest}
+          id={ownId ?? contextId}
+          type="button"
+          disabled={disabled}
+          className={pickerTriggerClass(size, cn(showClear && 'pr-8', className))}
+        >
+          <CalendarDays width={14} height={14} className="text-muted-foreground shrink-0" aria-hidden="true" />
+          <span className={cn('flex-1 truncate', !selected && 'text-muted-foreground')}>
+            {selected ? monthName(selected, 'LLLL yyyy') : (placeholder ?? l.placeholder)}
           </span>
+        </PopoverTrigger>
+        {showClear && (
+          <button
+            type="button"
+            aria-label={l.clear}
+            onClick={() => onChange(null)}
+            className="absolute right-2 top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X width={14} height={14} aria-hidden="true" />
+          </button>
         )}
-      </PopoverTrigger>
+      </div>
       <PopoverContent
         align="start"
+        aria-label={l.dialog}
         className="w-64 p-3"
         onOpenAutoFocus={event => {
           event.preventDefault()
@@ -232,7 +233,7 @@ export function MonthPicker({
                     role="gridcell"
                     data-month={key}
                     tabIndex={key === toKey(cursor) ? 0 : -1}
-                    aria-label={monthName(ym, 'LLLL yyyy')}
+                    aria-label={`${monthName(ym, 'LLL')} ${ym.year}`}
                     aria-selected={isSelected}
                     aria-disabled={cellDisabled || undefined}
                     aria-current={key === todayKey ? 'date' : undefined}

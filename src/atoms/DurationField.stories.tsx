@@ -20,7 +20,7 @@ function Controlled({
   const [value, setValue] = useState<number | null>(initial)
   return (
     <div className="flex flex-col gap-2 w-full max-w-xs">
-      <DurationField {...rest} value={value} onChange={setValue} />
+      <DurationField aria-label="Duration" {...rest} value={value} onChange={setValue} />
       <span className="caption text-muted-foreground">value: {JSON.stringify(value)}</span>
     </div>
   )

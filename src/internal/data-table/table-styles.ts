@@ -1,4 +1,5 @@
 import type {CSSProperties} from 'react'
+import {cn} from '../../lib/cn'
 import type {ColumnView} from './use-data-table'
 
 /** Sticky offset of a pinned column. */
@@ -17,4 +18,17 @@ export function edgeClass<Row>(view: ColumnView<Row>, scroll: {atStart: boolean;
   if (view.pin === 'start' && !scroll.atStart) return EDGE_START
   if (view.pin === 'end' && !scroll.atEnd) return EDGE_END
   return undefined
+}
+
+const PINNED_BODY = 'z-10 bg-card group-hover:bg-surface-2 group-aria-selected:bg-surface-2'
+const PINNED_SUMMARY = 'z-10 bg-surface-2'
+
+/** Classes of a body or skeleton cell; `summary` is the pinned look of group header cells. */
+export function bodyCellClass<Row>(view: ColumnView<Row>, scroll: {atStart: boolean; atEnd: boolean}, summary = false): string {
+  return cn(
+    'h-row truncate border-b px-cell-x align-middle',
+    view.numeric && 'text-right',
+    view.pin && (summary ? PINNED_SUMMARY : PINNED_BODY),
+    edgeClass(view, scroll),
+  )
 }

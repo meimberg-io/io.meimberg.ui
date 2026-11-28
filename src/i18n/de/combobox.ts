@@ -9,4 +9,5 @@ export const combobox: ComboboxLabels = {
   loadError: 'Liste konnte nicht geladen werden',
   retry: 'Erneut versuchen',
   narrow: 'Suchbegriff eingrenzen, um weitere Treffer zu sehen',
+  options: 'Optionen',
 }

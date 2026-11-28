@@ -23,7 +23,9 @@ import {useDataTable} from '../internal/data-table/use-data-table'
 
 export type {DataTableLabels} from '../internal/data-table/labels'
 export type {
+  DataTableCellCommitContext,
   DataTableCellContext,
+  DataTableCellEditorContext,
   DataTableError,
   DataTableGroupLabelContext,
   DataTableProps,
