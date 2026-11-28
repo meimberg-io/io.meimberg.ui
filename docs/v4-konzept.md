@@ -392,6 +392,7 @@ Was beim Umsetzen auffällt und nicht sofort behoben wird, steht hier, bis es er
 | Die Auswahl mit Suche gegen den Server lässt die bisherige Liste sichtbar, solange die neue Antwort aussteht. Per Tastatur ist sie dann nicht wählbar, per Maus schon. | `S-02` | Kein Handlungsbedarf. |
 | Eine Zustandsfarbe als Textfarbe (`text-success` statt `text-success-text`) hält den Kontrast nicht. Das Farb-Skript stellt eine Anwendung um, eine Lint-Regel dagegen fehlt. | `S-03` | Regel in `S-06` mit den übrigen Lint-Regeln. |
 | axe misst weder Hover noch Fokus und stuft je Theme rund 490 Stellen als nicht bestimmbar ein. Der Kontrast dieser Zustände ist nur über die Token-Werte gerechnet. | `S-03` | In `S-06` die Zustände Hover und Fokus der gefüllten Bausteine einmal nachmessen. |
+| Auf schmalen Bildschirmen rendern Tabelle, Werkzeugleiste und Listenseite zuerst ihre breite Form und schalten nach dem ersten Messen um. Das gerenderte HTML des Servers ist immer die breite Form; es flackert kurz und montiert doppelt. | `S-03` | Mit `S-05` prüfen, ob die schmale Form allein über CSS-Container wählbar ist; bis dahin kein Handlungsbedarf. |
 | Farbverläufe weichen seit der Umstellung der Farb-Tokens um höchstens eine von 255 Stufen je Kanal ab, weil der Build Farbwerte auf Hex rundet. Flächenfarben sind unverändert. | `S-01` | Kein Handlungsbedarf. |
 
 ## Lücken aus den Beispielen
