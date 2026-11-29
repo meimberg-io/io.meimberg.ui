@@ -1,6 +1,6 @@
 import type {AnchorHTMLAttributes} from 'react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {act, render, screen, waitFor, within} from '@testing-library/react'
+import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {UiLinkProvider} from '../hooks/link-context'
 import {de} from '../i18n/de'
@@ -163,6 +163,32 @@ describe('CommandPalette', () => {
     expect(within(palette()).queryByText('Nothing found.')).not.toBeInTheDocument()
     await user.keyboard('{Enter}')
     await waitFor(() => expect(followed).toHaveBeenCalledWith('/tickets/T-7'))
+  })
+
+  it('runs the first record on Enter in the same frame the search answers', async () => {
+    const user = userEvent.setup()
+    let answer: (records: CommandRecord[]) => void = () => {}
+    const search = vi.fn<CommandSearch>(() => new Promise<readonly CommandRecord[]>(resolve => (answer = resolve)))
+    render(<App search={search} />)
+    await user.keyboard('{Control>}k{/Control}')
+    await user.keyboard('printer')
+    await waitFor(() => expect(search).toHaveBeenLastCalledWith('printer', expect.anything()))
+    await act(async () => answer([{id: 'T-21', label: 'Printer offline', href: '/tickets/T-21'}, {id: 'T-22', label: 'Printer jam', href: '/tickets/T-22'}]))
+    expect(option(/Printer offline/)).toBeInTheDocument()
+    fireEvent.keyDown(within(palette()).getByRole('combobox'), {key: 'Enter'})
+    await waitFor(() => expect(followed).toHaveBeenCalledWith('/tickets/T-21'))
+  })
+
+  it('runs the first enabled sub-action on Enter right after its page opens', async () => {
+    const user = userEvent.setup()
+    const archive = vi.fn()
+    const done = vi.fn()
+    render(<App actions={[{id: 'status', label: 'Set status', children: [{id: 'archive', label: 'Archive', disabled: 'Locked', run: archive}, {id: 'done', label: 'Done', run: done}]}]} />)
+    await user.keyboard('{Control>}k{/Control}')
+    fireEvent.click(option(/Set status/))
+    fireEvent.keyDown(within(palette()).getByRole('combobox'), {key: 'Enter'})
+    await waitFor(() => expect(done).toHaveBeenCalledTimes(1))
+    expect(archive).not.toHaveBeenCalled()
   })
 
   it('says when the search is running, finds nothing or failed, and tries again', async () => {

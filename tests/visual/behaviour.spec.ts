@@ -550,28 +550,57 @@ test.describe('list page zones', () => {
     expect(box.x + box.width).toBeLessThanOrEqual(390)
   })
 
-  /** The tops of the pinned filters, the boxes of the other groups and whether a pinned filter overlaps one. */
-  const toolbarLayout = (page: Page) =>
+  /**
+   * The quick filters in the row of the toolbar: their fields, on how many lines their chips sit, whether one overlaps
+   * another group or sticks out of the frame, and whether "More filters" stands at the end of the row.
+   */
+  const toolbarRow = (page: Page) =>
     page.evaluate(() => {
       const toolbar = document.querySelector('#storybook-root [data-slot="toolbar"]')!
+      const frame = toolbar.getBoundingClientRect()
       const filters = toolbar.querySelector('[data-slot="filters"]')!
       const items = [...filters.children].map(child => child.getBoundingClientRect())
       const others = [...toolbar.children].filter(child => child !== filters).map(child => child.getBoundingClientRect())
       const overlap = items.some(item => others.some(other => item.right > other.left + 0.5 && item.left < other.right - 0.5 && item.bottom > other.top && item.top < other.bottom))
+      const outside = [...toolbar.querySelectorAll('*')].some(element => element.getBoundingClientRect().right > frame.right + 0.5)
       const lines = new Set([...filters.querySelectorAll('[data-slot="filter-choice"]')].map(chip => Math.round(chip.getBoundingClientRect().top)))
-      return {items: items.length, lines: lines.size, overlap, hidden: toolbar.querySelector('[data-slot="hidden-pinned"]')?.textContent ?? null}
+      const fields = [...filters.querySelectorAll('[data-slot="filter-chips"]')].map(group => group.getAttribute('data-field'))
+      const last = filters.lastElementChild
+      return {fields, lines: lines.size, overlap, outside, moreLast: last?.getAttribute('data-slot') === 'more-filters'}
     })
 
-  test('PinnedFiltersInTwoRows: three groups of chips share two rows beside the first row of the other groups', async ({page}) => {
-    await openStory(page, 'PinnedFiltersInTwoRows', '06 Organisms/Toolbar')
-    expect(await toolbarLayout(page)).toEqual({items: 3, lines: 2, overlap: false, hidden: null})
+  /** Opens "More filters" and reads the fields it holds and on how many lines the chips of each one sit. */
+  async function moreFilters(page: Page) {
+    await page.locator('#storybook-root [data-slot="more-filters"]').click()
+    const menu = page.getByRole('dialog', {name: 'More filters'})
+    await expect(menu).toBeVisible()
+    return menu.evaluate(element =>
+      [...element.querySelectorAll('[data-slot="filter-chips"]')].map(group => ({
+        field: group.getAttribute('data-field'),
+        lines: new Set([...group.querySelectorAll('[data-slot="filter-choice"]')].map(chip => Math.round(chip.getBoundingClientRect().top))).size,
+      })),
+    )
+  }
+
+  const PINNED = ['status', 'due', 'billable']
+
+  test('QuickFiltersInOneRow: the quick filters keep to one row beside the other groups and the rest stands in "More filters"', async ({page}) => {
+    await openStory(page, 'QuickFiltersInOneRow', '06 Organisms/Toolbar')
+    const row = await toolbarRow(page)
+    expect(row).toMatchObject({lines: 1, overlap: false, outside: false, moreLast: true})
+    expect(row.fields.length).toBeGreaterThan(0)
+    const menu = await moreFilters(page)
+    expect([...row.fields, ...menu.map(group => group.field)]).toEqual(PINNED)
   })
 
-  test('ChipGroupWiderThanARow: a chip group wider than a row breaks into two rows and the rest moves behind the menu', async ({page}) => {
-    await openStory(page, 'ChipGroupWiderThanARow', '06 Organisms/Toolbar')
-    const layout = await toolbarLayout(page)
-    expect(layout).toMatchObject({items: 1, lines: 2, overlap: false})
-    expect(layout.hidden).toContain('2')
+  test('ChipGroupInMoreFilters: a chip group wider than the room of the row moves into "More filters" with the groups after it and wraps there', async ({page}) => {
+    await openStory(page, 'ChipGroupInMoreFilters', '06 Organisms/Toolbar')
+    const row = await toolbarRow(page)
+    expect(row).toMatchObject({overlap: false, outside: false, moreLast: true})
+    expect(row.lines).toBeLessThanOrEqual(1)
+    const menu = await moreFilters(page)
+    expect([...row.fields, ...menu.map(group => group.field)]).toEqual(PINNED)
+    expect(menu[0]!.lines).toBeGreaterThan(1)
   })
 })
 

@@ -88,6 +88,13 @@ export function FilterPanel<Row>({initialField, labels, className}: FilterPanelP
           placeholder={l.searchFields}
           value={query}
           onChange={event => setQuery(event.target.value)}
+          onKeyDown={event => {
+            // Enter opens the field when the search has narrowed the list to it, unless it is locked.
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing || listed.length !== 1) return
+            event.preventDefault()
+            const only = listed[0]
+            if (only !== undefined && lockingField(only, collection.fields, dependencyFilters) === null) setFieldId(only.id)
+          }}
         />
       )}
       <ul aria-label={l.fields} className="-mx-1 flex max-h-80 flex-col overflow-y-auto">

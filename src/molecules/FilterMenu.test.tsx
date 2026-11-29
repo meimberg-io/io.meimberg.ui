@@ -48,6 +48,17 @@ describe('FilterMenu', () => {
       expect(within(dialog).getByText('No field matches')).toBeInTheDocument()
     })
 
+    it('opens the one field the search leaves on Enter', async () => {
+      const {user, dialog} = await openMenu()
+      const search = within(dialog).getByRole('textbox', {name: 'Search fields…'})
+      await user.type(search, 'st{Enter}')
+      expect(within(dialog).getByRole('list', {name: 'Fields'})).toBeInTheDocument()
+      await user.type(search, 'at{Enter}')
+      expect(within(dialog).getByRole('button', {name: 'Back to the fields'})).toBeInTheDocument()
+      expect(within(dialog).getByText('Status')).toBeInTheDocument()
+      expect(within(dialog).queryByRole('list', {name: 'Fields'})).not.toBeInTheDocument()
+    })
+
     it('has no search for a short list and leaves out fields that are not filterable', async () => {
       const fields = defineFields<ServiceRequest>([
         {id: 'id', label: 'Number', type: 'text', filterable: false},
@@ -413,6 +424,8 @@ describe('FilterMenu', () => {
       expect(owner).toHaveAttribute('aria-disabled', 'true')
       expect(owner).toHaveTextContent('Set Team first')
       await user.click(owner)
+      expect(within(dialog).getByRole('list', {name: 'Fields'})).toBeInTheDocument()
+      await user.type(within(dialog).getByRole('textbox', {name: 'Search fields…'}), 'owner{Enter}')
       expect(within(dialog).getByRole('list', {name: 'Fields'})).toBeInTheDocument()
     })
 

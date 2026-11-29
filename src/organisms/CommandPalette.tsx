@@ -212,6 +212,17 @@ export function CommandPalette({search, recent, searchDelay = 200, shortcut = 'm
       event.preventDefault()
       setSubPage(null)
     }
+    // cmdk runs only the entry it has selected. Entries that appear while a search is typed, such as the records
+    // `search` answers with, or the sub-actions of a page, render before cmdk selects one, so Enter in that moment
+    // runs the first entry that can be chosen.
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+      const root = list.current
+      if (root === null || root.querySelector('[cmdk-item][aria-selected="true"]') !== null) return
+      const first = root.querySelector<HTMLElement>('[cmdk-item]:not([aria-disabled="true"])')
+      if (first === null) return
+      event.preventDefault()
+      first.click()
+    }
   }
 
   const actionItem = (source: CommandSource, action: Action) => {
@@ -268,9 +279,8 @@ export function CommandPalette({search, recent, searchDelay = 200, shortcut = 'm
   const found = records.settled && subPage === null ? records.items : NO_RECORDS
 
   // cmdk selects the first entry when the typed text changes, not when records arrive later or a page of sub-actions
-  // opens; the entry it chose may be gone by then, and Enter would choose nothing. Home, cmdk's own key, then selects
-  // the first entry, so its `aria-activedescendant` follows too. It runs a frame later, once cmdk has filtered and
-  // sorted the new entries.
+  // opens; the entry it chose may be gone by then. Home, cmdk's own key, then selects the first entry, so its
+  // `aria-activedescendant` follows too. It runs a frame later, once cmdk has filtered and sorted the new entries.
   useEffect(() => {
     if (!open) return
     const frame = requestAnimationFrame(() => {
