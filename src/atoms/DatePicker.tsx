@@ -20,11 +20,11 @@ import {useState} from 'react'
 import type {ButtonHTMLAttributes, ReactNode} from 'react'
 import {format, parseISO, startOfDay, addDays, nextSaturday, nextMonday} from 'date-fns'
 import type {Locale} from 'date-fns'
-import {CalendarDays, X, Sun, Armchair, CalendarClock, Ban} from '../particles/icons'
+import {CalendarDays, ChevronDown, X, Sun, Armchair, CalendarClock, Ban} from '../particles/icons'
 import {Calendar} from '../ui/calendar'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {cn} from '../lib/cn'
-import {pickerTriggerClass} from './internal/pickerTrigger'
+import {isCompactPicker, pickerTriggerClass} from './internal/pickerTrigger'
 import {usePickerTriggerName} from './internal/pickerTriggerName'
 import type {IconComponent} from '../lib/variants'
 import {formatAbsoluteDate} from '../lib/datetime'
@@ -37,8 +37,9 @@ import {useDateLocale, useLabels, useUiLocale} from '../i18n/context'
  *   - `lg`: fixed 40 px, `w-full`.
  *   - `sm`: 32 px, `w-auto` — Property-Bars in Dialogen neben
  *     `<Chip size="sm">` / `<Select size="sm">`.
+ *   - `xs`: 26 px, `w-auto` — the chip of a record's head row, with a chevron.
  */
-export type DatePickerSize = 'sm' | 'lg'
+export type DatePickerSize = 'xs' | 'sm' | 'lg'
 
 export interface DatePickerLabels {
   placeholder: string
@@ -87,7 +88,7 @@ export interface DatePickerProps
   allowClear?: boolean
   /** Quick-Actions über dem Kalender. Default `true`. */
   showShortcuts?: boolean
-  /** Trigger-Größe. Default `lg` (40 px). `sm` (32 px) für Property-Bars.
+  /** Trigger-Größe. Default `lg` (40 px). `sm` (32 px) für Property-Bars, `xs` (26 px) as a chip.
    *  Weitere Größen hier ergänzen, **nicht** per className-Override. */
   size?: DatePickerSize
   /** Content below the picker, e.g. the actions of a field; `close` closes the popover. */
@@ -194,14 +195,14 @@ export function DatePicker({
       {/* The clear button is a sibling of the trigger: a button inside a button is not valid.
           `focus-ring` also applies to `[data-state="open"]` (Radix trigger) and
           replaces `focus:ring-*`. */}
-      <div className={cn('relative', size === 'sm' ? 'inline-flex max-w-full' : 'flex')}>
+      <div className={cn('relative', isCompactPicker(size) ? 'inline-flex max-w-full' : 'flex')}>
         <PopoverTrigger
           {...rest}
           {...name.triggerProps}
           id={ownId ?? contextId}
           type="button"
           disabled={disabled}
-          className={pickerTriggerClass(size, cn(showClear && (size === 'sm' ? 'pr-[30px]' : 'pr-[34px]'), className))}
+          className={pickerTriggerClass(size, cn(showClear && (size === 'xs' ? 'pr-6' : size === 'sm' ? 'pr-[30px]' : 'pr-[34px]'), className))}
         >
           <CalendarDays
             width={14}
@@ -212,6 +213,7 @@ export function DatePicker({
           <span id={name.textId} className={cn('flex-1 truncate', !parsed && 'text-muted-foreground')}>
             {triggerText}
           </span>
+          {size === 'xs' && !showClear && <ChevronDown aria-hidden className="size-[11px]! text-muted-foreground" />}
         </PopoverTrigger>
         {name.labelElement}
         {showClear && (
@@ -222,10 +224,10 @@ export function DatePicker({
             onClick={() => onChange(null)}
             className={cn(
               'absolute top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
-              size === 'sm' ? 'right-[11px]' : 'right-[13px]',
+              size === 'xs' ? 'right-1.5' : size === 'sm' ? 'right-[11px]' : 'right-[13px]',
             )}
           >
-            <X width={14} height={14} aria-hidden="true" />
+            <X width={14} height={14} aria-hidden="true" className={size === 'xs' ? 'size-3' : undefined} />
           </button>
         )}
       </div>

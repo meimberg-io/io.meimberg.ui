@@ -16,6 +16,7 @@
 import {useEffect, useRef, useState, type MouseEvent} from 'react'
 import {Button, type ButtonTone, type ButtonVariant} from '../atoms/Button'
 import {IconButton, type IconButtonTone, type IconButtonVariant} from '../atoms/IconButton'
+import {afterConfirm, useActionConfirmHost} from '../hooks/action-confirm-context'
 import {openActionInput, opensActionInput, useActionInputHost} from '../hooks/action-input-context'
 import {useLinkComponent, type LinkComponent} from '../hooks/link-context'
 import {actionLinkTarget, isActionDisabled, subActions, type Action} from '../lib/actions'
@@ -72,6 +73,7 @@ function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
  */
 function useActionRunner(action: Action, onDone: (() => void) | undefined): {busy: boolean; run: () => void} {
   const host = useActionInputHost()
+  const confirmHost = useActionConfirmHost()
   const [busy, setBusy] = useState(false)
   const mounted = useRef(true)
   useEffect(() => {
@@ -85,6 +87,9 @@ function useActionRunner(action: Action, onDone: (() => void) | undefined): {bus
       openActionInput(host, action, onDone)
       return
     }
+    afterConfirm(confirmHost, action, () => runNow())
+  }
+  const runNow = () => {
     const result = action.run?.()
     if (!isPromiseLike(result)) {
       onDone?.()

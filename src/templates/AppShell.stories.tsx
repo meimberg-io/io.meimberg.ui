@@ -2,8 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {AppShell} from './AppShell'
 import {AppSidebar, type SidebarNavGroup} from '../organisms/AppSidebar'
 import {Breadcrumbs} from '../organisms/Breadcrumbs'
-import {House, FolderKanban, ListTodo, Settings} from '../particles/icons'
-import {ThemeToggle} from '../atoms/ThemeToggle'
+import {Bell, House, FolderKanban, ListTodo, Plus, Settings} from '../particles/icons'
 
 const meta: Meta<typeof AppShell> = {
   title: '05 Templates/AppShell',
@@ -45,7 +44,11 @@ export const Default: Story = {
           items={[{label: 'Projects'}]}
         />
       }
-      headerEnd={<ThemeToggle />}
+      themeToggle
+      headerActions={[
+        {id: 'capture', label: 'Capture', icon: Plus, shortcut: 'mod+shift+c', run: () => {}},
+        {id: 'notifications', label: 'Notifications', icon: Bell, count: 3, run: () => {}},
+      ]}
     >
       <div className="p-8">
         <h1 className="heading-1">Projects</h1>

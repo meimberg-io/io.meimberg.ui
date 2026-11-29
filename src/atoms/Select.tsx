@@ -19,7 +19,7 @@
 
 import {createContext, useContext, type ComponentPropsWithoutRef, type ReactNode, type Ref} from 'react'
 import * as SelectPrimitive from '@radix-ui/react-select'
-import {Check, ChevronDown} from '../particles/icons'
+import {Check, ChevronDown, X} from '../particles/icons'
 import {Tooltip, TooltipContent, TooltipTrigger} from '../ui/tooltip'
 import {useFormFieldId} from '../molecules/FormField'
 import {cn} from '../lib/cn'
@@ -101,13 +101,15 @@ export interface SelectTriggerProps extends Omit<ComponentPropsWithoutRef<typeof
   leading?: ReactNode
   /** Nur `pill`: blendet Label + Chevron unterhalb des Breakpoints aus. */
   compactBelow?: Breakpoint
+  /** Only `field`: the chevron at the end; a clear button that stands there replaces it. Default true. */
+  chevron?: boolean
   /** Label. */
   children: ReactNode
   ref?: Ref<HTMLButtonElement>
 }
 
 function SelectTrigger({
-  variant = 'field', size, leading, compactBelow = 'none', children, className, id, ...rest
+  variant = 'field', size, leading, compactBelow = 'none', chevron: showChevron = true, children, className, id, ...rest
 }: SelectTriggerProps) {
   const contextId = useFormFieldId()
   const effectiveSize = size ?? DEFAULT_SIZE[variant]
@@ -131,9 +133,11 @@ function SelectTrigger({
         >
           {leading}
           <span className="flex-1 min-w-0 truncate">{children}</span>
-          <SelectPrimitive.Icon asChild>
-            <ChevronDown className={cn('shrink-0 text-muted-foreground', chevron)} />
-          </SelectPrimitive.Icon>
+          {showChevron && (
+            <SelectPrimitive.Icon asChild>
+              <ChevronDown className={cn('shrink-0 text-muted-foreground', chevron)} />
+            </SelectPrimitive.Icon>
+          )}
         </SelectPrimitive.Trigger>
       </TriggerSizeContext.Provider>
     )
@@ -379,6 +383,13 @@ type SelectBase<T extends string> = {
   /** Default: ID aus dem umgebenden `FormField`. */
   id?: string
   className?: string
+  /**
+   * Only `field`: a clear button inside the trigger at its end, in place of the chevron, while a value is chosen.
+   * It needs `clearButtonLabel` as its name.
+   */
+  onClear?: () => void
+  /** Accessible name of the clear button of `onClear`. */
+  clearButtonLabel?: string
 } & Omit<ComponentPropsWithoutRef<'button'>, 'value' | 'onChange' | 'children'>
 
 export type SelectProps<T extends string> = SelectBase<T> & (
@@ -390,7 +401,7 @@ export type SelectProps<T extends string> = SelectBase<T> & (
 export function Select<T extends string>(props: SelectProps<T>) {
   const {
     value, options, variant = 'field', size, placeholder, compactBelow, disabled, id, className,
-    clearLabel, onChange, ...rest
+    clearLabel, onChange, onClear, clearButtonLabel, ...rest
   } = props
   const selected = value != null ? options.find(o => o.value === value) ?? null : null
 
@@ -423,20 +434,43 @@ export function Select<T extends string>(props: SelectProps<T>) {
       ? <span className="text-muted-foreground">{emptyContent}</span>
       : emptyContent
 
+  const showClear = variant === 'field' && onClear !== undefined && selected !== null && !disabled
+  const trigger = (
+    <SelectTrigger
+      variant={variant}
+      size={size}
+      compactBelow={compactBelow}
+      leading={leading}
+      chevron={!showClear}
+      id={id}
+      className={cn(showClear && 'pr-9', className)}
+      aria-label={pillAriaLabel}
+      {...rest}
+    >
+      {triggerContent}
+    </SelectTrigger>
+  )
+
   return (
     <SelectRoot value={value} onValueChange={handleChange} disabled={disabled}>
-      <SelectTrigger
-        variant={variant}
-        size={size}
-        compactBelow={compactBelow}
-        leading={leading}
-        id={id}
-        className={className}
-        aria-label={pillAriaLabel}
-        {...rest}
-      >
-        {triggerContent}
-      </SelectTrigger>
+      {variant === 'field' && onClear !== undefined ? (
+        // The clear button is a sibling of the trigger: a button inside a button is not valid.
+        <div data-slot="select-frame" className="relative flex min-w-0 max-w-full">
+          {trigger}
+          {showClear && (
+            <button
+              type="button"
+              aria-label={clearButtonLabel}
+              onClick={onClear}
+              className="absolute top-1/2 right-[11px] inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X width={14} height={14} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      ) : (
+        trigger
+      )}
       <SelectContent>
         {clearLabel !== undefined && <SelectClearItem>{clearLabel}</SelectClearItem>}
         {options.map(o => (

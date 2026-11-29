@@ -112,6 +112,23 @@ describe('filterChipSet', () => {
     expect(named.chips.map(chip => chip.label)).toEqual(['Done', 'Open'])
   })
 
+  it('offers one toggle for a yes/no field that asks for no chips, named by the field', () => {
+    expect(filterChipSet(field({id: 'done', label: 'Done', type: 'boolean'}), context)).toEqual({
+      kind: 'either',
+      chips: [{key: 'true', label: 'Done', condition: {field: 'done', operator: 'is', values: ['true']}}],
+    })
+    const onlyOpen = filterChipSet(field({id: 'done', label: 'Done', type: 'boolean', filterValues: ['false'], labels: {true: 'Done', false: 'Open'}}), context)!
+    expect(onlyOpen.chips.map(chip => [chip.key, chip.label])).toEqual([['false', 'Open']])
+    const unnamed = filterChipSet(field({id: 'done', label: 'Done', type: 'boolean', filterValues: ['false']}), context)!
+    expect(unnamed.chips.map(chip => chip.label)).toEqual(['Done: No'])
+  })
+
+  it('carries the icon of an option to its chip', () => {
+    const Glyph = () => null
+    const set = filterChipSet(field({id: 'status', label: 'Status', type: 'select', filterAs: 'chips', options: [{value: 'open', label: 'Open', icon: Glyph}]}), context)!
+    expect(set.chips[0]!.icon).toBe(Glyph)
+  })
+
   it('offers the date chips of the field, with overdue for a field grouped by due', () => {
     const due = filterChipSet(field({id: 'due', label: 'Due', type: 'date', groupBy: 'due', filterAs: 'chips'}), context)!
     expect(due.kind).toBe('one')

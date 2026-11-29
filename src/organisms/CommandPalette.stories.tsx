@@ -7,7 +7,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {expect, userEvent, within} from 'storybook/test'
 import {de} from '../i18n/de'
 import {UiI18nProvider} from '../i18n/context'
-import {RequestRow, requestBulkActions, requestRowActions} from '../internal/record-list/story-parts'
+import {requestRow, requestBulkActions, requestRowActions} from '../internal/record-list/story-parts'
 import type {Action} from '../lib/actions'
 import {AppShell} from '../templates/AppShell'
 import {ListPage} from '../templates/ListPage'
@@ -78,7 +78,7 @@ function RequestsApp(palette: Omit<CommandPaletteProps, 'open' | 'onOpenChange'>
         collection={collection}
         content={{
           table: <CollectionTable<ServiceRequest> aria-label="Service requests" pinned={['id', 'title']} />,
-          list: <CollectionList<ServiceRequest> aria-label="Service requests" renderRow={request => <RequestRow request={request} />} />,
+          list: <CollectionList<ServiceRequest> aria-label="Service requests" renderRow={requestRow} />,
         }}
         toolbarActions={[{id: 'export', label: 'Export', icon: Download, shortcut: 'shift+e', run: () => {}}]}
         rowActions={requestRowActions}

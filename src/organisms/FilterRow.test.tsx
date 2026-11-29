@@ -185,9 +185,9 @@ describe('FilterRow', () => {
       expect(rowChipTexts()).toEqual(['Team is Workplace'])
     })
 
-    it('shows the condition of a pinned control that has moved behind the filter menu', () => {
-      // Rows of 150 px for controls of 100 px: status and priority stay, the owner moves to the menu.
-      const restore = mockLayout({containerWidth: 150, itemWidth: 100})
+    it('shows the condition of a quick filter that has moved into "More filters"', () => {
+      // A row of 270 px for quick filters of 100 px and a menu of 60 px: status and priority stay, the owner moves.
+      const restore = mockLayout({containerWidth: 270, itemWidth: 100})
       try {
         renderZone(zone, {initialView: 'open', initialState: {filters: [{field: 'status', operator: 'in', values: ['new']}, {field: 'owner', operator: 'in', values: ['p-03']}]}})
         expect(within(screen.getByRole('group', {name: 'Filters'})).queryByRole('button', {name: /^Owner/})).toBeNull()

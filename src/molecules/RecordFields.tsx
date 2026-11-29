@@ -2,7 +2,8 @@
 
 // RecordFields — several fields of the surrounding `Form` in one layout: label
 // above (`stacked`), label in a column beside (`inline`, a property column) or
-// a row of compact chips (`chips`, the property row of a dialog, gap 41). The
+// a row of chips (`chips`, the head row of a record, gap 41), each of one
+// family in height, radius and type, a field that only reads included. The
 // fields come as placements; an entry naming no field of the form throws. A
 // placement's own `presentation` wins over the one of the fields. With
 // `title` the fields stand in a section under a heading as `FormSection` sets it.

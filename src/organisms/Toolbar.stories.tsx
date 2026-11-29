@@ -7,8 +7,15 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import type {Action} from '../lib/actions'
 import type {FieldDefinition} from '../lib/fields'
-import {Download, Printer, RefreshCw, Upload} from '../particles/icons'
-import {chipServiceRequestFields, chipServiceRequestViews, StoryCollection, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
+import {AppWindow, Download, Headset, Monitor, Printer, RefreshCw, Server, Upload} from '../particles/icons'
+import {
+  chipServiceRequestFields,
+  chipServiceRequestViews,
+  serviceRequestFields,
+  StoryCollection,
+  type ServiceRequest,
+  type StoryCollectionOptions,
+} from './collection-story-data'
 import {Toolbar, type ToolbarProps} from './Toolbar'
 
 const meta: Meta<typeof Toolbar> = {
@@ -19,6 +26,17 @@ const meta: Meta<typeof Toolbar> = {
 export default meta
 
 type Story = StoryObj<typeof meta>
+
+const TEAM_ICONS = {'service-desk': Headset, infrastructure: Server, workplace: Monitor, applications: AppWindow} as const
+
+/** The story fields with the status as chips, a team of one value with icons and a yes/no field as a toggle. */
+const familyFields: FieldDefinition<ServiceRequest>[] = serviceRequestFields.map(field => {
+  if (field.id === 'status' && field.type === 'select') return {...field, filterAs: 'chips'}
+  if (field.id === 'team' && field.type === 'select') {
+    return {...field, maxValues: 1, options: field.options.map(option => ({...option, icon: TEAM_ICONS[option.value as keyof typeof TEAM_ICONS]}))}
+  }
+  return field
+})
 
 const ACTIONS: Action[] = [
   {
@@ -64,7 +82,7 @@ export const WithoutSearch: Story = {
   render: () => <Bar toolbar={{search: false, actions: ACTIONS.slice(0, 1)}} />,
 }
 
-/** Pinned controls that do not fit into two rows are left out and stay reachable through the filter menu, whose button counts them. */
+/** Quick filters that do not fit into the row move into "More filters" at its end, which counts the conditions they carry. */
 export const Narrow: Story = {
   render: () => <Bar width={620} initialView="open" toolbar={{actions: ACTIONS.slice(0, 1)}} />,
 }
@@ -94,9 +112,36 @@ export const PinnedFiltersAsChipsWithCounts: Story = {
   render: () => <Bar fields={chipServiceRequestFields} views={chipServiceRequestViews} initialView="open" filterCounts />,
 }
 
-/** A row of chips wraps and overflows as one item: what does not fit into two rows moves behind the filter menu. */
+/** A row of chips moves into "More filters" as one item and wraps there. */
 export const PinnedFiltersAsChipsNarrow: Story = {
   render: () => <Bar width={640} fields={chipServiceRequestFields} views={chipServiceRequestViews} initialView="open" filterCounts />,
+}
+
+/**
+ * Quick filters of every form in one toolbar: chips, a menu of one value with icons, a list of values, a date pill and
+ * a toggle share one height, radius and type.
+ */
+export const OneFormForEveryQuickFilter: Story = {
+  render: () => <Bar fields={familyFields} views={[]} defaults={{pinnedFilters: ['status', 'team', 'priority', 'due', 'billable']}} filterCounts />,
+}
+
+/**
+ * `defaults.pinnedFilters`: the views "All" and "Mine" set no list of their own and take the one of the collection;
+ * "Urgent" pins its own. A view the user saves from "All" takes the defaults as well.
+ */
+export const PinnedFiltersOfTheCollection: Story = {
+  render: () => (
+    <Bar
+      fields={familyFields}
+      views={[
+        {id: 'all', label: 'All requests', readonly: true, state: {}},
+        {id: 'urgent', label: 'Urgent', readonly: true, state: {filters: [{field: 'priority', operator: 'in', values: ['urgent']}]}, pinnedFilters: ['owner']},
+      ]}
+      initialUserViews={[{id: 'view-mine', label: 'Mine', state: {search: 'printer'}}]}
+      initialView="view-mine"
+      defaults={{pinnedFilters: ['team', 'status', 'billable']}}
+    />
+  ),
 }
 
 /** In the compact density padding and gaps are narrower; the controls keep their size. */
@@ -105,21 +150,20 @@ export const Compact: Story = {
 }
 
 /**
- * The pinned filters flow into a second row before one of them moves behind the filter menu; the filter menu,
- * display, search and actions stay on the first row. Here three groups of chips share 1240 px with the search and
- * one action: the first group fills row one, the other two share row two.
+ * The quick filters keep to one row beside the filter menu, display, search and actions. Here three groups of chips
+ * share 1240 px with the search and one action: what does not fit moves into "More filters".
  */
-export const PinnedFiltersInTwoRows: Story = {
+export const QuickFiltersInOneRow: Story = {
   render: () => (
     <Bar width={1240} fields={chipServiceRequestFields} views={chipServiceRequestViews} initialView="open" filterCounts toolbar={{actions: ACTIONS.slice(0, 1)}} />
   ),
 }
 
 /**
- * A chip group wider than a row breaks between its chips and takes whole rows. In 900 px the status chips take both
- * rows; the two groups after them move behind the filter menu, whose button counts them.
+ * A chip group wider than the room of the row moves into "More filters" with the groups after it; in the menu its
+ * chips wrap. Here in 900 px.
  */
-export const ChipGroupWiderThanARow: Story = {
+export const ChipGroupInMoreFilters: Story = {
   render: () => (
     <Bar width={900} fields={chipServiceRequestFields} views={chipServiceRequestViews} initialView="open" filterCounts toolbar={{actions: ACTIONS.slice(0, 1)}} />
   ),
@@ -134,7 +178,7 @@ export const PinnedYesNoChips: Story = {
 }
 
 /** The same rule in the compact density. */
-export const PinnedFiltersInTwoRowsCompact: Story = {
+export const QuickFiltersInOneRowCompact: Story = {
   render: () => (
     <Bar
       width={1240}
@@ -149,7 +193,7 @@ export const PinnedFiltersInTwoRowsCompact: Story = {
 }
 
 /**
- * Before a pinned filter moves behind the filter menu, the labels of the actions give way to their icons. In 780 px
+ * Before a quick filter moves into "More filters", the labels of the actions give way to their icons. In 780 px
  * the three pinned filters keep their place beside the icons; in 1080 px the labels come back.
  */
 export const LabelsGiveWayToFilters: Story = {

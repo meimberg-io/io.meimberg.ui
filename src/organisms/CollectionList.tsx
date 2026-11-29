@@ -21,7 +21,7 @@ import {useLabels} from '../i18n/context'
 import type {AlwaysGroups} from '../internal/data-table/list-model'
 import type {DataTableGroupLabelContext, DataTableServerGroup} from '../internal/data-table/types'
 import {defaultRowListLabels} from '../internal/record-list/labels'
-import type {RowDragProps, RowFormSpec, RowListItemContext} from '../internal/record-list/types'
+import type {RowDragProps, RowFormSpec, RowListItemContext, RowParts} from '../internal/record-list/types'
 import {useCollectionRecords, type RowGroupChange} from '../internal/record-list/use-collection-records'
 import {RecordList} from '../internal/record-list/RecordList'
 import {useRowForm} from '../internal/record-list/use-row-form'
@@ -30,11 +30,15 @@ import type {RowListLabels} from './RowList'
 export type {AlwaysGroups} from '../internal/data-table/list-model'
 export type {RowGroupChange} from '../internal/record-list/use-collection-records'
 export {ROW_DRAG_TYPE} from '../internal/record-list/types'
+export type {RowParts} from '../internal/record-list/types'
 export type {RowDrag, RowDragEnd, RowDragProps, RowDragStart} from '../internal/record-list/types'
 
 export interface CollectionListProps<Row> extends RowDragProps<Row> {
-  /** The content of one row; domain-specific and therefore the app's. */
-  renderRow: (row: Row, context: RowListItemContext<Row>) => ReactNode
+  /**
+   * The parts of one row: `title` (required), `leading`, `description`, `meta`. What they show is the app's (R-30);
+   * the row lays them out by its own width and adds checkbox and row actions.
+   */
+  renderRow: (row: Row, context: RowListItemContext<Row>) => RowParts
   /**
    * Height of the scroll area; with it only the rows in view are in the DOM. `fill` takes the height of the
    * parent and is the default inside a list page that fills its container.
@@ -143,7 +147,7 @@ export function CollectionList<Row>({
         layout="rows"
         slot="row-list"
         labels={l}
-        renderItem={renderRow}
+        renderRow={renderRow}
         maxHeight={height}
         rowForm={boundRows}
         rowDraggable={rowDraggable}

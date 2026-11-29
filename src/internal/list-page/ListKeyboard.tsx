@@ -13,6 +13,7 @@
 // selects the open entry, and Escape closes it.
 
 import {useMemo, type RefObject} from 'react'
+import {useActionConfirmHost} from '../../hooks/action-confirm-context'
 import {useActionInputHost} from '../../hooks/action-input-context'
 import {useCollectionContext} from '../../hooks/collection-context'
 import {useListPageDetail} from '../../hooks/list-detail-context'
@@ -49,6 +50,7 @@ export function ListKeyboard<Row>({content, toolbarActions, search}: ListKeyboar
   const list = useListPageContext<Row>()
   const detail = useListPageDetail()
   const host = useActionInputHost()
+  const confirmHost = useActionConfirmHost()
   const keys = useLabels('shortcuts', DEFAULT_SHORTCUT_LABELS)
 
   useShortcutScope(
@@ -79,7 +81,7 @@ export function ListKeyboard<Row>({content, toolbarActions, search}: ListKeyboar
         })
       }
       sources.push({id: 'list', label: keys.listActions, actions: toolbarActions, root: () => listElement?.querySelector('[data-slot="toolbar"]') ?? null})
-      const actions = actionScopeContent(sources, host)
+      const actions = actionScopeContent(sources, host, confirmHost)
 
       const focusSearch = () => {
         const input = listElement?.querySelector<HTMLInputElement>('[data-slot="toolbar"] [data-slot="search"] input')

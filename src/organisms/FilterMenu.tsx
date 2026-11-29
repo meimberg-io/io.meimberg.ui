@@ -4,9 +4,22 @@
 //
 // `FilterMenu` is the "Filter" button: a popover that lists the filterable
 // fields and, after a choice, shows the operator and the value editor of the
-// field type. `FilterControl` is the editor of one field as a pill that sits
-// in the toolbar for a filter the view pins. The button counts the active
-// conditions and, as "+n", the pinned controls the toolbar has no room for.
+// field type. The button counts the active conditions.
+//
+// `FilterControl` is the quick filter of one field as a pill that sits in the
+// toolbar for a filter the view pins. It offers no choice of operator. A
+// choice field that takes one value (`maxValues: 1`) opens a menu with the
+// icon of each option, a check mark at the chosen one and "All" first; its
+// pill shows the chosen value with its icon, else the label of the field. A
+// choice field that takes several opens its values with a check box each and
+// their numbers where the collection knows them. Any other field opens the
+// value editor of its first operator. The pill names the field while it
+// carries no condition and the field with its values once it does, never the
+// operator. A condition the pill cannot edit, such as "is none of" or two
+// conditions on the field, stands as a pill that names it in full and opens
+// the filter menu at the field, where the operators are. Every
+// pill takes the form of the toolbar's quick filters, the chips beside it
+// included.
 //
 // Both read and write the collection of the nearest `CollectionProvider`. A
 // field with `dependsOn` is locked until the field it depends on carries a
@@ -21,8 +34,11 @@ import {FilterEditor} from '../internal/collection/FilterEditor'
 import {FilterPanel} from '../internal/collection/FilterPanel'
 import {filterDescriber, lockingField} from '../internal/collection/filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from '../internal/collection/labels'
+import {OptionMark} from '../internal/collection/option-mark'
+import {QUICK_FILTER_ACTIVE, QUICK_FILTER_FORM, QUICK_FILTER_IDLE, expressesConditions, quickFilterOf} from '../internal/collection/quick-filter'
 import {cn} from '../lib/cn'
-import {defaultFilterOperatorLabels, filterOperators} from '../lib/collection'
+import {defaultFilterOperatorLabels} from '../lib/collection'
+import type {FieldDefinition} from '../lib/fields'
 import {ChevronDown, ListFilter} from '../particles/icons'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/tooltip'
@@ -32,13 +48,11 @@ export type {FilterMenuLabels}
 export interface FilterMenuProps {
   /** Opens the popover on mount. */
   defaultOpen?: boolean
-  /** Number of pinned filter controls that are left out for lack of room; the button shows it. Default 0. */
-  hiddenPinned?: number
   className?: string
   labels?: Partial<FilterMenuLabels>
 }
 
-export function FilterMenu({defaultOpen = false, hiddenPinned = 0, className, labels}: FilterMenuProps) {
+export function FilterMenu({defaultOpen = false, className, labels}: FilterMenuProps) {
   const collection = useCollectionContext()
   const l = useLabels('filterMenu', defaultFilterMenuLabels, labels)
   const count = collection.state.filters.length
@@ -48,14 +62,6 @@ export function FilterMenu({defaultOpen = false, hiddenPinned = 0, className, la
         <Button variant="outline" size="xs" icon={ListFilter} data-slot="filter-menu" className={className}>
           {l.trigger}
           {count > 0 && <CountBadge count={count} text={fillLabel(l.activeCount, {count})} />}
-          {hiddenPinned > 0 && (
-            <span data-slot="hidden-pinned" className="inline-flex" title={fillLabel(l.hiddenCount, {count: hiddenPinned})}>
-              <Badge variant="outline" compact aria-hidden>
-                +{hiddenPinned}
-              </Badge>
-              <span className="sr-only">{fillLabel(l.hiddenCount, {count: hiddenPinned})}</span>
-            </span>
-          )}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={l.trigger} className="w-80 p-3">
@@ -77,14 +83,23 @@ function CountBadge({count, text}: {count: number; text: string}) {
   )
 }
 
-const PILL_CLASS =
-  'pill-hover inline-flex h-6.5 max-w-60 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 caption font-medium text-muted-foreground cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent/40 data-[active=true]:border-foreground/20 aria-disabled:cursor-not-allowed aria-disabled:opacity-50'
+const PILL_CLASS = cn(
+  QUICK_FILTER_FORM,
+  'max-w-60 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+)
 
 export interface FilterControlProps {
   /** Id of the field the control filters. */
   field: string
   className?: string
   labels?: Partial<FilterMenuLabels>
+}
+
+/** The icon or dot of the option a value names; nothing for a value of a field without options. */
+function valueMark<Row>(field: FieldDefinition<Row>, value: string | undefined) {
+  if (value === undefined || (field.type !== 'select' && field.type !== 'multiSelect')) return null
+  const option = field.options.find(candidate => candidate.value === value)
+  return option === undefined ? null : <OptionMark icon={option.icon} tone={option.tone} className="size-3" />
 }
 
 export function FilterControl<Row>({field: fieldId, className, labels}: FilterControlProps) {
@@ -96,10 +111,12 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
   const [open, setOpen] = useState(false)
 
   const field = collection.fields.find(candidate => candidate.id === fieldId)
-  if (field === undefined || filterOperators(field).length === 0) return null
+  const quick = field === undefined ? null : quickFilterOf(field)
+  if (field === undefined || quick === null) return null
 
   const conditions = collection.state.filters.filter(condition => condition.field === fieldId)
   const waitsFor = lockingField(field, collection.fields, [...collection.baseFilters, ...collection.state.filters])
+  const editable = expressesConditions(quick, conditions)
   const describe = filterDescriber({
     collectionId: collection.id,
     fields: collection.fields,
@@ -115,35 +132,57 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
   else if (conditions.length === 1) {
     const description = describe(conditions[0])
     if (description !== null) {
-      // A plain choice of values reads without its operator: "Status: Open, In progress".
-      summary = conditions[0].operator === 'in' ? description.value : [description.operator, description.value].filter(Boolean).join(' ')
+      // A quick filter names the field and its values, never its operator: "Status: Open, In progress", "Due: This week".
+      // A field without values names its choice ("Files: has none"); a condition of another operator names it in full.
+      const full = [description.operator, description.value].filter(Boolean).join(' ')
+      summary = editable && description.value !== '' ? description.value : full
     }
   }
 
+  // A choice of one shows the chosen value with its icon instead of the field; its name keeps the field.
+  const chosen = editable && quick.form === 'choice' && summary !== null
+  const name = summary === null ? field.label : `${field.label}: ${summary}`
+  const form = editable ? quick.form : 'condition'
   const content = (
     <>
+      {chosen && valueMark(field, conditions[0]?.values[0])}
       <span className="truncate">
-        {field.label}
-        {summary !== null && (
+        {chosen ? (
+          summary
+        ) : (
           <>
-            {': '}
-            <span className="text-foreground">{summary}</span>
+            {field.label}
+            {summary !== null && (
+              <>
+                {': '}
+                <span className="text-foreground">{summary}</span>
+              </>
+            )}
           </>
         )}
       </span>
       <ChevronDown aria-hidden className="size-[11px] shrink-0" />
     </>
   )
+  const trigger = (props: object) => (
+    <button
+      type="button"
+      data-slot="filter-control"
+      data-form={form}
+      data-active={conditions.length > 0}
+      aria-label={chosen ? name : undefined}
+      className={cn(PILL_CLASS, conditions.length > 0 ? QUICK_FILTER_ACTIVE : QUICK_FILTER_IDLE, className)}
+      {...props}
+    >
+      {content}
+    </button>
+  )
 
   if (waitsFor !== null) {
     return (
       <TooltipProvider>
         <Tooltip>
-          <TooltipTrigger asChild>
-            <button type="button" aria-disabled data-slot="filter-control" className={cn(PILL_CLASS, className)}>
-              {content}
-            </button>
-          </TooltipTrigger>
+          <TooltipTrigger asChild>{trigger({'aria-disabled': true})}</TooltipTrigger>
           <TooltipContent>{fillLabel(l.dependsOn, {field: waitsFor.label})}</TooltipContent>
         </Tooltip>
       </TooltipProvider>
@@ -152,13 +191,14 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button type="button" data-slot="filter-control" data-active={conditions.length > 0} className={cn(PILL_CLASS, className)}>
-          {content}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="start" aria-label={field.label} className="w-80 p-3">
-        <FilterEditor fieldId={fieldId} />
+      <PopoverTrigger asChild>{trigger({})}</PopoverTrigger>
+      <PopoverContent align="start" aria-label={field.label} className={cn('p-3', quick.form === 'choice' && editable ? 'w-64 p-2' : 'w-80')}>
+        {editable ? (
+          <FilterEditor fieldId={fieldId} operator={quick.operator} quick onChosen={() => setOpen(false)} />
+        ) : (
+          // The operators stand in the filter menu: its panel opens at the field.
+          <FilterPanel initialField={fieldId} labels={labels} />
+        )}
       </PopoverContent>
     </Popover>
   )

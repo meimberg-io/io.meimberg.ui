@@ -2,7 +2,8 @@
 
 // Combobox — Einzelauswahl mit reichen Einträgen (Label + Sub-Zeile, eigene
 // Render-Slots) und optionaler Suche. Trigger im Formularfeld-Look
-// (`field-shell`, height follows the density tier).
+// (`field-shell`, height follows the density tier); with `size="xs"` the chip
+// of a record's head row.
 //
 // Aufbau: Radix Popover (Portal, Positionierung/Flip, Outside-Click, Escape,
 // Fokus-Rückgabe) plus eigene Listbox. Der Fokus bleibt im Such-Input bzw.
@@ -17,6 +18,7 @@ import {Skeleton} from '../ui/skeleton'
 import {useFormFieldId} from '../molecules/FormField'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
+import {CHIP_EDITABLE, CHIP_SHAPE} from '../internal/field-chip'
 import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
 import {filterItems, findEnabled} from './internal/itemList'
 import {DEFAULT_LOAD_DELAY, DEFAULT_PAGE_SIZE, useAsyncItems, type AsyncItemsLoader} from './internal/useAsyncItems'
@@ -107,6 +109,8 @@ export interface ComboboxProps<T extends ComboboxItem>
   disabled?: boolean
   /** Default: ID aus dem umgebenden `FormField`. */
   id?: string
+  /** Without it the trigger is a field. `xs`: 26 px, the chip of a record's head row, as wide as its content. */
+  size?: 'xs'
   className?: string
   labels?: Partial<ComboboxLabels>
 }
@@ -128,6 +132,7 @@ export function Combobox<T extends ComboboxItem>({
   searchPlaceholder,
   disabled,
   id,
+  size,
   className,
   labels,
   onClear,
@@ -136,6 +141,7 @@ export function Combobox<T extends ComboboxItem>({
   ...rest
 }: ComboboxProps<T>) {
   const l = useLabels('combobox', defaultLabels, labels)
+  const chip = size === 'xs'
   const contextId = useFormFieldId()
   const listId = useId()
   const optionId = (index: number) => `${listId}-${index}`
@@ -255,7 +261,7 @@ export function Combobox<T extends ComboboxItem>({
     // eines umgebenden Dialogs das Mausrad in der (portalisierten) Liste.
     <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange} modal>
       {/* The clear button is a sibling of the trigger: a button inside a button is not valid. */}
-      <ClearFrame onClear={onClear} visible={selected !== null && !disabled} label={l.clear}>
+      <ClearFrame onClear={onClear} visible={selected !== null && !disabled} label={l.clear} chip={chip}>
         <PopoverPrimitive.Trigger asChild>
           <button
             type="button"
@@ -267,9 +273,13 @@ export function Combobox<T extends ComboboxItem>({
             aria-controls={listId}
             data-slot="combobox-trigger"
             className={cn(
-              'field-shell focus-ring cursor-pointer hover:bg-accent/40 disabled:cursor-not-allowed disabled:opacity-50',
-              FIELD_INVALID_CLASS,
-              onClear && selected !== null && !disabled && 'pr-9',
+              chip
+                ? cn(CHIP_SHAPE, CHIP_EDITABLE, onClear && selected !== null && !disabled && 'pr-6')
+                : cn(
+                    'field-shell focus-ring cursor-pointer hover:bg-accent/40 disabled:cursor-not-allowed disabled:opacity-50',
+                    FIELD_INVALID_CLASS,
+                    onClear && selected !== null && !disabled && 'pr-9',
+                  ),
               className,
             )}
             onKeyDown={event => {
@@ -285,15 +295,15 @@ export function Combobox<T extends ComboboxItem>({
             {selected ? (
               // Whatever `renderSelected` returns fills the trigger, so the chevron stands at its right edge.
               <span data-slot="combobox-value" className="flex min-w-0 flex-1 items-center">
-                {(renderSelected ?? defaultRenderSelected)(selected)}
+                {(renderSelected ?? (chip ? chipRenderSelected : defaultRenderSelected))(selected)}
               </span>
             ) : (
               <>
                 {leading}
-                <span className="body-sm text-muted-foreground flex-1 truncate">{placeholder ?? l.placeholder}</span>
+                <span className={cn(!chip && 'body-sm', 'text-muted-foreground flex-1 truncate')}>{placeholder ?? l.placeholder}</span>
               </>
             )}
-            {!(onClear && selected !== null && !disabled) && <ChevronDown className="size-[13px] text-muted-foreground shrink-0" />}
+            {!(onClear && selected !== null && !disabled) && <ChevronDown className={cn('text-muted-foreground shrink-0', chip ? 'size-[11px]!' : 'size-[13px]')} />}
           </button>
         </PopoverPrimitive.Trigger>
       </ClearFrame>
@@ -407,17 +417,20 @@ export function Combobox<T extends ComboboxItem>({
 }
 
 /** With `onClear`, a frame that holds the trigger and the clear button beside it; without, the trigger alone. */
-function ClearFrame({onClear, visible, label, children}: {onClear: (() => void) | undefined; visible: boolean; label: string; children: ReactNode}) {
+function ClearFrame({onClear, visible, label, chip, children}: {onClear: (() => void) | undefined; visible: boolean; label: string; chip: boolean; children: ReactNode}) {
   if (onClear === undefined) return <>{children}</>
   return (
-    <div data-slot="combobox-frame" className="relative flex min-w-0 max-w-full">
+    <div data-slot="combobox-frame" className={cn('relative min-w-0 max-w-full', chip ? 'inline-flex' : 'flex')}>
       {children}
       {visible && (
         <button
           type="button"
           aria-label={label}
           onClick={onClear}
-          className="absolute top-1/2 right-[11px] inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            'absolute top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            chip ? 'right-1.5 [&_svg]:size-3' : 'right-[11px]',
+          )}
         >
           <X width={14} height={14} aria-hidden="true" />
         </button>
@@ -428,6 +441,10 @@ function ClearFrame({onClear, visible, label, children}: {onClear: (() => void) 
 
 function defaultRenderSelected<T extends ComboboxItem>(item: T): ReactNode {
   return <span className="body-sm text-foreground flex-1 truncate font-medium">{item.label}</span>
+}
+
+function chipRenderSelected<T extends ComboboxItem>(item: T): ReactNode {
+  return <span className="flex-1 truncate">{item.label}</span>
 }
 
 function defaultRenderItem<T extends ComboboxItem>(item: T): ReactNode {

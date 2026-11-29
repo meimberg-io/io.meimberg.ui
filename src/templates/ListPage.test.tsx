@@ -31,8 +31,8 @@ const views: CollectionView[] = [
 
 const content = {
   table: <CollectionTable<Ticket> aria-label="Tickets as table" />,
-  list: <CollectionList<Ticket> aria-label="Tickets as list" renderRow={ticket => <span>{ticket.title}</span>} />,
-  tiles: <CollectionTiles<Ticket> aria-label="Tickets as tiles" renderTile={ticket => <span>{ticket.title}</span>} />,
+  list: <CollectionList<Ticket> aria-label="Tickets as list" renderRow={ticket => ({title: ticket.title})} />,
+  tiles: <CollectionTiles<Ticket> aria-label="Tickets as tiles" renderTile={ticket => ({title: ticket.title})} />,
 }
 
 interface TicketsPageProps extends Partial<ListPageProps<Ticket>> {

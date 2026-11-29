@@ -31,7 +31,7 @@
 // - `prefix` puts every name behind `<prefix>.`, so two collections share one
 //   address. `f`, `d` and `w` are no prefixes: `f.<name>` already is a filter.
 
-import type {CollectionSnapshot, CollectionSort, CollectionState, CollectionView, FilterCondition, FilterOperator} from './collection'
+import type {CollectionDefaults, CollectionSnapshot, CollectionSort, CollectionState, CollectionView, FilterCondition, FilterOperator} from './collection'
 import {defaultViewId, diffState, isColumnSize, isFilterValid, isSameFilter, resolveViewState} from './collection-state'
 import {isGroupableField} from './fields'
 import type {FieldDefinition} from './fields'
@@ -42,7 +42,8 @@ export interface CollectionAddressOptions {
    * what deviates from it; a view without it is a view of a user and is written with the whole state.
    */
   views: readonly CollectionView[]
-  defaults?: Partial<CollectionState>
+  /** The defaults of the collection, as passed to `useCollection`; their pinned filters do not reach the address. */
+  defaults?: CollectionDefaults
   /** Id of the view the address leaves out. Default: the first view. */
   defaultView?: string
   /**

@@ -45,7 +45,7 @@ const editableFields: FieldDefinition<Ticket>[] = ticketFields.map(field => (fie
 
 const content = {
   table: <CollectionTable<Ticket> aria-label="Tickets as table" />,
-  list: <CollectionList<Ticket> aria-label="Tickets as list" renderRow={ticket => <span>{ticket.title}</span>} />,
+  list: <CollectionList<Ticket> aria-label="Tickets as list" renderRow={ticket => ({title: ticket.title})} />,
 }
 
 function ReadDetail({ticket, actions}: {ticket: Ticket; actions?: Action[]}) {

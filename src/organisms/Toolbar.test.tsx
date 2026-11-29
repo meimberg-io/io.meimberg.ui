@@ -2,6 +2,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {act, screen, waitFor, within} from '@testing-library/react'
 import {mockLayout, renderZone} from '../internal/collection/test-harness'
 import type {Action} from '../lib/actions'
+import type {CollectionView} from '../lib/collection'
 import {Download, Printer, RefreshCw} from '../particles/icons'
 import {chipServiceRequestFields, chipServiceRequestViews, serviceRequests} from './collection-story-data'
 import {Toolbar} from './Toolbar'
@@ -90,68 +91,95 @@ describe('Toolbar', () => {
       expect(collection().state.filters).toEqual([{field: 'team', operator: 'in', values: ['workplace']}])
     })
 
-    it('lets the pinned controls flow into a second row and leaves out only what does not fit into two', () => {
-      // Rows of 150 px with pinned controls of 100 px each: one per row, so two of the three controls stay.
-      const restore = mockLayout({containerWidth: 150, itemWidth: 100})
+    it('keeps the quick filters to one row and moves the rest into "More filters"', async () => {
+      // A row of 270 px, quick filters of 100 px and a menu of 60 px: two quick filters stay, the owner moves.
+      const restore = mockLayout({containerWidth: 270, itemWidth: 100})
       try {
-        const {container} = renderZone(<Toolbar />, {initialView: 'open'})
+        const {container, user} = renderZone(<Toolbar />, {initialView: 'open'})
         const group = screen.getByRole('group', {name: 'Filters'})
-        expect(group).toHaveClass('flex-wrap')
-        expect(within(group).getAllByRole('button')[0]).toHaveTextContent('Status: New, Planned, In progress, Waiting')
-        expect(within(group).getAllByRole('button')[1]).toHaveTextContent('Priority')
-        expect(within(group).getAllByRole('button')).toHaveLength(2)
-        const menu = screen.getByRole('button', {name: 'Filter1 active1 more pinned filters in the menu'})
-        expect(within(menu).getByText('+1').closest('[aria-hidden="true"]')).not.toBeNull()
-        // The filter menu, display, search and actions are no part of the wrapping group: they keep their place on the first row.
-        expect(container.querySelector('[data-slot="toolbar"]')).toHaveClass('items-start')
+        expect(group).not.toHaveClass('flex-wrap')
+        const buttons = within(group).getAllByRole('button')
+        expect(buttons.map(button => button.textContent)).toEqual(['Status: New, Planned, In progress, Waiting', 'Priority', 'More filters'])
+        // The filter menu, display, search and actions stand beside the row.
+        const menu = screen.getByRole('button', {name: 'Filter1 active'})
         expect(group).not.toContainElement(menu)
         expect(group).not.toContainElement(container.querySelector<HTMLElement>('[data-slot="display"]'))
-        expect(group).not.toContainElement(container.querySelector<HTMLElement>('[data-slot="end"]'))
+        await user.click(within(group).getByRole('button', {name: 'More filters'}))
+        const more = await screen.findByRole('dialog', {name: 'More filters'})
+        expect(within(more).getByRole('button', {name: 'Owner'})).toHaveAttribute('data-slot', 'filter-control')
       } finally {
         restore()
       }
     })
 
-    it('keeps every pinned control when two rows hold them all', () => {
-      // Rows of 240 px: two controls in the first row, the third in the second.
-      const restore = mockLayout({containerWidth: 240, itemWidth: 100})
+    it('says how many conditions the quick filters in "More filters" carry', () => {
+      const restore = mockLayout({containerWidth: 270, itemWidth: 100})
+      try {
+        renderZone(<Toolbar />, {initialView: 'open', initialState: {filters: [{field: 'owner', operator: 'in', values: ['p-01']}]}})
+        const more = screen.getByRole('button', {name: 'More filters, 1 active'})
+        expect(more).toHaveAttribute('data-active', 'true')
+        expect(more).toHaveClass('h-6.5', 'rounded-md', 'caption', 'font-medium')
+      } finally {
+        restore()
+      }
+    })
+
+    it('keeps every quick filter and shows no menu while the row holds them all', () => {
+      const restore = mockLayout({containerWidth: 400, itemWidth: 100})
       try {
         renderZone(<Toolbar />, {initialView: 'open'})
         expect(within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button')).toHaveLength(3)
-        expect(document.querySelector('[data-slot="hidden-pinned"]')).toBeNull()
+        expect(screen.queryByRole('button', {name: /^More filters/})).toBeNull()
       } finally {
         restore()
       }
     })
 
-    it('leaves out every pinned control that is wider than a row', () => {
+    it('moves every quick filter into the menu when the row has room for none', async () => {
       const restore = mockLayout({containerWidth: 80, itemWidth: 100})
       try {
-        renderZone(<Toolbar />, {initialView: 'open'})
+        const {user} = renderZone(<Toolbar />, {initialView: 'open'})
         const group = screen.getByRole('group', {name: 'Filters'})
-        expect(within(group).queryAllByRole('button')).toHaveLength(0)
-        expect(screen.getByRole('button', {name: /3 more pinned filters in the menu/})).toBeInTheDocument()
+        // The status of the view "Open" is in the menu now: the menu counts its condition.
+        expect(within(group).getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)).toHaveLength(1)
+        await user.click(within(group).getByRole('button', {name: 'More filters, 1 active'}))
+        const more = await screen.findByRole('dialog', {name: 'More filters'})
+        expect(within(more).getAllByRole('button').map(button => button.textContent)).toEqual(['Status: New, Planned, In progress, Waiting', 'Priority', 'Owner'])
+      } finally {
+        restore()
+      }
+    })
+
+    it('keeps "More filters" open while a quick filter in it changes', async () => {
+      const restore = mockLayout({containerWidth: 80, itemWidth: 100})
+      try {
+        const {user, collection} = renderZone(<Toolbar />, {fields: chipServiceRequestFields, views: chipServiceRequestViews})
+        await user.click(screen.getByRole('button', {name: 'More filters'}))
+        const more = await screen.findByRole('dialog', {name: 'More filters'})
+        await user.click(within(more).getByRole('button', {name: 'New'}))
+        expect(collection().state.filters).toEqual([{field: 'status', operator: 'in', values: ['new']}])
+        expect(screen.getByRole('dialog', {name: 'More filters'})).toBeInTheDocument()
+        expect(within(screen.getByRole('dialog', {name: 'More filters'})).getByRole('button', {name: 'New'})).toHaveAttribute('aria-pressed', 'true')
       } finally {
         restore()
       }
     })
 
     it('follows the same rule in the compact density', () => {
-      const restore = mockLayout({containerWidth: 150, itemWidth: 100})
+      const restore = mockLayout({containerWidth: 270, itemWidth: 100})
       try {
         renderZone(<Toolbar />, {initialView: 'open', initialState: {density: 'compact'}})
         const group = screen.getByRole('group', {name: 'Filters'})
-        expect(within(group).getAllByRole('button')).toHaveLength(2)
-        expect(screen.getByRole('button', {name: /1 more pinned filters in the menu/})).toBeInTheDocument()
+        expect(within(group).getAllByRole('button').map(button => button.textContent)).toEqual(['Status: New, Planned, In progress, Waiting', 'Priority', 'More filters'])
       } finally {
         restore()
       }
     })
 
-    it('shows no count of hidden filters while every pinned control fits', () => {
+    it('shows no menu without layout', () => {
       renderZone(<Toolbar />, {initialView: 'open'})
       expect(within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button')).toHaveLength(3)
-      expect(document.querySelector('[data-slot="hidden-pinned"]')).toBeNull()
+      expect(screen.queryByRole('button', {name: /^More filters/})).toBeNull()
     })
   })
 
@@ -176,19 +204,76 @@ describe('Toolbar', () => {
       expect(screen.getByRole('button', {name: /^Filter\s*1 active/})).toBeInTheDocument()
     })
 
-    it('wraps and leaves out a row of chips as one item', () => {
-      // One item per row: the chips of the status and those of "Billable" stay, the pill of the team moves to the menu.
-      const restore = mockLayout({containerWidth: 150, itemWidth: 100})
+    it('moves a row of chips into "More filters" as one item', () => {
+      // A row of 270 px: the chips of the status and of "Billable" stay, the pill of the team moves into the menu.
+      const restore = mockLayout({containerWidth: 270, itemWidth: 100})
       try {
         renderZone(<Toolbar />, chips)
         const group = screen.getByRole('group', {name: 'Filters'})
         expect(within(group).getByRole('group', {name: 'Status'})).toBeInTheDocument()
         expect(within(group).getByRole('group', {name: 'Billable'})).toBeInTheDocument()
         expect(within(group).queryByRole('button', {name: 'Team'})).toBeNull()
-        expect(screen.getByRole('button', {name: /1 more pinned filters in the menu/})).toBeInTheDocument()
+        expect(within(group).getByRole('button', {name: 'More filters'})).toBeInTheDocument()
       } finally {
         restore()
       }
+    })
+  })
+
+  describe('pinned filters of the collection', () => {
+    const views: CollectionView[] = [
+      {id: 'all', label: 'All requests', readonly: true, state: {}},
+      {id: 'own', label: 'Own list', readonly: true, state: {}, pinnedFilters: ['priority']},
+      {id: 'none', label: 'Nothing pinned', readonly: true, state: {}, pinnedFilters: []},
+    ]
+    const defaults = {pinnedFilters: ['team', 'billable']}
+    const pinnedNames = () => {
+      const group = screen.queryByRole('group', {name: 'Filters'})
+      return group === null ? [] : within(group).getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)
+    }
+
+    it('shows the pinned filters of the defaults under every view without a list of its own', async () => {
+      const {collection} = renderZone(<Toolbar />, {views, defaults})
+      expect(collection().pinnedFilters).toEqual(['team', 'billable'])
+      expect(pinnedNames()).toEqual(['Team', 'Billable'])
+      act(() => collection().setView('own'))
+      await waitFor(() => expect(pinnedNames()).toEqual(['Priority']))
+      act(() => collection().setView('none'))
+      await waitFor(() => expect(pinnedNames()).toEqual([]))
+    })
+
+    it('gives a view the user saves the pinned filters of the view it was saved from', async () => {
+      const {collection} = renderZone(<Toolbar />, {views, defaults})
+      act(() => void collection().saveViewAs!('Mine'))
+      await waitFor(() => expect(collection().activeView?.label).toBe('Mine'))
+      expect(collection().activeView?.pinnedFilters).toBeUndefined()
+      expect(pinnedNames()).toEqual(['Team', 'Billable'])
+      act(() => collection().setView('own'))
+      act(() => void collection().saveViewAs!('Mine too'))
+      await waitFor(() => expect(collection().activeView?.label).toBe('Mine too'))
+      expect(collection().activeView?.pinnedFilters).toEqual(['priority'])
+    })
+
+    it('lets a view of the user without a list take the pinned filters of the defaults', () => {
+      renderZone(<Toolbar />, {views, defaults, initialUserViews: [{id: 'view-mine', label: 'Mine', state: {}}], initialView: 'view-mine'})
+      expect(pinnedNames()).toEqual(['Team', 'Billable'])
+    })
+
+    it('shows the pinned filters of the defaults in a collection without views', () => {
+      renderZone(<Toolbar />, {views: [], defaults})
+      expect(pinnedNames()).toEqual(['Team', 'Billable'])
+    })
+  })
+
+  describe('one form for every quick filter', () => {
+    it('gives pills, chips and toggles one height, radius and type', () => {
+      const views: CollectionView[] = [{id: 'all', label: 'All', readonly: true, state: {}, pinnedFilters: ['status', 'team', 'due', 'billable']}]
+      const fields = chipServiceRequestFields.map(field => (field.id === 'billable' && field.type === 'boolean' ? {...field, filterAs: undefined} : field))
+      renderZone(<Toolbar />, {fields, views})
+      const items = within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button')
+      expect(items.length).toBeGreaterThan(5)
+      for (const item of items) expect(item).toHaveClass('h-6.5', 'rounded-md', 'caption', 'font-medium', 'px-2.5')
+      expect(screen.getByRole('button', {name: 'Billable'})).toHaveAttribute('aria-pressed', 'false')
     })
   })
 
@@ -407,7 +492,7 @@ describe('Toolbar', () => {
         expect(pinnedShown()).toBe(3)
       })
 
-      it('moves no button into the menu for the filters: they move behind the filter menu then', () => {
+      it('moves no button into the menu for the filters: they move into "More filters" then', () => {
         mockToolbarLayout(500, 100)
         renderZone(<Toolbar actions={iconActions()} />, {initialView: 'open'})
         expect(shownActions()).toEqual([
@@ -415,10 +500,10 @@ describe('Toolbar', () => {
           ['Refresh', false],
           ['More actions', false],
         ])
-        expect(screen.getByRole('button', {name: /3 more pinned filters in the menu/})).toBeInTheDocument()
+        expect(screen.getByRole('button', {name: /^More filters/})).toBeInTheDocument()
       })
 
-      it('moves the filters behind the filter menu for actions that have no icon to show', () => {
+      it('moves the filters into "More filters" for actions that have no icon to show', () => {
         mockToolbarLayout(700, 100)
         renderZone(<Toolbar actions={makeActions()} />, {initialView: 'open'})
         expect(shownActions()).toEqual([

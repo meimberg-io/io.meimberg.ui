@@ -23,28 +23,34 @@ describe('EmptyState', () => {
     expect(screen.getByText('No items').tagName).toBe('P')
   })
 
-  it('renders the action button only when actionLabel + onAction are given', async () => {
-    const onAction = vi.fn()
+  it('renders a creating action as the primary button and runs it', async () => {
+    const run = vi.fn()
     const {user} = renderWithUi(
-      <EmptyState icon={Inbox} title='Empty' description='Add' actionLabel='Add new' onAction={onAction} />,
+      <EmptyState icon={Inbox} title='Empty' description='Add' action={{id: 'add', label: 'Add new', create: true, run}} />,
     )
-    const button = screen.getByRole('button', {name: /Add new/})
-    expect(button).not.toHaveAttribute('data-testid')
+    const button = screen.getByRole('button', {name: 'Add new'})
+    expect(button.className).toContain('bg-primary')
     await user.click(button)
-    expect(onAction).toHaveBeenCalledOnce()
+    expect(run).toHaveBeenCalledOnce()
   })
 
-  it('hides the action button when onAction is missing', () => {
+  it('renders any other action with a frame, and a link action as a link', () => {
+    const {rerender} = renderWithUi(<EmptyState title='Empty' description='Add' action={{id: 'retry', label: 'Try again', run: vi.fn()}} />)
+    expect(screen.getByRole('button', {name: 'Try again'}).className).toContain('border')
+    rerender(<EmptyState title='Empty' description='Add' action={{id: 'new', label: 'Create', href: '/new', link: true}} />)
+    expect(screen.getByRole('link', {name: 'Create'})).toHaveAttribute('href', '/new')
+  })
+
+  it('renders no button without an action', () => {
     renderWithUi(<EmptyState icon={Inbox} title='Empty' description='Add' />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('the action slot wins over actionLabel/onAction', () => {
-    renderWithUi(
-      <EmptyState title='Empty' description='Add' actionLabel='Add' onAction={vi.fn()} action={<a href='/new'>Create</a>} />,
-    )
-    expect(screen.getByRole('link', {name: 'Create'})).toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  it('names an action that does nothing in the console during development (A-62)', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    renderWithUi(<EmptyState title='Empty' description='Add' action={{id: 'accounts', label: 'To the accounts'}} />)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"accounts" neither runs, navigates'))
+    warn.mockRestore()
   })
 
   it('variant defaults to plain; dashed renders the dashed frame', () => {

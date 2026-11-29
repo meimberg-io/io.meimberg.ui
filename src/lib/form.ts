@@ -480,6 +480,11 @@ export interface FieldEditorContext<Row = unknown> {
   disabled: boolean
   /** Id the label points to. */
   id: string
+  /**
+   * The form of the container the editor stands in. `chip`: the editor fills the popover of a chip in a record's head
+   * row, whose trigger the library renders; it calls `onCommit` when the user is done, which closes the popover.
+   */
+  appearance: FieldAppearance
 }
 
 /**
@@ -497,8 +502,10 @@ export interface FieldPlacement {
    */
   labelHidden?: boolean
   description?: string
-  /** Small text beside the label, e.g. "optional" or a unit. */
+  /** Small text beside the label, e.g. a unit. A field that may stay empty says so with `optional`. */
   hint?: string
+  /** Marks the field as one that may stay empty, in fixed words beside the label (`recordField.optional`). */
+  optional?: boolean
   /**
    * Empty text: the input's placeholder, and what an empty value reads as where it only reads, e.g. "Add a note…"
    * at a `richText` field.
@@ -508,7 +515,8 @@ export interface FieldPlacement {
   required?: boolean
   /**
    * Shows the value without an input. Default: a record page and a detail panel edit what the definition marks
-   * `editable`, a form edits every field it places.
+   * `editable`, a form edits every field it places. Among open inputs (`control`) the value reads in the frame of a
+   * field; in a row of chips it is a read-only chip of the same form, e.g. the source a record came from.
    */
   readOnly?: boolean
   /**
@@ -535,9 +543,15 @@ export interface FieldPlacement {
   actions?: FieldEdgeActions
   /** Further actions in a menu at the edge. */
   menuActions?: readonly FieldActionEntry[]
-  /** Replaces how the value reads (R-30); the library keeps label, error and saving state around it. */
+  /**
+   * Replaces how the value reads (R-30); the library keeps label, error and saving state around it. In a chip it is
+   * what the chip reads.
+   */
   display?: (context: FieldDisplayContext) => ReactNode
-  /** Replaces the input. It calls `onChange` for the draft and `onCommit` when the user is done. */
+  /**
+   * Replaces the input. It calls `onChange` for the draft and `onCommit` when the user is done. In a chip it fills the
+   * chip's popover; the chip itself stays the library's (`FieldEditorContext.appearance`).
+   */
   editor?: (context: FieldEditorContext) => ReactNode
   /**
    * How a candidate reads in the list of the input of a `reference` or `person` field at this place; wins over the

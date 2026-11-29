@@ -1,7 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {CardActions} from './CardActions'
-import {IconButton} from '../atoms/IconButton'
-import {DeleteIcon, EditIcon} from '../particles/icons'
+import {Archive, DeleteIcon, EditIcon} from '../particles/icons'
 
 const meta: Meta<typeof CardActions> = {
   title: '03 Molecules/CardActions',
@@ -17,10 +16,16 @@ function DemoCard({permanent}: {permanent?: boolean}) {
     <div className="hover-card relative w-72 rounded-lg border border-border bg-card p-4">
       <p className="body font-medium">Quarterly report</p>
       <p className="caption text-muted-foreground">Hover the card to reveal the actions.</p>
-      <CardActions permanent={permanent}>
-        <IconButton aria-label="Edit" onClick={() => {}}><EditIcon /></IconButton>
-        <IconButton tone="destructive" aria-label="Delete" onClick={() => {}}><DeleteIcon /></IconButton>
-      </CardActions>
+      <CardActions
+        permanent={permanent}
+        actions={{
+          primary: {id: 'edit', label: 'Edit', icon: EditIcon, run: () => {}},
+          menu: [
+            {id: 'archive', label: 'Archive', icon: Archive, run: () => {}},
+            {id: 'delete', label: 'Delete', icon: DeleteIcon, tone: 'destructive', confirm: true, run: () => {}},
+          ],
+        }}
+      />
     </div>
   )
 }

@@ -91,7 +91,11 @@ describe('Ticket', () => {
     renderTicket(inWork)
     expect(within(section('Ticket')).getByRole('textbox', {name: 'Titel'})).toHaveValue(recordOf(inWork).title)
     expect(within(section('Basisdaten')).getByRole('textbox', {name: 'Kundenreferenz'})).toBeInTheDocument()
-    expect(within(section('Bearbeitung')).getAllByRole('button', {name: 'Leeren'})).toHaveLength(2)
+    // The two dates clear inside their fields, while they hold a value, not with a button beside them.
+    const work = section('Bearbeitung')
+    const dated = [recordOf(inWork).deadline, recordOf(inWork).delivery].filter(date => date !== null).length
+    expect(within(work).queryAllByRole('button', {name: 'Leeren'})).toHaveLength(dated)
+    expect(work.querySelector('[data-slot="field-actions"] [aria-label="Leeren"]')).toBeNull()
     const figures = section('Ticketdaten')
     expect(within(figures).queryByRole('textbox')).toBeNull()
     // Progress, booked against planned and the checklist read as bars of their fields.

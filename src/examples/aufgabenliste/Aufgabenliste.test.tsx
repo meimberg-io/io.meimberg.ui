@@ -8,7 +8,7 @@ import {daysUntil} from '../due'
 import {expectDataOnly, expectNoOwnMechanics, footerCount, listEntries, listGroupLabels, toolbar} from '../test-support'
 import {Aufgabenliste} from './Aufgabenliste'
 import {tasks} from './data'
-import {GOALS, PRIORITY_OPTIONS, type Task} from './fields'
+import {GOALS, LISTS, PRIORITY_OPTIONS, type Task} from './fields'
 
 vi.mock('../../hooks/use-mobile', () => ({useIsMobile: () => false}))
 
@@ -145,21 +145,41 @@ describe('Aufgabenliste', () => {
     expect(listEntries()).toHaveLength(open.filter(task => dueWithin(task, 0)).length)
   })
 
-  it('shows the open tasks of the view as the pressed chip "Nein", finished ones through "Ja", and returns to the view', async () => {
+  it('shows the finished tasks through the toggle "Erledigt" and returns to the open ones of the view', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
-    expect(chip('Erledigt', 'Nein')).toHaveAttribute('aria-pressed', 'true')
-    expect(chip('Erledigt', 'Ja')).toHaveAttribute('aria-pressed', 'false')
+    const toggle = () => within(toolbar().getByRole('group', {name: 'Erledigt'})).getByRole('button', {name: /^Erledigt, /})
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false')
+    // The open tasks of the view are a condition the toggle does not show: the filter row names it.
+    expect(document.querySelector('[data-slot="filter-row"]')).toHaveTextContent('Erledigt ist Nein')
 
-    await user.click(chip('Erledigt', 'Ja'))
-    expect(chip('Erledigt', 'Ja')).toHaveAttribute('aria-pressed', 'true')
-    expect(chip('Erledigt', 'Nein')).toHaveAttribute('aria-pressed', 'false')
+    await user.click(toggle())
+    expect(toggle()).toHaveAttribute('aria-pressed', 'true')
     expect(listEntries().length).toBeGreaterThan(0)
     for (const entry of listEntries()) expect(within(entry).getByRole('checkbox')).toBeChecked()
 
-    await user.click(chip('Erledigt', 'Ja'))
-    expect(chip('Erledigt', 'Nein')).toHaveAttribute('aria-pressed', 'true')
+    await user.click(toggle())
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false')
     expect(listEntries()).toHaveLength(current.length)
+  })
+
+  it('chooses one area at a time through the menu of its quick filter, with the icon of each area', async () => {
+    const user = userEvent.setup()
+    render(<Aufgabenliste />)
+    await user.click(toolbar().getByRole('button', {name: 'Bereich'}))
+    const menu = await screen.findByRole('menu', {name: 'Bereich'})
+    // Each area with the number of tasks behind it.
+    expect(within(menu).getAllByRole('menuitemradio').map(item => item.textContent?.replace(/\d.*$/, ''))).toEqual(['Alle', ...CONTEXTS.map(context => context.label)])
+    const team = current.filter(task => task.context === 'team').length
+    expect(within(menu).getByRole('menuitemradio', {name: `Team, ${team} ${team === 1 ? 'Zeile' : 'Zeilen'}`})).toBeInTheDocument()
+    expect(menu.querySelectorAll('[data-slot="option-icon"]')).toHaveLength(CONTEXTS.length)
+    await user.click(within(menu).getByRole('menuitemradio', {name: /^Team/}))
+    expect(listEntries()).toHaveLength(team)
+    expect(toolbar().getByRole('button', {name: 'Bereich: Team'})).toBeInTheDocument()
+    // A tile takes the place of the area the menu chose.
+    await user.click(tile('Vertrieb'))
+    expect(toolbar().getByRole('button', {name: 'Bereich: Vertrieb'})).toBeInTheDocument()
+    expect(tile('Team')).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('describes each group of the grouping by date and counts its urgent and high tasks', () => {
@@ -260,9 +280,22 @@ describe('Aufgabenliste', () => {
 
       const chips = document.querySelector<HTMLElement>('[data-layout="chips"]')!
       expect(within(chips).getByRole('button', {name: 'Erledigt'})).toBeInTheDocument()
-      expect(within(chips).getByRole('combobox', {name: /^Priorität/})).toBeInTheDocument()
+      expect(within(chips).getByRole('button', {name: /^Priorität/})).toBeInTheDocument()
       expect(within(chips).getByRole('button', {name: 'Wartet'})).toBeInTheDocument()
-      expect(within(chips).getByRole('button', {name: 'Tags'})).toHaveTextContent('Tag hinzufügen')
+      // The tags stand as chips beside the chip that adds them; the list reads only, in the same form.
+      const tags = within(chips).getByRole('button', {name: edited.tags.length === 0 ? 'Tags' : /^Tags: /})
+      expect(tags).toHaveAttribute('data-slot', 'field-chip')
+      const list = LISTS.find(entry => entry.value === edited.list)!.label
+      expect(within(chips).getByText(list).closest('[data-slot="field-chip-value"]')).not.toBeNull()
+      expect(within(chips).queryByRole('button', {name: new RegExp(list)})).toBeNull()
+    })
+
+    it('clears the goal inside its field', async () => {
+      const user = userEvent.setup()
+      const dialog = await openDialog()
+      const frame = dialog.getByRole('combobox', {name: 'Ziel'}).closest('[data-slot="select-frame"]') as HTMLElement
+      await user.click(within(frame).getByRole('button', {name: 'Leeren'}))
+      expect(dialog.getByRole('combobox', {name: 'Ziel'})).toHaveTextContent('Ohne Ziel')
     })
 
     it('names in its head the area the form holds, also for a new task and after a change (gap 84)', async () => {
@@ -305,8 +338,8 @@ describe('Aufgabenliste', () => {
       const user = userEvent.setup()
       await openDialog()
       const chips = within(document.querySelector<HTMLElement>('[data-layout="chips"]')!)
-      await user.click(chips.getByRole('combobox', {name: /^Priorität/}))
-      const options = await screen.findAllByRole('option')
+      await user.click(chips.getByRole('button', {name: /^Priorität/}))
+      const options = within(await screen.findByRole('menu', {name: 'Priorität'})).getAllByRole('menuitemradio')
       expect(options.map(option => option.querySelector('.rounded-full') !== null)).toEqual(options.map(() => true))
       await user.keyboard('{Escape}')
       expect(edited.due).not.toBeNull()

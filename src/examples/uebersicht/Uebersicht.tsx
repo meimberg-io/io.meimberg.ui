@@ -43,7 +43,7 @@ import {ExampleFrame} from '../frame'
 import {TODAY, TODAY_ISO} from '../today'
 import {undertakings} from '../vorhaben/data'
 import {getUndertakingId, undertakingFields, type Undertaking} from '../vorhaben/fields'
-import {UndertakingTile} from '../vorhaben/UndertakingTile'
+import {undertakingTile} from '../vorhaben/UndertakingTile'
 import {AreaSwitcher, type AreaCount} from './AreaSwitcher'
 import {AREA_FIGURES, OVERVIEW_NOW, curve, type FigureId} from './data'
 import {taskFieldsByDay, weekDefaults} from './fields'
@@ -180,7 +180,7 @@ function UebersichtPage({context, density, onContextChange}: UebersichtPageProps
           collection={undertakingCollection}
           footer={false}
         >
-          <CollectionTiles<Undertaking> aria-label="Vorhaben" minTileWidth="19rem" renderTile={undertaking => <UndertakingTile undertaking={undertaking} showContext={false} showDescription={false} />} />
+          <CollectionTiles<Undertaking> aria-label="Vorhaben" minTileWidth="19rem" renderTile={undertaking => undertakingTile(undertaking, {showContext: false, showDescription: false})} />
         </CollectionSection>
 
         <Grid columns={{base: 1, lg: 3}} gap="lg">

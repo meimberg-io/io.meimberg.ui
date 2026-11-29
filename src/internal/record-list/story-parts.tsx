@@ -1,5 +1,5 @@
 // What an app would bring to a list of the invented service requests: the
-// content of a row, the content of a tile and the actions. The stories of the
+// parts of a row and of a tile, and the actions. The stories of the
 // row list, the tiles, the collection section and the list page share them.
 
 import {useCallback, useMemo, useState} from 'react'
@@ -12,6 +12,7 @@ import type {FormSaveResult} from '../../lib/form'
 import {RecordField} from '../../molecules/RecordField'
 import {PRIORITY_OPTIONS, STATUS_OPTIONS, serviceRequestFields, type ServiceRequest} from '../../organisms/collection-story-data'
 import {Archive, Check, DeleteIcon, ExternalLink, Plus, UserPlus} from '../../particles/icons'
+import type {RowParts, TileParts} from './types'
 import type {RowGroupChange} from './use-collection-records'
 
 const statusOf = (request: ServiceRequest) => STATUS_OPTIONS.find(option => option.value === request.status)
@@ -22,66 +23,83 @@ function DueDate({request}: {request: ServiceRequest}) {
   return <>{request.due === null ? 'Unscheduled' : formatDateValue(request.due, locale)}</>
 }
 
-/** One service request as a row: number, title, status, owner and due date. */
-export function RequestRow({request}: {request: ServiceRequest}) {
+/** One service request as the parts of a row: number and title, then status, owner and due date as meta. */
+export function requestRow(request: ServiceRequest): RowParts {
   const status = statusOf(request)
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <span className="caption hidden w-16 shrink-0 text-muted-foreground tabular-nums sm:block">{request.id}</span>
-      <span className="min-w-0 flex-1 truncate font-medium">{request.title}</span>
-      <Badge tone={status?.tone}>{status?.label}</Badge>
-      <span className="body-sm hidden w-32 shrink-0 truncate text-muted-foreground md:block">{request.owner?.label ?? 'Unassigned'}</span>
-      <span className="body-sm hidden w-24 shrink-0 text-right text-muted-foreground tabular-nums sm:block">
-        <DueDate request={request} />
-      </span>
-    </div>
-  )
-}
-
-/** One service request as a tile: the same facts, stacked, with estimate and cost. */
-export function RequestTile({request}: {request: ServiceRequest}) {
-  const locale = useUiLocale()
-  const status = statusOf(request)
-  const priority = priorityOf(request)
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="caption shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">{request.id}</span>
+  return {
+    leading: <span className="caption text-muted-foreground tabular-nums @md/entry:w-16">{request.id}</span>,
+    title: request.title,
+    meta: (
+      <>
         <Badge tone={status?.tone}>{status?.label}</Badge>
-      </div>
-      <p className="font-medium">{request.title}</p>
-      <div className="body-sm flex items-center justify-between gap-2 text-muted-foreground">
-        <span className="truncate">{request.owner?.label ?? 'Unassigned'}</span>
-        <span className="shrink-0 tabular-nums">
+        <span className="truncate @md/entry:w-32">{request.owner?.label ?? 'Unassigned'}</span>
+        <span className="tabular-nums @md/entry:w-24 @md/entry:text-right">
           <DueDate request={request} />
         </span>
-      </div>
-      <div className="body-sm flex items-center justify-between gap-2">
-        <Badge tone={priority?.tone} variant="outline">
-          {priority?.label}
-        </Badge>
-        <span className="tabular-nums text-muted-foreground">
-          {formatDuration(request.estimate, {locale})} h · {formatCurrency(request.cost, {locale, currency: 'EUR'})}
-        </span>
-      </div>
-    </div>
+      </>
+    ),
+  }
+}
+
+function RequestFigures({request}: {request: ServiceRequest}) {
+  const locale = useUiLocale()
+  return (
+    <span className="ml-auto tabular-nums">
+      {formatDuration(request.estimate, {locale})} h · {formatCurrency(request.cost, {locale, currency: 'EUR'})}
+    </span>
   )
 }
 
 /**
- * One service request as a row whose status, priority and estimate are bound fields: each is a chip that edits and
- * saves the field of this request (`rowForm` on the list).
+ * One service request as the parts of a tile: number and status under the title, owner and due date in the body,
+ * priority, estimate and cost in the footer.
  */
-export function EditableRequestRow({request}: {request: ServiceRequest}) {
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-      <span className="caption hidden w-16 shrink-0 text-muted-foreground tabular-nums sm:block">{request.id}</span>
-      <span className="min-w-0 flex-1 truncate font-medium">{request.title}</span>
-      <RecordField name="status" appearance="chip" />
-      <RecordField name="priority" appearance="chip" />
-      <RecordField name="estimate" appearance="chip" />
-    </div>
-  )
+export function requestTile(request: ServiceRequest): TileParts {
+  const status = statusOf(request)
+  const priority = priorityOf(request)
+  return {
+    title: request.title,
+    meta: (
+      <>
+        <span className="tabular-nums">{request.id}</span>
+        <Badge tone={status?.tone}>{status?.label}</Badge>
+      </>
+    ),
+    body: (
+      <span className="flex items-center justify-between gap-2 text-muted-foreground">
+        <span className="truncate">{request.owner?.label ?? 'Unassigned'}</span>
+        <span className="shrink-0 tabular-nums">
+          <DueDate request={request} />
+        </span>
+      </span>
+    ),
+    footer: (
+      <>
+        <Badge tone={priority?.tone} variant="outline">
+          {priority?.label}
+        </Badge>
+        <RequestFigures request={request} />
+      </>
+    ),
+  }
+}
+
+/**
+ * One service request as the parts of a row whose status, priority and estimate are bound fields: each is a chip that
+ * edits and saves the field of this request (`rowForm` on the list).
+ */
+export function editableRequestRow(request: ServiceRequest): RowParts {
+  return {
+    leading: <span className="caption text-muted-foreground tabular-nums @md/entry:w-16">{request.id}</span>,
+    title: request.title,
+    meta: (
+      <>
+        <RecordField name="status" appearance="chip" />
+        <RecordField name="priority" appearance="chip" />
+        <RecordField name="estimate" appearance="chip" />
+      </>
+    ),
+  }
 }
 
 /** The requests as an app keeps them, a list's `rowForm` that saves a field after a moment, and the saved changes. */
@@ -125,7 +143,7 @@ export function requestRowActions(request: ServiceRequest): RowActions {
     menu: [
       {id: 'assign', label: 'Assign to me', icon: UserPlus, run: () => {}},
       {id: 'done', label: 'Mark as done', icon: Check, disabled: request.status === 'done' ? 'Already done' : false, run: () => {}},
-      {id: 'delete', label: 'Delete', icon: DeleteIcon, tone: 'destructive', run: () => {}},
+      {id: 'delete', label: 'Delete', icon: DeleteIcon, tone: 'destructive', confirm: true, run: () => {}},
     ],
   }
 }
@@ -135,7 +153,7 @@ export function requestBulkActions(requests: ServiceRequest[]): Action[] {
   return [
     {id: 'assign', label: 'Assign to me', icon: UserPlus, run: () => {}},
     {id: 'done', label: 'Mark as done', icon: Check, disabled: requests.every(request => request.status === 'done'), run: () => {}},
-    {id: 'delete', label: 'Delete', icon: DeleteIcon, tone: 'destructive', run: () => {}},
+    {id: 'delete', label: 'Delete', icon: DeleteIcon, tone: 'destructive', confirm: true, run: () => {}},
   ]
 }
 

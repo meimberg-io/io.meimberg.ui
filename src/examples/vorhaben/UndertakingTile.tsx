@@ -1,12 +1,13 @@
 'use client'
 
-// One undertaking as a tile: status and category, the mark of its area, the
-// title, an optional description, the open tasks by priority, the curve of
-// its progress, the progress as a bar and a line of counts. What an
-// undertaking looks like is the application's (R-30); the frame of the tile
-// (menu, focus, grouping) is the grid's.
+// One undertaking as the parts of a tile: the mark of its area as the leading
+// square, the title, status and category under it; the description, the open
+// tasks by priority with the curve of its progress, and the progress as a bar
+// in the body; goals, lists and due date in the footer. What an undertaking
+// shows is the application's (R-30); the anatomy of the tile, its menu, focus
+// and grouping are the grid's.
 
-import {Badge, BadgeDot, Heading, PercentBar, Sparkline, Text, formatDateValue, formatPercent, useUiLocale} from '../../index'
+import {Badge, BadgeDot, PercentBar, Sparkline, Text, formatDateValue, formatPercent, useUiLocale, type TileParts} from '../../index'
 import {CalendarDays, ListChecks, Target} from '../../particles/icons'
 import {ContextGlyph} from '../ContextGlyph'
 import {CATEGORY_OPTIONS, STATUS_OPTIONS, type TaskCounts, type Undertaking} from './fields'
@@ -32,59 +33,67 @@ export function TaskDots({tasks}: {tasks: TaskCounts}) {
   )
 }
 
-export interface UndertakingTileProps {
-  undertaking: Undertaking
-  /** Shows the mark of the area. Default true; a list of one area leaves it out. */
-  showContext?: boolean
-  /** Shows the description under the title. Default true. */
-  showDescription?: boolean
-  /** The element of the title: `h4` under a group heading of the grid, which is an `h3`. Default `h3`. */
-  titleAs?: 'h3' | 'h4'
+function Progress({undertaking}: {undertaking: Undertaking}) {
+  const locale = useUiLocale()
+  return (
+    <PercentBar share={undertaking.progress} label="Fortschritt">
+      {formatPercent(undertaking.progress, {locale})}
+    </PercentBar>
+  )
 }
 
-export function UndertakingTile({undertaking, showContext = true, showDescription = true, titleAs = 'h3'}: UndertakingTileProps) {
+function DueOn({due}: {due: string}) {
   const locale = useUiLocale()
+  return (
+    <span className="inline-flex items-center gap-1">
+      <CalendarDays aria-hidden className="size-3" />
+      {formatDateValue(due, locale)}
+    </span>
+  )
+}
+
+export interface UndertakingTileOptions {
+  /** Shows the mark of the area as the leading square. Default true; a list of one area leaves it out. */
+  showContext?: boolean
+  /** Shows the description in the body. Default true. */
+  showDescription?: boolean
+}
+
+export function undertakingTile(undertaking: Undertaking, {showContext = true, showDescription = true}: UndertakingTileOptions = {}): TileParts {
   const status = STATUS_OPTIONS.find(option => option.value === undertaking.status)
   const category = CATEGORY_OPTIONS.find(option => option.value === undertaking.category)
-  const progress = formatPercent(undertaking.progress, {locale})
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-2">
-        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <Badge tone={status?.tone} leading={<BadgeDot />}>
-            {status?.label}
-          </Badge>
-          <Badge variant="outline">{category?.label}</Badge>
-        </span>
-        {showContext && <ContextGlyph context={undertaking.context} />}
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <Heading level={3} as={titleAs}>
-          {undertaking.title}
-        </Heading>
+  return {
+    leading: showContext ? <ContextGlyph context={undertaking.context} size="lg" className="size-full" /> : undefined,
+    title: undertaking.title,
+    meta: (
+      <>
+        <Badge tone={status?.tone} leading={<BadgeDot />}>
+          {status?.label}
+        </Badge>
+        <Badge variant="outline">{category?.label}</Badge>
+      </>
+    ),
+    body: (
+      <>
         {showDescription && undertaking.description !== '' && (
           <Text variant="body-sm" tone="neutral" className="line-clamp-2">
             {undertaking.description}
           </Text>
         )}
-      </div>
-
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2">
-          <TaskDots tasks={undertaking.tasks} />
-          <Text as="span" variant="caption" tone="neutral">
-            Aufgaben
-          </Text>
-        </span>
-        <Sparkline values={undertaking.trend} width={72} height={20} fill={false} aria-hidden className="shrink-0 text-muted-foreground" />
-      </div>
-
-      <PercentBar share={undertaking.progress} label="Fortschritt">
-        {progress}
-      </PercentBar>
-
-      <Text as="div" variant="caption" tone="neutral" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2">
+            <TaskDots tasks={undertaking.tasks} />
+            <Text as="span" variant="caption" tone="neutral">
+              Aufgaben
+            </Text>
+          </span>
+          <Sparkline values={undertaking.trend} width={72} height={20} fill={false} aria-hidden className="shrink-0 text-muted-foreground" />
+        </div>
+        <Progress undertaking={undertaking} />
+      </>
+    ),
+    footer: (
+      <>
         <span className="inline-flex items-center gap-1">
           <Target aria-hidden className="size-3" />
           {undertaking.goals} Ziele
@@ -93,13 +102,8 @@ export function UndertakingTile({undertaking, showContext = true, showDescriptio
           <ListChecks aria-hidden className="size-3" />
           {undertaking.lists} Listen
         </span>
-        {undertaking.due !== null && (
-          <span className="inline-flex items-center gap-1">
-            <CalendarDays aria-hidden className="size-3" />
-            {formatDateValue(undertaking.due, locale)}
-          </span>
-        )}
-      </Text>
-    </div>
-  )
+        {undertaking.due !== null && <DueOn due={undertaking.due} />}
+      </>
+    ),
+  }
 }

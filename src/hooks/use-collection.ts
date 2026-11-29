@@ -28,8 +28,9 @@ import {
   weekStartOf,
 } from '../lib/collection'
 import {arrangeRows, matchRows} from '../lib/collection-rows'
-import {pageFilterFieldIds, withoutPageFilters, withPageFilters} from '../lib/collection-state'
+import {pageFilterFieldIds, pinnedFiltersOf, withoutPageFilters, withPageFilters} from '../lib/collection-state'
 import type {
+  CollectionDefaults,
   CollectionDensity,
   CollectionSnapshot,
   CollectionSort,
@@ -98,8 +99,11 @@ export interface UseCollectionOptions<Row> {
   userDefaultView?: string | null
   /** Reports the view the user chose as default; `null` when the choice goes back to the app's `defaultView`. */
   onUserDefaultViewChange?: (viewId: string | null) => void
-  /** State under every view. Whoever reads the snapshot from the address passes the same defaults there. */
-  defaults?: Partial<CollectionState>
+  /**
+   * State under every view, and the pinned filters of every view without `pinnedFilters` of its own, a view the user
+   * saves included. Whoever reads the snapshot from the address passes the same defaults there.
+   */
+  defaults?: CollectionDefaults
   /** View types this collection offers, in order; the first is the default unless `defaults.viewType` names one. */
   viewTypes?: readonly string[]
   /**
@@ -181,6 +185,11 @@ export interface Collection<Row> {
   activeView: CollectionView | null
   /** The resolved state of the active view. */
   baseState: CollectionState
+  /**
+   * Field ids whose quick filters the toolbar shows: the `pinnedFilters` of the active view, else those of
+   * `defaults`. They are no part of the state.
+   */
+  pinnedFilters: string[]
   /** Whether the state deviates from the active view. */
   dirty: boolean
   /** Shipped views, then the user's. Shipped views carry `readonly: true`. */
@@ -390,7 +399,7 @@ interface RemovedRows<Row> {
 /** The state of `view` with the conditions of the page from `current` (`filterScope: 'page'`) kept. */
 function viewStateOnPage<Row>(
   view: CollectionView | undefined,
-  defaults: Partial<CollectionState>,
+  defaults: CollectionDefaults,
   fields: readonly FieldDefinition<Row>[],
   current: CollectionState,
 ): CollectionState {
@@ -438,7 +447,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
     return [...shipped, ...userViews.filter(view => !shippedIds.has(view.id))]
   }, [shippedViews, userViews])
 
-  const defaults = useMemo<Partial<CollectionState>>(
+  const defaults = useMemo<CollectionDefaults>(
     () => ({viewType: viewTypes[0] ?? DEFAULT_COLLECTION_STATE.viewType, ...givenDefaults}),
     [viewTypes, givenDefaults],
   )
@@ -462,6 +471,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
   const {state} = given
   const baseState = useMemo(() => resolveViewState(activeView, defaults, {fields}), [activeView, defaults, fields])
   const baseFilters = activeView?.baseFilters ?? NO_FILTERS
+  const pinnedFilters = useStableData(pinnedFiltersOf(activeView, defaults))
   const dirty = useMemo(() => isStateDirty(state, baseState, {fields}), [state, baseState, fields])
 
   const todayTime = options.today?.getTime()
@@ -675,6 +685,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
         id: createViewId(new Set(current.views.map(entry => entry.id))),
         label: label.trim(),
         state: stateOfView(current.snapshot.state, current.fields),
+        // A view that takes the pinned filters of the defaults hands that on: the new view takes them as well.
         ...(active?.pinnedFilters ? {pinnedFilters: [...active.pinnedFilters]} : {}),
         ...(active?.baseFilters ? {baseFilters: active.baseFilters.map(condition => ({...condition, values: [...condition.values]}))} : {}),
       }
@@ -847,6 +858,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
       state,
       activeView,
       baseState,
+      pinnedFilters,
       dirty,
       views,
       viewTypes,
@@ -897,7 +909,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
       filterCounts,
     }),
     [
-      id, fields, mode, snapshot, state, activeView, baseState, dirty, views, viewTypes, fallbackViewId, userDefaultView,
+      id, fields, mode, snapshot, state, activeView, baseState, pinnedFilters, dirty, views, viewTypes, fallbackViewId, userDefaultView,
       options.onUserDefaultViewChange, setUserDefaultView, baseFilters, setView, setFilters,
       toggleFilterValue, setSearch, setSort, setGrouping, setColumns, setColumnSizes, setDensity, setViewType,
       setDisplay, setPage, resetToView, canSave, saveView, saveViewAs, renameView, deleteView, rows, filteredRows,

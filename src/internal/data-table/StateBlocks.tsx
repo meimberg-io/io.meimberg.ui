@@ -1,7 +1,6 @@
 'use client'
 
 import type {ReactNode} from 'react'
-import {Button} from '../../atoms/Button'
 import {EmptyState} from '../../molecules/EmptyState'
 import {AlertTriangle, Inbox} from '../../particles/icons'
 import type {DataTableLabels} from './labels'
@@ -21,13 +20,7 @@ export function ErrorBlock({error, labels}: {error: DataTableError; labels: Pick
       titleAs="p"
       title={error.title ?? labels.errorTitle}
       description={error.description ?? labels.errorDescription}
-      action={
-        error.onRetry ? (
-          <Button variant="outline" onClick={error.onRetry}>
-            {labels.retry}
-          </Button>
-        ) : undefined
-      }
+      action={error.onRetry ? {id: 'retry', label: labels.retry, run: error.onRetry} : undefined}
     />
   )
 }

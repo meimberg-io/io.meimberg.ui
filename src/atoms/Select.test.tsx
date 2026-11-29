@@ -129,4 +129,16 @@ describe('Select', () => {
     )
     expect(screen.getByRole('combobox', {name: 'Switch workspace'})).toBeInTheDocument()
   })
+
+  it('clears inside the field with `onClear`, in place of the chevron, while a value is chosen', async () => {
+    const onClear = vi.fn()
+    const {user, rerender} = renderWithUi(<Select<Status> value="open" onChange={() => {}} options={OPTIONS} aria-label="Status" onClear={onClear} clearButtonLabel="Clear" />)
+    const frame = screen.getByRole('combobox', {name: 'Status'}).closest<HTMLElement>('[data-slot="select-frame"]')!
+    expect(screen.getByRole('combobox', {name: 'Status'})).toHaveClass('pr-9')
+    await user.click(screen.getByRole('button', {name: 'Clear'}))
+    expect(onClear).toHaveBeenCalledTimes(1)
+    expect(frame).toContainElement(screen.getByRole('button', {name: 'Clear'}))
+    rerender(<Select<Status> value={null} onChange={() => {}} options={OPTIONS} aria-label="Status" onClear={onClear} clearButtonLabel="Clear" />)
+    expect(screen.queryByRole('button', {name: 'Clear'})).toBeNull()
+  })
 })

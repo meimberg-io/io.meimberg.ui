@@ -73,10 +73,12 @@ const defaultLabels: FormFieldLabels = {
 export interface FormFieldProps extends FormFieldBindingProps {
   /** Label text or node. */
   label: ReactNode
-  /** Small hint beside the label, e.g. "(optional)". */
+  /** Small hint beside the label, e.g. a unit. A field that may stay empty says so with `optional`, not here. */
   hint?: ReactNode
   /** Red asterisk after the label (through CSS, not part of the accessible name). */
   required?: boolean
+  /** Marks the field as one that may stay empty, beside the label in the fixed words of the label `optional`. */
+  optional?: boolean
   /** Error text below the control; wins over the error of a bound field. */
   error?: ReactNode
   /** Description below the label, above the control. */
@@ -165,8 +167,11 @@ interface FormFieldFrameProps extends Omit<FormFieldProps, 'children' | 'name' |
   content: ReactNode
 }
 
-function FormFieldFrame({label, hint, required, error, description, content: children, className, htmlFor, note}: FormFieldFrameProps) {
+const OPTIONAL_LABELS: Pick<RecordFieldLabels, 'optional'> = {optional: 'optional'}
+
+function FormFieldFrame({label, hint, required, optional = false, error, description, content: children, className, htmlFor, note}: FormFieldFrameProps) {
   const autoId = useId()
+  const {optional: optionalLabel} = useLabels('recordField', OPTIONAL_LABELS)
   const child = singleElement(children)
   const childId = child?.props.id
   const id = htmlFor ?? childId ?? autoId
@@ -190,6 +195,11 @@ function FormFieldFrame({label, hint, required, error, description, content: chi
           className={cn('caption text-muted-foreground mb-1.5 block', required && 'form-field-required')}
         >
           {label}
+          {optional && !required && (
+            <span data-slot="form-field-optional" className="ml-1.5 text-muted-foreground font-normal">
+              {optionalLabel}
+            </span>
+          )}
           {hint && <span className="ml-1.5 text-muted-foreground font-normal">{hint}</span>}
         </label>
         {description && (

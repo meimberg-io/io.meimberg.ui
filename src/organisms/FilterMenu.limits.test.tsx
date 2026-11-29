@@ -40,12 +40,17 @@ describe('the filter menu keeps to the restrictions of a field', () => {
     expect(within(dialog).getAllByRole('radio').map(radio => radio.closest('div')?.textContent)).toEqual(['Yes'])
   })
 
-  it('takes the place of the value with a limit of one', async () => {
+  it('lists the values of a field with a limit of one as a choice of one, which takes the place of the value', async () => {
     const fields = withFields(serviceRequestFields, {status: {maxValues: 1}})
     const {user, dialog, collection} = await openEditor('Status', {fields, views: []})
-    await user.click(within(dialog).getByRole('checkbox', {name: 'New'}))
-    await user.click(within(dialog).getByRole('checkbox', {name: 'Done'}))
+    expect(within(dialog).queryByRole('checkbox')).not.toBeInTheDocument()
+    // The filter menu clears with its button; "All" belongs to the quick filter.
+    expect(within(dialog).queryByRole('menuitemradio', {name: 'All'})).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('menuitemradio', {name: 'New'}))
+    await user.click(within(dialog).getByRole('menuitemradio', {name: 'Done'}))
     expect(collection().state.filters).toEqual([{field: 'status', operator: 'in', values: ['done']}])
+    expect(within(dialog).getByRole('menuitemradio', {name: 'Done'})).toHaveAttribute('aria-checked', 'true')
+    expect(within(dialog).getByRole('menuitemradio', {name: 'New'})).toHaveAttribute('aria-checked', 'false')
   })
 
   it('disables the other values once a higher limit is reached, and says so', async () => {
@@ -113,7 +118,9 @@ describe('chips that keep to the restrictions of a field', () => {
       </>,
       {fields, views: []},
     )
-    expect(within(screen.getByRole('group', {name: 'Billable'})).getAllByRole('button').map(button => button.textContent)).toEqual(['Yes'])
+    // A yes/no field that offers one value is one chip named by the field, without "Yes" beside its label.
+    expect(within(screen.getByRole('group', {name: 'Billable'})).getAllByRole('button').map(button => button.textContent)).toEqual(['Billable'])
+    expect(document.querySelector('[data-slot="filter-chips-label"]')).toBeNull()
     expect(within(screen.getByRole('group', {name: 'Status'})).getAllByRole('button').map(button => button.textContent)).toEqual(['New', 'In progress'])
   })
 

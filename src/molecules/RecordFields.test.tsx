@@ -102,11 +102,11 @@ describe.each(saves)('RecordFields saving %s', (_mode, makeSave) => {
     render(<Harness save={makeSave()} entries={['status', 'priority', 'due']} layout="chips" />)
     const row = document.querySelector('[data-slot="record-fields"]') as HTMLElement
     expect(row).toHaveAttribute('data-layout', 'chips')
-    expect(within(row).getByRole('combobox', {name: 'Status: Open'})).toBeInTheDocument()
-    expect(within(row).getByRole('combobox', {name: 'Priority: High'})).toBeInTheDocument()
-    await user.click(within(row).getByRole('combobox', {name: 'Priority: High'}))
-    await user.click(await screen.findByRole('option', {name: 'Low'}))
-    expect(await within(row).findByRole('combobox', {name: 'Priority: Low'})).toBeInTheDocument()
+    expect(within(row).getByRole('button', {name: 'Status: Open'})).toBeInTheDocument()
+    expect(within(row).getByRole('button', {name: 'Priority: High'})).toBeInTheDocument()
+    await user.click(within(row).getByRole('button', {name: 'Priority: High'}))
+    await user.click(await screen.findByRole('menuitemradio', {name: 'Low'}))
+    expect(await within(row).findByRole('button', {name: 'Priority: Low'})).toBeInTheDocument()
   })
 
   it('throws for an entry that names no field of the form', () => {

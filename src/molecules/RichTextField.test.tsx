@@ -106,4 +106,71 @@ describe('RichTextField', () => {
     expect(screen.getByText('Kein Text')).toBeInTheDocument()
     expect(screen.getByRole('button', {name: 'Bearbeiten: Description'})).toBeInTheDocument()
   })
+
+  describe('where it reads', () => {
+    const HEADINGS = '# Handover\n\nThe report is due.\n\n## Steps\n\nExport it.'
+
+    it('stands on a surface with the border of a field, the edit button at its head', () => {
+      renderWithUi(<Controlled initial={HEADINGS} mode="read" />)
+      const surface = document.querySelector<HTMLElement>('[data-slot="rich-text-field"]')!
+      expect(surface).toHaveClass('border-[1.5px]', 'border-border', 'bg-card')
+      const [content, edit] = [...surface.children]
+      expect(content).toContainElement(document.querySelector('[data-slot="rich-text-content"]'))
+      expect(edit).toBe(screen.getByRole('button', {name: 'Edit: Description'}))
+    })
+
+    it('reads on a muted surface while it only reads, and shows the placeholder on it when empty', () => {
+      renderWithUi(<Controlled initial="" readOnly placeholder="Add a note…" />)
+      const surface = document.querySelector<HTMLElement>('[data-slot="rich-text-field"]')!
+      expect(surface).toHaveClass('border-[1.5px]', 'bg-muted/40')
+      expect(surface).toHaveTextContent('Add a note…')
+    })
+
+    it('damps the headings of the text to the size of the body text', () => {
+      renderWithUi(<Controlled initial={HEADINGS} readOnly />)
+      const prose = document.querySelector<HTMLElement>('[data-slot="rich-text-content"] .prose')!
+      expect(prose).toHaveClass('body-sm', 'prose-headings:text-[length:var(--type-body-sm-size)]', 'prose-headings:font-semibold')
+      expect(prose.querySelector('h1')).toHaveTextContent('Handover')
+    })
+
+    it('limits a long text to its height and opens it with "Show more"', async () => {
+      const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(600)
+      try {
+        const {user} = renderWithUi(<Controlled initial={HEADINGS} mode="read" maxHeight={120} />)
+        const content = document.querySelector<HTMLElement>('[data-slot="rich-text-content"]')!
+        expect(content.style.maxHeight).toBe('120px')
+        expect(content).toHaveAttribute('data-limited', 'true')
+        const more = screen.getByRole('button', {name: 'Show more'})
+        expect(more).toHaveAttribute('aria-expanded', 'false')
+        expect(more).toHaveAttribute('aria-controls', content.id)
+        await user.click(more)
+        expect(content.style.maxHeight).toBe('')
+        expect(screen.getByRole('button', {name: 'Show less'})).toHaveAttribute('aria-expanded', 'true')
+      } finally {
+        height.mockRestore()
+      }
+    })
+
+    it('offers no "Show more" while the text fits, nor with `maxHeight` false', () => {
+      const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(600)
+      try {
+        renderWithUi(<Controlled initial={HEADINGS} readOnly maxHeight={false} />)
+        expect(screen.queryByRole('button', {name: 'Show more'})).toBeNull()
+      } finally {
+        height.mockRestore()
+      }
+      renderWithUi(<Controlled initial={HEADINGS} readOnly />)
+      expect(screen.queryByRole('button', {name: 'Show more'})).toBeNull()
+    })
+
+    it('says "Show more" in German from the app-wide messages', () => {
+      const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(600)
+      try {
+        renderWithUi(<Controlled initial={HEADINGS} readOnly />, {messages: {richTextField: richTextFieldDe}})
+        expect(screen.getByRole('button', {name: 'Mehr anzeigen'})).toBeInTheDocument()
+      } finally {
+        height.mockRestore()
+      }
+    })
+  })
 })

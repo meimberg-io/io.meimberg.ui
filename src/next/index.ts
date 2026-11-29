@@ -25,7 +25,7 @@
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {usePathname, useRouter, useSearchParams} from 'next/navigation'
 import {mergeCollectionParams, parseCollection, serializeCollection, stringifyCollectionParams} from '../lib/collection'
-import type {CollectionSnapshot, CollectionState, CollectionView} from '../lib/collection'
+import type {CollectionDefaults, CollectionSnapshot, CollectionView} from '../lib/collection'
 import type {FieldDefinition} from '../lib/fields'
 import {requestLeave} from '../lib/leave-guard'
 import type {GuardedRouter, UrlDetail, UseUrlDetailOptions} from '../lib/record-components'
@@ -39,7 +39,8 @@ export interface UseUrlCollectionOptions<Row> {
   views?: readonly CollectionView[]
   /** The views the user saved, as passed to `useCollection`. The address writes them with their whole state. */
   userViews?: readonly CollectionView[]
-  defaults?: Partial<CollectionState>
+  /** The defaults of the collection, as passed to `useCollection`, pinned filters included; the address does not carry those. */
+  defaults?: CollectionDefaults
   defaultView?: string
   /** The view the user chose as default, as passed to `useCollection`: an address without parameters of the collection opens it. */
   userDefaultView?: string | null

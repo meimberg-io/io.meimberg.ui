@@ -64,7 +64,7 @@ describe('buttons inside a form', () => {
     const user = userEvent.setup()
     render(
       <form aria-label="Record">
-        <PageHeader title="Tickets" actionLabel="New ticket" onAction={() => {}} />
+        <PageHeader title="Tickets" actions={[{id: 'new', label: 'New ticket', run: () => {}}]} />
         <InfoBanner tone="warning" title="Read only" onDismiss={() => {}} />
         <TicketsSection />
         <TicketCollection options={{error: {onRetry: () => {}}}}>
@@ -77,7 +77,7 @@ describe('buttons inside a form', () => {
           onLoadMore={() => {}}
         />
         <RecordHistory entries={[]} error={{onRetry: () => {}}} />
-        <EmptyState title="Nothing here" description="Add the first ticket." actionLabel="Add ticket" onAction={() => {}} />
+        <EmptyState title="Nothing here" description="Add the first ticket." action={{id: 'add', label: 'Add ticket', create: true, run: () => {}}} />
         <Chip active={false} onClick={() => {}}>
           Mine
         </Chip>

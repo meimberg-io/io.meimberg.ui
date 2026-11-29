@@ -3,7 +3,6 @@ import type {FilterMenuLabels} from '../../organisms/FilterMenu'
 export const filterMenu: FilterMenuLabels = {
   trigger: 'Filter',
   activeCount: '{count} aktiv',
-  hiddenCount: '{count} weitere angeheftete Filter im Menü',
   fields: 'Felder',
   searchFields: 'Felder durchsuchen…',
   noFields: 'Kein Feld passt',
@@ -27,4 +26,5 @@ export const filterMenu: FilterMenuLabels = {
   chipNoDate: 'Ohne Datum',
   ofView: 'Immer in „{view}“',
   maxValues: 'Höchstens {count}',
+  all: 'Alle',
 }

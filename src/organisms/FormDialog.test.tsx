@@ -131,52 +131,82 @@ describe('FormDialog', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
-  it('applies submitTone and shows the default Check icon only for success', () => {
+  it('takes label and icon of the submit from its purpose: save with a check, create with a plus', () => {
     const {rerender} = render(
-      <FormDialog open onOpenChange={() => {}} title="t" submitLabel="OK" submitTone="success" onSubmit={() => {}}>
+      <FormDialog open onOpenChange={() => {}} title="t" purpose="save" onSubmit={() => {}}>
         body
       </FormDialog>,
     )
-    let submit = screen.getByRole('button', {name: 'OK'})
-    expect(submit).toHaveClass('bg-success')
+    let submit = screen.getByRole('button', {name: 'Save'})
+    expect(submit).toHaveClass('bg-primary')
     expect(submit.querySelector('svg.lucide-check')).toBeTruthy()
-
     rerender(
-      <FormDialog open onOpenChange={() => {}} title="t" submitLabel="OK" submitTone="destructive" onSubmit={() => {}}>
+      <FormDialog open onOpenChange={() => {}} title="t" purpose="create" onSubmit={() => {}}>
         body
       </FormDialog>,
     )
-    submit = screen.getByRole('button', {name: 'OK'})
+    submit = screen.getByRole('button', {name: 'Create'})
+    expect(submit).toHaveClass('bg-primary')
+    expect(submit.querySelector('svg.lucide-plus')).toBeTruthy()
+  })
+
+  it('names the create purpose in the language of the app, and keeps a submit label of its own', () => {
+    const {rerender} = render(
+      <UiI18nProvider messages={{formDialog: formDialogDe}}>
+        <FormDialog open onOpenChange={() => {}} title="t" purpose="create" onSubmit={() => {}}>
+          body
+        </FormDialog>
+      </UiI18nProvider>,
+    )
+    expect(screen.getByRole('button', {name: 'Anlegen'})).toBeInTheDocument()
+    rerender(
+      <FormDialog open onOpenChange={() => {}} title="t" purpose="create" submitLabel="Create ticket" onSubmit={() => {}}>
+        body
+      </FormDialog>,
+    )
+    expect(screen.getByRole('button', {name: 'Create ticket'}).querySelector('svg.lucide-plus')).toBeTruthy()
+  })
+
+  it('makes a destructive submit red and without icon', () => {
+    render(
+      <FormDialog open onOpenChange={() => {}} title="t" submitLabel="Delete" submitTone="destructive" onSubmit={() => {}}>
+        body
+      </FormDialog>,
+    )
+    const submit = screen.getByRole('button', {name: 'Delete'})
     expect(submit).toHaveClass('bg-destructive')
     expect(submit.querySelector('svg')).toBeNull()
   })
 
-  it('defaults to a primary submit without icon', () => {
+  it('replaces the icon of the submit with the spinner while busy', () => {
     render(
-      <FormDialog open onOpenChange={() => {}} title="t" submitLabel="OK" onSubmit={() => {}}>
+      <FormDialog open onOpenChange={() => {}} title="t" submitLabel="OK" submitBusy onSubmit={() => {}}>
         body
       </FormDialog>,
     )
     const submit = screen.getByRole('button', {name: 'OK'})
-    expect(submit).toHaveClass('bg-primary')
-    expect(submit.querySelector('svg')).toBeNull()
+    expect(submit.querySelector('svg.lucide-check')).toBeNull()
+    expect(submit.querySelector('svg.animate-spin')).toBeTruthy()
   })
 
-  it('renders a custom submitIcon and replaces it with the spinner while busy', () => {
+  it('takes its width as a step and shows an icon in the tone it is given', () => {
     const {rerender} = render(
-      <FormDialog open onOpenChange={() => {}} title="t" submitLabel="OK" submitIcon={Star} onSubmit={() => {}}>
+      <FormDialog open onOpenChange={() => {}} title="t">
         body
       </FormDialog>,
     )
-    expect(screen.getByRole('button', {name: 'OK'}).querySelector('svg.lucide-star')).toBeTruthy()
+    expect(screen.getByRole('dialog').style.maxWidth).toBe('620px')
+    expect(screen.getByRole('dialog').querySelector('[data-slot="dialog-icon"]')).toBeNull()
     rerender(
-      <FormDialog open onOpenChange={() => {}} title="t" submitLabel="OK" submitIcon={Star} submitBusy onSubmit={() => {}}>
+      <FormDialog open onOpenChange={() => {}} title="t" size="lg" icon={Star} iconTone="success">
         body
       </FormDialog>,
     )
-    const submit = screen.getByRole('button', {name: 'OK'})
-    expect(submit.querySelector('svg.lucide-star')).toBeNull()
-    expect(submit.querySelector('svg.animate-spin')).toBeTruthy()
+    expect(screen.getByRole('dialog').style.maxWidth).toBe('800px')
+    const icon = screen.getByRole('dialog').querySelector<HTMLElement>('[data-slot="dialog-icon"]')!
+    expect(icon).toHaveAttribute('data-tone', 'success')
+    expect(icon).toHaveClass('text-success-text')
+    expect(icon.querySelector('svg.lucide-star')).toBeTruthy()
   })
 
   it('renders both footer buttons at size md, Cancel as ghost', () => {
@@ -209,7 +239,7 @@ describe('FormDialog', () => {
     expect(screen.getByRole('dialog')).toHaveClass('custom-shell', 'form-dialog-shell')
   })
 
-  it('renders footerInfo and footerActions', () => {
+  it('renders footerInfo and footerActions as outline buttons before cancel, the rest in a menu', () => {
     render(
       <FormDialog
         open
@@ -218,13 +248,23 @@ describe('FormDialog', () => {
         submitLabel="OK"
         onSubmit={() => {}}
         footerInfo="Syncs right after creation"
-        footerActions={<button type="button">Extra</button>}
+        footerActions={[
+          {id: 'approve', label: 'Approve'},
+          {id: 'assign', label: 'Assign'},
+          {id: 'forward', label: 'Forward'},
+        ]}
       >
         body
       </FormDialog>,
     )
     expect(screen.getByText('Syncs right after creation')).toBeInTheDocument()
-    expect(screen.getByRole('button', {name: 'Extra'})).toBeInTheDocument()
+    const footer = screen.getByRole('dialog').querySelector<HTMLElement>('[data-slot="footer-actions"]')!
+    expect(within(footer).getByRole('button', {name: 'Approve'})).toBeInTheDocument()
+    expect(within(footer).getByRole('button', {name: 'Assign'})).toBeInTheDocument()
+    expect(within(footer).queryByRole('button', {name: 'Forward'})).not.toBeInTheDocument()
+    expect(within(footer).getByRole('button', {name: 'More actions'})).toBeInTheDocument()
+    const order = Array.from(screen.getByRole('dialog').querySelectorAll('[data-slot="form-dialog-footer"] button')).map(button => button.textContent)
+    expect(order.slice(-3)).toEqual(['Assign', 'Cancel', 'OK'])
   })
 
   it('calls onCancel (not onOpenChange) when explicit onCancel is provided', async () => {

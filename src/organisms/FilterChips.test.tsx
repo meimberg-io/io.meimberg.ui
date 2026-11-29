@@ -2,7 +2,8 @@ import {describe, expect, it} from 'vitest'
 import {screen, within} from '@testing-library/react'
 import {renderZone, type ZoneOptions} from '../internal/collection/test-harness'
 import type {CollectionView} from '../lib/collection'
-import {chipServiceRequestFields, serviceRequests, STATUS_OPTIONS} from './collection-story-data'
+import {CircleDot} from '../particles/icons'
+import {chipServiceRequestFields, serviceRequestFields, serviceRequests, STATUS_OPTIONS} from './collection-story-data'
 import {FilterChips, type FilterChipsProps} from './FilterChips'
 import {FilterRow} from './FilterRow'
 
@@ -125,6 +126,66 @@ describe('FilterChips', () => {
       setup({field: 'billable'}, {german: true})
       expect(chip('Ja')).toBeInTheDocument()
       expect(chip('Nein')).toBeInTheDocument()
+    })
+  })
+
+  describe('a yes/no field shown as a toggle', () => {
+    it('is one chip named by the field that keeps the rows that are true, with its number', async () => {
+      const {user, collection} = renderZone(<FilterChips field="billable" />, {views: [], filterCounts: true})
+      const billable = serviceRequests.filter(request => request.billable).length
+      const group = screen.getByRole('group', {name: 'Billable'})
+      expect(within(group).getAllByRole('button')).toHaveLength(1)
+      expect(document.querySelector('[data-slot="filter-chips-label"]')).toBeNull()
+      const toggle = chip(/^Billable/)
+      expect(toggle).toHaveAccessibleName(`Billable, ${billable} rows`)
+      await user.click(toggle)
+      expect(collection().state.filters).toEqual([{field: 'billable', operator: 'is', values: ['true']}])
+      expect(toggle).toHaveAttribute('aria-pressed', 'true')
+      await user.click(toggle)
+      expect(collection().state.filters).toEqual([])
+    })
+
+    it('toggles "false" for a field that offers only that value, named by its label for it', async () => {
+      const fields = serviceRequestFields.map(field => (field.id === 'billable' ? {...field, filterValues: ['false'], labels: {true: 'Billable', false: 'Not billable'}} : field))
+      const {user, collection} = renderZone(<FilterChips field="billable" />, {fields, views: []})
+      await user.click(chip('Not billable'))
+      expect(collection().state.filters).toEqual([{field: 'billable', operator: 'is', values: ['false']}])
+    })
+
+    it('stays off under a condition it does not express, which the filter row keeps showing', async () => {
+      const views: CollectionView[] = [{id: 'unbilled', label: 'Not billable', state: {filters: [{field: 'billable', operator: 'is', values: ['false']}]}}]
+      const {user, collection} = renderZone(
+        <>
+          <FilterChips field="billable" />
+          <FilterRow />
+        </>,
+        {views},
+      )
+      const rowTexts = () => [...document.querySelectorAll('[data-slot="filter-row"] [data-slot="filter-chip"]')].map(element => element.textContent)
+      expect(chip('Billable')).toHaveAttribute('aria-pressed', 'false')
+      expect(rowTexts()).toEqual(['Billable is No'])
+      await user.click(chip('Billable'))
+      expect(collection().state.filters).toEqual([{field: 'billable', operator: 'is', values: ['true']}])
+      await user.click(chip('Billable'))
+      expect(collection().state.filters).toBe(collection().baseState.filters)
+    })
+  })
+
+  describe('the form of the quick filters', () => {
+    it('gives every chip the height, radius and type of the pills and the icon of its option', () => {
+      const fields = chipServiceRequestFields.map(field =>
+        field.id === 'status' && field.type === 'select' ? {...field, options: field.options.map(option => ({...option, icon: CircleDot}))} : field,
+      )
+      renderZone(
+        <>
+          <FilterChips field="status" />
+          <FilterChips field="team" />
+        </>,
+        {fields, views: []},
+      )
+      const items = [...within(screen.getByRole('group', {name: 'Status'})).getAllByRole('button'), screen.getByRole('button', {name: 'Team'})]
+      for (const item of items) expect(item).toHaveClass('h-6.5', 'rounded-md', 'caption', 'font-medium')
+      expect(chip('New').querySelector('[data-slot="option-icon"]')).not.toBeNull()
     })
   })
 

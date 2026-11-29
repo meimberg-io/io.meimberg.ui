@@ -20,6 +20,7 @@ import type {
   FieldActionEntry,
   FieldAppearance,
   FieldEdgeActions,
+  FieldEditorContext,
   FieldEntry,
   FieldPlacement,
   FieldPresentation,
@@ -353,9 +354,11 @@ export interface FieldInputProps<Row> {
   /** The day that counts as today: the pickers' today and `now` of an action on a date or month. Default: the runtime's today. */
   today?: Date
   /**
-   * The chip form's actions (R-19). `clear` becomes the picker's clear control (date, month, date range, select,
-   * person, reference); the others stand in the footer of the chip's popover, beside the chip for a select and a
-   * switch. The field form leaves actions to the caller, e.g. `FieldActions` beside the input as `RecordField` does.
+   * The field's actions (R-19). `clear` becomes the input's own clear control where it has one (`hasOwnClear`: date,
+   * date with time, month, date range, select, person, reference), in the field form inside the input; in the chip
+   * form a select clears from its menu. In the chip form the other actions stand in the footer of the chip's popover,
+   * beside the chip for a select and a switch; the field form leaves them to the caller, e.g. `FieldActions` beside
+   * the input as `RecordField` does.
    */
   actions?: FieldEdgeActions
   menuActions?: readonly FieldActionEntry[]
@@ -369,15 +372,21 @@ export interface FieldInputProps<Row> {
    */
   trailing?: ReactNode
   /**
-   * The chip form: what the chip reads instead of the value's text, e.g. the `display` of a place. The chip then
-   * opens a popover with the field's own input, a select's options as a list. Ignored by a switch.
+   * The chip form: what the chip reads instead of the value's text, e.g. the `display` of a place. Ignored by a
+   * switch and a field with several values, whose values stand as chips of their own.
    */
   chipDisplay?: ReactNode
+  /**
+   * The chip form: an app's own input in place of the field's. The chip stays the library's, in the form of its
+   * family, and opens a popover that holds the editor; the editor receives `appearance: 'chip'`, and its `onCommit`
+   * closes the popover. The field form ignores it; `RecordField` places an editor there itself.
+   */
+  editor?: (context: FieldEditorContext) => ReactNode
   labels?: Partial<FieldInputLabels>
 }
 
 /** The words of `FieldInput`; app-wide they come from `recordField`. */
-export type FieldInputLabels = Pick<RecordFieldLabels, 'choose' | 'showSecret' | 'hideSecret' | 'pickColor' | 'colorDefault'> & FieldActionsLabels
+export type FieldInputLabels = Pick<RecordFieldLabels, 'choose' | 'showSecret' | 'hideSecret' | 'pickColor' | 'colorDefault' | 'removeValue'> & FieldActionsLabels
 
 export interface RecordFieldLabels {
   saving: string
@@ -406,6 +415,10 @@ export interface RecordFieldLabels {
   pickColor: string
   /** Returns a `color` field to its fallback. */
   colorDefault: string
+  /** The button on a value chip of a field with several values that removes the value; `{value}` is its label. */
+  removeValue: string
+  /** Beside the label of a field that may stay empty (`optional`). */
+  optional: string
 }
 
 /**
@@ -497,6 +510,10 @@ export interface RichTextFieldLabels {
   edit: string
   done: string
   empty: string
+  /** Opens a long text that reads in a limited height. */
+  showMore: string
+  /** Limits the opened text again. */
+  showLess: string
 }
 
 /**
@@ -515,6 +532,11 @@ export interface RichTextFieldProps {
   mode?: 'edit' | 'read'
   /** Shows the text only, without editor or edit button: the read view of a record. */
   readOnly?: boolean
+  /**
+   * Where the text reads (`read`, `readOnly`): its surface limits it to this height in px and offers "Show more"
+   * beyond it. `false` shows it whole. Default 240.
+   */
+  maxHeight?: number | false
   /** Lines the editor is high at least. Default 4. */
   minRows?: number
   /** Default `full`; `basic` keeps marks, lists and links. */

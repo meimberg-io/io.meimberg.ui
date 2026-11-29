@@ -6,6 +6,7 @@ import {withThemeByClassName} from '@storybook/addon-themes'
 import {UiI18nProvider} from '../src/i18n/context'
 import {de} from '../src/i18n/de'
 import {TooltipProvider} from '../src/ui/tooltip'
+import {ActionConfirmHostProvider} from '../src/internal/action-confirm/ActionConfirmHostProvider'
 
 import '@fontsource-variable/inter'
 import './preview.css'
@@ -15,13 +16,15 @@ import './preview.css'
 const withProviders: Decorator = (Story, context) => {
   const story = (
     <TooltipProvider>
-      {context.globals.density === 'compact' ? (
-        <div data-density="compact">
+      <ActionConfirmHostProvider>
+        {context.globals.density === 'compact' ? (
+          <div data-density="compact">
+            <Story />
+          </div>
+        ) : (
           <Story />
-        </div>
-      ) : (
-        <Story />
-      )}
+        )}
+      </ActionConfirmHostProvider>
     </TooltipProvider>
   )
   return context.globals.locale === 'de' ? <UiI18nProvider {...de}>{story}</UiI18nProvider> : story

@@ -4,6 +4,7 @@ import {screen, waitFor, within} from '@testing-library/react'
 import {CollectionProvider, useCollectionContext} from '../hooks/collection-context'
 import {renderZone, type ZoneOptions} from '../internal/collection/test-harness'
 import {defineFields} from '../lib/fields'
+import {AppWindow, Headset, Monitor, Server} from '../particles/icons'
 import {dependentServiceRequestFields, recordServiceRequestFields, serviceRequestFields, serviceRequests, type ServiceRequest} from './collection-story-data'
 import {FilterChips} from './FilterChips'
 import {FilterControl, FilterMenu} from './FilterMenu'
@@ -587,28 +588,6 @@ describe('the field types of S-04', () => {
   })
 })
 
-describe('hidden pinned filters', () => {
-  it('shows on the button how many pinned controls are left out and says it in its name', () => {
-    renderZone(<FilterMenu hiddenPinned={2} />)
-    const button = screen.getByRole('button', {name: 'Filter2 more pinned filters in the menu'})
-    expect(within(button).getByText('+2').closest('[aria-hidden="true"]')).not.toBeNull()
-    expect(button.querySelector('[data-slot="hidden-pinned"]')).toHaveAttribute('title', '2 more pinned filters in the menu')
-  })
-
-  it('shows it beside the count of active conditions', () => {
-    renderZone(<FilterMenu hiddenPinned={1} />, {initialView: 'open'})
-    expect(screen.getByRole('button', {name: 'Filter1 active1 more pinned filters in the menu'})).toBeInTheDocument()
-  })
-
-  it('shows nothing without hidden controls, and speaks German with the language package', () => {
-    const {unmount} = renderZone(<FilterMenu />)
-    expect(document.querySelector('[data-slot="hidden-pinned"]')).toBeNull()
-    unmount()
-    renderZone(<FilterMenu hiddenPinned={3} />, {german: true})
-    expect(screen.getByRole('button', {name: 'Filter3 weitere angeheftete Filter im Menü'})).toBeInTheDocument()
-  })
-})
-
 describe('FilterControl', () => {
   it('names the field and what is set', () => {
     renderZone(
@@ -672,6 +651,162 @@ describe('FilterControl', () => {
 
   it('takes the German texts from the language package', () => {
     renderZone(<FilterControl field="due" />, {german: true, initialState: {filters: [{field: 'due', operator: 'between', values: ['@thisWeek']}]}})
-    expect(screen.getByRole('button', {name: 'Due: ist Diese Woche'})).toBeInTheDocument()
+    // A quick filter names its values without the operator.
+    expect(screen.getByRole('button', {name: 'Due: Diese Woche'})).toBeInTheDocument()
+  })
+})
+
+describe('FilterControl as a quick filter', () => {
+  const teamIcons = {'service-desk': Headset, infrastructure: Server, workplace: Monitor, applications: AppWindow} as const
+  /** The team as a field that takes one value, with an icon per option. */
+  const oneTeam = serviceRequestFields.map(field =>
+    field.id === 'team' && field.type === 'select'
+      ? {...field, maxValues: 1, options: field.options.map(option => ({...option, icon: teamIcons[option.value as keyof typeof teamIcons]}))}
+      : field,
+  )
+
+  it('opens a field that takes one value as a menu with "All", an icon per option and a check mark at the chosen one', async () => {
+    const {user, collection} = renderZone(<FilterControl field="team" />, {fields: oneTeam, views: []})
+    const trigger = screen.getByRole('button', {name: 'Team'})
+    expect(trigger).toHaveAttribute('data-form', 'choice')
+    await user.click(trigger)
+    const dialog = await screen.findByRole('dialog', {name: 'Team'})
+    expect(within(dialog).queryByRole('combobox', {name: 'Condition'})).not.toBeInTheDocument()
+    const menu = within(dialog).getByRole('menu', {name: 'Team'})
+    expect(within(menu).getAllByRole('menuitemradio').map(item => item.textContent)).toEqual(['All', 'Service desk', 'Infrastructure', 'Workplace', 'Applications'])
+    expect(within(menu).getByRole('menuitemradio', {name: 'All'})).toHaveAttribute('aria-checked', 'true')
+    expect(within(menu).getByRole('menuitemradio', {name: 'Workplace'}).querySelector('[data-slot="option-icon"]')).not.toBeNull()
+
+    await user.click(within(menu).getByRole('menuitemradio', {name: 'Workplace'}))
+    expect(collection().state.filters).toEqual([{field: 'team', operator: 'in', values: ['workplace']}])
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    // The pill shows the chosen value with its icon instead of the field; its name keeps the field.
+    const chosen = screen.getByRole('button', {name: 'Team: Workplace'})
+    expect(chosen).toHaveTextContent(/^Workplace$/)
+    expect(chosen.querySelector('[data-slot="option-icon"]')).not.toBeNull()
+    expect(chosen).toHaveAttribute('data-active', 'true')
+
+    await user.click(chosen)
+    const again = await screen.findByRole('menu', {name: 'Team'})
+    expect(within(again).getByRole('menuitemradio', {name: 'Workplace'})).toHaveAttribute('aria-checked', 'true')
+    await user.click(within(again).getByRole('menuitemradio', {name: 'All'}))
+    expect(collection().state.filters).toEqual([])
+    expect(await screen.findByRole('button', {name: 'Team'})).toHaveAttribute('data-active', 'false')
+  })
+
+  it('moves through the menu with the arrow keys without choosing, and chooses with Enter', async () => {
+    const {user, collection} = renderZone(<FilterControl field="team" />, {fields: oneTeam, views: []})
+    await user.click(screen.getByRole('button', {name: 'Team'}))
+    const menu = await screen.findByRole('menu', {name: 'Team'})
+    within(menu).getByRole('menuitemradio', {name: 'All'}).focus()
+    await user.keyboard('{ArrowDown}{ArrowDown}')
+    expect(within(menu).getByRole('menuitemradio', {name: 'Infrastructure'})).toHaveFocus()
+    expect(collection().state.filters).toEqual([])
+    await user.keyboard('{End}')
+    expect(within(menu).getByRole('menuitemradio', {name: 'Applications'})).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(within(menu).getByRole('menuitemradio', {name: 'All'})).toHaveFocus()
+    await user.keyboard('{ArrowUp}{Enter}')
+    expect(collection().state.filters).toEqual([{field: 'team', operator: 'in', values: ['applications']}])
+  })
+
+  it('opens a field that takes several values as a list without a choice of operator', async () => {
+    const {user, collection} = renderZone(<FilterControl field="status" />, {views: []})
+    const trigger = screen.getByRole('button', {name: 'Status'})
+    expect(trigger).toHaveAttribute('data-form', 'options')
+    await user.click(trigger)
+    const dialog = await screen.findByRole('dialog', {name: 'Status'})
+    expect(within(dialog).queryByRole('combobox', {name: 'Condition'})).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('checkbox', {name: 'New'}))
+    await user.click(within(dialog).getByRole('checkbox', {name: 'Done'}))
+    expect(collection().state.filters).toEqual([{field: 'status', operator: 'in', values: ['new', 'done']}])
+    expect(screen.getByRole('button', {name: 'Status: New, Done', hidden: true})).toBeInTheDocument()
+  })
+
+  it('shows the numbers of rows behind the values where the collection counts them', async () => {
+    const {user} = renderZone(<FilterControl field="status" />, {views: [], filterCounts: true})
+    await user.click(screen.getByRole('button', {name: 'Status'}))
+    const dialog = await screen.findByRole('dialog', {name: 'Status'})
+    const counted = serviceRequests.filter(request => request.status === 'new').length
+    expect(within(dialog).getByRole('checkbox', {name: `New, ${counted} rows`})).toBeInTheDocument()
+  })
+
+  it('opens any other field with the value editor of its first operator', async () => {
+    const {user, collection} = renderZone(<FilterControl field="due" />, {views: []})
+    const trigger = screen.getByRole('button', {name: 'Due'})
+    expect(trigger).toHaveAttribute('data-form', 'editor')
+    await user.click(trigger)
+    const dialog = await screen.findByRole('dialog', {name: 'Due'})
+    expect(within(dialog).queryByRole('combobox', {name: 'Condition'})).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', {name: 'This week'}))
+    expect(collection().state.filters).toEqual([{field: 'due', operator: 'between', values: ['@thisWeek']}])
+  })
+
+  it('names a condition of another operator and opens the filter menu at its field to edit it', async () => {
+    const {user, collection} = renderZone(<FilterControl field="status" />, {
+      views: [],
+      initialState: {filters: [{field: 'status', operator: 'notIn', values: ['done']}]},
+    })
+    const pill = screen.getByRole('button', {name: 'Status: is not Done'})
+    expect(pill).toHaveAttribute('data-form', 'condition')
+    expect(pill).toHaveAttribute('data-active', 'true')
+    await user.click(pill)
+    const dialog = await screen.findByRole('dialog', {name: 'Status'})
+    expect(within(dialog).getByRole('combobox', {name: 'Condition'})).toHaveTextContent('is none of')
+    await user.click(within(dialog).getByRole('checkbox', {name: 'New'}))
+    expect(collection().state.filters).toEqual([{field: 'status', operator: 'notIn', values: ['done', 'new']}])
+    await user.click(within(dialog).getByRole('button', {name: 'Back to the fields'}))
+    expect(within(dialog).getByRole('list', {name: 'Fields'})).toBeInTheDocument()
+  })
+
+  it('names two conditions on its field as a condition and a choice of one by its value in German', () => {
+    renderZone(
+      <>
+        <FilterControl field="cost" />
+        <FilterControl field="team" />
+      </>,
+      {
+        german: true,
+        fields: oneTeam,
+        views: [],
+        initialState: {
+          filters: [
+            {field: 'cost', operator: 'gt', values: ['100']},
+            {field: 'cost', operator: 'lt', values: ['900']},
+            {field: 'team', operator: 'in', values: ['infrastructure']},
+          ],
+        },
+      },
+    )
+    expect(screen.getByRole('button', {name: 'Cost: 2 Bedingungen'})).toHaveAttribute('data-form', 'condition')
+    expect(screen.getByRole('button', {name: 'Team: Infrastructure'})).toHaveAttribute('data-form', 'choice')
+  })
+
+  it('names the field while it carries nothing and the field with its values once it does, never the operator', () => {
+    renderZone(
+      <>
+        <FilterControl field="title" />
+        <FilterControl field="due" />
+        <FilterControl field="team" />
+      </>,
+      {
+        views: [],
+        initialState: {
+          filters: [
+            {field: 'title', operator: 'contains', values: ['toner']},
+            {field: 'due', operator: 'between', values: ['@thisWeek']},
+          ],
+        },
+      },
+    )
+    expect(screen.getByRole('button', {name: 'Title: toner'})).toHaveAttribute('data-form', 'editor')
+    expect(screen.getByRole('button', {name: 'Due: This week'})).toBeInTheDocument()
+    expect(screen.getByRole('button', {name: 'Team'})).toBeInTheDocument()
+  })
+
+  it('offers "Alle" with the German language package', async () => {
+    const {user} = renderZone(<FilterControl field="team" />, {german: true, fields: oneTeam, views: []})
+    await user.click(screen.getByRole('button', {name: 'Team'}))
+    expect(await screen.findByRole('menuitemradio', {name: 'Alle'})).toBeInTheDocument()
   })
 })

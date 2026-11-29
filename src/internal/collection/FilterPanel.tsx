@@ -22,17 +22,19 @@ import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type Filter
 const SEARCHABLE_FROM = 9
 
 export interface FilterPanelProps {
+  /** Id of the field whose editor the panel opens with; back leads to the list of fields. Default: the list. */
+  initialField?: string
   labels?: Partial<FilterMenuLabels>
   className?: string
 }
 
-export function FilterPanel<Row>({labels, className}: FilterPanelProps) {
+export function FilterPanel<Row>({initialField, labels, className}: FilterPanelProps) {
   const collection = useCollectionContext<Row>()
   const l = useLabels('filterMenu', defaultFilterMenuLabels, labels)
   const operatorLabels = useLabels('filterOperators', defaultFilterOperatorLabels)
   const presetLabels = useLabels('dateRangePicker', defaultDatePresetLabels)
   const locale = useUiLocale()
-  const [fieldId, setFieldId] = useState<string | null>(null)
+  const [fieldId, setFieldId] = useState<string | null>(initialField ?? null)
   // The field the editor was left from: its row takes the focus back.
   const [leftFieldId, setLeftFieldId] = useState<string | null>(null)
   const [query, setQuery] = useState('')

@@ -1,15 +1,15 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useEffect, useRef, useState, type ReactNode} from 'react'
-import {FormDialog} from './FormDialog'
+import {FormDialog, type FormDialogPurpose, type FormDialogSize} from './FormDialog'
 import {FormSection} from '../molecules/FormSection'
 import {FormRow} from '../molecules/FormRow'
 import {FormField} from '../molecules/FormField'
 import {FormHelpText} from '../molecules/FormHelpText'
 import {TextField} from '../atoms/TextField'
 import {SegmentedControl, type SegmentedControlOption} from '../atoms/SegmentedControl'
-import {Button, type ButtonTone} from '../atoms/Button'
-import {FolderKanban, Star, Trash2} from '../particles/icons'
-import type {IconComponent} from '../lib/variants'
+import {Button} from '../atoms/Button'
+import {Check, DeleteIcon, FolderKanban, Star, Trash2, UserPlus} from '../particles/icons'
+import type {IconComponent, Tone} from '../lib/variants'
 import {expect, userEvent, waitFor, within} from 'storybook/test'
 import {z} from 'zod'
 import {useRecordForm} from '../hooks/use-record-form'
@@ -41,23 +41,25 @@ function Trigger({label, onClick}: {label: string; onClick: () => void}) {
 }
 
 function SimpleDialog({
-  submitTone = 'primary',
+  purpose = 'create',
   submitBusy = false,
   submitDisabled = false,
-  submitIcon,
   viewOnly = false,
   footerInfo,
   headerEnd,
-  maxWidth,
+  size,
+  icon,
+  iconTone,
 }: {
-  submitTone?: ButtonTone
+  purpose?: FormDialogPurpose
   submitBusy?: boolean
   submitDisabled?: boolean
-  submitIcon?: IconComponent
   viewOnly?: boolean
   footerInfo?: string
   headerEnd?: ReactNode
-  maxWidth?: number
+  size?: FormDialogSize
+  icon?: IconComponent
+  iconTone?: Tone
 }) {
   const [open, setOpen] = useState(true)
   const [name, setName] = useState('Website relaunch')
@@ -71,12 +73,12 @@ function SimpleDialog({
         caption="New project"
         title="Configure project"
         headerEnd={headerEnd}
-        maxWidth={maxWidth}
-        submitLabel={viewOnly ? undefined : 'Create project'}
-        submitTone={submitTone}
+        size={size}
+        icon={icon}
+        iconTone={iconTone}
+        purpose={viewOnly ? undefined : purpose}
         submitBusy={submitBusy}
         submitDisabled={submitDisabled}
-        submitIcon={submitIcon}
         footerInfo={footerInfo}
         onSubmit={() => setOpen(false)}
       >
@@ -123,15 +125,22 @@ export const WithHeaderEnd: Story = {
 /** In a narrow dialog, and in the bottom sheet below `md`, the content of `headerEnd` moves under the title. */
 export const WithHeaderEndNarrow: Story = {
   name: 'Header end, narrow',
-  render: () => <SimpleDialog headerEnd={projectContext} maxWidth={380} />,
+  render: () => <SimpleDialog headerEnd={projectContext} size="sm" />,
 }
 
-export const SuccessTone: Story = {
-  render: () => <SimpleDialog submitTone="success" footerInfo="Goes live immediately" />,
+/** A dialog that saves a record: the submit says "Save" with a check; one that creates says "Create" with a plus. */
+export const SavePurpose: Story = {
+  render: () => <SimpleDialog purpose="save" footerInfo="Goes live immediately" />,
 }
 
-export const CustomSubmitIcon: Story = {
-  render: () => <SimpleDialog submitIcon={Star} />,
+/** The icon of the kind of record before caption and title, in a tone of the theme. */
+export const WithIcon: Story = {
+  render: () => <SimpleDialog icon={FolderKanban} iconTone="primary" />,
+}
+
+/** The widths are steps: `sm`, `md` (default), `lg`, `xl`. */
+export const Wide: Story = {
+  render: () => <SimpleDialog size="lg" icon={Star} iconTone="warning" />,
 }
 
 export const DestructiveTone: Story = {
@@ -162,7 +171,7 @@ export const DestructiveTone: Story = {
 }
 
 export const Busy: Story = {
-  render: () => <SimpleDialog submitTone="success" submitBusy />,
+  render: () => <SimpleDialog submitBusy />,
 }
 
 export const SubmitDisabled: Story = {
@@ -191,8 +200,7 @@ export const WithHeroTint: Story = {
                 Preview slot — e.g. a live preview card.
               </div>
             }
-            submitLabel="Create project"
-            submitTone="success"
+            purpose="create"
             onSubmit={() => setOpen(false)}
           >
             <FormSection title="Source">
@@ -221,22 +229,16 @@ export const WithFooterActions: Story = {
             caption="Request"
             title="How should this be handled?"
             cancelLabel="Close"
-            footerActions={
-              <>
-                <Button variant="outline">
-                  Approve
-                </Button>
-                <Button variant="outline">
-                  Assign
-                </Button>
-                <Button tone="destructive">
-                  Delete
-                </Button>
-              </>
-            }
+            footerActions={[
+              {id: 'approve', label: 'Approve', icon: Check, run: () => {}},
+              {id: 'assign', label: 'Assign', icon: UserPlus, run: () => {}},
+              {id: 'forward', label: 'Forward to purchasing', run: () => {}},
+            ]}
+            secondaryActions={[{id: 'delete', label: 'Delete', icon: DeleteIcon, tone: 'destructive', run: () => {}}]}
           >
             <p className="body-sm text-muted-foreground">
-              Multi-action footer for detail dialogs with several parallel actions.
+              Parallel answers stand beside the close button as outline buttons, the third in the menu; a side action such as
+              delete stands on the left.
             </p>
           </FormDialog>
         </>
@@ -487,11 +489,7 @@ function CaptureDialog() {
         form={form}
         submitShortcut
         footerInfo="Cmd+Enter or Ctrl+Enter saves"
-        footerActions={
-          <Button variant="ghost" size="md" onClick={() => setConfirmed(current => !current)}>
-            {confirmed ? 'Confirmed' : 'Confirm first'}
-          </Button>
-        }
+        footerActions={[{id: 'confirm', label: 'Confirmed', pressed: confirmed, run: () => setConfirmed(current => !current)}]}
       >
         <RecordFields fields={['note']} />
       </FormDialog>

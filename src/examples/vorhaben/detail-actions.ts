@@ -261,7 +261,14 @@ export function bucketRowActions(bucket: Bucket, handlers: UndertakingDetailHand
     },
     menu: [
       {id: 'open', label: 'In der Quelle öffnen', icon: ExternalLink, href: `/listen/${bucket.id}`},
-      {id: 'unlink', label: 'Verknüpfung lösen', icon: Unlink, tone: 'destructive', run: () => handlers.unlinkBucket(bucket.id)},
+      {
+        id: 'unlink',
+        label: 'Verknüpfung lösen',
+        icon: Unlink,
+        tone: 'destructive',
+        confirm: {title: `„${bucket.name}" lösen?`, description: 'Die Liste bleibt in der Quelle, das Vorhaben zeigt sie nicht mehr.'},
+        run: () => handlers.unlinkBucket(bucket.id),
+      },
     ],
   }
 }

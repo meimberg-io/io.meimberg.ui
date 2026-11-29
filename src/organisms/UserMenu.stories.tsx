@@ -3,7 +3,6 @@ import {UserMenu, type UserMenuItem} from './UserMenu'
 import {AppSidebar, type SidebarNavGroup} from './AppSidebar'
 import {Breadcrumbs} from './Breadcrumbs'
 import {AppShell} from '../templates/AppShell'
-import {ThemeToggle} from '../atoms/ThemeToggle'
 import {FolderKanban, House, ListTodo, User, Settings, LogOut} from '../particles/icons'
 
 const meta: Meta<typeof UserMenu> = {
@@ -135,12 +134,8 @@ export const InAppShellHeader: Story = {
       headerStart={
         <Breadcrumbs className="flex-1" rootLabel="Home" items={[{label: 'Projects', href: '/projects'}, {label: 'Website relaunch'}]} />
       }
-      headerEnd={
-        <>
-          <ThemeToggle />
-          <UserMenu placement="header" name="Alex Morgan" email="alex@example.com" items={items} footer={signOut} />
-        </>
-      }
+      themeToggle
+      userMenu={{name: 'Alex Morgan', email: 'alex@example.com', items, footer: signOut}}
     >
       <div className="p-8">
         <h1 className="heading-1">Website relaunch</h1>

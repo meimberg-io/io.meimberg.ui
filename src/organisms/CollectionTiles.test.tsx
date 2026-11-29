@@ -5,18 +5,24 @@ import type {Collection} from '../hooks/use-collection'
 import {TicketCollection, ticketFields, tickets, type Ticket, type TicketCollectionProps} from '../internal/record-list/test-harness'
 import type {RowActions} from '../lib/actions'
 import {RecordField} from '../molecules/RecordField'
-import {CollectionTiles, type CollectionTilesProps} from './CollectionTiles'
+import {CollectionTiles, type CollectionTilesBaseProps, type CollectionTilesFlowProps, type CollectionTilesGridProps} from './CollectionTiles'
 
-function setup(props: Partial<CollectionTilesProps<Ticket>> = {}, harness: Omit<TicketCollectionProps, 'children' | 'onCollection'> = {}) {
+/** Some props of the tiles, of the grid or of a flow. */
+type TilesProps = Partial<CollectionTilesBaseProps<Ticket>> &
+  (Partial<CollectionTilesGridProps<Ticket>> | (Partial<CollectionTilesFlowProps<Ticket>> & {layout: 'flow'}))
+
+function setup(props: TilesProps = {}, harness: Omit<TicketCollectionProps, 'children' | 'onCollection'> = {}) {
   const latest: {collection: Collection<Ticket> | null} = {collection: null}
   const view = render(
     <TicketCollection {...harness} onCollection={collection => (latest.collection = collection)}>
       <CollectionTiles<Ticket>
-        renderTile={(ticket, context) => (
-          <span data-selected={context.selected} data-focused={context.focused}>
-            {ticket.title}
-          </span>
-        )}
+        renderTile={(ticket, context) => ({
+          title: (
+            <span data-selected={context.selected} data-focused={context.focused}>
+              {ticket.title}
+            </span>
+          ),
+        })}
         {...props}
       />
     </TicketCollection>,
@@ -25,7 +31,7 @@ function setup(props: Partial<CollectionTilesProps<Ticket>> = {}, harness: Omit<
 }
 
 const tiles = () => screen.queryAllByRole('listitem')
-const titles = () => tiles().map(item => item.querySelector('[data-slot="content"]')?.textContent)
+const titles = () => tiles().map(item => item.querySelector('[data-slot="tile-title"]')?.textContent)
 const tile = (title: string) => screen.getByText(title).closest<HTMLElement>('[role="listitem"]')!
 const groupHeader = (label: string) => screen.getByText(label).closest<HTMLElement>('[data-slot="group-header"]')!
 
@@ -102,11 +108,13 @@ describe('CollectionTiles', () => {
 
   it('tells `renderTile` the group a tile stands in, so the tiles of one group may look different', () => {
     const {collection} = setup({
-      renderTile: (ticket, context) => (
-        <span data-group={context.group?.key ?? 'none'} data-count={context.group?.count}>
-          {ticket.title}
-        </span>
-      ),
+      renderTile: (ticket, context) => ({
+        title: (
+          <span data-group={context.group?.key ?? 'none'} data-count={context.group?.count}>
+            {ticket.title}
+          </span>
+        ),
+      }),
     })
     expect(screen.getByText('Renew licence')).toHaveAttribute('data-group', 'none')
     act(() => collection().setGrouping('status'))
@@ -238,7 +246,7 @@ describe('CollectionTiles', () => {
     expect(line.parentElement).toBe(container.querySelector('[data-slot="tiles"]'))
     rerender(
       <TicketCollection>
-        <CollectionTiles<Ticket> renderTile={ticket => <span>{ticket.title}</span>} />
+        <CollectionTiles<Ticket> renderTile={ticket => ({title: ticket.title})} />
       </TicketCollection>,
     )
     expect(container.querySelector('[data-slot="loading-line"]')).toBeNull()
@@ -254,12 +262,97 @@ describe('CollectionTiles', () => {
     const user = userEvent.setup()
     const save = vi.fn(() => ({ok: true as const}))
     const fields = ticketFields.map(field => (field.id === 'title' ? {...field, editable: true} : field))
-    setup({renderTile: () => <RecordField name="title" />, rowForm: {save}}, {options: {fields}})
+    setup({renderTile: ticket => ({title: ticket.id, body: <RecordField name="title" />}), rowForm: {save}}, {options: {fields}})
     const card = tile('Move phone')
     await user.click(within(card).getByRole('button', {name: /^Edit Title/}))
     await user.type(within(card).getByRole('textbox', {name: 'Title'}), ' line{Enter}')
     await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1))
     expect((save.mock.calls[0] as unknown as [Ticket, {value: unknown}])[0].id).toBe('D')
     expect((save.mock.calls[0] as unknown as [Ticket, {value: unknown}])[1].value).toBe('Move phone line')
+  })
+
+  describe('anatomy of a tile (E-08)', () => {
+    const parts = (ticket: Ticket) => ({
+      leading: <svg data-testid={`icon-${ticket.id}`} />,
+      title: ticket.title,
+      meta: <span>{`Status ${ticket.status} since 19 September 2026`}</span>,
+      body: <p>{`Body of ${ticket.id}`}</p>,
+      footer: <span>{`${ticket.estimate} min`}</span>,
+    })
+    const rowActions = (ticket: Ticket): RowActions => ({primary: {id: 'open', label: `Open ${ticket.id}`}, menu: [{id: 'close', label: 'Close'}]})
+    const slots = (element: Element) => Array.from(element.children).map(child => (child as HTMLElement).dataset.slot)
+
+    it('lays the parts out as head, body and footer, with leading, title, meta and the row actions in the head', () => {
+      setup({renderTile: parts, selectable: true}, {page: {rowActions}})
+      const card = tile('Check backup')
+      expect(slots(card)).toEqual(['tile-head', 'tile-body', 'tile-footer'])
+      const head = card.querySelector('[data-slot="tile-head"]')!
+      expect(slots(head).slice(1)).toEqual(['tile-leading', 'tile-title', 'tile-meta', 'actions'])
+      const first = head.firstElementChild as HTMLElement
+      expect(first.matches('[role="checkbox"]') || first.querySelector('[role="checkbox"]') !== null).toBe(true)
+      expect(within(head as HTMLElement).getByRole('button', {name: 'Open C'})).toBeInTheDocument()
+      expect(within(head as HTMLElement).getByRole('button', {name: 'More actions'})).toBeInTheDocument()
+      expect(card.querySelector('[data-slot="tile-footer"]')).toHaveTextContent('90 min')
+    })
+
+    it('puts leading, meta and actions in the first line of the head and the title of up to two lines under them, as wide as the tile', () => {
+      setup({renderTile: parts}, {page: {rowActions}})
+      const head = tile('Check backup').querySelector<HTMLElement>('[data-slot="tile-head"]')!
+      const at = (slot: string) => head.querySelector<HTMLElement>(`[data-slot="${slot}"]`)!.style
+      expect(head.style.gridTemplateColumns).toBe('2.5rem minmax(0, 1fr) auto')
+      expect([at('tile-leading').gridRow, at('tile-meta').gridRow, at('actions').gridRow]).toEqual(['1', '1', '1'])
+      expect(at('tile-title').gridRow).toBe('2')
+      expect(at('tile-title').gridColumn).toBe('1 / -1')
+      expect(head.querySelector('[data-slot="tile-title"]')).toHaveClass('line-clamp-2')
+    })
+
+    it('carries the title in the first line of the head without leading and meta', () => {
+      setup({renderTile: ticket => ({title: ticket.title})}, {page: {rowActions}})
+      const head = tile('Check backup').querySelector<HTMLElement>('[data-slot="tile-head"]')!
+      expect(head.style.gridTemplateColumns).toBe('minmax(0, 1fr) auto')
+      expect(head.querySelector<HTMLElement>('[data-slot="tile-title"]')!.style.gridRow).toBe('1')
+    })
+
+    it('makes the title a heading one level below the group heading', () => {
+      const {collection} = setup({renderTile: parts})
+      expect(screen.getByRole('heading', {level: 3, name: 'Check backup'})).toHaveAttribute('data-slot', 'tile-title')
+      act(() => collection().setGrouping('status'))
+      expect(screen.getByRole('heading', {level: 3, name: 'Done'})).toBeInTheDocument()
+      expect(screen.getByRole('heading', {level: 4, name: 'Check backup'})).toBeInTheDocument()
+    })
+
+    it('names the link of a tile by its title', () => {
+      setup({renderTile: parts, rowHref: ticket => `/tickets/${ticket.id}`})
+      expect(within(tile('Check backup')).getByRole('link', {hidden: true})).toHaveAccessibleName('Check backup')
+    })
+
+    it('leaves out the parts the app does not fill', () => {
+      setup({renderTile: ticket => ({title: ticket.title})})
+      const card = tile('Check backup')
+      expect(slots(card)).toEqual(['tile-head'])
+      expect(slots(card.querySelector('[data-slot="tile-head"]')!)).toEqual(['tile-title'])
+    })
+
+    it('stands at least 18rem wide by default', () => {
+      setup()
+      expect(screen.getByRole('list').style.gridTemplateColumns).toContain('18rem')
+    })
+
+    it('shows leading, title and meta of an entry of a flow in one line', () => {
+      setup({layout: 'flow', renderTile: ticket => ({leading: <svg data-testid={`icon-${ticket.id}`} />, title: ticket.title, meta: ticket.estimate})}, {page: {rowActions}})
+      const entry = tile('Check backup')
+      const content = entry.querySelector('[data-slot="content"]')!
+      expect(slots(content)).toEqual(['tile-leading', 'tile-title', 'tile-meta'])
+      expect(content).toHaveClass('whitespace-nowrap')
+      expect(content.querySelector('[data-slot="tile-meta"]')).toHaveTextContent('90')
+      expect(entry.querySelector('[data-slot="tile-head"]')).toBeNull()
+    })
+
+    it('puts the direct action into the menu in a narrow tile', () => {
+      setup({renderTile: parts}, {page: {rowActions}})
+      const card = tile('Check backup')
+      expect(card).toHaveClass('@container/entry')
+      expect(within(card).getByRole('button', {name: 'Open C'}).parentElement).toHaveClass('hidden', '@2xs/entry:inline-flex')
+    })
   })
 })

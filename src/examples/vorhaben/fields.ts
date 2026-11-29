@@ -3,7 +3,7 @@
 // the sums. Data only, so a server reads the list state with it.
 
 import {defineFields, type FieldOption} from '../../collection'
-import {CONTEXTS, type ContextId} from '../contexts'
+import {contextField, type ContextId} from '../contexts'
 
 export type UndertakingStatus = 'planning' | 'active' | 'done'
 export type UndertakingCategory = 'growth' | 'quality' | 'organisation'
@@ -56,7 +56,7 @@ export const undertakingFields = defineFields<Undertaking>([
   {id: 'title', label: 'Titel', type: 'text', primary: true},
   {id: 'description', label: 'Beschreibung', type: 'text', sortable: false},
   {id: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS},
-  {id: 'context', label: 'Bereich', type: 'select', options: CONTEXTS},
+  contextField<Undertaking>(),
   {id: 'category', label: 'Kategorie', type: 'select', options: CATEGORY_OPTIONS},
   {id: 'focus', label: 'Im Fokus', type: 'boolean', labels: {true: 'Im Fokus', false: 'Weitere Vorhaben'}},
   {id: 'progress', label: 'Fortschritt', type: 'percent', aggregate: 'average'},

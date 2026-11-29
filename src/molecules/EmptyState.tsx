@@ -1,10 +1,16 @@
 'use client';
 
-import type { HTMLAttributes, ReactNode } from 'react';
-import { Button } from '../atoms/Button';
-import { AddIcon } from '../particles/icons';
+// EmptyState — a state without content: icon, title, description and at most
+// one way out. The way out is an action as data (E-08): one that creates
+// (`create`) stands as the primary button, any other with a frame. An action
+// that neither runs, navigates, opens a form nor a menu is a mistake of the
+// app, which the console names during development instead of hiding the button.
+
+import { useEffect, type HTMLAttributes } from 'react';
+import { actionDoesSomething, type Action } from '../lib/actions';
 import { cn } from '../lib/cn';
 import type { IconComponent } from '../lib/variants';
+import { ActionButton, type ActionLinkComponent } from './ActionButton';
 
 export type EmptyStateVariant = 'plain' | 'dashed';
 
@@ -12,13 +18,13 @@ export interface EmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   icon?: IconComponent;
   title: string;
   description: string;
-  actionLabel?: string;
-  onAction?: () => void;
   /**
-   * Freier Action-Slot (Button, Link, …). Hat Vorrang vor
-   * `actionLabel`/`onAction`. Für Sites mit Link- statt Button-Aktion.
+   * The way out of the state, e.g. "Create project" (`create`, `run` or `href`) or "Try again". A `create` action is
+   * the primary button, any other an outline button; one with `link` and `href` reads as a text link.
    */
-  action?: ReactNode;
+  action?: Action;
+  /** Renders an `href` action; default the link component of `UiProviders`, else a plain anchor. */
+  linkComponent?: ActionLinkComponent;
   /**
    * Visuelle Form.
    * - `plain` (Default) — große, zentrierte Page-Hero (size-20-Icon, py-20).
@@ -38,21 +44,18 @@ export function EmptyState({
   icon: Icon,
   title,
   description,
-  actionLabel,
-  onAction,
   action,
+  linkComponent,
   variant = 'plain',
   titleAs: Title = 'h3',
   className,
   ...rest
 }: EmptyStateProps) {
+  useWarnIdleAction(action);
   const resolvedAction =
-    action ??
-    (actionLabel && onAction ? (
-      <Button onClick={onAction} icon={AddIcon}>
-        {actionLabel}
-      </Button>
-    ) : null);
+    action !== undefined && !action.hidden ? (
+      <ActionButton action={action} variant={action.create === true ? 'solid' : 'outline'} linkComponent={linkComponent} />
+    ) : null;
 
   if (variant === 'dashed') {
     return (
@@ -86,4 +89,14 @@ export function EmptyState({
       {resolvedAction}
     </div>
   );
+}
+
+/** Names an action that does nothing in the console during development; the button would lead nowhere. */
+function useWarnIdleAction(action: Action | undefined): void {
+  const idle = action !== undefined && !action.hidden && !actionDoesSomething(action);
+  const id = action?.id;
+  useEffect(() => {
+    if (!idle || typeof process === 'undefined' || process.env.NODE_ENV === 'production') return;
+    console.warn(`EmptyState: the action "${id}" neither runs, navigates, opens a form nor a menu. Give it \`run\`, \`href\` or \`input\`, or leave it out.`);
+  }, [idle, id]);
 }

@@ -65,7 +65,10 @@ export interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'child
   shape?: BadgeShape
   /** Schmales Padding mit stabiler Mindestbreite (Counter in engen Slots). */
   compact?: boolean
-  /** Slot vor dem Label — Icon, Glyph oder `BadgeDot`. */
+  /**
+   * Slot vor dem Label — Icon, Glyph, kleines Bild oder `BadgeDot`. Das Badge gibt ihm die Größe vor: ein Icon in
+   * Schrifthöhe, ein Bild rund und höchstens so hoch wie die Zeile (E-08); mit `iconOnly` bestimmt der Inhalt.
+   */
   leading?: ReactNode
   /** Slot nach dem Label (z. B. External-Link-Icon). */
   trailing?: ReactNode
@@ -75,6 +78,10 @@ export interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'child
   href?: string
   children?: ReactNode
 }
+
+/** The box of `leading`: an icon at the height of the text, an image round at the height of the line, nothing larger. */
+const LEADING_CLASS =
+  'inline-flex max-h-[1.25em] shrink-0 items-center overflow-hidden [&>svg]:size-[1em] [&>img]:size-[1.25em] [&>img]:rounded-full [&>[data-slot=avatar]]:size-[1.25em]'
 
 export function Badge({
   tone = 'neutral',
@@ -102,7 +109,9 @@ export function Badge({
   const resolvedTitle = title ?? (iconOnly && typeof children === 'string' ? children : undefined)
   const content = (
     <>
-      {leading}
+      {leading != null && leading !== false && (iconOnly ? leading : (
+        <span data-slot="leading" className={LEADING_CLASS}>{leading}</span>
+      ))}
       {children != null && (
         <span data-slot="label" className={iconOnly ? 'sr-only' : 'truncate'}>{children}</span>
       )}

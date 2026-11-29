@@ -2,7 +2,7 @@
 // the density control.
 
 import type {CollectionStart, UseCollectionOptions} from '../hooks/use-collection'
-import type {CollectionDensity, CollectionState} from '../lib/collection'
+import type {CollectionDefaults, CollectionDensity} from '../lib/collection'
 
 export interface ExampleStart extends CollectionStart {
   /** Ids of the rows selected at the start. */
@@ -16,7 +16,7 @@ export interface ExampleStart extends CollectionStart {
  * collection and with it the place its saved views are stored, so every story
  * passes its own.
  */
-export function startOptions<Row>(id: string, defaults: Partial<CollectionState>, start: ExampleStart = {}): Partial<UseCollectionOptions<Row>> {
+export function startOptions<Row>(id: string, defaults: CollectionDefaults, start: ExampleStart = {}): Partial<UseCollectionOptions<Row>> {
   const {density, selection, ...snapshot} = start
   return {
     id,

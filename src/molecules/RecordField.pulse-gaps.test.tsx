@@ -211,17 +211,73 @@ describe('files held until saving', () => {
 describe('chips with the app editor and display', () => {
   const fields = defineFields<Values>([{id: 'kind', label: 'Kind', type: 'select', options: KINDS, editable: true}])
 
-  it('takes the editor as the chip', async () => {
+  it('gives an app editor the form of the row: the chip is the library’s, the editor fills its popover', async () => {
+    const appearances: string[] = []
+    const fieldsWithDue = defineFields<Values>([
+      {id: 'kind', label: 'Kind', type: 'select', options: KINDS, editable: true},
+      {id: 'size', label: 'Size', type: 'select', options: KINDS, editable: true},
+    ])
     renderWithUi(
-      <Harness fields={fields} record={{kind: 'idea'}}>
+      <Harness fields={fieldsWithDue} record={{kind: 'idea', size: 'idea'}}>
         <RecordFields
           layout="chips"
-          fields={[{field: 'kind', editor: ({onChange, onCommit}) => <button type="button" onClick={() => { onChange('note'); onCommit() }}>Own picker</button>}]}
+          fields={[
+            {
+              field: 'kind',
+              display: ({value}) => <span>Own {String(value)}</span>,
+              editor: ({onChange, onCommit, appearance}) => {
+                appearances.push(appearance)
+                return (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChange('note')
+                      onCommit()
+                    }}
+                  >
+                    Own picker
+                  </button>
+                )
+              },
+            },
+            'size',
+          ]}
         />
       </Harness>,
     )
-    await userEvent.click(screen.getByRole('button', {name: 'Own picker'}))
+    const chip = screen.getByRole('button', {name: /^Kind/})
+    const sibling = screen.getByRole('button', {name: /^Size/})
+    // One family: the app's chip carries exactly the classes of the library's chip beside it.
+    expect(chip).toHaveAttribute('data-slot', 'field-chip')
+    expect(chip.className).toBe(sibling.className)
+    expect(chip).toHaveTextContent('Own idea')
+    expect(screen.queryByRole('button', {name: 'Own picker'})).toBeNull()
+    await userEvent.click(chip)
+    await userEvent.click(within(await screen.findByRole('dialog', {name: 'Kind'})).getByRole('button', {name: 'Own picker'}))
     expect(values().kind).toBe('note')
+    expect(appearances).toContain('chip')
+    await waitFor(() => expect(screen.queryByRole('dialog', {name: 'Kind'})).not.toBeInTheDocument())
+  })
+
+  it('tells an editor in the field form that it stands as a field', () => {
+    let appearance: string | undefined
+    renderWithUi(
+      <Harness fields={fields} record={{kind: 'idea'}}>
+        <RecordFields
+          fields={[
+            {
+              field: 'kind',
+              editor: context => {
+                appearance = context.appearance
+                return <span>Own input</span>
+              },
+            },
+          ]}
+        />
+      </Harness>,
+    )
+    expect(screen.getByText('Own input')).toBeInTheDocument()
+    expect(appearance).toBe('field')
   })
 
   it('reads the display in the chip and opens the options', async () => {
@@ -233,7 +289,7 @@ describe('chips with the app editor and display', () => {
     const chip = screen.getByRole('button', {name: /Kind/})
     expect(chip).toHaveTextContent('Shown idea')
     await userEvent.click(chip)
-    await userEvent.click(within(await screen.findByRole('radiogroup', {name: 'Kind'})).getByText('Note'))
+    await userEvent.click(within(await screen.findByRole('menu', {name: 'Kind'})).getByRole('menuitemradio', {name: 'Note'}))
     expect(values().kind).toBe('note')
   })
 })

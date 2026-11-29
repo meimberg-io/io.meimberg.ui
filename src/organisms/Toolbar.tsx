@@ -5,27 +5,29 @@
 //
 //   filters → display → [end: search → actions]
 //
-// The filter group shows the filter controls the active view pins, then the
-// filter menu. The pinned controls flow into a second row before any of them
-// is left out; the filter menu, display, search and actions stay on the first
-// row. What does not fit into two rows is left out, its field stays reachable
-// through the filter menu, and the button of the menu says how many are
-// missing. Of the actions the first `maxActions` are buttons, the rest sits in
-// a menu.
+// The filter group shows the quick filters the active view pins (its
+// `pinnedFilters`, else those of the collection's defaults), then the filter
+// menu. A quick filter offers no choice of operator; the operators stand in
+// the filter menu. Every quick filter takes one form, whether pill, chip or
+// toggle: one height, radius and type. The quick filters keep to one row:
+// what does not fit there moves, from the end, into one menu "More filters"
+// at the end of the row, which holds them in their own forms and shows how
+// many of their conditions are set. Of the actions the first `maxActions` are
+// buttons, the rest sits in a menu.
 //
 // A pinned field that asks for chips (`filterAs: 'chips'`) stands as a row of
-// toggles instead of a pill. A chip group wider than a row breaks between its
-// chips and takes whole rows; it is left out as one item. A pinned field with
-// `filterWhen` stands only while it would keep a row, or while it carries a
-// condition; it stays reachable through the filter menu.
+// toggles instead of a pill, a yes/no field as one toggle; a row of chips
+// moves into the menu as one item. A pinned field with `filterWhen` stands
+// only while it would keep a row, or while it carries a condition; it stays
+// reachable through the filter menu.
 //
 // The toolbar fits its own width, not the window's: when the groups of the
 // first row do not fit, the labels of the action buttons give way to their
 // icons first (named by the label, which also shows as their tooltip), then
 // the buttons move one by one, the last first, into the menu of actions, and
-// last the toolbar takes its narrow form. The pinned filters take what the
-// first row leaves; before one of them moves behind the filter menu, the
-// labels of the actions give way as well. Moving buttons into the menu does
+// last the toolbar takes its narrow form. The quick filters take what the
+// row leaves; before one of them moves into "More filters", the labels of the
+// actions give way as well. Moving buttons into the menu does
 // not wait for the filters. Without layout (server render, jsdom) the full
 // form stands.
 //
@@ -36,8 +38,8 @@
 // the filter and display settings (R-26); the actions move into a menu. The
 // button shows its icon and the number of filters; its label appears from
 // `sm`, so the search keeps its width on a phone. The pinned filters that are
-// chips stand at the top of the sheet. A toolbar narrower than its first row
-// takes the same form at any window width. The server does not know the width:
+// chips or toggles stand at the top of the sheet. A toolbar narrower than its
+// first row takes the same form at any window width. The server does not know the width:
 // it renders both forms and CSS shows the one that fits (`useScreenForm`).
 //
 // Padding and gaps follow the density of the collection's state; the controls
@@ -58,6 +60,7 @@ import {isFilterOffered} from '../internal/collection/filter-when'
 import {filterableFields} from '../internal/collection/filters'
 import {defaultFilterMenuLabels, defaultToolbarLabels, fillLabel, type ToolbarLabels} from '../internal/collection/labels'
 import {useReportShownFilterFields} from '../internal/collection/shown-filters'
+import {QUICK_FILTER_ACTIVE, QUICK_FILTER_FORM, QUICK_FILTER_IDLE} from '../internal/collection/quick-filter'
 import {useOverflow} from '../internal/collection/use-overflow'
 import {NARROW_FORM_CLASS, WIDE_FORM_CLASS, useScreenForm} from '../internal/screen-form'
 import {visibleActions, type Action} from '../lib/actions'
@@ -67,7 +70,8 @@ import {filterPresentationOf, isSearchableField} from '../lib/fields'
 import {formatNumber} from '../lib/format'
 import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
 import {ActionMenu} from '../molecules/ActionMenu'
-import {PanelRight, SlidersHorizontal} from '../particles/icons'
+import {ChevronDown, PanelRight, SlidersHorizontal} from '../particles/icons'
+import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger} from '../ui/sheet'
 import {DisplayMenu, type DisplayOption, type DisplayViewType} from './DisplayMenu'
 import {FilterChips} from './FilterChips'
@@ -77,10 +81,8 @@ export type {ToolbarLabels}
 
 const SEARCH_DEBOUNCE = 250
 const FRAME_CLASS = 'flex rounded-lg border-[1.5px] border-border bg-card shadow-card'
-/** A group beside the filters is as high as one row of them and centres its controls in it. */
+/** A group beside the filters is as high as their row and centres its controls in it. */
 const FIRST_ROW_CLASS = 'flex h-6.5 shrink-0 items-center pointer-coarse:h-tap'
-/** Rows the pinned filters may take before one of them moves behind the filter menu. */
-const FILTER_ROWS = 2
 const FRAME_DENSITY: Record<CollectionDensity, string> = {comfortable: 'gap-x-3 p-3', compact: 'gap-x-2 p-2'}
 
 export interface ToolbarProps {
@@ -256,7 +258,7 @@ export function Toolbar(given: ToolbarProps) {
 /** The pinned fields the toolbar shows: filterable, and offered by their `filterWhen`. */
 function offeredPinned<Row>(collection: Collection<Row>): string[] {
   const filterable = new Map(filterableFields(collection.fields).map(field => [field.id, field]))
-  return (collection.activeView?.pinnedFilters ?? []).filter(id => filterable.has(id) && isFilterOffered(filterable.get(id)!, collection))
+  return collection.pinnedFilters.filter(id => filterable.has(id) && isFilterOffered(filterable.get(id)!, collection))
 }
 
 /** The number of matches: "12 results", or "12 of 60" while filters or the search reduce the rows. */
@@ -304,15 +306,12 @@ function WideToolbar({
   const {density} = collection.state
   const filterable = new Map(filterableFields(collection.fields).map(field => [field.id, field]))
   const pinned = offeredPinned(collection)
-  const asChips = (fieldId: string) => filterPresentationOf(filterable.get(fieldId)!) === 'chips'
+  const presentation = (fieldId: string) => filterPresentationOf(filterable.get(fieldId)!)
 
-  // What one row of pinned controls may take: the inner width of the toolbar without the other groups.
+  // What the row of quick filters may take: the inner width of the toolbar without the other groups.
   const {containerRef, visible, hidden} = useOverflow<HTMLDivElement>({
     count: pinned.length,
     signature: `${pinned.join('\n')}\n${JSON.stringify(collection.state.filters)}\n${density}\n${collection.total}\n${fit.iconOnly}:${fit.buttons}`,
-    // The filter menu is always there and holds every field: nothing is added when a control is left out.
-    more: false,
-    rows: FILTER_ROWS,
     available: row => {
       const style = getComputedStyle(row)
       const rowGap = parseFloat(style.columnGap) || 0
@@ -321,10 +320,17 @@ function WideToolbar({
         if (!(group instanceof HTMLElement) || group.dataset.slot === 'filters') continue
         width -= group.getBoundingClientRect().width + rowGap
       }
-      // A row that is laid out but has no room left hides every pinned control; zero or less would read as "not laid out".
+      // A row that is laid out but has no room left hides every quick filter; zero or less would read as "not laid out".
       return row.clientWidth > 0 ? Math.max(1, width) : width
     },
   })
+
+  // Measuring again renders every quick filter for a moment and leaves none hidden: an open menu keeps the ones it holds.
+  const hiddenFields = hidden.map(index => pinned[index]!)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [heldFields, setHeldFields] = useState<string[]>([])
+  if (hiddenFields.length > 0 && hiddenFields.join('\n') !== heldFields.join('\n')) setHeldFields(hiddenFields)
+  const moreFields = hiddenFields.length > 0 ? hiddenFields : moreOpen ? heldFields : []
 
   // The filter row leaves out the conditions of the pinned controls that stand here.
   useReportShownFilterFields(visible === null ? pinned : pinned.filter((_, index) => visible.includes(index)))
@@ -343,28 +349,23 @@ function WideToolbar({
   )
 
   return (
-    // The groups align at the top, so display, search and actions stay on the first row when the filters take two.
-    <div ref={setFrame} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-start', FRAME_DENSITY[density], className)}>
+    <div ref={setFrame} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-center', FRAME_DENSITY[density], className)}>
       {pinned.length > 0 && (
-        <div role="group" aria-label={l.filters} data-slot="filters" data-overflow-list className="flex min-w-0 flex-wrap items-center gap-2">
+        <div role="group" aria-label={l.filters} data-slot="filters" data-overflow-list className="flex min-w-0 items-center gap-2">
           {pinned.map((fieldId, index) =>
             visible === null || visible.includes(index) ? (
-              asChips(fieldId) ? (
-                // A chip group wider than a row breaks between its chips and takes whole rows.
-                <span key={fieldId} data-overflow-item={index} className="flex min-w-0 max-w-full">
-                  <FilterChips field={fieldId} wrap />
-                </span>
-              ) : (
-                <span key={fieldId} data-overflow-item={index} className="inline-flex shrink-0">
-                  <FilterControl field={fieldId} />
-                </span>
-              )
+              <span key={fieldId} data-overflow-item={index} className="inline-flex shrink-0">
+                <QuickFilter field={fieldId} presentation={presentation(fieldId)} />
+              </span>
             ) : null,
+          )}
+          {moreFields.length > 0 && (
+            <MoreFilters fields={moreFields} label={l.moreFilters} presentation={presentation} open={moreOpen} onOpenChange={setMoreOpen} />
           )}
         </div>
       )}
       <div data-slot="filter-menu" className={FIRST_ROW_CLASS}>
-        <FilterMenu hiddenPinned={hidden.length} />
+        <FilterMenu />
       </div>
       <div data-slot="display" className={FIRST_ROW_CLASS}>
         <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
@@ -403,6 +404,59 @@ function WideToolbar({
   )
 }
 
+type Presentation = ReturnType<typeof filterPresentationOf>
+
+/** One quick filter in its form: a row of chips, a toggle, or a pill. `stacked`: the form of the menu, chips wrapping under their label. */
+function QuickFilter({field, presentation, stacked = false}: {field: string; presentation: Presentation; stacked?: boolean}) {
+  if (presentation === 'menu') return <FilterControl field={field} />
+  return <FilterChips field={field} wrap={stacked} showLabel={stacked} />
+}
+
+interface MoreFiltersProps {
+  /** The pinned fields without room in the row, in order. */
+  fields: string[]
+  label: string
+  presentation: (fieldId: string) => Presentation
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+/** The menu at the end of the quick filters: the ones without room in the row, each in its form. */
+function MoreFilters({fields, label, presentation, open, onOpenChange}: MoreFiltersProps) {
+  const collection = useCollectionContext()
+  const filterLabels = useLabels('filterMenu', defaultFilterMenuLabels)
+  const active = collection.state.filters.filter(condition => fields.includes(condition.field)).length
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          data-overflow-more
+          data-slot="more-filters"
+          data-active={active > 0}
+          className={cn(QUICK_FILTER_FORM, 'cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50', active > 0 ? QUICK_FILTER_ACTIVE : QUICK_FILTER_IDLE)}
+        >
+          {label}
+          {active > 0 && (
+            <>
+              <Badge tone="primary" compact aria-hidden>
+                {active}
+              </Badge>
+              <span className="sr-only">, {fillLabel(filterLabels.activeCount, {count: active})}</span>
+            </>
+          )}
+          <ChevronDown aria-hidden className="size-[11px] shrink-0" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" aria-label={label} className="flex w-80 flex-col items-start gap-3 p-3">
+        {fields.map(field => (
+          <QuickFilter key={field} field={field} presentation={presentation(field)} stacked />
+        ))}
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 function NarrowToolbar({
   actions,
   viewTypes,
@@ -424,10 +478,12 @@ function NarrowToolbar({
   const count = collection.state.filters.length
   const {density} = collection.state
   const filterable = new Map(filterableFields(collection.fields).map(field => [field.id, field]))
-  const chipFields = (collection.activeView?.pinnedFilters ?? []).flatMap(id => {
+  const offered = collection.pinnedFilters.flatMap(id => {
     const field = filterable.get(id)
-    return field !== undefined && filterPresentationOf(field) === 'chips' && isFilterOffered(field, collection) ? [field] : []
+    return field !== undefined && isFilterOffered(field, collection) ? [field] : []
   })
+  const chipFields = offered.filter(field => filterPresentationOf(field) === 'chips')
+  const toggleFields = offered.filter(field => filterPresentationOf(field) === 'toggle')
   return (
     <div ref={frameRef} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-center', FRAME_DENSITY[density], className)}>
       {search && (
@@ -464,11 +520,18 @@ function NarrowToolbar({
           </SheetHeader>
           <section className="flex flex-col gap-2">
             <h2 className="body-sm font-medium text-foreground">{l.filterSection}</h2>
-            {chipFields.length > 0 && (
+            {(chipFields.length > 0 || toggleFields.length > 0) && (
               <div data-slot="pinned-chips" className="flex flex-col gap-3 pb-1">
                 {chipFields.map(field => (
                   <FilterChips key={field.id} field={field.id} wrap showLabel />
                 ))}
+                {toggleFields.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {toggleFields.map(field => (
+                      <FilterChips key={field.id} field={field.id} />
+                    ))}
+                  </div>
+                )}
               </div>
             )}
             <FilterPanel />

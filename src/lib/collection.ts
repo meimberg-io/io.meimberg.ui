@@ -82,7 +82,10 @@ export interface CollectionView {
   readonly?: boolean
   /** The part of the state this view sets; the rest comes from the collection's defaults. */
   state: Partial<CollectionState>
-  /** Field ids whose filter controls are always shown in the toolbar (R-03). */
+  /**
+   * Field ids whose quick filters are always shown in the toolbar (R-03). Without it the view takes
+   * `defaults.pinnedFilters` of its collection; an empty list pins nothing.
+   */
   pinnedFilters?: string[]
   /**
    * Conditions that always hold while the view is active, beside the filters of its state, e.g. "Done is No" under
@@ -91,6 +94,16 @@ export interface CollectionView {
    * through `appliedFilters`.
    */
   baseFilters?: FilterCondition[]
+}
+
+/**
+ * What every view of a collection has unless it sets its own: the parts of the state, and the pinned filters of a
+ * view without `pinnedFilters`, a view a user saves included. The hook, the address and a server take the same
+ * defaults; the pinned filters are no part of the state and the address does not carry them.
+ */
+export interface CollectionDefaults extends Partial<CollectionState> {
+  /** Field ids whose quick filters the toolbar shows under every view without a list of its own. */
+  pinnedFilters?: readonly string[]
 }
 
 /** The resolved state of a collection at one moment. */
@@ -170,6 +183,7 @@ export {
   isFilterValid,
   isStateDirty,
   filterValues,
+  pinnedFiltersOf,
   removeFilter,
   resolveViewState,
   sanitizeCollectionState,

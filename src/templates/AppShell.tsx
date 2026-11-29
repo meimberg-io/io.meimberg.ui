@@ -3,10 +3,14 @@
 // App frame: sidebar + top bar (trigger + slots) + main.
 //
 // Purely structural: provides the SidebarProvider, renders the consumer's
-// sidebar on the left, a top bar with the off-canvas trigger and two slots
-// (`headerStart`, e.g. breadcrumbs; `headerEnd`, e.g. action buttons) and the
-// scrollable main area. No content padding — pages bring their own (e.g. via
-// PageContainer).
+// sidebar on the left, a top bar with the off-canvas trigger, `headerStart`
+// (e.g. breadcrumbs) and the end of the bar, and the scrollable main area. No
+// content padding — pages bring their own (e.g. via PageContainer).
+//
+// The end of the top bar is a zone (E-08): the app's actions as data
+// (`headerActions`), shown as icon buttons in the size of the bar and offered
+// by the command palette, then the named exits `themeToggle` and `userMenu`,
+// which the bar renders in its size as well.
 //
 // The frame has the height of the viewport and the main area scrolls, not the
 // document. The main area therefore has a definite height: a page can fill it
@@ -22,7 +26,11 @@
 
 import {useEffect, useRef, type ReactNode, type RefObject} from 'react'
 import {SidebarProvider, SidebarTrigger, useSidebar} from '../ui/sidebar'
-import {useShortcuts} from '../hooks/use-shortcuts'
+import {useActionShortcuts, useShortcuts} from '../hooks/use-shortcuts'
+import {visibleActions, type Action} from '../lib/actions'
+import {ThemeToggle} from '../atoms/ThemeToggle'
+import {ActionButton} from '../molecules/ActionButton'
+import {UserMenu, type UserMenuProps} from '../organisms/UserMenu'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
 import {ChildSlot} from '../internal/child-slot'
@@ -34,10 +42,13 @@ import {ShortcutOverview} from '../organisms/ShortcutOverview'
 export interface AppShellLabels {
   /** Accessible name of the sidebar toggle in the top bar. */
   toggleSidebar: string
+  /** The heading of the top bar's actions in the command palette. */
+  appActions: string
 }
 
 const defaultLabels: AppShellLabels = {
   toggleSidebar: 'Toggle sidebar',
+  appActions: 'App',
 }
 
 export interface AppShellProps {
@@ -45,8 +56,15 @@ export interface AppShellProps {
   sidebar: ReactNode
   /** Top bar next to the trigger (e.g. breadcrumbs). */
   headerStart?: ReactNode
-  /** Top bar, right side (e.g. action buttons). */
-  headerEnd?: ReactNode
+  /**
+   * Actions of the app in the top bar, e.g. capture or notifications: icon buttons in the size of the bar with the
+   * label as tooltip, a `count` beside the icon. They run on their `shortcut` and the command palette offers them.
+   */
+  headerActions?: Action[]
+  /** Shows the theme switch at the end of the top bar, in the size of the bar. */
+  themeToggle?: boolean
+  /** The user menu at the end of the top bar, as `UserMenu placement="header"`; in the sidebar it goes into its footer. */
+  userMenu?: Omit<UserMenuProps, 'placement' | 'collapsed'>
   children: ReactNode
   /** Extra classes for the frame (`flex h-svh w-full`). */
   className?: string
@@ -100,10 +118,14 @@ function SidebarKey() {
   return null
 }
 
-export function AppShell({sidebar, headerStart, headerEnd, children, className, commandPalette = {}, labels}: AppShellProps) {
+export function AppShell({sidebar, headerStart, headerActions, themeToggle = false, userMenu, children, className, commandPalette = {}, labels}: AppShellProps) {
   const l = useLabels('appShell', defaultLabels, labels)
   const mainRef = useRef<HTMLElement>(null)
+  const endRef = useRef<HTMLDivElement>(null)
   useTabStopWhileScrolling(mainRef)
+  const actions = visibleActions(headerActions)
+  useActionShortcuts(actions, {ref: endRef, id: 'app', label: l.appActions})
+  const hasEnd = actions.length > 0 || themeToggle || userMenu !== undefined
   return (
     <SidebarProvider keyboardShortcut={false}>
       <SidebarKey />
@@ -117,9 +139,17 @@ export function AppShell({sidebar, headerStart, headerEnd, children, className, 
               title={l.toggleSidebar}
             />
             <ChildSlot>{headerStart}</ChildSlot>
-            {headerEnd ? (
-              <div className="ml-auto flex shrink-0 items-center gap-2">
-                <ChildSlot>{headerEnd}</ChildSlot>
+            {hasEnd ? (
+              <div ref={endRef} data-slot="top-bar-end" className="ml-auto flex shrink-0 items-center gap-2">
+                {actions.length > 0 && (
+                  <div data-slot="top-bar-actions" className="flex items-center gap-1">
+                    {actions.map(action => (
+                      <ActionButton key={action.id} action={action} iconOnly variant="ghost" size="sm" />
+                    ))}
+                  </div>
+                )}
+                {themeToggle && <ThemeToggle size="sm" />}
+                {userMenu !== undefined && <UserMenu {...userMenu} placement="header" />}
               </div>
             ) : null}
           </header>

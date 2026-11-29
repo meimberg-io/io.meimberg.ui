@@ -124,7 +124,7 @@ describe('CollectionSection', () => {
   })
 
   describe('footer', () => {
-    const list = <CollectionList<Ticket> aria-label="Tickets" renderRow={ticket => ticket.title} />
+    const list = <CollectionList<Ticket> aria-label="Tickets" renderRow={ticket => ({title: ticket.title})} />
 
     it('shows count and sums under a row list when a visible field has an aggregate', () => {
       setup({children: list})
@@ -158,7 +158,7 @@ describe('CollectionSection', () => {
   })
 
   describe('framed (gaps 57 and 65)', () => {
-    const list = <CollectionList<Ticket> aria-label="Tickets" renderRow={ticket => ticket.title} />
+    const list = <CollectionList<Ticket> aria-label="Tickets" renderRow={ticket => ({title: ticket.title})} />
 
     it('puts header, rows and footer into one card, the rows running to its edges', () => {
       setup({framed: true, description: 'Tickets that refer to this order', children: list})
@@ -234,7 +234,7 @@ describe('CollectionSection', () => {
         <CollectionProvider collection={collection}>
           <ListPageProvider value={outer}>
             <Section>
-              <CollectionList<Ticket> renderRow={ticket => ticket.title} rowActions={ticket => ({primary: {id: 'own', label: `Own ${ticket.id}`}})} />
+              <CollectionList<Ticket> renderRow={ticket => ({title: ticket.title})} rowActions={ticket => ({primary: {id: 'own', label: `Own ${ticket.id}`}})} />
             </Section>
           </ListPageProvider>
         </CollectionProvider>
@@ -271,7 +271,7 @@ describe('CollectionSection', () => {
     it('shows the content of the view type of its collection, else the first, and switches with the view type', () => {
       const {collection} = setup({
         options: {viewTypes: ['table', 'list']},
-        content: {table: <CollectionTable<Ticket> aria-label="Tickets" />, list: <CollectionList<Ticket> aria-label="Ticket list" renderRow={ticket => ticket.title} />},
+        content: {table: <CollectionTable<Ticket> aria-label="Tickets" />, list: <CollectionList<Ticket> aria-label="Ticket list" renderRow={ticket => ({title: ticket.title})} />},
       })
       expect(screen.getByRole('table', {name: 'Tickets'})).toBeInTheDocument()
       act(() => collection().setViewType('list'))
@@ -288,7 +288,7 @@ describe('CollectionSection', () => {
           {key: 'table', label: 'As table'},
           {key: 'list', label: 'As list'},
         ],
-        content: {table: <CollectionTable<Ticket> aria-label="Tickets" />, list: <CollectionList<Ticket> aria-label="Ticket list" renderRow={ticket => ticket.title} />},
+        content: {table: <CollectionTable<Ticket> aria-label="Tickets" />, list: <CollectionList<Ticket> aria-label="Ticket list" renderRow={ticket => ({title: ticket.title})} />},
       })
       await user.click(screen.getByRole('button', {name: /Display/}))
       await user.click(await screen.findByRole('radio', {name: 'As list'}))

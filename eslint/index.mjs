@@ -163,7 +163,7 @@ export function pageComposition(files, {ignores = []} = {}) {
 }
 
 /** Ready-made flat config for apps without own restriction lists. Needs a TS/JSX parser from the app config (e.g. eslint-config-next). */
-// Icon-Props der DS-Komponenten (`icon`, `actionIcon`, `submitIcon`) sind
+// Icon-Props der DS-Komponenten (`icon`) sind
 // Komponenten-Referenzen. Eine Server-Komponente kann eine Funktion nicht an
 // eine Client-Komponente übergeben — Next.js bricht dann erst zur Laufzeit ab
 // ("Functions cannot be passed directly to Client Components"), Build und
@@ -171,7 +171,7 @@ export function pageComposition(files, {ignores = []} = {}) {
 // `'use client'`. Abhilfe: das Stück in eine eigene Client-Komponente ziehen
 // (oder, wenn die Datei ohnehin nur aus Client-Code importiert wird,
 // `'use client'` ergänzen).
-const DEFAULT_ICON_PROPS = ['icon', 'actionIcon', 'submitIcon']
+const DEFAULT_ICON_PROPS = ['icon']
 
 function isUseClient(program) {
   return program.body.some(
@@ -766,6 +766,157 @@ const toolbarOnlyInList = {
   },
 }
 
+// The containers set the form of their entries (E-08). Action zones take
+// actions as data (`Action[]`, `RowActions`) and give each its size and
+// variant; the content of a row or tile and the passive parts of a header
+// hold no control of their own, because the zone beside them has one place for
+// actions. A rule reads one file: a part that comes from a helper declared in
+// it is followed, one from another file is not.
+const BUTTON_ELEMENTS = new Set(['button'])
+const BUTTON_COMPONENTS = new Set(['Button', 'IconButton', 'ActionButton', 'ActionMenu', 'ItemActionsMenu'])
+
+/** Where an action of each zone goes instead, by component and prop. */
+const RENDER_ZONES = new Map([
+  ['CollectionTiles', new Map([['renderTile', 'rowActions']])],
+  ['CollectionList', new Map([['renderRow', 'rowActions']])],
+  ['RowList', new Map([['renderRow', 'rowActions']])],
+])
+const HEADER_PASSIVE = new Map([
+  ['description', 'actions'],
+  ['leading', 'actions'],
+  ['meta', 'actions'],
+])
+const PASSIVE_ZONES = new Map([
+  ['Page', HEADER_PASSIVE],
+  ['PageHeader', HEADER_PASSIVE],
+  ['ListPage', HEADER_PASSIVE],
+  ['ListDetailPage', HEADER_PASSIVE],
+  ['RecordPage', HEADER_PASSIVE],
+  ['FormPage', HEADER_PASSIVE],
+  ['FormDialog', new Map([['headerEnd', 'headerActions'], ['caption', 'headerActions']])],
+  ['DetailPanel', new Map([['status', 'actions'], ['identifier', 'actions']])],
+  ['SectionCardHeader', new Map([['title', 'actions'], ['subtitle', 'actions']])],
+  ...['CollectionTiles', 'CollectionList', 'RowList', 'CollectionTable', 'DataTable'].map(component => [
+    component,
+    new Map([['groupLabel', 'groupActions'], ['groupSummary', 'groupActions'], ['groupDescription', 'groupActions']]),
+  ]),
+])
+
+const noOwnButtonsInZones = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Disallow own buttons and menus in the content of rows and tiles and in the passive parts of page headers, dialog heads and detail panels; actions go into the action zone as data.',
+    },
+    schema: SOURCES_SCHEMA,
+    messages: {
+      row: '`<{{element}}>` in `{{prop}}` of `<{{component}}>` is an own control in a {{entry}}. The actions of a {{entry}} are its row actions: `{{instead}}` gives the direct action and the menu, which the {{entry}} places at the end of its head in the size of the zone (E-08, R-12).',
+      passive:
+        '`<{{element}}>` in `{{prop}}` of `<{{component}}>` is an own control in a passive part of the zone. Give the action as data in `{{instead}}`: the zone gives it its size and variant and the command palette offers it (E-08).',
+    },
+  },
+  create(context) {
+    const {sourceCode} = context
+    const library = libraryImports(context)
+
+    function check(opening, data, messageId) {
+      const name = opening.name
+      const isButton =
+        (name.type === 'JSXIdentifier' && BUTTON_ELEMENTS.has(name.name)) || BUTTON_COMPONENTS.has(library.component(name))
+      if (!isButton) return
+      context.report({node: opening, messageId, data: {...data, element: sourceCode.getText(name)}})
+    }
+
+    // Walks what a prop renders, into the functions it passes and the helpers
+    // and constants of this file it names.
+    function walk(node, visited, visit) {
+      if (node == null) return
+      if (node.type === 'JSXOpeningElement') visit(node)
+      if (node.type === 'Identifier') {
+        const variable = findVariable(sourceCode, node, node.name)
+        const definition = variable?.defs[0]
+        if (!definition || visited.has(variable)) return
+        visited.add(variable)
+        if (definition.type === 'FunctionName') walk(definition.node.body, visited, visit)
+        else if (definition.type === 'Variable' && definition.node.init) walk(definition.node.init, visited, visit)
+        return
+      }
+      for (const child of childNodes(sourceCode, node)) {
+        // A property key or a member name is a name, not a value.
+        if (child.type === 'Identifier' && ((node.type === 'Property' && node.key === child && !node.computed) || (node.type === 'MemberExpression' && node.property === child && !node.computed))) continue
+        if (child.type === 'JSXIdentifier' || child.type === 'JSXMemberExpression') continue
+        walk(child, visited, visit)
+      }
+    }
+
+    return {
+      JSXAttribute(node) {
+        if (node.name.type !== 'JSXIdentifier' || node.value == null) return
+        const tag = node.parent.name
+        const component = library.component(tag)
+        if (component === null) return
+        const prop = node.name.name
+        const render = RENDER_ZONES.get(component)?.get(prop)
+        const passive = PASSIVE_ZONES.get(component)?.get(prop)
+        if (render === undefined && passive === undefined) return
+        const data =
+          render !== undefined
+            ? {component: sourceCode.getText(tag), prop, instead: render, entry: component === 'CollectionTiles' ? 'tile' : 'row'}
+            : {component: sourceCode.getText(tag), prop, instead: passive}
+        const messageId = render !== undefined ? 'row' : 'passive'
+        walk(node.value, new Set(), opening => check(opening, data, messageId))
+      },
+    }
+  },
+}
+
+// The chip row of a record (`RecordFields layout="chips"`) gives every chip one
+// height, radius and type (E-08). A `Badge` or `Chip` placed beside it brings
+// its own form; a read-only fact is a field of the row.
+const RAW_CHIPS = new Set(['Badge', 'Chip'])
+
+const isChipsLayout = attribute =>
+  attribute.type === 'JSXAttribute' &&
+  attribute.name.type === 'JSXIdentifier' &&
+  attribute.name.name === 'layout' &&
+  attribute.value != null &&
+  ((attribute.value.type === 'Literal' && attribute.value.value === 'chips') ||
+    (attribute.value.type === 'JSXExpressionContainer' &&
+      attribute.value.expression.type === 'Literal' &&
+      attribute.value.expression.value === 'chips'))
+
+const noBadgeBesideChipFields = {
+  meta: {
+    type: 'problem',
+    docs: {description: 'Disallow a raw Badge or Chip beside `RecordFields layout="chips"`; a read-only fact is a field of the chip row.'},
+    schema: SOURCES_SCHEMA,
+    messages: {
+      raw: '`<{{element}}>` stands beside the chip row of `<RecordFields layout="chips">` and has another height and form. Make it a field of the row: an entry with `readOnly` reads as a chip of the same family, a value that is not stored is a field with `value: row => …` (E-08).',
+    },
+  },
+  create(context) {
+    const library = libraryImports(context)
+    return {
+      JSXElement(node) {
+        const opening = node.openingElement
+        if (library.component(opening.name) !== 'RecordFields' || !opening.attributes.some(isChipsLayout)) return
+        const parent = node.parent
+        if (parent.type !== 'JSXElement' && parent.type !== 'JSXFragment') return
+        for (const sibling of parent.children) {
+          if (sibling === node || sibling.type !== 'JSXElement') continue
+          if (!RAW_CHIPS.has(library.component(sibling.openingElement.name))) continue
+          context.report({
+            node: sibling.openingElement,
+            messageId: 'raw',
+            data: {element: context.sourceCode.getText(sibling.openingElement.name)},
+          })
+        }
+      },
+    }
+  },
+}
+
 // Numbers, currencies, percentages and durations have one format each (R-14):
 // `formatNumber`, `formatCurrency`, `formatPercent`, `formatDuration`. The
 // rule looks at component files only; `toLocaleString` is left alone because
@@ -813,6 +964,8 @@ export const plugin = {
     'collection-needs-list': collectionNeedsList,
     'toolbar-only-in-list': toolbarOnlyInList,
     'no-raw-number-format': noRawNumberFormat,
+    'no-own-buttons-in-zones': noOwnButtonsInZones,
+    'no-badge-beside-chip-fields': noBadgeBesideChipFields,
   },
 }
 
@@ -885,6 +1038,33 @@ export function listRules(files, {ignores = [], sources} = {}) {
   ]
 }
 
+/** The two rules of the containers that set the form of their entries (E-08). */
+const ZONE_RULES = ['no-own-buttons-in-zones', 'no-badge-beside-chip-fields']
+
+/**
+ * Flat-config block for the zone rules, as errors: `no-own-buttons-in-zones`
+ * and `no-badge-beside-chip-fields`.
+ *
+ *   ...zoneRules(['src/**\/*.{ts,tsx}'], {ignores: ['src/**\/*.test.tsx']})
+ *
+ * @param {string[]} files Globs of the app code to check.
+ * @param {{ignores?: string[], sources?: string[]}} [options] `ignores`: globs
+ *   exempt from the rules. `sources`: regular expressions for the module
+ *   specifiers that count as the library (default `^@meimberg/ui$`).
+ */
+export function zoneRules(files, {ignores = [], sources} = {}) {
+  const level = sources ? ['error', {sources}] : 'error'
+  return [
+    {
+      name: '@meimberg/ui/zones',
+      files,
+      ignores,
+      plugins: {meimberg: plugin},
+      rules: Object.fromEntries(ZONE_RULES.map(rule => [`meimberg/${rule}`, level])),
+    },
+  ]
+}
+
 export const recommended = [
   {
     name: '@meimberg/ui/recommended',
@@ -902,6 +1082,8 @@ export const recommended = [
       'meimberg/collection-needs-list': 'warn',
       'meimberg/toolbar-only-in-list': 'warn',
       'meimberg/no-raw-number-format': 'warn',
+      'meimberg/no-own-buttons-in-zones': 'warn',
+      'meimberg/no-badge-beside-chip-fields': 'warn',
     },
   },
 ]

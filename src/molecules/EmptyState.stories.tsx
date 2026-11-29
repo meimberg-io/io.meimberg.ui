@@ -1,6 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {EmptyState} from './EmptyState'
-import {Inbox, Search, FolderKanban, Zap} from '../particles/icons'
+import {Inbox, Plus, Search, FolderKanban, Zap} from '../particles/icons'
 
 const meta: Meta<typeof EmptyState> = {
   title: '03 Molecules/EmptyState',
@@ -23,8 +23,7 @@ export const WithAction: Story = {
     icon: FolderKanban,
     title: 'No projects yet',
     description: 'Create your first project to group related tasks.',
-    actionLabel: 'Create project',
-    onAction: () => {},
+    action: {id: 'create', label: 'Create project', icon: Plus, create: true, run: () => {}},
   },
 }
 
@@ -41,8 +40,7 @@ export const AutomationsEmpty: Story = {
     icon: Zap,
     title: 'No automations yet',
     description: 'Automations run actions for you whenever a trigger fires.',
-    actionLabel: 'Create automation',
-    onAction: () => {},
+    action: {id: 'create', label: 'Create automation', icon: Plus, create: true, run: () => {}},
   },
 }
 
@@ -63,10 +61,6 @@ export const DashedWithLinkAction: Story = {
     icon: FolderKanban,
     title: 'No projects',
     description: 'Create the first project in this workspace.',
-    action: (
-      <a href="#" className="text-sm font-medium text-primary-text hover:underline cursor-pointer">
-        Create first project
-      </a>
-    ),
+    action: {id: 'create', label: 'Create first project', href: '#', link: true},
   },
 }

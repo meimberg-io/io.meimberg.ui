@@ -1,24 +1,14 @@
 'use client'
 
-// How the ticket shows a few of its values (R-30): the status as a dot with
-// its label, and another ticket a reference names behind the dot of that
-// ticket's status, in the list of the input and as the chosen value. The page
-// sets the renderers at the places of the references, so the definitions stay
-// data that the server imports.
+// How the ticket shows another ticket a reference names (R-30): behind the dot
+// of that ticket's status, in the list of the input and as the chosen value.
+// The page sets the renderers at the places of the references, so the
+// definitions stay data that the server imports.
 
 import {Badge, BadgeDot} from '../../index'
 import type {FieldReference} from '../../collection'
 import {tickets} from '../ticketliste/data'
-import {STATUS_OPTIONS, type TicketStatus} from '../ticketliste/fields'
-
-export function StatusBadge({status}: {status: TicketStatus}) {
-  const option = STATUS_OPTIONS.find(candidate => candidate.value === status)
-  return (
-    <Badge tone={option?.tone} leading={<BadgeDot />}>
-      {option?.label}
-    </Badge>
-  )
-}
+import {STATUS_OPTIONS} from '../ticketliste/fields'
 
 /** A ticket a reference names: its number and title behind the dot of its status. */
 export function TicketReference({reference}: {reference: FieldReference}) {

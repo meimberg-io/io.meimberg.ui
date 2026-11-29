@@ -85,7 +85,7 @@ describe('the loading line of the content components', () => {
 
   it('appears at the top edge of the row list while it reloads with rows', () => {
     const list = (props: {loading?: boolean; rows?: WorkOrder[]}) => (
-      <RowList<WorkOrder> rows={rows} getRowId={getWorkOrderId} renderRow={row => row.title} {...props} />
+      <RowList<WorkOrder> rows={rows} getRowId={getWorkOrderId} renderRow={row => ({title: row.title})} {...props} />
     )
     const {rerender, container} = render(list({}))
     expect(line()).toBeNull()

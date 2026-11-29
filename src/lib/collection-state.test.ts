@@ -7,6 +7,7 @@ import {
   filterValues,
   isFilterValid,
   isStateDirty,
+  pinnedFiltersOf,
   removeFilter,
   resolveViewState,
   sanitizeCollectionState,
@@ -67,6 +68,33 @@ describe('resolveViewState', () => {
 
   it('keeps the list of conditions of the view when every field is known', () => {
     expect(resolveViewState(view, undefined, {fields}).filters).toBe(view.state.filters)
+  })
+
+  it('takes no pinned filters of the defaults into the state', () => {
+    const resolved = resolveViewState(view, {viewType: 'cards', pinnedFilters: ['status']})
+    expect(resolved).toEqual(state({filters: [open], density: 'compact', viewType: 'cards'}))
+    expect(Object.keys(resolved)).not.toContain('pinnedFilters')
+  })
+})
+
+describe('pinnedFiltersOf', () => {
+  const defaults = {pinnedFilters: ['status', 'due']}
+
+  it('takes the list of the view, else the one of the defaults, else none', () => {
+    expect(pinnedFiltersOf({id: 'a', label: 'A', state: {}, pinnedFilters: ['billable']}, defaults)).toEqual(['billable'])
+    expect(pinnedFiltersOf({id: 'b', label: 'B', state: {}}, defaults)).toEqual(['status', 'due'])
+    expect(pinnedFiltersOf({id: 'c', label: 'C', state: {}})).toEqual([])
+  })
+
+  it('lets an empty list of the view pin nothing, and takes the defaults without a view', () => {
+    expect(pinnedFiltersOf({id: 'a', label: 'A', state: {}, pinnedFilters: []}, defaults)).toEqual([])
+    expect(pinnedFiltersOf(null, defaults)).toEqual(['status', 'due'])
+  })
+
+  it('returns a list of its own', () => {
+    const list = pinnedFiltersOf(null, defaults)
+    list.push('title')
+    expect(defaults.pinnedFilters).toEqual(['status', 'due'])
   })
 })
 

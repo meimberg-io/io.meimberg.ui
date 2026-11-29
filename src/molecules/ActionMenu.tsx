@@ -11,6 +11,7 @@
 
 import {Fragment} from 'react'
 import {IconButton} from '../atoms/IconButton'
+import {afterConfirm, useActionConfirmHost} from '../hooks/action-confirm-context'
 import {openActionInput, opensActionInput, useActionInputHost} from '../hooks/action-input-context'
 import {actionLinkTarget, isActionDisabled, subActions, visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
@@ -97,6 +98,7 @@ export function ActionMenuItems({actions, frame = 'dropdown', linkComponent, onD
   const Link = useLinkComponent(linkComponent)
   const {Item, Shortcut, Sub, SubTrigger, SubContent, Portal} = MENU_PARTS[frame]
   const host = useActionInputHost()
+  const confirmHost = useActionConfirmHost()
   const locale = useUiLocale()
   const l = useLabels('actionMenu', defaultLabels)
   const choose = (action: Action) => {
@@ -104,10 +106,12 @@ export function ActionMenuItems({actions, frame = 'dropdown', linkComponent, onD
       openActionInput(host, action, onDone)
       return
     }
-    const result = action.run?.()
-    if (onDone === undefined) return
-    if (isPromiseLike(result)) void Promise.resolve(result).then(onDone, () => {})
-    else onDone()
+    afterConfirm(confirmHost, action, () => {
+      const result = action.run?.()
+      if (onDone === undefined) return
+      if (isPromiseLike(result)) void Promise.resolve(result).then(onDone, () => {})
+      else onDone()
+    })
   }
   return (
     <>

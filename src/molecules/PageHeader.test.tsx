@@ -15,16 +15,32 @@ describe('PageHeader', () => {
     expect(screen.getByText('A description')).toBeInTheDocument()
   })
 
-  it('renders the action button when actionLabel + onAction are given', async () => {
-    const onAction = vi.fn()
+  it('renders its actions as data: the first as the primary button, up to two more outline, the rest in a menu', async () => {
+    const run = vi.fn()
     const {user} = renderWithUi(
-      <PageHeader title='X' actionLabel='Add' actionIcon={Plus} onAction={onAction} />,
+      <PageHeader
+        title='X'
+        actions={[
+          {id: 'add', label: 'Add', icon: Plus, run},
+          {id: 'sync', label: 'Sync'},
+          {id: 'export', label: 'Export'},
+          {id: 'archive', label: 'Archive'},
+        ]}
+      />,
     )
-    const button = screen.getByRole('button', {name: /Add/})
-    expect(button).not.toHaveAttribute('data-testid')
-    expect(button.querySelector('svg')).not.toBeNull()
-    await user.click(button)
-    expect(onAction).toHaveBeenCalledOnce()
+    const add = screen.getByRole('button', {name: 'Add'})
+    expect(add.querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('button', {name: 'Sync'})).toBeInTheDocument()
+    expect(screen.getByRole('button', {name: 'Export'})).toBeInTheDocument()
+    expect(screen.queryByRole('button', {name: 'Archive'})).not.toBeInTheDocument()
+    expect(screen.getByRole('button', {name: 'More actions'})).toBeInTheDocument()
+    await user.click(add)
+    expect(run).toHaveBeenCalledOnce()
+  })
+
+  it('renders no action area while every action is hidden', () => {
+    const {container} = renderWithUi(<PageHeader title='X' actions={[{id: 'add', label: 'Add', hidden: true}]} />)
+    expect(container.querySelector('[data-slot="actions"]')).toBeNull()
   })
 
   it('renders no action area without actions', () => {
@@ -42,10 +58,13 @@ describe('PageHeader', () => {
 
   it('wraps its actions where the header stacks and keeps them in one row beside the title', () => {
     const {container} = renderWithUi(
-      <PageHeader title='X'>
-        <button type='button'>One</button>
-        <button type='button'>Two</button>
-      </PageHeader>,
+      <PageHeader
+        title='X'
+        actions={[
+          {id: 'one', label: 'One'},
+          {id: 'two', label: 'Two'},
+        ]}
+      />,
     )
     expect(container.querySelector('[data-slot="actions"]')).toHaveClass('flex-wrap', 'sm:shrink-0')
   })

@@ -69,7 +69,7 @@ describe('FieldInput of a datetime field', () => {
     expect(screen.getByRole('button', {name: 'Begins'})).toHaveTextContent('May 20, 2026')
   })
 
-  it('stands as a chip whose day and time are named by what they show and the field, clears with the day and sets now from its footer', async () => {
+  it('stands as one chip that opens day and time, and sets now and clears from the footer of its popover', async () => {
     vi.useFakeTimers({toFake: ['Date']})
     vi.setSystemTime(new Date('2026-05-19T07:05:42Z'))
     const onChange = vi.fn()
@@ -78,14 +78,17 @@ describe('FieldInput of a datetime field', () => {
       <Controlled field={starts} appearance="chip" initial="2026-05-20T14:30:00Z" actions={['now', 'clear']} onChange={onChange} onCommit={onCommit} />,
       BERLIN,
     )
-    const chip = screen.getByRole('button', {name: 'Starts May 20, 2026'})
-    expect(screen.getByRole('textbox', {name: 'Starts, Time'})).toHaveValue('16:30')
-    await user.click(chip)
-    const dialog = await screen.findByRole('dialog', {name: 'Date'})
-    await user.click(within(dialog).getByRole('button', {name: 'Now'}))
+    await user.click(screen.getByRole('button', {name: 'Starts: 05/20/2026, 04:30 PM'}))
+    const popover = await screen.findByRole('dialog', {name: 'Starts'})
+    expect(within(popover).getByRole('button', {name: 'Starts May 20, 2026'})).toBeInTheDocument()
+    expect(within(popover).getByRole('textbox', {name: 'Starts, Time'})).toHaveValue('16:30')
+    const footer = popover.querySelector('[data-slot="picker-footer"]') as HTMLElement
+    await user.click(within(footer).getAllByRole('button', {name: 'Now'})[0]!)
     expect(onChange).toHaveBeenLastCalledWith('2026-05-19T07:05:00Z')
     expect(onCommit).toHaveBeenCalledTimes(1)
-    await user.click(screen.getByRole('button', {name: 'Clear'}))
+    await user.click(screen.getByRole('button', {name: /^Starts: /}))
+    const reopened = await screen.findByRole('dialog', {name: 'Starts'})
+    await user.click(within(reopened.querySelector('[data-slot="picker-footer"]') as HTMLElement).getAllByRole('button', {name: 'Clear'})[0]!)
     expect(onChange).toHaveBeenLastCalledWith(null)
     expect(screen.getByRole('button', {name: 'Starts'})).toHaveTextContent('Starts')
   })

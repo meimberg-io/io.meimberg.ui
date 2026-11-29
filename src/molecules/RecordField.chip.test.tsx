@@ -117,13 +117,18 @@ describe('RecordField with a select', () => {
         <RecordFields fields={['status']} layout="chips" />
       </Harness>,
     )
-    const [field, chip] = screen.getAllByRole('combobox', {name: /Status/})
-    expect(field!.querySelector('.text-info-text.bg-current')).not.toBeNull()
-    expect(chip!.querySelector('.text-info-text.bg-current')).not.toBeNull()
-    await user.click(field!)
+    const field = screen.getByRole('combobox', {name: /Status/})
+    const chip = screen.getByRole('button', {name: 'Status: Open'})
+    expect(field.querySelector('.text-info-text.bg-current')).not.toBeNull()
+    expect(chip.querySelector('.text-info-text.bg-current')).not.toBeNull()
+    await user.click(field)
     const done = await screen.findByRole('option', {name: 'Done'})
     expect(done.querySelector('.text-success-text.bg-current')).not.toBeNull()
     expect(screen.getByRole('option', {name: 'Later'}).querySelector('.bg-current')).toBeNull()
+    await user.keyboard('{Escape}')
+    await user.click(chip)
+    const menu = await screen.findByRole('menu', {name: 'Status'})
+    expect(within(menu).getByRole('menuitemradio', {name: 'Done'}).querySelector('.text-success-text.bg-current')).not.toBeNull()
   })
 })
 
@@ -154,7 +159,7 @@ describe('RecordField in the chip form with actions (R-19)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', {name: 'Date'})).not.toBeInTheDocument())
   })
 
-  it('clears a select and a person through their pickers', async () => {
+  it('clears a select from its menu and a person through its picker', async () => {
     const user = userEvent.setup()
     renderWithUi(
       chips([
@@ -162,8 +167,8 @@ describe('RecordField in the chip form with actions (R-19)', () => {
         {field: 'owner', actions: ['clear']},
       ]),
     )
-    await user.click(screen.getByRole('combobox', {name: 'Status: Open'}))
-    await user.click(await screen.findByRole('option', {name: 'Clear'}))
+    await user.click(screen.getByRole('button', {name: 'Status: Open'}))
+    await user.click(await screen.findByRole('menuitem', {name: 'Clear'}))
     expect(values().status).toBeNull()
     await user.click(screen.getByRole('button', {name: 'Clear'}))
     expect(values().owner).toBeNull()

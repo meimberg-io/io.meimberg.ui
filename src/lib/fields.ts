@@ -111,11 +111,17 @@ export interface FieldFilterWhenContext<Row> {
 }
 
 /**
- * How a pinned filter of the field stands in the toolbar: `menu` (default) is
- * a pill that opens the field's filter editor, `chips` a row of toggles, one
- * per value.
+ * How a pinned filter of the field stands in the toolbar, as a quick filter without a choice of operator: `menu`
+ * (default) is a pill that opens the values of the field's first operator, for a choice field a menu, `chips` a
+ * row of toggles, one per value.
  */
 export type FieldFilterPresentation = 'menu' | 'chips'
+
+/**
+ * How a pinned filter of a yes/no field stands in the toolbar: `toggle` (default) is one chip that keeps the rows
+ * that are true while it is pressed, `chips` a yes and a no chip that exclude each other.
+ */
+export type BooleanFilterPresentation = 'toggle' | 'chips'
 
 /**
  * One chip of a date field's filter: a date preset (`today`, `thisWeek`, …),
@@ -460,8 +466,12 @@ export interface BooleanFieldDefinition<Row> extends FieldBase<Row> {
   type: 'boolean'
   /** Labels for true and false in filters and group headers. */
   labels?: {true: string; false: string}
-  /** `chips` shows a pinned filter as one toggle with the label of the field: pressed, it keeps the rows that are true. */
-  filterAs?: FieldFilterPresentation
+  /**
+   * How a pinned filter stands: `toggle` (default) one chip named by the field that keeps the rows that are true
+   * while it is pressed; `chips` a yes and a no chip. A field whose `filterValues` offer only `false` toggles that
+   * value, named `labels.false`.
+   */
+  filterAs?: BooleanFilterPresentation
 }
 
 /** What an upload receives besides the files: where it reports progress and the signal that cancels it. */
@@ -648,14 +658,18 @@ export function percentDisplayOf<Row>(field: FieldDefinition<Row>): PercentDispl
 /** The most chips a filter shows; a field with more values keeps the pill that opens its editor. */
 export const MAX_FILTER_CHIPS = 8
 
-/** How a pinned filter of the field stands in the toolbar: what the field declares, `menu` for a field that cannot be chips. */
-export function filterPresentationOf<Row>(field: FieldDefinition<Row>): FieldFilterPresentation {
+/**
+ * How a pinned filter of the field stands in the toolbar: what the field declares, `toggle` for a yes/no field that
+ * declares nothing, `menu` for a field that cannot be chips.
+ */
+export function filterPresentationOf<Row>(field: FieldDefinition<Row>): FieldFilterPresentation | BooleanFilterPresentation {
   switch (field.type) {
+    case 'boolean':
+      return field.filterAs ?? 'toggle'
     case 'select':
     case 'multiSelect':
     case 'reference':
     case 'person':
-    case 'boolean':
     case 'date':
       return (field as {filterAs?: FieldFilterPresentation}).filterAs ?? 'menu'
     default:

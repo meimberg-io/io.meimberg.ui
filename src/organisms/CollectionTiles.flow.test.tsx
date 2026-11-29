@@ -3,13 +3,17 @@ import {act, fireEvent, render, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type {Collection, UseCollectionOptions} from '../hooks/use-collection'
 import {TicketCollection, ticketFields, tickets, type Ticket} from '../internal/record-list/test-harness'
-import {CollectionTiles, type CollectionTilesProps} from './CollectionTiles'
+import {CollectionTiles, type CollectionTilesBaseProps, type CollectionTilesFlowProps, type CollectionTilesGridProps} from './CollectionTiles'
 
-function setup(props: Partial<CollectionTilesProps<Ticket>> = {}, options: Partial<UseCollectionOptions<Ticket>> = {}) {
+/** Some props of the tiles, of the grid or of a flow. */
+type TilesProps = Partial<CollectionTilesBaseProps<Ticket>> &
+  (Partial<CollectionTilesGridProps<Ticket>> | (Partial<CollectionTilesFlowProps<Ticket>> & {layout: 'flow'}))
+
+function setup(props: TilesProps = {}, options: Partial<UseCollectionOptions<Ticket>> = {}) {
   const latest: {collection: Collection<Ticket> | null} = {collection: null}
   const view = render(
     <TicketCollection options={options} onCollection={collection => (latest.collection = collection)}>
-      <CollectionTiles<Ticket> aria-label="Tickets" renderTile={ticket => ticket.title} {...props} />
+      <CollectionTiles<Ticket> aria-label="Tickets" renderTile={ticket => ({title: ticket.title})} {...props} />
     </TicketCollection>,
   )
   return {...view, collection: () => latest.collection!}

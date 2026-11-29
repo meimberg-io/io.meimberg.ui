@@ -111,7 +111,6 @@ describe('AppShell hydration', () => {
         <AppShell
           sidebar={slot(<nav>sidebar</nav>)}
           headerStart={slot(<span>start</span>)}
-          headerEnd={slot(<span>end</span>)}
         >
           {slot(content(value))}
         </AppShell>

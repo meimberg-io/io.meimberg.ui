@@ -7,6 +7,7 @@
 // takes `C` unless it names a key of its own.
 
 import {useRef} from 'react'
+import {useActionConfirmHost} from '../hooks/action-confirm-context'
 import {useActionInputHost} from '../hooks/action-input-context'
 import {actionScopeContent, useShortcutScope} from '../hooks/use-shortcuts'
 import {useLabels} from '../i18n/context'
@@ -29,11 +30,12 @@ export function withCreateShortcut(actions: readonly Action[]): Action[] {
 export function PageHeaderActions({actions: given, linkComponent}: {actions: Action[]; linkComponent?: ActionLinkComponent}) {
   const keys = useLabels('shortcuts', DEFAULT_SHORTCUT_LABELS)
   const host = useActionInputHost()
+  const confirmHost = useActionConfirmHost()
   const ref = useRef<HTMLDivElement>(null)
   const actions = withCreateShortcut(visibleActions(given))
   useShortcutScope(
     () => {
-      const content = actionScopeContent([{id: 'page', label: keys.pageActions, actions, root: () => ref.current}], host)
+      const content = actionScopeContent([{id: 'page', label: keys.pageActions, actions, root: () => ref.current}], host, confirmHost)
       const creating = new Set(actions.filter(action => action.create === true).map(action => `page:${action.id}`))
       return {...content, shortcuts: content.shortcuts.map(shortcut => (creating.has(shortcut.id) ? {...shortcut, group: 'page' as const} : shortcut))}
     },

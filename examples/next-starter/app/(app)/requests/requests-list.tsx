@@ -80,12 +80,10 @@ export function RequestsList({ rows }: { rows: ServiceRequest[] }) {
         table: <CollectionTable<ServiceRequest> pinned={['id']} />,
         list: (
           <CollectionList<ServiceRequest>
-            renderRow={request => (
-              <span className="flex min-w-0 items-baseline gap-3">
-                <span className="caption text-muted-foreground">{request.id}</span>
-                <span className="truncate font-medium">{request.title}</span>
-              </span>
-            )}
+            renderRow={request => ({
+              leading: <span className="caption text-muted-foreground">{request.id}</span>,
+              title: request.title,
+            })}
           />
         ),
       }}

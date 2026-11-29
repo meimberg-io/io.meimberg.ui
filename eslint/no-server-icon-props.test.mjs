@@ -25,11 +25,11 @@ tester.run('no-server-icon-props', plugin.rules['no-server-icon-props'], {
       errors: [{messageId: 'serverIcon'}],
     },
     {
-      code: `export default () => <PageHeader title="x" actionIcon={Icons.Plus} />`,
+      code: `export default () => <FormDialog title="x" icon={Icons.Plus} />`,
       errors: [{messageId: 'serverIcon'}],
     },
     {
-      code: `'use server'\nexport default () => <FormDialog submitIcon={Check} />`,
+      code: `'use server'\nexport default () => <FormDialog icon={Check} />`,
       errors: [{messageId: 'serverIcon'}],
     },
     {

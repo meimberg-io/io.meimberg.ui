@@ -23,15 +23,31 @@ describe('SectionCardHeader', () => {
     expect(screen.getByTestId('header').className).not.toContain('justify-between')
   })
 
-  it('renders the action on the right and switches to a row layout', () => {
-    render(<SectionCardHeader title="Projects" subtitle="3 active" action={<a href="/projects">View all</a>} data-testid="header" />)
+  it('renders its actions on the right and switches to a row layout', () => {
+    render(<SectionCardHeader title="Projects" subtitle="3 active" actions={[{id: 'all', label: 'View all', href: '/projects', link: true}]} data-testid="header" />)
     const header = screen.getByTestId('header')
     expect(header.className).toContain('justify-between')
-    expect(screen.getByRole('link', {name: 'View all'}).parentElement).toBe(header)
+    expect(screen.getByRole('link', {name: 'View all'}).closest('[data-slot="section-actions"]')?.parentElement).toBe(header)
   })
 
-  it('treats false/null action as absent', () => {
-    render(<SectionCardHeader title="Projects" action={false} data-testid="header" />)
+  it('shows two actions as controls and the rest in a menu', () => {
+    render(
+      <SectionCardHeader
+        title="Projects"
+        actions={[
+          {id: 'new', label: 'New'},
+          {id: 'all', label: 'View all', href: '/projects', link: true},
+          {id: 'export', label: 'Export'},
+        ]}
+      />,
+    )
+    expect(screen.getByRole('button', {name: 'New'})).toBeInTheDocument()
+    expect(screen.queryByRole('button', {name: 'Export'})).not.toBeInTheDocument()
+    expect(screen.getByRole('button', {name: 'More actions'})).toBeInTheDocument()
+  })
+
+  it('treats a list without a visible action as absent', () => {
+    render(<SectionCardHeader title="Projects" actions={[{id: 'a', label: 'A', hidden: true}]} data-testid="header" />)
     expect(screen.getByTestId('header').className).not.toContain('justify-between')
   })
 

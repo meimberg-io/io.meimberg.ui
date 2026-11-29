@@ -27,11 +27,13 @@ const groups: RowListGroup<Task>[] = [
 ]
 
 const getRowId = (task: Task) => task.id
-const renderRow: RowListProps<Task>['renderRow'] = (task, context) => (
-  <span data-selected={context.selected} data-focused={context.focused}>
-    {task.title}
-  </span>
-)
+const renderRow: RowListProps<Task>['renderRow'] = (task, context) => ({
+  title: (
+    <span data-selected={context.selected} data-focused={context.focused}>
+      {task.title}
+    </span>
+  ),
+})
 
 function List(props: Partial<RowListProps<Task>>) {
   return <RowList<Task> rows={tasks} getRowId={getRowId} renderRow={renderRow} {...props} />
@@ -55,7 +57,7 @@ function SelectableList({initial = [], onChange, ...props}: Partial<RowListProps
 const entries = () => screen.getAllByRole('listitem')
 const entry = (title: string) => screen.getByText(title).closest<HTMLElement>('[role="listitem"]')!
 const groupHeader = (label: string) => screen.getByText(label).closest<HTMLElement>('[data-slot="group-header"]')!
-const titles = () => entries().map(item => within(item).getByText(/./, {selector: '[data-slot="content"] span'}).textContent)
+const titles = () => entries().map(item => item.querySelector('[data-slot="row-title"]')?.textContent)
 const checkboxOf = (element: HTMLElement) => within(element).getByRole('checkbox')
 
 afterEach(() => {
@@ -323,7 +325,7 @@ describe('RowList', () => {
           groups={groups}
           renderRow={(task, context) => {
             seen.set(task.id, context.group?.key ?? null)
-            return <span>{task.title}</span>
+            return {title: task.title}
           }}
         />,
       )
@@ -336,7 +338,7 @@ describe('RowList', () => {
         <List
           renderRow={(task, context) => {
             groupsSeen.push(context.group)
-            return <span>{task.title}</span>
+            return {title: task.title}
           }}
         />,
       )
@@ -431,7 +433,7 @@ describe('RowList', () => {
       ],
     })
 
-    it('shows one direct action and a menu per row, without opening the row', async () => {
+    it('shows one direct action and a menu of all actions per row, without opening the row', async () => {
       const user = userEvent.setup()
       const onRowOpen = vi.fn()
       render(<List rowActions={rowActions} onRowOpen={onRowOpen} />)
@@ -439,7 +441,8 @@ describe('RowList', () => {
       await user.click(within(row).getByRole('button', {name: 'Open c'}))
       expect(run.open).toHaveBeenLastCalledWith('c')
       await user.click(within(row).getByRole('button', {name: 'More actions'}))
-      expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Assign', 'Close'])
+      // The menu holds the direct action too: a narrow row shows the menu alone (A-19).
+      expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Open c', 'Assign', 'Close'])
       await user.click(screen.getByRole('menuitem', {name: 'Assign'}))
       expect(run.assign).toHaveBeenLastCalledWith('c')
       expect(onRowOpen).not.toHaveBeenCalled()
@@ -568,5 +571,48 @@ describe('RowList current entry', () => {
 
     rerender(<List currentRowId={null} />)
     expect(document.querySelector('[aria-current]')).toBeNull()
+  })
+
+  describe('anatomy of a row (E-08)', () => {
+    const parts = (task: Task) => ({
+      leading: <svg data-testid={`mark-${task.id}`} />,
+      title: task.title,
+      description: `About ${task.id}`,
+      meta: (
+        <>
+          <span>{`Due ${task.id}`}</span>
+          <span>Desk</span>
+        </>
+      ),
+    })
+    const slots = (element: Element) => Array.from(element.children).map(child => (child as HTMLElement).dataset.slot)
+
+    it('lays the parts out as leading, title with description, and meta, and names the link by the title', () => {
+      render(<List renderRow={parts} rowHref={task => `#/${task.id}`} />)
+      const row = entry('Renew licence')
+      expect(slots(row).filter(Boolean)).toEqual(expect.arrayContaining(['row-leading', 'content']))
+      const content = row.querySelector('[data-slot="content"]')!
+      expect(content.querySelector('[data-slot="row-title"]')).toHaveTextContent('Renew licence')
+      expect(content.querySelector('[data-slot="row-description"]')).toHaveTextContent('About c')
+      expect(slots(content.querySelector('[data-slot="row-meta"]')!)).toHaveLength(2)
+      expect(within(row).getByRole('link', {hidden: true})).toHaveAccessibleName('Renew licence')
+    })
+
+    it('follows its own width: the row is a container, a wide one keeps title and meta in one line', () => {
+      render(<List renderRow={parts} />)
+      const row = entry('Renew licence')
+      expect(row).toHaveClass('@container/entry')
+      const content = row.querySelector('[data-slot="content"]')!
+      expect(content).toHaveClass('flex-col', '@md/entry:flex-row')
+      expect(content.querySelector('[data-slot="row-title"]')).toHaveClass('line-clamp-2', '@md/entry:line-clamp-1')
+    })
+
+    it('shows the direct action as a button only in a wide row; the menu holds it in every width', () => {
+      const rowActions = (task: Task): RowActions => ({primary: {id: 'open', label: `Open ${task.id}`, run: () => {}}})
+      render(<List renderRow={parts} rowActions={rowActions} />)
+      const row = entry('Renew licence')
+      expect(within(row).getByRole('button', {name: 'Open c'}).parentElement).toHaveClass('hidden', '@md/entry:inline-flex')
+      expect(within(row).getByRole('button', {name: 'More actions'}).parentElement).toHaveClass('inline-flex', '@md/entry:hidden')
+    })
   })
 })

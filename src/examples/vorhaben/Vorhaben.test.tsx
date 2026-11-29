@@ -112,9 +112,10 @@ describe('Vorhaben', () => {
     const user = userEvent.setup()
     render(<Vorhaben />)
     await user.click(toolbar().getByRole('button', {name: 'Bereich'}))
-    const options = await screen.findByRole('group', {name: 'Bereich'})
-    await user.click(within(options).getByRole('checkbox', {name: 'Vertrieb'}))
+    const menu = await screen.findByRole('menu', {name: 'Bereich'})
+    await user.click(within(menu).getByRole('menuitemradio', {name: 'Vertrieb'}))
     expect(listEntries()).toHaveLength(undertakings.filter(undertaking => undertaking.context === 'sales').length)
+    expect(toolbar().getByRole('button', {name: 'Bereich: Vertrieb'})).toBeInTheDocument()
   })
 
   it('searches', async () => {

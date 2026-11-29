@@ -4,14 +4,18 @@ import {useState} from 'react'
 import {TicketCollection, ticketFields, tickets, type Ticket} from '../internal/record-list/test-harness'
 import type {UseCollectionOptions} from '../hooks/use-collection'
 import {CollectionList, ROW_DRAG_TYPE, type RowDragEnd, type RowDragStart} from './CollectionList'
-import {CollectionTiles, type CollectionTilesProps} from './CollectionTiles'
+import {CollectionTiles, type CollectionTilesBaseProps, type CollectionTilesFlowProps, type CollectionTilesGridProps} from './CollectionTiles'
+
+/** Some props of the tiles, of the grid or of a flow. */
+type TilesProps = Partial<CollectionTilesBaseProps<Ticket>> &
+  (Partial<CollectionTilesGridProps<Ticket>> | (Partial<CollectionTilesFlowProps<Ticket>> & {layout: 'flow'}))
 
 const editableFields = ticketFields.map(field => (field.id === 'status' ? {...field, editable: true} : field))
 
-function renderTiles(props: Partial<CollectionTilesProps<Ticket>> = {}, options: Partial<UseCollectionOptions<Ticket>> = {}) {
+function renderTiles(props: TilesProps = {}, options: Partial<UseCollectionOptions<Ticket>> = {}) {
   return render(
     <TicketCollection options={options}>
-      <CollectionTiles<Ticket> aria-label="Tickets" renderTile={ticket => ticket.title} {...props} />
+      <CollectionTiles<Ticket> aria-label="Tickets" renderTile={ticket => ({title: ticket.title})} {...props} />
     </TicketCollection>,
   )
 }
@@ -73,7 +77,7 @@ describe('dragging entries onto targets of the app (gap 132)', () => {
               setRows(current => current.filter(row => row.id !== id))
             }}
           />
-          <CollectionTiles<Ticket> renderTile={ticket => ticket.title} rowDraggable onRowDragEnd={onRowDragEnd} />
+          <CollectionTiles<Ticket> renderTile={ticket => ({title: ticket.title})} rowDraggable onRowDragEnd={onRowDragEnd} />
         </TicketCollection>
       )
     }
@@ -118,7 +122,7 @@ describe('dragging entries onto targets of the app (gap 132)', () => {
         <TicketCollection options={{rows, fields: editableFields, defaults: {grouping: 'status'}}}>
           <CollectionList<Ticket>
             aria-label="Tickets"
-            renderRow={ticket => ticket.title}
+            renderRow={ticket => ({title: ticket.title})}
             onRowDragStart={onRowDragStart}
             onRowDragEnd={onRowDragEnd}
             onRowGroupChange={change => setRows(current => current.map(row => (row.id === change.row.id ? {...row, status: change.value as Ticket['status']} : row)))}

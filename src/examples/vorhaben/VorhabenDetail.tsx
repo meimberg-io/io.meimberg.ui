@@ -1,9 +1,10 @@
 'use client'
 
 // Vorhaben-Detail — a record page (ST-03) that saves per field: the back link
-// to the list, the header with the mark of the area, title, badges and four
-// actions, three KPI tiles, the weighted progress, and two child collections
-// side by side in framed sections, the objectives two thirds wide and the
+// to the list, the header with the mark of the area, title, a row of read-only
+// chips (status, category, focus, next milestone) and four actions, three KPI
+// tiles, the weighted progress, and two child collections side by side in
+// framed sections, the objectives two thirds wide and the
 // linked lists one third. The page itself reads; the progress and the weight
 // of an objective change in its row, each saving on its own, and everything
 // else goes through actions: those of the header, of the two sections and of
@@ -15,13 +16,12 @@
 
 import {useMemo, useState} from 'react'
 import {
-  Badge,
-  BadgeDot,
   CollectionList,
   CollectionSection,
   EmptyState,
   Grid,
   KpiTile,
+  RecordFields,
   RecordPage,
   Text,
   formatDateValue,
@@ -33,10 +33,10 @@ import {
   type RecordBack,
   type RecordSection,
 } from '../../index'
-import {CheckCircle2, ListChecks, Star, Target} from '../../particles/icons'
+import {CheckCircle2, ListChecks, Target} from '../../particles/icons'
 import {ContextGlyph} from '../ContextGlyph'
 import {ExampleFrame} from '../frame'
-import {BucketRow} from './BucketRow'
+import {bucketRow} from './BucketRow'
 import {bucketRowActions, bucketSectionActions, objectiveSectionActions, undertakingHeaderActions, type UndertakingDetailHandlers} from './detail-actions'
 import {DETAIL_NOW, undertakingRecord} from './detail-data'
 import {
@@ -51,8 +51,8 @@ import {
   type Objective,
   type UndertakingRecord,
 } from './detail-fields'
-import {CATEGORY_OPTIONS, STATUS_OPTIONS} from './fields'
-import {ObjectiveRow} from './ObjectiveRow'
+import {undertakingFields} from './fields'
+import {objectiveRow} from './ObjectiveRow'
 import {ProgressSummary} from './ProgressSummary'
 
 const VIEW_TYPES = ['list']
@@ -159,8 +159,6 @@ function VorhabenDetailPage({record, onChange, back}: VorhabenDetailPageProps) {
     viewTypes: VIEW_TYPES,
   })
 
-  const status = STATUS_OPTIONS.find(option => option.value === record.status)
-  const category = CATEGORY_OPTIONS.find(option => option.value === record.category)
   const open = record.objectives.reduce((total, objective) => total + objective.open, 0)
   const reached = record.objectives.filter(objective => objective.status === 'reached').length
   const done = record.done.reduce((total, week) => total + week, 0)
@@ -182,7 +180,7 @@ function VorhabenDetailPage({record, onChange, back}: VorhabenDetailPageProps) {
         >
           <CollectionList<Objective>
             aria-label="Ziele"
-            renderRow={objective => <ObjectiveRow objective={objective} />}
+            renderRow={objectiveRow}
             rowForm={{save: (objective, {name, value}) => handlers.updateObjective(objective.id, {[name]: value})}}
             empty={<EmptyState title="Noch keine Ziele" description="Ein Ziel sagt, woran das Vorhaben gemessen wird." />}
           />
@@ -204,7 +202,7 @@ function VorhabenDetailPage({record, onChange, back}: VorhabenDetailPageProps) {
         >
           <CollectionList<Bucket>
             aria-label="Verknüpfte Listen"
-            renderRow={bucket => <BucketRow bucket={bucket} />}
+            renderRow={bucketRow}
             rowActions={bucket => bucketRowActions(bucket, handlers)}
             empty={<EmptyState title="Keine Liste verknüpft" description="Verknüpfte Listen bringen ihre offenen Aufgaben in das Vorhaben." />}
           />
@@ -218,25 +216,18 @@ function VorhabenDetailPage({record, onChange, back}: VorhabenDetailPageProps) {
       title={record.title}
       description={record.description === '' ? undefined : record.description}
       leading={<ContextGlyph context={record.context} size="lg" />}
-      status={
-        <Badge tone={status?.tone} leading={<BadgeDot />}>
-          {status?.label}
-        </Badge>
-      }
+      fields={undertakingFields}
+      record={record}
       meta={
-        <>
-          <Badge variant="outline">{category?.label}</Badge>
-          {record.focus && (
-            <Badge tone="warning" leading={<Star aria-hidden className="size-3" />}>
-              Im Fokus
-            </Badge>
-          )}
-          {record.due !== null && (
-            <Text as="span" variant="caption" tone="neutral">
-              Nächster Meilenstein {formatDateValue(record.due, locale)}
-            </Text>
-          )}
-        </>
+        <RecordFields
+          layout="chips"
+          fields={[
+            'status',
+            'category',
+            'focus',
+            {field: 'due', display: ({value}) => `Nächster Meilenstein ${formatDateValue(value as string, locale)}`},
+          ]}
+        />
       }
       actions={undertakingHeaderActions(record, handlers)}
       back={back}

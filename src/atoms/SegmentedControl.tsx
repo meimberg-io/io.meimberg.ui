@@ -18,7 +18,7 @@ import {cn} from '../lib/cn'
 import {CONTROL_SIZE, type IconComponent} from '../lib/variants'
 import {Icon} from '../particles/Icon'
 
-export type SegmentedControlSize = 'xs' | 'lg'
+export type SegmentedControlSize = 'xs' | 'sm' | 'lg'
 
 export interface SegmentedControlOption<T extends string> {
   value: T
@@ -52,6 +52,11 @@ const SIZE_CLASS: Record<SegmentedControlSize, {root: string; thumb: string; seg
     root: cn('grid', CONTROL_SIZE.lg.height, 'rounded-lg p-1'),
     thumb: 'inset-y-1 left-1 w-[calc((100%-8px)/var(--seg-count))] rounded-md',
     segment: 'gap-2 rounded-md px-3 body-sm',
+  },
+  sm: {
+    root: cn('inline-grid', CONTROL_SIZE.sm.height, 'rounded-md p-0.5'),
+    thumb: 'inset-y-0.5 left-0.5 w-[calc((100%-4px)/var(--seg-count))] rounded-[5px]',
+    segment: 'gap-1.5 rounded-[5px] px-2 body-sm',
   },
   xs: {
     root: cn('inline-grid', CONTROL_SIZE.xs.height, 'rounded-md p-0.5'),

@@ -13,7 +13,7 @@ function TicketsPage({options, ...props}: Partial<ListPageProps<Ticket>> & {opti
     <ListPage<Ticket>
       title="Tickets"
       collection={collection}
-      content={{table: <CollectionList<Ticket> aria-label="Tickets" renderRow={ticket => ticket.title} />}}
+      content={{table: <CollectionList<Ticket> aria-label="Tickets" renderRow={ticket => ({title: ticket.title})} />}}
       {...props}
     />
   )

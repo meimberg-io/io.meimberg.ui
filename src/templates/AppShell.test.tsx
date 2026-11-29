@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {fireEvent, screen} from '@testing-library/react'
+import {fireEvent, screen, within} from '@testing-library/react'
+import {Bell, Plus} from '../particles/icons'
 import {renderWithUi} from '../testing'
 import {appShell as appShellDe} from '../i18n/de/appShell'
 import {AppSidebar} from '../organisms/AppSidebar'
@@ -8,14 +9,42 @@ import {AppShell} from './AppShell'
 describe('AppShell', () => {
   it('renders slots, main content and the sidebar toggle', () => {
     renderWithUi(
-      <AppShell sidebar={<aside>nav</aside>} headerStart={<span>crumbs</span>} headerEnd={<span>actions</span>}>
+      <AppShell sidebar={<aside>nav</aside>} headerStart={<span>crumbs</span>}>
         <p>content</p>
       </AppShell>,
     )
     expect(screen.getByRole('button', {name: 'Toggle sidebar'})).toBeInTheDocument()
     expect(screen.getByText('crumbs')).toBeInTheDocument()
-    expect(screen.getByText('actions')).toBeInTheDocument()
     expect(screen.getByRole('main')).toHaveTextContent('content')
+  })
+
+  it('renders the end of the top bar from data: actions as icon buttons of the bar, theme switch and user menu', () => {
+    renderWithUi(
+      <AppShell
+        sidebar={null}
+        headerActions={[
+          {id: 'capture', label: 'Capture', icon: Plus, run: () => {}},
+          {id: 'bell', label: 'Notifications', icon: Bell, count: 3, run: () => {}},
+        ]}
+        themeToggle
+        userMenu={{name: 'Ada Lovelace', email: 'ada@example.com'}}
+      >
+        content
+      </AppShell>,
+    )
+    const end = document.querySelector<HTMLElement>('[data-slot="top-bar-end"]')!
+    const capture = screen.getByRole('button', {name: 'Capture'})
+    expect(end).toContainElement(capture)
+    expect(capture.className).toContain('size-8')
+    expect(capture).not.toHaveTextContent('Capture')
+    expect(within(end).getByText('3')).toBeInTheDocument()
+    expect(within(end).getByRole('radiogroup')).toBeInTheDocument()
+    expect(within(end).getByRole('button', {name: /Ada Lovelace/})).toBeInTheDocument()
+  })
+
+  it('renders no end of the top bar without actions and exits', () => {
+    renderWithUi(<AppShell sidebar={null}>content</AppShell>)
+    expect(document.querySelector('[data-slot="top-bar-end"]')).toBeNull()
   })
 
   it('overrides the toggle label via the labels prop', () => {

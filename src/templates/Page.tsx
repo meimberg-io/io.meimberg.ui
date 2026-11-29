@@ -14,10 +14,9 @@
 // Header actions as data are the page's commands in the command palette and
 // run on their `shortcut`; the action with `create` takes `C`.
 
-import {isValidElement, type HTMLAttributes, type ReactNode} from 'react'
-import {visibleActions, type Action} from '../lib/actions'
+import type {HTMLAttributes, ReactNode} from 'react'
+import type {Action} from '../lib/actions'
 import type {ActionLinkComponent} from '../molecules/ActionButton'
-import {PageHeaderActions} from '../internal/page-header-actions'
 import {PageHeader} from '../molecules/PageHeader'
 import {ActionInputHostProvider} from '../organisms/ActionInputDialog'
 import {PageContainer} from '../particles/PageContainer'
@@ -28,18 +27,18 @@ export interface PageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' 
   titleField?: string
   /** Line under the title (a string, or JSX with inline counts and highlights). */
   description?: ReactNode
-  /** Glyph or avatar before the title block. */
+  /** Glyph or avatar before the title block. Passive: no controls. */
   leading?: ReactNode
-  /** Row under the description (badges, meta information). */
+  /** Row under the description (badges, meta information). Passive: no controls; an action goes into `actions`. */
   meta?: ReactNode
   /**
-   * The actions of the page. As data (`Action[]`): the first is the primary
-   * button, up to two more are outline buttons, the rest sits in a menu; they
-   * run on their `shortcut`, the one with `create` on `C`, and the command
-   * palette offers them. As `ReactNode`: rendered as given.
+   * The actions of the page: the first is the primary button, up to two more
+   * are outline buttons, the rest sits in a menu; they run on their
+   * `shortcut`, the one with `create` on `C`, and the command palette offers
+   * them.
    */
-  actions?: Action[] | ReactNode
-  /** Renders `href` actions of an `Action[]`; default the link component of `UiProviders`, else a plain anchor. */
+  actions?: Action[]
+  /** Renders `href` actions; default the link component of `UiProviders`, else a plain anchor. */
   linkComponent?: ActionLinkComponent
   /**
    * A zone above the page header, e.g. a switcher of the context the page shows. It belongs to the page, not to the
@@ -53,20 +52,6 @@ export interface PageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' 
   /** Default `true`: wraps the page in a `PageContainer`. `false` when a layout provides the container. */
   contained?: boolean
   children?: ReactNode
-}
-
-function isActionList(actions: Action[] | ReactNode): actions is Action[] {
-  return (
-    Array.isArray(actions) &&
-    actions.every(
-      entry =>
-        typeof entry === 'object' &&
-        entry !== null &&
-        !isValidElement(entry) &&
-        typeof (entry as Action).id === 'string' &&
-        typeof (entry as Action).label === 'string',
-    )
-  )
 }
 
 export function Page({
@@ -84,11 +69,6 @@ export function Page({
   children,
   ...rest
 }: PageProps) {
-  const headerActions = isActionList(actions)
-    ? visibleActions(actions).length > 0
-      ? <PageHeaderActions actions={actions} linkComponent={linkComponent} />
-      : undefined
-    : actions
   const body = (
     <>
       {aboveHeader != null && aboveHeader !== false && (
@@ -96,9 +76,16 @@ export function Page({
           {aboveHeader}
         </div>
       )}
-      <PageHeader title={title} titleField={titleField} description={description} leading={leading} meta={meta} framed={framedHeader}>
-        {headerActions}
-      </PageHeader>
+      <PageHeader
+        title={title}
+        titleField={titleField}
+        description={description}
+        leading={leading}
+        meta={meta}
+        actions={actions}
+        linkComponent={linkComponent}
+        framed={framedHeader}
+      />
       {banner != null && banner !== false && (
         <div data-slot="banner" className="mb-6 empty:hidden">
           {banner}

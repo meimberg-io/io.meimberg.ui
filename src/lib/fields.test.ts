@@ -161,6 +161,9 @@ describe('fields', () => {
     expect(filterPresentationOf({id: 'status', label: 'Status', type: 'select', options: [], filterAs: 'chips'})).toBe('chips')
     expect(filterPresentationOf({id: 'owner', label: 'Owner', type: 'person', filterAs: 'chips'})).toBe('chips')
     expect(filterPresentationOf({id: 'done', label: 'Done', type: 'boolean', filterAs: 'chips'})).toBe('chips')
+    // A yes/no field is one toggle unless it asks for a yes and a no chip.
+    expect(filterPresentationOf({id: 'done', label: 'Done', type: 'boolean'})).toBe('toggle')
+    expect(filterPresentationOf({id: 'done', label: 'Done', type: 'boolean', filterAs: 'toggle'})).toBe('toggle')
     expect(filterPresentationOf({id: 'due', label: 'Due', type: 'date', filterAs: 'chips'})).toBe('chips')
     // Only a `date` field has chips among the date types.
     expect(filterPresentationOf({id: 'month', label: 'Month', type: 'month', filterAs: 'chips'})).toBe('menu')

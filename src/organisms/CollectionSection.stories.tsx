@@ -4,7 +4,7 @@
 
 import type {ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {EditableRequestRow, RequestRow, RequestTile, requestBulkActions, requestRowActions, useEditableRequests} from '../internal/record-list/story-parts'
+import {editableRequestRow, requestRow, requestBulkActions, requestRowActions, requestTile, useEditableRequests} from '../internal/record-list/story-parts'
 import type {Action} from '../lib/actions'
 import {LayoutGrid, Link2, List, Plus} from '../particles/icons'
 import {CollectionList} from './CollectionList'
@@ -66,7 +66,7 @@ export const WithFilterSet: Story = {
 export const AsRowList: Story = {
   render: () => (
     <Section headingLevel={3} actions={ACTIONS.slice(0, 2)}>
-      <CollectionList<ServiceRequest> aria-label="Requests" renderRow={request => <RequestRow request={request} />} rowActions={requestRowActions} />
+      <CollectionList<ServiceRequest> aria-label="Requests" renderRow={requestRow} rowActions={requestRowActions} />
     </Section>
   ),
 }
@@ -101,7 +101,7 @@ const ICON_ACTIONS: Action[] = [
 export const FramedWithIconActions: Story = {
   render: () => (
     <Section framed description="Service requests that name this site." actions={ICON_ACTIONS.slice(1)}>
-      <CollectionList<ServiceRequest> aria-label="Requests" renderRow={request => <RequestRow request={request} />} rowActions={requestRowActions} />
+      <CollectionList<ServiceRequest> aria-label="Requests" renderRow={requestRow} rowActions={requestRowActions} />
     </Section>
   ),
 }
@@ -112,7 +112,7 @@ export const FramedNarrowWithLink: Story = {
   render: () => (
     <div className="w-[320px]">
       <Section framed description="Service requests that name this site, newest first." actions={ICON_ACTIONS.filter(action => action.link)}>
-        <CollectionList<ServiceRequest> aria-label="Requests" renderRow={request => <RequestRow request={request} />} />
+        <CollectionList<ServiceRequest> aria-label="Requests" renderRow={requestRow} />
       </Section>
     </div>
   ),
@@ -125,7 +125,7 @@ export const FramedWithLinkAndTable: Story = {
 export const FramedWithToolbarAndFooter: Story = {
   render: () => (
     <Section framed toolbar actions={ICON_ACTIONS.slice(1, 3)} start={{rows: serviceRequests.slice(0, 20)}}>
-      <CollectionList<ServiceRequest> aria-label="Requests" renderRow={request => <RequestRow request={request} />} />
+      <CollectionList<ServiceRequest> aria-label="Requests" renderRow={requestRow} />
     </Section>
   ),
 }
@@ -133,7 +133,7 @@ export const FramedWithToolbarAndFooter: Story = {
 export const FramedTiles: Story = {
   render: () => (
     <Section framed actions={ICON_ACTIONS.slice(2, 3)} start={{rows: serviceRequests.slice(0, 6), viewTypes: ['tiles']}} footer={false}>
-      <CollectionTiles<ServiceRequest> aria-label="Requests" minTileWidth="16rem" renderTile={request => <RequestTile request={request} />} />
+      <CollectionTiles<ServiceRequest> aria-label="Requests" minTileWidth="16rem" renderTile={requestTile} />
     </Section>
   ),
 }
@@ -142,7 +142,7 @@ function EditableSection() {
   const {rows, rowForm} = useEditableRequests(ROWS.slice(0, 5))
   return (
     <Section framed actions={ICON_ACTIONS.slice(2, 3)} start={{rows}} footer={false}>
-      <CollectionList<ServiceRequest> aria-label="Requests" renderRow={request => <EditableRequestRow request={request} />} rowForm={rowForm} />
+      <CollectionList<ServiceRequest> aria-label="Requests" renderRow={editableRequestRow} rowForm={rowForm} />
     </Section>
   )
 }
@@ -174,8 +174,8 @@ export const ContentPerViewType: Story = {
       ]}
       bulkActions={requestBulkActions}
       content={{
-        tiles: <CollectionTiles<ServiceRequest> aria-label="Requests" minTileWidth="14rem" renderTile={request => <RequestTile request={request} />} />,
-        list: <CollectionList<ServiceRequest> aria-label="Requests" renderRow={request => <RequestRow request={request} />} />,
+        tiles: <CollectionTiles<ServiceRequest> aria-label="Requests" minTileWidth="14rem" renderTile={requestTile} />,
+        list: <CollectionList<ServiceRequest> aria-label="Requests" renderRow={requestRow} />,
       }}
     />
   ),

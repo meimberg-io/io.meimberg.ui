@@ -1,20 +1,26 @@
 // The collection as a grid of tiles: rows, sorting, grouping, selection and
-// states come from the collection, the content of a tile from the app. All
+// states come from the collection, the parts of a tile from the app. Most
 // stories share the invented service requests.
 
-import {useState, type ComponentProps} from 'react'
+import {useState} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {Badge} from '../atoms/Badge'
 import {CollectionProvider} from '../hooks/collection-context'
 import {useCollection} from '../hooks/use-collection'
-import {RequestTile, movableRequestFields, requestGroupActions, requestRowActions, useMovableRequests} from '../internal/record-list/story-parts'
+import {movableRequestFields, requestGroupActions, requestRowActions, requestTile, useMovableRequests} from '../internal/record-list/story-parts'
+import {useUiLocale} from '../i18n/context'
+import type {RowActions as RowActionsOf} from '../lib/actions'
 import {cn} from '../lib/cn'
+import {formatDateValue} from '../lib/datetime'
 import {defineFields} from '../lib/fields'
+import {Archive, DeleteIcon, ExternalLink, FileText, Headphones, PlayCircle} from '../particles/icons'
 import {ROW_DRAG_TYPE} from './CollectionList'
-import {CollectionTiles} from './CollectionTiles'
+import {CollectionTiles, type CollectionTilesBaseProps, type TileParts} from './CollectionTiles'
+import type {RowListItemContext} from '../internal/record-list/types'
 import {StoryCollection, serviceRequests, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
-const meta: Meta<typeof CollectionTiles> = {
+// The props of the tiles are a union of grid and flow, which the args of a story cannot express.
+const meta: Meta = {
   title: '04 Organisms/CollectionTiles',
   component: CollectionTiles,
   parameters: {layout: 'padded'},
@@ -25,10 +31,15 @@ type Story = StoryObj<typeof meta>
 
 const FIRST_ROWS = serviceRequests.slice(0, 12)
 
-function Tiles({collection, ...props}: Partial<ComponentProps<typeof CollectionTiles<ServiceRequest>>> & {collection?: StoryCollectionOptions}) {
+interface TilesProps extends Partial<CollectionTilesBaseProps<ServiceRequest>> {
+  renderTile?: (request: ServiceRequest, context: RowListItemContext<ServiceRequest>) => TileParts
+  collection?: StoryCollectionOptions
+}
+
+function Tiles({collection, renderTile = requestTile, ...props}: TilesProps) {
   return (
     <StoryCollection rows={FIRST_ROWS} {...collection}>
-      <CollectionTiles<ServiceRequest> aria-label="Service requests" renderTile={request => <RequestTile request={request} />} {...props} />
+      <CollectionTiles<ServiceRequest> aria-label="Service requests" renderTile={renderTile} {...props} />
     </StoryCollection>
   )
 }
@@ -101,21 +112,12 @@ export const GroupDescriptionAndSummary: Story = {
   ),
 }
 
-// `renderTile` learns the group a tile stands in: the tiles of the group "Done" show the title alone.
+// `renderTile` learns the group a tile stands in: the tiles of the group "Done" show title and number alone.
 export const TilesByGroup: Story = {
   render: () => (
     <Tiles
       collection={{initialState: {grouping: 'status'}}}
-      renderTile={(request, {group}) =>
-        group?.key === 'done' ? (
-          <div className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-muted-foreground">{request.title}</span>
-            <span className="caption shrink-0 tabular-nums text-muted-foreground">{request.id}</span>
-          </div>
-        ) : (
-          <RequestTile request={request} />
-        )
-      }
+      renderTile={(request, {group}) => (group?.key === 'done' ? {title: request.title, meta: request.id} : requestTile(request))}
     />
   ),
 }
@@ -159,7 +161,7 @@ function MovableTiles() {
       <StoryCollection rows={rows} fields={movableRequestFields} initialState={{grouping: 'status'}}>
         <CollectionTiles<ServiceRequest>
           aria-label="Service requests"
-          renderTile={request => <RequestTile request={request} />}
+          renderTile={requestTile}
           rowActions={requestRowActions}
           alwaysGroups
           groupEmpty={() => 'Drop a request here.'}
@@ -231,7 +233,7 @@ function DragOntoQueues() {
       <StoryCollection rows={rows}>
         <CollectionTiles<ServiceRequest>
           aria-label="Service requests"
-          renderTile={request => <RequestTile request={request} />}
+          renderTile={requestTile}
           rowActions={rowActions}
           rowDraggable={request => request.status !== 'done'}
           onRowDragStart={({row}) => setDragged(row)}
@@ -261,6 +263,112 @@ export const NothingThere: Story = {
         </div>
       }
     />
+  ),
+}
+
+interface Clipping {
+  id: string
+  title: string
+  kind: 'article' | 'video' | 'podcast'
+  source: string
+  /** ISO date. */
+  saved: string
+  summary: string
+  minutes: number
+}
+
+const CLIPPING_KINDS = [
+  {value: 'article', label: 'Article', icon: FileText},
+  {value: 'video', label: 'Video', icon: PlayCircle},
+  {value: 'podcast', label: 'Podcast', icon: Headphones},
+] as const
+
+const CLIPPINGS: Clipping[] = [
+  {
+    id: 'c1',
+    title: 'Why the lathe in hall 2 runs warm in the afternoon, and what the night shift found out about it',
+    kind: 'article',
+    source: 'Workshop Journal',
+    saved: '2026-09-19',
+    summary: 'Measurements over three weeks point at the ventilation, not at the spindle.',
+    minutes: 8,
+  },
+  {id: 'c2', title: 'Tool change in four minutes', kind: 'video', source: 'Shop floor channel', saved: '2026-09-18', summary: 'A walk through the new trolley.', minutes: 4},
+  {
+    id: 'c3',
+    title: 'Maintenanceintervalsandwhytheymatter',
+    kind: 'podcast',
+    source: 'Plant talk',
+    saved: '2026-09-02',
+    summary: 'One word without a break wraps instead of running out of the tile.',
+    minutes: 37,
+  },
+  {id: 'c4', title: 'Safety', kind: 'article', source: 'Works council newsletter of the northern sites', saved: '2026-08-30', summary: 'A short title beside a long source.', minutes: 2},
+  {id: 'c5', title: 'Ordering spare parts without a phone call', kind: 'article', source: 'Purchasing', saved: '2026-08-21', summary: 'The portal, step by step.', minutes: 5},
+  {id: 'c6', title: 'Night shift handover', kind: 'video', source: 'Shop floor channel', saved: '2026-08-14', summary: 'What goes on the board and what into the log.', minutes: 11},
+]
+
+const clippingFields = defineFields<Clipping>([
+  {id: 'title', label: 'Title', type: 'text', primary: true},
+  {id: 'kind', label: 'Kind', type: 'select', options: CLIPPING_KINDS.map(({value, label}) => ({value, label}))},
+  {id: 'source', label: 'Source', type: 'text'},
+  {id: 'saved', label: 'Saved', type: 'date'},
+])
+
+function SavedOn({clipping}: {clipping: Clipping}) {
+  const locale = useUiLocale()
+  return <span className="tabular-nums">{formatDateValue(clipping.saved, locale)}</span>
+}
+
+function clippingTile(clipping: Clipping): TileParts {
+  const kind = CLIPPING_KINDS.find(option => option.value === clipping.kind)!
+  const Icon = kind.icon
+  return {
+    leading: <Icon aria-label={kind.label} />,
+    title: clipping.title,
+    meta: (
+      <>
+        <span>{kind.label}</span>
+        <span className="min-w-0 truncate">{clipping.source}</span>
+        <SavedOn clipping={clipping} />
+      </>
+    ),
+    body: <p className="line-clamp-2 text-muted-foreground">{clipping.summary}</p>,
+    footer: <span className="tabular-nums">{clipping.minutes} min</span>,
+  }
+}
+
+const clippingActions = (clipping: Clipping): RowActionsOf => ({
+  primary: {id: 'open', label: `Open ${clipping.title}`, icon: ExternalLink, run: () => {}},
+  menu: [
+    {id: 'archive', label: 'Archive', icon: Archive, run: () => {}},
+    {id: 'delete', label: 'Delete', icon: DeleteIcon, tone: 'destructive', confirm: {title: 'Delete the clipping?', description: 'Its summary goes with it.'}, run: () => {}},
+  ],
+})
+
+function ClippingTiles({minTileWidth}: {minTileWidth?: string}) {
+  const collection = useCollection<Clipping>({id: 'clippings', fields: clippingFields, rows: CLIPPINGS, getRowId: clipping => clipping.id})
+  return (
+    <CollectionProvider collection={collection}>
+      <CollectionTiles<Clipping> aria-label="Clippings" selectable minTileWidth={minTileWidth} rowActions={clippingActions} onRowOpen={() => {}} renderTile={clippingTile} />
+    </CollectionProvider>
+  )
+}
+
+// The anatomy of a tile at the default width: the head holds checkbox, the square of the kind, the title of up to
+// two lines with kind, source and date under it, and the row actions at its end; under it the body, at the bottom
+// the footer. A long date or source wraps in the meta line and never takes the room of the title; a long title
+// stops after two lines, and a word without a break wraps.
+export const Anatomy: Story = {
+  render: () => <ClippingTiles />,
+}
+
+// The same tiles in two narrow columns of 15rem: the meta wraps beside the square, the title keeps the tile's width.
+export const AnatomyNarrow: Story = {
+  render: () => (
+    <div className="max-w-[32rem]">
+      <ClippingTiles minTileWidth="15rem" />
+    </div>
   ),
 }
 
@@ -319,11 +427,7 @@ function TagCloud({grouped = false, loading = false}: {grouped?: boolean; loadin
         weight={tag => tag.uses}
         selectable
         rowHref={tag => `#tag-${tag.id}`}
-        renderTile={tag => (
-          <span>
-            {tag.label} <span className="caption text-muted-foreground tabular-nums">{tag.uses}</span>
-          </span>
-        )}
+        renderTile={tag => ({title: tag.label, meta: tag.uses})}
       />
     </CollectionProvider>
   )

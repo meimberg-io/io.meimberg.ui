@@ -29,6 +29,20 @@ export const Tones: Story = {
   ),
 }
 
+// An action with `confirm` asks before it runs, with the same dialog in every zone; the confirming button takes its tone.
+export const Confirm: Story = {
+  args: {
+    action: {
+      id: 'delete',
+      label: 'Delete project',
+      icon: DeleteIcon,
+      tone: 'destructive',
+      confirm: {title: 'Delete the project?', description: 'Its tasks and files are gone for good.', confirmLabel: 'Delete'},
+      run: () => undefined,
+    },
+  },
+}
+
 export const Busy: Story = {
   name: 'Busy while the promise is pending',
   args: {action: {id: 'sync', label: 'Synchronise', icon: EditIcon, run: wait}},

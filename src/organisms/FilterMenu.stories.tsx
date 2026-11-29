@@ -5,6 +5,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {userEvent, within} from 'storybook/test'
 import type {CollectionView} from '../lib/collection'
 import {defineFields, type FieldDefinition} from '../lib/fields'
+import {AppWindow, Headset, Monitor, Server} from '../particles/icons'
 import {
   dependentServiceRequestFields,
   recordServiceRequestFields,
@@ -25,6 +26,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
+const TEAM_ICONS = {'service-desk': Headset, infrastructure: Server, workplace: Monitor, applications: AppWindow} as const
+
 function Menu(options: StoryCollectionOptions) {
   return (
     <StoryCollection {...options}>
@@ -42,15 +45,6 @@ async function openMenu(canvasElement: HTMLElement) {
 
 export const Default: Story = {
   render: () => <Menu />,
-}
-
-/** The toolbar had no room for two pinned controls: the button says so beside the count of active conditions (R-03). */
-export const WithHiddenPinnedFilters: Story = {
-  render: () => (
-    <StoryCollection initialView="open">
-      <FilterMenu hiddenPinned={2} />
-    </StoryCollection>
-  ),
 }
 
 /** The list of filterable fields; with more than eight it can be searched. */
@@ -169,7 +163,10 @@ function Controls(options: StoryCollectionOptions) {
   )
 }
 
-/** The pinned controls of a view: each is the editor of one field as a pill (R-03). */
+/**
+ * The pinned controls of a view as quick filters without a choice of operator (R-03): the status opens its values,
+ * the team (one value at a time) a menu, the due date its presets and picker.
+ */
 export const PinnedControls: Story = {
   render: () => (
     <Controls
@@ -185,6 +182,64 @@ export const PinnedControls: Story = {
 
 export const PinnedControlOpen: Story = {
   render: () => <Controls initialState={{filters: [{field: 'status', operator: 'in', values: ['new', 'active']}]}} />,
+  play: async ({canvasElement}) => {
+    await userEvent.click(within(canvasElement).getByRole('button', {name: /^Status/}))
+  },
+}
+
+/** The team takes one value at a time (`maxValues: 1`) and names an icon per option. */
+const oneTeamFields: FieldDefinition<ServiceRequest>[] = serviceRequestFields.map(field =>
+  field.id === 'team' && field.type === 'select'
+    ? {...field, maxValues: 1, options: field.options.map(option => ({...option, icon: TEAM_ICONS[option.value as keyof typeof TEAM_ICONS]}))}
+    : field,
+)
+
+function QuickFilters(options: StoryCollectionOptions) {
+  return (
+    <StoryCollection views={[]} {...options}>
+      <div className="flex min-h-[380px] flex-wrap items-start gap-2">
+        <FilterControl field="team" />
+        <FilterControl field="status" />
+        <FilterControl field="billable" />
+      </div>
+    </StoryCollection>
+  )
+}
+
+/** A field that takes one value is a menu: "All", an icon per option and a check mark at the chosen one. */
+export const QuickChoice: Story = {
+  render: () => <QuickFilters fields={oneTeamFields} filterCounts />,
+  play: async ({canvasElement}) => {
+    await userEvent.click(within(canvasElement).getByRole('button', {name: 'Team'}))
+  },
+}
+
+/** The pill of a choice of one shows the chosen value with its icon instead of the label of the field. */
+export const QuickChoiceChosen: Story = {
+  render: () => <QuickFilters fields={oneTeamFields} initialState={{filters: [{field: 'team', operator: 'in', values: ['infrastructure']}]}} />,
+}
+
+/** A field that takes several values opens them with a check box each and the rows behind each value; no choice of operator. */
+export const QuickOptions: Story = {
+  render: () => <QuickFilters fields={oneTeamFields} filterCounts initialState={{filters: [{field: 'status', operator: 'in', values: ['new', 'active']}]}} />,
+  play: async ({canvasElement}) => {
+    await userEvent.click(within(canvasElement).getByRole('button', {name: /^Status/}))
+  },
+}
+
+/** A condition the quick filter cannot edit ("is not", two conditions) is named in full and opens the filter menu at its field. */
+export const QuickFilterWithAnotherCondition: Story = {
+  render: () => (
+    <QuickFilters
+      fields={oneTeamFields}
+      initialState={{
+        filters: [
+          {field: 'status', operator: 'notIn', values: ['done']},
+          {field: 'team', operator: 'empty', values: []},
+        ],
+      }}
+    />
+  ),
   play: async ({canvasElement}) => {
     await userEvent.click(within(canvasElement).getByRole('button', {name: /^Status/}))
   },

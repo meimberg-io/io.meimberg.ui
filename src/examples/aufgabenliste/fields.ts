@@ -3,7 +3,7 @@
 // with it.
 
 import {defineFields, type FieldOption} from '../../collection'
-import {CONTEXTS, type ContextId} from '../contexts'
+import {contextField, type ContextId} from '../contexts'
 import {TODAY_ISO} from '../today'
 
 export type TaskPriority = 'p1' | 'p2' | 'p3' | 'p4'
@@ -80,7 +80,7 @@ export const TAG_OPTIONS: FieldOption[] = [
 export const taskFields = defineFields<Task>([
   {id: 'title', label: 'Titel', type: 'text', primary: true},
   {id: 'description', label: 'Beschreibung', type: 'richText', sortable: false},
-  {id: 'context', label: 'Bereich', type: 'select', options: CONTEXTS},
+  contextField<Task>(),
   {
     id: 'goal',
     label: 'Ziel',
@@ -105,7 +105,8 @@ export const taskFields = defineFields<Task>([
   },
   {id: 'effort', label: 'Aufwand', type: 'duration', aggregate: 'sum'},
   {id: 'waiting', label: 'Wartet', type: 'boolean'},
-  {id: 'done', label: 'Erledigt', type: 'boolean', filterAs: 'chips'},
+  // One toggle in the toolbar: pressed, it shows the finished tasks.
+  {id: 'done', label: 'Erledigt', type: 'boolean'},
   {
     id: 'tags',
     label: 'Tags',

@@ -4,15 +4,20 @@
 // `titleField` inside a `Form` the title is that field of the form, edited in
 // place as the title of a record page is: its error stands under the title,
 // its saving state beside it.
+//
+// The actions are data (E-08): the header gives each its size and variant,
+// the first as the primary button, up to two more as outline buttons and the
+// rest in a menu. They are the page's commands in the command palette.
 
 import { useId, type HTMLAttributes, type ReactNode } from 'react';
-import { Button } from '../atoms/Button';
 import { useRecordFormContext } from '../hooks/form-context';
 import { useLabels } from '../i18n/context';
+import { PageHeaderActions } from '../internal/page-header-actions';
 import { DEFAULT_RECORD_TITLE_LABELS, RecordTitle, titleErrorOf } from '../internal/record-title';
+import { visibleActions, type Action } from '../lib/actions';
 import { Card } from '../ui/card';
 import { cn } from '../lib/cn';
-import type { IconComponent } from '../lib/variants';
+import type { ActionLinkComponent } from './ActionButton';
 
 export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
   /** The title; with `titleField` what it shows while that field is empty and cannot be edited. */
@@ -26,25 +31,21 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
    */
   titleField?: string;
   /**
-   * Untertitel unter dem Titel. String oder JSX-Fragment (für inline-Counts,
-   * Highlight-Spans wie `text-destructive-text font-medium`, etc.). Bleibt im
-   * `body-sm text-muted-foreground`-Wrapper gerendert — Style-Konsistenz
-   * pro PageHeader, Inhalt frei.
+   * The line under the title, a string or JSX with inline counts and highlights (`text-destructive-text
+   * font-medium`); it stands in `body-sm` and muted.
    */
   description?: ReactNode;
-  /** Glyph/Avatar vor dem Titelblock. */
+  /** Glyph or avatar before the title block. Passive: no controls. */
   leading?: ReactNode;
-  /** Zeile unter der Beschreibung (z. B. Badges, Meta-Infos). */
+  /** Row under the description, e.g. badges and meta information. Passive: no controls; an action goes into `actions`. */
   meta?: ReactNode;
-  actionLabel?: string;
-  actionIcon?: IconComponent;
-  onAction?: () => void;
   /**
-   * Zusätzliche Action-Slots rechts neben dem Default-Action-Button (z. B.
-   * sekundäre Buttons, Toggles, Counter). Werden vor dem Default-Action-
-   * Button gerendert.
+   * The actions of the page: the first is the primary button, up to two more are outline buttons, the rest sits in
+   * a menu. They run on their `shortcut`, the one with `create` on `C`, and the command palette offers them.
    */
-  children?: ReactNode;
+  actions?: Action[];
+  /** Renders `href` actions; default the link component of `UiProviders`, else a plain anchor. */
+  linkComponent?: ActionLinkComponent;
   /** Frames the header as a panel: a card around title, description, meta and actions. Default false. */
   framed?: boolean;
 }
@@ -57,10 +58,8 @@ export function PageHeader({
   description,
   leading,
   meta,
-  actionLabel,
-  actionIcon,
-  onAction,
-  children,
+  actions,
+  linkComponent,
   framed = false,
   className,
   ...rest
@@ -70,7 +69,7 @@ export function PageHeader({
   const titleErrorId = useId();
   if (titleField !== undefined && form === null) throw new Error('PageHeader with `titleField` needs a surrounding <Form>.');
   const titleError = titleField === undefined || form === null ? undefined : titleErrorOf(form, titleField);
-  const hasActions = children != null || (actionLabel && onAction);
+  const hasActions = actions !== undefined && visibleActions(actions).length > 0;
   const content = (
     <>
       <div className="flex min-w-0 items-center gap-3">
@@ -96,12 +95,7 @@ export function PageHeader({
       </div>
       {hasActions && (
         <div data-slot="actions" className="flex flex-wrap items-center gap-2 sm:shrink-0">
-          {children}
-          {actionLabel && onAction && (
-            <Button onClick={onAction} icon={actionIcon}>
-              {actionLabel}
-            </Button>
-          )}
+          <PageHeaderActions actions={actions ?? []} linkComponent={linkComponent} />
         </div>
       )}
     </>

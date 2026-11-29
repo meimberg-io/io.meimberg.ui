@@ -212,3 +212,57 @@ const form = useRecordForm({
 - **Gespeicherter Datensatz zurück.** Mit `record` in der Antwort folgt das Formular dem Stand des Servers, etwa einem neu berechneten Feld.
 - **Was bearbeitet wird.** Datensatzseite und Detail bearbeiten nur Felder, deren Definition `editable` trägt.
 - **Kind-Zeilen.** Je Feld geht jede Änderung an `RecordRows` an `saveRow` und antwortet ebenso mit `FormSaveResult`.
+
+## Schnellfilter der Werkzeugleiste (`S-07`)
+
+Ein angehefteter Filter ist ein Schnellfilter ohne Wahl des Operators; die Operatoren stehen nur noch im Filter-Menü (`E-08`). Die Brüche:
+
+| Bruch | Umstellung |
+| --- | --- |
+| `FilterControl` öffnet keinen Operator mehr, sondern die Werte des ersten Operators des Feldes; eine Bedingung mit einem anderen Operator steht als Pill mit ihrer Beschreibung und öffnet das Filter-Menü am Feld. | Nichts zu tun. Wer einen anderen Operator anheften will, setzt `operators` am Feld so, dass er der erste ist. |
+| Ein Auswahl-, Personen- oder Verweisfeld mit `maxValues: 1` ist ein Menü mit „Alle", Icon je Option und Haken; die Pill zeigt den gewählten Wert mit Icon. Im Filter-Menü ist es eine Wahl eines Werts statt Kästchen. Auch `filterWriter.toggle`, etwa über `KpiTile filter`, ersetzt bei `maxValues: 1` den Wert, statt einen zweiten anzufügen. | Ein Feld wie der Kontext bekommt `maxValues: 1` und Icons an seinen Optionen, einmal definiert und in jeder Liste verwendet (Beispiel: `contextField()` in `src/examples/contexts.ts`). |
+| Ein Ja/Nein-Feld ohne `filterAs` steht angeheftet als ein Schalter mit der Beschriftung des Feldes (`filterAs: 'toggle'`, gedrückt `is true`) statt als Pill. `filterAs: 'menu'` gibt es an Ja/Nein-Feldern nicht mehr. Ein Ja/Nein-Feld mit nur einem Wert in `filterValues` ist auch mit `filterAs: 'chips'` ein Chip mit der Beschriftung des Feldes. | `filterAs: 'chips'` an Ja/Nein-Feldern nur dort lassen, wo ein Ja- und ein Nein-Chip gewollt sind, etwa für „Erledigt zeigen" entfernen. |
+| Die Pills nennen keinen Operator mehr: „Fällig: Diese Woche" statt „Fällig: ist Diese Woche". | Tests, die die Pill über ihren Namen finden, anpassen. |
+| Die angehefteten Filter bleiben in einer Zeile; was nicht passt, steht im Menü „Weitere Filter" am Ende der Zeile statt in einer zweiten Zeile und hinter dem Filter-Knopf. `FilterMenu` hat kein `hiddenPinned` mehr, das Sprachpaket kein `filterMenu.hiddenCount`, dafür `toolbar.moreFilters` und `filterMenu.all`. | `hiddenPinned` und eigene Texte für `hiddenCount` entfernen. Weniger und wichtigere Filter anheften, den Kontext zuerst. |
+| `defaults` von `useCollection`, `useUrlCollection`, `parseCollection` und `serializeCollection` ist `CollectionDefaults` und nimmt `pinnedFilters`: jede Ansicht ohne eigene Liste erbt sie, auch die Ansichten des Benutzers wie „Letzte Auswahl". `collection.pinnedFilters` ist die Liste der aktiven Ansicht; `Toolbar` liest sie statt `activeView.pinnedFilters`. | `PINNED` aus jeder Ansicht in `defaults.pinnedFilters` ziehen; Ansichten behalten nur eine abweichende eigene Liste. |
+| Pills, Chips und Schalter einer Leiste haben eine Höhe, einen Radius (`rounded-md`) und eine Schrift; Chips der Leiste sind nicht mehr rund. | Nichts zu tun. |
+
+## Chip-Reihe eines Datensatzes und Feldformen (`S-07`)
+
+Die Kopfreihe eines Datensatzes (`RecordFields layout="chips"`) gibt jedem Eintrag dieselbe Form; eine Angabe neben der Reihe ist ein Feld der Reihe, kein freies Element (`E-08`). Die Brüche:
+
+| Bruch | Umstellung |
+| --- | --- |
+| Jeder Chip der Reihe ist 26 px hoch, `rounded-md`, in `caption`, wie die Pills der Werkzeugleiste. | Nichts zu tun. |
+| Der Chip einer Auswahl öffnet ein Menü (`menu`, `menuitemradio`) statt einer Radix-Auswahl (`combobox`, `option`); „Leeren" ist ein Eintrag des Menüs. | Tests: `getByRole('button', {name: 'Status: Offen'})` und `menuitemradio` statt `combobox` und `option`. |
+| `editor` am Platz eines Chips rendert den Inhalt des Popovers, nicht den Chip; den Chip rendert die Bibliothek und liest `display`. Der Editor bekommt `appearance: 'chip'` und schließt mit `onCommit`. | Eine eigene Auswahl wie ein Kontext-Dropdown entfällt: das Feld bekommt Icons an seinen Optionen und steht ohne `editor` in der Reihe. Ein Editor, der bleibt, rendert nur noch seine Liste, ohne eigenen Auslöser. |
+| Eine Mehrfachauswahl zeigt ihre Werte als Chips mit Kreuz und daneben einen Chip mit Plus, der die Eingabe öffnet. | Eine eigene Tag-Auswahl in der Reihe durch ein `multiSelect`-Feld mit `create` ersetzen. |
+| Ein Feld, das am Platz nicht bearbeitet wird, ist in der Reihe ein nur lesbarer Chip derselben Form. Die Kopfzeile von `RecordPage` liest das Formular. | Badges neben der Reihe, etwa Herkunft oder Status, als Felder in die Reihe nehmen, mit `readOnly` am Platz; ein Wert, der nicht gespeichert wird, als Feld mit `value: row => …`. Im Kopf einer Datensatzseite `status={<RecordFields layout="chips" fields={[{field: 'status', readOnly: true}]} />}` statt eines Badges. |
+| Ein Zeitpunkt ist als Chip ein Chip mit Popover für Tag und Uhrzeit. | Nichts zu tun. |
+| `RichTextField` liest auf einer Fläche mit Rahmen, Überschriften in der Größe des Fließtexts, lange Texte bis 240 px mit „Mehr anzeigen". | Eigene Rahmen oder Trennlinien um lesenden Rich Text entfernen; `maxHeight` für eine andere Grenze. Neue Labels `richTextField.showMore` und `showLess` in eigenen Sprachpaketen ergänzen. |
+| Unter offenen Eingaben steht ein nur lesbares Feld im Rahmen eines Felds; `clear` steht bei Datum, Zeitpunkt, Monat, Zeitraum, Auswahl, Person und Verweis im Feld statt als Knopf daneben. | Eigene graue Kästen für lesende Werte durch `readOnly` am Platz ersetzen. Tests, die „Leeren" neben dem Feld suchen, im Feld suchen. |
+| `recordField` hat neue Labels `removeValue` und `optional`; `optional` am Platz markiert ein Feld, das leer bleiben darf. | Eigene Sprachpakete ergänzen; „(optional)" in `hint` durch `optional: true` ersetzen. |
+
+## Aktionszonen, Zeilen und Kacheln (`S-07`)
+
+Leisten, Köpfe, Füße, Zeilen und Kacheln nehmen Aktionen und Teile als Daten statt freier Elemente und geben jedem Eintrag Größe, Form und Abstand (`E-08`). Die Brüche:
+
+| Bruch | Umstellung |
+| --- | --- |
+| `renderTile` an `CollectionTiles` gibt die Teile einer Kachel zurück (`TileParts`: `title`, `leading`, `meta`, `body`, `footer`), keine freie Karte. Leading, Meta und das Zeilenmenü stehen in der ersten Zeile des Kopfs, der Titel darunter über die ganze Breite, höchstens zwei Zeilen, als `h3` (gruppiert `h4`). Im Fluss nimmt `renderTile` nur `title`, `leading`, `meta`. | Den Inhalt aufteilen: Titel nach `title`, Icon-Fläche nach `leading`, Art, Quelle und ein kurzes Datum nach `meta`, Fachinhalt nach `body`, Zähler nach `footer`. Eigene Überschriften, `titleAs`, Abstände und den Trick, das Datum beim Hover auszublenden, entfernen. Mit Hooks im Inhalt: kleine Komponenten als Teile (`meta: <ShortDate value={…} />`). |
+| `minTileWidth` hat die Vorgabe `18rem` statt `16rem`. | Eigene `16rem` entfernen; die Kachel braucht die Breite für Kopf und Menü. |
+| `renderRow` an `CollectionList` und `RowList` gibt die Teile einer Zeile zurück (`RowParts`: `title`, `leading`, `description`, `meta`). Die Zeile richtet sich nach ihrer eigenen Breite: ab 28rem eine Zeile mit `meta` am Ende, schmaler `meta` unter dem Titel. | Die eigene Zeilenkomponente in eine Funktion `xRow(row): RowParts` umbauen; eigene `@container`, feste Breiten für schmale Zeilen und die mobile Form der Zeile entfernen. Feste Spaltenbreiten nur für die breite Zeile setzen (`@md/entry:w-24`). |
+| Das Menü einer Zeile oder Kachel hält alle Aktionen, die direkte zuerst; der Knopf der direkten Aktion steht nur in einer breiten Zeile (ab 28rem) oder Kachel (ab 18rem). | Tests, die die Einträge des Menüs zählen, um die direkte Aktion ergänzen. |
+| `Page.actions` und `ListPage.actions` nehmen nur `Action[]`, kein `ReactNode`. `PageHeader` hat `actions` und `linkComponent` statt `children`, `actionLabel`, `actionIcon` und `onAction`. | Knöpfe im Seitenkopf als Aktionen beschreiben: `{id, label, icon, run}` oder `href`, die Anlegen-Aktion mit `create: true`. |
+| `FormDialog.footerActions` nimmt `Action[]` (Knöpfe mit Rahmen vor Abbrechen, ab dem dritten im Menü), `footerInfo` nur noch Text. | Knöpfe im Fuß als Aktionen; Löschen und andere Nebenaktionen nach `secondaryActions`. |
+| `FormDialog` nimmt `size` (`sm`, `md`, `lg`, `xl`) statt `maxWidth`, `purpose` (`create`, `save`) für Beschriftung und Icon des Speichern-Knopfs, `icon` und `iconTone` für das Quadrat im Kopf. `submitIcon` entfällt, `submitTone` kennt nur `destructive`, `submitLabel` ist Text. Der Speichern-Knopf trägt Haken (`save`) oder Plus (`create`). | `maxWidth={480}` → `size="sm"`, über 620 px → `lg` oder `xl`. `submitTone="success"` und `submitIcon` entfernen, `purpose="create"` an Anlege-Dialogen, sonst `save`. Eigene Icon-Kacheln im Titel durch `icon` mit `iconTone` ersetzen. Neues Label `formDialog.create` in eigenen Sprachpaketen ergänzen. |
+| `AppShell` hat statt `headerEnd` die Zone `headerActions` (`Action[]`, Icon-Knöpfe in der Größe der Leiste, mit `count`) und die Ausgänge `themeToggle` und `userMenu` (Props von `UserMenu`). | Glocke, Erfassen und Synchronisieren als Aktionen mit `icon` und `count`; `<ThemeToggle />` → `themeToggle`; `<UserMenu placement="header" …/>` → `userMenu={{…}}`. Neues Label `appShell.appActions` ergänzen. |
+| `SectionCardHeader` hat `actions: Action[]` statt `action`. | „Alle anzeigen →" als `{id, label, href, link: true}`, „Neu" als Aktion mit `icon` und `iconOnly`. |
+| `CardActions` nimmt `actions: RowActions` statt freier Kinder. | Icon-Knöpfe einer Karte als `primary` und `menu`. |
+| `EmptyState` nimmt `action: Action` statt `actionLabel`, `onAction` und eines freien `action`. Mit `create` ist sie der Hauptknopf, sonst ein Knopf mit Rahmen oder mit `link` ein Verweis. Eine Aktion, die nichts tut, nennt die Konsole während der Entwicklung. | `actionLabel` und `onAction` zu `action={{id, label, create: true, run}}`; einen Verweis zu `{id, label, href, link: true}`. |
+| `Action.confirm` fragt vor `run`, überall mit demselben Dialog aus `UiProviders`. | Eigene `AlertDialog`s vor dem Löschen entfernen und die Aktion mit `confirm: {title: '<Typ> löschen?', description}` und `tone: 'destructive'` beschreiben. Wer die Provider selbst zusammensetzt, bindet `ActionConfirmHostProvider` ein. Neue Labels `actionConfirm.question` und `cancel` ergänzen. |
+| `Badge` gibt `leading` die Größe vor (Icon in Schrifthöhe, Bild rund in Zeilenhöhe), außer mit `iconOnly`. | Eigene Größen an Icons in `leading` entfernen. |
+| `ThemeToggle` und `SegmentedControl` haben die Größe `sm`. | Nichts zu tun. |
+| Die Regel `meimberg/no-server-icon-props` prüft nur noch `icon`. | Nichts zu tun. |
+
+Die neuen Lint-Regeln `meimberg/no-own-buttons-in-zones` und `meimberg/no-badge-beside-chip-fields` melden, was die Typen nicht abfangen: eigene Knöpfe in Zeilen, Kacheln und passiven Teilen eines Kopfs (`meta`, `description`, `headerEnd`, `status`, Gruppenkopf, Abschnittstitel) und rohe Badges neben der Chip-Reihe. `recommended` setzt sie auf `warn`, `zoneRules(files)` auf `error`.

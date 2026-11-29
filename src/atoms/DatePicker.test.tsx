@@ -231,4 +231,14 @@ describe('DatePicker', () => {
     rerender(<DatePicker value={null} onChange={() => {}} aria-label="Due" size="sm" />)
     expect(trigger()).toHaveClass('body-sm', 'h-8')
   })
+
+  it('takes the form of a chip at `xs`: 26 px, the type of the chips, a chevron while it has nothing to clear', () => {
+    const {rerender} = render(<DatePicker value="2026-05-12" onChange={() => {}} aria-label="Due" size="xs" />)
+    const trigger = screen.getByRole('button', {name: /^Due/})
+    expect(trigger).toHaveClass('h-6.5', 'rounded-md', 'caption')
+    expect(trigger.querySelectorAll('svg')).toHaveLength(2)
+    rerender(<DatePicker value="2026-05-12" onChange={() => {}} aria-label="Due" size="xs" allowClear />)
+    expect(screen.getByRole('button', {name: /^Due/}).querySelectorAll('svg')).toHaveLength(1)
+    expect(screen.getByRole('button', {name: 'Clear date'})).toBeInTheDocument()
+  })
 })

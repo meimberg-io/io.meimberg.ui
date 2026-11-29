@@ -335,13 +335,26 @@ describe('FieldInput as a chip', () => {
     expect(screen.getByRole('button', {name: 'Count'})).toHaveTextContent('Count')
   })
 
-  it('opens the options of a select as a pill and commits the choice', async () => {
+  it('opens the options of a select as a menu with a check at the chosen one and commits the choice', async () => {
     const onCommit = vi.fn()
     const {user} = renderWithUi(<Controlled field={fieldOf('status')} appearance="chip" initial="open" onCommit={onCommit} />)
-    await user.click(screen.getByRole('combobox', {name: 'Status: Open'}))
-    await user.click(await screen.findByRole('option', {name: 'Done'}))
+    await user.click(screen.getByRole('button', {name: 'Status: Open'}))
+    const menu = await screen.findByRole('menu', {name: 'Status'})
+    expect(within(menu).getByRole('menuitemradio', {name: 'Open'})).toHaveAttribute('aria-checked', 'true')
+    await user.click(within(menu).getByRole('menuitemradio', {name: 'Done'}))
     expect(onCommit).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole('combobox', {name: 'Status: Done'})).toBeInTheDocument()
+    expect(screen.getByRole('button', {name: 'Status: Done'})).toBeInTheDocument()
+  })
+
+  it('chooses an option of the menu with the keyboard', async () => {
+    const onCommit = vi.fn()
+    const {user} = renderWithUi(<Controlled field={fieldOf('status')} appearance="chip" initial="open" onCommit={onCommit} />)
+    screen.getByRole('button', {name: 'Status: Open'}).focus()
+    await user.keyboard('{Enter}')
+    await screen.findByRole('menu', {name: 'Status'})
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(onCommit).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
   it('offers a check box per option for a multi select and commits when it closes', async () => {

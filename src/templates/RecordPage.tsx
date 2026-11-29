@@ -275,43 +275,46 @@ function RecordPageView<Row>({
       {hasNavigation && (
         <RecordNavigation ref={navigation} back={back} paging={paging} linkComponent={linkComponent} labels={l} />
       )}
-      <Page
-        contained={false}
-        title={titleNode}
-        description={headerDescription}
-        leading={leading}
-        meta={state === null && hasMeta ? <>{status}{meta}</> : undefined}
-        actions={state === null ? actions : undefined}
-        linkComponent={linkComponent}
-        aboveHeader={aboveHeader}
-        framedHeader={framedHeader}
-        banner={banner}
-      >
-        {state === null ? (
-          <div data-slot="record-content" className="flex flex-col gap-6">
-            {kpis != null && kpis !== false && (
-              <div data-slot="kpis" className="empty:hidden">
-                {kpis}
-              </div>
-            )}
-            {readOnly ? (
-              <RecordFormProvider form={form}>
-                <RecordFieldScope edits="editable">{recordBody}</RecordFieldScope>
-              </RecordFormProvider>
-            ) : (
-              <Form form={form} className="flex flex-col gap-6">
-                <RecordFieldScope edits="editable">
-                  {form.saveMode === 'explicit' && <FormErrorSummary />}
-                  {recordBody}
-                  {form.saveMode === 'explicit' && <SaveBar />}
-                </RecordFieldScope>
-              </Form>
-            )}
-          </div>
-        ) : (
-          <RecordState state={state} error={error} hasProperties={properties !== undefined} labels={l} />
-        )}
-      </Page>
+      {/* The header reads the form as well: its status and meta may place fields, e.g. a row of read-only chips. */}
+      <RecordFormProvider form={form}>
+        <Page
+          contained={false}
+          title={titleNode}
+          description={headerDescription}
+          leading={leading}
+          meta={state === null && hasMeta ? <>{status}{meta}</> : undefined}
+          actions={state === null ? actions : undefined}
+          linkComponent={linkComponent}
+          aboveHeader={aboveHeader}
+          framedHeader={framedHeader}
+          banner={banner}
+        >
+          {state === null ? (
+            <div data-slot="record-content" className="flex flex-col gap-6">
+              {kpis != null && kpis !== false && (
+                <div data-slot="kpis" className="empty:hidden">
+                  {kpis}
+                </div>
+              )}
+              {readOnly ? (
+                <RecordFormProvider form={form}>
+                  <RecordFieldScope edits="editable">{recordBody}</RecordFieldScope>
+                </RecordFormProvider>
+              ) : (
+                <Form form={form} className="flex flex-col gap-6">
+                  <RecordFieldScope edits="editable">
+                    {form.saveMode === 'explicit' && <FormErrorSummary />}
+                    {recordBody}
+                    {form.saveMode === 'explicit' && <SaveBar />}
+                  </RecordFieldScope>
+                </Form>
+              )}
+            </div>
+          ) : (
+            <RecordState state={state} error={error} hasProperties={properties !== undefined} labels={l} />
+          )}
+        </Page>
+      </RecordFormProvider>
     </>
   )
 
@@ -850,13 +853,7 @@ function RecordState({state, error, hasProperties, labels: l}: RecordStateProps)
       titleAs="h2"
       title={error?.title ?? l.errorTitle}
       description={error?.description ?? l.errorDescription}
-      action={
-        retry ? (
-          <Button type="button" variant="outline" onClick={retry}>
-            {l.retry}
-          </Button>
-        ) : undefined
-      }
+      action={retry ? {id: 'retry', label: l.retry, run: retry} : undefined}
     />
   )
 }

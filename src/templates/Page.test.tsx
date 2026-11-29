@@ -57,7 +57,7 @@ describe('Page', () => {
   })
 
   it('renders actions in the header action area', () => {
-    render(<Page title="Tasks" actions={<button type="button">New task</button>}>x</Page>)
+    render(<Page title="Tasks" actions={[{id: 'new', label: 'New task'}]}>x</Page>)
     const button = screen.getByRole('button', {name: 'New task'})
     expect(button.closest('[data-slot="actions"]')).not.toBeNull()
   })
@@ -141,16 +141,6 @@ describe('Page', () => {
       expect(container.querySelector('[data-slot="actions"]')).toBeNull()
     })
 
-    it('still renders an array of elements as given', () => {
-      render(
-        <Page title="Requests" actions={[<button key="a" type="button">First</button>, <button key="b" type="button">Second</button>]}>
-          x
-        </Page>,
-      )
-      const first = screen.getByRole('button', {name: 'First'})
-      expect(first.className).toBe('')
-      expect(follows(first, screen.getByRole('button', {name: 'Second'}))).toBe(true)
-    })
   })
 
   describe('banner', () => {

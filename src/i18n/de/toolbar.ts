@@ -10,4 +10,5 @@ export const toolbar: ToolbarLabels = {
   matchCount: '{count} Treffer',
   matchCountOne: '{count} Treffer',
   matchCountOf: '{count} von {total}',
+  moreFilters: 'Weitere Filter',
 }

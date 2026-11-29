@@ -3,7 +3,7 @@
 import {useEffect, useMemo, useState} from 'react'
 import {useTheme} from 'next-themes'
 import {Sun, Moon, Monitor} from '../particles/icons'
-import {SegmentedControl, type SegmentedControlOption} from './SegmentedControl'
+import {SegmentedControl, type SegmentedControlOption, type SegmentedControlSize} from './SegmentedControl'
 import {useLabels} from '../i18n/context'
 
 /**
@@ -41,11 +41,13 @@ const defaultLabels: ThemeToggleLabels = {
 }
 
 export interface ThemeToggleProps {
+  /** Height on the control scale; default `lg`, `sm` in the top bar of `AppShell`. */
+  size?: SegmentedControlSize
   labels?: Partial<ThemeToggleLabels>
   className?: string
 }
 
-export function ThemeToggle({labels, className}: ThemeToggleProps = {}) {
+export function ThemeToggle({size, labels, className}: ThemeToggleProps = {}) {
   const l = useLabels('themeToggle', defaultLabels, labels)
   const options = useMemo<ReadonlyArray<SegmentedControlOption<ThemeChoice>>>(() => [
     {value: 'light', icon: Sun, ariaLabel: l.light},
@@ -60,7 +62,7 @@ export function ThemeToggle({labels, className}: ThemeToggleProps = {}) {
   useEffect(() => setMounted(true), [])
 
   if (!mounted) {
-    return <SegmentedControl value="system" options={options} onChange={() => {}} disabled className={className} />
+    return <SegmentedControl value="system" options={options} onChange={() => {}} disabled size={size} className={className} />
   }
 
   return (
@@ -68,6 +70,7 @@ export function ThemeToggle({labels, className}: ThemeToggleProps = {}) {
       value={(theme as ThemeChoice | undefined) ?? 'system'}
       options={options}
       onChange={setTheme}
+      size={size}
       className={className}
     />
   )

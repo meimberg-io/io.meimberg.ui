@@ -90,6 +90,15 @@ describe('useUrlCollection', () => {
     expect(result.current.snapshot).toEqual(snapshot('open', {...views[1].state, density: 'compact', search: 'printer'}))
   })
 
+  it('takes the defaults of the collection with their pinned filters, which the address does not carry', () => {
+    navigation.query = 'q=printer'
+    const defaults = {density: 'compact' as const, pinnedFilters: ['due']}
+    const {result} = setup({defaults})
+    expect(result.current.snapshot).toEqual(snapshot('all', {density: 'compact', search: 'printer'}))
+    act(() => result.current.onSnapshotChange(snapshot('all', {density: 'compact', search: 'toner'})))
+    expect(lastHref()).toBe('/tasks?q=toner')
+  })
+
   it('writes a change with router.replace, readable and without scrolling', () => {
     const {result} = setup()
     act(() => result.current.onSnapshotChange(snapshot('open', {...views[1].state, search: 'printer', sort: [{field: 'due', direction: 'desc'}]}, 2)))

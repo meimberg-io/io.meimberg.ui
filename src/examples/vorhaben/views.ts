@@ -1,9 +1,10 @@
 // The one view the list of undertakings ships: tiles, the ones in focus
 // first, then by progress.
 
-import type {CollectionState, CollectionView} from '../../collection'
+import type {CollectionDefaults, CollectionView} from '../../collection'
 
-export const undertakingDefaults: Partial<CollectionState> = {
+export const undertakingDefaults: CollectionDefaults = {
+  pinnedFilters: ['status', 'context'],
   viewType: 'tiles',
   grouping: 'focus',
   // The grouping field sorts descending, so the group in focus stands first.
@@ -13,4 +14,4 @@ export const undertakingDefaults: Partial<CollectionState> = {
   ],
 }
 
-export const undertakingViews: CollectionView[] = [{id: 'all', label: 'Alle Vorhaben', readonly: true, state: {}, pinnedFilters: ['status', 'context']}]
+export const undertakingViews: CollectionView[] = [{id: 'all', label: 'Alle Vorhaben', readonly: true, state: {}}]

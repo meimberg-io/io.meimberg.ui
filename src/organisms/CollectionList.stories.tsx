@@ -5,8 +5,8 @@
 import type {ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {
-  EditableRequestRow,
-  RequestRow,
+  editableRequestRow,
+  requestRow,
   movableRequestFields,
   requestGroupActions,
   requestRowActions,
@@ -31,7 +31,7 @@ const FIRST_ROWS = serviceRequests.slice(0, 14)
 function List({collection, ...props}: Partial<ComponentProps<typeof CollectionList<ServiceRequest>>> & {collection?: StoryCollectionOptions}) {
   return (
     <StoryCollection rows={FIRST_ROWS} {...collection}>
-      <CollectionList<ServiceRequest> aria-label="Service requests" renderRow={request => <RequestRow request={request} />} {...props} />
+      <CollectionList<ServiceRequest> aria-label="Service requests" renderRow={requestRow} {...props} />
     </StoryCollection>
   )
 }
@@ -55,6 +55,16 @@ export const Selection: Story = {
 
 export const RowActions: Story = {
   render: () => <List rowActions={requestRowActions} onRowOpen={() => {}} />,
+}
+
+// A row follows its own width, not the screen's (A-19): in a narrow column the title takes up to two lines, the
+// meta stands under it, and the direct action moves into the menu.
+export const NarrowRows: Story = {
+  render: () => (
+    <div className="max-w-[24rem] rounded-lg border">
+      <List rowActions={requestRowActions} onRowOpen={() => {}} />
+    </div>
+  ),
 }
 
 // The density is part of the view and reaches the list through the collection.
@@ -131,7 +141,7 @@ function EditableList() {
   return (
     <div className="flex flex-col gap-3">
       <StoryCollection rows={rows}>
-        <CollectionList<ServiceRequest> aria-label="Service requests" renderRow={request => <EditableRequestRow request={request} />} rowForm={rowForm} rowActions={requestRowActions} />
+        <CollectionList<ServiceRequest> aria-label="Service requests" renderRow={editableRequestRow} rowForm={rowForm} rowActions={requestRowActions} />
       </StoryCollection>
       <ul aria-label="Saved" className="caption text-muted-foreground">
         {log.map(entry => (
@@ -168,7 +178,7 @@ function MovableList() {
       <StoryCollection rows={rows} fields={movableRequestFields} initialState={{grouping: 'status'}}>
         <CollectionList<ServiceRequest>
           aria-label="Service requests"
-          renderRow={request => <RequestRow request={request} />}
+          renderRow={requestRow}
           rowActions={requestRowActions}
           alwaysGroups
           groupEmpty={() => 'Drop a request here.'}

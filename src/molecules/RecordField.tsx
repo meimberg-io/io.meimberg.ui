@@ -18,9 +18,12 @@
 // One commit path: the input's `onCommit` calls `commitField`. The binding's
 // `onBlur`, which commits as well, is not wired.
 //
-// A chip takes the place's `editor` as the chip itself and its `display` as
-// what the chip reads; the chip then opens the field's own input. A field whose
-// `visibleWhen` does not hold renders nothing. A `label` of the place names
+// A chip is one of the family of a record's head row: an editable chip opens
+// the field's input, or the place's `editor` in its popover, and reads the
+// place's `display`; a field that only reads is a read-only chip of the same
+// form. Among open inputs (`control`) a value that only reads stands in the
+// frame of a field. An input with a clear control of its own takes the action
+// `clear` inside it. A field whose `visibleWhen` does not hold renders nothing. A `label` of the place names
 // the field in the error overview and in the hints of the fields depending on
 // it. `disabled` locks the input and puts its reason under it; a chip shows
 // its reason as a tooltip as well, and in a row of chips (`ChipReasonsContext`)
@@ -53,11 +56,11 @@ import {DEFAULT_RECORD_TITLE_LABELS, SaveStatus} from '../internal/record-title'
 import {cn} from '../lib/cn'
 import {isMissingFieldValue} from '../lib/field-format'
 import {dependencyIdsOf, fieldPlaceholderOf, isFieldEditable, multilineRowsOf, numericInputOf, percentDisplayOf, type FieldDefinition} from '../lib/fields'
-import {fieldAtPlacement, isFieldVisible, type FieldEditorContext, type FieldPlacement} from '../lib/form'
+import {fieldAtPlacement, isFieldVisible, type FieldActionEntry, type FieldEdgeActions, type FieldEditorContext, type FieldPlacement} from '../lib/form'
 import type {FieldSaveStatus, FormFieldBinding, RecordFieldLabels, RecordFieldProps} from '../lib/record-components'
 import {Skeleton} from '../ui/skeleton'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/tooltip'
-import {FieldActions, FieldInput, fieldActionNow, withCreatedOptions} from './FieldInput'
+import {FieldActions, FieldInput, FieldValueChips, SelectedOption, fieldActionNow, hasOwnClear, withCreatedOptions} from './FieldInput'
 import {FieldValue} from './FieldValue'
 import {recordFormShared} from '../hooks/form-context'
 import {FormField, useFormFieldId, useFormFieldMessageId} from './FormField'
@@ -80,6 +83,8 @@ export const DEFAULT_RECORD_FIELD_LABELS: RecordFieldLabels = {
   hideSecret: 'Hide',
   pickColor: 'Choose colour',
   colorDefault: 'Use default',
+  removeValue: 'Remove {value}',
+  optional: 'optional',
 }
 
 // --- Which fields a place edits ------------------------------------------------
@@ -128,6 +133,8 @@ const LINE_BREAKS = 'whitespace-pre-line break-words'
 const CHIP_FRAME = 'inline-flex max-w-full flex-col [&>label]:sr-only'
 // A hidden label stays the accessible name; it takes no space, so the input stands where the label stood.
 const HIDDEN_LABEL = '[&>label]:sr-only'
+// The frame of a field without its input: the border and radius of `field-shell` on a muted surface.
+const READ_FRAME = 'rounded-[var(--radius)] border-[1.5px] border-border bg-muted/40 px-3 body-sm'
 
 const EMPTY_CONTEXT: Record<string, unknown> = {}
 
@@ -152,7 +159,7 @@ function LockedChip({reason, describedBy, children}: {reason: string; describedB
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span data-slot="locked-chip" tabIndex={0} aria-describedby={describedBy} className="inline-flex max-w-full rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <span data-slot="locked-chip" tabIndex={0} aria-describedby={describedBy} className="inline-flex max-w-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {children}
           </span>
         </TooltipTrigger>
@@ -201,6 +208,8 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
   if (!visible) return null
   const shown = presentation ?? (form.saveMode === 'field' ? 'quiet' : 'control')
   const quiet = editable && !chip && shown === 'quiet' && hasQuietForm(field)
+  // Among open inputs a value that only reads stands in the frame of a field.
+  const framed = !editable && !chip && shown === 'control'
   const hiddenLabel = placement.labelHidden === true
   // A label column without a visible label would stand empty.
   const inline = !chip && !hiddenLabel && layout === 'inline'
@@ -210,6 +219,7 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
       label={placement.label ?? field.label}
       hint={placement.hint}
       required={placement.required}
+      optional={placement.optional}
       description={placement.description}
       className={cn(chip ? CHIP_FRAME : inline && INLINE_FIELD_FRAME, hiddenLabel && HIDDEN_LABEL, !inline && className)}
       disabled={editable && Boolean(placement.disabled)}
@@ -224,6 +234,7 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
           placement={placement}
           editable={editable}
           quiet={quiet}
+          framed={framed}
           chip={chip}
           lockedReason={chip && editable ? disabledReason : undefined}
           reasonId={rowReason === undefined ? undefined : chipReasons?.idOf(rowReason)}
@@ -247,6 +258,8 @@ interface RecordFieldBodyProps {
   placement: Omit<FieldPlacement, 'field'>
   editable: boolean
   quiet: boolean
+  /** A value that only reads stands in the frame of a field. */
+  framed: boolean
   chip: boolean
   /** A locked chip: the reason it shows as a tooltip. */
   lockedReason: string | undefined
@@ -257,7 +270,7 @@ interface RecordFieldBodyProps {
   id?: string
 }
 
-function RecordFieldBody({form, field: definition, binding, placement: givenPlacement, editable, quiet, chip, lockedReason, reasonId, labels: l, id: frameId}: RecordFieldBodyProps) {
+function RecordFieldBody({form, field: definition, binding, placement: givenPlacement, editable, quiet, framed, chip, lockedReason, reasonId, labels: l, id: frameId}: RecordFieldBodyProps) {
   const contextId = useFormFieldId()
   const messageId = useFormFieldMessageId()
   const id = frameId ?? contextId
@@ -362,7 +375,13 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
     stopEdit(true)
   }
 
-  const hasActions = (placement.actions?.length ?? 0) > 0 || (placement.menuActions?.length ?? 0) > 0
+  // An open input with a clear control of its own clears inside it; the edge keeps the other actions. A quiet field
+  // keeps `clear` at its edge, where it reaches the value without opening the input.
+  const ownClear = !quiet && placement.editor === undefined && hasOwnClear(field)
+  const placedActions: readonly FieldActionEntry[] | undefined = placement.actions
+  const edgeActions = ownClear ? placedActions?.filter(entry => entry !== 'clear') : placedActions
+  const edgeMenuActions = ownClear ? placement.menuActions?.filter(entry => entry !== 'clear') : placement.menuActions
+  const hasActions = (edgeActions?.length ?? 0) > 0 || (edgeMenuActions?.length ?? 0) > 0
   const actions =
     editable && !chip && hasActions ? (
       <FieldActions
@@ -372,8 +391,8 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
         values={form.methods.getValues() as Record<string, unknown>}
         onChange={binding.onChange}
         onCommit={fieldMode ? () => void form.commitField(name) : undefined}
-        actions={placement.actions}
-        menuActions={placement.menuActions}
+        actions={edgeActions as FieldEdgeActions | undefined}
+        menuActions={edgeMenuActions}
         disabled={binding.disabled}
         now={fieldActionNow(field, form.today)}
         labels={l}
@@ -383,21 +402,40 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
   const suffix = <FieldSuffix field={field} value={value} record={form.record} />
   const multiline = multilineRowsOf(field) > 0
 
+  if (!editable && chip) {
+    return (
+      <div data-slot="record-field" data-state="chip-read" ref={bindingRef} tabIndex={-1} className="inline-flex max-w-full items-center gap-1 outline-none">
+        <FieldValueChips
+          field={field}
+          value={value}
+          id={id}
+          title={placement.label ?? field.label}
+          aria-describedby={messageId}
+          placeholder={placement.placeholder}
+          display={placement.display === undefined || isMissingFieldValue(value) ? undefined : placement.display({field, value, record: form.record})}
+        />
+        {suffix}
+      </div>
+    )
+  }
+
   if (!editable) {
+    // The frame of a field around a value that reads among open inputs; formatted text brings a surface of its own.
+    const frame = framed && field.type !== 'richText' ? cn(READ_FRAME, multiline ? 'items-start py-2' : 'items-center') : 'items-center'
     // A bar fills its line and does not break; its suffix stands beside it.
     if (percentDisplayOf(field) === 'bar') {
       return (
-        <div data-slot="record-field" data-state="read" id={id} ref={bindingRef} tabIndex={-1} className="flex min-h-field min-w-0 items-center gap-2 outline-none">
+        <div data-slot="record-field" data-state="read" data-framed={framed || undefined} id={id} ref={bindingRef} tabIndex={-1} className={cn('flex min-h-field min-w-0 gap-2 outline-none', frame)}>
           <ReadValue field={field} value={value} record={form.record} placement={placement} />{' '}
           {suffix}
         </div>
       )
     }
     return (
-      <div data-slot="record-field" data-state="read" id={id} ref={bindingRef} tabIndex={-1} className="flex min-h-field min-w-0 items-center outline-none">
+      <div data-slot="record-field" data-state="read" data-framed={framed || undefined} id={id} ref={bindingRef} tabIndex={-1} className={cn('flex min-h-field min-w-0 outline-none', frame)}>
         {/* Value and suffix are one run of text: where the value breaks, the suffix breaks with it. */}
         <div data-slot="record-field-value" className="min-w-0 break-words">
-          <ReadValue field={field} value={value} record={form.record} placement={placement} />{' '}
+          <ReadValue field={field} value={value} record={form.record} placement={placement} framed={framed} />{' '}
           <FieldSuffix field={field} value={value} record={form.record} inline />
         </div>
       </div>
@@ -415,17 +453,14 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
     invalid: binding.invalid,
     disabled: binding.disabled,
     id: id ?? '',
+    appearance: 'field',
   }
 
   if (chip) {
     const shown = placement.display !== undefined && !isMissingFieldValue(value) ? placement.display({field, value, record: form.record}) : undefined
     const describedBy = [messageId, reasonId].filter(Boolean).join(' ') || undefined
-    const chipControl = placement.editor ? (
-      // The app's editor is the chip: it renders its own trigger and calls `onCommit` when the user is done.
-      <div ref={setInputRef} tabIndex={-1} data-slot="chip-editor" className="inline-flex max-w-full outline-none" onFocus={focusFirstControl}>
-        <CustomEditor render={placement.editor} context={editorContext} />
-      </div>
-    ) : (
+    // The chip is the library's in every case; an app's editor fills its popover.
+    const chipControl = (
       <FieldInput
         ref={setInputRef}
         field={definition}
@@ -445,6 +480,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
         values={form.methods.getValues() as Record<string, unknown>}
         record={form.record}
         chipDisplay={shown}
+        editor={placement.editor}
         aria-describedby={describedBy}
         labels={l}
       />
@@ -503,6 +539,8 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
       today={form.today}
       record={form.record}
       trailing={placement.trailing}
+      actions={ownClear && placedActions?.includes('clear') ? ['clear'] : undefined}
+      menuActions={ownClear && placement.menuActions?.includes('clear') ? ['clear'] : undefined}
       aria-describedby={messageId}
       labels={l}
     />
@@ -591,8 +629,10 @@ interface ValueProps {
   placement: Omit<FieldPlacement, 'field'>
 }
 
-function ReadValue({field, value, record, placement}: ValueProps) {
+function ReadValue({field, value, record, placement, framed = false}: ValueProps & {framed?: boolean}) {
   if (placement.display) return <>{placement.display({field, value, record})}</>
+  // In the frame of a field a chosen option reads as the select beside it shows one.
+  if (framed && field.type === 'select' && field.options.some(candidate => candidate.value === value)) return <SelectedOption field={field} value={value} />
   if (field.type === 'richText') {
     return (
       <Suspense fallback={<Skeleton className="h-16 w-full rounded-md" />}>

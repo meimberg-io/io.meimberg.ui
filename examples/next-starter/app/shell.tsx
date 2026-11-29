@@ -6,12 +6,11 @@ import {
   AppShell,
   AppSidebar,
   Breadcrumbs,
-  ThemeToggle,
   UserMenu,
   type BreadcrumbEntry,
   type SidebarNavGroup,
 } from '@meimberg/ui'
-import { House, ListTodo, Server, Settings } from '@meimberg/ui/icons'
+import { Bell, House, ListTodo, Server, Settings } from '@meimberg/ui/icons'
 import { searchRequests } from './search'
 
 const groups: SidebarNavGroup[] = [
@@ -71,14 +70,8 @@ export function Shell({ notifications, children }: { notifications: ShellNotific
         />
       }
       headerStart={<Breadcrumbs rootLabel="Starter" rootHref="/" items={crumbs} />}
-      headerEnd={
-        <>
-          <span className="caption text-muted-foreground" title={notifications[0]?.title}>
-            {notifications.length} Meldungen
-          </span>
-          <ThemeToggle />
-        </>
-      }
+      headerActions={[{ id: 'notifications', label: notifications[0]?.title ?? 'Meldungen', icon: Bell, count: notifications.length }]}
+      themeToggle
     >
       {children}
     </AppShell>

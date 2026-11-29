@@ -6,7 +6,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {Badge} from '../atoms/Badge'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
-import {RequestRow, requestGroupActions, requestRowActions} from '../internal/record-list/story-parts'
+import {requestRow, requestGroupActions, requestRowActions} from '../internal/record-list/story-parts'
 import {formatCurrency, formatDuration} from '../lib/format'
 import {RowList, type RowListGroup} from './RowList'
 import {STATUS_OPTIONS, getServiceRequestId, serviceRequests, type ServiceRequest} from './collection-story-data'
@@ -49,7 +49,7 @@ function List(props: ListProps) {
       aria-label="Service requests"
       rows={FIRST_ROWS}
       getRowId={getServiceRequestId}
-      renderRow={request => <RequestRow request={request} />}
+      renderRow={requestRow}
       {...props}
     />
   )

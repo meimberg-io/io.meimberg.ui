@@ -16,6 +16,7 @@ import {
   CollectionSection,
   CollectionTable,
   InfoBanner,
+  RecordFields,
   RecordHistory,
   RecordPage,
   toast,
@@ -42,7 +43,7 @@ import {
 import {CLOSED_RELEASE, bookingFields, getBookingId, ticketRecordFields, type TicketRecord} from './fields'
 import {ticketSchema, type TicketOutput, type TicketValues} from './schema'
 import {EXAMPLE_NOW, createTicketServer, myOpenTicketIds, type TicketServer} from './server'
-import {StatusBadge, TICKET_REFERENCE} from './TicketParts'
+import {TICKET_REFERENCE} from './TicketParts'
 
 export interface TicketProps {
   /** The ticket the page opens with. Default: the first of "Meine offenen". */
@@ -54,7 +55,7 @@ export interface TicketProps {
 }
 
 const PROPERTIES: FieldEntry[] = [
-  {field: 'status', display: ({value}) => <StatusBadge status={value as TicketRecord['status']} />},
+  'status',
   'assignee',
   'billing',
   'rate',
@@ -190,7 +191,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
       form={form}
       identifier={id}
       title={ticket?.title ?? ''}
-      status={ticket === undefined ? undefined : <StatusBadge status={ticket.status} />}
+      status={ticket === undefined ? undefined : <RecordFields layout="chips" fields={[{field: 'status', readOnly: true}]} />}
       description={ticket === undefined ? undefined : `${ticket.customer.label} · ${ticket.project.label}`}
       actions={ticket === undefined ? undefined : ticketHeaderActions(ticket, handlers)}
       back={{label: 'Tickets', onClick: onBack}}

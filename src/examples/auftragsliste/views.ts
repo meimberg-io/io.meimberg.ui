@@ -1,10 +1,16 @@
 // The views the order list ships (R-08) and the state under all of them.
 
-import {ME_TOKEN, type CollectionState, type CollectionView, type FilterCondition} from '../../collection'
+import {ME_TOKEN, type CollectionDefaults, type CollectionView, type FilterCondition} from '../../collection'
 import {RUNNING_STATUSES} from './fields'
 
-/** Every view is a wide evaluation: compact, grouped by order type, the figures right after the title and the contract type behind them. */
-export const orderDefaults: Partial<CollectionState> = {
+const PINNED = ['owner', 'customer', 'status', 'type', 'contract', 'billingCycle', 'proof']
+
+/**
+ * Every view is a wide evaluation: compact, grouped by order type, the figures right after the title and the contract
+ * type behind them, with the same quick filters.
+ */
+export const orderDefaults: CollectionDefaults = {
+  pinnedFilters: PINNED,
   density: 'compact',
   grouping: 'type',
   sort: [{field: 'id', direction: 'asc'}],
@@ -35,7 +41,6 @@ export const orderDefaults: Partial<CollectionState> = {
 }
 
 const running = (): FilterCondition => ({field: 'status', operator: 'in', values: [...RUNNING_STATUSES]})
-const PINNED = ['owner', 'customer', 'status', 'type', 'contract', 'billingCycle', 'proof']
 
 export const orderViews: CollectionView[] = [
   {
@@ -44,21 +49,18 @@ export const orderViews: CollectionView[] = [
     readonly: true,
     // `@me` stands for the signed-in user, so the view carries no user id.
     state: {filters: [{field: 'owner', operator: 'in', values: [ME_TOKEN]}, running()]},
-    pinnedFilters: PINNED,
   },
   {
     id: 'running',
     label: 'Alle laufenden',
     readonly: true,
     state: {filters: [running()]},
-    pinnedFilters: PINNED,
   },
   {
     id: 'all',
     label: 'Alle Aufträge',
     readonly: true,
     state: {},
-    pinnedFilters: PINNED,
   },
   {
     id: 'recurring',
@@ -69,7 +71,6 @@ export const orderViews: CollectionView[] = [
       grouping: 'customer',
       sort: [{field: 'end', direction: 'asc'}],
     },
-    pinnedFilters: PINNED,
   },
   {
     id: 'unbilled',
@@ -80,6 +81,5 @@ export const orderViews: CollectionView[] = [
       grouping: 'customer',
       sort: [{field: 'unbilled', direction: 'desc'}],
     },
-    pinnedFilters: PINNED,
   },
 ]

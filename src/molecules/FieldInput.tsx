@@ -11,14 +11,19 @@
 // the focus leaves the editor. A text of several lines commits on Cmd+Enter
 // or Ctrl+Enter and on leaving, Enter breaks the line. A slider commits when
 // the pointer lets go of the thumb, a rating on a click; both commit on Enter
-// and on leaving after the arrow keys. In the form `chip` every field is a compact
-// trigger whose popover holds the input; closing it commits, Escape restores
-// the value the popover opened with. The chip form also places the field's
-// actions: `clear` as the picker's own clear control, the others in the
-// footer of the chip's popover, or beside the chip where the picker has no
-// footer (a select's list, a switch). A picker's own clear control carries the
-// label of the action `clear`, in the chip and in the field. A rating reads as
-// its dots in the chip.
+// and on leaving after the arrow keys. In the form `chip` every field is a chip
+// of the family of a record's head row (`internal/field-chip`): a select opens
+// a menu with a check at the chosen option, a date, month or range its picker,
+// a person, reference or searchable select its combobox, a switch toggles, the
+// values of a field with several stand as chips beside the one that adds, and
+// every other field, an app's `editor` included, opens a popover with its
+// input; closing it commits, Escape restores the value it opened with. The chip
+// form also places the field's actions: `clear` as the picker's own clear
+// control or in the menu of a select, the others in the footer of the chip's
+// popover, or beside the chip where it has no footer (a select's menu, a
+// switch). In the field form `clear` is the input's own clear control where it
+// has one (`hasOwnClear`). A clear control carries the label of the action
+// `clear`. A rating reads as its dots in the chip.
 //
 // A select with more than seven options, or with `loadOptionsFor`, is a
 // searchable combobox; `input: 'segmented'` shows its options as segments.
@@ -31,7 +36,6 @@ import {Avatar} from '../atoms/Avatar'
 import {BadgeDot} from '../atoms/Badge'
 import {Button} from '../atoms/Button'
 import {Checkbox} from '../atoms/Checkbox'
-import {Chip} from '../atoms/Chip'
 import {Combobox, type ComboboxItem} from '../atoms/Combobox'
 import {CurrencyField} from '../atoms/CurrencyField'
 import {DatePicker} from '../atoms/DatePicker'
@@ -40,7 +44,7 @@ import {DateTimePicker} from '../atoms/DateTimePicker'
 import {DurationField} from '../atoms/DurationField'
 import {FileField} from '../atoms/FileField'
 import {IconButton} from '../atoms/IconButton'
-import {pickerSurfaceClass, pickerTriggerClass} from '../atoms/internal/pickerTrigger'
+import {ChipButton, ChipText} from '../internal/field-chip'
 import {MonthPicker} from '../atoms/MonthPicker'
 import {MultiSelect} from '../atoms/MultiSelect'
 import {NumberField} from '../atoms/NumberField'
@@ -93,9 +97,18 @@ import {
 } from '../lib/form'
 import type {FieldActionsLabels, FieldActionsProps, FieldInputLabels, FieldInputProps} from '../lib/record-components'
 import {CONTROL_SIZE, type ControlSize, type IconComponent, type Tone} from '../lib/variants'
+import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Skeleton} from '../ui/skeleton'
-import {CalendarCheck, CalendarDays, Check, Clock, CloseIcon, Eye, EyeOff, RotateCcw} from '../particles/icons'
+import {AddIcon, CalendarCheck, CalendarDays, Check, Clock, CloseIcon, Eye, EyeOff, RotateCcw} from '../particles/icons'
 import {ActionMenu} from './ActionMenu'
 import {useFormFieldId, useFormFieldLabelId} from './FormField'
 
@@ -142,6 +155,18 @@ function commitMomentOf<Row>(field: FieldDefinition<Row>): CommitMoment {
 export function multiSelectInputOf<Row>(field: FieldDefinition<Row>): 'list' | 'tags' {
   if (field.type !== 'multiSelect') return 'list'
   return field.input === 'tags' || (field.input !== 'list' && field.create) ? 'tags' : 'list'
+}
+
+/** Types whose input has a clear control of its own: the action `clear` turns it on, inside the input. */
+const OWN_CLEAR = new Set<FieldType>(['date', 'datetime', 'month', 'dateRange', 'select', 'reference', 'person'])
+
+/**
+ * Whether the input of the field form has a clear control of its own, which the action `clear` turns on: a date, a
+ * date with time, a month, a date range, a select that is no segments, a person and a reference. Such a field clears
+ * inside its input, not with a button beside it.
+ */
+export function hasOwnClear<Row>(field: FieldDefinition<Row>): boolean {
+  return OWN_CLEAR.has(field.type) && !(field.type === 'select' && field.input === 'segmented')
 }
 
 /** `options`, then each of `extra` they do not hold. */
@@ -287,6 +312,7 @@ const defaultInputLabels: FieldInputLabels = {
   hideSecret: 'Hide',
   pickColor: 'Choose colour',
   colorDefault: 'Use default',
+  removeValue: 'Remove {value}',
   clear: 'Clear',
   today: 'Today',
   thisMonth: 'This month',
@@ -345,6 +371,7 @@ export function FieldInput<Row>({
   record,
   trailing,
   chipDisplay,
+  editor,
   labels,
 }: FieldInputProps<Row>) {
   const contextId = useFormFieldId()
@@ -430,6 +457,7 @@ export function FieldInput<Row>({
     loads,
     record,
     chipDisplay,
+    editor,
     edge: {name: fieldName, actions, menuActions, values},
   }
   const control = appearance === 'chip' ? <ChipControl {...common} /> : <FieldControl {...common} />
@@ -480,7 +508,9 @@ interface ControlProps<Row> {
   loads: FieldOptionLoads
   record: unknown
   chipDisplay: ReactNode | undefined
-  /** The chip form's actions. */
+  /** The chip form: an app's input in the chip's popover. */
+  editor: FieldInputProps<Row>['editor']
+  /** The field's actions: `clear` for an input with a clear control of its own, all of them in the chip form. */
   edge: {name: string; actions: FieldEdgeActions; menuActions: readonly FieldActionEntry[]; values: Readonly<Record<string, unknown>> | undefined}
 }
 
@@ -493,6 +523,9 @@ function FieldControl<Row>(props: ControlProps<Row>) {
     change(next)
     commit()
   }
+  // The action `clear` turns on the input's own clear control, which stands inside it.
+  const ownClear = hasOwnClear(field) && [...props.edge.actions, ...props.edge.menuActions].includes('clear')
+  const clearValue = ownClear ? () => choose(emptyFieldValue(field)) : undefined
 
   if (isStepInput(field)) {
     return (
@@ -579,11 +612,38 @@ function FieldControl<Row>(props: ControlProps<Row>) {
     case 'time':
       return <TimeField {...a11y} className={inputHeight(size)} value={asString(value)} placeholder={placeholder} disabled={disabled} invalid={invalid} onChange={change} />
     case 'date':
-      return <DatePicker {...a11y} size={pickerSize(size)} value={asString(value)} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} onChange={choose} />
+      return (
+        <DatePicker
+          {...a11y}
+          size={pickerSize(size)}
+          value={asString(value)}
+          referenceDate={today}
+          allowClear={ownClear}
+          placeholder={placeholder}
+          disabled={disabled}
+          aria-invalid={invalid || undefined}
+          labels={{clear: l.clear}}
+          onChange={choose}
+        />
+      )
     case 'month':
       return <MonthPicker {...a11y} size={pickerSize(size)} value={asString(value)} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} labels={{clear: l.clear}} onChange={choose} />
     case 'datetime':
-      return <DateTimePicker {...a11y} size={pickerSize(size)} value={asString(value)} timeZone={field.timeZone} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} onChange={choose} />
+      return (
+        <DateTimePicker
+          {...a11y}
+          size={pickerSize(size)}
+          value={asString(value)}
+          timeZone={field.timeZone}
+          referenceDate={today}
+          allowClear={ownClear}
+          placeholder={placeholder}
+          disabled={disabled}
+          aria-invalid={invalid || undefined}
+          labels={{clear: l.clear}}
+          onChange={choose}
+        />
+      )
     case 'dateRange':
       return (
         <DateRangePicker
@@ -620,7 +680,7 @@ function FieldControl<Row>(props: ControlProps<Row>) {
         )
       }
       if (searchesOptions(field, options)) {
-        return <OptionCombobox {...props} options={options} loadOptions={loadOptions} className={inputHeight(size)} onChoose={choose} />
+        return <OptionCombobox {...props} options={options} loadOptions={loadOptions} className={inputHeight(size)} onChoose={choose} onClear={clearValue} clearLabel={l.clear} />
       }
       return (
         <Select
@@ -631,6 +691,8 @@ function FieldControl<Row>(props: ControlProps<Row>) {
           placeholder={placeholder ?? l.choose}
           disabled={disabled}
           aria-invalid={invalid || undefined}
+          onClear={clearValue}
+          clearButtonLabel={l.clear}
           onChange={next => choose(next === '' ? emptyFieldValue(field) : next)}
         />
       )
@@ -664,7 +726,7 @@ function FieldControl<Row>(props: ControlProps<Row>) {
       )
     case 'reference':
     case 'person':
-      return <ReferenceInput {...props} className={inputHeight(size)} onChoose={choose} />
+      return <ReferenceInput {...props} className={inputHeight(size)} onChoose={choose} onClear={clearValue} clearLabel={l.clear} />
     case 'boolean':
       return (
         <Switch
@@ -739,9 +801,12 @@ function OptionCombobox<Row>({
   onClear,
   clearLabel,
   footer,
+  chip = false,
 }: ControlProps<Row> & {
   options: readonly FieldOption[]
   loadOptions: ((query: string) => Promise<OptionItem[]>) | undefined
+  /** The chip of a record's head row instead of a field. */
+  chip?: boolean
   className?: string
   onChoose: (value: string) => void
   onClear?: () => void
@@ -757,6 +822,7 @@ function OptionCombobox<Row>({
       aria-label={ariaLabel}
       aria-describedby={ariaDescribedBy}
       aria-invalid={invalid || undefined}
+      size={chip ? 'xs' : undefined}
       className={className}
       items={options.map(optionItemOf)}
       value={selectedValue}
@@ -957,7 +1023,10 @@ function ReferenceInput<Row>({
   onClear,
   clearLabel,
   footer,
+  chip = false,
 }: ControlProps<Row> & {
+  /** The chip of a record's head row instead of a field. */
+  chip?: boolean
   className?: string
   onChoose: (value: FieldReference) => void
   onClear?: () => void
@@ -982,7 +1051,7 @@ function ReferenceInput<Row>({
     loaded.get(itemId) ?? options.find(reference => reference.id === itemId) ?? (selected?.id === itemId ? selected : undefined)
   const avatar = (reference: FieldReference | undefined, label: ReactNode) =>
     person ? (
-      <span className="flex min-w-0 items-center gap-2">
+      <span className={cn('flex min-w-0 items-center', chip ? 'gap-1.5' : 'gap-2')}>
         <Avatar size="xs" src={reference?.imageUrl} initials={initialsOf(String(reference?.label ?? label))} colorSeed={reference?.id} decorative />
         <span className="truncate">{label}</span>
       </span>
@@ -995,6 +1064,7 @@ function ReferenceInput<Row>({
       aria-label={ariaLabel}
       aria-describedby={ariaDescribedBy}
       aria-invalid={invalid || undefined}
+      size={chip ? 'xs' : undefined}
       className={className}
       items={items}
       value={selected?.id ?? null}
@@ -1032,8 +1102,6 @@ function ratingOf<Row>(field: FieldDefinition<Row>): {max: number} | null {
   const bounds = numericBoundsOf(field)
   return bounds === null ? null : {max: bounds.max}
 }
-
-const CHIP_TRIGGER = 'max-w-64'
 
 /** The chip form's actions split by where they stand: `clear` at the picker, the rest elsewhere. */
 function splitChipActions<Row>(props: ControlProps<Row>) {
@@ -1081,20 +1149,24 @@ function chipFooter<Row>(props: ControlProps<Row>, entries: readonly FieldAction
   return footer
 }
 
-function ChipControl<Row>(props: ControlProps<Row>) {
-  const {field, value, change, commit, context, disabled, invalid, placeholder, id, ariaLabel, ariaDescribedBy, today, labels: l} = props
+/** The text a chip reads for a value, and the name it carries: the field's label, then that text. */
+function useChipText<Row>(field: FieldDefinition<Row>, value: unknown, ariaLabel: string | undefined) {
   const locale = useUiLocale()
   const timeZone = useUiTimeZone()
-  const name = ariaLabel ?? field.label
   const dots = useLabels('weightDots', DEFAULT_WEIGHT_DOTS_LABELS)
+  const name = ariaLabel ?? field.label
   const rating = ratingOf(field)
   const empty = isMissingFieldValue(value) || (field.type === 'dateRange' && asRange(value).from === null)
   // A rating reads as its dots in the chip, named as the dots are, e.g. "3 of 5".
   const text = empty ? '' : rating !== null && typeof value === 'number' ? fillLabel(dots.value, {value, max: rating.max}) : formatFieldText(field, value, {locale, timeZone})
-  const chipName = empty ? name : `${name}: ${text}`
-  const a11y = {id, 'aria-label': chipName, 'aria-describedby': ariaDescribedBy, 'aria-invalid': invalid || undefined}
-  // A picker puts the text it shows into its name itself, before the field's.
-  const pickerA11y = {...a11y, 'aria-label': name}
+  return {name, text, chipName: empty ? name : `${name}: ${text}`}
+}
+
+function ChipControl<Row>(props: ControlProps<Row>) {
+  const {field, value, change, commit, context, disabled, invalid, placeholder, id, ariaLabel, ariaDescribedBy, today, labels: l} = props
+  const {name, text, chipName} = useChipText(field, value, ariaLabel)
+  // A picker puts the text it shows into its name itself, after the field's.
+  const pickerA11y = {id, 'aria-label': name, 'aria-describedby': ariaDescribedBy, 'aria-invalid': invalid || undefined}
   const {clear, others} = splitChipActions(props)
   const choose = (next: unknown) => {
     change(next)
@@ -1102,10 +1174,9 @@ function ChipControl<Row>(props: ControlProps<Row>) {
   }
   const footer = chipFooter(props, others)
   const loadOptions = useOptionLoader(field, props.edge.name, value, context, props.loads)
-  if (props.chipDisplay !== undefined && props.chipDisplay !== null && field.type !== 'boolean') {
-    return <ChipPopover {...props} name={name} text={text} chipName={chipName} />
-  }
-  // A select's list and a switch hold no footer: their actions stand beside the chip.
+  const display = props.chipDisplay !== undefined && props.chipDisplay !== null
+  const texts = {name, text, chipName}
+  // A select's menu and a toggle hold no footer: their actions stand beside the chip.
   const beside = (chip: ReactNode) =>
     others.length === 0 ? (
       chip
@@ -1116,47 +1187,53 @@ function ChipControl<Row>(props: ControlProps<Row>) {
       </span>
     )
 
-  switch (field.type) {
-    case 'select': {
-      const options = fieldOptionsFor(field, context)
-      if (searchesOptions(field, options)) {
-        return (
-          <OptionCombobox
-            {...props}
-            options={options}
-            loadOptions={loadOptions}
-            ariaLabel={chipName}
-            placeholder={placeholder ?? field.label}
-            className={cn(CONTROL_SIZE.sm.height, 'w-auto px-2.5', pickerSurfaceClass('sm'), CHIP_TRIGGER)}
-            onChoose={choose}
-            onClear={clear ? () => choose(emptyFieldValue(field)) : undefined}
-            clearLabel={l.clear}
-            footer={footer}
-          />
-        )
-      }
-      return beside(
-        <Select
-          {...a11y}
-          variant="pill"
-          size="sm"
-          className={CHIP_TRIGGER}
-          value={asString(value)}
-          options={selectOptionsOf(options)}
+  if (props.editor !== undefined) return <ChipPopover {...props} {...texts} />
+  if (field.type === 'multiSelect') return <MultiValueChips {...props} {...texts} />
+  if (field.type === 'boolean') {
+    return beside(
+      <ChipButton
+        id={id}
+        pressed={value === true}
+        disabled={disabled}
+        aria-describedby={ariaDescribedBy}
+        aria-label={ariaLabel}
+        aria-invalid={invalid || undefined}
+        onClick={() => choose(value !== true)}
+      >
+        {field.label}
+      </ChipButton>,
+    )
+  }
+  if (field.type === 'select') {
+    const options = fieldOptionsFor(field, context)
+    if (!searchesOptions(field, options)) {
+      return beside(<OptionMenuChip {...props} {...texts} options={options} clear={clear} onChoose={choose} />)
+    }
+    if (!display) {
+      return (
+        <OptionCombobox
+          {...props}
+          options={options}
+          loadOptions={loadOptions}
+          chip
+          ariaLabel={chipName}
           placeholder={placeholder ?? field.label}
-          disabled={disabled}
-          {...(clear
-            ? {clearLabel: l.clear, onChange: (next: string | null) => choose(next ?? emptyFieldValue(field))}
-            : {onChange: (next: string) => choose(next === '' ? emptyFieldValue(field) : next)})}
-        />,
+          onChoose={choose}
+          onClear={clear ? () => choose(emptyFieldValue(field)) : undefined}
+          clearLabel={l.clear}
+          footer={footer}
+        />
       )
     }
+  }
+  if (display) return <ChipPopover {...props} {...texts} />
+
+  switch (field.type) {
     case 'date':
       return (
         <DatePicker
           {...pickerA11y}
-          size="sm"
-          className={CHIP_TRIGGER}
+          size="xs"
           value={asString(value)}
           referenceDate={today}
           allowClear={clear}
@@ -1171,26 +1248,9 @@ function ChipControl<Row>(props: ControlProps<Row>) {
       return (
         <MonthPicker
           {...pickerA11y}
-          size="sm"
-          className={CHIP_TRIGGER}
+          size="xs"
           value={asString(value)}
           referenceDate={today}
-          placeholder={placeholder ?? field.label}
-          disabled={disabled}
-          footer={footer}
-          labels={{clear: l.clear}}
-          onChange={choose}
-        />
-      )
-    case 'datetime':
-      return (
-        <DateTimePicker
-          {...pickerA11y}
-          size="sm"
-          value={asString(value)}
-          timeZone={field.timeZone}
-          referenceDate={today}
-          allowClear={clear}
           placeholder={placeholder ?? field.label}
           disabled={disabled}
           footer={footer}
@@ -1202,8 +1262,7 @@ function ChipControl<Row>(props: ControlProps<Row>) {
       return (
         <DateRangePicker
           {...pickerA11y}
-          size="sm"
-          className={CHIP_TRIGGER}
+          size="xs"
           value={asRange(value)}
           referenceDate={today}
           placeholder={placeholder ?? field.label}
@@ -1221,39 +1280,145 @@ function ChipControl<Row>(props: ControlProps<Row>) {
       return (
         <ReferenceInput
           {...props}
+          chip
           ariaLabel={chipName}
           placeholder={placeholder ?? field.label}
-          // The surface of the other chips (a date's, a select pill's), not the field's.
-          className={cn(CONTROL_SIZE.sm.height, 'w-auto px-2.5', pickerSurfaceClass('sm'), CHIP_TRIGGER)}
           onChoose={choose}
           onClear={clear ? () => choose(emptyFieldValue(field)) : undefined}
           clearLabel={l.clear}
           footer={footer}
         />
       )
-    case 'boolean':
-      return beside(
-        <Chip
-          id={id}
-          size="sm"
-          tone="primary"
-          active={value === true}
-          disabled={disabled}
-          aria-describedby={ariaDescribedBy}
-          aria-label={ariaLabel}
-          onClick={() => choose(value !== true)}
-        >
-          {field.label}
-        </Chip>,
-      )
     default:
-      return <ChipPopover {...props} name={name} text={text} chipName={chipName} />
+      return <ChipPopover {...props} {...texts} />
   }
 }
 
-/** A chip that opens a popover with the field's input: for text, numbers, lists, files and formatted text. */
-function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string; chipName: string}) {
-  const {field, value, change, commit, context, disabled, invalid, placeholder, id, ariaDescribedBy, name, text, chipName, edge} = props
+interface ChipTexts {
+  /** The field's label at this place. */
+  name: string
+  /** The value as text; empty without a value. */
+  text: string
+  /** The chip's accessible name: the field's label, then the value. */
+  chipName: string
+}
+
+/** A select as a chip: its value with its icon or dot, a menu of the options with a check at the chosen one. */
+function OptionMenuChip<Row>(
+  props: ControlProps<Row> & ChipTexts & {options: readonly FieldOption[]; clear: boolean; onChoose: (value: unknown) => void},
+) {
+  const {field, value, disabled, invalid, placeholder, id, ariaDescribedBy, labels: l, options, clear, onChoose, chipName, name} = props
+  const selectedValue = asString(value)
+  const known = withMissing(options, props.created)
+  const selected = selectedValue === null ? undefined : known.find(option => option.value === selectedValue)
+  const display = props.chipDisplay !== undefined && props.chipDisplay !== null && selectedValue !== null
+  const baseId = useId()
+  // Where some options lead with an icon or dot, every label starts at the same place.
+  const leads = options.some(option => optionLeading(option) !== undefined)
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <ChipButton
+          id={id}
+          disabled={disabled}
+          aria-label={chipName}
+          aria-describedby={ariaDescribedBy}
+          aria-invalid={invalid || undefined}
+          empty={selectedValue === null}
+          leading={display || selected === undefined ? undefined : optionLeading(selected)}
+        >
+          {display ? props.chipDisplay : selectedValue === null ? (placeholder ?? field.label) : (selected?.label ?? selectedValue)}
+        </ChipButton>
+      </DropdownMenuTrigger>
+      {/* `z-60` sits above dialog overlay and content (both z-50). */}
+      <DropdownMenuContent align="start" aria-label={name} className="z-60 max-h-80 min-w-44 max-w-72 overflow-y-auto">
+        <DropdownMenuRadioGroup value={selectedValue ?? ''} onValueChange={next => onChoose(next)}>
+          {options.map((option, index) => (
+            <DropdownMenuPrimitive.RadioItem
+              key={option.value}
+              value={option.value}
+              data-slot="option-menu-item"
+              // The label names the item, the description describes it.
+              aria-label={option.label}
+              aria-describedby={option.description === undefined ? undefined : `${baseId}-${index}`}
+              className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 body-sm outline-none focus:bg-accent focus:text-accent-foreground"
+            >
+              {leads && (
+                <span aria-hidden className="inline-flex w-3.5 shrink-0 justify-center">
+                  {optionLeading(option)}
+                </span>
+              )}
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate">{option.label}</span>
+                {option.description !== undefined && (
+                  <span id={`${baseId}-${index}`} className="caption truncate text-muted-foreground">
+                    {option.description}
+                  </span>
+                )}
+              </span>
+              <DropdownMenuPrimitive.ItemIndicator>
+                <Check aria-hidden className="size-3.5 shrink-0 text-primary-text" />
+              </DropdownMenuPrimitive.ItemIndicator>
+            </DropdownMenuPrimitive.RadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        {clear && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem disabled={selectedValue === null} className="gap-2 body-sm text-muted-foreground" onSelect={() => onChoose(emptyFieldValue(field))}>
+              <CloseIcon aria-hidden className="size-3.5" />
+              {l.clear}
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/**
+ * A field with several values as chips: each value a chip of its own, which removes it, and beside them a chip that
+ * opens the input (tags, or a list of the options).
+ */
+function MultiValueChips<Row>(props: ControlProps<Row> & ChipTexts) {
+  const {field, value, change, commit, context, disabled, labels: l} = props
+  const values = asStrings(value)
+  const options = withMissing(fieldOptionsFor(field, context), props.created)
+  return (
+    <span data-slot="field-chip-values" className="inline-flex max-w-full flex-wrap items-center gap-1.5">
+      {values.map(entry => {
+        const option = options.find(candidate => candidate.value === entry)
+        const label = option?.label ?? entry
+        return (
+          <ChipText
+            key={entry}
+            leading={option === undefined ? undefined : optionLeading(option)}
+            removeLabel={fillLabel(l.removeValue, {value: label})}
+            onRemove={
+              disabled
+                ? undefined
+                : () => {
+                    change(values.filter(candidate => candidate !== entry))
+                    commit()
+                  }
+            }
+          >
+            {label}
+          </ChipText>
+        )
+      })}
+      <ChipPopover {...props} adds />
+    </span>
+  )
+}
+
+/**
+ * A chip that opens a popover with the field's input: for text, numbers, files, formatted text, the values of a
+ * field with several, a value with an app's `display` and an app's `editor`. `adds`: the chip that adds values beside
+ * the chips of a field with several.
+ */
+function ChipPopover<Row>(props: ControlProps<Row> & ChipTexts & {adds?: boolean}) {
+  const {field, value, change, commit, context, disabled, invalid, placeholder, id, ariaDescribedBy, name, text, chipName, edge, adds = false} = props
   const rating = ratingOf(field)
   const [open, setOpen] = useState(false)
   const opened = useRef<unknown>(value)
@@ -1281,28 +1446,35 @@ function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string
     id: undefined,
     ariaLabel: name,
     ariaDescribedBy: undefined,
-    // Files stay open for more uploads; formatted text commits once the popover closes.
-    commit: field.type === 'files' ? commit : field.type === 'richText' ? () => {} : () => close(true),
+    // Files stay open for more uploads; formatted text and several values commit once the popover closes.
+    commit: field.type === 'files' ? commit : field.type === 'richText' || field.type === 'multiSelect' ? () => {} : () => close(true),
     commitChoice: () => close(true),
   }
   // The popover's input has no clear control of its own: `clear` stands in the footer with the other actions.
   const entries: readonly FieldActionEntry[] = [...edge.actions, ...edge.menuActions]
+  const display = props.chipDisplay !== undefined && props.chipDisplay !== null && text !== '' && !adds
+  const editor = props.editor
+  // A chosen option leads with its icon or dot, as in the menu of a select.
+  const option = field.type === 'select' && !display ? withMissing(field.options, props.created).find(candidate => candidate.value === value) : undefined
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
+        <ChipButton
           id={id}
           disabled={disabled}
           aria-label={chipName}
           aria-describedby={ariaDescribedBy}
           aria-invalid={invalid || undefined}
-          data-slot="field-chip"
-          data-empty={text === '' || undefined}
-          className={pickerTriggerClass('sm', cn(CHIP_TRIGGER, 'data-empty:text-muted-foreground aria-invalid:border-destructive'))}
+          empty={!adds && text === ''}
+          chevron={!adds}
+          leading={adds ? <AddIcon aria-hidden /> : option === undefined ? undefined : optionLeading(option)}
         >
-          {props.chipDisplay !== undefined && props.chipDisplay !== null && text !== '' ? (
+          {adds ? (
+            asStrings(value).length === 0 ? (
+              <span className="truncate text-muted-foreground">{placeholder ?? field.label}</span>
+            ) : null
+          ) : display ? (
             <span data-slot="chip-display" className="inline-flex min-w-0 items-center gap-1.5 truncate">
               {props.chipDisplay}
             </span>
@@ -1311,7 +1483,7 @@ function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string
           ) : (
             <span className="truncate">{text === '' ? (placeholder ?? field.label) : text}</span>
           )}
-        </button>
+        </ChipButton>
       </PopoverTrigger>
       <PopoverContent
         align="start"
@@ -1331,7 +1503,7 @@ function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string
         }}
         onKeyDown={event => {
           // Enter in a free input, a slider or a rating finishes; a list or the formatted text keeps Enter for itself.
-          if (!isFinishKey(event)) return
+          if (editor !== undefined || !isFinishKey(event)) return
           if (isStepInput(field)) {
             event.preventDefault()
             close(true)
@@ -1347,18 +1519,22 @@ function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string
           })
         }}
       >
-        {field.type === 'multiSelect' && multiSelectInputOf(field) === 'list' ? (
-          <OptionChecklist label={name} options={fieldOptionsFor(field, context)} value={asStrings(value)} onChange={change} />
-        ) : field.type === 'select' && !searchesOptions(field, fieldOptionsFor(field, context)) ? (
-          <OptionRadioList
-            label={name}
-            options={fieldOptionsFor(field, context)}
-            value={asString(value)}
-            onChoose={next => {
-              change(next)
-              close(true)
-            }}
-          />
+        {editor !== undefined ? (
+          editor({
+            field: field as FieldDefinition<unknown>,
+            name: edge.name,
+            value,
+            onChange: change,
+            onCommit: () => close(true),
+            onBlur: () => {},
+            context,
+            invalid,
+            disabled,
+            id: id ?? '',
+            appearance: 'chip',
+          })
+        ) : field.type === 'multiSelect' && multiSelectInputOf(field) === 'list' ? (
+          <OptionChecklist label={name} options={withMissing(fieldOptionsFor(field, context), props.created)} value={asStrings(value)} onChange={change} />
         ) : (
           <FieldControl {...inner} />
         )}
@@ -1372,33 +1548,6 @@ function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string
   )
 }
 
-/** The options of a select in a chip's popover: one radio each; choosing closes the popover. */
-function OptionRadioList({label, options, value, onChoose}: {label: string; options: readonly FieldOption[]; value: string | null; onChoose: (value: string) => void}) {
-  const groupName = useId()
-  return (
-    <div role="radiogroup" aria-label={label} className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
-      {options.map(option => (
-        <label key={option.value} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent/50 has-focus-visible:ring-2 has-focus-visible:ring-ring">
-          <input
-            type="radio"
-            name={groupName}
-            className="sr-only"
-            checked={value === option.value}
-            onChange={() => onChoose(option.value)}
-            onClick={() => {
-              if (value === option.value) onChoose(option.value)
-            }}
-          />
-          <span className="body-sm min-w-0 flex-1">
-            <OptionContent option={option} />
-          </span>
-          {value === option.value && <Check aria-hidden className="size-3.5 shrink-0 text-primary-text" />}
-        </label>
-      ))}
-    </div>
-  )
-}
-
 function OptionChecklist({label, options, value, onChange}: {label: string; options: readonly FieldOption[]; value: string[]; onChange: (value: string[]) => void}) {
   return (
     <div role="group" aria-label={label} className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
@@ -1409,10 +1558,96 @@ function OptionChecklist({label, options, value, onChange}: {label: string; opti
             onChange={checked => onChange(checked ? [...value, option.value] : value.filter(entry => entry !== option.value))}
             aria-label={option.label}
           />
-          <span className="body-sm truncate">{option.label}</span>
+          <span className="body-sm min-w-0">
+            <OptionContent option={option} sub={false} />
+          </span>
         </label>
       ))}
     </div>
+  )
+}
+
+// --- A value that only reads, as chips -----------------------------------------------
+
+/**
+ * The chosen option of a select as its input shows it: its icon or dot, then its label. A value in the frame of a
+ * field reads so among the inputs beside it, not as a badge. `null` when the value names no option.
+ */
+export function SelectedOption<Row>({field, value}: {field: FieldDefinition<Row>; value: unknown}) {
+  const option = field.type === 'select' ? field.options.find(candidate => candidate.value === value) : undefined
+  if (option === undefined) return null
+  return (
+    <span data-slot="selected-option" className="inline-flex min-w-0 items-center gap-2">
+      {optionLeading(option)}
+      <span className="truncate">{option.label}</span>
+    </span>
+  )
+}
+
+
+export interface FieldValueChipsProps<Row> {
+  field: FieldDefinition<Row>
+  value: unknown
+  /** What the chip reads instead of the value's text, e.g. the `display` of a place. */
+  display?: ReactNode
+  /** What an empty value reads as. */
+  placeholder?: string
+  /** Names the field for the pointer, e.g. its label, which the chip does not show. */
+  title?: string
+  id?: string
+  'aria-describedby'?: string
+}
+
+/**
+ * A value that only reads, in the form of the chips of a record's head row: a select with its icon or dot, each value
+ * of a field with several as a chip of its own, a switch as its label with a check while on, a rating as its dots.
+ */
+export function FieldValueChips<Row>({field, value, display, placeholder, title, id, 'aria-describedby': ariaDescribedBy}: FieldValueChipsProps<Row>) {
+  const {text} = useChipText(field, value, undefined)
+  const common = {id, title, 'aria-describedby': ariaDescribedBy}
+  if (display !== undefined && display !== null && text !== '') return <ChipText {...common}>{display}</ChipText>
+  if (field.type === 'boolean') {
+    // With labels of its own a switch reads as the label of its value, else as its field's label, muted while off.
+    return (
+      <ChipText {...common} empty={value !== true && field.labels === undefined} leading={value === true ? <Check aria-hidden /> : undefined}>
+        {field.labels === undefined ? field.label : text}
+      </ChipText>
+    )
+  }
+  if (text === '') {
+    return (
+      <ChipText {...common} empty>
+        {placeholder ?? '–'}
+      </ChipText>
+    )
+  }
+  if (field.type === 'multiSelect') {
+    return (
+      <span {...common} data-slot="field-chip-values" className="inline-flex max-w-full flex-wrap items-center gap-1.5">
+        {asStrings(value).map(entry => {
+          const option = field.options.find(candidate => candidate.value === entry)
+          return (
+            <ChipText key={entry} leading={option === undefined ? undefined : optionLeading(option)}>
+              {option?.label ?? entry}
+            </ChipText>
+          )
+        })}
+      </span>
+    )
+  }
+  const option = field.type === 'select' ? field.options.find(candidate => candidate.value === value) : undefined
+  const rating = ratingOf(field)
+  return (
+    <ChipText {...common} leading={option === undefined ? undefined : optionLeading(option)}>
+      {rating !== null ? (
+        <>
+          <WeightDots value={asNumber(value)} max={rating.max} size="sm" aria-hidden />
+          <span className="sr-only">{text}</span>
+        </>
+      ) : (
+        text
+      )}
+    </ChipText>
   )
 }
 

@@ -8,12 +8,16 @@
 // editor goes away, so closing the popover right after typing keeps the text.
 //
 // The editor keeps to the field: its `operators`, the values of its
-// `filterValues`, and its `maxValues`. With a limit of one value a choice takes
-// the place of the one made; with a higher limit the other values are disabled
-// once it is reached.
+// `filterValues`, and its `maxValues`. A field that takes one value lists its
+// values as a choice of one with a check mark at the chosen one; with a higher
+// limit the other values are disabled once it is reached. A value shows the
+// icon of its option and, where the collection knows it, its number of rows.
+//
+// As the editor of a quick filter (`quick`) it edits the values of one
+// operator and offers no choice of operator; a choice of one starts with
+// "All", which clears the filter.
 
-import {useEffect, useId, useMemo, useRef, useState, type ReactNode} from 'react'
-import {BadgeDot} from '../../atoms/Badge'
+import {useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
 import {Button} from '../../atoms/Button'
 import {Chip} from '../../atoms/Chip'
 import {CurrencyField} from '../../atoms/CurrencyField'
@@ -28,7 +32,7 @@ import {TextField} from '../../atoms/TextField'
 import {TimeField} from '../../atoms/TimeField'
 import {useAsyncItems} from '../../atoms/internal/useAsyncItems'
 import {useCollectionContext} from '../../hooks/collection-context'
-import {useLabels} from '../../i18n/context'
+import {useLabels, useUiLocale} from '../../i18n/context'
 import {
   DATE_RANGE_PRESET_IDS,
   ME_TOKEN,
@@ -40,6 +44,7 @@ import type {FilterCondition, FilterOperator} from '../../lib/collection'
 import {allowedFilterValues, datePresetId, filterDependencyContext, maxFilterValues} from '../../lib/collection-state'
 import {cn} from '../../lib/cn'
 import {isNumericField} from '../../lib/fields'
+import {formatNumber} from '../../lib/format'
 import type {
   BooleanFieldDefinition,
   FieldDefinition,
@@ -48,21 +53,14 @@ import type {
   ReferenceFieldDefinition,
   SelectFieldDefinition,
 } from '../../lib/fields'
-import type {Tone} from '../../lib/variants'
+import {Check} from '../../particles/icons'
 import {Checkbox} from '../../ui/checkbox'
 import {RadioGroup, RadioGroupItem} from '../../ui/radio-group'
 import {filterOptionsOf} from './filter-chips'
+import {countValues} from './filter-when'
 import {filterWriter, operatorChoiceLabel, referencesInRows, rememberReferences} from './filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from './labels'
-
-const TONE_DOT: Record<Tone, string> = {
-  neutral: 'text-muted-foreground',
-  primary: 'text-primary-text',
-  success: 'text-success-text',
-  warning: 'text-warning-text',
-  info: 'text-info-text',
-  destructive: 'text-destructive-text',
-}
+import {OptionMark} from './option-mark'
 
 const SET_OPERATORS = new Set<FilterOperator>(['in', 'notIn', 'all'])
 const NO_VALUE_OPERATORS = new Set<FilterOperator>(['empty', 'notEmpty'])
@@ -93,9 +91,13 @@ export interface FilterEditorProps {
   fieldId: string
   /** The operator of the condition to open with. Default: the field's first condition, else its first operator. */
   operator?: FilterOperator
+  /** Edits the values of `operator` only, without a choice of operator, as a quick filter does. Default false. */
+  quick?: boolean
+  /** Hears a choice in a choice of one, e.g. to close the popover it stands in. */
+  onChosen?: () => void
 }
 
-export function FilterEditor<Row>({fieldId, operator: initialOperator}: FilterEditorProps) {
+export function FilterEditor<Row>({fieldId, operator: initialOperator, quick = false, onChosen}: FilterEditorProps) {
   const collection = useCollectionContext<Row>()
   const l = useLabels('filterMenu', defaultFilterMenuLabels)
   const operatorLabels = useLabels('filterOperators', defaultFilterOperatorLabels)
@@ -145,6 +147,7 @@ export function FilterEditor<Row>({fieldId, operator: initialOperator}: FilterEd
 
   const apply = (next: string[]) => write(operator, next)
   const max = maxFilterValues(field)
+  const single = max === 1 && SET_OPERATORS.has(operator)
   const toggle = (value: string) => {
     setPending(null)
     if (max !== undefined && !values.includes(value)) {
@@ -188,7 +191,7 @@ export function FilterEditor<Row>({fieldId, operator: initialOperator}: FilterEd
 
   return (
     <div data-slot="filter-editor" className="flex flex-col gap-3">
-      {operators.length > 1 && (
+      {operators.length > 1 && !quick && (
         <Select
           size="sm"
           aria-label={l.operator}
@@ -208,10 +211,17 @@ export function FilterEditor<Row>({fieldId, operator: initialOperator}: FilterEd
             textDraft.current = text
             writeText.current = write
           }}
+          onChoose={value => {
+            if (value === null) clear()
+            else write(operator, [value])
+            onChosen?.()
+          }}
+          single={single}
+          allLabel={quick && single ? l.all : undefined}
           labels={l}
         />
       )}
-      {(committed !== undefined || pending !== null) && (
+      {(committed !== undefined || pending !== null) && !(quick && single) && (
         <div className="flex justify-end">
           <Button variant="ghost" size="xs" onClick={clear}>
             {l.clear}
@@ -230,10 +240,16 @@ interface ValueEditorProps<Row> {
   onToggle: (value: string) => void
   /** Reports the text of a text value that is typed and not written yet, with the function that writes it; `null` once it is written. */
   onTextDraft: (text: string | null, write: (text: string) => void) => void
+  /** A choice in a choice of one; `null` for "All". */
+  onChoose: (value: string | null) => void
+  /** The values are a choice of one. */
+  single: boolean
+  /** Label of the entry before the values of a choice of one that clears the filter; none without it. */
+  allLabel: string | undefined
   labels: FilterMenuLabels
 }
 
-function ValueEditor<Row>({field, operator, values, onChange, onToggle, onTextDraft, labels}: ValueEditorProps<Row>) {
+function ValueEditor<Row>({field, operator, values, onChange, onToggle, onTextDraft, onChoose, single, allLabel, labels}: ValueEditorProps<Row>) {
   const max = maxFilterValues(field)
   // With a limit above one, the values that are not chosen wait once it is reached.
   const full = max !== undefined && max > 1 && values.length >= max
@@ -250,7 +266,7 @@ function ValueEditor<Row>({field, operator, values, onChange, onToggle, onTextDr
     case 'multiSelect':
       return (
         <>
-          <OptionChecklist field={field} values={values} onToggle={onToggle} full={full} />
+          <OptionChecklist field={field} values={values} onToggle={onToggle} onChoose={onChoose} single={single} allLabel={allLabel} full={full} labels={labels} />
           {limit}
         </>
       )
@@ -258,7 +274,7 @@ function ValueEditor<Row>({field, operator, values, onChange, onToggle, onTextDr
     case 'person':
       return (
         <>
-          <ReferenceChecklist field={field} values={values} onToggle={onToggle} labels={labels} full={full} />
+          <ReferenceChecklist field={field} values={values} onToggle={onToggle} onChoose={onChoose} single={single} allLabel={allLabel} labels={labels} full={full} />
           {limit}
         </>
       )
@@ -353,74 +369,146 @@ function NumericValue<Row>({field, value, onChange, name}: NumericValueProps<Row
 }
 
 const CHECK_ROW = 'flex cursor-pointer items-center gap-2.5 rounded-sm px-1 py-1.5 body-sm text-foreground hover:bg-accent/40'
+const CHOICE_ROW =
+  'flex w-full cursor-pointer items-center gap-2.5 rounded-sm px-1 py-1.5 text-left body-sm text-foreground hover:bg-accent/40 focus-visible:bg-accent/40 focus-visible:outline-none'
+const ALL_VALUE = '\u0000all'
 
-interface ChecklistRowProps {
-  checked: boolean
-  onToggle: () => void
+/** One value of a list: what it writes, how it reads and what stands before its label. */
+interface ValueEntry {
+  value: string
+  label: string
   leading?: ReactNode
-  /** The value cannot be chosen now: the field's limit of values is reached. */
-  disabled?: boolean
-  children: ReactNode
 }
 
-function ChecklistRow({checked, onToggle, leading, disabled = false, children}: ChecklistRowProps) {
+interface ValueRowsProps {
+  /** Accessible name of the list: the label of the field. */
+  name: string
+  entries: ValueEntry[]
+  values: readonly string[]
+  /** A choice of one: a check mark at the chosen value, "All" first with `allLabel`. Else a check box per value. */
+  single: boolean
+  allLabel: string | undefined
+  onToggle: (value: string) => void
+  onChoose: (value: string | null) => void
+  /** The limit of values is reached: the values that are not chosen are disabled. */
+  full: boolean
+  /** The number of rows by value, where known. */
+  counts: Record<string, number> | undefined
+  busy?: boolean
+  labels: FilterMenuLabels
+}
+
+/** Moves the focus between the entries of a choice of one with the arrow keys, Home and End. */
+function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
+  const step = {ArrowDown: 1, ArrowUp: -1}[event.key]
+  const edge = {Home: 'first', End: 'last'}[event.key]
+  if (step === undefined && edge === undefined) return
+  const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitemradio"]')]
+  if (items.length === 0) return
+  event.preventDefault()
+  const at = items.indexOf(document.activeElement as HTMLElement)
+  const next = edge === 'first' ? 0 : edge === 'last' ? items.length - 1 : (at + step! + items.length) % items.length
+  items[next]!.focus()
+}
+
+/** The values of a choice field or of a reference field, as a choice of one or as check boxes. */
+function ValueRows({name, entries, values, single, allLabel, onToggle, onChoose, full, counts, busy, labels}: ValueRowsProps) {
+  const locale = useUiLocale()
+  const countOf = (value: string) => {
+    const count = counts?.[value]
+    if (count === undefined) return null
+    const number = formatNumber(count, {locale})
+    return (
+      <>
+        <span aria-hidden data-slot="count" className="caption tabular-nums text-muted-foreground">
+          {number}
+        </span>
+        <span className="sr-only">, {fillLabel(count === 1 ? labels.chipCountOne : labels.chipCount, {count: number})}</span>
+      </>
+    )
+  }
+  if (single) {
+    const chosen = values[0] ?? ALL_VALUE
+    const choices = allLabel === undefined ? entries : [{value: ALL_VALUE, label: allLabel}, ...entries]
+    return (
+      <div role="menu" aria-label={name} aria-busy={busy || undefined} onKeyDown={moveFocus} className="-mx-1 flex max-h-64 flex-col overflow-y-auto">
+        {choices.map(entry => {
+          const checked = entry.value === chosen
+          return (
+            <button
+              key={entry.value}
+              type="button"
+              role="menuitemradio"
+              aria-checked={checked}
+              data-value={entry.value === ALL_VALUE ? undefined : entry.value}
+              className={CHOICE_ROW}
+              onClick={() => onChoose(entry.value === ALL_VALUE ? null : entry.value)}
+            >
+              {entry.leading}
+              <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+              {entry.value !== ALL_VALUE && countOf(entry.value)}
+              <Check aria-hidden strokeWidth={3} className={cn('size-3 shrink-0 text-primary-text', !checked && 'invisible')} />
+            </button>
+          )
+        })}
+      </div>
+    )
+  }
   return (
-    <label className={cn(CHECK_ROW, disabled && 'cursor-not-allowed text-muted-foreground hover:bg-transparent')}>
-      <Checkbox checked={checked} disabled={disabled} onCheckedChange={onToggle} />
-      {leading}
-      <span className="min-w-0 flex-1 truncate">{children}</span>
-    </label>
+    <div role="group" aria-label={name} aria-busy={busy || undefined} className="-mx-1 flex max-h-64 flex-col overflow-y-auto">
+      {entries.map(entry => {
+        const checked = values.includes(entry.value)
+        const disabled = full && !checked
+        return (
+          <label key={entry.value} className={cn(CHECK_ROW, disabled && 'cursor-not-allowed text-muted-foreground hover:bg-transparent')}>
+            <Checkbox checked={checked} disabled={disabled} onCheckedChange={() => onToggle(entry.value)} />
+            {entry.leading}
+            <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+            {countOf(entry.value)}
+          </label>
+        )
+      })}
+    </div>
   )
 }
 
-interface OptionChecklistProps<Row> {
-  field: SelectFieldDefinition<Row>
+interface ChecklistProps {
   values: string[]
   onToggle: (value: string) => void
+  onChoose: (value: string | null) => void
+  single: boolean
+  allLabel: string | undefined
   /** The limit of values is reached: the values that are not chosen are disabled. */
   full: boolean
+  labels: FilterMenuLabels
+}
+
+/** The number of rows behind each of `values`, where the collection knows them. */
+function useValueCounts(fieldId: string, values: readonly string[]): Record<string, number> | undefined {
+  const collection = useCollectionContext()
+  const key = values.join('\n')
+  return useMemo(() => countValues(fieldId, key === '' ? [] : key.split('\n'), collection), [fieldId, key, collection])
 }
 
 /**
  * The options of a choice field. A field with `optionsFor` offers the options for what the filter it depends on
  * selects (R-04); a value that is set and no longer among them stays listed, so it can be cleared.
  */
-function OptionChecklist<Row>({field, values, onToggle, full}: OptionChecklistProps<Row>) {
+function OptionChecklist<Row>({field, values, ...rest}: ChecklistProps & {field: SelectFieldDefinition<Row>}) {
   const collection = useCollectionContext<Row>()
   const {filters} = collection.state
   const {baseFilters} = collection
   const options = useMemo(() => filterOptionsOf(field, [...baseFilters, ...filters], values), [field, baseFilters, filters, values])
-  return (
-    <div role="group" aria-label={field.label} className="-mx-1 flex max-h-64 flex-col overflow-y-auto">
-      {options.map(option => (
-        <ChecklistRow
-          key={option.value}
-          checked={values.includes(option.value)}
-          disabled={full && !values.includes(option.value)}
-          onToggle={() => onToggle(option.value)}
-          leading={option.tone ? <BadgeDot className={TONE_DOT[option.tone]} /> : undefined}
-        >
-          {option.label}
-        </ChecklistRow>
-      ))}
-    </div>
-  )
-}
-
-interface ReferenceChecklistProps<Row> {
-  field: ReferenceFieldDefinition<Row>
-  values: string[]
-  onToggle: (value: string) => void
-  labels: FilterMenuLabels
-  /** The limit of values is reached: the values that are not chosen are disabled. */
-  full: boolean
+  const counts = useValueCounts(field.id, options.map(option => option.value))
+  const entries = options.map(option => ({value: option.value, label: option.label, leading: <OptionMark icon={option.icon} tone={option.tone} />}))
+  return <ValueRows name={field.label} entries={entries} values={values} counts={counts} {...rest} />
 }
 
 /**
  * The references of a field: from `loadOptions`, else its `options`, else the ones the rows carry. A `person` field of a collection that
  * knows the current user offers "Me" first; it writes the token and no user id, so a saved view fits every user.
  */
-function ReferenceChecklist<Row>({field, values, onToggle, labels, full}: ReferenceChecklistProps<Row>) {
+function ReferenceChecklist<Row>({field, values, labels, ...rest}: ChecklistProps & {field: ReferenceFieldDefinition<Row>}) {
   const collection = useCollectionContext<Row>()
   const operatorLabels = useLabels('filterOperators', defaultFilterOperatorLabels)
   const [query, setQuery] = useState('')
@@ -455,28 +543,17 @@ function ReferenceChecklist<Row>({field, values, onToggle, labels, full}: Refere
     collection.currentUser !== undefined &&
     (allowed === null || allowed.has(ME_TOKEN)) &&
     operatorLabels.me.toLowerCase().includes(needle)
+  const entries: ValueEntry[] = [
+    ...(offersMe ? [{value: ME_TOKEN, label: operatorLabels.me}] : []),
+    ...items.map(reference => ({value: reference.id, label: reference.label})),
+  ]
+  const counts = useValueCounts(field.id, entries.map(entry => entry.value))
   return (
     <div className="flex flex-col gap-2">
       {searchable && (
         <TextField className={FIELD_CLASS} aria-label={labels.searchValues} placeholder={labels.searchValues} value={query} onChange={event => setQuery(event.target.value)} />
       )}
-      <div role="group" aria-label={field.label} aria-busy={waiting || undefined} className="-mx-1 flex max-h-64 flex-col overflow-y-auto">
-        {offersMe && (
-          <ChecklistRow checked={values.includes(ME_TOKEN)} disabled={full && !values.includes(ME_TOKEN)} onToggle={() => onToggle(ME_TOKEN)}>
-            {operatorLabels.me}
-          </ChecklistRow>
-        )}
-        {items.map(reference => (
-          <ChecklistRow
-            key={reference.id}
-            checked={values.includes(reference.id)}
-            disabled={full && !values.includes(reference.id)}
-            onToggle={() => onToggle(reference.id)}
-          >
-            {reference.label}
-          </ChecklistRow>
-        ))}
-      </div>
+      <ValueRows name={field.label} entries={entries} values={values} counts={counts} busy={waiting} labels={labels} {...rest} />
       {loaded.status === 'error' ? (
         <div role="alert" className="flex items-center justify-between gap-2 body-sm text-muted-foreground">
           {labels.loadError}

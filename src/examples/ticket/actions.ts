@@ -42,7 +42,14 @@ export function ticketHeaderActions(ticket: TicketRecord, handlers: TicketStepHa
       },
     },
     {id: 'copy-link', label: 'Link kopieren', icon: Link2, iconOnly: true, run: () => void toast.success('Der Link zum Ticket ist kopiert.')},
-    {id: 'delete', label: 'Löschen', icon: Trash2, tone: 'destructive', run: () => void toast(`Hier fragt die Anwendung, ob ${ticket.id} gelöscht werden soll.`)},
+    {
+      id: 'delete',
+      label: 'Löschen',
+      icon: Trash2,
+      tone: 'destructive',
+      confirm: {title: `${ticket.id} löschen?`, description: 'Das Ticket und sein Verlauf sind danach nicht mehr da.'},
+      run: () => void toast(`${ticket.id} ist gelöscht.`),
+    },
   ]
 }
 

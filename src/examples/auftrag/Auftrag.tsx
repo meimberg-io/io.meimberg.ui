@@ -11,8 +11,7 @@
 // bar, Cmd+S and the question before leaving are the form's. It defines the
 // fields, the sections, the actions and what the server answers.
 
-import {Badge, RecordPage, RecordRows, recordPaging, useRecordForm, type FieldEntry, type RecordSection} from '../../index'
-import {STATUS_OPTIONS} from '../auftragsliste/fields'
+import {RecordFields, RecordPage, RecordRows, recordPaging, useRecordForm, type FieldEntry, type RecordSection} from '../../index'
 import {ExampleFrame} from '../frame'
 import {announceSaved, orderActions} from './actions'
 import {HOURLY_RATE, NOW, listIds, order, orderHistory} from './data'
@@ -87,7 +86,6 @@ function AuftragPage({record}: {record: OrderRecord}) {
     },
   })
   const stored = form.record ?? record
-  const status = STATUS_OPTIONS.find(option => option.value === stored.status)!
 
   return (
     <RecordPage
@@ -95,7 +93,8 @@ function AuftragPage({record}: {record: OrderRecord}) {
       identifier={stored.id}
       title={stored.title}
       titleField="title"
-      status={<Badge tone={status.tone}>{status.label}</Badge>}
+      // The status reads as a chip of the record's head row; it changes through the actions.
+      status={<RecordFields layout="chips" fields={[{field: 'status', readOnly: true}]} />}
       actions={orderActions(stored)}
       back={{label: 'Aufträge', href: '/auftraege'}}
       paging={recordPaging(listIds, stored.id, {href: id => `/auftraege/${id}`})}

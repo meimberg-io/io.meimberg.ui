@@ -19,7 +19,7 @@ afterEach(() => {
 
 const content = {
   table: <CollectionTable<Ticket> aria-label="Tickets as table" />,
-  tiles: <CollectionTiles<Ticket> aria-label="Tickets as tiles" renderTile={ticket => <span>{ticket.title}</span>} />,
+  tiles: <CollectionTiles<Ticket> aria-label="Tickets as tiles" renderTile={ticket => ({title: ticket.title})} />,
 }
 
 interface TicketsPageProps extends Partial<ListPageProps<Ticket>> {

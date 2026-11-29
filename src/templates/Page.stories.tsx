@@ -5,7 +5,6 @@ import {TileGrid} from '../molecules/TileGrid'
 import {SubNavLayout} from './SubNavLayout'
 import {Avatar} from '../atoms/Avatar'
 import {Badge} from '../atoms/Badge'
-import {Button} from '../atoms/Button'
 import {InfoBanner} from '../atoms/InfoBanner'
 import type {Action} from '../lib/actions'
 import {PageContainer} from '../particles/PageContainer'
@@ -26,7 +25,7 @@ export const Default: Story = {
     <Page
       title="Projects"
       description="Overview of your active projects."
-      actions={<Button icon={Plus}>New project</Button>}
+      actions={[{id: 'new', label: 'New project', icon: Plus, create: true, run: () => {}}]}
     >
       <DashboardCard>Page content</DashboardCard>
     </Page>
@@ -40,7 +39,10 @@ export const WithLeadingAndMeta: Story = {
       description="Analytical Engine team"
       leading={<Avatar initials="AL" label="Ada Lovelace" size="xl" />}
       meta={<><Badge tone="success" variant="soft">Active</Badge><Badge variant="outline">Admin</Badge></>}
-      actions={<><Button variant="outline">Message</Button><Button>Edit profile</Button></>}
+      actions={[
+        {id: 'edit', label: 'Edit profile', run: () => {}},
+        {id: 'message', label: 'Message', run: () => {}},
+      ]}
     >
       <DashboardCard>Profile details</DashboardCard>
     </Page>

@@ -210,7 +210,7 @@ describe('the link component of the providers', () => {
   it('renders the entries of a row list with it as well', () => {
     render(
       <UiLinkProvider linkComponent={AppLink}>
-        <RowList<WorkOrder> rows={rows} getRowId={getWorkOrderId} rowHref={row => `/orders/${row.id}`} renderRow={row => row.title} />
+        <RowList<WorkOrder> rows={rows} getRowId={getWorkOrderId} rowHref={row => `/orders/${row.id}`} renderRow={row => ({title: row.title})} />
       </UiLinkProvider>,
     )
     expect(document.querySelectorAll('[data-slot="row-link"][data-app-link]')).toHaveLength(3)

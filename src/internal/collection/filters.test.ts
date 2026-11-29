@@ -77,6 +77,20 @@ describe('filterWriter', () => {
     expect(setFilters).toHaveBeenCalledWith([{...country, values: ['a', 'b']}])
   })
 
+  it('keeps a toggled value to the limit of the field', () => {
+    const limitedTo = (maxValues: number) => fields.map(field => (field.id === 'country' ? {...field, maxValues} : field))
+    const setFilters = vi.fn()
+    const one = filterWriter({fields: limitedTo(1), state: {filters: [{field: 'country', operator: 'in', values: ['a']}]}, setFilters})
+    one.toggle('country', 'b')
+    expect(setFilters).toHaveBeenLastCalledWith([{field: 'country', operator: 'in', values: ['b']}])
+    one.toggle('country', 'a')
+    expect(setFilters).toHaveBeenLastCalledWith([])
+    setFilters.mockClear()
+    const full = filterWriter({fields: limitedTo(2), state: {filters: [{field: 'country', operator: 'in', values: ['a', 'b']}]}, setFilters})
+    full.toggle('country', 'c')
+    expect(setFilters).not.toHaveBeenCalled()
+  })
+
   it('puts a condition in the place of the one it replaces', () => {
     const {writer, setFilters} = setup([country, {field: 'due', operator: 'eq', values: ['2026-05-20']}, district])
     writer.put({field: 'due', operator: 'gt', values: ['2026-05-20']}, {field: 'due', operator: 'eq', values: ['2026-05-20']})

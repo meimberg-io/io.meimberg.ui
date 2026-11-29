@@ -3,7 +3,7 @@
 // well-formed, and the small edits a filter control makes.
 
 import {DEFAULT_COLLECTION_STATE, filterOperators} from './collection'
-import type {CollectionSnapshot, CollectionSort, CollectionState, CollectionView, FilterCondition, FilterOperator} from './collection'
+import type {CollectionDefaults, CollectionSnapshot, CollectionSort, CollectionState, CollectionView, FilterCondition, FilterOperator} from './collection'
 import {isDateRangePresetId} from './date-presets'
 import type {FieldDefinition} from './fields'
 
@@ -22,6 +22,12 @@ export interface ResolveViewStateOptions {
   fields?: readonly {id: string}[]
 }
 
+/** The parts of the state among `defaults`; the pinned filters beside them are no part of it. */
+function stateDefaultsOf(defaults: CollectionDefaults | undefined): Partial<CollectionState> {
+  if (defaults === undefined) return {}
+  return Object.fromEntries(STATE_KEYS.filter(key => defaults[key] !== undefined).map(key => [key, defaults[key]])) as Partial<CollectionState>
+}
+
 /**
  * The full state of a view: `DEFAULT_COLLECTION_STATE`, overridden by `defaults`, overridden by the view's own
  * state. Whoever resolves the views of one collection in several places (the hook, the address, a server) passes
@@ -29,14 +35,22 @@ export interface ResolveViewStateOptions {
  */
 export function resolveViewState(
   view: CollectionView | null | undefined,
-  defaults?: Partial<CollectionState>,
+  defaults?: CollectionDefaults,
   options: ResolveViewStateOptions = {},
 ): CollectionState {
-  const state: CollectionState = {...DEFAULT_COLLECTION_STATE, ...withoutUndefined(defaults), ...withoutUndefined(view?.state)}
+  const state: CollectionState = {...DEFAULT_COLLECTION_STATE, ...stateDefaultsOf(defaults), ...withoutUndefined(view?.state)}
   if (options.fields === undefined || state.filters.length === 0) return state
   const known = new Set(options.fields.map(field => field.id))
   if (state.filters.every(condition => known.has(condition.field))) return state
   return {...state, filters: state.filters.filter(condition => known.has(condition.field))}
+}
+
+/**
+ * The field ids whose quick filters the toolbar shows under `view`: its own `pinnedFilters`, else
+ * `defaults.pinnedFilters`, else none. A collection without views takes the defaults.
+ */
+export function pinnedFiltersOf(view: CollectionView | null | undefined, defaults?: CollectionDefaults): string[] {
+  return [...(view?.pinnedFilters ?? defaults?.pinnedFilters ?? [])]
 }
 
 /** The id of the view a collection opens with: `defaultView` when it names one of `views`, else the first view, else `null`. */

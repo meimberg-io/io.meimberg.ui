@@ -16,4 +16,6 @@ export const recordField: RecordFieldLabels = {
   hideSecret: 'Verbergen',
   pickColor: 'Farbe wählen',
   colorDefault: 'Standard verwenden',
+  removeValue: '{value} entfernen',
+  optional: 'optional',
 }

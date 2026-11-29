@@ -1,6 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import type {ReactNode} from 'react'
 import {z} from 'zod'
+import {Button} from '../atoms/Button'
 import {useRecordForm} from '../hooks/use-record-form'
 import {formatPercent} from '../lib/format'
 import {defineFields, type FieldOption} from '../lib/fields'
@@ -494,7 +495,10 @@ export const FieldsUnderACondition: Story = {
   ),
 }
 
-/** Gap 111: a chip row with the app's editor as one chip and the app's display in another. */
+/**
+ * Gap 111, E-08: a chip row with the app's display in one chip and the app's editor in another. The chip of the
+ * editor is the library's, in the form of the row; the editor fills its popover and closes it with `onCommit`.
+ */
 export const ChipsWithEditorAndDisplay: Story = {
   name: 'Chips with editor and display',
   render: () => (
@@ -506,23 +510,28 @@ export const ChipsWithEditorAndDisplay: Story = {
             field: 'kind',
             display: ({value}) => {
               const option = KINDS.find(entry => entry.value === value)
-              return <span className="font-medium">{option?.label ?? String(value)} (own display)</span>
+              return <span>{option?.label ?? String(value)} (own display)</span>
             },
           },
           {
             field: 'shift',
             editor: ({value, onChange, onCommit, disabled}) => (
-              <button
-                type="button"
-                disabled={disabled}
-                className="rounded-full border border-border px-2.5 py-1 caption"
-                onClick={() => {
-                  onChange(value === 'night' ? 'early' : 'night')
-                  onCommit()
-                }}
-              >
-                Shift: {String(value ?? 'none')}
-              </button>
+              <div role="group" aria-label="Shift" className="flex flex-col gap-0.5">
+                {['early', 'late', 'night'].map(shift => (
+                  <Button
+                    key={shift}
+                    variant={value === shift ? 'outline' : 'ghost'}
+                    size="sm"
+                    disabled={disabled}
+                    onClick={() => {
+                      onChange(shift)
+                      onCommit()
+                    }}
+                  >
+                    {shift}
+                  </Button>
+                ))}
+              </div>
             ),
           },
         ]}

@@ -15,6 +15,7 @@ import type {AnchorHTMLAttributes, ReactNode} from 'react'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
 import {
+  ActionConfirmHostProvider,
   AppShell,
   AppSidebar,
   Badge,
@@ -22,7 +23,6 @@ import {
   Logo,
   Toaster,
   UiLinkProvider,
-  UserMenu,
   type BreadcrumbEntry,
   type SidebarNavGroup,
 } from '../index'
@@ -116,32 +116,31 @@ export function ExampleFrame({currentPath, crumbs, children}: ExampleFrameProps)
     <UiI18nProvider {...de}>
       <UiLinkProvider linkComponent={StaticLink}>
         <TooltipProvider>
-          <AppShell
-            commandPalette={{search: searchExamples, recent: RECENT_RECORDS}}
-            sidebar={
-              <AppSidebar
-                groups={NAVIGATION}
-                currentPath={currentPath}
-                // The exact path is the active entry: the areas live under the entry that lists all of them.
-                isActive={(href, path) => href === path}
-                header={({collapsed}) => <Logo mark={<AppMark />} wordmark={APP_NAME} collapsed={collapsed} />}
-              />
-            }
-            headerStart={<Breadcrumbs className="flex-1" rootLabel={APP_NAME} rootHref="/" items={crumbs} />}
-            headerEnd={
-              <UserMenu
-                placement="header"
-                name={CURRENT_USER.label}
-                email={CURRENT_USER_EMAIL}
-                items={[
+          <ActionConfirmHostProvider>
+            <AppShell
+              commandPalette={{search: searchExamples, recent: RECENT_RECORDS}}
+              sidebar={
+                <AppSidebar
+                  groups={NAVIGATION}
+                  currentPath={currentPath}
+                  // The exact path is the active entry: the areas live under the entry that lists all of them.
+                  isActive={(href, path) => href === path}
+                  header={({collapsed}) => <Logo mark={<AppMark />} wordmark={APP_NAME} collapsed={collapsed} />}
+                />
+              }
+              headerStart={<Breadcrumbs className="flex-1" rootLabel={APP_NAME} rootHref="/" items={crumbs} />}
+              userMenu={{
+                name: CURRENT_USER.label,
+                email: CURRENT_USER_EMAIL,
+                items: [
                   {label: 'Profil', href: '/profil', icon: UserRound},
                   {label: 'Einstellungen', href: '/einstellungen', icon: Settings},
-                ]}
-              />
-            }
-          >
-            {children}
-          </AppShell>
+                ],
+              }}
+            >
+              {children}
+            </AppShell>
+          </ActionConfirmHostProvider>
           <Toaster />
         </TooltipProvider>
       </UiLinkProvider>

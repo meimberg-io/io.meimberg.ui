@@ -9,8 +9,8 @@
 // A condition on a field whose pinned control stands visible in the toolbar is
 // not repeated: the pill shows it, and so do chips as long as one of them is
 // pressed. A condition the chips cannot show, such as a period of its own on a
-// field with date chips, stays in the row; so does a condition whose control
-// has moved behind the filter menu.
+// field with date chips, stays in the row; so does a condition whose quick
+// filter has moved into "More filters".
 //
 // Resting state: with nothing left to show the row renders nothing. The gaps
 // follow the density of the collection's state.

@@ -10,9 +10,9 @@ import {GOALS, LISTS, taskFields, type Task} from './fields'
 /** What the dialog edits: a task without its id and its list, which follows the area or moves on its own. */
 export type TaskValues = Omit<Task, 'id' | 'list'>
 
-const FORM_FIELDS = new Set<string>(['title', 'description', 'note', 'context', 'goal', 'done', 'priority', 'due', 'effort', 'waiting', 'tags'])
+const FORM_FIELDS = new Set<string>(['title', 'description', 'note', 'context', 'goal', 'list', 'done', 'priority', 'due', 'effort', 'waiting', 'tags'])
 
-/** The fields of the dialog's form, a subset of the task's fields. */
+/** The fields of the dialog's form, a subset of the task's fields. The list only reads there; the schema drops it. */
 export const taskFormFields = taskFields.filter(field => FORM_FIELDS.has(field.id))
 
 const CONTEXT_IDS = CONTEXTS.map(context => context.value) as [ContextId, ...ContextId[]]

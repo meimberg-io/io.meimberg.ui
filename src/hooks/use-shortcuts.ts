@@ -13,6 +13,7 @@
 // shows and a link goes through the app's link component and leave guards.
 
 import {useEffect, useLayoutEffect, useRef, type RefObject} from 'react'
+import {afterConfirm, useActionConfirmHost, type ActionConfirmHost} from './action-confirm-context'
 import {openActionInput, opensActionInput, useActionInputHost, type ActionInputHost} from './action-input-context'
 import {isActionDisabled, subActions, visibleActions, type Action} from '../lib/actions'
 import {
@@ -83,7 +84,10 @@ function actionControl(root: Element, id: string): HTMLElement | null {
  * Runs an action as its control would: clicks the control in `root` when there is one, else opens its form, follows
  * its link or calls `run`. An action that opens sub-actions does nothing here.
  */
-export function runAction(action: Action, {root, host, onDone}: {root?: Element | null; host: ActionInputHost | null; onDone?: () => void}): void {
+export function runAction(
+  action: Action,
+  {root, host, confirmHost = null, onDone}: {root?: Element | null; host: ActionInputHost | null; confirmHost?: ActionConfirmHost | null; onDone?: () => void},
+): void {
   if (isActionDisabled(action) || subActions(action) !== null) return
   const control = root == null ? null : actionControl(root, action.id)
   if (control !== null) {
@@ -98,11 +102,14 @@ export function runAction(action: Action, {root, host, onDone}: {root?: Element 
     navigateTo(action.href, action.external === true)
     return
   }
-  if (action.run === undefined) return
-  void Promise.resolve(action.run()).then(
-    () => onDone?.(),
-    () => {},
-  )
+  const {run} = action
+  if (run === undefined) return
+  afterConfirm(confirmHost, action, () => {
+    void Promise.resolve(run()).then(
+      () => onDone?.(),
+      () => {},
+    )
+  })
 }
 
 /** Every visible action of the list and of its sub-actions that names a shortcut. */
@@ -111,7 +118,11 @@ function withShortcut(actions: readonly Action[]): Action[] {
 }
 
 /** The keys and the palette commands of action sources; see `useActionShortcuts`. */
-export function actionScopeContent(sources: readonly ActionShortcutSource[], host: ActionInputHost | null): Required<Pick<ShortcutScopeContent, 'shortcuts' | 'commands'>> {
+export function actionScopeContent(
+  sources: readonly ActionShortcutSource[],
+  host: ActionInputHost | null,
+  confirmHost: ActionConfirmHost | null = null,
+): Required<Pick<ShortcutScopeContent, 'shortcuts' | 'commands'>> {
   const shortcuts: Shortcut[] = []
   const commands: CommandSource[] = []
   for (const source of sources) {
@@ -121,7 +132,7 @@ export function actionScopeContent(sources: readonly ActionShortcutSource[], hos
       id: source.id,
       label: source.label,
       actions,
-      run: action => runAction(action, {root: source.root?.(), host, onDone: source.onDone}),
+      run: action => runAction(action, {root: source.root?.(), host, confirmHost, onDone: source.onDone}),
     }
     commands.push(command)
     for (const action of withShortcut(actions)) {
@@ -154,6 +165,7 @@ export interface UseActionShortcutsOptions extends ShortcutScopeOptions {
  */
 export function useActionShortcuts(actions: readonly Action[] | undefined, {label, id = 'actions', onDone, ...options}: UseActionShortcutsOptions): void {
   const host = useActionInputHost()
+  const confirmHost = useActionConfirmHost()
   const {ref} = options
-  useShortcutScope(() => actionScopeContent([{id, label, actions, root: () => ref?.current ?? null, onDone}], host), options)
+  useShortcutScope(() => actionScopeContent([{id, label, actions, root: () => ref?.current ?? null, onDone}], host, confirmHost), options)
 }

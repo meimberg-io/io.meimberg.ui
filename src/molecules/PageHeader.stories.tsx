@@ -1,6 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {PageHeader} from './PageHeader'
-import {Button} from '../atoms/Button'
 import {Plus, Inbox, FolderKanban} from '../particles/icons'
 import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields} from '../lib/fields'
@@ -26,51 +25,28 @@ export const WithDescription: Story = {
   },
 }
 
-export const WithActionButton: Story = {
+export const WithAction: Story = {
   args: {
     title: 'Projects',
     description: 'Overview of your active projects.',
-    actionLabel: 'Create project',
-    actionIcon: Plus,
-    onAction: () => {},
+    actions: [{id: 'create', label: 'Create project', icon: Plus, create: true, run: () => {}}],
   },
 }
 
-export const WithActionNoIcon: Story = {
+// The header gives every action its size and variant: the first is the primary button, up to two more are outline
+// buttons, the rest sits in the menu.
+export const SeveralActions: Story = {
   args: {
-    title: 'Tasks',
-    actionLabel: 'Sync',
-    onAction: () => {},
+    title: 'Library',
+    description: 'Documents · Images · Videos',
+    actions: [
+      {id: 'organize', label: 'Organize', icon: FolderKanban, run: () => {}},
+      {id: 'filter', label: 'Filter', icon: Inbox, run: () => {}},
+      {id: 'sync', label: 'Sync', run: () => {}},
+      {id: 'export', label: 'Export', run: () => {}},
+      {id: 'archive', label: 'Archive all', run: () => {}},
+    ],
   },
-}
-
-export const WithChildren: Story = {
-  render: () => (
-    <PageHeader title="Messages" description="Filters on the right">
-      <Button variant="outline" icon={Inbox}>
-        Filter
-      </Button>
-      <Button icon={Plus}>
-        New
-      </Button>
-    </PageHeader>
-  ),
-}
-
-export const WithChildrenAndAction: Story = {
-  render: () => (
-    <PageHeader
-      title="Library"
-      description="Documents · Images · Videos"
-      actionLabel="Organize"
-      actionIcon={FolderKanban}
-      onAction={() => {}}
-    >
-      <Button variant="ghost">
-        Export
-      </Button>
-    </PageHeader>
-  ),
 }
 
 // description as ReactNode: inline counts with highlight spans.
@@ -88,12 +64,11 @@ export const WithJsxDescription: Story = {
           {' · all workspaces'}
         </>
       }
-    >
-      <Button variant="outline">
-        Sync
-      </Button>
-      <Button>Quick add</Button>
-    </PageHeader>
+      actions={[
+        {id: 'add', label: 'Quick add', icon: Plus, create: true, run: () => {}},
+        {id: 'sync', label: 'Sync', run: () => {}},
+      ]}
+    />
   ),
 }
 
@@ -122,8 +97,7 @@ export const WithMeta: Story = {
         <span className="caption text-muted-foreground">4 members</span>
       </>
     ),
-    actionLabel: 'Edit',
-    onAction: () => {},
+    actions: [{id: 'edit', label: 'Edit', run: () => {}}],
   },
 }
 
@@ -133,8 +107,7 @@ export const Framed: Story = {
     title: 'Marketing site',
     description: 'Relaunch of the public website',
     framed: true,
-    actionLabel: 'New task',
-    onAction: () => {},
+    actions: [{id: 'new', label: 'New task', icon: Plus, create: true, run: () => {}}],
   },
 }
 

@@ -85,11 +85,7 @@ export const InContext: Story = {
       <SectionCardHeader
         title="Current tasks"
         subtitle="5 open · 2 overdue"
-        action={
-          <a href="#" className="caption text-primary-text hover:underline">
-            View all →
-          </a>
-        }
+        actions={[{id: 'all', label: 'View all', href: '#', link: true}]}
       />
       <Filler label="Section body" />
     </DashboardCard>

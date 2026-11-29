@@ -4,10 +4,9 @@
 // task rows, tiles and the overview show the same mark.
 
 import {Badge, cn} from '../index'
-import {BriefcaseBusiness, Handshake, Landmark, Users} from '../particles/icons'
-import {contextOf, type ContextId} from './contexts'
+import {CONTEXT_ICONS, contextOf, type ContextId} from './contexts'
 
-export const CONTEXT_ICONS = {clients: BriefcaseBusiness, sales: Handshake, office: Landmark, team: Users} as const
+export {CONTEXT_ICONS}
 
 const BOX = {sm: 'size-6', md: 'size-8', lg: 'size-12'} as const
 const ICON = {sm: 'size-3.5', md: 'size-4', lg: 'size-6'} as const

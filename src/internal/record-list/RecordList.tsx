@@ -2,7 +2,10 @@
 
 // A list of records as rows or as tiles. The frame around an entry (checkbox,
 // actions, context menu, focus) and the mechanics (grouping, selection,
-// keyboard, states) are the list's; what an entry shows is the caller's.
+// keyboard, states) are the list's; what an entry shows is the caller's. Rows,
+// tiles and entries of a flow take parts (title, meta, …), which the list lays
+// out (E-08). Rows and tiles follow their own width: a narrow one puts the
+// meta under the title and its direct action into the menu (A-19).
 //
 // The entries are list items and not options of a listbox: an entry holds
 // controls of its own (checkbox, action button, menu, whatever the caller
@@ -18,7 +21,7 @@
 // `rowDraggable` entries are dragged onto targets of the app as well; the drag
 // carries the row id as `text/plain` and as `ROW_DRAG_TYPE`.
 
-import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
+import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
 import {Badge} from '../../atoms/Badge'
 import {visibleActions, type Action, type RowActions} from '../../lib/actions'
 import {cn} from '../../lib/cn'
@@ -56,13 +59,13 @@ import {useVirtualRows} from '../data-table/virtual'
 import {DefaultRowLink, followRowLink, ROW_LINK_SLOT, rowLinkClick} from '../row-link'
 import type {RowListLabels} from './labels'
 import {RowFormScope} from './RowFormScope'
-import {ROW_DRAG_TYPE, type RecordListBaseProps, type RowListGroup, type RowListGroupLabelContext, type RowListItemContext} from './types'
+import {ROW_DRAG_TYPE, type RecordListBaseProps, type RowListGroup, type RowListGroupLabelContext, type RowListItemContext, type RowParts, type TileParts} from './types'
 
 const SKELETON_ENTRIES = 6
 /** Widths of the placeholders of a flow, so the skeleton wraps like words. */
 const SKELETON_FLOW_WIDTHS = ['w-16', 'w-24', 'w-12', 'w-20', 'w-28', 'w-14', 'w-24', 'w-16', 'w-20', 'w-12']
 const FALLBACK_AREA_HEIGHT = 480
-const DEFAULT_MIN_TILE_WIDTH = '16rem'
+const DEFAULT_MIN_TILE_WIDTH = '18rem'
 
 const ITEM_FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
 
@@ -119,7 +122,10 @@ export interface RecordListGroupMove<Row> {
 export interface RecordListProps<Row> extends RecordListBaseProps<Row> {
   layout: 'rows' | 'tiles' | 'flow'
   labels: RowListLabels
-  renderItem: (row: Row, context: RowListItemContext<Row>) => ReactNode
+  /** Rows: the parts of a row, laid out by the list. */
+  renderRow?: (row: Row, context: RowListItemContext<Row>) => RowParts
+  /** Tiles and flow: the parts of an entry, laid out by the list; a flow shows leading, title and meta. */
+  renderTile?: (row: Row, context: RowListItemContext<Row>) => TileParts
   /**
    * Rows only: height of the scroll area; with it the entries are virtualised. `fill` takes the height of the
    * parent, which needs a definite one.
@@ -249,7 +255,8 @@ interface EntryShared<Row> {
     | 'onRowOpen'
     | 'rowHref'
     | 'linkComponent'
-    | 'renderItem'
+    | 'renderRow'
+    | 'renderTile'
     | 'getRowId'
     | 'groupLabel'
     | 'groupDescription'
@@ -294,7 +301,7 @@ function Entry<Row>({
   drag,
   props,
 }: EntryProps<Row>) {
-  const {rowActions, onRowOpen, renderItem, rowForm, linkComponent: Link = DefaultRowLink} = props
+  const {rowActions, onRowOpen, renderRow, renderTile, rowForm, linkComponent: Link = DefaultRowLink} = props
   const tone = layout === 'rows' ? undefined : props.tileTone?.(item.row)
   const emphasis = layout !== 'rows' && props.tileEmphasis?.(item.row) === true
   const busy = moving.has(item.id)
@@ -317,11 +324,170 @@ function Entry<Row>({
       }
     : undefined
 
-  const primaryButton = primary && (
-    <span className={cn('hover-reveal inline-flex', linked && 'relative z-1')}>
-      <ActionButton action={primary} iconOnly size="sm" tabIndex={active ? 0 : -1} />
-    </span>
+  const itemContext: RowListItemContext<Row> = {selected, focused, group}
+  const withRowForm = (node: ReactNode) =>
+    rowForm ? (
+      <RowFormScope row={item.row} id={item.id} spec={rowForm}>
+        {node}
+      </RowFormScope>
+    ) : (
+      node
+    )
+  const hasActions = actions !== undefined && (primary !== undefined || actions.menu !== undefined)
+  // The menu holds every action of the entry, the direct one first, as the context menu does. The direct action also
+  // stands as a button while the entry is wide enough; a narrow row or tile shows the menu alone (A-19).
+  const menuItems = primary === undefined ? (actions?.menu ?? []) : [primary, ...(actions?.menu ?? [])]
+  const primaryShows = layout === 'rows' ? 'hidden @md/entry:inline-flex' : layout === 'tiles' ? 'hidden @2xs/entry:inline-flex' : 'inline-flex'
+  // With the direct action alone the menu only stands where the button does not.
+  const menuShows = actions?.menu !== undefined || primary === undefined ? 'inline-flex' : layout === 'rows' ? 'inline-flex @md/entry:hidden' : layout === 'tiles' ? 'inline-flex @2xs/entry:hidden' : 'hidden'
+  const actionsAt = (style?: CSSProperties, className?: string) => hasActions && (
+    <div data-slot="actions" style={style} className={cn('flex shrink-0 items-center gap-1', className)}>
+      {primary && (
+        <span className={cn('hover-reveal', primaryShows, linked && 'relative z-1')}>
+          <ActionButton action={primary} iconOnly size="sm" tabIndex={active ? 0 : -1} />
+        </span>
+      )}
+      <span className={cn(menuShows, linked && 'relative z-1')}>
+        <ActionMenu actions={menuItems} label={labels.moreActions} tabIndex={active ? 0 : -1} />
+      </span>
+    </div>
   )
+  const actionsNode = actionsAt()
+  const checkbox = selectable && (
+    <SelectCheckbox
+      state={selected}
+      label={labels.selectRow}
+      tabbable={false}
+      className={cn('shrink-0', linked && 'relative z-1')}
+      onToggle={range => selection.toggleRow(item.id, range)}
+    />
+  )
+  let body: ReactNode
+  if (layout === 'rows') {
+    const parts = renderRow?.(item.row, itemContext) ?? {title: null}
+    const has = (part: ReactNode) => part != null && part !== false
+    // A wide row keeps title and meta in one line, the meta at its end; a narrow one (the row's own width, not the
+    // screen's) gives the title up to two lines and puts the meta under it.
+    body = (
+      <>
+        {checkbox}
+        {withRowForm(
+          <>
+            {has(parts.leading) && (
+              <span data-slot="row-leading" className="flex shrink-0 items-center self-start @md/entry:self-center [&>svg]:size-4">
+                {parts.leading}
+              </span>
+            )}
+            <div data-slot="content" className="flex min-w-0 flex-1 flex-col gap-0.5 @md/entry:flex-row @md/entry:items-center @md/entry:gap-3">
+              <div className="flex min-w-0 flex-col @md/entry:min-w-[40%] @md/entry:flex-1">
+                <span id={contentId} data-slot="row-title" className="line-clamp-2 min-w-0 font-medium [overflow-wrap:anywhere] @md/entry:line-clamp-1">
+                  {parts.title}
+                </span>
+                {has(parts.description) && (
+                  <span data-slot="row-description" className="caption min-w-0 truncate text-muted-foreground">
+                    {parts.description}
+                  </span>
+                )}
+              </div>
+              {has(parts.meta) && (
+                <div data-slot="row-meta" className="caption flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground @md/entry:justify-end">
+                  {parts.meta}
+                </div>
+              )}
+            </div>
+          </>,
+        )}
+        {actionsNode}
+      </>
+    )
+  } else {
+    const parts = renderTile?.(item.row, itemContext) ?? {title: null}
+    const has = (part: ReactNode) => part != null && part !== false
+    if (layout === 'flow') {
+      body = (
+        <>
+          {checkbox}
+          {withRowForm(
+            <span data-slot="content" className="inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap">
+              {has(parts.leading) && (
+                <span data-slot="tile-leading" className="inline-flex shrink-0 items-center [&_svg]:size-[1em]">
+                  {parts.leading}
+                </span>
+              )}
+              <span id={contentId} data-slot="tile-title" className="min-w-0 truncate">
+                {parts.title}
+              </span>
+              {has(parts.meta) && (
+                <span data-slot="tile-meta" className="text-[0.8em] text-muted-foreground tabular-nums">
+                  {parts.meta}
+                </span>
+              )}
+            </span>,
+          )}
+          {actionsNode}
+        </>
+      )
+    } else {
+      // The tile's title is a heading below the group's heading, which is an `h3`.
+      const Title = group === null ? 'h3' : 'h4'
+      const hasLeading = has(parts.leading)
+      const hasMeta = has(parts.meta)
+      // Leading and meta share the first line of the head with checkbox and actions; the title then has a line of its
+      // own under them, as wide as the tile. Without leading and meta the title stands in the first line.
+      const titleBelow = hasLeading || hasMeta
+      const columns = [selectable ? 'auto' : null, hasLeading ? '2.5rem' : null, 'minmax(0, 1fr)', hasActions ? 'auto' : null].filter(Boolean)
+      const main = (selectable ? 1 : 0) + (hasLeading ? 1 : 0) + 1
+      const at = (column: number | string, row = 1): CSSProperties => ({gridColumn: column, gridRow: row})
+      body = withRowForm(
+        <>
+          <div
+            data-slot="tile-head"
+            className={cn('grid gap-x-3 gap-y-2', titleBelow ? 'items-center' : 'items-start')}
+            style={{gridTemplateColumns: columns.join(' ')}}
+          >
+            {checkbox && (
+              <div data-slot="tile-select" className={cn('flex', !titleBelow && 'mt-[3px]')} style={at(1)}>
+                {checkbox}
+              </div>
+            )}
+            {hasLeading && (
+              <div
+                data-slot="tile-leading"
+                style={at(main - 1)}
+                className="flex size-10 items-center justify-center overflow-hidden rounded-md bg-surface-2 text-muted-foreground [&>img]:size-full [&>img]:object-cover [&>svg]:size-5"
+              >
+                {parts.leading}
+              </div>
+            )}
+            <Title
+              id={contentId}
+              data-slot="tile-title"
+              style={titleBelow ? at('1 / -1', 2) : at(main)}
+              className="body line-clamp-2 min-w-0 font-semibold text-foreground [overflow-wrap:anywhere]"
+            >
+              {parts.title}
+            </Title>
+            {hasMeta && (
+              <div data-slot="tile-meta" style={at(main)} className="caption flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground">
+                {parts.meta}
+              </div>
+            )}
+            {actionsAt(at(main + 1), cn('-mr-1 gap-0.5', !titleBelow && '-mt-[3px]'))}
+          </div>
+          {has(parts.body) && (
+            <div data-slot="tile-body" className="body-sm flex min-w-0 flex-col gap-3">
+              {parts.body}
+            </div>
+          )}
+          {has(parts.footer) && (
+            <div data-slot="tile-footer" className="caption mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-3 text-muted-foreground">
+              {parts.footer}
+            </div>
+          )}
+        </>,
+      )
+    }
+  }
   const content = (
     <>
       {tone !== undefined &&
@@ -330,15 +496,6 @@ function Entry<Row>({
         ) : (
           <span aria-hidden data-slot="tile-tone" className={cn('absolute inset-y-0 left-0 w-1', TONE_BAR[tone])} />
         ))}
-      {selectable && (
-        <SelectCheckbox
-          state={selected}
-          label={labels.selectRow}
-          tabbable={false}
-          className={cn(layout === 'tiles' ? 'mt-0.5 shrink-0' : 'shrink-0', linked && 'relative z-1')}
-          onToggle={range => selection.toggleRow(item.id, range)}
-        />
-      )}
       {/* With an address the whole entry is the link: it lies over the content, below the controls. */}
       {linked && (
         <Link
@@ -352,27 +509,7 @@ function Entry<Row>({
           onClick={rowLinkClick(onRowOpen === undefined ? undefined : () => onRowOpen(item.row))}
         />
       )}
-      <div id={contentId} data-slot="content" className={cn('min-w-0', layout === 'flow' ? 'whitespace-nowrap' : 'flex-1')}>
-        {rowForm ? (
-          <RowFormScope row={item.row} id={item.id} spec={rowForm}>
-            {renderItem(item.row, {selected, focused, group})}
-          </RowFormScope>
-        ) : (
-          renderItem(item.row, {selected, focused, group})
-        )}
-      </div>
-      {actions && (primary || actions.menu) && (
-        <div data-slot="actions" className={cn('flex shrink-0 items-center gap-1', layout === 'tiles' && 'flex-col')}>
-          {layout !== 'tiles' && primaryButton}
-          {actions.menu && (
-            <span className={cn('inline-flex', linked && 'relative z-1')}>
-              <ActionMenu actions={actions.menu} label={labels.moreActions} tabIndex={active ? 0 : -1} />
-            </span>
-          )}
-          {/* In a tile the two controls stand above each other, the menu first: the content keeps its width. */}
-          {layout === 'tiles' && primaryButton}
-        </div>
-      )}
+      {body}
     </>
   )
 
@@ -417,7 +554,7 @@ function Entry<Row>({
         {...shared}
         data-tone={tone}
         className={cn(
-          'group relative flex h-full items-start gap-3 overflow-hidden p-4 transition-colors hover:border-muted-foreground/40 data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
+          'group @container/entry relative flex h-full flex-col gap-3 overflow-hidden p-4 transition-colors hover:border-muted-foreground/40 data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
           emphasisClass,
           ITEM_FOCUS,
           (onRowOpen || linked) && 'cursor-pointer',
@@ -448,7 +585,7 @@ function Entry<Row>({
       <div
         {...shared}
         className={cn(
-          'group relative flex min-h-row items-center gap-3 border-b px-cell-x py-1.5 hover:bg-surface-2 data-[selected]:bg-surface-2 data-[current]:bg-surface-3',
+          'group @container/entry relative flex min-h-row items-center gap-3 border-b px-cell-x py-1.5 hover:bg-surface-2 data-[selected]:bg-surface-2 data-[current]:bg-surface-3',
           ITEM_FOCUS,
           (onRowOpen || linked) && 'cursor-pointer',
           busy && 'opacity-60',
@@ -541,7 +678,12 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
       >
         <ChevronRight aria-hidden className={cn('size-4', !collapsed && 'rotate-90')} />
       </button>
-      <Label id={labelId} className="min-w-0 truncate">
+      {/* The head gives a label of the app its form: one line, icons and images at the size of the text. */}
+      <Label
+        id={labelId}
+        data-slot="group-label"
+        className="min-w-0 truncate [&_img]:inline [&_img]:size-4 [&_img]:rounded-full [&_img]:align-[-3px] [&_svg]:inline [&_svg]:size-4 [&_svg]:align-[-3px]"
+      >
         {label}
       </Label>
       <Badge compact>

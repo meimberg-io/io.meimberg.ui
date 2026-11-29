@@ -4,6 +4,16 @@
 import type {ActionInput} from './form'
 import type {IconComponent, Tone} from './variants'
 
+/** The question an action asks before it runs, e.g. before it deletes. */
+export interface ActionConfirm {
+  /** The question; default the action's label with a question mark, e.g. "Delete signal?". */
+  title?: string
+  /** What follows from confirming, e.g. "The signal and its notes are gone for good." */
+  description?: string
+  /** The label of the confirming button; default the action's label. */
+  confirmLabel?: string
+}
+
 export interface Action {
   /** Stable key: React key, command id, test hook. */
   id: string
@@ -34,6 +44,13 @@ export interface Action {
    * `href` are not used. Every place that shows actions opens it: page header, menus, bulk bar, detail panel.
    */
   input?: ActionInput
+  /**
+   * Asks before `run` runs, in the same dialog wherever the action stands: page header, menus, context menu, bulk
+   * bar, detail panel, dialogs, shortcuts and the command palette. `true` asks with the defaults; the confirming
+   * button takes the action's `tone`. An action with `input` asks through its form, one with `href` navigates without
+   * asking. The dialog comes from `UiProviders` or an `ActionConfirmHostProvider`.
+   */
+  confirm?: true | ActionConfirm
   /**
    * Sub-actions, e.g. one per target status of "Set status". The action then
    * opens them (a submenu in a menu, a menu on a button) and neither runs nor
@@ -92,4 +109,14 @@ export function isActionDisabled(action: Action): boolean {
 /** The attributes of the link of an action with `href`: a new tab for an `external` one, none otherwise. */
 export function actionLinkTarget(action: Pick<Action, 'external'>): {target?: '_blank'; rel?: string} {
   return action.external === true ? {target: '_blank', rel: 'noopener noreferrer'} : {}
+}
+
+/** Whether running the action asks first: it has `confirm` and runs rather than opening a form or a menu. */
+export function asksFirst(action: Action): boolean {
+  return action.confirm !== undefined && action.input === undefined && action.children === undefined
+}
+
+/** Whether the action does something when chosen: it runs, navigates, opens a form or opens its sub-actions. */
+export function actionDoesSomething(action: Action): boolean {
+  return action.run !== undefined || action.href !== undefined || action.input !== undefined || action.children !== undefined
 }

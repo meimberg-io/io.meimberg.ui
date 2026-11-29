@@ -234,6 +234,18 @@ describe('serializeCollection', () => {
   })
 })
 
+describe('the pinned filters of the defaults', () => {
+  it('neither reach the address nor the state read from it', () => {
+    const defaults = {density: 'compact' as const, pinnedFilters: ['status', 'due']}
+    const value = snapshot('open', {...views[1].state, density: 'compact', search: 'printer'})
+    const text = stringifyCollectionParams(serializeCollection(value, {views, defaults, fields}))
+    expect(text).toBe('view=open&q=printer')
+    const read = parseCollection(new URLSearchParams(text), {fields, views, defaults})
+    expect(read).toEqual(value)
+    expect(Object.keys(read.state)).not.toContain('pinnedFilters')
+  })
+})
+
 describe('parseCollection', () => {
   it('reads an empty address as the default view', () => {
     expect(parse('')).toEqual(snapshot('all'))

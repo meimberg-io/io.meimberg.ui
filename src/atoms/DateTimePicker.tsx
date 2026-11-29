@@ -108,7 +108,7 @@ export function DateTimePicker({
     onChange(zonedInstantOf(day ?? todayIn(), next ?? defaultTime, timeZone))
   }
 
-  const small = size === 'sm'
+  const small = size === 'sm' || size === 'xs'
   return (
     <div
       data-slot="date-time-picker"

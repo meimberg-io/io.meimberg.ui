@@ -12,7 +12,7 @@ function setup(props: Partial<CollectionListProps<Ticket>> = {}, harness: Omit<T
   const latest: {collection: Collection<Ticket> | null} = {collection: null}
   const view = render(
     <TicketCollection {...harness} onCollection={collection => (latest.collection = collection)}>
-      <CollectionList<Ticket> renderRow={ticket => <span>{ticket.title}</span>} {...props} />
+      <CollectionList<Ticket> renderRow={ticket => ({title: ticket.title})} {...props} />
     </TicketCollection>,
   )
   return {...view, collection: () => latest.collection!}
@@ -252,7 +252,7 @@ describe('CollectionList', () => {
       expect(screen.getByText('No entry matches the filters and the search.')).toBeInTheDocument()
       rerender(
         <TicketCollection options={{rows: []}}>
-          <CollectionList<Ticket> renderRow={ticket => ticket.title} empty={<p>No ticket matches.</p>} />
+          <CollectionList<Ticket> renderRow={ticket => ({title: ticket.title})} empty={<p>No ticket matches.</p>} />
         </TicketCollection>,
       )
       expect(screen.getByText('No ticket matches.')).toBeInTheDocument()
@@ -285,12 +285,15 @@ describe('CollectionList', () => {
 
   describe('bound fields in a row (gap 63)', () => {
     const editable = ticketFields.map(field => (field.id === 'title' || field.id === 'status' ? {...field, editable: true} : field))
-    const boundRow = () => (
-      <>
-        <RecordField name="title" />
-        <RecordField name="estimate" />
-      </>
-    )
+    const boundRow = (ticket: Ticket) => ({
+      title: ticket.id,
+      meta: (
+        <>
+          <RecordField name="title" />
+          <RecordField name="estimate" />
+        </>
+      ),
+    })
 
     it('gives every row a form of its own: a field shows that row\'s value and saves that row', async () => {
       const user = userEvent.setup()
@@ -347,7 +350,7 @@ describe('CollectionList', () => {
       vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
       vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40)
       const many: Ticket[] = Array.from({length: 1000}, (_, index) => ({id: `T${index}`, title: `Ticket ${index}`, status: 'new', estimate: index, cost: 0}))
-      const {container} = setup({renderRow: () => <RecordField name="title" />, rowForm: {save: () => ({ok: true})}, maxHeight: 400}, {options: {rows: many, fields: editable}})
+      const {container} = setup({renderRow: ticket => ({title: ticket.id, meta: <RecordField name="title" />}), rowForm: {save: () => ({ok: true})}, maxHeight: 400}, {options: {rows: many, fields: editable}})
       const shown = container.querySelectorAll('[data-slot="record-field"]').length
       expect(shown).toBeGreaterThan(5)
       expect(shown).toBeLessThan(60)

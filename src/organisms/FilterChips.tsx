@@ -2,8 +2,14 @@
 
 // A pinned filter as a row of toggle chips (R-03): one chip per option of a
 // choice, per record of a person or reference field, per date preset, or a yes
-// and a no chip for a yes/no field, which exclude each other. A field asks for it with `filterAs: 'chips'`; the
-// toolbar then shows the chips where it would show the pill of `FilterControl`.
+// and a no chip for a yes/no field, which exclude each other. A field asks for
+// it with `filterAs: 'chips'`; the toolbar then shows the chips where it would
+// show the pill of `FilterControl`. A yes/no field without `filterAs: 'chips'`
+// is one toggle named by the field (`filterAs: 'toggle'`, its default), and so
+// is a yes/no field whose `filterValues` offer one value.
+//
+// Every chip takes the form of the toolbar's quick filters: the height, radius
+// and type of the pills beside it. An option's icon stands before its label.
 //
 // A chip writes an ordinary condition (`in`, `is`, `between`, `lt`, `empty`)
 // to the collection and keeps no state of its own (R-02): the filter row, the
@@ -25,7 +31,6 @@
 // left the filter renders nothing; a pressed chip always stays.
 
 import {useId, useMemo} from 'react'
-import {BadgeDot} from '../atoms/Badge'
 import {Chip} from '../atoms/Chip'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useLabels, useUiLocale} from '../i18n/context'
@@ -33,20 +38,13 @@ import {filterChipSet, isChipActive, isChipBlocked, toggleChip} from '../interna
 import {countChips} from '../internal/collection/filter-when'
 import {filterWriter, lockingField} from '../internal/collection/filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from '../internal/collection/labels'
+import {OptionMark} from '../internal/collection/option-mark'
+import {QUICK_FILTER_FORM, QUICK_FILTER_IDLE} from '../internal/collection/quick-filter'
 import {cn} from '../lib/cn'
 import {defaultFilterOperatorLabels} from '../lib/collection'
+import {filterPresentationOf} from '../lib/fields'
 import {formatNumber} from '../lib/format'
-import type {Tone} from '../lib/variants'
 import {FilterControl} from './FilterMenu'
-
-const TONE_DOT: Record<Tone, string> = {
-  neutral: 'text-muted-foreground',
-  primary: 'text-primary-text',
-  success: 'text-success-text',
-  warning: 'text-warning-text',
-  info: 'text-info-text',
-  destructive: 'text-destructive-text',
-}
 
 export interface FilterChipsProps {
   /** Id of the field the chips filter. */
@@ -59,7 +57,11 @@ export interface FilterChipsProps {
   counts?: boolean | Record<string, number>
   /** Lets the chips break into several lines, for a place without a fixed height such as a sheet. Default false. */
   wrap?: boolean
-  /** Shows the label of the field above the chips. Default false: the chips name their values, the group carries the label for assistive technology. */
+  /**
+   * Shows the label of the field above the chips. Default false: the chips name their values, the group carries the
+   * label for assistive technology. A toggle, and the one chip of a yes/no field that offers one value, names the
+   * field itself and shows no label above it.
+   */
   showLabel?: boolean
   className?: string
   labels?: Partial<FilterMenuLabels>
@@ -110,6 +112,10 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
     return <FilterControl field={fieldId} className={className} labels={labels} />
   }
 
+  const presentation = filterPresentationOf(field)
+  // One chip of a yes/no field is named by the field itself.
+  const single = set.kind === 'either' && set.chips.length === 1
+  const labelled = presentation === 'toggle' || single ? false : showLabel || set.kind === 'either'
   const writer = filterWriter(collection)
   const offered = set.chips.filter(chip => !matchesOnly || known?.[chip.key] !== 0 || isChipActive(set, chip, filters, me))
   if (offered.length === 0) return null
@@ -117,16 +123,17 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
   const chips = offered.map(chip => {
     const count = counts?.[chip.key]
     const number = count === undefined ? undefined : formatNumber(count, {locale})
+    const active = isChipActive(set, chip, filters, me)
     return (
       <Chip
         key={chip.key}
         data-slot="filter-choice"
         data-value={chip.key}
-        // A chip is a tap target of its own: with a coarse pointer it is as high as a button is.
-        className="pointer-coarse:min-h-tap disabled:cursor-not-allowed disabled:opacity-50"
+        // The form of the toolbar's quick filters; a chip is a tap target of its own with a coarse pointer.
+        className={cn(QUICK_FILTER_FORM, !active && QUICK_FILTER_IDLE, 'disabled:cursor-not-allowed disabled:opacity-50')}
         disabled={isChipBlocked(set, chip, filters, me)}
-        active={isChipActive(set, chip, filters, me)}
-        leading={chip.tone ? <BadgeDot className={TONE_DOT[chip.tone]} /> : undefined}
+        active={active}
+        leading={<OptionMark icon={chip.icon} tone={chip.tone} className="size-3" />}
         onClick={() => toggleChip(set, chip, {filters, viewFilters: collection.baseState.filters, me}, writer)}
       >
         {chip.label}
@@ -143,9 +150,9 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
   })
 
   return (
-    <div data-slot="filter-chips" data-field={fieldId} className={cn('flex min-w-0 gap-1.5', showLabel ? 'flex-col' : 'items-center', className)}>
-      {/* "Yes" and "No" say nothing without the field: their label stands before them also in a row. */}
-      {(showLabel || set.kind === 'either') && (
+    <div data-slot="filter-chips" data-field={fieldId} className={cn('flex min-w-0 gap-1.5', showLabel && labelled ? 'flex-col' : 'items-center', className)}>
+      {/* "Yes" and "No" say nothing without the field: their label stands before them also in a row. A toggle names the field itself. */}
+      {labelled && (
         <span aria-hidden data-slot="filter-chips-label" className="caption shrink-0 font-medium text-muted-foreground">
           {field.label}
         </span>

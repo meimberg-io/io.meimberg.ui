@@ -30,7 +30,7 @@ import {TODAY} from '../today'
 import {openUndertaking, undertakingPageActions, undertakingRowActions, type UndertakingHandlers} from './actions'
 import {undertakings as initialUndertakings} from './data'
 import {STATUS_OPTIONS, getUndertakingId, openTasks, undertakingFields, type Undertaking, type UndertakingStatus} from './fields'
-import {UndertakingTile} from './UndertakingTile'
+import {undertakingTile} from './UndertakingTile'
 import {undertakingDefaults, undertakingViews} from './views'
 
 const VIEW_TYPES = ['tiles']
@@ -124,10 +124,8 @@ function VorhabenPage({options, onOpen = openUndertaking}: VorhabenProps) {
         <CollectionTiles<Undertaking>
           aria-label="Vorhaben"
           minTileWidth="19rem"
-          // Under a group the title of a tile stands one level below the heading of the group; only the group in focus shows descriptions.
-          renderTile={(undertaking, {group}) => (
-            <UndertakingTile undertaking={undertaking} titleAs={group === null ? 'h3' : 'h4'} showDescription={!groupedByFocus || undertaking.focus} />
-          )}
+          // Grouped by focus, only the group in focus shows descriptions.
+          renderTile={undertaking => undertakingTile(undertaking, {showDescription: !groupedByFocus || undertaking.focus})}
           groupTileWidth={groupedByFocus ? focusTileWidth : undefined}
           tileTone={statusTone}
           tileEmphasis={groupedByFocus ? undefined : inFocus}

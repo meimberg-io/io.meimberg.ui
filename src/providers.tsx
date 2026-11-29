@@ -20,6 +20,7 @@ import {ThemeProvider} from 'next-themes'
 import {TooltipProvider} from './ui/tooltip'
 import {UiI18nProvider, type UiMessagesOverride} from './i18n/context'
 import {UiLinkProvider, type LinkComponent} from './hooks/link-context'
+import {ActionConfirmHostProvider} from './internal/action-confirm/ActionConfirmHostProvider'
 
 type ThemeConfig = {
   defaultTheme?: 'light' | 'dark' | 'system'
@@ -69,7 +70,11 @@ export function UiProviders({
   messages,
   linkComponent,
 }: UiProvidersProps) {
-  const content = <TooltipProvider delayDuration={tooltipDelayDuration}>{children}</TooltipProvider>
+  const content = (
+    <TooltipProvider delayDuration={tooltipDelayDuration}>
+      <ActionConfirmHostProvider>{children}</ActionConfirmHostProvider>
+    </TooltipProvider>
+  )
   return (
     <ThemeProvider attribute="class" {...DEFAULT_THEME} {...theme}>
       <UiI18nProvider locale={locale} dateLocale={dateLocale} timeZone={timeZone} messages={messages}>

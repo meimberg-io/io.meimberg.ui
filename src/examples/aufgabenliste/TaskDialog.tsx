@@ -17,10 +17,14 @@ import {NEW_TASK, taskFormFields, taskSchema, type TaskValues} from './form'
 /** Title and the two texts, one under the other. */
 const TEXT_FIELDS: FieldEntry[] = ['title', 'description', {field: 'note', placeholder: 'Notiz hinzufügen…'}]
 
-/** The goal of the task: first the area, then a goal of that area. */
-const GOAL_FIELDS: FieldEntry[] = ['context', {field: 'goal', placeholder: 'Ohne Ziel'}]
+/** The goal of the task: first the area, then a goal of that area, which clears inside its field. */
+const GOAL_FIELDS: FieldEntry[] = ['context', {field: 'goal', placeholder: 'Ohne Ziel', actions: ['clear']}]
 
-/** The property row: status, priority, date, effort, waiting and tags as compact chips; the date clears from its chip. */
+/**
+ * The property row: status, priority, date, effort, waiting and tags as chips of one family; the date clears from its
+ * chip, the tags stand as chips beside the one that adds them. The list reads only: it follows the area or moves
+ * through the side action.
+ */
 const PROPERTY_CHIPS: FieldEntry[] = [
   'done',
   'priority',
@@ -28,6 +32,7 @@ const PROPERTY_CHIPS: FieldEntry[] = [
   {field: 'effort', placeholder: 'Aufwand'},
   'waiting',
   {field: 'tags', placeholder: 'Tag hinzufügen'},
+  {field: 'list', readOnly: true, placeholder: 'Liste des Bereichs'},
 ]
 
 export interface TaskDialogProps {
@@ -76,7 +81,7 @@ export function TaskDialog({task, onSave, handlers, onClose}: TaskDialogProps) {
           />
         }
         title={task === null ? 'Aufgabe anlegen' : task.title}
-        submitLabel={task === null ? 'Anlegen' : 'Speichern'}
+        purpose={task === null ? 'create' : 'save'}
         submitShortcut
         secondaryActions={move}
       >

@@ -15,7 +15,7 @@ import type {FilterCondition} from '../../lib/collection'
 import {allowedFilterValues, filterDependencyContext, isSameFilterSet, maxFilterValues} from '../../lib/collection-state'
 import {MAX_FILTER_CHIPS, filterPresentationOf, optionsForContext} from '../../lib/fields'
 import type {DateFilterChip, FieldDefinition, FieldOption, FieldReference, SelectFieldDefinition} from '../../lib/fields'
-import type {Tone} from '../../lib/variants'
+import type {IconComponent, Tone} from '../../lib/variants'
 import {referencesInRows, type FilterWriter} from './filters'
 
 export interface FilterChipModel {
@@ -23,6 +23,8 @@ export interface FilterChipModel {
   key: string
   label: string
   tone?: Tone
+  /** The icon of the option the chip stands for; wins over the dot of `tone`. */
+  icon?: IconComponent
   /** The condition that keeps exactly the rows of this chip. */
   condition: FilterCondition
 }
@@ -30,7 +32,8 @@ export interface FilterChipModel {
 export interface FilterChipSet {
   /**
    * `many`: the chips are the values of one `in` condition and combine. `one`: the date chips, at most one period at
-   * a time. `either`: the two chips of a yes/no field, which exclude each other.
+   * a time. `either`: the chips of a yes/no field, which exclude each other; one chip named by the field for a field
+   * shown as a toggle or offering one value.
    */
   kind: 'many' | 'one' | 'either'
   chips: FilterChipModel[]
@@ -104,10 +107,11 @@ function referenceCandidates<Row>(field: FieldDefinition<Row>, context: FilterCh
 
 /**
  * The chips of a field's filter, or `null` when the field does not show its filter as chips: it does not declare
- * `filterAs: 'chips'`, it has no value to offer, or it has more than `MAX_FILTER_CHIPS`.
+ * `filterAs: 'chips'` and is no yes/no field shown as a toggle, it has no value to offer, or it has more than
+ * `MAX_FILTER_CHIPS`.
  */
 export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterChipContext<Row>): FilterChipSet | null {
-  if (field.filterable === false || filterPresentationOf(field) !== 'chips') return null
+  if (field.filterable === false || filterPresentationOf(field) === 'menu') return null
   let set: FilterChipSet
   switch (field.type) {
     case 'select':
@@ -121,6 +125,7 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
           key: option.value,
           label: option.label,
           tone: option.tone,
+          icon: option.icon,
           condition: {field: field.id, operator: 'in', values: [option.value]},
         })),
       }
@@ -140,9 +145,22 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
       break
     case 'boolean': {
       const allowed = allowedFilterValues(field)
+      const values = (['true', 'false'] as const).filter(value => allowed === null || allowed.has(value))
+      if (filterPresentationOf(field) === 'toggle' || values.length === 1) {
+        // One chip for the first value the field offers: "true" is named by the field, "false" by its label for it.
+        set = {
+          kind: 'either',
+          chips: values.slice(0, 1).map(value => ({
+            key: value,
+            label: value === 'true' ? field.label : (field.labels?.false ?? `${field.label}: ${context.labels.no}`),
+            condition: {field: field.id, operator: 'is', values: [value]},
+          })),
+        }
+        break
+      }
       set = {
         kind: 'either',
-        chips: (['true', 'false'] as const).filter(value => allowed === null || allowed.has(value)).map(value => ({
+        chips: values.map(value => ({
           key: value,
           label: field.labels?.[value] ?? (value === 'true' ? context.labels.yes : context.labels.no),
           condition: {field: field.id, operator: 'is', values: [value]},

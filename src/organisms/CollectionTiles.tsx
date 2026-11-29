@@ -4,7 +4,12 @@
 // reads rows, sorting, grouping, selection, density and the states from the
 // collection and the row actions from the list page, like `CollectionList`
 // and the table; a group is a section with heading, count and sums (R-10).
-// The app supplies the content of a tile.
+//
+// A tile has one anatomy (E-08): the head holds an optional leading square,
+// the title of up to two lines with a muted meta line under it, and the row
+// actions at its end; under the head the body, at the bottom the footer. The
+// app fills the parts through `renderTile`; size, type and spacing are the
+// tile's, so a long date in the meta never takes the room of the title.
 //
 // A tile may carry a tone (`tileTone`) and stand out as a whole
 // (`tileEmphasis`), and each group its own tile width (`groupTileWidth`).
@@ -29,24 +34,41 @@ import type {AlwaysGroups} from '../internal/data-table/list-model'
 import type {DataTableGroupLabelContext, DataTableServerGroup} from '../internal/data-table/types'
 import {defaultRowListLabels, type RowListLabels} from '../internal/record-list/labels'
 import {RecordList} from '../internal/record-list/RecordList'
-import type {RowDragProps, RowFormSpec, RowListGroup, RowListItemContext} from '../internal/record-list/types'
+import type {FlowEntryParts, RowDragProps, RowFormSpec, RowListGroup, RowListItemContext, TileParts} from '../internal/record-list/types'
 import {useCollectionRecords, type RowGroupChange} from '../internal/record-list/use-collection-records'
 import {useRowForm} from '../internal/record-list/use-row-form'
 
-export interface CollectionTilesProps<Row> extends RowDragProps<Row> {
-  /** The content of one tile; domain-specific and therefore the app's. */
-  renderTile: (row: Row, context: RowListItemContext<Row>) => ReactNode
+export type {FlowEntryParts, TileParts} from '../internal/record-list/types'
+
+/** `layout="grid"`: tiles in columns, each with head, body and footer. */
+export interface CollectionTilesGridProps<Row> {
+  /** `grid` (default): tiles in columns. `flow`: compact entries that wrap like words. */
+  layout?: 'grid'
   /**
-   * `grid` (default): tiles in columns. `flow`: compact entries that wrap like words, as wide as their content and
-   * as large as their `weight`, e.g. tags; a group is a section as in the grid.
+   * The parts of one tile: `title` (required), `leading`, `meta`, `body`, `footer`. What they show is the app's
+   * (R-30); the tile lays them out and adds checkbox and row actions to the head.
    */
-  layout?: 'grid' | 'flow'
+  renderTile: (row: Row, context: RowListItemContext<Row>) => TileParts
+  weight?: never
+}
+
+/** `layout="flow"`: compact entries that wrap like words, as wide as their content and as large as their `weight`. */
+export interface CollectionTilesFlowProps<Row> {
+  /** Entries wrap like words, e.g. tags; a group is a section as in the grid. */
+  layout: 'flow'
+  /** The parts of one entry, shown in one line: `title` (required), `leading` and `meta`. */
+  renderTile: (row: Row, context: RowListItemContext<Row>) => FlowEntryParts
   /**
-   * `flow`: the weight of an entry, e.g. how often a tag is used. The type size steps in five steps from the
-   * lightest entry of the collection to the heaviest; the meaning stays in the content of the entry.
+   * The weight of an entry, e.g. how often a tag is used. The type size steps in five steps from the lightest entry
+   * of the collection to the heaviest; the meaning stays in the content of the entry.
    */
   weight?: (row: Row) => number
-  /** The narrowest a tile gets, as a CSS length; as many columns as fit. Default `16rem`. */
+}
+
+export type CollectionTilesProps<Row> = CollectionTilesBaseProps<Row> & (CollectionTilesGridProps<Row> | CollectionTilesFlowProps<Row>)
+
+export interface CollectionTilesBaseProps<Row> extends RowDragProps<Row> {
+  /** The narrowest a tile gets, as a CSS length; as many columns as fit. Default `18rem`. */
   minTileWidth?: string
   /**
    * The narrowest a tile of one group gets, e.g. wider tiles and fewer columns for the group in focus; `undefined`
@@ -168,7 +190,7 @@ export function CollectionTiles<Row>({
         layout={layout === 'flow' ? 'flow' : 'tiles'}
         slot="tiles"
         labels={l}
-        renderItem={renderTile}
+        renderTile={renderTile}
         minTileWidth={minTileWidth}
         groupTileWidth={tileWidthOf}
         tileTone={tileTone}

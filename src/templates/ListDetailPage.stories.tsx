@@ -9,7 +9,7 @@ import {useState} from 'react'
 import type {Decorator, Meta, StoryObj} from '@storybook/react-vite'
 import {Badge} from '../atoms/Badge'
 import {useRecordForm} from '../hooks/use-record-form'
-import {RequestRow, requestBulkActions} from '../internal/record-list/story-parts'
+import {requestRow, requestBulkActions} from '../internal/record-list/story-parts'
 import type {Action} from '../lib/actions'
 import type {FieldDefinition} from '../lib/fields'
 import type {FieldEntry, FormSaveResult} from '../lib/form'
@@ -54,7 +54,7 @@ const VIEW_TYPES: DisplayViewType[] = [
 
 const CONTENT = {
   table: <CollectionTable<ServiceRequest> aria-label="Service requests" pinned={['id', 'title']} />,
-  list: <CollectionList<ServiceRequest> aria-label="Service requests" renderRow={request => <RequestRow request={request} />} />,
+  list: <CollectionList<ServiceRequest> aria-label="Service requests" renderRow={requestRow} />,
 }
 
 const PAGE_ACTIONS: Action[] = [{id: 'create', label: 'New request', icon: Plus, create: true, run: () => {}}]

@@ -17,7 +17,7 @@ function setup({props = {}, options = {}}: SetupOptions = {}) {
   const latest: {collection: Collection<Ticket> | null} = {collection: null}
   const view = render(
     <TicketCollection options={options} onCollection={collection => (latest.collection = collection)}>
-      <CollectionList<Ticket> aria-label="Tickets" renderRow={ticket => ticket.title} {...props} />
+      <CollectionList<Ticket> aria-label="Tickets" renderRow={ticket => ({title: ticket.title})} {...props} />
     </TicketCollection>,
   )
   return {...view, collection: () => latest.collection!}
@@ -30,7 +30,7 @@ function MovableList({onChange, props = {}}: {onChange?: (change: RowGroupChange
     <TicketCollection options={{rows, fields: editableFields, defaults: {grouping: 'status'}}}>
       <CollectionList<Ticket>
         aria-label="Tickets"
-        renderRow={ticket => ticket.title}
+        renderRow={ticket => ({title: ticket.title})}
         onRowGroupChange={change => {
           onChange?.(change)
           setRows(current => current.map(row => (row.id === change.row.id ? {...row, status: change.value as Ticket['status']} : row)))
@@ -229,7 +229,7 @@ describe('CollectionList groups', () => {
     function renderEmpty(options: Partial<UseCollectionOptions<Ticket>>, props: Partial<CollectionListProps<Ticket>> = {}) {
       return render(
         <TicketCollection options={options}>
-          <CollectionList<Ticket> renderRow={ticket => ticket.title} emptyAll={<p>Nothing at all.</p>} {...props} />
+          <CollectionList<Ticket> renderRow={ticket => ({title: ticket.title})} emptyAll={<p>Nothing at all.</p>} {...props} />
         </TicketCollection>,
       )
     }

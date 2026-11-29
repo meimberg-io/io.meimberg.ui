@@ -22,6 +22,11 @@
 // error under it and its saving state beside it. `headerActions` stand before
 // the close button; `submitShortcut` submits on Cmd+Enter or Ctrl+Enter.
 //
+// Head and footer take actions as data (E-08) and give each the size and
+// variant of its zone: ghost and small in the head, ghost on the left of the
+// footer (`secondaryActions`), outline beside cancel and submit
+// (`footerActions`). `headerEnd` and `footerInfo` are passive.
+//
 // Closing returns the focus to the element that held it when the dialog
 // opened, also when no Radix trigger opened it.
 //
@@ -31,12 +36,12 @@
 import {useId, useLayoutEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode} from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import type {FieldValues} from 'react-hook-form'
-import {Check, Info, Loader2, X} from '../particles/icons'
+import {Check, Info, Loader2, Plus, X} from '../particles/icons'
 import {DEFAULT_RECORD_FIELD_LABELS} from '../molecules/RecordField'
 import {RecordTitle, titleErrorOf} from '../internal/record-title'
 import {ariaKeyShortcuts, formatShortcut} from '../lib/shortcut'
-import {Button, type ButtonTone} from '../atoms/Button'
-import type {IconComponent} from '../lib/variants'
+import {Button} from '../atoms/Button'
+import type {IconComponent, Tone} from '../lib/variants'
 import {visibleActions, type Action} from '../lib/actions'
 import type {FormDialogFormProps} from '../lib/record-components'
 import {DEFAULT_FORM_LABELS, RecordFormProvider, type AnyRecordForm} from '../hooks/form-context'
@@ -55,6 +60,8 @@ import {RecordFieldScope} from '../molecules/RecordField'
 export type {FormDialogFormProps} from '../lib/record-components'
 
 export interface FormDialogLabels {
+  /** Submit of a dialog with `purpose: 'create'`. */
+  create: string
   /** Footer cancel button in form mode. */
   cancel: string
   /** Footer button in view-only mode (no `submitLabel`). */
@@ -64,6 +71,7 @@ export interface FormDialogLabels {
 }
 
 const defaultLabels: FormDialogLabels = {
+  create: 'Create',
   cancel: 'Cancel',
   close: 'Close',
   closeHero: 'Close dialog',
@@ -72,11 +80,28 @@ const defaultLabels: FormDialogLabels = {
 /** The submit label with `form` and without `submitLabel`, from the labels of `FormActions`. */
 const defaultSaveLabels = {cancel: 'Cancel', save: 'Save', saving: 'Saving…'}
 
+export type FormDialogSize = 'sm' | 'md' | 'lg' | 'xl'
+export type FormDialogPurpose = 'create' | 'save'
+
+const SIZE_WIDTH: Record<FormDialogSize, number> = {sm: 480, md: 620, lg: 800, xl: 1024}
+
+const ICON_TONE: Record<Tone, string> = {
+  neutral: 'bg-surface-2 text-muted-foreground',
+  primary: 'bg-primary/10 text-primary-text',
+  success: 'bg-success/10 text-success-text',
+  warning: 'bg-warning/10 text-warning-text',
+  info: 'bg-info/10 text-info-text',
+  destructive: 'bg-destructive/10 text-destructive-text',
+}
+
 /** Side actions shown as buttons; the rest moves into a menu. */
 const MAX_SECONDARY_ACTIONS = 2
 
 /** Actions in the head shown as buttons; the rest moves into a menu. */
 const MAX_HEADER_ACTIONS = 2
+
+/** Actions beside cancel and submit shown as buttons; the rest moves into a menu. */
+const MAX_FOOTER_ACTIONS = 2
 
 const SUBMIT_SHORTCUT = 'mod+enter'
 
@@ -110,8 +135,9 @@ export interface FormDialogProps<Row = unknown, Values extends FieldValues = Fie
   submitShortcut?: boolean
   /**
    * Passive content at the end of the title line, before the close button, e.g. the context name with its icon.
-   * It stands beside the title in a wide dialog and under it in a narrow one; no controls in there. With `form` it
-   * reads the form like the body does, so a `RecordValue` there follows a field.
+   * It stands beside the title in a wide dialog and under it in a narrow one, muted; no controls in there, an action
+   * goes into `headerActions`. With `form` it reads the form like the body does, so a `RecordValue` there follows a
+   * field.
    */
   headerEnd?: ReactNode
   /** Any CSS colour, e.g. `"hsl(4 55% 50%)"` or `"var(--primary)"` — renders
@@ -119,38 +145,44 @@ export interface FormDialogProps<Row = unknown, Values extends FieldValues = Fie
   heroTint?: string | null
   /** Arbitrary slot below the hero header (e.g. a live preview card). */
   hero?: ReactNode
-  /** Max width in px (default 620). */
-  maxWidth?: number
+  /** Width as a step: `sm` 480 px, `md` 620 px (default), `lg` 800 px, `xl` 1024 px. */
+  size?: FormDialogSize
+  /** A square before caption and title, e.g. the icon of the kind of record; in the tone of `iconTone`. */
+  icon?: IconComponent
+  /** Tone of the icon's square. Default `neutral`. */
+  iconTone?: Tone
   /** Escape hatch: keeps the centred dialog below `md` instead of the
    *  bottom sheet. */
   disableMobileSheet?: boolean
-  /** When omitted → view-only mode: no submit button, the cancel button
-   *  becomes a "Close" button. With `form` the submit stays and defaults to
-   *  the save label. */
-  submitLabel?: ReactNode
-  /** Colour of the submit button. Default `primary`. */
-  submitTone?: ButtonTone
+  /**
+   * What the submit does, which gives its label and icon (A-27): `create` ("Create", plus), `save` ("Save", check).
+   * Default `save` with `form` or `submitLabel`; without either the dialog only shows and closes.
+   */
+  purpose?: FormDialogPurpose
+  /** A label of its own for the submit, e.g. "Create ticket"; default the label of `purpose`. */
+  submitLabel?: string
+  /** `destructive` for a submit that deletes or cannot be undone; otherwise the submit is the primary button. */
+  submitTone?: 'destructive'
   submitDisabled?: boolean
   /** Submit is running: spinner icon, clicks ignored, Cancel disabled. With
    *  `form` it follows `form.saving`. */
   submitBusy?: boolean
-  /** Leading submit icon (default: `Check` for `success`, none otherwise).
-   *  Replaced by a spinner while `submitBusy`. */
-  submitIcon?: IconComponent
   /** Footer cancel label. Takes precedence over `labels.cancel` /
    *  `labels.close`. */
   cancelLabel?: ReactNode
-  /** Info note on the left of the footer (small text with info icon). */
-  footerInfo?: ReactNode
-  /** Extra buttons in the footer's right group, left of Cancel/Submit —
-   *  for detail dialogs with several actions. */
-  footerActions?: ReactNode
+  /** A note on the left of the footer, in small text with an info icon, cut to one line. */
+  footerInfo?: string
+  /**
+   * Actions beside cancel and submit, e.g. the parallel answers of a detail dialog: outline buttons, the first two
+   * as buttons, the rest in a menu. Side actions such as "delete" go into `secondaryActions`.
+   */
+  footerActions?: Action[]
   /** Required in form mode without `form` (with `submitLabel`), ignored in
    *  view-only mode. With `form` the submit runs `form.submit`. */
   onSubmit?: () => void | Promise<void>
   /** Runs instead of closing, after the question when `form` holds changes. */
   onCancel?: () => void
-  /** Renders `href` actions of `secondaryActions`; default a plain anchor. */
+  /** Renders `href` actions of the head and the footer; default the link component of `UiProviders`, else a plain anchor. */
   linkComponent?: ActionLinkComponent
   /** Body — usually several `<FormSection>`s. */
   children: ReactNode
@@ -206,6 +238,21 @@ function HeaderActions({actions, linkComponent}: {actions: Action[]; linkCompone
   )
 }
 
+function FooterActions({actions, linkComponent}: {actions: Action[]; linkComponent?: ActionLinkComponent}) {
+  const shown = visibleActions(actions)
+  if (shown.length === 0) return null
+  const buttons = shown.slice(0, MAX_FOOTER_ACTIONS)
+  const overflow = shown.slice(MAX_FOOTER_ACTIONS)
+  return (
+    <div data-slot="footer-actions" className="flex items-center gap-2">
+      <ActionMenu actions={overflow} size="md" align="end" linkComponent={linkComponent} />
+      {buttons.map(action => (
+        <ActionButton key={action.id} action={action} variant="outline" size="md" linkComponent={linkComponent} />
+      ))}
+    </div>
+  )
+}
+
 function SecondaryActions({actions, linkComponent}: {actions: Action[]; linkComponent?: ActionLinkComponent}) {
   const shown = visibleActions(actions)
   if (shown.length === 0) return null
@@ -232,13 +279,15 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
   headerEnd,
   heroTint,
   hero,
-  maxWidth = 620,
+  size = 'md',
+  icon: Icon,
+  iconTone = 'neutral',
+  purpose: purposeProp,
   disableMobileSheet,
   submitLabel,
-  submitTone = 'primary',
+  submitTone,
   submitDisabled,
   submitBusy: submitBusyProp = false,
-  submitIcon,
   cancelLabel,
   footerInfo,
   footerActions,
@@ -260,14 +309,16 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
   const titleErrorId = useId()
   // A form that saves per field has nothing to submit: the footer closes.
   const fieldMode = form?.saveMode === 'field'
-  const viewOnly = (form === undefined && submitLabel === undefined) || fieldMode
-  const effectiveSubmitLabel = submitLabel ?? saveLabels.save
+  const viewOnly = (form === undefined && submitLabel === undefined && purposeProp === undefined) || fieldMode
+  const purpose = purposeProp ?? 'save'
+  const effectiveSubmitLabel = submitLabel ?? (purpose === 'create' ? l.create : saveLabels.save)
+  const submitIcon = submitTone === 'destructive' ? undefined : purpose === 'create' ? Plus : Check
   const submitBusy = form === undefined ? submitBusyProp : form.saving
   const effectiveCancelLabel = cancelLabel ?? (viewOnly ? l.close : l.cancel)
 
   const contentRef = useRef<HTMLDivElement>(null)
   const keys = useLabels('shortcuts', DEFAULT_SHORTCUT_LABELS)
-  useActionShortcuts([...(headerActions ?? []), ...(secondaryActions ?? [])], {ref: contentRef, id: 'dialog', label: typeof title === 'string' ? title : keys.actions})
+  useActionShortcuts([...(headerActions ?? []), ...(secondaryActions ?? []), ...(footerActions ?? [])], {ref: contentRef, id: 'dialog', label: typeof title === 'string' ? title : keys.actions})
   // Handled by the dialog itself; listed in the shortcut overview.
   useShortcuts([...(submitShortcut && !viewOnly ? [{id: 'submit', shortcut: SUBMIT_SHORTCUT, label: keys.submit}] : []), {id: 'close', shortcut: 'escape', label: viewOnly ? l.close : keys.cancel}], {ref: contentRef})
   const returnFocus = useRef<HTMLElement | null>(null)
@@ -370,7 +421,7 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
           style={
             mobileSheet
               ? {maxWidth: 'none', width: '100%', maxHeight: '92dvh'}
-              : {maxWidth, width: 'calc(100vw - 32px)'}
+              : {maxWidth: SIZE_WIDTH[size], width: 'calc(100vw - 32px)'}
           }
           onOpenAutoFocus={event => {
             if (form === undefined) return
@@ -435,6 +486,11 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
             style={heroStyle}
           >
             <div className="flex items-start justify-between gap-4 mb-4">
+              {Icon && (
+                <div data-slot="dialog-icon" data-tone={iconTone} className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', ICON_TONE[iconTone])}>
+                  <Icon aria-hidden className="size-5" />
+                </div>
+              )}
               <div className="@container/dialog-header min-w-0 flex-1">
                 <div className="flex flex-col gap-2 @md/dialog-header:flex-row @md/dialog-header:items-end @md/dialog-header:gap-4">
                   <div className="min-w-0 flex-1">
@@ -514,7 +570,7 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
               )}
             </div>
             <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end ml-auto">
-              {footerActions}
+              {footerActions !== undefined && <FooterActions actions={footerActions} linkComponent={linkComponent} />}
               <Button
                 type="button"
                 variant="ghost"
@@ -528,8 +584,8 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
                 <Button
                   type="button"
                   size="md"
-                  tone={submitTone}
-                  icon={submitBusy ? Loader2 : (submitIcon ?? (submitTone === 'success' ? Check : undefined))}
+                  tone={submitTone ?? 'primary'}
+                  icon={submitBusy ? Loader2 : submitIcon}
                   busy={submitBusy}
                   disabled={submitDisabled}
                   onClick={handleSubmit}

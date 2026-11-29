@@ -4,7 +4,7 @@
 
 import {describeFilter, filterOperators, removeFilter, setFilter, toggleFilterValue} from '../../lib/collection'
 import type {FilterCondition, FilterDescription, FilterOperator, FilterOperatorLabels} from '../../lib/collection'
-import {filterOperatorGroup, isSameFilterSet} from '../../lib/collection-state'
+import {filterOperatorGroup, isSameFilterSet, maxFilterValues} from '../../lib/collection-state'
 import {dependencyIdsOf, getFieldReference, getFieldValue} from '../../lib/fields'
 import type {FieldDefinition, FieldReference} from '../../lib/fields'
 import type {DateRangePresetLabels} from '../../atoms/DateRangePicker'
@@ -57,7 +57,10 @@ export function dropDependentFilters<Row>(
 }
 
 export interface FilterWriter {
-  /** Adds the value to the field's condition with this operator, or removes it. */
+  /**
+   * Adds the value to the field's condition with this operator, or removes it. A field that takes one value
+   * (`maxValues: 1`) takes it in place of the one it holds; one that has reached a higher limit stays as it is.
+   */
   toggle: (fieldId: string, value: string, operator?: FilterOperator) => void
   /** Sets a condition. It takes the place of `replaces` when that condition is set, else of the field's condition in the same operator group. */
   put: (condition: FilterCondition, replaces?: FilterCondition) => void
@@ -84,7 +87,20 @@ export function filterWriter<Row>(collection: WritableCollection<Row>): FilterWr
     collection.setFilters(base !== undefined && isSameFilterSet(kept, base) ? base : kept)
   }
   return {
-    toggle: (fieldId, value, operator) => write(toggleFilterValue(collection.state.filters, fieldId, value, operator)),
+    toggle: (fieldId, value, operator = 'in') => {
+      const {filters} = collection.state
+      const field = collection.fields.find(candidate => candidate.id === fieldId)
+      const max = field === undefined ? undefined : maxFilterValues(field)
+      const current = filters.find(condition => condition.field === fieldId && condition.operator === operator)
+      if (max !== undefined && current !== undefined && !current.values.includes(value)) {
+        if (max === 1) {
+          write(filters.map(condition => (condition === current ? {...condition, values: [value]} : condition)))
+          return
+        }
+        if (current.values.length >= max) return
+      }
+      write(toggleFilterValue(filters, fieldId, value, operator))
+    },
     put: (condition, replaces) => {
       const {filters} = collection.state
       const at = replaces === undefined ? -1 : filters.findIndex(entry => entry.field === replaces.field && entry.operator === replaces.operator)

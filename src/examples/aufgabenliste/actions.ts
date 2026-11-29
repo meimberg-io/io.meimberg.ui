@@ -6,7 +6,7 @@ import {z} from 'zod'
 import {actionInput, defineFields, toast} from '../../index'
 import type {Action, RowActions} from '../../index'
 import {AddIcon, CalendarClock, DeleteIcon, EditIcon, FolderInput, Hourglass, RefreshCw} from '../../particles/icons'
-import {CONTEXTS, type ContextId} from '../contexts'
+import {CONTEXTS, contextField, type ContextId} from '../contexts'
 import {dayFromToday} from '../today'
 import {LISTS, type Task} from './fields'
 
@@ -26,7 +26,7 @@ interface MoveValues {
 }
 
 const moveFields = defineFields<MoveValues>([
-  {id: 'context', label: 'Bereich', type: 'select', options: CONTEXTS.map(({value, label}) => ({value, label}))},
+  contextField<MoveValues>(),
   {
     id: 'list',
     label: 'Liste',
@@ -103,6 +103,7 @@ export function taskRowActions(task: Task, handlers: TaskHandlers): RowActions {
         label: 'Löschen',
         icon: DeleteIcon,
         tone: 'destructive',
+        confirm: {title: 'Aufgabe löschen?', description: `„${task.title}" ist danach nicht mehr da.`},
         run: () => {
           handlers.remove(task)
           toast.success('Aufgabe gelöscht.')

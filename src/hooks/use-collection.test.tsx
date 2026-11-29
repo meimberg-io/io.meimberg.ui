@@ -400,6 +400,33 @@ describe('useCollection', () => {
     })
   })
 
+  describe('pinned filters', () => {
+    it('takes the pinned filters of the active view, else those of the defaults, and keeps none in the state', () => {
+      const {result} = setup({defaults: {density: 'compact', pinnedFilters: ['due']}})
+      expect(result.current.pinnedFilters).toEqual(['due'])
+      expect(result.current.state).toEqual({...DEFAULT_COLLECTION_STATE, density: 'compact'})
+      expect(result.current.dirty).toBe(false)
+      act(() => result.current.setView('open'))
+      expect(result.current.pinnedFilters).toEqual(['status'])
+    })
+
+    it('keeps the list while it is the same, and gives a collection without defaults none', () => {
+      const {result, rerender} = setup({defaults: {pinnedFilters: ['due']}})
+      const first = result.current.pinnedFilters
+      rerender({defaults: {pinnedFilters: ['due']}})
+      expect(result.current.pinnedFilters).toBe(first)
+      rerender({defaults: undefined})
+      expect(result.current.pinnedFilters).toEqual([])
+    })
+
+    it('lets a view saved from a view that takes the defaults take them as well', () => {
+      const {result, onUserViewsChange} = setupControlled({defaults: {pinnedFilters: ['due']}})
+      act(() => void result.current.saveViewAs!('Everything'))
+      expect(onUserViewsChange.mock.calls[0][0][0]).not.toHaveProperty('pinnedFilters')
+      expect(result.current.pinnedFilters).toEqual(['due'])
+    })
+  })
+
   describe('rows', () => {
     it('filters and searches in client mode', () => {
       const {result} = setup()

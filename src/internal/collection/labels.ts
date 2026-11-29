@@ -63,8 +63,6 @@ export interface FilterMenuLabels {
   trigger: string
   /** Added to the accessible name of the trigger; `{count}` is the number of conditions. */
   activeCount: string
-  /** Added to the accessible name of the trigger; `{count}` is the number of pinned filters the toolbar has no room for. */
-  hiddenCount: string
   /** Accessible name of the list of fields. */
   fields: string
   searchFields: string
@@ -99,12 +97,13 @@ export interface FilterMenuLabels {
   ofView: string
   /** Hint below the values of a filter that takes a limited number of them; `{count}` is that number. */
   maxValues: string
+  /** The entry of a quick filter that takes one value and clears it: every row. */
+  all: string
 }
 
 export const defaultFilterMenuLabels: FilterMenuLabels = {
   trigger: 'Filter',
   activeCount: '{count} active',
-  hiddenCount: '{count} more pinned filters in the menu',
   fields: 'Fields',
   searchFields: 'Search fields…',
   noFields: 'No field matches',
@@ -128,6 +127,7 @@ export const defaultFilterMenuLabels: FilterMenuLabels = {
   chipNoDate: 'No date',
   ofView: 'Always in "{view}"',
   maxValues: 'At most {count}',
+  all: 'All',
 }
 
 export interface DisplayMenuLabels {
@@ -201,6 +201,8 @@ export interface ToolbarLabels {
   matchCountOne: string
   /** The number of matches while filters or the search reduce the rows; `{total}` is the number of all rows. */
   matchCountOf: string
+  /** The menu at the end of the quick filters that holds those without room in the row. */
+  moreFilters: string
 }
 
 export const defaultToolbarLabels: ToolbarLabels = {
@@ -213,6 +215,7 @@ export const defaultToolbarLabels: ToolbarLabels = {
   matchCount: '{count} results',
   matchCountOne: '{count} result',
   matchCountOf: '{count} of {total}',
+  moreFilters: 'More filters',
 }
 
 export interface FilterRowLabels {

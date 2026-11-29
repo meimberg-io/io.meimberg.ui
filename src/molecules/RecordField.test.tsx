@@ -428,10 +428,10 @@ describe('RecordField saving explicitly', () => {
         <RecordField name="status" appearance="chip" />
       </Harness>,
     )
-    const chip = screen.getByRole('combobox', {name: 'Status: Open'})
+    const chip = screen.getByRole('button', {name: 'Status: Open'})
     await user.click(chip)
-    await user.click(await screen.findByRole('option', {name: 'Done'}))
-    expect(await screen.findByRole('combobox', {name: 'Status: Done'})).toBeInTheDocument()
+    await user.click(await screen.findByRole('menuitemradio', {name: 'Done'}))
+    expect(await screen.findByRole('button', {name: 'Status: Done'})).toBeInTheDocument()
     expect(screen.getByTestId('dirty')).toHaveTextContent('true')
   })
 

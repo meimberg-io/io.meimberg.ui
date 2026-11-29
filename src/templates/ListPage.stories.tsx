@@ -10,7 +10,7 @@ import type {ReactNode} from 'react'
 import type {Decorator, Meta, StoryObj} from '@storybook/react-vite'
 import {expect, userEvent, within} from 'storybook/test'
 import {InfoBanner} from '../atoms/InfoBanner'
-import {RequestRow, RequestTile, requestBulkActions, requestRowActions} from '../internal/record-list/story-parts'
+import {requestRow, requestBulkActions, requestRowActions, requestTile} from '../internal/record-list/story-parts'
 import type {Action} from '../lib/actions'
 import {KpiTile} from '../molecules/KpiTile'
 import {AppSidebar, type SidebarNavGroup} from '../organisms/AppSidebar'
@@ -80,8 +80,8 @@ const DISPLAY_OPTIONS: DisplayOption[] = [
 
 const CONTENT = {
   table: <CollectionTable<ServiceRequest> aria-label="Service requests" pinned={['id', 'title']} />,
-  list: <CollectionList<ServiceRequest> aria-label="Service requests" renderRow={request => <RequestRow request={request} />} />,
-  tiles: <CollectionTiles<ServiceRequest> aria-label="Service requests" renderTile={request => <RequestTile request={request} />} />,
+  list: <CollectionList<ServiceRequest> aria-label="Service requests" renderRow={requestRow} />,
+  tiles: <CollectionTiles<ServiceRequest> aria-label="Service requests" renderTile={requestTile} />,
 }
 
 // Each tile is bound to a filter of the collection (R-06): a click sets it in the toolbar and the filter row shows it.
@@ -231,7 +231,7 @@ export const CountsAndChips: Story = {
         tiles: (
           <CollectionTiles<ServiceRequest>
             aria-label="Service requests"
-            renderTile={request => <RequestTile request={request} />}
+            renderTile={requestTile}
             groupDescription={({key}) => (key === 'waiting' ? 'Waiting for an answer of the requester' : undefined)}
           />
         ),

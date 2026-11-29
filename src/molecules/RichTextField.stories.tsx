@@ -10,8 +10,10 @@ const meta: Meta<typeof RichTextField> = {
       description: {
         component:
           'Formatted text as one field (gap 37), the input of a `richText` field; the value is Markdown. `edit` stands open and commits when the ' +
-          'focus leaves editor, toolbar and popovers. `read` shows the text with an edit button and turns back into text on "Done" or when the ' +
-          'focus leaves. `readOnly` is the read view. Imported from `@meimberg/ui/molecules/rich-text-field`, because the editor is heavy.',
+          'focus leaves editor, toolbar and popovers. `read` shows the text on a surface with the border of a field and an edit button at its ' +
+          'head, and turns back into text on "Done" or when the focus leaves. `readOnly` is the read view on a muted surface. Where it reads, ' +
+          'headings of the text are no larger than the body text, a long text stands in `maxHeight` (default 240 px) with "Show more", and an ' +
+          'empty one shows its placeholder on the surface. Imported from `@meimberg/ui/molecules/rich-text-field`, because the editor is heavy.',
       },
     },
   },
@@ -19,6 +21,21 @@ const meta: Meta<typeof RichTextField> = {
 
 export default meta
 type Story = StoryObj<typeof RichTextField>
+
+const WITH_HEADINGS = `# Handover
+
+The customer wants the **monthly report** to arrive before the board meeting.
+
+## Steps
+
+1. Export from the *billing* system
+2. Check the open items with finance
+
+### Note
+
+Due by the 5th.`
+
+const LONG = Array.from({length: 6}, (_, index) => `## Part ${index + 1}\n\nThe report lists every open item of the month with its owner, the amount and the date it is due.`).join('\n\n')
 
 const TEXT = `The customer wants the **monthly report** to arrive before the board meeting.
 
@@ -68,4 +85,34 @@ export const Invalid: Story = {
 
 export const Disabled: Story = {
   render: () => <Demo disabled />,
+}
+
+/** Headings of the text read at the size of the body, only heavier: never above the label of the field. */
+export const ReadWithHeadings: Story = {
+  name: 'Read with headings',
+  render: () => <Demo initial={WITH_HEADINGS} mode="read" />,
+}
+
+/** A long text stands in a limited height; "Show more" opens it. */
+export const ReadLong: Story = {
+  name: 'Read, long',
+  render: () => <Demo initial={LONG} mode="read" />,
+}
+
+/** Two texts one under the other: each surface ends where its field ends. */
+export const TwoFields: Story = {
+  name: 'Two fields, one under the other',
+  render: () => (
+    <div className="flex w-[36rem] flex-col gap-4">
+      <FormField label="Description">
+        <RichTextField value={WITH_HEADINGS} onChange={() => {}} mode="read" />
+      </FormField>
+      <FormField label="Own note">
+        <RichTextField value="" onChange={() => {}} mode="read" placeholder="Add a note…" />
+      </FormField>
+      <FormField label="History">
+        <RichTextField value={TEXT} onChange={() => {}} readOnly />
+      </FormField>
+    </div>
+  ),
 }

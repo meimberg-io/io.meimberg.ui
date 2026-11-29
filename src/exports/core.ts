@@ -9,6 +9,7 @@ export type { Breakpoint, ControlSize, IconComponent, Tone } from '../lib/varian
 
 // Provider-Contract (Contexts, die @meimberg/ui voraussetzt).
 export { UiProviders } from '../providers'
+export { ActionConfirmHostProvider, type ActionConfirmLabels } from '../internal/action-confirm/ActionConfirmHostProvider'
 export type { UiProvidersProps } from '../providers'
 export { UiLinkProvider, useLinkComponent } from '../hooks/link-context'
 export type { LinkComponent, UiLinkProviderProps } from '../hooks/link-context'

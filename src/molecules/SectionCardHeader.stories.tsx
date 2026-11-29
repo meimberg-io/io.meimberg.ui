@@ -1,5 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import type {ReactNode} from 'react'
+import {Plus} from '../particles/icons'
 import {SectionCardHeader} from './SectionCardHeader'
 
 const meta: Meta<typeof SectionCardHeader> = {
@@ -50,11 +51,7 @@ export const WithAction: Story = {
       <SectionCardHeader
         title="Current tasks"
         subtitle="5 open · 2 overdue"
-        action={
-          <a href="#" className="caption text-primary-text hover:underline">
-            View all →
-          </a>
-        }
+        actions={[{id: 'all', label: 'View all', href: '#', link: true}]}
       />
       <PlaceholderBody />
     </Frame>
@@ -74,11 +71,10 @@ export const BaseSizeWithCount: Story = {
             <span className="caption text-muted-foreground tabular-nums">(12)</span>
           </>
         }
-        action={
-          <a href="#" className="caption text-primary-text hover:underline">
-            + New project
-          </a>
-        }
+        actions={[
+          {id: 'new', label: 'New project', icon: Plus, iconOnly: true, run: () => {}},
+          {id: 'all', label: 'View all', href: '#', link: true},
+        ]}
       />
       <PlaceholderBody />
     </Frame>

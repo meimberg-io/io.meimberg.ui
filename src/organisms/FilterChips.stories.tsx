@@ -5,7 +5,8 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
 import type {FieldDefinition} from '../lib/fields'
-import {chipServiceRequestFields, StoryCollection, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
+import {CircleCheck, CircleDashed, CircleDot, CirclePause, CirclePlay} from '../particles/icons'
+import {chipServiceRequestFields, serviceRequestFields, StoryCollection, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 import {FilterChips, type FilterChipsProps} from './FilterChips'
 import {FilterRow} from './FilterRow'
 
@@ -17,6 +18,15 @@ const meta: Meta<typeof FilterChips> = {
 export default meta
 
 type Story = StoryObj<typeof meta>
+
+const STATUS_ICONS = {new: CircleDashed, planned: CircleDot, active: CirclePlay, waiting: CirclePause, done: CircleCheck} as const
+
+/** The chip fields with an icon per status. */
+const iconStatusFields: FieldDefinition<ServiceRequest>[] = chipServiceRequestFields.map(field =>
+  field.id === 'status' && field.type === 'select'
+    ? {...field, options: field.options.map(option => ({...option, icon: STATUS_ICONS[option.value as keyof typeof STATUS_ICONS]}))}
+    : field,
+)
 
 /** The chips above the filter row, which reads the same condition in words. */
 function Chips({chips, width, ...options}: StoryCollectionOptions & {chips: FilterChipsProps[]; width?: number}) {
@@ -49,9 +59,19 @@ export const WithCounts: Story = {
   render: () => <Chips filterCounts initialState={{filters: [{field: 'status', operator: 'in', values: ['new']}]}} chips={[{field: 'status'}]} />,
 }
 
-/** A yes/no field is one toggle with the label of the field. */
+/** A yes/no field that asks for chips (`filterAs: 'chips'`): a yes and a no chip that exclude each other. */
 export const YesNo: Story = {
   render: () => <Chips filterCounts chips={[{field: 'billable'}]} />,
+}
+
+/** A yes/no field without `filterAs: 'chips'` is one toggle named by the field: pressed, it keeps the billable requests. */
+export const Toggle: Story = {
+  render: () => <Chips fields={serviceRequestFields} views={[]} filterCounts chips={[{field: 'billable'}]} />,
+}
+
+/** The status with an icon per option: the icon stands before the label of each chip, in the tone of its option. */
+export const WithIcons: Story = {
+  render: () => <Chips fields={iconStatusFields} filterCounts chips={[{field: 'status'}]} />,
 }
 
 /** A date field offers its `filterChips`; one of them is set at a time. */

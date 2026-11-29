@@ -54,11 +54,11 @@ describe('reasons of locked chips', () => {
     expect(screen.getAllByText('Set by the plan')).toHaveLength(1)
     const reason = screen.getByText(NOT_HERE)
     expect(reason.closest('[data-slot="chip-reasons"]')).not.toBeNull()
-    const status = screen.getByRole('combobox', {name: 'Status: Open'})
+    const status = screen.getByRole('button', {name: 'Status: Open'})
     expect(status).toBeDisabled()
     expect(status.getAttribute('aria-describedby')?.split(' ')).toContain(reason.id)
-    expect(screen.getByRole('combobox', {name: 'Priority'}).getAttribute('aria-describedby')?.split(' ')).toContain(reason.id)
-    expect(screen.getByRole('combobox', {name: 'Owner'})).not.toHaveAttribute('aria-describedby')
+    expect(screen.getByRole('button', {name: 'Priority'}).getAttribute('aria-describedby')?.split(' ')).toContain(reason.id)
+    expect(screen.getByRole('button', {name: 'Owner'})).not.toHaveAttribute('aria-describedby')
   })
 
   it('show at the chip as a tooltip, also from the keyboard', async () => {
@@ -74,8 +74,8 @@ describe('reasons of locked chips', () => {
     renderWithUi(<Row entries={[]} single />)
     const note = screen.getByText(NOT_HERE)
     expect(note).toHaveAttribute('data-slot', 'form-field-note')
-    expect(screen.getByRole('combobox', {name: 'Status: Open'})).toHaveAttribute('aria-describedby', note.id)
-    await user.hover(screen.getByRole('combobox', {name: 'Status: Open'}).closest('[data-slot="locked-chip"]')!)
+    expect(screen.getByRole('button', {name: 'Status: Open'})).toHaveAttribute('aria-describedby', note.id)
+    await user.hover(screen.getByRole('button', {name: 'Status: Open'}).closest('[data-slot="locked-chip"]')!)
     expect(await screen.findByRole('tooltip')).toHaveTextContent(NOT_HERE)
   })
 

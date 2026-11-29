@@ -26,6 +26,26 @@ export function countChips<Row>(set: FilterChipSet, fieldId: string, collection:
   return Object.fromEntries(set.chips.map(chip => [chip.key, applyFilters(rows, collection.fields, [chip.condition], options).length]))
 }
 
+/**
+ * The number of rows behind each value of a choice field's quick filter, where the collection knows them: the
+ * numbers of the app from `filterCounts`, or, with `filterCounts: true` in client mode, the rows that match everything
+ * but the field's own filter and carry the value. `undefined` without numbers.
+ */
+export function countValues<Row>(
+  fieldId: string,
+  values: readonly string[],
+  collection: CountingCollection<Row>,
+): Record<string, number> | undefined {
+  const {filterCounts} = collection
+  if (typeof filterCounts === 'object') return filterCounts[fieldId]
+  if (filterCounts !== true || collection.mode === 'server') return undefined
+  const rows = collection.rowsIgnoringFilter(fieldId)
+  const options = {today: collection.today, weekStartsOn: collection.weekStartsOn, me: collection.currentUser?.id}
+  return Object.fromEntries(
+    values.map(value => [value, applyFilters(rows, collection.fields, [{field: fieldId, operator: 'in', values: [value]}], options).length]),
+  )
+}
+
 /** The conditions a pill offers, one per value it can name; `null` when a pill of the type offers no such list. */
 function pillConditions<Row>(field: FieldDefinition<Row>): FilterCondition[] | null {
   if (field.type !== 'boolean') return null

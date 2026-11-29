@@ -102,7 +102,7 @@ describe('DataTable with rowHref', () => {
 })
 
 describe('RowList with rowHref', () => {
-  const renderRow = (ticket: Ticket) => <span>{ticket.title}</span>
+  const renderRow = (ticket: Ticket) => ({title: <span>{ticket.title}</span>})
 
   it('makes the whole entry a link named by its content', () => {
     render(<RowList<Ticket> rows={tickets} getRowId={getRowId} renderRow={renderRow} rowHref={rowHref} linkComponent={AppLink} />)
@@ -132,7 +132,7 @@ describe('RowList with rowHref', () => {
 describe('ListPage and ListDetailPage with rowHref', () => {
   function Tickets({detail}: {detail: boolean}) {
     const collection = useCollection({id: 'tickets', fields, rows: tickets, getRowId, viewTypes: ['table', 'list']})
-    const content = {table: <CollectionTable<Ticket> />, list: <CollectionList<Ticket> renderRow={ticket => <span>{ticket.title}</span>} />}
+    const content = {table: <CollectionTable<Ticket> />, list: <CollectionList<Ticket> renderRow={ticket => ({title: ticket.title})} />}
     if (!detail) return <ListPage title="Tickets" collection={collection} content={content} rowHref={rowHref} linkComponent={AppLink} />
     return (
       <ListDetailPage

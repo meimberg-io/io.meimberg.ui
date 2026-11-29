@@ -22,7 +22,7 @@ import {LISTS, PRIORITY_OPTIONS, getTaskId, taskFields, type Task} from './field
 import {SegmentBar} from './SegmentBar'
 import {checkTaskSave, listFor, type TaskValues} from './form'
 import {TaskDialog} from './TaskDialog'
-import {TaskRow} from './TaskRow'
+import {taskRow} from './TaskRow'
 import {taskDefaults, taskViews} from './views'
 
 /** The dialog that is open: for a new task, or for the task with this id. */
@@ -115,7 +115,7 @@ function AufgabenlistePage({options, dialog: initialDialog}: AufgabenlisteProps)
       list: (
         <CollectionList<Task>
           aria-label="Aufgaben"
-          renderRow={task => <TaskRow task={task} onToggleDone={toggleDone} />}
+          renderRow={task => taskRow(task, {onToggleDone: toggleDone})}
           groupDescription={dueHint}
           groupSummary={prioritySummary}
         />

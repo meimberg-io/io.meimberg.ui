@@ -19,7 +19,7 @@ import {
   type FieldDefinition,
 } from '../../index'
 import {getTaskId, taskFields, type Task} from '../aufgabenliste/fields'
-import {TaskRow} from '../aufgabenliste/TaskRow'
+import {taskRow} from '../aufgabenliste/TaskRow'
 import {TODAY} from '../today'
 import {panelDefaults} from './fields'
 
@@ -62,7 +62,7 @@ export function TaskPanel({id, title, description, tasks, fields = taskFields, d
     <CollectionSection<Task> framed title={title} description={description} actions={actions} collection={collection} headingLevel={2} footer={false}>
       <CollectionList<Task>
         aria-label={title}
-        renderRow={task => <TaskRow task={task} onToggleDone={onToggleDone} showContext={false} />}
+        renderRow={task => taskRow(task, {onToggleDone, showContext: false})}
         groupDescription={weekday}
         empty={
           <Text variant="body-sm" tone="neutral" className="px-4 py-6 text-center">

@@ -16,7 +16,7 @@
 import {useMemo, useState} from 'react'
 import type {ButtonHTMLAttributes, ReactNode} from 'react'
 import {format, parseISO, startOfDay} from 'date-fns'
-import {CalendarDays, X} from '../particles/icons'
+import {CalendarDays, ChevronDown, X} from '../particles/icons'
 import {Calendar} from '../ui/calendar'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {cn} from '../lib/cn'
@@ -26,7 +26,7 @@ import type {FieldDateRange} from '../lib/fields'
 import {useIsMobile} from '../hooks/use-mobile'
 import {useFormFieldId} from '../molecules/FormField'
 import {useDateLocale, useLabels, useUiLocale} from '../i18n/context'
-import {pickerTriggerClass, type PickerSize} from './internal/pickerTrigger'
+import {isCompactPicker, pickerTriggerClass, type PickerSize} from './internal/pickerTrigger'
 import {usePickerTriggerName} from './internal/pickerTriggerName'
 
 export type DateRangePickerSize = PickerSize
@@ -106,7 +106,7 @@ export interface DateRangePickerProps
   clearable?: boolean
   placeholder?: ReactNode
   disabled?: boolean
-  /** Without `size` the trigger is full width and its height follows the density tier. `lg` 40 px, `sm` 32 px. */
+  /** Without `size` the trigger is full width and its height follows the density tier. `lg` 40 px, `sm` 32 px, `xs` 26 px as a chip. */
   size?: DateRangePickerSize
   /** Opens the popover on mount. */
   defaultOpen?: boolean
@@ -202,17 +202,18 @@ export function DateRangePicker({
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       {/* The clear button is a sibling of the trigger: a button inside a button is not valid. */}
-      <div className={cn('relative', size === 'sm' ? 'inline-flex' : 'flex')}>
+      <div className={cn('relative', isCompactPicker(size) ? 'inline-flex max-w-full' : 'flex')}>
         <PopoverTrigger
           {...rest}
           {...name.triggerProps}
           id={ownId ?? contextId}
           type="button"
           disabled={disabled}
-          className={pickerTriggerClass(size, cn(showClear && 'pr-8', className))}
+          className={pickerTriggerClass(size, cn(showClear && (size === 'xs' ? 'pr-6' : 'pr-8'), className))}
         >
           <CalendarDays width={14} height={14} className="text-muted-foreground shrink-0" aria-hidden="true" />
           <span id={name.textId} className={cn('flex-1 truncate', !hasValue && 'text-muted-foreground')}>{triggerText}</span>
+          {size === 'xs' && !showClear && <ChevronDown aria-hidden className="size-[11px]! text-muted-foreground" />}
         </PopoverTrigger>
         {name.labelElement}
         {showClear && (
@@ -220,7 +221,7 @@ export function DateRangePicker({
             type="button"
             aria-label={l.clear}
             onClick={() => onChange({from: null, to: null})}
-            className="absolute right-2 top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(size === 'xs' ? 'right-1.5 [&_svg]:size-3' : 'right-2', 'absolute top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}
           >
             <X width={14} height={14} aria-hidden="true" />
           </button>
