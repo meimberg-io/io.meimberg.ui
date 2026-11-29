@@ -18,9 +18,10 @@ export default defineConfig({
     // A loaded machine needs longer than the default five seconds for two identical frames.
     timeout: 15_000,
     // `threshold: 0` compares colours exactly. `maxDiffPixels` tolerates the
-    // few pixels of antialiasing that differ between runs of the same build;
-    // a colour or layout change moves far more than that.
-    toHaveScreenshot: {animations: 'disabled', caret: 'hide', maxDiffPixels: 8, threshold: 0},
+    // few pixels of antialiasing on rounded edges that differ between the
+    // development machine and the CI runner (up to 13 measured); a colour or
+    // layout change moves far more than that.
+    toHaveScreenshot: {animations: 'disabled', caret: 'hide', maxDiffPixels: 16, threshold: 0},
   },
   use: {
     ...devices['Desktop Chrome'],
