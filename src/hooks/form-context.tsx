@@ -51,7 +51,12 @@ export interface RecordFormShared {
   elements: Map<string, HTMLElement>
   /** The sections of the page that shows the form, so a field without an element still takes its place in the order. */
   sections: RecordFormSections | null
+  /** Names for the error overview by the prefix they cover, e.g. the rows of a `RecordRows`. */
+  labels: Map<string, FormLabelResolver>
 }
+
+/** Names a field inside a prefix for the error overview, e.g. `positions.1.price`; `undefined` leaves it to others. */
+export type FormLabelResolver = (name: string) => string | undefined
 
 export interface RecordFormSections {
   sections: readonly RecordSection[]
@@ -64,7 +69,7 @@ export function recordFormShared(form: {readonly methods: {readonly control: obj
   const key = form.methods.control
   let entry = shared.get(key)
   if (entry === undefined) {
-    entry = {summary: null, elements: new Map(), sections: null}
+    entry = {summary: null, elements: new Map(), sections: null, labels: new Map()}
     shared.set(key, entry)
   }
   return entry
@@ -97,5 +102,21 @@ export function useRecordFormSections(
       if (entry.sections === own) entry.sections = null
     }
   }, [control, sections, layout])
+}
+
+/**
+ * Lets the error overview name the fields inside `prefix`, e.g. "Row 2 · Price" for `positions.1.price`; returns
+ * the unregister. The resolver of the longest prefix that covers a name asks first.
+ */
+export function registerFormLabel(
+  form: {readonly methods: {readonly control: object}},
+  prefix: string,
+  resolve: FormLabelResolver,
+): () => void {
+  const labels = recordFormShared(form).labels
+  labels.set(prefix, resolve)
+  return () => {
+    if (labels.get(prefix) === resolve) labels.delete(prefix)
+  }
 }
 

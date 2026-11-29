@@ -4,6 +4,7 @@ import type {Resolver, ResolverResult} from 'react-hook-form'
 import {z} from 'zod'
 import {defineFields} from '../lib/fields'
 import type {UseRecordFormOptions} from '../lib/record-components'
+import {registerFormLabel} from './form-context'
 import {FIELD_SAVED_DURATION, sameFieldValue, useRecordForm} from './use-record-form'
 
 interface Order {
@@ -167,6 +168,73 @@ describe('useRecordForm', () => {
     })
     expect(result.current.methods.getValues('title')).toBe('Renamed (stored)')
     expect(result.current.record).toBe(stored)
+  })
+
+  it('takes over from a stored record every name it holds, also one without a definition', async () => {
+    const stored = {...order, title: 'Office move (stored)', positions: [{amount: 30}]} as Order
+    const {result} = setup({
+      defaultValues: {title: 'Office move', budget: 1000, spent: 200, positions: [{amount: 10}], note: 'kept'} as OrderValues,
+      save: {mode: 'explicit', submit: () => ({ok: true, record: stored})},
+    })
+    act(() => result.current.setFieldValue('positions', [{amount: 20}]))
+    await act(async () => {
+      expect(await result.current.submit()).toBe(true)
+    })
+    expect(result.current.methods.getValues()).toEqual({title: 'Office move (stored)', budget: 1000, spent: 200, positions: [{amount: 30}], note: 'kept'})
+    expect(result.current.dirty).toBe(false)
+  })
+
+  it('names a field by the registered label of the longest prefix that covers it', async () => {
+    const {result} = setup({
+      defaultValues: {title: 'Office move', budget: 1000, spent: 200, positions: [{amount: 10}, {amount: 20}]},
+      save: {mode: 'explicit', submit: () => ({ok: false, fieldErrors: {'positions.0.amount': ['Too much'], 'positions.1.amount': ['Too little']}})},
+    })
+    const unregisterRows = registerFormLabel(result.current, 'positions', name => `Row ${Number(name.split('.')[1]) + 1} · Amount`)
+    const unregisterFirst = registerFormLabel(result.current, 'positions.0', () => 'First position')
+    act(() => result.current.setFieldValue('title', 'Changed'))
+    await act(async () => {
+      await result.current.submit()
+    })
+    expect(result.current.errors.map(entry => entry.label)).toEqual(['First position', 'Row 2 · Amount'])
+    unregisterFirst()
+    unregisterRows()
+  })
+
+  it('counts a field whose check failed outside a commit as unsaved until it is back at its stored value', async () => {
+    const schema = z.object({
+      title: z.string(),
+      budget: z.number().nullable(),
+      spent: z.number().nullable(),
+      positions: z.array(z.object({amount: z.number().max(100, 'Too much')})),
+    })
+    const {result} = setup({
+      schema,
+      defaultValues: {title: 'Office move', budget: 1000, spent: 200, positions: [{amount: 10}]},
+      save: {mode: 'field', saveField: () => undefined, saveRow: () => undefined},
+    })
+    act(() => result.current.setFieldValue('positions', [{amount: 500}]))
+    expect(result.current.dirty).toBe(false)
+    await act(async () => {
+      expect(await result.current.methods.trigger('positions.0.amount')).toBe(false)
+    })
+    expect(result.current.dirty).toBe(true)
+    expect(result.current.fieldStatus('positions')).toBe('error')
+
+    act(() => result.current.setFieldValue('positions', [{amount: 10}]))
+    expect(result.current.dirty).toBe(false)
+    expect(result.current.errors).toEqual([])
+  })
+
+  it('counts a field whose save failed as unsaved until it is back at its stored value', async () => {
+    const {result} = setup({save: {mode: 'field', saveField: () => ({ok: false, message: 'Locked'})}})
+    act(() => result.current.setFieldValue('title', 'Renamed'))
+    await act(async () => {
+      expect(await result.current.commitField('title')).toBe(false)
+    })
+    expect(result.current.dirty).toBe(true)
+    act(() => result.current.setFieldValue('title', 'Office move'))
+    expect(result.current.dirty).toBe(false)
+    expect(result.current.fieldStatus('title')).toBe('idle')
   })
 
   describe('child rows per field', () => {

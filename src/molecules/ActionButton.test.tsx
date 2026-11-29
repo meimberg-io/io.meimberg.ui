@@ -1,6 +1,9 @@
 import {describe, expect, it, vi} from 'vitest'
 import {act, render, screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import {ActionInputHostContext} from '../hooks/action-input-context'
+import type {Action} from '../lib/actions'
+import {actionInput} from '../lib/form'
 import {EditIcon} from '../particles/icons'
 import {ActionButton} from './ActionButton'
 
@@ -125,6 +128,44 @@ describe('ActionButton', () => {
       expect(button).not.toHaveAttribute('aria-haspopup')
       await user.click(button)
       expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('with input', () => {
+    const withInput: Action = {
+      id: 'transition',
+      label: 'Change status',
+      href: '/never',
+      run: vi.fn(),
+      input: actionInput({fields: [{id: 'comment', label: 'Comment', type: 'text'}], submit: () => ({ok: true})}),
+    }
+
+    it('hands the action to the host instead of running or navigating', async () => {
+      const user = userEvent.setup()
+      const open = vi.fn()
+      const onDone = vi.fn()
+      render(
+        <ActionInputHostContext.Provider value={{open}}>
+          <ActionButton action={withInput} onDone={onDone} />
+        </ActionInputHostContext.Provider>,
+      )
+      const button = screen.getByRole('button', {name: 'Change status'})
+      expect(button.tagName).toBe('BUTTON')
+      await user.click(button)
+      expect(open).toHaveBeenCalledWith(withInput, onDone)
+      expect(withInput.run).not.toHaveBeenCalled()
+    })
+
+    it('calls onDone once a run settled without an error', async () => {
+      const user = userEvent.setup()
+      const onDone = vi.fn()
+      let finish!: () => void
+      const run = () => new Promise<void>(resolve => (finish = resolve))
+      render(<ActionButton action={{id: 'sync', label: 'Sync', run}} onDone={onDone} />)
+      await user.click(screen.getByRole('button', {name: 'Sync'}))
+      expect(onDone).not.toHaveBeenCalled()
+      await act(async () => finish())
+      expect(onDone).toHaveBeenCalledTimes(1)
     })
   })
 })

@@ -4,4 +4,9 @@ export const recordRows: RecordRowsLabels = {
   add: 'Zeile hinzufügen',
   delete: 'Zeile löschen',
   empty: 'Noch keine Zeilen',
+  deleteTitle: 'Zeile löschen?',
+  deleteDescription: 'Die Zeile wird aus der Liste entfernt.',
+  deleteConfirm: 'Löschen',
+  deleteCancel: 'Abbrechen',
+  row: 'Zeile {position}',
 }

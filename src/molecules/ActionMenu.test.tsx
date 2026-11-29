@@ -1,7 +1,9 @@
 import {describe, expect, it, vi} from 'vitest'
 import {render, screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import {ActionInputHostContext} from '../hooks/action-input-context'
 import {UiI18nProvider} from '../i18n/context'
+import {actionInput} from '../lib/form'
 import {de} from '../i18n/de'
 import type {Action} from '../lib/actions'
 import {DeleteIcon, EditIcon} from '../particles/icons'
@@ -176,6 +178,38 @@ describe('ActionMenu', () => {
       await user.keyboard('{ArrowRight}')
       await user.click(await screen.findByRole('menuitem', {name: 'Open'}))
       expect(run).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('with input', () => {
+    it('hands a chosen action with input to the host', async () => {
+      const user = userEvent.setup()
+      const open = vi.fn()
+      const onDone = vi.fn()
+      const withInput: Action = {
+        id: 'transition',
+        label: 'Change status',
+        run: vi.fn(),
+        input: actionInput({fields: [{id: 'comment', label: 'Comment', type: 'text'}], submit: () => ({ok: true})}),
+      }
+      render(
+        <ActionInputHostContext.Provider value={{open}}>
+          <ActionMenu actions={[withInput]} onDone={onDone} />
+        </ActionInputHostContext.Provider>,
+      )
+      await user.click(screen.getByRole('button', {name: 'More actions'}))
+      await user.click(await screen.findByRole('menuitem', {name: 'Change status'}))
+      expect(open).toHaveBeenCalledWith(withInput, onDone)
+      expect(withInput.run).not.toHaveBeenCalled()
+    })
+
+    it('calls onDone after a chosen action ran', async () => {
+      const user = userEvent.setup()
+      const onDone = vi.fn()
+      render(<ActionMenu actions={[{id: 'archive', label: 'Archive', run: async () => {}}]} onDone={onDone} />)
+      await user.click(screen.getByRole('button', {name: 'More actions'}))
+      await user.click(await screen.findByRole('menuitem', {name: 'Archive'}))
+      await vi.waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
     })
   })
 })

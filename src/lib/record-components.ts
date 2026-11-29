@@ -521,6 +521,13 @@ export interface RecordRowsLabels {
   add: string
   delete: string
   empty: string
+  /** Title of the question before a row is deleted. */
+  deleteTitle: string
+  deleteDescription: string
+  deleteConfirm: string
+  deleteCancel: string
+  /** A row in an error message; `{position}` is its 1-based place. */
+  row: string
 }
 
 /**
@@ -542,6 +549,8 @@ export interface RecordRowsProps<Child> {
   pinned?: string[]
   /** Row actions besides delete. */
   rowActions?: (row: Child, index: number) => Action[]
+  /** Names a row in its error messages, e.g. by its title. Default `labels.row` with the row's position. */
+  rowLabel?: (row: Child, index: number) => string
   empty?: ReactNode
   'aria-label'?: string
   labels?: Partial<RecordRowsLabels>
@@ -551,13 +560,34 @@ export interface RecordRowsProps<Child> {
 
 export interface RecordHistoryLabels {
   title: string
+  /** Accessible name of the filter between all, messages and changes. */
+  filter: string
   all: string
   messages: string
   changes: string
+  /** Heading of the current day. */
+  today: string
+  /** Heading of the day before. */
+  yesterday: string
+  /** Accessible name of the message input. */
+  compose: string
   composePlaceholder: string
   send: string
+  sending: string
+  /** The message of a send that failed without saying why. */
+  sendFailed: string
   loadMore: string
+  loading: string
+  /** Below the oldest entry once nothing more can be loaded. */
+  end: string
   empty: string
+  /** The filter leaves no entry of those loaded. */
+  emptyFiltered: string
+  /** Title of the error state when the app's error has none. */
+  errorTitle: string
+  retry: string
+  /** Who made an entry without `author`, e.g. an import or an automation. */
+  system: string
   /** `{field}`, `{from}`, `{to}`. */
   changed: string
   /** `{field}`, `{to}`: a value was set where there was none. */
@@ -573,7 +603,10 @@ export interface RecordHistoryCompose {
   submit(text: string): FormSaveResult | Promise<FormSaveResult>
 }
 
-/** The history of a record: messages and changes in time, by day, with a filter and an optional composer. */
+/**
+ * The history of a record: messages and changes in time, by day, with a filter and an optional composer. The filter
+ * `changes` shows changes and events.
+ */
 export interface RecordHistoryProps<Row> {
   entries: readonly RecordHistoryEntry[]
   /** Formats the values of changes; default the fields of the record page's form. */
@@ -583,9 +616,14 @@ export interface RecordHistoryProps<Row> {
   order?: 'newest' | 'oldest'
   /** IANA time zone the days are formed in. */
   timeZone?: string
+  /** The moment "today" and the relative times read. Default: the current time. */
+  now?: () => Date
   hasMore?: boolean
   onLoadMore?: () => void
+  /** Entries are loading: the first ones while `entries` is empty, else older ones. */
   loading?: boolean
+  /** Loading failed: the error state without entries, else in place of loading more. */
+  error?: CollectionError | null
   title?: string
   className?: string
   labels?: Partial<RecordHistoryLabels>

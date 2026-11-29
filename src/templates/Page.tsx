@@ -6,12 +6,17 @@
 //
 // `contained={false}` when a layout already provides the container (e.g. a
 // settings shell with `SubNavLayout`): no `PageContainer`, same header.
+//
+// The page is the host of actions with input (R-18): an action with `input`
+// anywhere inside it, in the header, a row menu, the bulk bar or a detail,
+// opens its small form in one `ActionInputDialog`.
 
 import {isValidElement, type HTMLAttributes, type ReactNode} from 'react'
 import {visibleActions, type Action} from '../lib/actions'
 import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
 import {ActionMenu} from '../molecules/ActionMenu'
 import {PageHeader} from '../molecules/PageHeader'
+import {ActionInputHostProvider} from '../organisms/ActionInputDialog'
 import {PageContainer} from '../particles/PageContainer'
 
 /** Actions shown as buttons beside the primary one; the rest moves into the menu. */
@@ -100,7 +105,11 @@ export function Page({
       {children}
     </>
   )
-  return contained
-    ? <PageContainer data-slot="page" {...rest}>{body}</PageContainer>
-    : <div data-slot="page" {...rest}>{body}</div>
+  return (
+    <ActionInputHostProvider>
+      {contained
+        ? <PageContainer data-slot="page" {...rest}>{body}</PageContainer>
+        : <div data-slot="page" {...rest}>{body}</div>}
+    </ActionInputHostProvider>
+  )
 }

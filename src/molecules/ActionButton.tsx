@@ -4,12 +4,14 @@
 // `iconOnly` it is an `IconButton` named by the label. An action with `href`
 // renders through the app's `linkComponent` and navigates; otherwise `run`
 // executes and a returned promise shows the busy state until it settles. An
-// action with `children` opens a menu of its sub-actions instead. A disabled
+// action with `children` opens a menu of its sub-actions instead, and an action
+// with `input` opens its small form through the page's host (R-18). A disabled
 // action with a reason explains itself in a tooltip.
 
 import {useEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type MouseEvent} from 'react'
 import {Button, type ButtonTone, type ButtonVariant} from '../atoms/Button'
 import {IconButton, type IconButtonTone, type IconButtonVariant} from '../atoms/IconButton'
+import {openActionInput, opensActionInput, useActionInputHost} from '../hooks/action-input-context'
 import {isActionDisabled, subActions, type Action} from '../lib/actions'
 import type {ControlSize, Tone} from '../lib/variants'
 import {ChevronDown} from '../particles/icons'
@@ -50,8 +52,12 @@ function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
   return typeof value === 'object' && value !== null && typeof (value as PromiseLike<unknown>).then === 'function'
 }
 
-/** Runs `action.run` and reports whether it is still pending. */
-function useActionRunner(action: Action): {busy: boolean; run: () => void} {
+/**
+ * Runs `action.run`, or opens the action's form when it has `input`, and reports whether a run is still pending.
+ * `onDone` follows a run that settled without an error and a submitted form.
+ */
+function useActionRunner(action: Action, onDone: (() => void) | undefined): {busy: boolean; run: () => void} {
+  const host = useActionInputHost()
   const [busy, setBusy] = useState(false)
   const mounted = useRef(true)
   useEffect(() => {
@@ -61,13 +67,22 @@ function useActionRunner(action: Action): {busy: boolean; run: () => void} {
     }
   }, [])
   const run = () => {
+    if (opensActionInput(action)) {
+      openActionInput(host, action, onDone)
+      return
+    }
     const result = action.run?.()
-    if (!isPromiseLike(result)) return
+    if (!isPromiseLike(result)) {
+      onDone?.()
+      return
+    }
     setBusy(true)
     const settle = () => {
       if (mounted.current) setBusy(false)
     }
-    void Promise.resolve(result).finally(settle)
+    const settled = Promise.resolve(result)
+    void settled.finally(settle)
+    if (onDone !== undefined) void settled.then(onDone, () => {})
   }
   return {busy, run}
 }
@@ -84,6 +99,8 @@ export interface ActionButtonProps {
   linkComponent?: ActionLinkComponent
   /** Alignment of the menu of sub-actions to the button. Default `start`. */
   menuAlign?: 'start' | 'center' | 'end'
+  /** Runs once the action is done: its `run` settled without an error, or its form was submitted. */
+  onDone?: () => void
   className?: string
   tabIndex?: number
 }
@@ -95,15 +112,16 @@ export function ActionButton({
   iconOnly = false,
   linkComponent: Link = DefaultLink,
   menuAlign = 'start',
+  onDone,
   className,
   tabIndex,
 }: ActionButtonProps) {
-  const {busy, run} = useActionRunner(action)
+  const {busy, run} = useActionRunner(action, onDone)
   const disabled = isActionDisabled(action)
   const reason = typeof action.disabled === 'string' ? action.disabled : undefined
   const Icon = action.icon
   const children = subActions(action)
-  const asLink = action.href !== undefined && !disabled && children === null
+  const asLink = action.href !== undefined && !disabled && children === null && !opensActionInput(action)
   const onClick = asLink ? undefined : (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
     if (children === null) run()
@@ -165,7 +183,7 @@ export function ActionButton({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>{control}</DropdownMenuTrigger>
         <DropdownMenuContent align={menuAlign}>
-          <ActionMenuItems actions={children} linkComponent={Link} />
+          <ActionMenuItems actions={children} linkComponent={Link} onDone={onDone} />
         </DropdownMenuContent>
       </DropdownMenu>
     )

@@ -123,9 +123,30 @@ function flattenErrors(errors: object): FormErrors {
   return result
 }
 
-function labelOfName<Row>(fields: readonly FieldDefinition<Row>[], name: string): string {
+/** The label of a name: a registered resolver of the longest prefix that covers it, else the label of its field. */
+function labelOfName<Row>(fields: readonly FieldDefinition<Row>[], shared: RecordFormShared, name: string): string {
+  const prefixes = [...shared.labels.keys()].filter(prefix => isWithin(name, prefix)).sort((a, b) => b.length - a.length)
+  for (const prefix of prefixes) {
+    const label = shared.labels.get(prefix)?.(name)
+    if (label !== undefined) return label
+  }
   const id = name.split('.')[0]
   return fields.find(field => field.id === id)?.label ?? name
+}
+
+/**
+ * What a form takes over from a stored record for the names it holds: every defined field through its definition,
+ * a name without a definition, e.g. child rows, from the record's own key when it has one. A name the record does
+ * not have is left out, so it keeps its value.
+ */
+function recordValues<Row>(fields: readonly FieldDefinition<Row>[], record: Row, names: readonly string[]): Record<string, unknown> {
+  const values = formValuesOf(fields, record)
+  if (typeof record !== 'object' || record === null) return values
+  for (const name of names) {
+    if (name in values || !Object.prototype.hasOwnProperty.call(record, name)) continue
+    values[name] = (record as Record<string, unknown>)[name]
+  }
+  return values
 }
 
 /** The element of `name` or of the nearest field it lies inside, while it is in the document. */
@@ -340,16 +361,20 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
     previous.current = {key: options.recordKey, record: options.record}
     const keyChanged = options.recordKey !== before.key
     if (!keyChanged && (options.record === before.record || holdsChanges())) return
-    const values = startValues(latest.current.options, options.record, false) as Record<string, unknown>
+    const held = methods.getValues() as Record<string, unknown>
+    const values =
+      options.record === undefined
+        ? (startValues(latest.current.options, undefined, false) as Record<string, unknown>)
+        : {...held, ...recordValues(latest.current.options.fields, options.record, Object.keys(held))}
     const same = Object.keys({...values, ...saved.current}).every(id => sameFieldValue(values[id], saved.current[id]))
     if (keyChanged || !same) startOver(values as DefaultValues<Values>, null)
-  }, [options.recordKey, options.record, holdsChanges, startOver])
+  }, [options.recordKey, options.record, holdsChanges, startOver, methods])
 
   /** Field mode: takes the values of the stored record for `name` and every field without a pending value. */
   const takeStoredRecord = useCallback(
     (record: unknown, name: string) => {
       const current = latest.current.options
-      const stored = formValuesOf(current.fields, record as Row)
+      const stored = recordValues(current.fields, record as Row, Object.keys(methods.getValues() as object))
       for (const [id, value] of Object.entries(stored)) {
         if (id === name || !isPending(id)) methods.setValue(id as FieldPath<Values>, value as never, {shouldDirty: false})
         saved.current[id] = value
@@ -466,6 +491,11 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
         for (const reset of dependents.cleared) next[reset.name] = reset.cause
         return next
       })
+      if (!explicit && sameFieldValue(value, saved.current[name])) {
+        // Back to the stored value: an attempt that failed no longer holds anything unsaved.
+        methods.clearErrors(name as FieldPath<Values>)
+        setStatuses(currentStatuses => (currentStatuses[name] === 'error' ? {...currentStatuses, [name]: 'idle'} : currentStatuses))
+      }
       if (revalidate) void methods.trigger([name, ...dependents.cleared.map(reset => reset.name)] as FieldPath<Values>[])
     },
     [methods],
@@ -480,7 +510,8 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
         const element = elementOf(elements, name)
         if (element !== undefined) {
           element.focus()
-          if (document.activeElement === element) return
+          // The element may be a wrapper that hands the focus on to its control.
+          if (element.contains(document.activeElement)) return
         }
         attempts += 1
         if (attempts < 20) setTimeout(tryFocus, 16)
@@ -514,7 +545,8 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
         setSubmitting(false)
         if (result.ok) {
           const record = result.record as Row | undefined
-          const next = (record === undefined ? methods.getValues() : formValuesOf(latest.current.options.fields, record)) as DefaultValues<Values>
+          const held = methods.getValues() as Record<string, unknown>
+          const next = (record === undefined ? held : {...held, ...recordValues(latest.current.options.fields, record, Object.keys(held))}) as DefaultValues<Values>
           startOver(next, record)
           outcome = true
           return
@@ -563,14 +595,29 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
     const flat = flattenErrors(rhfErrors)
     for (const message of formErrors) if (!flat.formErrors.includes(message)) flat.formErrors.push(message)
     const definitionOrder = fields.map(field => field.id)
-    const ordered = orderFormErrors(flat, definitionOrder, name => labelOfName(fields, name))
+    const shared = recordFormShared({methods})
+    const ordered = orderFormErrors(flat, definitionOrder, name => labelOfName(fields, shared, name))
     const formMessages = ordered.filter(entry => entry.name === null)
     const fieldMessages = ordered.filter(entry => entry.name !== null)
-    return [...formMessages, ...inPageOrder(fieldMessages, recordFormShared({methods}), definitionOrder)]
+    return [...formMessages, ...inPageOrder(fieldMessages, shared, definitionOrder)]
     // `rhfErrors` is mutated in place by react-hook-form; `formState` changes identity with every update. The
     // order reads the document as the last render left it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rhfErrors, formState, formErrors, fields, methods])
+
+  // Field mode: a field whose pending value failed a check, also one a component ran itself (such as a cell of
+  // `RecordRows`), counts as failed and so as unsaved until it is saved or back at its stored value.
+  useEffect(() => {
+    if (latest.current.options.save.mode !== 'field') return
+    const names = new Set(Object.keys(flattenErrors(rhfErrors).fieldErrors).map(name => name.split('.')[0]))
+    const failed = [...names].filter(name => isPending(name) && !inFlight.current.has(name))
+    if (failed.length === 0) return
+    setStatuses(current => {
+      const open = failed.filter(name => current[name] !== 'error' && current[name] !== 'saving')
+      return open.length === 0 ? current : {...current, ...Object.fromEntries(open.map(name => [name, 'error' as const]))}
+    })
+    // `rhfErrors` is mutated in place by react-hook-form; `formState` changes identity with every update.
+  }, [rhfErrors, formState, isPending])
 
   const currentRecord = stored !== null && stored.base === options.record ? stored.record : options.record
   const anyFieldBusy = Object.values(statuses).some(status => status === 'saving')

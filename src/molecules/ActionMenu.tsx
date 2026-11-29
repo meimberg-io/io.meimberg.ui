@@ -3,10 +3,12 @@
 // ActionMenu — renders `Action[]` as a dropdown menu behind a "more" icon
 // button. `ActionMenuItems` holds the items alone and renders them for a
 // dropdown or a context menu frame, so both show the same actions the same way.
-// An action with `children` is a submenu of its sub-actions in either frame.
+// An action with `children` is a submenu of its sub-actions in either frame; an
+// action with `input` opens its small form through the page's host (R-18).
 
 import {Fragment} from 'react'
 import {IconButton} from '../atoms/IconButton'
+import {openActionInput, opensActionInput, useActionInputHost} from '../hooks/action-input-context'
 import {isActionDisabled, subActions, visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
 import {formatShortcut} from '../lib/shortcut'
@@ -66,10 +68,27 @@ export interface ActionMenuItemsProps {
   frame?: 'dropdown' | 'context'
   /** Renders `href` actions; default a plain anchor. */
   linkComponent?: ActionLinkComponent
+  /** Runs once a chosen action is done: its `run` settled without an error, or its form was submitted. */
+  onDone?: () => void
 }
 
-export function ActionMenuItems({actions, frame = 'dropdown', linkComponent: Link = DefaultLink}: ActionMenuItemsProps) {
+function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+  return typeof value === 'object' && value !== null && typeof (value as PromiseLike<unknown>).then === 'function'
+}
+
+export function ActionMenuItems({actions, frame = 'dropdown', linkComponent: Link = DefaultLink, onDone}: ActionMenuItemsProps) {
   const {Item, Shortcut, Sub, SubTrigger, SubContent, Portal} = MENU_PARTS[frame]
+  const host = useActionInputHost()
+  const choose = (action: Action) => {
+    if (opensActionInput(action)) {
+      openActionInput(host, action, onDone)
+      return
+    }
+    const result = action.run?.()
+    if (onDone === undefined) return
+    if (isPromiseLike(result)) void Promise.resolve(result).then(onDone, () => {})
+    else onDone()
+  }
   return (
     <>
       {visibleActions(actions).map(action => {
@@ -96,13 +115,13 @@ export function ActionMenuItems({actions, frame = 'dropdown', linkComponent: Lin
               </SubTrigger>
               <Portal>
                 <SubContent>
-                  <ActionMenuItems actions={children} frame={frame} linkComponent={Link} />
+                  <ActionMenuItems actions={children} frame={frame} linkComponent={Link} onDone={onDone} />
                 </SubContent>
               </Portal>
             </Sub>
           )
         }
-        if (action.href !== undefined && !disabled) {
+        if (action.href !== undefined && !disabled && !opensActionInput(action)) {
           return (
             <Item key={action.id} asChild className={className}>
               <Link href={action.href}>{content}</Link>
@@ -114,9 +133,7 @@ export function ActionMenuItems({actions, frame = 'dropdown', linkComponent: Lin
             key={action.id}
             disabled={disabled}
             className={className}
-            onSelect={() => {
-              void action.run?.()
-            }}
+            onSelect={() => choose(action)}
           >
             {content}
           </Item>
@@ -135,12 +152,14 @@ export interface ActionMenuProps {
   /** Alignment of the menu to the trigger. Default `end`. */
   align?: 'start' | 'center' | 'end'
   linkComponent?: ActionLinkComponent
+  /** Runs once a chosen action is done: its `run` settled without an error, or its form was submitted. */
+  onDone?: () => void
   className?: string
   tabIndex?: number
   labels?: Partial<ActionMenuLabels>
 }
 
-export function ActionMenu({actions, label, size = 'sm', align = 'end', linkComponent, className, tabIndex, labels}: ActionMenuProps) {
+export function ActionMenu({actions, label, size = 'sm', align = 'end', linkComponent, onDone, className, tabIndex, labels}: ActionMenuProps) {
   const l = useLabels('actionMenu', defaultLabels, labels)
   if (visibleActions(actions).length === 0) return null
   return (
@@ -151,7 +170,7 @@ export function ActionMenu({actions, label, size = 'sm', align = 'end', linkComp
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align}>
-        <ActionMenuItems actions={actions} linkComponent={linkComponent} />
+        <ActionMenuItems actions={actions} linkComponent={linkComponent} onDone={onDone} />
       </DropdownMenuContent>
     </DropdownMenu>
   )

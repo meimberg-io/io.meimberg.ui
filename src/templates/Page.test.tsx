@@ -1,7 +1,9 @@
 import {describe, expect, it, vi} from 'vitest'
-import {render, screen, within} from '@testing-library/react'
+import {render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type {Action} from '../lib/actions'
+import {actionInput} from '../lib/form'
+import {ActionButton} from '../molecules/ActionButton'
 import {Page} from './Page'
 
 const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -136,5 +138,28 @@ describe('Page', () => {
       rerender(<Page title="Requests" banner={false}>x</Page>)
       expect(container.querySelector('[data-slot="banner"]')).toBeNull()
     })
+  })
+
+  it('opens the form of an action with input from its header and from its content', async () => {
+    const user = userEvent.setup()
+    const submit = vi.fn(() => ({ok: true as const}))
+    const action: Action = {
+      id: 'comment',
+      label: 'Comment',
+      input: actionInput<{text: string}>({title: 'Add a comment', fields: [{id: 'text', label: 'Text', type: 'text'}], submit}),
+    }
+    render(
+      <Page title="Ticket" actions={[action]}>
+        <ActionButton action={{...action, id: 'inline-comment', label: 'Comment here'}} />
+      </Page>,
+    )
+    await user.click(screen.getByRole('button', {name: 'Comment'}))
+    const dialog = await screen.findByRole('dialog', {name: 'Add a comment'})
+    await user.type(within(dialog).getByRole('textbox', {name: 'Text'}), 'Seen')
+    await user.click(within(dialog).getByRole('button', {name: 'Comment'}))
+    await waitFor(() => expect(submit).toHaveBeenCalledWith({text: 'Seen'}))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await user.click(screen.getByRole('button', {name: 'Comment here'}))
+    expect(await screen.findByRole('dialog', {name: 'Add a comment'})).toBeInTheDocument()
   })
 })

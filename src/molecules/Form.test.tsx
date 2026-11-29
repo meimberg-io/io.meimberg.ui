@@ -14,6 +14,7 @@ import {Form} from './Form'
 import {FormErrorSummary} from './FormErrorSummary'
 import {FormField} from './FormField'
 import {SaveBar} from './SaveBar'
+import {RecordRows} from '../organisms/RecordRows'
 
 interface Ticket {
   id: string
@@ -509,6 +510,71 @@ describe('Form', () => {
       'Code: Taken',
       'Title: Too short',
     ])
+  })
+
+  it('names a cell of child rows in the overview by row and column', async () => {
+    const user = userEvent.setup()
+    interface Position {
+      description: string
+      amount: number
+    }
+    const positionFields = defineFields<Position>([
+      {id: 'description', label: 'Description', type: 'text', editable: true},
+      {id: 'amount', label: 'Amount', type: 'number', editable: true},
+    ])
+    function Order() {
+      const form = useRecordForm<Ticket, TicketValues & {positions: Position[]}>({
+        fields,
+        record: ticket,
+        defaultValues: {...ticket, positions: [{description: 'Boxes', amount: 10}, {description: 'Chairs', amount: 20}]},
+        save: {mode: 'explicit', submit: () => ({ok: false, fieldErrors: {'positions.1.amount': ['Too much']}})},
+      })
+      return (
+        <Form form={form}>
+          <FormErrorSummary />
+          <TextInput name="title" label="Title" />
+          <RecordRows<Position> name="positions" fields={positionFields} rowLabel={row => row.description} aria-label="Positions" />
+          <SaveBar />
+        </Form>
+      )
+    }
+    render(<Order />)
+    await user.type(screen.getByLabelText('Title'), '!')
+    await user.click(screen.getByRole('button', {name: 'Save'}))
+    expect(await within(await screen.findByRole('alert')).findByRole('button', {name: 'Chairs · Amount: Too much'})).toBeInTheDocument()
+  })
+
+  it('stops moving the focus once a wrapper handed it on to its control', async () => {
+    const user = userEvent.setup()
+    function Wrapped() {
+      const form = useRecordForm<Ticket, TicketValues>({
+        fields,
+        record: ticket,
+        save: {mode: 'explicit', submit: () => ({ok: false, fieldErrors: {title: ['Too short']}})},
+      })
+      return (
+        <Form form={form}>
+          <FormErrorSummary />
+          <FormField name="title" label="Title">
+            {binding => (
+              <div ref={binding.ref} tabIndex={-1} onFocus={event => event.currentTarget.querySelector('input')?.focus()}>
+                <input aria-label="Title" value={String(binding.value)} onChange={event => binding.onChange(event.target.value)} />
+              </div>
+            )}
+          </FormField>
+          <input aria-label="Elsewhere" />
+          <SaveBar />
+        </Form>
+      )
+    }
+    render(<Wrapped />)
+    await user.type(screen.getByRole('textbox', {name: 'Title'}), '!')
+    await user.click(screen.getByRole('button', {name: 'Save'}))
+    await user.click(await screen.findByRole('button', {name: 'Title: Too short'}))
+    expect(screen.getByRole('textbox', {name: 'Title'})).toHaveFocus()
+    screen.getByLabelText('Elsewhere').focus()
+    await new Promise(resolve => setTimeout(resolve, 120))
+    expect(screen.getByLabelText('Elsewhere')).toHaveFocus()
   })
 
   it('asks before a link leaves unsaved changes, and follows it once the user agrees', async () => {

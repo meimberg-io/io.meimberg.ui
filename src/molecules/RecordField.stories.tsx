@@ -1,0 +1,206 @@
+import type {Meta, StoryObj} from '@storybook/react-vite'
+import type {ReactNode} from 'react'
+import {z} from 'zod'
+import {useRecordForm} from '../hooks/use-record-form'
+import {defineFields, type FieldOption} from '../lib/fields'
+import type {FieldAction, FormSaveResult} from '../lib/form'
+import type {RecordSave} from '../lib/record-components'
+import {Plus} from '../particles/icons'
+import {Form} from './Form'
+import {FormErrorSummary} from './FormErrorSummary'
+import {RecordField} from './RecordField'
+import {SaveBar} from './SaveBar'
+
+const meta: Meta<typeof RecordField> = {
+  title: '03 Molecules/RecordField',
+  component: RecordField,
+  parameters: {layout: 'padded'},
+}
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+interface Ticket {
+  id: string
+  title: string
+  status: string | null
+  due: string | null
+  area: string | null
+  list: string | null
+  hours: number | null
+  description: string
+  number: string
+}
+
+type TicketValues = Omit<Ticket, 'id'>
+
+const areas: FieldOption[] = [
+  {value: 'it', label: 'IT'},
+  {value: 'facilities', label: 'Facilities'},
+]
+
+const listsByArea: Record<string, FieldOption[]> = {
+  it: [
+    {value: 'printers', label: 'Printers'},
+    {value: 'network', label: 'Network'},
+  ],
+  facilities: [
+    {value: 'rooms', label: 'Meeting rooms'},
+    {value: 'parking', label: 'Parking'},
+  ],
+}
+
+const fields = defineFields<Ticket>([
+  {id: 'title', label: 'Title', type: 'text', editable: true},
+  {
+    id: 'status',
+    label: 'Status',
+    type: 'select',
+    editable: true,
+    options: [
+      {value: 'open', label: 'Open', tone: 'info'},
+      {value: 'waiting', label: 'Waiting', tone: 'warning'},
+      {value: 'done', label: 'Done', tone: 'success'},
+    ],
+  },
+  {id: 'due', label: 'Due', type: 'date', editable: true},
+  {id: 'area', label: 'Area', type: 'select', editable: true, options: areas},
+  {
+    id: 'list',
+    label: 'List',
+    type: 'select',
+    editable: true,
+    dependsOn: 'area',
+    options: Object.values(listsByArea).flat(),
+    optionsFor: context => listsByArea[String(context.area)] ?? [],
+  },
+  {id: 'hours', label: 'Hours', type: 'number', decimals: 1, unit: 'h', editable: true},
+  {id: 'description', label: 'Description', type: 'richText', editable: true},
+  {id: 'number', label: 'Number', type: 'text'},
+])
+
+const schema = z.object({
+  title: z.string().min(3, 'Enter at least three characters'),
+  status: z.string().nullable(),
+  due: z.string().nullable(),
+  area: z.string().nullable(),
+  list: z.string().nullable(),
+  hours: z.number().min(0, 'Hours cannot be negative').nullable(),
+  description: z.string(),
+  number: z.string(),
+})
+
+const ticket: Ticket = {
+  id: 'T-1042',
+  title: 'Printer on floor 3 jams',
+  status: 'open',
+  due: '2026-12-04',
+  area: 'it',
+  list: 'printers',
+  hours: 1.5,
+  description: 'Paper jams **every morning** after the first print job.',
+  number: 'T-1042',
+}
+
+const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
+
+/** A server that refuses the title `taken`. */
+async function server(values: Partial<TicketValues>): Promise<FormSaveResult> {
+  await wait(700)
+  if (values.title === 'taken') return {ok: false, fieldErrors: {title: ['A ticket with this title exists']}}
+  return {ok: true}
+}
+
+const assign: FieldAction = {id: 'create-list', label: 'New list', icon: Plus, run: () => window.alert('The app opens its own dialog here.')}
+
+function TicketForm({save, children}: {save: RecordSave<TicketValues, TicketValues>; children: ReactNode}) {
+  const form = useRecordForm<Ticket, TicketValues>({fields, record: ticket, schema, save})
+  return (
+    <div className="w-[560px] rounded-lg border border-border bg-card">
+      <Form form={form} className="flex flex-col gap-4 p-6">
+        <FormErrorSummary />
+        {children}
+        {form.saveMode === 'explicit' && <SaveBar position="static" />}
+      </Form>
+    </div>
+  )
+}
+
+const perField: RecordSave<TicketValues, TicketValues> = {mode: 'field', saveField: ({name, value}) => server({[name]: value})}
+const explicit: RecordSave<TicketValues, TicketValues> = {mode: 'explicit', submit: values => server(values)}
+
+/** Reads as text; click, Enter or F2 opens the input, which saves when the user is done. The title `taken` fails. */
+export const QuietPerField: Story = {
+  render: () => (
+    <TicketForm save={perField}>
+      <RecordField name="number" />
+      <RecordField name="title" />
+      <RecordField name="status" />
+      <RecordField name="due" actions={['now', 'clear']} />
+      <RecordField name="area" />
+      <RecordField name="list" actions={[assign]} hint="depends on the area" />
+      <RecordField name="hours" placeholder="Not booked yet" />
+      <RecordField name="description" />
+    </TicketForm>
+  ),
+}
+
+/** The inputs stand open and save with the bar. */
+export const OpenExplicit: Story = {
+  render: () => (
+    <TicketForm save={explicit}>
+      <RecordField name="number" />
+      <RecordField name="title" required />
+      <RecordField name="status" />
+      <RecordField name="due" actions={['now', 'clear']} />
+      <RecordField name="area" />
+      <RecordField name="list" />
+      <RecordField name="description" />
+    </TicketForm>
+  ),
+}
+
+/** Label in a column beside the value, as in a property column. */
+export const Inline: Story = {
+  render: () => (
+    <TicketForm save={perField}>
+      <RecordField name="status" layout="inline" />
+      <RecordField name="due" layout="inline" actions={['now']} />
+      <RecordField name="area" layout="inline" />
+      <RecordField name="list" layout="inline" />
+      <RecordField name="hours" layout="inline" />
+    </TicketForm>
+  ),
+}
+
+/** A field that waits for the field it depends on. */
+export const Locked: Story = {
+  render: () => {
+    function Unassigned() {
+      const form = useRecordForm<Ticket, TicketValues>({fields, record: {...ticket, area: null, list: null}, schema, save: perField})
+      return (
+        <div className="w-[560px] rounded-lg border border-border bg-card">
+          <Form form={form} className="flex flex-col gap-4 p-6">
+            <RecordField name="area" />
+            <RecordField name="list" />
+          </Form>
+        </div>
+      )
+    }
+    return <Unassigned />
+  },
+}
+
+/** Each field as a compact chip, as in the property row of a dialog. */
+export const Chips: Story = {
+  render: () => (
+    <TicketForm save={explicit}>
+      <div className="flex flex-wrap gap-2">
+        <RecordField name="status" appearance="chip" />
+        <RecordField name="due" appearance="chip" />
+        <RecordField name="area" appearance="chip" />
+        <RecordField name="hours" appearance="chip" />
+      </div>
+    </TicketForm>
+  ),
+}
