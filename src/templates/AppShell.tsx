@@ -14,7 +14,7 @@
 // main area scrolls it is a tab stop, so the keyboard can scroll a page that
 // has nothing focusable in it.
 
-import {useLayoutEffect, useRef, useState, type ReactNode, type RefObject} from 'react'
+import {useEffect, useRef, type ReactNode, type RefObject} from 'react'
 import {SidebarProvider, SidebarTrigger} from '../ui/sidebar'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
@@ -41,13 +41,20 @@ export interface AppShellProps {
   labels?: Partial<AppShellLabels>
 }
 
-/** Whether the content of `ref` is higher than the element, so that it scrolls. */
-function useScrollsVertically(ref: RefObject<HTMLElement | null>): boolean {
-  const [scrolls, setScrolls] = useState(false)
-  useLayoutEffect(() => {
+/**
+ * Makes the element a tab stop while its content is higher than the element, so that a keyboard can scroll it.
+ *
+ * Writes the attribute on the element, never React state: a state update in the frame while streamed Suspense
+ * boundaries below it are still dehydrated makes React render them on the client and drop the server HTML.
+ */
+function useTabStopWhileScrolling(ref: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
     const element = ref.current
     if (!element) return
-    const measure = () => setScrolls(element.scrollHeight > element.clientHeight + 1)
+    const measure = () => {
+      if (element.scrollHeight > element.clientHeight + 1) element.setAttribute('tabindex', '0')
+      else element.removeAttribute('tabindex')
+    }
     measure()
     if (typeof ResizeObserver === 'undefined') return
     // The size of the area and of the page inside it: either changes whether it scrolls.
@@ -68,13 +75,12 @@ function useScrollsVertically(ref: RefObject<HTMLElement | null>): boolean {
       children.disconnect()
     }
   }, [ref])
-  return scrolls
 }
 
 export function AppShell({sidebar, headerStart, headerEnd, children, className, labels}: AppShellProps) {
   const l = useLabels('appShell', defaultLabels, labels)
   const mainRef = useRef<HTMLElement>(null)
-  const mainScrolls = useScrollsVertically(mainRef)
+  useTabStopWhileScrolling(mainRef)
   return (
     <SidebarProvider>
       <div className={cn('flex h-svh w-full', className)}>
@@ -92,7 +98,6 @@ export function AppShell({sidebar, headerStart, headerEnd, children, className, 
           {/* `relative`: what is positioned inside a page (visually hidden inputs and texts) scrolls with the main area and does not grow the document. */}
           <main
             ref={mainRef}
-            tabIndex={mainScrolls ? 0 : undefined}
             className="relative min-h-0 flex-1 overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             {children}
