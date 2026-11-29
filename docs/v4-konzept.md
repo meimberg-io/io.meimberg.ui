@@ -578,25 +578,25 @@ Die Beispiele werden Zone für Zone mit Bildschirmfotos der Masken abgeglichen, 
 | 39 | Schlagwörter lassen sich nicht frei eingeben. | Eingabe mit Vorschlägen und neuen Werten. | geschlossen |
 | 40 | Ein Feld hat keinen Platz für Aktionen an seinem Rand, etwa „jetzt", „leeren" oder „anlegen". | Aktionen am Feld als Daten. | geschlossen |
 | 41 | Der Dialog zum Bearbeiten kennt keine Eigenschaftenzeile aus kompakten Feldern für Status, Priorität, Termin und Schlagwörter. | Kompakte Darstellung eines Felds als Chip mit Auswahl. | geschlossen |
-| 42 | Die Tabelle hat keine Aktionen am Gruppenkopf; Zeilenliste und Kartenraster haben sie. | `groupActions` auch an der Tabelle. | offen |
-| 43 | Eine eigene Gruppenbeschriftung ersetzt die Standardbeschriftung ganz; ein Wochentag oder Icon davor heißt, sie neu zu bauen. | Der Kontext liefert die Standardbeschriftung mit. | offen |
+| 42 | Die Tabelle hat keine Aktionen am Gruppenkopf; Zeilenliste und Kartenraster haben sie. | `groupActions` auch an der Tabelle. | geschlossen |
+| 43 | Eine eigene Gruppenbeschriftung ersetzt die Standardbeschriftung ganz; ein Wochentag oder Icon davor heißt, sie neu zu bauen. | Der Kontext liefert die Standardbeschriftung mit. | geschlossen |
 | 44 | Ein Datumsfilter kennt kein „bis einschließlich"; „überfällig oder heute" braucht ein abgeleitetes Feld. Das Kürzel „nächste Woche" fehlt. | Operatoren „bis" und „ab" einschließlich des Tages, Kürzel für die nächste Woche. | geschlossen |
-| 45 | Eine Zahl null lässt sich nicht als leere Zelle zeigen. | Option am Zahlenfeld. | offen |
-| 46 | Eine Spalte lässt sich nicht hervorheben. | Betonung am Feld als getönte Spalte. | offen |
-| 47 | Ein einklappbarer Abschnitt mit Titel fehlt als Baustein. | Molecule zum Auf- und Zuklappen; der Banner-Platz und freie Seiten nutzen ihn. | offen |
-| 48 | Nur das Titelfeld öffnet die Zeile; die Vorlagen öffnen auch über die Nummer. | Jedes Feld kann als Verweis auf den Datensatz markiert werden. | offen |
-| 49 | Die Spaltenwahl hat keine Suche, auch bei 22 Feldern nicht. | Suche ab zehn Feldern. | offen |
-| 50 | Die Gruppe ohne Wert steht immer am Ende. | Lage der Gruppe ohne Wert am Feld wählbar. | offen |
-| 51 | `Checkbox` hat keine runde Form und keinen Ton; der Erledigt-Schalter einer Aufgabe ist rund und trägt die Farbe der Priorität. | Form und Ton an der `Checkbox`. | offen |
-| 52 | Ein Fortschrittsbalken fehlt im Root-Barrel; drei Beispiele greifen auf die Vendor-Schicht zu. | Atom für Fortschritt mit Ton und Beschriftung. | offen |
-| 53 | Karten im Raster tragen keinen Ton, und alle Gruppen haben dieselbe Spaltenzahl. | Ton je Karte und Kartenbreite je Gruppe. | offen |
-| 54 | Eine Kennzahl-Kachel kann einen Filter setzen, aber nicht „alle" bedeuten. Die Trefferzahl steht nur im Fuß. | Kachel, die den Filter ihres Felds leert; Trefferzahl wahlweise in der Werkzeugleiste. | offen |
-| 55 | `Grid` kennt höchstens vier Spalten. | Bis sechs Spalten. | offen |
-| 56 | `SelectableTile` hat keine zweite Zeile. | Unterzeile als Eigenschaft. | offen |
+| 45 | Eine Zahl null lässt sich nicht als leere Zelle zeigen. | Option am Zahlenfeld. | geschlossen |
+| 46 | Eine Spalte lässt sich nicht hervorheben. | Betonung am Feld als getönte Spalte. | geschlossen |
+| 47 | Ein einklappbarer Abschnitt mit Titel fehlt als Baustein. | Molecule zum Auf- und Zuklappen; der Banner-Platz und freie Seiten nutzen ihn. | geschlossen |
+| 48 | Nur das Titelfeld öffnet die Zeile; die Vorlagen öffnen auch über die Nummer. | Jedes Feld kann als Verweis auf den Datensatz markiert werden. | geschlossen |
+| 49 | Die Spaltenwahl hat keine Suche, auch bei 22 Feldern nicht. | Suche ab zehn Feldern. | geschlossen |
+| 50 | Die Gruppe ohne Wert steht immer am Ende. | Lage der Gruppe ohne Wert am Feld wählbar. | geschlossen |
+| 51 | `Checkbox` hat keine runde Form und keinen Ton; der Erledigt-Schalter einer Aufgabe ist rund und trägt die Farbe der Priorität. | Form und Ton an der `Checkbox`. | geschlossen |
+| 52 | Ein Fortschrittsbalken fehlt im Root-Barrel; drei Beispiele greifen auf die Vendor-Schicht zu. | Atom für Fortschritt mit Ton und Beschriftung. | geschlossen |
+| 53 | Karten im Raster tragen keinen Ton, und alle Gruppen haben dieselbe Spaltenzahl. | Ton je Karte und Kartenbreite je Gruppe. | geschlossen |
+| 54 | Eine Kennzahl-Kachel kann einen Filter setzen, aber nicht „alle" bedeuten. Die Trefferzahl steht nur im Fuß. | Kachel, die den Filter ihres Felds leert; Trefferzahl wahlweise in der Werkzeugleiste. | geschlossen |
+| 55 | `Grid` kennt höchstens vier Spalten. | Bis sechs Spalten. | geschlossen |
+| 56 | `SelectableTile` hat keine zweite Zeile. | Unterzeile als Eigenschaft. | geschlossen |
 | 57 | `CollectionSection` rahmt Titel, Unterzeile, Aktionen und Zeilen nicht gemeinsam; eine Aktion lässt sich nicht als Verweis zeigen. | Gerahmte Variante mit Unterzeile; Aktion in Verweis-Form. | geschlossen |
-| 58 | Über dem Seitenkopf ist kein Platz für einen Umschalter des Kontexts. | Zone über dem Seitenkopf an `Page`. | offen |
+| 58 | Über dem Seitenkopf ist kein Platz für einen Umschalter des Kontexts. | Zone über dem Seitenkopf an `Page`. | geschlossen |
 | 59 | Die Sortierung, die eine Ansicht selbst mitbringt, erscheint als Chip. | Die Filterzeile zeigt nur, was von der aktiven Ansicht abweicht. | geschlossen |
-| 60 | Navigation, Pfad, Benutzermenü und Aktionen nehmen je eine eigene Verweis-Komponente. | Eine Verweis-Komponente, einmal am Provider gesetzt; die Eigenschaft am Baustein bleibt als Ausnahme. | offen |
+| 60 | Navigation, Pfad, Benutzermenü und Aktionen nehmen je eine eigene Verweis-Komponente. | Eine Verweis-Komponente, einmal am Provider gesetzt; die Eigenschaft am Baustein bleibt als Ausnahme. | geschlossen |
 | 61 | Ein Fortschritt lässt sich nicht per Schieberegler eingeben. | Eingabe `slider` für `percent` und `number` mit Grenzen, in `FieldInput` und als Zelle. | geschlossen |
 | 62 | Eine Gewichtung lässt sich nicht per Punkte-Wertung eingeben; `WeightDots` ist eine Gruppe deaktivierter Radios, wenn es nur liest. | Eingabe `rating` für ganze Zahlen; `WeightDots` als `radiogroup`, lesend als Text mit Bild. | geschlossen |
 | 63 | Eine eigene Zeile einer Liste kann ein Feld nicht an Ort und Stelle bearbeiten; `RecordRows` kann es, aber nur als Tabelle. | `renderRow` und `renderTile` bekommen gebundene Felder (`RecordField` je Zeile) für das Speichern je Feld. | geschlossen |
@@ -615,20 +615,34 @@ Die Beispiele werden Zone für Zone mit Bildschirmfotos der Masken abgeglichen, 
 | 76 | Ein Prozentfeld lässt sich nicht als Balken zeigen. | Anzeige `bar` für `percent`, lesend in Feld, Zelle und Kachel. | geschlossen |
 | 77 | Ist das Detail offen, bleibt der Liste knapp über `lg` zu wenig Breite; die Suche ragt unter das Detail. | Mindestbreite der Liste; darunter öffnet das Detail als Blatt. | geschlossen |
 | 78 | Ein leeres Dauerfeld zeigt den Platzhalter „0:00" und ist von null kaum zu unterscheiden. | Platzhalter „h:mm" in gedämpfter Schrift. | geschlossen |
-| 79 | `RecordField` kann seine Beschriftung nicht sichtbar ausblenden; in einer Zeile mit Regler steht sie in jeder Zeile. | Beschriftung am Platz `hidden`: unsichtbar, bleibt zugänglicher Name. | `S-04` |
-| 80 | `Page` kann den Seitenkopf nicht als Panel rahmen. | `framed` am Seitenkopf. | `S-04` |
-| 81 | Im schmalen gerahmten Abschnitt bricht eine Link-Aktion unter Titel und Unterzeile um. | Aktionen bleiben oben rechts; nur der Titel bricht um. | `S-04` |
-| 82 | Eine Wertung in Chip-Form zeigt die Zahl statt der Punkte. | Chip zeigt die Punkte, klein. | `S-04` |
-| 83 | Wird die Werkzeugleiste schmal, verschwinden die angehefteten Filter vor den Beschriftungen der Aktionen. | Die Beschriftungen der Aktionen weichen zuerst; erst dann rücken angeheftete Filter hinter den Filter-Knopf. | `S-04` |
-| 84 | `headerEnd` eines Dialogs kann einem Formularwert nicht folgen; eine neue Aufgabe zeigt ihren Bereich erst im Formular. | Gebundene Lesedarstellung eines Felds (`RecordValue name`) für passive Plätze. | `S-04` |
-| 85 | `renderOption`, `renderValue` und `suffix` mit JSX stehen an der Felddefinition, die sonst ein Datenmodul ist, das auch der Server importiert. | Darstellung auch am Platz (`FieldPlacement`), dazu eine dokumentierte Erweiterung der Felder im Client. | `S-04` |
-| 86 | Neben dem Detail zeigt eine breite Tabelle bei 480 px kaum mehr als die angehefteten Spalten; der Titel ist kaum zu sehen. | Spalten mit `hideBesideDetail` treten neben dem Detail zurück; die Hauptspalte bleibt. | `S-04` |
-| 87 | Ein einzelner Verlaufseintrag lässt sich nicht in einem Abschnitt zeigen („letzte Mitteilung"). | `RecordHistory` mit `limit` und ohne Filter und Eingabe als kompakte Form. | `S-04` |
-| 88 | Der Auslöser von `DatePicker` hat eine größere Schrift als `Select` daneben. | Gleiche Schriftstufe für alle Feld-Auslöser. | `S-04` |
-| 89 | Die Aktion `clear` heißt am Datums-Chip „Datum löschen", am Feld „Leeren". | Ein Label für dieselbe Aktion. | `S-04` |
-| 90 | Ein `suffix` bricht nicht um, der Wert davor schon. | Wert und Begleitwert brechen als eine Zeile um. | `S-04` |
-| 91 | `ListDetailPage` hält ohne offenen Eintrag eine leere Detailfläche und nimmt der Tabelle Breite. | Ohne offenen Eintrag bekommt die Liste die ganze Breite; der Hinweis entfällt. | `S-04` |
-| 92 | `PercentBar` ist rein passiv; eine Fortschrittsanzeige als `progressbar` braucht weiter `ui/progress`. | `PercentBar` mit `role="progressbar"`, wenn sie allein steht; Lücke 52 damit geschlossen. | `S-04` |
+| 79 | `RecordField` kann seine Beschriftung nicht sichtbar ausblenden; in einer Zeile mit Regler steht sie in jeder Zeile. | Beschriftung am Platz `hidden`: unsichtbar, bleibt zugänglicher Name. | geschlossen |
+| 80 | `Page` kann den Seitenkopf nicht als Panel rahmen. | `framed` am Seitenkopf. | geschlossen |
+| 81 | Im schmalen gerahmten Abschnitt bricht eine Link-Aktion unter Titel und Unterzeile um. | Aktionen bleiben oben rechts; nur der Titel bricht um. | geschlossen |
+| 82 | Eine Wertung in Chip-Form zeigt die Zahl statt der Punkte. | Chip zeigt die Punkte, klein. | geschlossen |
+| 83 | Wird die Werkzeugleiste schmal, verschwinden die angehefteten Filter vor den Beschriftungen der Aktionen. | Die Beschriftungen der Aktionen weichen zuerst; erst dann rücken angeheftete Filter hinter den Filter-Knopf. | geschlossen |
+| 84 | `headerEnd` eines Dialogs kann einem Formularwert nicht folgen; eine neue Aufgabe zeigt ihren Bereich erst im Formular. | Gebundene Lesedarstellung eines Felds (`RecordValue name`) für passive Plätze. | geschlossen |
+| 85 | `renderOption`, `renderValue` und `suffix` mit JSX stehen an der Felddefinition, die sonst ein Datenmodul ist, das auch der Server importiert. | Darstellung auch am Platz (`FieldPlacement`), dazu eine dokumentierte Erweiterung der Felder im Client. | geschlossen |
+| 86 | Neben dem Detail zeigt eine breite Tabelle bei 480 px kaum mehr als die angehefteten Spalten; der Titel ist kaum zu sehen. | Spalten mit `hideBesideDetail` treten neben dem Detail zurück; die Hauptspalte bleibt. | geschlossen |
+| 87 | Ein einzelner Verlaufseintrag lässt sich nicht in einem Abschnitt zeigen („letzte Mitteilung"). | `RecordHistory` mit `limit` und ohne Filter und Eingabe als kompakte Form. | geschlossen |
+| 88 | Der Auslöser von `DatePicker` hat eine größere Schrift als `Select` daneben. | Gleiche Schriftstufe für alle Feld-Auslöser. | geschlossen |
+| 89 | Die Aktion `clear` heißt am Datums-Chip „Datum löschen", am Feld „Leeren". | Ein Label für dieselbe Aktion. | geschlossen |
+| 90 | Ein `suffix` bricht nicht um, der Wert davor schon. | Wert und Begleitwert brechen als eine Zeile um. | geschlossen |
+| 91 | `ListDetailPage` hält ohne offenen Eintrag eine leere Detailfläche und nimmt der Tabelle Breite. | Ohne offenen Eintrag bekommt die Liste die ganze Breite; der Hinweis entfällt. | geschlossen |
+| 92 | `PercentBar` ist rein passiv; eine Fortschrittsanzeige als `progressbar` braucht weiter `ui/progress`. | `PercentBar` mit `role="progressbar"`, wenn sie allein steht; Lücke 52 damit geschlossen. | geschlossen |
+| 93 | Eine Listenseite hat keinen Ladezustand ohne Sammlung; `loading.tsx` einer App kann nicht aussehen wie die Liste, die gleich kommt (Pulse L-01). | `ListPageSkeleton` mit Kopf, Werkzeugleiste und Inhalt im Ladezustand der Ansichtsart. | offen |
+| 94 | Ein Feld kann die Operatoren, die Werte und die Zahl der Werte seines Filters nicht einschränken; im Server-Betrieb bietet das Menü Bedingungen an, die der Server ablehnt (Pulse L-02, L-I3, L-G3, L-M5). | `operators`, `filterValues` und `maxValues` an der Felddefinition, beachtet von Filter-Menü, Chips, `isFilterValid` und `parseCollection`. | offen |
+| 95 | Jede Bedingung einer Ansicht erscheint als Chip, auch eine Grundbedingung wie „Erledigt ist Nein" (Pulse L-03). | `baseFilters` an `CollectionView`: gelten immer, erscheinen nicht als Chip, zählen nicht als Abweichung, im Filter-Menü als Teil der Ansicht lesbar. | offen |
+| 96 | Ein Benutzer kann keine Ansicht als seinen Standard wählen (Pulse L-04). | „Als Standard" an der Ansicht, `defaultView` und `onDefaultViewChange` je Benutzer, gelesen von `useUrlCollection` und `parseCollection`. | offen |
+| 97 | Im Server-Betrieb gibt es kein Blättern mit Cursor ohne Gesamtzahl (Pulse L-05). | `nextCursor` statt `total`, Fuß mit „Weitere laden", Parameter `after` in der Adresse. | offen |
+| 98 | Ein Datum lässt sich nicht nach Alter gruppieren (heute, gestern, diese Woche, älter) (Pulse L-I1). | `groupBy: 'age'`. | offen |
+| 99 | Ein angehefteter Filter lässt sich nicht ausblenden, wenn keine Zeile zu ihm passt (Pulse L-I2). | `filterWhen` am Feld; im Server-Betrieb ein Chip ohne Treffer ausblenden statt mit 0 zeigen. | offen |
+| 100 | Eine Liste unterscheidet nicht zwischen „nichts da" und „nichts passt" (Pulse L-I4). | `emptyAll` an den Inhalt-Bausteinen, im Server-Betrieb mit der Gesamtmenge ohne Filter. | offen |
+| 101 | Eine Zeile lässt sich nicht auf eine andere Gruppe ziehen, um ihr Gruppierungsfeld zu ändern (Pulse L-S1, L-S2). | Ziehen zwischen Gruppen in Liste und Kartenraster bei bearbeitbarem Gruppierungsfeld, mit Tastatur-Alternative im Zeilenmenü; die Bibliothek hebt die Zielgruppe hervor. | offen |
+| 102 | `CollectionSection` hat keine Auswahlleiste und keinen Inhalt je Ansichtsart (Pulse L-G1, L-G2). | `bulkActions` und `content` je Ansichtsart wie an `ListPage`. | offen |
+| 103 | Eine Kachel lässt sich nicht als Ganzes hervorheben (Pulse L-M1). | Gehört zu Lücke 53: Ton bzw. Hervorhebung je Kachel. | offen |
+| 104 | Es gibt keine Ansichtsart für Einträge, die als Fluss umbrechen, etwa eine Wolke von Schlagwörtern (Pulse L-M3). | `CollectionTiles layout="flow"` mit `weight` für die Größe, mit Tastatur und den Zuständen der Liste. | offen |
+| 105 | Eine Mehrfachauswahl kennt keine Bedingung „enthält alle" (Pulse L-M4). | Operator `all` für `multiSelect` und Listen von Verweisen. | offen |
+| 106 | Eine leere Gruppe lässt sich mit Hinweis zeigen, aber nur in der Tabelle (Pulse L-M6). | `always` und `groupEmpty` an allen Inhalt-Bausteinen. | offen |
 
 ## Was nicht dazugehört
 

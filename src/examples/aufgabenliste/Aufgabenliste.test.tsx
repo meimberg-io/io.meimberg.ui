@@ -8,7 +8,7 @@ import {daysUntil} from '../due'
 import {expectDataOnly, expectNoOwnMechanics, footerCount, listEntries, listGroupLabels, toolbar} from '../test-support'
 import {Aufgabenliste} from './Aufgabenliste'
 import {tasks} from './data'
-import {GOALS, type Task} from './fields'
+import {GOALS, PRIORITY_OPTIONS, type Task} from './fields'
 
 vi.mock('../../hooks/use-mobile', () => ({useIsMobile: () => false}))
 
@@ -187,7 +187,13 @@ describe('Aufgabenliste', () => {
     const context = CONTEXTS.find(entry => entry.value === task.context)!
     const before = open.filter(entry => entry.context === task.context).length
 
-    await user.click(within(first).getByRole('checkbox', {name: `Erledigt: ${task.title}`}))
+    const box = within(first).getByRole('checkbox', {name: `Erledigt: ${task.title}`})
+    // The box itself is round and carries the tone of the priority; the priority is its description.
+    const priority = PRIORITY_OPTIONS.find(option => option.value === task.priority)!
+    expect(box.parentElement).toHaveAttribute('data-shape', 'round')
+    expect(box.parentElement).toHaveAttribute('data-tone', priority.tone)
+    expect(box).toHaveAccessibleDescription(`Priorität: ${priority.label}`)
+    await user.click(box)
     expect(listEntries()).toHaveLength(current.length - 1)
     expect(tile(context.label)).toHaveTextContent(`${context.label}${before - 1}`)
   })
@@ -259,6 +265,17 @@ describe('Aufgabenliste', () => {
       expect(within(chips).getByRole('button', {name: 'Tags'})).toHaveTextContent('Tag hinzufügen')
     })
 
+    it('names in its head the area the form holds, also for a new task and after a change (gap 84)', async () => {
+      const user = userEvent.setup()
+      render(<Aufgabenliste dialog={{kind: 'new'}} />)
+      const dialog = within(await screen.findByRole('dialog', {name: 'Aufgabe anlegen'}))
+      const head = () => document.querySelector<HTMLElement>('[data-slot="header-end"]')!
+      expect(head()).toHaveTextContent('Kundenarbeit')
+      await user.click(dialog.getByRole('combobox', {name: 'Bereich'}))
+      await user.click(await screen.findByRole('option', {name: 'Team'}))
+      expect(head()).toHaveTextContent('Team')
+    })
+
     it('offers the goals of the chosen area and clears the goal when the area changes', async () => {
       const user = userEvent.setup()
       const dialog = await openDialog()
@@ -293,9 +310,10 @@ describe('Aufgabenliste', () => {
       expect(options.map(option => option.querySelector('.rounded-full') !== null)).toEqual(options.map(() => true))
       await user.keyboard('{Escape}')
       expect(edited.due).not.toBeNull()
-      await user.click(chips.getByRole('button', {name: 'Datum löschen'}))
+      // The X of the date carries the label of the action clear, as at the field.
+      await user.click(chips.getByRole('button', {name: 'Leeren'}))
       expect(chips.getByRole('button', {name: /^Termin/})).toHaveTextContent('Termin')
-      expect(chips.queryByRole('button', {name: 'Datum löschen'})).toBeNull()
+      expect(chips.queryByRole('button', {name: 'Leeren'})).toBeNull()
     })
 
     it('shows a refusal of the server at the field and in the overview and keeps the dialog open', async () => {

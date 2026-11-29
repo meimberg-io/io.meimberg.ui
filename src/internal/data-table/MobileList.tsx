@@ -9,6 +9,7 @@ import {useCallback, useId} from 'react'
 import {Badge} from '../../atoms/Badge'
 import {ActionButton} from '../../molecules/ActionButton'
 import {ActionMenu} from '../../molecules/ActionMenu'
+import {visibleActions} from '../../lib/actions'
 import {cn} from '../../lib/cn'
 import {getAggregateTone, getFieldValue, wrapLinesOf, type FieldDefinition} from '../../lib/fields'
 import {ChevronRight} from '../../particles/icons'
@@ -18,7 +19,7 @@ import {useHasLayout} from '../collection/use-has-layout'
 import {CardWindow} from './CardWindow'
 import {formatAggregate, type CellFormatOptions} from './cell-format'
 import {FieldCell, TONE_TEXT} from './cells'
-import {defaultGroupLabel} from './group-label'
+import {groupContextOf} from './group-label'
 import {rowCountLabel} from './labels'
 import type {GroupItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
@@ -114,16 +115,14 @@ function AggregateLines<Row extends object>({model, aggregates, format}: {model:
 function GroupHeading<Row extends object>({item, model, props, format}: MobileListProps<Row> & {item: GroupItem<Row>}) {
   const {group, collapsed} = item
   const field = model.groupField
-  const label =
-    field === null
-      ? group.key
-      : props.groupLabel
-        ? props.groupLabel({field, key: group.key, rows: group.rows})
-        : defaultGroupLabel(field, group, format, model.labels.noValue)
+  const groupContext = field === null ? null : groupContextOf(field, group, format, model.labels.noValue)
+  const label = groupContext === null ? group.key : props.groupLabel ? props.groupLabel(groupContext) : groupContext.label
   const descriptionId = useId()
-  const groupContext = field === null ? null : {field, key: group.key, rows: group.rows}
   const description = groupContext === null ? undefined : props.groupDescription?.(groupContext) || undefined
   const summary = groupContext === null ? undefined : props.groupSummary?.(groupContext)
+  const actions = groupContext === null || props.groupActions === undefined ? [] : visibleActions(props.groupActions(groupContext))
+  const direct = actions.find(action => action.primary)
+  const inMenu = actions.filter(action => action !== direct)
   return (
     <section data-key={item.key} className="flex flex-col gap-1 px-1 pt-2">
       <div className="flex items-center gap-2">
@@ -153,6 +152,12 @@ function GroupHeading<Row extends object>({item, model, props, format}: MobileLi
         {summary != null && summary !== false && (
           <div data-slot="group-summary" className="flex shrink-0 items-center gap-1.5">
             {summary}
+          </div>
+        )}
+        {actions.length > 0 && (
+          <div data-slot="group-actions" className="flex shrink-0 items-center gap-1">
+            {direct && <ActionButton action={direct} size="xs" variant="ghost" menuAlign="end" />}
+            {inMenu.length > 0 && <ActionMenu actions={inMenu} size="xs" label={model.labels.groupActions} />}
           </div>
         )}
       </div>

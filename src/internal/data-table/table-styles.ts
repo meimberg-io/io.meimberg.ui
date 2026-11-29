@@ -68,6 +68,18 @@ export function focusLinesClass<Row>(view: ColumnView<Row>, position: number, co
  */
 export const WRAP_CELL_CLASS = 'py-[calc((var(--density-row-height)_-_1lh_-_1px)_/_2)] break-words whitespace-normal'
 
+/**
+ * The tint of a column with `emphasis`. It lies as an image over the cell's own background, so a pinned cell keeps
+ * its opaque background and a row's hover, selection and current colour show through.
+ */
+const EMPHASIS_TINT =
+  'bg-[linear-gradient(color-mix(in_srgb,var(--primary)_6%,transparent),color-mix(in_srgb,var(--primary)_6%,transparent))]'
+
+/** The tint of a column whose field has `emphasis`; nothing for any other column. */
+export function emphasisClass<Row>(view: ColumnView<Row>): string | undefined {
+  return view.kind === 'field' && view.field?.emphasis === true ? EMPHASIS_TINT : undefined
+}
+
 /** Classes of a body or skeleton cell; `summary` is the pinned look of group header cells. */
 export function bodyCellClass<Row>(view: ColumnView<Row>, scroll: {atStart: boolean; atEnd: boolean}, summary = false): string {
   return cn(
@@ -77,5 +89,6 @@ export function bodyCellClass<Row>(view: ColumnView<Row>, scroll: {atStart: bool
     view.numeric && 'text-right',
     view.pin && (summary ? PINNED_SUMMARY : PINNED_BODY),
     edgeClass(view, scroll),
+    emphasisClass(view),
   )
 }

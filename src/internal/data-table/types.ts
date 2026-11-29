@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react'
-import type {RowActions} from '../../lib/actions'
+import type {Action, RowActions} from '../../lib/actions'
 import type {FieldDefinition} from '../../lib/fields'
 import type {DurationDisplay} from '../../lib/format'
 import type {ActionLinkComponent} from '../../molecules/ActionButton'
@@ -75,6 +75,8 @@ export interface DataTableGroupLabelContext<Row> {
   field: FieldDefinition<Row>
   key: string
   rows: Row[]
+  /** The label the header shows by default, e.g. to set a weekday or an icon before it in `groupLabel`. */
+  label: string
 }
 
 export interface DataTableProps<Row> {
@@ -163,6 +165,11 @@ export interface DataTableProps<Row> {
   groupDescription?: (context: DataTableGroupLabelContext<Row>) => string | undefined
   /** Passive content of one group header, e.g. small count badges; it stands at the end of the label, before the sums. */
   groupSummary?: (context: DataTableGroupLabelContext<Row>) => ReactNode
+  /**
+   * Actions of one group, e.g. "Add a ticket to this day". They stand in the actions column of the group header: the
+   * first one marked `primary` as an icon button, the rest in a menu. A grouped table with them has an actions column.
+   */
+  groupActions?: (context: DataTableGroupLabelContext<Row>) => Action[]
   /** Totals row. Default: shown when a visible field has `aggregate`. */
   showFooter?: boolean
   /** Height of the scroll area; with it rows are virtualised. Without it the table grows with its content. */

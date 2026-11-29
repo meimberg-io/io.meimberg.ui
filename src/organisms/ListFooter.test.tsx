@@ -28,6 +28,15 @@ describe('ListFooter', () => {
       expect(count(container)).toBe('1 row')
     })
 
+    it('leaves out the count with showCount false, and the whole footer when nothing else is left', () => {
+      const {container, unmount} = renderZone(<ListFooter showCount={false} />)
+      expect(count(container)).toBeUndefined()
+      expect(screen.getByRole('list', {name: 'Totals'})).toBeInTheDocument()
+      unmount()
+      const empty = renderZone(<ListFooter showCount={false} showAggregates={false} />)
+      expect(empty.container.querySelector('[data-slot="list-footer"]')).toBeNull()
+    })
+
     it('follows the state', async () => {
       const {container, collection} = renderZone(<ListFooter />)
       collection().setSearch('toner')

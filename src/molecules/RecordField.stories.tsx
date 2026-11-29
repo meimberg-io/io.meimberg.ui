@@ -286,3 +286,35 @@ export const QuietFieldInExplicitForm: Story = {
     </BookingForm>
   ),
 }
+
+/**
+ * Gap 79: `labelHidden` at the placement hides the label from sight; it stays the accessible name of the input. A row
+ * of a list shows its slider and dots without repeating their labels in every row.
+ */
+export const HiddenLabel: Story = {
+  name: 'Hidden label',
+  render: () => (
+    <BookingForm mode="field">
+      <div className="flex items-center gap-4">
+        <span className="body min-w-0 flex-1 truncate font-medium">{booking.task}</span>
+        <RecordField name="progress" presentation="control" labelHidden className="w-44" />
+        <RecordField name="weight" labelHidden />
+      </div>
+    </BookingForm>
+  ),
+}
+
+/**
+ * Gap 90: a read value and its `suffix` are one run of text. In a narrow place the suffix breaks with the value instead
+ * of standing beside it as a box of its own.
+ */
+export const SuffixBreaksWithValue: Story = {
+  name: 'Suffix breaks with the value',
+  render: () => (
+    <BookingForm mode="field">
+      <div className="w-44">
+        <RecordField name="minutes" mode="read" />
+      </div>
+    </BookingForm>
+  ),
+}

@@ -8,7 +8,7 @@ const meta: Meta<typeof Grid> = {
   component: Grid,
   args: {columns: 3, gap: 'md'},
   argTypes: {
-    columns: {control: 'inline-radio', options: [1, 2, 3, 4, 6, 12]},
+    columns: {control: 'inline-radio', options: [1, 2, 3, 4, 5, 6, 12]},
     gap: {
       control: 'select',
       options: ['none', 'xs', 'sm', 'md', 'lg', 'xl', 'density', 'section'],
@@ -33,7 +33,7 @@ export const Default: Story = {
 export const Columns: Story = {
   render: () => (
     <Stack gap="lg">
-      {([1, 2, 3, 4, 6, 12] as const).map((columns) => (
+      {([1, 2, 3, 4, 5, 6, 12] as const).map((columns) => (
         <Grid key={columns} columns={columns} gap="xs">
           {cells(columns)}
         </Grid>
@@ -45,6 +45,17 @@ export const Columns: Story = {
 /** A column count per breakpoint: two columns on a phone, three from `md`, four from `lg`. */
 export const ResponsiveColumns: Story = {
   render: () => <Grid columns={{base: 2, md: 3, lg: 4}}>{cells(8)}</Grid>,
+}
+
+/** Up to six columns: five key figures in a row from `xl`, two on a phone and three from `md`. */
+export const FiveAndSixColumns: Story = {
+  name: 'Five and six columns',
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <Grid columns={{base: 2, md: 3, xl: 5}}>{cells(5)}</Grid>
+      <Grid columns={{base: 2, md: 3, xl: 6}}>{cells(6)}</Grid>
+    </div>
+  ),
 }
 
 export const MinItemWidth: Story = {

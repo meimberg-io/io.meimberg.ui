@@ -43,6 +43,7 @@ import {Button} from '../atoms/Button'
 import {IconButton} from '../atoms/IconButton'
 import {TextField} from '../atoms/TextField'
 import {RecordFormProvider, recordFormShared, useRecordFormSections, type AnyRecordForm} from '../hooks/form-context'
+import {useLinkComponent} from '../hooks/link-context'
 import {useRecordForm} from '../hooks/use-record-form'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {fillLabel} from '../internal/collection/labels'
@@ -184,6 +185,8 @@ function RecordPageView<Row>({
   leading,
   meta,
   linkComponent,
+  aboveHeader,
+  framedHeader,
   banner,
   contained = true,
   className,
@@ -282,6 +285,8 @@ function RecordPageView<Row>({
         meta={state === null && hasMeta ? <>{status}{meta}</> : undefined}
         actions={state === null ? actions : undefined}
         linkComponent={linkComponent}
+        aboveHeader={aboveHeader}
+        framedHeader={framedHeader}
         banner={banner}
       >
         {state === null ? (
@@ -411,11 +416,9 @@ interface RecordNavigationProps {
   labels: RecordPageLabels
 }
 
-const DefaultLink: ActionLinkComponent = props => <a {...props} />
-
 function RecordNavigation({ref, back, paging, linkComponent, labels: l}: RecordNavigationProps) {
   const locale = useUiLocale()
-  const Link = linkComponent ?? DefaultLink
+  const Link = useLinkComponent(linkComponent)
   return (
     <div ref={ref} data-slot="record-navigation" className="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
       {back !== undefined ? <BackControl back={back} Link={Link} label={back.label ?? l.back} /> : <span />}

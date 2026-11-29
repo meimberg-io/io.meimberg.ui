@@ -12,10 +12,11 @@
 // action with a reason explains itself in a tooltip. The action's `shortcut`
 // is named in `aria-keyshortcuts`; the key is handled where the action lives.
 
-import {useEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type MouseEvent} from 'react'
+import {useEffect, useRef, useState, type MouseEvent} from 'react'
 import {Button, type ButtonTone, type ButtonVariant} from '../atoms/Button'
 import {IconButton, type IconButtonTone, type IconButtonVariant} from '../atoms/IconButton'
 import {openActionInput, opensActionInput, useActionInputHost} from '../hooks/action-input-context'
+import {useLinkComponent, type LinkComponent} from '../hooks/link-context'
 import {isActionDisabled, subActions, type Action} from '../lib/actions'
 import {useUiLocale} from '../i18n/context'
 import {cn} from '../lib/cn'
@@ -27,9 +28,8 @@ import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger} from '../ui/drop
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/tooltip'
 import {ActionMenuItems} from './ActionMenu'
 
-export type ActionLinkComponent = ComponentType<AnchorHTMLAttributes<HTMLAnchorElement> & {href: string}>
-
-const DefaultLink: ActionLinkComponent = props => <a {...props} />
+/** The link component an action with `href` renders through; the same as `LinkComponent`. */
+export type ActionLinkComponent = LinkComponent
 
 const BUTTON_TONE: Record<Tone, ButtonTone> = {
   neutral: 'neutral',
@@ -109,7 +109,7 @@ export interface ActionButtonProps {
    * Default: the action's `iconOnly`.
    */
   iconOnly?: boolean
-  /** Renders `href` actions; default a plain anchor. */
+  /** Renders `href` actions; default the link component of `UiProviders`, else a plain anchor. */
   linkComponent?: ActionLinkComponent
   /** Alignment of the menu of sub-actions to the button. Default `start`. */
   menuAlign?: 'start' | 'center' | 'end'
@@ -119,17 +119,22 @@ export interface ActionButtonProps {
   tabIndex?: number
 }
 
-export function ActionButton({
+export function ActionButton(props: ActionButtonProps) {
+  const linkComponent = useLinkComponent(props.linkComponent)
+  return <ActionButtonView {...props} linkComponent={linkComponent} />
+}
+
+function ActionButtonView({
   action,
   size,
   variant,
   iconOnly: iconOnlyProp,
-  linkComponent: Link = DefaultLink,
+  linkComponent: Link,
   menuAlign = 'start',
   onDone,
   className,
   tabIndex,
-}: ActionButtonProps) {
+}: ActionButtonProps & {linkComponent: ActionLinkComponent}) {
   const {busy, run} = useActionRunner(action, onDone)
   const locale = useUiLocale()
   const disabled = isActionDisabled(action)

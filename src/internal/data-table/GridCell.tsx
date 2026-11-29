@@ -68,6 +68,7 @@ export function GridCell<Row extends object>({view, field, item, rowActive, ctx,
       aria-busy={pending || undefined}
       aria-describedby={failed ? errorId : undefined}
       data-editable={editable || undefined}
+      data-emphasis={field.emphasis || undefined}
       title={message}
       style={pinStyle(view)}
       className={cn(

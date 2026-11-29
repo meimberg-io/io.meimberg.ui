@@ -96,11 +96,11 @@ function TicketlistePage({options, defaultOpenId, onOpenFull = openTicket, rowHr
   const {clearSelection} = collection
   const dateLocale = useDateLocale()
   const groupedByDeadline = collection.state.grouping === 'deadline'
-  // A group of one day says which weekday it is.
-  const weekday = useCallback(
-    ({field, rows}: DataTableGroupLabelContext<Ticket>) => {
+  // A group of one day names its weekday before the date.
+  const withWeekday = useCallback(
+    ({field, rows, label}: DataTableGroupLabelContext<Ticket>) => {
       const deadline = field.id === 'deadline' ? rows[0]?.deadline : null
-      return deadline == null ? undefined : format(parseISO(deadline), 'EEEE', {locale: dateLocale})
+      return deadline == null ? label : `${format(parseISO(deadline), 'EEEE', {locale: dateLocale})}, ${label}`
     },
     [dateLocale],
   )
@@ -111,13 +111,13 @@ function TicketlistePage({options, defaultOpenId, onOpenFull = openTicket, rowHr
           aria-label="Tickets"
           pinned={['id']}
           cells={CELLS}
-          groupDescription={weekday}
+          groupLabel={withWeekday}
           // The deadline stays a column while the list is grouped by it: the rows of a day still show their date.
           hideGroupedColumn={!groupedByDeadline}
         />
       ),
     }),
-    [groupedByDeadline, weekday],
+    [groupedByDeadline, withWeekday],
   )
   const rowActions = useCallback((ticket: Ticket) => ticketRowActions(ticket, handlers), [handlers])
   const bulkActions = useCallback((selected: Ticket[]) => ticketBulkActions(selected, handlers, clearSelection), [handlers, clearSelection])

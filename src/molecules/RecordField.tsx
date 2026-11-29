@@ -12,7 +12,8 @@
 // (default when the record saves explicitly): the input stands open. A
 // placement's `presentation` sets it for one field.
 //
-// The field's `suffix` stands after the value and after the input, passive.
+// The field's `suffix` stands after the value and after the input, passive. A
+// placement's `renderOption`, `renderValue` and `suffix` win over the definition's.
 //
 // One commit path: the input's `onCommit` calls `commitField`. The binding's
 // `onBlur`, which commits as well, is not wired.
@@ -39,8 +40,8 @@ import {fillLabel} from '../internal/collection/labels'
 import {editorKindOf} from '../internal/data-table/cell-edit'
 import {cn} from '../lib/cn'
 import {isMissingFieldValue} from '../lib/field-format'
-import {isFieldEditable, multilineRowsOf, numericInputOf, type FieldDefinition} from '../lib/fields'
-import type {FieldEditorContext, FieldPlacement} from '../lib/form'
+import {isFieldEditable, multilineRowsOf, numericInputOf, percentDisplayOf, type FieldDefinition} from '../lib/fields'
+import {fieldAtPlacement, type FieldEditorContext, type FieldPlacement} from '../lib/form'
 import type {FieldSaveStatus, FormFieldBinding, RecordFieldLabels, RecordFieldProps} from '../lib/record-components'
 import {Check, Loader2} from '../particles/icons'
 import {Skeleton} from '../ui/skeleton'
@@ -113,6 +114,8 @@ const INLINE_FRAME =
   '@min-[28rem]:grid @min-[28rem]:grid-cols-[minmax(6rem,40%)_minmax(0,1fr)] @min-[28rem]:items-start @min-[28rem]:gap-x-3 @min-[28rem]:[&>*]:col-start-2 @min-[28rem]:[&>label]:col-start-1 @min-[28rem]:[&>label]:row-span-3 @min-[28rem]:[&>label]:mb-0 @min-[28rem]:[&>label]:flex @min-[28rem]:[&>label]:min-h-field @min-[28rem]:[&>label]:items-center'
 // A chip names itself; its label stays for assistive technology.
 const CHIP_FRAME = 'inline-flex max-w-full flex-col [&>label]:sr-only'
+// A hidden label stays the accessible name; it takes no space, so the input stands where the label stood.
+const HIDDEN_LABEL = '[&>label]:sr-only'
 
 const EMPTY_CONTEXT: Record<string, unknown> = {}
 
@@ -128,7 +131,9 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
   const chip = (placement.appearance ?? 'field') === 'chip'
   const shown = presentation ?? (form.saveMode === 'field' ? 'quiet' : 'control')
   const quiet = editable && !chip && shown === 'quiet' && hasQuietForm(field)
-  const inline = !chip && layout === 'inline'
+  const hiddenLabel = placement.labelHidden === true
+  // A label column without a visible label would stand empty.
+  const inline = !chip && !hiddenLabel && layout === 'inline'
   const frame = (
     <FormField
       name={name}
@@ -136,11 +141,11 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
       hint={placement.hint}
       required={placement.required}
       description={placement.description}
-      className={cn(chip ? CHIP_FRAME : inline && INLINE_FRAME, !inline && className)}
+      className={cn(chip ? CHIP_FRAME : inline && INLINE_FRAME, hiddenLabel && HIDDEN_LABEL, !inline && className)}
       labels={l}
     >
       {binding => (
-        <RecordFieldBody form={form} field={field} binding={binding} placement={placement} editable={editable} quiet={quiet} chip={chip} labels={l} />
+        <RecordFieldBody form={form} field={fieldAtPlacement(field, placement)} binding={binding} placement={placement} editable={editable} quiet={quiet} chip={chip} labels={l} />
       )}
     </FormField>
   )
@@ -287,10 +292,22 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
   const multiline = multilineRowsOf(field) > 0
 
   if (!editable) {
+    // A bar fills its line and does not break; its suffix stands beside it.
+    if (percentDisplayOf(field) === 'bar') {
+      return (
+        <div data-slot="record-field" data-state="read" id={id} ref={bindingRef} tabIndex={-1} className="flex min-h-field min-w-0 items-center gap-2 outline-none">
+          <ReadValue field={field} value={value} record={form.record} placement={placement} />{' '}
+          {suffix}
+        </div>
+      )
+    }
     return (
-      <div data-slot="record-field" data-state="read" id={id} ref={bindingRef} tabIndex={-1} className="flex min-h-field min-w-0 items-center gap-2 outline-none">
-        <ReadValue field={field} value={value} record={form.record} placement={placement} />{' '}
-        {suffix}
+      <div data-slot="record-field" data-state="read" id={id} ref={bindingRef} tabIndex={-1} className="flex min-h-field min-w-0 items-center outline-none">
+        {/* Value and suffix are one run of text: where the value breaks, the suffix breaks with it. */}
+        <div data-slot="record-field-value" className="min-w-0 break-words">
+          <ReadValue field={field} value={value} record={form.record} placement={placement} />{' '}
+          <FieldSuffix field={field} value={value} record={form.record} inline />
+        </div>
       </div>
     )
   }
@@ -475,11 +492,12 @@ function QuietValue({field, value, record, placement}: ValueProps) {
 }
 
 /** The field's `suffix` for the value as it stands; nothing without one. */
-function FieldSuffix({field, value, record}: {field: FieldDefinition<unknown>; value: unknown; record: unknown}) {
+/** `inline`: part of the value's run of text, breaking with it; else a box of its own beside the value or input. */
+function FieldSuffix({field, value, record, inline = false}: {field: FieldDefinition<unknown>; value: unknown; record: unknown; inline?: boolean}) {
   const content = field.suffix?.(value, record)
   if (content === undefined || content === null || content === false || content === '') return null
   return (
-    <span data-slot="field-suffix" className="body-sm shrink-0 text-muted-foreground tabular-nums">
+    <span data-slot="field-suffix" data-inline={inline || undefined} className={cn('body-sm text-muted-foreground tabular-nums', !inline && 'shrink-0')}>
       {content}
     </span>
   )

@@ -120,9 +120,10 @@ export const ticketValue = (ticket: Ticket): number | null =>
 export const openTodos = (ticket: Ticket): number => ticket.checklist - ticket.checklistDone
 
 export const ticketFields = defineFields<Ticket>([
-  {id: 'id', label: 'Ticket', type: 'text', width: 108},
-  {id: 'customer', label: 'Kunde', type: 'reference', width: 108},
-  {id: 'project', label: 'Projekt', type: 'reference', dependsOn: 'customer', loadOptions: loadProjects, width: 104},
+  // Beside the open preview only number, title, priority and deadline stay.
+  {id: 'id', label: 'Ticket', type: 'text', width: 108, opensRow: true},
+  {id: 'customer', label: 'Kunde', type: 'reference', width: 108, hideBesideDetail: true},
+  {id: 'project', label: 'Projekt', type: 'reference', dependsOn: 'customer', loadOptions: loadProjects, width: 104, hideBesideDetail: true},
   {id: 'title', label: 'Titel', type: 'text', primary: true, width: 156, wrap: true},
   {
     id: 'todos',
@@ -133,8 +134,9 @@ export const ticketFields = defineFields<Ticket>([
     value: openTodos,
     tone: open => (open > 0 ? 'warning' : undefined),
     width: 92,
+    hideBesideDetail: true,
   },
-  {id: 'discipline', label: 'Disziplin', type: 'select', options: DISCIPLINE_OPTIONS, width: 108},
+  {id: 'discipline', label: 'Disziplin', type: 'select', options: DISCIPLINE_OPTIONS, width: 108, hideBesideDetail: true},
   {
     id: 'dependsOn',
     label: 'Abhängig von',
@@ -142,6 +144,7 @@ export const ticketFields = defineFields<Ticket>([
     description: 'Das Ticket, das vorher fertig sein muss.',
     type: 'reference',
     width: 108,
+    hideBesideDetail: true,
   },
   {id: 'priority', label: 'Priorität', shortLabel: 'Prio', type: 'select', options: PRIORITY_OPTIONS, width: 116},
   {
@@ -153,17 +156,17 @@ export const ticketFields = defineFields<Ticket>([
     tone: (deadline, ticket) => (ticket !== undefined && isOpen(ticket) && deadline < TODAY_ISO ? 'destructive' : undefined),
     width: 120,
   },
-  {id: 'delivery', label: 'Lieferdatum', type: 'date', groupBy: 'week', width: 128},
-  {id: 'release', label: 'Release', type: 'select', options: RELEASE_OPTIONS, width: 108},
-  {id: 'tags', label: 'Tags', type: 'multiSelect', options: TAG_OPTIONS, width: 200},
-  {id: 'billing', label: 'Berechnung', type: 'select', options: BILLING_OPTIONS, width: 140},
-  {id: 'booked', label: 'Aufwand gebucht', shortLabel: 'Zeit', type: 'duration', aggregate: 'sum', width: 96},
-  {id: 'progress', label: 'Fortschritt', type: 'percent', display: 'bar', width: 136},
-  {id: 'open', label: 'Aufwand offen', type: 'duration', aggregate: 'sum', value: openEffort, width: 152},
+  {id: 'delivery', label: 'Lieferdatum', type: 'date', groupBy: 'week', width: 128, hideBesideDetail: true},
+  {id: 'release', label: 'Release', type: 'select', options: RELEASE_OPTIONS, width: 108, hideBesideDetail: true},
+  {id: 'tags', label: 'Tags', type: 'multiSelect', options: TAG_OPTIONS, width: 200, hideBesideDetail: true},
+  {id: 'billing', label: 'Berechnung', type: 'select', options: BILLING_OPTIONS, width: 140, hideBesideDetail: true},
+  {id: 'booked', label: 'Aufwand gebucht', shortLabel: 'Zeit', type: 'duration', aggregate: 'sum', width: 96, hideBesideDetail: true},
+  {id: 'progress', label: 'Fortschritt', type: 'percent', display: 'bar', width: 136, hideBesideDetail: true},
+  {id: 'open', label: 'Aufwand offen', type: 'duration', aggregate: 'sum', value: openEffort, width: 152, hideBesideDetail: true},
 
   {id: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS, width: 132},
   {id: 'type', label: 'Ticketart', shortLabel: 'Art', type: 'select', options: TYPE_OPTIONS, width: 132},
-  {id: 'assignee', label: 'Bearbeiter', type: 'person', width: 184},
+  {id: 'assignee', label: 'Bearbeiter', type: 'person', width: 184, noValueGroup: 'first'},
   {id: 'creator', label: 'Erstellt von', type: 'person', width: 184},
   {id: 'created', label: 'Erstellt', type: 'date', groupBy: 'month', width: 120},
   {id: 'planned', label: 'Aufwand geplant', shortLabel: 'Geplant', type: 'duration', aggregate: 'sum', width: 116},

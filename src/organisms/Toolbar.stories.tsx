@@ -146,3 +146,22 @@ export const PinnedFiltersInTwoRowsCompact: Story = {
     />
   ),
 }
+
+/**
+ * Before a pinned filter moves behind the filter menu, the labels of the actions give way to their icons. In 780 px
+ * the three pinned filters keep their place beside the icons; in 1080 px the labels come back.
+ */
+export const LabelsGiveWayToFilters: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      {[1080, 780].map(width => (
+        <Bar key={width} width={width} initialView="open" toolbar={{actions: ACTIONS.slice(1), 'aria-label': `Requests, ${width} px`}} />
+      ))}
+    </div>
+  ),
+}
+
+/** With `showCount` the number of matches stands before the search: "48 of 60" while the view filters the rows. */
+export const WithMatchCount: Story = {
+  render: () => <Bar initialView="open" toolbar={{showCount: true, actions: ACTIONS.slice(0, 2)}} />,
+}

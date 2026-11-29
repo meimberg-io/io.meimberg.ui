@@ -15,10 +15,11 @@
 // Sections stand one below the other; from `lg` on their `width` places them
 // side by side. Below `sm` the footer's buttons take the full width.
 
-import {useId} from 'react'
+import {useId, type ReactNode} from 'react'
 import type {FieldValues} from 'react-hook-form'
 import {Button} from '../atoms/Button'
 import {recordFormShared, useRecordFormSections, type AnyRecordForm} from '../hooks/form-context'
+import {useLinkComponent} from '../hooks/link-context'
 import {useLabels} from '../i18n/context'
 import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
@@ -53,8 +54,6 @@ const WIDTH: Record<RecordSectionWidth, string> = {
   third: 'lg:col-span-4',
   quarter: 'lg:col-span-3',
 }
-
-const DefaultLink: ActionLinkComponent = props => <a {...props} />
 
 function ActionGroup({actions, linkComponent, variant}: {actions: readonly Action[]; linkComponent?: ActionLinkComponent; variant: 'outline' | 'ghost'}) {
   const shown = visibleActions(actions)
@@ -105,6 +104,16 @@ function SectionView({section, linkComponent}: {section: FormPageSection; linkCo
   )
 }
 
+function CancelLink({link: Link, href, onClick, children}: {link: ActionLinkComponent; href: string; onClick: () => void; children: ReactNode}) {
+  return (
+    <Button asChild variant="outline" size="md">
+      <Link href={href} onClick={onClick}>
+        {children}
+      </Link>
+    </Button>
+  )
+}
+
 export function FormPage<Row, Values extends FieldValues, Output>({
   form: typedForm,
   sections,
@@ -120,7 +129,7 @@ export function FormPage<Row, Values extends FieldValues, Output>({
   const form = typedForm as unknown as AnyRecordForm
   const titleId = useId()
   useRecordFormSections(form, sections, STACK)
-  const Link = linkComponent ?? DefaultLink
+  const cancelLink = useLinkComponent(linkComponent)
 
   const cancelLabel = cancel?.label ?? l.cancel
   /** A cancel without a link asks this form's question, then discards the changes and runs `cancel.onClick`. */
@@ -158,11 +167,9 @@ export function FormPage<Row, Values extends FieldValues, Output>({
             {cancel !== undefined &&
               (cancel.href !== undefined && !form.saving ? (
                 // The form's leave guard asks before a link leaves; `onClick` runs once the user agreed.
-                <Button asChild variant="outline" size="md">
-                  <Link href={cancel.href} onClick={() => cancel.onClick?.()}>
-                    {cancelLabel}
-                  </Link>
-                </Button>
+                <CancelLink link={cancelLink} href={cancel.href} onClick={() => cancel.onClick?.()}>
+                  {cancelLabel}
+                </CancelLink>
               ) : (
                 <CancelButton size="md" disabled={form.saving} onClick={() => void cancelInPlace()}>
                   {cancelLabel}

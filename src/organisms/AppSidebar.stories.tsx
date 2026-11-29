@@ -1,4 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
+import {useMemo, useState} from 'react'
+import {UiLinkProvider, type LinkComponent} from '../hooks/link-context'
 import {SidebarProvider} from '../ui/sidebar'
 import {AppSidebar, type SidebarNavGroup} from './AppSidebar'
 import {Badge} from '../atoms/Badge'
@@ -46,3 +48,43 @@ export const Default: Story = {
     />
   ),
 }
+
+/** A link component as a router provides it: it navigates in place instead of loading the address. */
+function routerLink(navigate: (href: string) => void): LinkComponent {
+  return function RouterLink({onClick, ...rest}) {
+    return (
+      <a
+        {...rest}
+        onClick={event => {
+          event.preventDefault()
+          onClick?.(event)
+          navigate(rest.href)
+        }}
+      />
+    )
+  }
+}
+
+function ProvidedLinkSidebar() {
+  const [path, setPath] = useState('/projects')
+  const link = useMemo(() => routerLink(setPath), [])
+  return (
+    <UiLinkProvider linkComponent={link}>
+      <AppSidebar
+        groups={groups}
+        currentPath={path}
+        header={() => <span className="body font-bold">Acme</span>}
+        footer={() => <div className="caption text-muted-foreground">Router: {path}</div>}
+      />
+    </UiLinkProvider>
+  )
+}
+
+/**
+ * The link component set once for the app (`UiProviders linkComponent`, gap 60): the navigation renders through it
+ * without a `linkComponent` of its own, as breadcrumbs, user menu, actions and row links do.
+ */
+export const LinkFromProviders: Story = {
+  render: () => <ProvidedLinkSidebar />,
+}
+

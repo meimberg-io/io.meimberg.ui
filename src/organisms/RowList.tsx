@@ -22,6 +22,7 @@
 // `CollectionList` is this list bound to a collection.
 
 import type {ReactNode} from 'react'
+import {useLinkComponent} from '../hooks/link-context'
 import {useLabels} from '../i18n/context'
 import {defaultRowListLabels, type RowListLabels} from '../internal/record-list/labels'
 import {RecordList} from '../internal/record-list/RecordList'
@@ -41,7 +42,9 @@ export interface RowListProps<Row> extends RecordListBaseProps<Row> {
   labels?: Partial<RowListLabels>
 }
 
-export function RowList<Row>({renderRow, labels, ...rest}: RowListProps<Row>) {
+export function RowList<Row>({renderRow, labels, linkComponent, ...rest}: RowListProps<Row>) {
   const l = useLabels('rowList', defaultRowListLabels, labels)
-  return <RecordList {...rest} layout="rows" slot="row-list" labels={l} renderItem={renderRow} />
+  // Row links render with the app's link component: the prop, else the one the providers set.
+  const link = useLinkComponent(linkComponent)
+  return <RecordList {...rest} layout="rows" slot="row-list" labels={l} renderItem={renderRow} linkComponent={link} />
 }

@@ -22,8 +22,10 @@
 //     period; the component itself has no notion of which period that is.
 //   • `filter` binds the tile to the collection of the surrounding
 //     `CollectionProvider` (R-06): the tile is a toggle for that filter value
-//     and shows whether it is set. It keeps no state of its own; outside of a
-//     provider the prop has no effect.
+//     and shows whether it is set. Without `value` the tile means "all": it is
+//     pressed while the field carries no filter, and a click clears the
+//     field's filter. It keeps no state of its own; outside of a provider the
+//     prop has no effect.
 
 import type {HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode} from 'react'
 import {useOptionalCollectionContext} from '../hooks/collection-context'
@@ -52,12 +54,15 @@ export interface KpiDelta {
   isPositive?: boolean
 }
 
-/** A filter value of the surrounding collection the tile toggles. */
+/** A filter value of the surrounding collection the tile toggles, or with no value every value of the field. */
 export interface KpiTileFilter {
   /** Id of the field. */
   field: string
-  /** The value in the notation of the field type: an option value, a reference id, `true` or `false`. */
-  value: string
+  /**
+   * The value in the notation of the field type: an option value, a reference id, `true` or `false`. Without it the
+   * tile stands for all: pressed while the field carries no filter, a click clears the field's filter.
+   */
+  value?: string
 }
 
 export interface KpiTileLabels {
@@ -208,14 +213,20 @@ function KpiTileView({
   // A boolean field carries one value under `is`; every other field a set of values under `in`.
   const operator = filterField?.type === 'boolean' ? 'is' : 'in'
   const condition = bound ? collection.state.filters.find(entry => entry.field === filter.field && entry.operator === operator) : undefined
-  const pressed = bound && condition !== undefined && condition.values.includes(filter.value)
+  const value = filter?.value
+  const pressed =
+    bound &&
+    (value === undefined
+      ? !collection.state.filters.some(entry => entry.field === filter.field)
+      : condition !== undefined && condition.values.includes(value))
 
   const toggle = () => {
     if (!bound) return
     const writer = filterWriter(collection)
-    if (operator === 'in') writer.toggle(filter.field, filter.value, 'in')
+    if (value === undefined) writer.setField(filter.field, [])
+    else if (operator === 'in') writer.toggle(filter.field, value, 'in')
     else if (pressed && condition !== undefined) writer.remove(condition)
-    else writer.put({field: filter.field, operator, values: [filter.value]})
+    else writer.put({field: filter.field, operator, values: [value]})
   }
   const handleClick = (event: MouseEvent<HTMLDivElement>) => {
     onClick?.(event)

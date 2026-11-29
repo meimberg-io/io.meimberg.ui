@@ -14,7 +14,7 @@ import type {Action} from './actions'
 import {isoDay} from './date-presets'
 import {toInstantValue} from './datetime'
 import {isMissingFieldValue} from './field-format'
-import {getFieldValue, optionsForContext, type FieldDefinition, type FieldOption, type FieldType} from './fields'
+import {getFieldValue, optionsForContext, type FieldDefinition, type FieldOption, type FieldReference, type FieldType} from './fields'
 
 // --- Standard Schema ---------------------------------------------------------
 
@@ -444,6 +444,11 @@ export interface FieldPlacement {
   field: string
   /** Replaces the field's label at this place. */
   label?: string
+  /**
+   * Hides the label from sight; it stays the field's accessible name. E.g. a slider repeated in every row of a list,
+   * whose rows name the field once in their heading.
+   */
+  labelHidden?: boolean
   description?: string
   /** Small text beside the label, e.g. "optional" or a unit. */
   hint?: string
@@ -473,6 +478,15 @@ export interface FieldPlacement {
   display?: (context: FieldDisplayContext) => ReactNode
   /** Replaces the input. It calls `onChange` for the draft and `onCommit` when the user is done. */
   editor?: (context: FieldEditorContext) => ReactNode
+  /**
+   * How a candidate reads in the list of the input of a `reference` or `person` field at this place; wins over the
+   * definition's `renderOption`. Other types ignore it.
+   */
+  renderOption?: (reference: FieldReference) => ReactNode
+  /** How the chosen record reads in the closed input at this place; as `renderOption`. */
+  renderValue?: (reference: FieldReference) => ReactNode
+  /** Passive content after the value and the input at this place; wins over the definition's `suffix`. */
+  suffix?: (value: unknown, record: unknown) => ReactNode
 }
 
 /** A field at its place: its id alone, or a placement. */
@@ -482,7 +496,53 @@ export function fieldPlacementOf(entry: FieldEntry): FieldPlacement {
   return typeof entry === 'string' ? {field: entry} : entry
 }
 
+/** What a client module adds to a field definition, or a placement to the field at its place. */
+export interface FieldRendering<Row> {
+  /** `reference` and `person` fields; other types ignore it. */
+  renderOption?: (reference: FieldReference) => ReactNode
+  /** `reference` and `person` fields; other types ignore it. */
+  renderValue?: (reference: FieldReference) => ReactNode
+  suffix?: (value: unknown, row: Row | undefined) => ReactNode
+}
+
+function withRendering<Row>(field: FieldDefinition<Row>, rendering: FieldRendering<Row>): FieldDefinition<Row> {
+  const {renderOption, renderValue, suffix} = rendering
+  const reference = field.type === 'reference' || field.type === 'person'
+  if (suffix === undefined && (!reference || (renderOption === undefined && renderValue === undefined))) return field
+  return {
+    ...field,
+    ...(suffix === undefined ? {} : {suffix}),
+    ...(reference && renderOption !== undefined ? {renderOption} : {}),
+    ...(reference && renderValue !== undefined ? {renderValue} : {}),
+  }
+}
+
+/**
+ * The field as it stands at a place: the definition with the placement's `renderOption`, `renderValue` and `suffix`
+ * in place of its own. The same definition when the placement sets none of them.
+ */
+export function fieldAtPlacement<Row>(field: FieldDefinition<Row>, placement: Omit<FieldPlacement, 'field'>): FieldDefinition<Row> {
+  return withRendering(field, placement as FieldRendering<Row>)
+}
+
+/**
+ * The definitions with the rendering a client module adds, by field id; the rest unchanged and in order. The
+ * definitions stay a data module that the server imports too, and the client module that renders them adds what
+ * holds JSX, e.g. `extendFields(ticketFields, {followUpOf: {renderOption, renderValue}})`. An id naming no field
+ * throws.
+ */
+export function extendFields<Row>(fields: readonly FieldDefinition<Row>[], extensions: Readonly<Record<string, FieldRendering<Row>>>): FieldDefinition<Row>[] {
+  for (const id of Object.keys(extensions)) {
+    if (!fields.some(field => field.id === id)) throw new Error(`No field "${id}" among the fields to extend.`)
+  }
+  return fields.map(field => {
+    const extension = extensions[field.id]
+    return extension === undefined ? field : withRendering(field, extension)
+  })
+}
+
 export interface ResolvedFieldEntry<Row> {
+  /** The definition as it stands at this place (`fieldAtPlacement`). */
   field: FieldDefinition<Row>
   placement: FieldPlacement
 }
@@ -497,7 +557,7 @@ export function resolveFieldEntries<Row>(fields: readonly FieldDefinition<Row>[]
     const placement = fieldPlacementOf(entry)
     const field = fields.find(candidate => candidate.id === placement.field)
     if (field === undefined) throw new Error(`No field "${placement.field}" among the fields of the form.`)
-    return {field, placement}
+    return {field: fieldAtPlacement(field, placement), placement}
   })
 }
 

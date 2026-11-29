@@ -4,14 +4,16 @@
 // sorting, columns, density and the display options an app adds. The popover
 // of the toolbar and the sheet of a narrow screen show the same panel.
 //
-// "Columns" is offered where the active view type has columns. The format of
+// "Columns" is offered where the active view type has columns; from
+// `SEARCHABLE_COLUMNS_FROM` fields on it has a search over their labels. The format of
 // durations is a built-in option as soon as a visible field is a duration; it
 // writes the display option `duration`, which table, row list and footer read.
 
-import type {ReactNode} from 'react'
+import {useState, type ReactNode} from 'react'
 import {Button} from '../../atoms/Button'
 import {SegmentedControl} from '../../atoms/SegmentedControl'
 import {Select} from '../../atoms/Select'
+import {TextField} from '../../atoms/TextField'
 import {useCollectionContext} from '../../hooks/collection-context'
 import {useLabels} from '../../i18n/context'
 import {cn} from '../../lib/cn'
@@ -45,6 +47,8 @@ export interface DisplayOption {
 }
 
 const MAX_SORT_LEVELS = 2
+/** From this many fields that may be columns on, the column choice has a search. */
+const SEARCHABLE_COLUMNS_FROM = 10
 const SEGMENTED_UP_TO = 3
 const TABLE_VIEW_TYPE = 'table'
 /** The display option the format of durations is stored under. */
@@ -115,7 +119,14 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
     }
     collection.setColumns(next.length === allIds.length && next.every((entry, index) => entry === allIds[index]) ? null : next)
   }
-  const listedColumns = [...visibleIds, ...allIds.filter(id => !visibleIds.includes(id))]
+  const [columnQuery, setColumnQuery] = useState('')
+  const needle = columnQuery.trim().toLocaleLowerCase()
+  const columnSearch = allIds.length >= SEARCHABLE_COLUMNS_FROM
+  const listedColumns = [...visibleIds, ...allIds.filter(id => !visibleIds.includes(id))].filter(id => {
+    if (!columnSearch || needle === '') return true
+    const field = fields.find(candidate => candidate.id === id)
+    return field !== undefined && field.label.toLocaleLowerCase().includes(needle)
+  })
 
   return (
     <div data-slot="display-panel" className={cn('flex flex-col gap-4', className)}>
@@ -198,7 +209,17 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
             </Button>
           }
         >
+          {columnSearch && (
+            <TextField
+              className="h-8 body-sm"
+              aria-label={l.searchColumns}
+              placeholder={l.searchColumns}
+              value={columnQuery}
+              onChange={event => setColumnQuery(event.target.value)}
+            />
+          )}
           <div role="group" aria-label={l.columns} className="-mx-1 flex max-h-56 flex-col overflow-y-auto">
+            {listedColumns.length === 0 && <p className="px-1 py-1.5 body-sm text-muted-foreground">{l.noColumnMatches}</p>}
             {listedColumns.map(id => {
               const field = fields.find(candidate => candidate.id === id)
               if (field === undefined) return null

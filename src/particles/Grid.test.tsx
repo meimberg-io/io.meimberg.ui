@@ -18,7 +18,7 @@ describe('Grid particle', () => {
   })
 
   it('maps every column count', () => {
-    for (const columns of [1, 2, 3, 4, 6, 12] as const) {
+    for (const columns of [1, 2, 3, 4, 5, 6, 12] as const) {
       const {getByTestId, unmount} = renderWithUi(<Grid columns={columns} data-testid="g" />)
       expect(getByTestId('g')).toHaveClass(GRID_COLUMNS[columns])
       unmount()
@@ -48,6 +48,7 @@ describe('Grid particle', () => {
       2: 'grid-cols-2',
       3: 'grid-cols-3',
       4: 'grid-cols-4',
+      5: 'grid-cols-5',
       6: 'grid-cols-6',
       12: 'grid-cols-12',
     })
@@ -61,6 +62,11 @@ describe('Grid particle', () => {
     expect(el.className).not.toContain('xl:grid-cols')
   })
 
+  it('takes up to six columns per breakpoint, five included', () => {
+    const {getByTestId} = renderWithUi(<Grid columns={{base: 2, md: 3, lg: 5, xl: 6}} data-testid="g" />)
+    expect(getByTestId('g')).toHaveClass('grid-cols-2', 'md:grid-cols-3', 'lg:grid-cols-5', 'xl:grid-cols-6')
+  })
+
   it('adds no base class when only larger breakpoints are set', () => {
     const {getByTestId} = renderWithUi(<Grid columns={{sm: 2, xl: 6}} data-testid="g" />)
     expect(getByTestId('g').className.split(' ').filter(name => name.includes('grid-cols'))).toEqual(['sm:grid-cols-2', 'xl:grid-cols-6'])
@@ -68,7 +74,7 @@ describe('Grid particle', () => {
 
   it('holds a literal class for every breakpoint and column count', () => {
     for (const breakpoint of ['sm', 'md', 'lg', 'xl'] as const) {
-      for (const columns of [1, 2, 3, 4, 6, 12] as const) {
+      for (const columns of [1, 2, 3, 4, 5, 6, 12] as const) {
         expect(GRID_COLUMNS_AT[breakpoint][columns]).toBe(`${breakpoint}:grid-cols-${columns}`)
       }
     }

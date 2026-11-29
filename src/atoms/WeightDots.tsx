@@ -5,7 +5,8 @@
 // it: one tab stop on the chosen dot (the first while there is none), the arrow
 // keys move and choose, Home and End choose the ends, a click chooses. Without
 // `onChange` or with `readOnly` it only reads: one image named by its value,
-// e.g. "3 of 5", not a group of disabled radios.
+// e.g. "3 of 5", not a group of disabled radios. `size="sm"` draws smaller
+// dots, e.g. in a compact chip.
 
 import {useRef, type HTMLAttributes, type KeyboardEvent} from 'react'
 import {useLabels} from '../i18n/context'
@@ -26,6 +27,9 @@ const defaultLabels: WeightDotsLabels = {
   value: '{value} of {max}',
 }
 
+/** `md`: 12 px dots (default). `sm`: 8 px dots, read only, e.g. inside a chip. */
+export type WeightDotsSize = 'sm' | 'md'
+
 export interface WeightDotsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'children' | 'role'> {
   /** The value from 1 to `max`; `null` or 0 for none. */
   value: number | null
@@ -37,6 +41,8 @@ export interface WeightDotsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
   readOnly?: boolean
   disabled?: boolean
   invalid?: boolean
+  /** Size of the dots. Default `md`; `sm` applies to the dots that only read. */
+  size?: WeightDotsSize
   /** Name of the group; read-only, the name of the image. Default: `labels.label`, read-only `labels.value`. */
   'aria-label'?: string
   'aria-labelledby'?: string
@@ -44,6 +50,7 @@ export interface WeightDotsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
 }
 
 const DOT = 'inline-flex size-3 shrink-0 rounded-full border'
+const SMALL_DOT = 'inline-flex size-2 shrink-0 rounded-full border'
 const FILLED = 'border-primary bg-primary'
 const EMPTY = 'border-muted-foreground/40 bg-transparent'
 
@@ -54,6 +61,7 @@ export function WeightDots({
   readOnly = false,
   disabled = false,
   invalid = false,
+  size = 'md',
   className,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
@@ -76,10 +84,11 @@ export function WeightDots({
         aria-labelledby={ariaLabelledBy}
         data-slot="weight-dots"
         data-readonly=""
-        className={cn('inline-flex items-center gap-1', className)}
+        data-size={size}
+        className={cn('inline-flex items-center', size === 'sm' ? 'gap-0.5' : 'gap-1', className)}
       >
         {steps.map(n => (
-          <span key={n} data-filled={current !== null && n <= current ? '' : undefined} className={cn(DOT, current !== null && n <= current ? FILLED : EMPTY)} />
+          <span key={n} data-filled={current !== null && n <= current ? '' : undefined} className={cn(size === 'sm' ? SMALL_DOT : DOT, current !== null && n <= current ? FILLED : EMPTY)} />
         ))}
       </div>
     )

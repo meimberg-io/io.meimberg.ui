@@ -186,4 +186,11 @@ describe('MonthPicker', () => {
     renderWithUi(<MonthPicker value={null} onChange={() => {}} referenceDate={reference} defaultOpen />)
     expect(within(screen.getByRole('grid')).getAllByRole('gridcell')).toHaveLength(12)
   })
+
+  it('reads in the text step of the other field triggers (field-shell: body-sm)', () => {
+    renderWithUi(<MonthPicker value={null} onChange={() => {}} aria-label="Period" />)
+    const trigger = screen.getByRole('button', {name: /^Period/})
+    expect(trigger).toHaveClass('body-sm')
+    expect(trigger).not.toHaveClass('body')
+  })
 })

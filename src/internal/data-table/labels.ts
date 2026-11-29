@@ -24,6 +24,8 @@ export interface DataTableLabels {
   resizeColumn: string
   actionsColumn: string
   moreActions: string
+  /** Accessible name of the menu of a group's actions. */
+  groupActions: string
   /** Accessible name of a cell editor; `{field}` is the label of the column. */
   editCell: string
   /** Shown to screen readers while a value is being saved. */
@@ -65,6 +67,7 @@ export const defaultLabels: DataTableLabels = {
   resizeColumn: 'Resize column {field}',
   actionsColumn: 'Actions',
   moreActions: 'More actions',
+  groupActions: 'Group actions',
   editCell: 'Edit {field}',
   saving: 'Saving',
   saveFailed: 'Not saved',

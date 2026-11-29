@@ -19,6 +19,7 @@ interface Task {
   total: number
   progress: number | null
   weight: number | null
+  share: number
 }
 
 const fields = defineFields<Task>([
@@ -35,9 +36,10 @@ const fields = defineFields<Task>([
   {id: 'total', label: 'Total', type: 'duration'},
   {id: 'progress', label: 'Progress', type: 'percent', input: 'slider', display: 'bar', editable: true},
   {id: 'weight', label: 'Weight', type: 'number', input: 'rating', editable: true},
+  {id: 'share', label: 'Share', type: 'percent', display: 'bar', suffix: () => 'of plan'},
 ])
 
-const task: Task = {id: 'A-1', title: 'Plan', description: 'First line\nSecond line', notes: 'one\ntwo', effort: 60, total: 240, progress: 0.4, weight: 3}
+const task: Task = {id: 'A-1', title: 'Plan', description: 'First line\nSecond line', notes: 'one\ntwo', effort: 60, total: 240, progress: 0.4, weight: 3, share: 0.5}
 
 type Values = Omit<Task, 'id'>
 
@@ -64,6 +66,33 @@ describe('RecordField suffix', () => {
     )
     expect(slot('field-suffix')).toHaveTextContent('25%')
     expect(slot('field-suffix')!.querySelector('button, a, [tabindex]')).toBeNull()
+  })
+
+  it('breaks with the read value as one run of text, not as a box of its own', () => {
+    renderWithUi(
+      <Harness save={perField()}>
+        <RecordField name="effort" mode="read" />
+      </Harness>,
+    )
+    const run = slot('record-field-value')!
+    expect(run).toHaveTextContent('1:00 25%')
+    expect(run).toHaveClass('break-words')
+    expect(run.contains(slot('field-suffix'))).toBe(true)
+    expect(slot('field-suffix')).toHaveAttribute('data-inline', 'true')
+    expect(slot('field-suffix')).not.toHaveClass('shrink-0')
+  })
+
+  it('stands beside a bar, which fills its line and does not break', () => {
+    renderWithUi(
+      <Harness save={perField()}>
+        <RecordField name="share" mode="read" />
+      </Harness>,
+    )
+    const field = slot('record-field')!
+    expect(slot('record-field-value')).toBeNull()
+    expect(field.querySelector('[data-slot="percent-bar"]')).not.toBeNull()
+    expect(slot('field-suffix')).toHaveClass('shrink-0')
+    expect(slot('field-suffix')).toHaveTextContent('of plan')
   })
 
   it('stands after the quiet value and after the open input, and follows the draft', async () => {
@@ -174,5 +203,59 @@ describe('RecordField of a slider and a rating', () => {
       </Harness>,
     )
     expect(screen.getByRole('img', {name: '3 of 5'})).toBeInTheDocument()
+  })
+})
+
+describe('RecordField with a hidden label', () => {
+  it('hides the label from sight and keeps it the accessible name of the input', () => {
+    renderWithUi(
+      <Harness save={explicit()}>
+        <RecordField name="progress" labelHidden />
+      </Harness>,
+    )
+    const slider = screen.getByRole('slider', {name: 'Progress'})
+    const label = screen.getByText('Progress', {selector: 'label'})
+    expect(label.parentElement).toHaveClass('[&>label]:sr-only')
+    expect(slider.closest('[data-slot="record-field"]')).not.toBeNull()
+  })
+
+  it('keeps the name of a quiet field and of the read value', () => {
+    renderWithUi(
+      <Harness save={perField()}>
+        <RecordField name="title" labelHidden />
+        <RecordField name="total" labelHidden />
+      </Harness>,
+    )
+    expect(screen.getByRole('button', {name: /^Edit Title/})).toBeInTheDocument()
+    expect(screen.getByText('Total', {selector: 'label'}).parentElement).toHaveClass('[&>label]:sr-only')
+  })
+
+  it('leaves out the label column of the inline layout', () => {
+    renderWithUi(
+      <Harness save={explicit()}>
+        <RecordField name="title" layout="inline" labelHidden />
+      </Harness>,
+    )
+    expect(slot('record-field-frame')).toBeNull()
+    expect(screen.getByRole('textbox', {name: 'Title'})).toBeInTheDocument()
+  })
+
+  it('shows the label without it', () => {
+    renderWithUi(
+      <Harness save={explicit()}>
+        <RecordField name="progress" />
+      </Harness>,
+    )
+    expect(screen.getByText('Progress', {selector: 'label'}).parentElement).not.toHaveClass('[&>label]:sr-only')
+  })
+
+  it('takes labelHidden at a placement of RecordFields', () => {
+    renderWithUi(
+      <Harness save={explicit()}>
+        <RecordFields fields={[{field: 'weight', labelHidden: true}]} />
+      </Harness>,
+    )
+    expect(screen.getByRole('radiogroup', {name: 'Weight'})).toBeInTheDocument()
+    expect(screen.getByText('Weight', {selector: 'label'}).parentElement).toHaveClass('[&>label]:sr-only')
   })
 })

@@ -2,6 +2,7 @@
 
 import type { HTMLAttributes, ReactNode } from 'react';
 import { Button } from '../atoms/Button';
+import { Card } from '../ui/card';
 import { cn } from '../lib/cn';
 import type { IconComponent } from '../lib/variants';
 
@@ -27,7 +28,11 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
    * Button gerendert.
    */
   children?: ReactNode;
+  /** Frames the header as a panel: a card around title, description, meta and actions. Default false. */
+  framed?: boolean;
 }
+
+const LAYOUT = 'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between';
 
 export function PageHeader({
   title,
@@ -38,15 +43,13 @@ export function PageHeader({
   actionIcon,
   onAction,
   children,
+  framed = false,
   className,
   ...rest
 }: PageHeaderProps) {
   const hasActions = children != null || (actionLabel && onAction);
-  return (
-    <div
-      className={cn('flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8', className)}
-      {...rest}
-    >
+  const content = (
+    <>
       <div className="flex min-w-0 items-center gap-3">
         {leading != null && <div data-slot="leading" className="shrink-0">{leading}</div>}
         <div className="min-w-0">
@@ -67,6 +70,15 @@ export function PageHeader({
           )}
         </div>
       )}
+    </>
+  );
+  return framed ? (
+    <Card data-framed="" className={cn(LAYOUT, 'mb-6 p-4 md:p-5', className)} {...rest}>
+      {content}
+    </Card>
+  ) : (
+    <div className={cn(LAYOUT, 'mb-8', className)} {...rest}>
+      {content}
     </div>
   );
 }

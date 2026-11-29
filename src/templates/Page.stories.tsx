@@ -1,5 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
+import {useState} from 'react'
 import {Page} from './Page'
+import {TileGrid} from '../molecules/TileGrid'
 import {SubNavLayout} from './SubNavLayout'
 import {Avatar} from '../atoms/Avatar'
 import {Badge} from '../atoms/Badge'
@@ -83,6 +85,36 @@ export const WithBanner: Story = {
       <DashboardCard>Page content</DashboardCard>
     </Page>
   ),
+}
+
+// A switcher of the context the page shows stands above the header (gap 58);
+// the header itself is framed as a panel (gap 80).
+const AREAS = [
+  {id: 'clients', label: 'Clients', glyph: <User aria-hidden className="size-5" />},
+  {id: 'sales', label: 'Sales', glyph: <Bell aria-hidden className="size-5" />},
+  {id: 'office', label: 'Office', glyph: <Archive aria-hidden className="size-5" />},
+  {id: 'team', label: 'Team', glyph: <Settings aria-hidden className="size-5" />},
+] as const
+
+type AreaId = (typeof AREAS)[number]['id']
+
+function AreaPage() {
+  const [area, setArea] = useState<AreaId>('sales')
+  return (
+    <Page
+      title={AREAS.find(entry => entry.id === area)!.label}
+      description="Monday, 30 November · updated 5 minutes ago"
+      aboveHeader={<TileGrid cols={4} value={area} onChange={setArea} options={AREAS} />}
+      framedHeader
+      actions={requestActions.slice(0, 2)}
+    >
+      <DashboardCard>Page content</DashboardCard>
+    </Page>
+  )
+}
+
+export const AboveHeaderAndFramed: Story = {
+  render: () => <AreaPage />,
 }
 
 // A settings shell already provides the container: the page renders its

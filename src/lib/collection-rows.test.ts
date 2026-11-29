@@ -143,6 +143,16 @@ describe('groupRows', () => {
     expect(groupRows(rows, fields, 'status', {...en, direction: 'desc'}).map(group => group.key)).toEqual(['done', 'active', 'new', NO_GROUP_KEY])
   })
 
+  it('puts the group without a value first in both directions with noValueGroup first (gap 50)', () => {
+    const first = fields.map(field => (field.id === 'status' ? {...field, noValueGroup: 'first' as const} : field))
+    expect(groupRows(rows, first, 'status', en).map(group => group.key)).toEqual([NO_GROUP_KEY, 'new', 'active', 'done'])
+    expect(groupRows(rows, first, 'status', {...en, direction: 'desc'}).map(group => group.key)).toEqual([NO_GROUP_KEY, 'done', 'active', 'new'])
+    const sorted = {filters: [], search: '', sort: [{field: 'status', direction: 'asc' as const}], grouping: 'status'}
+    expect(ids(orderRows(rows, first, sorted, en))).toEqual(['4', '2', '1', '5', '3'])
+    const last = fields.map(field => (field.id === 'status' ? {...field, noValueGroup: 'last' as const} : field))
+    expect(groupRows(rows, last, 'status', en).at(-1)!.key).toBe(NO_GROUP_KEY)
+  })
+
   it('groups references by id and labels them by their label', () => {
     expect(groupRows(rows, fields, 'owner', en).map(group => [group.key, group.label])).toEqual([
       ['u1', 'Ada Example'],

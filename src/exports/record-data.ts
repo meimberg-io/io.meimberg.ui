@@ -8,7 +8,9 @@
 export {
   actionInput,
   emptyFieldValue,
+  extendFields,
   fieldActionPresetValue,
+  fieldAtPlacement,
   fieldOptionsFor,
   formErrorsFor,
   formErrorsFromIssues,
@@ -38,6 +40,7 @@ export type {
   FieldEntry,
   FieldPlacement,
   FieldPresentation,
+  FieldRendering,
   FormErrorEntry,
   FormErrors,
   FormIssue,

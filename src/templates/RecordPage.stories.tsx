@@ -13,7 +13,7 @@ import {Badge} from '../atoms/Badge'
 import {useCollection} from '../hooks/use-collection'
 import {useRecordForm} from '../hooks/use-record-form'
 import type {Action} from '../lib/actions'
-import {defineFields} from '../lib/fields'
+import {defineFields, type FieldReference} from '../lib/fields'
 import {actionInput, formValuesOf, type FormSaveResult} from '../lib/form'
 import {recordPaging, type RecordHistoryEntry, type RecordSection} from '../lib/record'
 import type {RecordPageBaseProps, RecordSave} from '../lib/record-components'
@@ -488,6 +488,43 @@ export const ExplicitWithServerErrors: Story = {
     await expect(summary).toHaveTextContent('The request was not saved.')
     await expect(within(summary).getByRole('button', {name: /Cost centre/})).toBeInTheDocument()
   },
+}
+
+/** People on leave this week; the page knows it, the definitions do not. */
+const AWAY = new Set(['ben'])
+
+const availability = (reference: FieldReference) => (
+  <span className="flex min-w-0 items-center gap-2">
+    <span aria-hidden className={AWAY.has(reference.id) ? 'size-2 shrink-0 rounded-full bg-warning' : 'size-2 shrink-0 rounded-full bg-success'} />
+    <span className="truncate">{reference.label}</span>
+    {AWAY.has(reference.id) && <span className="caption text-muted-foreground">away</span>}
+  </span>
+)
+
+function sectionsWithRendering(workLogSection: RecordSection): RecordSection[] {
+  const purchasing: RecordSection = {
+    id: 'purchasing',
+    title: 'Purchasing',
+    columns: 3,
+    fields: ['costCentre', {field: 'approver', renderOption: availability, renderValue: availability}, 'supplier', 'orderNumber', 'warranty'],
+  }
+  return defaultSections(workLogSection).map(section => (section.id === purchasing.id ? purchasing : section))
+}
+
+/**
+ * The rendering of a field at its place (gap 85): the approver shows who is away, in the list and as the chosen
+ * value, and the estimate its share of a two-hour budget. The definitions stay data without JSX.
+ */
+export const RenderingAtPlacement: Story = {
+  render: () => (
+    <RequestPage
+      save={{mode: 'explicit', submit: submitOnServer}}
+      sectionsWith={sectionsWithRendering}
+      properties={{
+        fields: ['priority', 'owner', 'due', {field: 'estimate', suffix: value => (typeof value === 'number' ? `${Math.round((value / 120) * 100)} % of 2:00` : null)}, 'tags'],
+      }}
+    />
+  ),
 }
 
 /** Nine sections, from the eighth on in tabs; Supplier shares the tab of Purchasing. Errors jump into closed tabs. */

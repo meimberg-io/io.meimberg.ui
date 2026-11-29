@@ -5,13 +5,15 @@
 // Desktop (`>= md`): narrow nav sidebar left + content right. Mobile
 // (`< md`): the sidebar gives way to a field <Select> that navigates to the
 // sub-page. Exactly one nav is visible per breakpoint. Framework-agnostic:
-// `currentPath` as prop, desktop links via the `linkComponent` slot, mobile
+// `currentPath` as prop, desktop links via the link component of
+// `UiProviders` or the `linkComponent` slot, mobile
 // navigation via `onNavigate(href)` (e.g. Next `router.push`). No page
 // padding — the consumer wraps it (e.g. in <PageContainer>).
 
 import type {ComponentType, ReactNode} from 'react'
 import {Select} from '../atoms/Select'
 import {useLabels} from '../i18n/context'
+import {useLinkComponent} from '../hooks/link-context'
 import {cn} from '../lib/cn'
 import {ChildSlot} from '../internal/child-slot'
 
@@ -45,6 +47,7 @@ export interface SubNavLayoutProps {
   items: SubNavItem[]
   currentPath: string
   children: ReactNode
+  /** Link renderer, e.g. `next/link`. Default: the link component of `UiProviders`, else `<a>`. */
   linkComponent?: SubNavLinkComponent
   /** Mobile select navigation (e.g. `href => router.push(href)`). */
   onNavigate?: (href: string) => void
@@ -57,12 +60,6 @@ export interface SubNavLayoutProps {
   labels?: Partial<SubNavLayoutLabels>
 }
 
-const DefaultLink: SubNavLinkComponent = ({href, children, ...rest}) => (
-  <a href={href} {...rest}>
-    {children}
-  </a>
-)
-
 function defaultIsActive(href: string, currentPath: string): boolean {
   return currentPath === href || currentPath.startsWith(`${href}/`)
 }
@@ -71,7 +68,7 @@ export function SubNavLayout({
   items,
   currentPath,
   children,
-  linkComponent: Link = DefaultLink,
+  linkComponent,
   onNavigate,
   isActive = defaultIsActive,
   ariaLabel,
@@ -79,6 +76,7 @@ export function SubNavLayout({
   className,
   labels,
 }: SubNavLayoutProps) {
+  const Link = useLinkComponent(linkComponent)
   const l = useLabels('subNavLayout', defaultLabels, labels)
   const active = items.find(item => isActive(item.href, currentPath))
 

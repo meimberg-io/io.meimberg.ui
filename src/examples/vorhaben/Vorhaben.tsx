@@ -36,16 +36,21 @@ const VIEW_TYPES = ['tiles']
 /** How many undertakings there were in each of the last weeks, oldest first; the last value is today's. */
 const history = (now: number, steps: number[]) => [...steps.map(step => Math.max(now - step, 0)), now]
 
-/** The two groups by name; the one in focus carries a star. */
-const focusGroupLabel = ({rows}: DataTableGroupLabelContext<Undertaking>) =>
+/** The group in focus carries a star before its label. */
+const focusGroupLabel = ({rows, label}: DataTableGroupLabelContext<Undertaking>) =>
   rows[0]?.focus ? (
     <span className="inline-flex items-center gap-2">
       <Star aria-hidden className="size-4 text-warning" />
-      Im Fokus
+      {label}
     </span>
   ) : (
-    'Weitere Vorhaben'
+    label
   )
+
+/** The undertakings in focus stand in wider tiles, so their descriptions have room. */
+const focusTileWidth = ({key}: DataTableGroupLabelContext<Undertaking>) => (key === 'true' ? '26rem' : undefined)
+
+const statusTone = (undertaking: Undertaking) => STATUS_OPTIONS.find(option => option.value === undertaking.status)?.tone
 
 /** What each of the two groups is. */
 const focusGroupDescription = ({rows}: DataTableGroupLabelContext<Undertaking>) =>
@@ -116,6 +121,8 @@ function VorhabenPage({options, onOpen = openUndertaking}: VorhabenProps) {
           renderTile={(undertaking, {group}) => (
             <UndertakingTile undertaking={undertaking} titleAs={group === null ? 'h3' : 'h4'} showDescription={!groupedByFocus || undertaking.focus} />
           )}
+          groupTileWidth={groupedByFocus ? focusTileWidth : undefined}
+          tileTone={statusTone}
           groupLabel={groupedByFocus ? focusGroupLabel : undefined}
           groupDescription={groupedByFocus ? focusGroupDescription : undefined}
           groupSummary={statusSummary}
@@ -138,7 +145,7 @@ function VorhabenPage({options, onOpen = openUndertaking}: VorhabenProps) {
       collection={collection}
       intro={
         <Grid columns={{base: 2, lg: 4}} gap="md">
-          <KpiTile label="Alle" value={items.length} sublabel="Vorhaben" sparklineValues={history(items.length, [4, 2, 2, 1, 0])} />
+          <KpiTile label="Alle" value={items.length} sublabel="Vorhaben" sparklineValues={history(items.length, [4, 2, 2, 1, 0])} filter={{field: 'status'}} />
           <KpiTile
             label="Läuft"
             value={withStatus('active')}
@@ -161,6 +168,7 @@ function VorhabenPage({options, onOpen = openUndertaking}: VorhabenProps) {
       rowActions={rowActions}
       onRowOpen={onOpen}
       searchPlaceholder="Vorhaben durchsuchen"
+      countIn="toolbar"
     />
   )
 }

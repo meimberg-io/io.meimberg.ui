@@ -5,6 +5,7 @@
 
 import {useCallback, useMemo, type ReactNode} from 'react'
 import {useCollectionContext} from '../../hooks/collection-context'
+import {useLinkComponent} from '../../hooks/link-context'
 import {useListPageContext} from '../../hooks/list-page-context'
 import {useLabels, useUiLocale, useUiTimeZone} from '../../i18n/context'
 import type {Action, RowActions} from '../../lib/actions'
@@ -85,14 +86,21 @@ export interface CollectionRecords<Row> {
   rowActions: ((row: Row) => RowActions) | undefined
   onRowOpen: ((row: Row) => void) | undefined
   rowHref: ((row: Row) => string) | undefined
-  linkComponent: ActionLinkComponent | undefined
+  linkComponent: ActionLinkComponent
   currentRowId: string | null | undefined
   loading: boolean
   error: RowListError | null
-  density: CollectionDensity
 }
 
-export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row> = {}): CollectionRecords<Row> {
+export interface CollectionRecordsResult<Row> {
+  /** The props of the list, to spread onto it. */
+  records: CollectionRecords<Row>
+  density: CollectionDensity
+  /** The context the renderers of a group receive, with the field the collection is grouped by; `undefined` without grouping. */
+  groupContext: ((group: RowListGroup<Row>) => DataTableGroupLabelContext<Row>) | undefined
+}
+
+export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row> = {}): CollectionRecordsResult<Row> {
   const collection = useCollectionContext<Row>()
   const page = useListPageContext<Row>()
   const locale = useUiLocale()
@@ -142,27 +150,30 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
 
   // The callers' renderers are called per header at render; the groups above do not depend on them.
   const {groupLabel, groupDescription, groupSummary, groupActions} = options
+  const labelsByKey = useMemo(() => new Map((groups ?? []).map(group => [group.key, String(group.label)])), [groups])
+  const contextOf = (field: FieldDefinition<Row>, key: string, rows: Row[]): DataTableGroupLabelContext<Row> => ({field, key, rows, label: labelsByKey.get(key) ?? key})
 
+  const linkComponent = useLinkComponent(page.linkComponent)
   const selectable = options.selectable ?? page.bulkActions !== undefined
   const onSelectionChange = useCallback((ids: string[]) => setSelection(ids), [setSelection])
 
-  return {
+  const records: CollectionRecords<Row> = {
     rows: sorted,
     getRowId: collection.getRowId,
     groups,
-    groupLabel: groupLabel && groupField ? context => groupLabel({field: groupField, key: context.key, rows: context.rows}) : undefined,
-    groupDescription: groupDescription && groupField ? context => groupDescription({field: groupField, key: context.key, rows: context.rows}) : undefined,
-    groupSummary: groupSummary && groupField ? context => groupSummary({field: groupField, key: context.key, rows: context.rows}) : undefined,
-    groupActions: groupActions && groupField ? group => groupActions({field: groupField, key: group.key, rows: group.rows}) : undefined,
+    groupLabel: groupLabel && groupField ? context => groupLabel(contextOf(groupField, context.key, context.rows)) : undefined,
+    groupDescription: groupDescription && groupField ? context => groupDescription(contextOf(groupField, context.key, context.rows)) : undefined,
+    groupSummary: groupSummary && groupField ? context => groupSummary(contextOf(groupField, context.key, context.rows)) : undefined,
+    groupActions: groupActions && groupField ? group => groupActions(contextOf(groupField, group.key, group.rows)) : undefined,
     selection: selectable ? collection.selection : undefined,
     onSelectionChange: selectable ? onSelectionChange : undefined,
     rowActions: options.rowActions ?? page.rowActions,
     onRowOpen: options.onRowOpen ?? page.onRowOpen,
     rowHref: options.rowHref ?? page.rowHref,
-    linkComponent: page.linkComponent,
+    linkComponent,
     currentRowId: page.openRowId,
     loading: collection.loading,
     error: collection.error,
-    density: state.density,
   }
+  return {records, density: state.density, groupContext: groupField ? group => contextOf(groupField, group.key, group.rows) : undefined}
 }

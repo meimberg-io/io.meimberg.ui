@@ -2,6 +2,7 @@ import {useState} from 'react'
 import {describe, expect, it, vi} from 'vitest'
 import {act, screen, waitFor, within} from '@testing-library/react'
 import {renderWithUi} from '../testing'
+import {de} from '../i18n/de'
 import {recordField as recordFieldDe} from '../i18n/de/recordField'
 import {defineFields, type FieldDefinition, type FieldOption, type FieldReference} from '../lib/fields'
 import type {FieldEdgeActions, FieldActionEntry} from '../lib/form'
@@ -371,6 +372,60 @@ describe('FieldInput as a chip', () => {
   it('shows a date as a compact picker', () => {
     renderWithUi(<Controlled field={fieldOf('due')} appearance="chip" initial="2026-05-19" />)
     expect(screen.getByRole('button', {name: 'Due May 19, 2026'})).toBeInTheDocument()
+  })
+
+  it('shows a rating as its dots, small, and names the chip by them', async () => {
+    const weight = defineFields<Row>([{id: 'weight', label: 'Weight', type: 'number', input: 'rating', max: 4}])[0]!
+    const onCommit = vi.fn()
+    const {user} = renderWithUi(<Controlled field={weight} appearance="chip" initial={3} onCommit={onCommit} />)
+    const chip = screen.getByRole('button', {name: 'Weight: 3 of 4'})
+    expect(chip).not.toHaveTextContent('3')
+    const dots = chip.querySelector('[data-slot="weight-dots"]')!
+    expect(dots).toHaveAttribute('data-size', 'sm')
+    expect(dots).toHaveAttribute('aria-hidden', 'true')
+    expect(dots.querySelectorAll('[data-filled]')).toHaveLength(3)
+    await user.click(chip)
+    const group = within(await screen.findByRole('dialog', {name: 'Weight'})).getByRole('radiogroup')
+    await user.click(within(group).getByRole('radio', {name: '1 of 4'}))
+    expect(onCommit).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', {name: 'Weight: 1 of 4'}).querySelectorAll('[data-filled]')).toHaveLength(1)
+  })
+
+  it('shows an empty rating by the field label', () => {
+    const weight = defineFields<Row>([{id: 'weight', label: 'Weight', type: 'number', input: 'rating'}])[0]!
+    renderWithUi(<Controlled field={weight} appearance="chip" initial={null} />)
+    const chip = screen.getByRole('button', {name: 'Weight'})
+    expect(chip).toHaveTextContent('Weight')
+    expect(chip.querySelector('[data-slot="weight-dots"]')).toBeNull()
+  })
+
+  it('names the clear control of every picker with the label of the action clear', () => {
+    renderWithUi(
+      <>
+        <Controlled field={fieldOf('due')} appearance="chip" initial="2026-05-19" actions={['clear']} />
+        <Controlled field={fieldOf('period')} appearance="chip" initial="2026-05" actions={['clear']} />
+        <Controlled field={fieldOf('span')} appearance="chip" initial={{from: '2026-05-04', to: '2026-05-08'}} actions={['clear']} />
+        <Controlled field={fieldOf('owner')} appearance="chip" initial={PEOPLE[0]} actions={['clear']} />
+      </>,
+    )
+    expect(screen.getAllByRole('button', {name: 'Clear'})).toHaveLength(4)
+    expect(screen.queryByRole('button', {name: /^Clear (date|month|range)$/})).toBeNull()
+  })
+
+  it('names them in German as the action at the field: Leeren', () => {
+    renderWithUi(<Controlled field={fieldOf('due')} appearance="chip" initial="2026-05-19" actions={['clear']} />, {messages: de.messages})
+    expect(screen.getByRole('button', {name: 'Leeren'})).toBeInTheDocument()
+    expect(screen.queryByRole('button', {name: 'Datum löschen'})).toBeNull()
+  })
+
+  it('names the clear control of a month and a range in the field form with the same label', () => {
+    renderWithUi(
+      <>
+        <Controlled field={fieldOf('period')} initial="2026-05" />
+        <Controlled field={fieldOf('span')} initial={{from: '2026-05-04', to: '2026-05-08'}} />
+      </>,
+    )
+    expect(screen.getAllByRole('button', {name: 'Clear'})).toHaveLength(2)
   })
 })
 

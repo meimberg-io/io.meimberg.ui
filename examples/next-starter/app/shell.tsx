@@ -1,7 +1,6 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   AppShell,
@@ -57,21 +56,19 @@ export function Shell({ notifications, children }: { notifications: ShellNotific
         <AppSidebar
           groups={groups}
           currentPath={path}
-          linkComponent={Link}
           header={({ collapsed }) => <span className="heading-3">{collapsed ? 'S' : 'Starter'}</span>}
           footer={({ collapsed, closeMobile }) => (
             <UserMenu
               name="Ada Lovelace"
               email="ada@example.com"
               collapsed={collapsed}
-              linkComponent={Link}
               onNavigate={closeMobile}
               items={[{ label: 'Settings', href: '/settings', icon: Settings }]}
             />
           )}
         />
       }
-      headerStart={<Breadcrumbs rootLabel="Starter" rootHref="/" items={crumbs} linkComponent={Link} />}
+      headerStart={<Breadcrumbs rootLabel="Starter" rootHref="/" items={crumbs} />}
       headerEnd={
         <>
           <span className="caption text-muted-foreground" title={notifications[0]?.title}>

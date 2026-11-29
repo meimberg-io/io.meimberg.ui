@@ -1,10 +1,12 @@
 'use client'
 
-// SelectableTile — horizontale Mini-Card mit Icon-Slab links und Label rechts.
-// Aktiv: Primary-Border + 3px Glow + Checkmark-Pille.
+// SelectableTile — a small horizontal card: a glyph slab on the left, label
+// and an optional second line on the right. Active: primary border, a 3 px
+// glow and a check mark.
 //
-// Generisch über `glyph`-Slot — Konsumenten füllen den Icon-Slab mit dem
-// passenden Glyph (Icon, Logo, Initialen).
+// Generic over the `glyph` slot: the caller fills the slab with an icon, a
+// logo or initials. `description` is the second line, muted and cut off with
+// an ellipsis, e.g. what is open in an area; it is part of the tile's name.
 
 import type {ButtonHTMLAttributes, ReactNode} from 'react'
 import {Check} from '../particles/icons'
@@ -12,14 +14,15 @@ import {cn} from '../lib/cn'
 
 export interface SelectableTileProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'onClick'> {
-  /** Label rechts vom Icon. */
+  /** Label right of the glyph. */
   label: ReactNode
-  /** Inhalt des Icon-Slabs (50px breit, full-height, randlos). */
+  /** A second line under the label, muted, e.g. "3 undertakings · 12 open". */
+  description?: ReactNode
+  /** Content of the glyph slab (50 px wide, full height, without border). */
   glyph: ReactNode
-  /** Optional: Hintergrundfarbe für den Icon-Slab (Brand-Color). Wenn nicht
-   *  gesetzt, transparent. Akzeptiert jeden CSS color-Wert. */
+  /** Background of the glyph slab, e.g. a brand colour; any CSS colour. Default transparent. */
   glyphBackground?: string
-  /** Optional: Textfarbe innerhalb des Icon-Slabs (default: inherit). */
+  /** Text colour inside the glyph slab. Default: inherited. */
   glyphColor?: string
   active: boolean
   onClick: () => void
@@ -27,6 +30,7 @@ export interface SelectableTileProps
 
 export function SelectableTile({
   label,
+  description,
   glyph,
   glyphBackground,
   glyphColor,
@@ -45,8 +49,7 @@ export function SelectableTile({
       data-disabled={disabled || undefined}
       disabled={disabled}
       onClick={onClick}
-      // `group` + `group-data-[on=true]:`-Varianten stylen Label und
-      // Checkmark aus dem Aktiv-Zustand des Buttons.
+      // `group` with `group-data-[on=true]:` styles label and check mark from the active state of the button.
       className={cn(
         'group relative flex min-h-[52px] cursor-pointer items-stretch overflow-hidden rounded-[calc(var(--radius)+2px)] border-[1.5px] border-border bg-card text-left transition-[border-color,box-shadow,background-color] hover:border-muted-foreground/40 hover:shadow-[0_4px_12px_-6px_color-mix(in_srgb,var(--foreground)_10%,transparent)] data-[on=true]:border-primary data-[on=true]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_10%,transparent),0_4px_12px_-6px_color-mix(in_srgb,var(--primary)_20%,transparent)] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-55',
         className,
@@ -61,9 +64,20 @@ export function SelectableTile({
       >
         {glyph}
       </span>
-      <span className="flex min-w-0 flex-1 items-center overflow-hidden whitespace-nowrap px-3 text-[13.5px] font-medium text-foreground [text-overflow:ellipsis] group-data-[on=true]:font-semibold">
-        {label}
-      </span>
+      {description == null ? (
+        <span className="flex min-w-0 flex-1 items-center overflow-hidden whitespace-nowrap px-3 text-[13.5px] font-medium text-foreground [text-overflow:ellipsis] group-data-[on=true]:font-semibold">
+          {label}
+        </span>
+      ) : (
+        <span className="flex min-w-0 flex-1 flex-col justify-center px-3 py-1.5">
+          <span data-slot="selectable-tile-label" className="truncate text-[13.5px] font-medium text-foreground group-data-[on=true]:font-semibold">
+            {label}
+          </span>{' '}
+          <span data-slot="selectable-tile-description" className="caption truncate text-muted-foreground">
+            {description}
+          </span>
+        </span>
+      )}
       <span
         className="-ml-1 mr-2.5 flex size-4 shrink-0 scale-50 items-center justify-center self-center rounded-full bg-primary text-primary-foreground opacity-0 motion-move group-data-[on=true]:scale-100 group-data-[on=true]:opacity-100"
         aria-hidden="true"

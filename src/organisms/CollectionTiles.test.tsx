@@ -38,6 +38,25 @@ describe('CollectionTiles', () => {
     expect(titles()).toEqual(tickets.map(ticket => ticket.title))
   })
 
+  it('gives a tile the tone tileTone returns, as a bar on its leading edge (gap 53)', () => {
+    setup({tileTone: ticket => (ticket.status === 'done' ? 'success' : undefined)})
+    const done = tile('Renew licence')
+    expect(done).toHaveAttribute('data-tone', 'success')
+    expect(done.querySelector('[data-slot="tile-tone"]')).toHaveClass('bg-success')
+    expect(tile('Unlock account')).not.toHaveAttribute('data-tone')
+    expect(tile('Unlock account').querySelector('[data-slot="tile-tone"]')).toBeNull()
+  })
+
+  it('gives each group the tile width groupTileWidth returns for it, and minTileWidth where it returns none (gap 53)', () => {
+    const groupTileWidth = vi.fn(({key}: {key: string}) => (key === 'done' ? '24rem' : undefined))
+    const {collection} = setup({minTileWidth: '18rem', groupTileWidth})
+    expect(screen.getByRole('list').style.gridTemplateColumns).toContain('18rem')
+    act(() => collection().setGrouping('status'))
+    expect(within(screen.getByRole('group', {name: 'Done'})).getByRole('list').style.gridTemplateColumns).toContain('24rem')
+    expect(within(screen.getByRole('group', {name: 'New'})).getByRole('list').style.gridTemplateColumns).toContain('18rem')
+    expect(groupTileWidth).toHaveBeenCalledWith(expect.objectContaining({field: collection().fields[1], key: 'done', label: 'Done'}))
+  })
+
   it('follows the search and the sorting of the collection', () => {
     const {collection} = setup()
     act(() => collection().setSort([{field: 'title', direction: 'asc'}]))

@@ -1,5 +1,5 @@
 // Page — the skeleton of every top-level route: `PageContainer` >
-// `PageHeader` > `banner` > content. Apps compose pages through `Page` or one
+// `aboveHeader` > `PageHeader` > `banner` > content. Apps compose pages through `Page` or one
 // of the page types built on it instead of stacking `PageContainer` and
 // `PageHeader` by hand, so the header cannot land outside the container (see
 // `pageCompositionPaths` in `@meimberg/ui/eslint`).
@@ -36,8 +36,15 @@ export interface PageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' 
    * `ReactNode`: rendered as given.
    */
   actions?: Action[] | ReactNode
-  /** Renders `href` actions of an `Action[]`; default a plain anchor. */
+  /** Renders `href` actions of an `Action[]`; default the link component of `UiProviders`, else a plain anchor. */
   linkComponent?: ActionLinkComponent
+  /**
+   * A zone above the page header, e.g. a switcher of the context the page shows. It belongs to the page, not to the
+   * header: it stays when the header is framed.
+   */
+  aboveHeader?: ReactNode
+  /** Frames the page header as a panel, as a card around title, description, meta and actions. Default false. */
+  framedHeader?: boolean
   /** A state of the page, e.g. an `InfoBanner`; sits directly under the header (R-23). */
   banner?: ReactNode
   /** Default `true`: wraps the page in a `PageContainer`. `false` when a layout provides the container. */
@@ -82,6 +89,8 @@ export function Page({
   meta,
   actions,
   linkComponent,
+  aboveHeader,
+  framedHeader = false,
   banner,
   contained = true,
   children,
@@ -94,7 +103,12 @@ export function Page({
     : actions
   const body = (
     <>
-      <PageHeader title={title} description={description} leading={leading} meta={meta}>
+      {aboveHeader != null && aboveHeader !== false && (
+        <div data-slot="above-header" className="mb-4 empty:hidden">
+          {aboveHeader}
+        </div>
+      )}
+      <PageHeader title={title} description={description} leading={leading} meta={meta} framed={framedHeader}>
         {headerActions}
       </PageHeader>
       {banner != null && banner !== false && (

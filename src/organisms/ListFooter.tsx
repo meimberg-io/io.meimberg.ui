@@ -2,7 +2,9 @@
 
 // The footer of a list page: the number of rows ("12 of 60 rows" when filters
 // or the search reduce it), the aggregates of the visible fields that declare
-// one, and paging when a page size is given.
+// one, and paging when a page size is given. Without the count, which a list
+// page may show in its toolbar instead, and with nothing else to show, there
+// is no footer.
 //
 // The sums stand in one place: while a content component shows them itself
 // (the summary row of the table), the footer leaves them out and shows the
@@ -44,6 +46,8 @@ export interface ListFooterProps {
   totals?: Record<string, number | null>
   /** Shows the aggregates. Default: shown unless the content of the page shows them itself. */
   showAggregates?: boolean
+  /** Shows the number of rows. Default true; a list page that shows it in its toolbar sets false. */
+  showCount?: boolean
   /** Format of durations. Default: the display option `duration` of the view, else the field's own. */
   durationDisplay?: DurationDisplay
   className?: string
@@ -59,7 +63,7 @@ const TONE_TEXT: Record<Tone, string> = {
   destructive: 'text-destructive-text',
 }
 
-export function ListFooter<Row>({pageSize, totals, showAggregates, durationDisplay: givenDurationDisplay, className, labels}: ListFooterProps) {
+export function ListFooter<Row>({pageSize, totals, showAggregates, showCount = true, durationDisplay: givenDurationDisplay, className, labels}: ListFooterProps) {
   const collection = useCollectionContext<Row>()
   const listPage = useListPageContext<Row>()
   const l = useLabels('listFooter', defaultListFooterLabels, labels)
@@ -99,6 +103,7 @@ export function ListFooter<Row>({pageSize, totals, showAggregates, durationDispl
   const pages = collection.pageSize !== undefined ? collection.pageCount : size !== undefined ? Math.max(1, Math.ceil(total / size)) : 1
   const page = Math.min(collection.snapshot.page, pages)
   const compact = state.density === 'compact'
+  if (!showCount && aggregates.length === 0 && !paged) return null
 
   return (
     <div
@@ -106,9 +111,11 @@ export function ListFooter<Row>({pageSize, totals, showAggregates, durationDispl
       data-density={state.density}
       className={cn('flex flex-wrap items-center body-sm text-muted-foreground', compact ? 'gap-x-4 gap-y-1' : 'gap-x-6 gap-y-2', className)}
     >
-      <span data-slot="count" className="tabular-nums">
-        {countText}
-      </span>
+      {showCount && (
+        <span data-slot="count" className="tabular-nums">
+          {countText}
+        </span>
+      )}
       {aggregates.length > 0 && (
         <ul aria-label={l.aggregates} data-slot="aggregates" className={cn('flex flex-wrap items-center gap-y-1', compact ? 'gap-x-4' : 'gap-x-6')}>
           {aggregates.map(aggregate => (

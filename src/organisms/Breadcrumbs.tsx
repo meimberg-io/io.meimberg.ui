@@ -5,7 +5,8 @@
 // Deliberately dumb: resolving path segments to labels (vocabulary, IDs,
 // resource titles) belongs to the consumer and happens BEFORE this component.
 // Only presentation here (root + separators + links + current page) via the
-// shadcn breadcrumb primitives. Link renderer as slot (default `<a>`).
+// shadcn breadcrumb primitives. Links render through the link component of
+// `UiProviders` or the `linkComponent` slot (default `<a>`).
 //
 // Below `md` the trail is one line: a back link to the parent (the nearest
 // linked entry before the current page) and the current page. It is the same
@@ -22,6 +23,7 @@ import {
 } from '../ui/breadcrumb'
 import {ChevronLeft} from '../particles/icons'
 import {useLabels} from '../i18n/context'
+import {useLinkComponent} from '../hooks/link-context'
 import {cn} from '../lib/cn'
 
 export interface BreadcrumbEntry {
@@ -51,16 +53,11 @@ export interface BreadcrumbsProps {
   /** Optional root entry on the far left (e.g. product name → `/`). */
   rootLabel?: ReactNode
   rootHref?: string
+  /** Link renderer, e.g. `next/link`. Default: the link component of `UiProviders`, else `<a>`. */
   linkComponent?: BreadcrumbLinkComponent
   className?: string
   labels?: Partial<BreadcrumbsLabels>
 }
-
-const DefaultLink: BreadcrumbLinkComponent = ({href, children, ...rest}) => (
-  <a href={href} {...rest}>
-    {children}
-  </a>
-)
 
 const LINK_CLS = 'text-muted-foreground hover:text-foreground'
 /** Hides an entry in the narrow form. */
@@ -69,14 +66,19 @@ const WIDE_ONLY = 'max-md:hidden'
 const NARROW_TRUNCATE = 'max-md:min-w-0 max-md:truncate'
 const ROOT = -1
 
-export function Breadcrumbs({
+export function Breadcrumbs(props: BreadcrumbsProps) {
+  const linkComponent = useLinkComponent(props.linkComponent)
+  return <BreadcrumbsView {...props} linkComponent={linkComponent} />
+}
+
+function BreadcrumbsView({
   items,
   rootLabel,
   rootHref = '/',
-  linkComponent: Link = DefaultLink,
+  linkComponent: Link,
   className,
   labels,
-}: BreadcrumbsProps) {
+}: BreadcrumbsProps & {linkComponent: BreadcrumbLinkComponent}) {
   const l = useLabels('breadcrumbs', defaultLabels, labels)
   const last = items.length - 1
   // The entry the narrow form links back to: the nearest linked one before the current page.

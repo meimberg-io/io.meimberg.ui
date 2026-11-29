@@ -3,11 +3,12 @@
 // Creating and editing a task in a dialog (ST-04 as a dialog). The form state
 // is the library's: `useRecordForm` holds the values, checks them against the
 // schema and saves them explicitly; the dialog asks before it drops changes.
-// The dialog only places fields and names its side action.
+// The dialog only places fields and names its side action; its head shows the
+// area the form holds, also while a new task gets one.
 
-import {ActionInputHostProvider, FormDialog, RecordFields, useRecordForm, type FieldEntry, type FormSaveResult} from '../../index'
+import {ActionInputHostProvider, FormDialog, RecordFields, RecordValue, useRecordForm, type FieldEntry, type FormSaveResult} from '../../index'
 import {ContextGlyph} from '../ContextGlyph'
-import {contextOf} from '../contexts'
+import {contextOf, type ContextId} from '../contexts'
 import {taskMoveAction, type TaskHandlers} from './actions'
 import type {Task} from './fields'
 import {NEW_TASK, taskFormFields, taskSchema, type TaskValues} from './form'
@@ -47,7 +48,6 @@ export function TaskDialog({task, onSave, handlers, onClose}: TaskDialogProps) {
     schema: taskSchema,
     save: {mode: 'explicit', submit: onSave},
   })
-  const area = task === null ? null : contextOf(task.context)
   // A move saves on its own; it waits until the changes in the dialog are saved or dropped.
   const move = task === null ? undefined : [taskMoveAction(task, handlers, form.dirty ? 'Erst speichern oder verwerfen' : undefined)]
 
@@ -61,15 +61,18 @@ export function TaskDialog({task, onSave, handlers, onClose}: TaskDialogProps) {
         }}
         form={form}
         headerEnd={
-          area === null ? undefined : (
-            <>
-              {/* The glyph names the area for assistive technology. */}
-              <span aria-hidden className="body-sm">
-                {area.label}
-              </span>
-              <ContextGlyph context={area.value} />
-            </>
-          )
+          <RecordValue
+            name="context"
+            display={({value}) => (
+              <>
+                {/* The glyph names the area for assistive technology. */}
+                <span aria-hidden className="body-sm">
+                  {contextOf(value as ContextId).label}
+                </span>
+                <ContextGlyph context={value as ContextId} />
+              </>
+            )}
+          />
         }
         title={task === null ? 'Aufgabe anlegen' : task.title}
         submitLabel={task === null ? 'Anlegen' : 'Speichern'}

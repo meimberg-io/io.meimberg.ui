@@ -3,8 +3,8 @@
 // Generic, config-driven app navigation.
 //
 // Framework-agnostic: the current path comes in as `currentPath` (e.g. Next
-// `usePathname()`), links render through the `linkComponent` slot (default
-// `<a>`; Next apps pass `next/link` for prefetch/client navigation). Nav
+// `usePathname()`), links render through the link component of `UiProviders`
+// or the `linkComponent` slot (default `<a>`). Nav
 // structure, icons, badges and header/footer are supplied as data/slots.
 //
 // Must be rendered inside <AppShell> (or a SidebarProvider) — uses
@@ -24,6 +24,7 @@ import {
   useSidebar,
 } from '../ui/sidebar'
 import {cn} from '../lib/cn'
+import {useLinkComponent} from '../hooks/link-context'
 
 export interface SidebarNavItem {
   label: string
@@ -66,7 +67,7 @@ export interface AppSidebarProps {
   currentPath: string
   /** Active heuristic. Default: exact for `/`, prefix match otherwise. */
   isActive?: (href: string, currentPath: string) => boolean
-  /** Link renderer. Default `<a>`. Next apps: `next/link`. */
+  /** Link renderer, e.g. `next/link`. Default: the link component of `UiProviders`, else `<a>`. */
   linkComponent?: SidebarLinkComponent
   /** Extra callback on navigation (the component closes the mobile sidebar itself). */
   onNavigate?: () => void
@@ -77,12 +78,6 @@ export interface AppSidebarProps {
   className?: string
 }
 
-const DefaultLink: SidebarLinkComponent = ({href, children, ...rest}) => (
-  <a href={href} {...rest}>
-    {children}
-  </a>
-)
-
 function defaultIsActive(href: string, currentPath: string): boolean {
   return href === '/' ? currentPath === '/' : currentPath === href || currentPath.startsWith(`${href}/`)
 }
@@ -91,12 +86,13 @@ export function AppSidebar({
   groups,
   currentPath,
   isActive = defaultIsActive,
-  linkComponent: Link = DefaultLink,
+  linkComponent,
   onNavigate,
   header,
   footer,
   className,
 }: AppSidebarProps) {
+  const Link = useLinkComponent(linkComponent)
   const {state, isMobile, setOpenMobile} = useSidebar()
   const collapsed = state === 'collapsed'
   const closeMobile = () => {

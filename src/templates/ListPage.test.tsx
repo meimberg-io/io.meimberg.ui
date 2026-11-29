@@ -268,6 +268,24 @@ describe('ListPage', () => {
       expect(screen.getAllByText('€1,000.00')).toHaveLength(1)
     })
 
+    it('shows the number of matches in the toolbar instead of the footer with countIn toolbar (gap 54)', () => {
+      const {collection} = setup({countIn: 'toolbar'})
+      expect(within(slot('toolbar')!).getByRole('status')).toHaveTextContent('4 results')
+      // The table shows the sums; with the count in the toolbar the footer has nothing left to show.
+      expect(slot('list-footer')).toBeNull()
+      act(() => collection().setViewType('list'))
+      expect(within(slot('list-footer')!).queryByText('4 rows')).toBeNull()
+      expect(within(slot('list-footer')!).getByRole('list', {name: 'Totals'})).toBeInTheDocument()
+      act(() => collection().setSearch('phone'))
+      expect(within(slot('toolbar')!).getByRole('status')).toHaveTextContent('1 of 4')
+    })
+
+    it('keeps the number in the footer by default and shows none in the toolbar', () => {
+      setup()
+      expect(slot('toolbar')!.querySelector('[data-slot="match-count"]')).toBeNull()
+      expect(within(slot('list-footer')!).getByText('4 rows')).toBeInTheDocument()
+    })
+
     it('hands the sums back to the footer when the table is told to show no summary row', () => {
       setup({content: {table: <CollectionTable<Ticket> aria-label="Tickets as table" showFooter={false} />}})
       expect(document.querySelector('tfoot')).toBeNull()

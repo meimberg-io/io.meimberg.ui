@@ -265,6 +265,29 @@ describe('KpiTile as a filter (R-06)', () => {
     expect(collection().state.filters).toEqual([{field: 'team', operator: 'in', values: ['infrastructure', 'workplace']}])
   })
 
+  it('without a value means all: pressed while its field carries no filter, a click clears the field', async () => {
+    const {user, collection} = renderZone(
+      <>
+        <KpiTile label="All" value={60} filter={{field: 'status'}} />
+        <KpiTile label="New" value={12} filter={{field: 'status', value: 'new'}} />
+      </>,
+      {initialState: {filters: [{field: 'status', operator: 'notIn', values: ['done']}, {field: 'billable', operator: 'is', values: ['true']}]}},
+    )
+    const all = screen.getByRole('button', {name: /All/})
+    expect(all).toHaveAttribute('aria-pressed', 'false')
+    await user.click(all)
+    // Every condition on the field goes, of any operator; the filters of other fields stay.
+    expect(collection().state.filters).toEqual([{field: 'billable', operator: 'is', values: ['true']}])
+    expect(all).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', {name: /New/}))
+    expect(all).toHaveAttribute('aria-pressed', 'false')
+    await user.click(all)
+    expect(collection().state.filters).toEqual([{field: 'billable', operator: 'is', values: ['true']}])
+    // Pressed again, it stays pressed: "all" is no toggle.
+    await user.click(all)
+    expect(all).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('is a plain tile for a field the collection does not have', () => {
     renderZone(<KpiTile label="Gone" value={1} filter={{field: 'gone', value: 'x'}} />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()

@@ -96,7 +96,7 @@ const cellOf = (id: string, text: string) => within(row(id)).getByText(text)
 describe('ListDetailPage', () => {
   describe('zones', () => {
     it('keeps every zone of the list and puts the detail area beside them, below the header', () => {
-      setup({intro: <p>Key figures</p>, bulkActions: () => [{id: 'close', label: 'Close all'}]})
+      setup({intro: <p>Key figures</p>, bulkActions: () => [{id: 'close', label: 'Close all'}], defaultOpenId: 'A'})
       const heading = screen.getByRole('heading', {level: 1, name: 'Tickets'})
       const listDetail = document.querySelector<HTMLElement>('[data-slot="list-detail"]')!
       expect(listDetail).toContainElement(document.querySelector('[data-slot="list-page"]'))
@@ -107,20 +107,24 @@ describe('ListDetailPage', () => {
       expect(area()).toHaveStyle({width: '420px'})
     })
 
-    it('says that nothing is open while no entry is', () => {
-      setup()
-      expect(within(area()).getByText('Choose an entry to see it here.')).toBeInTheDocument()
-      expect(area()).toHaveAttribute('data-state', 'empty')
+    it('gives the list the whole width while no entry is open, without an area or a hint (gap 91)', async () => {
+      const {user} = setup()
+      expect(area()).toBeNull()
+      expect(screen.queryByText('Choose an entry to see it here.')).not.toBeInTheDocument()
+      expect(document.querySelector('[data-slot="list-page"]')).toHaveClass('lg:flex-1')
+      await user.click(cellOf('B', 'New'))
+      expect(await detailHeading('Unlock account')).toBeInTheDocument()
+      expect(area()).toBeInTheDocument()
     })
 
     it('takes the width of the panel from panelWidth', () => {
-      setup({panelWidth: 360})
+      setup({panelWidth: 360, defaultOpenId: 'A'})
       expect(area()).toHaveStyle({width: '360px'})
     })
 
     it('uses the German labels of the language pack', () => {
-      setup({}, page => <UiI18nProvider {...de}>{page}</UiI18nProvider>)
-      expect(within(area()).getByText('Einen Eintrag wählen, um ihn hier zu sehen.')).toBeInTheDocument()
+      setup({defaultOpenId: 'Z'}, page => <UiI18nProvider {...de}>{page}</UiI18nProvider>)
+      expect(within(area()).getByText('Dieser Eintrag wurde nicht gefunden.')).toBeInTheDocument()
     })
   })
 
@@ -133,7 +137,7 @@ describe('ListDetailPage', () => {
       expect(onOpenIdChange).toHaveBeenCalledWith('B')
       expect(row('B')).toHaveAttribute('aria-current', 'true')
       expect(row('A')).not.toHaveAttribute('aria-current')
-      expect(area()).toHaveAttribute('data-state', 'open')
+      expect(area()).toBeInTheDocument()
     })
 
     it('opens through the primary cell, which the content opens through onRowOpen', async () => {
@@ -183,7 +187,7 @@ describe('ListDetailPage', () => {
     it('closes with the close button and hands the focus back to the row', async () => {
       const {user} = setup({defaultOpenId: 'B'})
       await user.click(await screen.findByRole('button', {name: 'Close'}))
-      await waitFor(() => expect(area()).toHaveAttribute('data-state', 'empty'))
+      await waitFor(() => expect(area()).toBeNull())
       expect(row('B')).toHaveFocus()
       expect(row('B')).not.toHaveAttribute('aria-current')
     })
@@ -192,7 +196,7 @@ describe('ListDetailPage', () => {
       const {user} = setup({defaultOpenId: 'C'})
       await user.click(await detailHeading('Check backup'))
       await user.keyboard('{Escape}')
-      await waitFor(() => expect(area()).toHaveAttribute('data-state', 'empty'))
+      await waitFor(() => expect(area()).toBeNull())
       expect(row('C')).toHaveFocus()
     })
 
@@ -202,7 +206,7 @@ describe('ListDetailPage', () => {
       await detailHeading('Unlock account')
       expect(row('B')).toHaveFocus()
       await user.keyboard('{Escape}')
-      await waitFor(() => expect(area()).toHaveAttribute('data-state', 'empty'))
+      await waitFor(() => expect(area()).toBeNull())
     })
   })
 
@@ -248,7 +252,7 @@ describe('ListDetailPage', () => {
       expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
       await user.click(screen.getByRole('button', {name: 'Keep editing'}))
       await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
-      expect(area()).toHaveAttribute('data-state', 'open')
+      expect(area()).toBeInTheDocument()
     })
 
     it('switches without asking while nothing changed', async () => {
@@ -387,7 +391,7 @@ describe('ListDetailPage', () => {
       const {user} = setup({defaultOpenId: 'Z'})
       expect(within(area()).getByText('This entry could not be found.')).toBeInTheDocument()
       await user.click(within(area()).getByRole('button', {name: 'Close'}))
-      expect(area()).toHaveAttribute('data-state', 'empty')
+      expect(area()).toBeNull()
     })
 
     it('shows the open entry the app hands in when it lies on another page in server mode', async () => {
@@ -403,6 +407,37 @@ describe('ListDetailPage', () => {
     it('shows a placeholder while the rows load', () => {
       setup({rows: [], options: {loading: true}, defaultOpenId: 'A'})
       expect(area().querySelector('[data-slot="detail-loading"]')).toHaveAttribute('aria-busy', 'true')
+    })
+  })
+
+  describe('columns beside the detail (gap 86)', () => {
+    const fields: FieldDefinition<Ticket>[] = ticketFields.map(field => (field.id === 'estimate' ? field : {...field, hideBesideDetail: true}))
+    // A modal sheet hides the list from the accessibility tree; the headers are read from the DOM.
+    const headers = () => Array.from(document.querySelectorAll('th[data-column]'), header => header.getAttribute('data-column'))
+
+    it('leaves out the columns with hideBesideDetail while an entry is open beside the list; the primary column stays', async () => {
+      const {user} = setup({options: {fields}})
+      expect(headers()).toEqual(['title', 'status', 'estimate', 'cost'])
+      await user.click(cellOf('B', 'New'))
+      expect(await detailHeading('Unlock account')).toBeInTheDocument()
+      expect(headers()).toEqual(['title', 'estimate'])
+      await user.click(screen.getByRole('button', {name: 'Close'}))
+      await waitFor(() => expect(headers()).toEqual(['title', 'status', 'estimate', 'cost']))
+    })
+
+    it('keeps every column while the entry is open in a sheet', async () => {
+      wide = false
+      const {user} = setup({options: {fields}})
+      await user.click(cellOf('B', 'New'))
+      expect(await screen.findByRole('dialog', {name: 'Detail'})).toBeInTheDocument()
+      expect(headers()).toEqual(['title', 'status', 'estimate', 'cost'])
+    })
+
+    it('keeps the columns of the view in their order, without the ones that step back', async () => {
+      const {user} = setup({options: {fields, defaults: {columns: ['cost', 'estimate', 'title']}}})
+      await user.click(cellOf('B', '€100.00'))
+      expect(await detailHeading('Unlock account')).toBeInTheDocument()
+      expect(headers()).toEqual(['estimate', 'title'])
     })
   })
 
@@ -438,25 +473,25 @@ describe('ListDetailPage', () => {
 
     it('keeps the panel beside the list once list and panel fit', () => {
       mockRowWidth(900)
-      setup()
+      setup({defaultOpenId: 'A'})
       expect(area()).toBeInTheDocument()
     })
 
     it('follows the width of the page and takes minListWidth and panelWidth into the sum', async () => {
       const resize = mockRowWidth(979)
       const {user} = setup({minListWidth: 560})
-      expect(area()).toBeNull()
-      resize(980)
-      expect(area()).toBeInTheDocument()
       await user.click(cellOf('B', 'New'))
+      expect(await screen.findByRole('dialog', {name: 'Detail'})).toBeInTheDocument()
+      resize(980)
       expect(await detailHeading('Unlock account')).toBeInTheDocument()
+      expect(area()).toBeInTheDocument()
       resize(900)
       expect(await screen.findByRole('dialog', {name: 'Detail'})).toBeInTheDocument()
     })
 
     it('keeps the panel beside the list with panelWidth small enough', () => {
       mockRowWidth(860)
-      setup({panelWidth: 360})
+      setup({panelWidth: 360, defaultOpenId: 'A'})
       expect(area()).toHaveStyle({width: '360px'})
     })
   })

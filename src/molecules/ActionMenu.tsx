@@ -31,6 +31,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu'
+import {useLinkComponent} from '../hooks/link-context'
 import type {ActionLinkComponent} from './ActionButton'
 
 export interface ActionMenuLabels {
@@ -41,8 +42,6 @@ export interface ActionMenuLabels {
 const defaultLabels: ActionMenuLabels = {
   trigger: 'More actions',
 }
-
-const DefaultLink: ActionLinkComponent = props => <a {...props} />
 
 const ITEM_TONE_CLASS = 'text-destructive-text focus:bg-destructive/10 focus:text-destructive-text'
 const SUB_TRIGGER_STATE_CLASS = 'data-[disabled]:pointer-events-none data-[disabled]:opacity-50'
@@ -70,7 +69,7 @@ export interface ActionMenuItemsProps {
   actions: readonly Action[]
   /** The menu frame the items sit in. Default `dropdown`. */
   frame?: 'dropdown' | 'context'
-  /** Renders `href` actions; default a plain anchor. */
+  /** Renders `href` actions; default the link component of `UiProviders`, else a plain anchor. */
   linkComponent?: ActionLinkComponent
   /** Runs once a chosen action is done: its `run` settled without an error, or its form was submitted. */
   onDone?: () => void
@@ -80,7 +79,8 @@ function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
   return typeof value === 'object' && value !== null && typeof (value as PromiseLike<unknown>).then === 'function'
 }
 
-export function ActionMenuItems({actions, frame = 'dropdown', linkComponent: Link = DefaultLink, onDone}: ActionMenuItemsProps) {
+export function ActionMenuItems({actions, frame = 'dropdown', linkComponent, onDone}: ActionMenuItemsProps) {
+  const Link = useLinkComponent(linkComponent)
   const {Item, Shortcut, Sub, SubTrigger, SubContent, Portal} = MENU_PARTS[frame]
   const host = useActionInputHost()
   const locale = useUiLocale()

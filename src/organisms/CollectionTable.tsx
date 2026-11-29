@@ -20,9 +20,13 @@
 // `maxHeight="fill"` takes the height of the parent, which needs a definite
 // one, and scrolls inside it. Inside a list page that fills its container this
 // is the default.
+//
+// In a list with detail, the columns whose fields have `hideBesideDetail` step
+// back while an entry is open beside the list; a primary text field stays.
 
 import {useCallback, useLayoutEffect, useMemo} from 'react'
 import {useCollectionContext} from '../hooks/collection-context'
+import {useListPageDetail} from '../hooks/list-detail-context'
 import {useListPageContext} from '../hooks/list-page-context'
 import {useHasLayout} from '../internal/collection/use-has-layout'
 import {durationDisplayOf} from '../internal/record-list/use-collection-records'
@@ -82,6 +86,15 @@ export function CollectionTable<Row extends object>({
   const height = wanted === 'fill' && !hasLayout ? undefined : wanted
   const fills = height === 'fill'
 
+  const besideDetail = useListPageDetail()?.besideOpen === true
+  const {fields} = collection
+  const columns = useMemo(() => {
+    if (!besideDetail) return state.columns ?? undefined
+    const listed = state.columns ?? fields.map(field => field.id)
+    const stepsBack = new Set(fields.filter(field => field.hideBesideDetail === true && !(field.type === 'text' && field.primary)).map(field => field.id))
+    return listed.filter(id => !stepsBack.has(id))
+  }, [besideDetail, state.columns, fields])
+
   const showsSums = showFooter !== false
   const {claimSums} = page
   useLayoutEffect(() => (showsSums && claimSums ? claimSums() : undefined), [showsSums, claimSums])
@@ -105,7 +118,7 @@ export function CollectionTable<Row extends object>({
         fields={collection.fields}
         rows={collection.rows}
         getRowId={collection.getRowId}
-        columns={state.columns ?? undefined}
+        columns={columns}
         columnSizes={columnSizes ?? state.columnSizes}
         onColumnSizeChange={onColumnSizeChange ?? collection.setColumnSizes}
         sort={state.sort}

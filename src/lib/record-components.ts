@@ -375,6 +375,22 @@ export interface RecordFieldsProps {
   className?: string
 }
 
+/**
+ * The value of one field of a form, read only and bound by name: it follows the value as it stands, a draft
+ * included. For passive places beside the fields, such as the `headerEnd` of a `FormDialog`.
+ */
+export interface RecordValueProps<Row = unknown, Values extends FieldValues = FieldValues, Output = Values> {
+  /** Id of the field in the form's definitions. */
+  name: string
+  /** Default: the form of the surrounding `Form` or `FormDialog`. */
+  form?: RecordForm<Row, Values, Output>
+  /** Replaces how a value reads, as `display` at a field's place; not called while the field is empty. */
+  display?: FieldPlacement['display']
+  /** Shown while the field is empty. Default: nothing. */
+  placeholder?: ReactNode
+  className?: string
+}
+
 // --- New inputs (gaps 37 to 39) ----------------------------------------------
 
 /**
@@ -663,11 +679,25 @@ export interface RecordHistoryCompose {
  * The history of a record: messages and changes in time, by day, with a filter and an optional composer. The filter
  * `changes` shows changes and events.
  */
+/** Which entries of a history show: every one, the messages, or the changes and events. */
+export type RecordHistoryFilter = 'all' | 'messages' | 'changes'
+
 export interface RecordHistoryProps<Row> {
   entries: readonly RecordHistoryEntry[]
   /** Formats the values of changes; default the fields of the record page's form. */
   fields?: readonly FieldDefinition<Row>[]
+  /** Ignored by the compact form. */
   compose?: RecordHistoryCompose
+  /**
+   * `full` (default): heading, filter, days, composer and loading of older entries. `compact`: the entries without
+   * filter, days, composer and loading, e.g. the last message inside a section that names it; with `title` under a
+   * small heading of its own, e.g. in the property column.
+   */
+  variant?: 'full' | 'compact'
+  /** Which entries show. The full form starts with it and the reader switches; the compact form keeps it. Default `all`. */
+  filter?: RecordHistoryFilter
+  /** Shows at most this many entries, the newest of those the filter keeps. Default: every one. */
+  limit?: number
   /** Default `newest`. */
   order?: 'newest' | 'oldest'
   /**
@@ -863,8 +893,6 @@ export interface ListDetailPageLabels {
   /** `{count}` selected entries. */
   selected: string
   selectedHint: string
-  /** Shown while no entry is open, from `lg` on where the panel stands beside the list. */
-  nothingOpen: string
   /** The open entry is not among the rows of the collection. */
   notFound: string
 }

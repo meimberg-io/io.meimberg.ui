@@ -136,14 +136,15 @@ export function effectiveRateOf(orders: Order[]): number | null {
 const againstTarget = (reached: number, wanted: number): Tone => (reached < wanted * 0.9 ? 'destructive' : reached < wanted ? 'warning' : 'success')
 
 export const orderFields = defineFields<Order>([
-  {id: 'id', label: 'Auftrag', type: 'text', width: 124},
+  {id: 'id', label: 'Auftrag', type: 'text', width: 124, opensRow: true},
   {id: 'contract', label: 'Vertragsart', type: 'select', options: CONTRACT_OPTIONS, width: 140},
   {id: 'customer', label: 'Kunde', type: 'reference', width: 120},
   {id: 'project', label: 'Projekt', type: 'reference', dependsOn: 'customer', loadOptions: loadProjects, width: 104},
   {id: 'title', label: 'Titel', type: 'text', primary: true, width: 160, wrap: true},
 
-  {id: 'hoursSold', label: 'Stunden verkauft', shortLabel: 'Soll', description: 'Die Stunden, die der Auftrag umfasst.', type: 'duration', aggregate: 'sum', width: 88},
-  {id: 'hoursPlanned', label: 'Stunden verplant', shortLabel: 'Plan', description: 'Geplanter Aufwand aller Tickets des Auftrags.', type: 'duration', aggregate: 'sum', width: 88},
+  // Hours of 0, e.g. those of a licence or an offer, stay empty.
+  {id: 'hoursSold', label: 'Stunden verkauft', shortLabel: 'Soll', description: 'Die Stunden, die der Auftrag umfasst.', type: 'duration', aggregate: 'sum', hideZero: true, width: 88},
+  {id: 'hoursPlanned', label: 'Stunden verplant', shortLabel: 'Plan', description: 'Geplanter Aufwand aller Tickets des Auftrags.', type: 'duration', aggregate: 'sum', hideZero: true, width: 88},
   {
     id: 'hoursLeft',
     label: 'Stunden Rest',
@@ -153,9 +154,10 @@ export const orderFields = defineFields<Order>([
     aggregate: 'sum',
     value: hoursLeft,
     thresholds: [{to: 0, tone: 'destructive'}],
+    emphasis: true,
     width: 88,
   },
-  {id: 'hoursBooked', label: 'Stunden gebucht', shortLabel: 'Ist', description: 'Auf den Auftrag gebuchte Zeit.', type: 'duration', aggregate: 'sum', width: 88},
+  {id: 'hoursBooked', label: 'Stunden gebucht', shortLabel: 'Ist', description: 'Auf den Auftrag gebuchte Zeit.', type: 'duration', aggregate: 'sum', hideZero: true, width: 88},
   {
     id: 'hoursOpen',
     label: 'Aufwand offen',
@@ -164,6 +166,7 @@ export const orderFields = defineFields<Order>([
     type: 'duration',
     aggregate: 'sum',
     value: hoursOpen,
+    hideZero: true,
     width: 92,
   },
   {
@@ -177,7 +180,7 @@ export const orderFields = defineFields<Order>([
     thresholds: [{to: 0, tone: 'warning'}],
     width: 132,
   },
-  {id: 'hoursBilled', label: 'Stunden fakturiert', shortLabel: 'Fakturiert', description: 'Stunden, die auf einer Rechnung stehen.', type: 'duration', aggregate: 'sum', width: 120},
+  {id: 'hoursBilled', label: 'Stunden fakturiert', shortLabel: 'Fakturiert', description: 'Stunden, die auf einer Rechnung stehen.', type: 'duration', aggregate: 'sum', hideZero: true, width: 120},
 
   {
     id: 'productivity',

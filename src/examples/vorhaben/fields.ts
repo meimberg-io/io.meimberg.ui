@@ -58,7 +58,7 @@ export const undertakingFields = defineFields<Undertaking>([
   {id: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS},
   {id: 'context', label: 'Bereich', type: 'select', options: CONTEXTS},
   {id: 'category', label: 'Kategorie', type: 'select', options: CATEGORY_OPTIONS},
-  {id: 'focus', label: 'Im Fokus', type: 'boolean'},
+  {id: 'focus', label: 'Im Fokus', type: 'boolean', labels: {true: 'Im Fokus', false: 'Weitere Vorhaben'}},
   {id: 'progress', label: 'Fortschritt', type: 'percent', aggregate: 'average'},
   {id: 'openTasks', label: 'Offene Aufgaben', type: 'number', aggregate: 'sum', value: openTasks},
   {id: 'goals', label: 'Ziele', type: 'number'},

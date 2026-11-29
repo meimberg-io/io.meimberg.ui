@@ -152,6 +152,25 @@ describe('DisplayMenu', () => {
       expect(collection().state.columns).toBeNull()
     })
 
+    it('has a search over the labels from ten fields on and toggles what it finds (gap 49)', async () => {
+      const {user, dialog, collection} = await openMenu()
+      const group = within(dialog).getByRole('group', {name: 'Columns'})
+      await user.type(within(dialog).getByRole('textbox', {name: 'Search columns…'}), 'te')
+      expect(within(group).getAllByRole('checkbox').map(box => box.closest('label')?.textContent)).toEqual(['Team', 'Estimate'])
+      await user.click(within(group).getByRole('checkbox', {name: 'Team'}))
+      expect(collection().state.columns).toEqual(ALL_COLUMNS.filter(id => id !== 'team'))
+      await user.clear(within(dialog).getByRole('textbox', {name: 'Search columns…'}))
+      await user.type(within(dialog).getByRole('textbox', {name: 'Search columns…'}), 'xyz')
+      expect(within(group).queryAllByRole('checkbox')).toHaveLength(0)
+      expect(within(group).getByText('No column matches')).toBeInTheDocument()
+    })
+
+    it('has no search with fewer than ten fields', async () => {
+      const {dialog} = await openMenu({fields: serviceRequestFields.slice(0, 9)})
+      expect(within(dialog).queryByRole('textbox', {name: 'Search columns…'})).toBeNull()
+      expect(within(within(dialog).getByRole('group', {name: 'Columns'})).getAllByRole('checkbox')).toHaveLength(9)
+    })
+
     it('appends a column to a custom order and keeps the last column', async () => {
       const {user, dialog, collection} = await openMenu({initialState: {columns: ['status', 'title']}})
       const group = within(dialog).getByRole('group', {name: 'Columns'})

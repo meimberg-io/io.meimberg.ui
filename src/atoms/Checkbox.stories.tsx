@@ -2,6 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
 import {Checkbox, type CheckboxProps} from './Checkbox'
 import {FormField} from '../molecules/FormField'
+import type {Tone} from '../lib/variants'
 
 const meta: Meta<typeof Checkbox> = {
   title: '02 Atoms/Checkbox',
@@ -63,6 +64,39 @@ export const InFormField: Story = {
       <FormField label="Billable">
         <Controlled initial />
       </FormField>
+    </div>
+  ),
+}
+
+const PRIORITY_TONES: Array<[string, Tone]> = [
+  ['Urgent', 'destructive'],
+  ['High', 'warning'],
+  ['Normal', 'info'],
+  ['Low', 'neutral'],
+]
+
+/** `shape="round"` with a `tone`: the done toggle of a task in the colour of its priority. */
+export const RoundWithTone: Story = {
+  name: 'Round with tone',
+  render: () => (
+    <div className="flex flex-col gap-3">
+      {PRIORITY_TONES.map(([label, tone], index) => (
+        <Controlled key={tone} initial={index === 1} shape="round" tone={tone} label={`${label} priority`} />
+      ))}
+      <Controlled shape="round" tone="success" indeterminate label="Indeterminate" />
+      <Controlled shape="round" tone="info" disabled label="Disabled" />
+    </div>
+  ),
+}
+
+/** `tone` on the square form. */
+export const SquareWithTone: Story = {
+  name: 'Square with tone',
+  render: () => (
+    <div className="flex flex-col gap-3">
+      {PRIORITY_TONES.map(([label, tone], index) => (
+        <Controlled key={tone} initial={index % 2 === 0} tone={tone} label={label} />
+      ))}
     </div>
   ),
 }

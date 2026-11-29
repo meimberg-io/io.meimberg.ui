@@ -206,6 +206,18 @@ describe('CollectionSection', () => {
       expect(within(area).getByRole('button', {name: 'More actions'})).toBeInTheDocument()
     })
 
+    it('keeps a link action at the top right; only title and description break beside it', () => {
+      setup({framed: true, description: 'Tickets that refer to this order', actions: [{id: 'all', label: 'Show all', href: '/tickets', link: true}], children: list})
+      const header = screen.getByRole('region', {name: 'Linked tickets'}).querySelector('header')!
+      expect(header).not.toHaveClass('flex-wrap')
+      expect(header).toHaveClass('flex', 'items-start', 'justify-between')
+      const heading = header.querySelector<HTMLElement>('[data-slot="heading"]')!
+      expect(heading).toHaveClass('min-w-0', 'flex-1', 'break-words')
+      expect(heading).toHaveTextContent('Tickets that refer to this order')
+      expect(slot('actions')).toHaveClass('shrink-0')
+      expect(heading.nextElementSibling).toBe(slot('actions'))
+    })
+
     it('leaves the section unframed by default', () => {
       setup()
       const section = screen.getByRole('region', {name: 'Linked tickets'})

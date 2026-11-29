@@ -100,6 +100,11 @@ export interface ListPageProps<Row> extends Omit<PageProps, 'children' | 'conten
   /** Server mode: the sums of the whole result by field id. */
   totals?: Record<string, number | null>
   searchPlaceholder?: string
+  /**
+   * Where the number of matches stands: `footer` (default) at the start of the footer, `toolbar` before the search,
+   * and then not in the footer.
+   */
+  countIn?: 'footer' | 'toolbar'
   labels?: Partial<ListPageLabels>
 }
 
@@ -120,6 +125,7 @@ export function ListPage<Row>({
   pageSize,
   totals,
   searchPlaceholder,
+  countIn = 'footer',
   labels,
   className,
   ...page
@@ -197,6 +203,7 @@ export function ListPage<Row>({
           viewTypes={viewTypes}
           displayOptions={displayOptions}
           searchPlaceholder={searchPlaceholder}
+          showCount={countIn === 'toolbar'}
           linkComponent={linkComponent}
         />
         <FilterRow />
@@ -221,7 +228,7 @@ export function ListPage<Row>({
             {activeKey !== undefined ? content[activeKey] : null}
           </div>
           {bulkActions && <BulkActionBar actions={bulkActions} linkComponent={linkComponent} returnFocus={returnFocus} />}
-          <ListFooter pageSize={pageSize} totals={totals} />
+          <ListFooter pageSize={pageSize} totals={totals} showCount={countIn === 'footer'} />
         </div>
         {hasAside && (
           <ListAside title={title} open={asideOpen} onOpenChange={setAsideOpen} toggle="narrow" className={cn(fill && 'md:max-h-full md:overflow-y-auto')}>

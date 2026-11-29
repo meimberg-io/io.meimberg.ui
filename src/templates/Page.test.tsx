@@ -26,6 +26,36 @@ describe('Page', () => {
     expect(screen.getByRole('heading', {name: 'Profile'})).toBeInTheDocument()
   })
 
+  it('places the zone above the header before the header, inside the page (gap 58)', () => {
+    const {container} = render(
+      <Page title="Sales" aboveHeader={<nav aria-label="Areas">Areas</nav>}>
+        <p>Body</p>
+      </Page>,
+    )
+    const zone = container.querySelector('[data-slot="above-header"]')!
+    expect(zone).toContainElement(screen.getByRole('navigation', {name: 'Areas'}))
+    expect(container.querySelector('[data-slot="page"]')).toContainElement(zone as HTMLElement)
+    expect(follows(zone, screen.getByRole('heading', {level: 1, name: 'Sales'}))).toBe(true)
+  })
+
+  it('renders no zone above the header without one', () => {
+    const {container} = render(<Page title="Sales">x</Page>)
+    expect(container.querySelector('[data-slot="above-header"]')).toBeNull()
+  })
+
+  it('frames the header as a panel with framedHeader, the zone above it outside the frame (gap 80)', () => {
+    const {container} = render(
+      <Page title="Sales" aboveHeader={<span>Areas</span>} framedHeader actions={[{id: 'new', label: 'New task', run: () => {}}]}>
+        x
+      </Page>,
+    )
+    const header = screen.getByRole('heading', {level: 1, name: 'Sales'}).closest('[data-framed]')!
+    expect(header).not.toBeNull()
+    expect(header).toHaveClass('rounded-lg', 'border', 'bg-card')
+    expect(header).toContainElement(screen.getByRole('button', {name: 'New task'}))
+    expect(header).not.toContainElement(container.querySelector<HTMLElement>('[data-slot="above-header"]'))
+  })
+
   it('renders actions in the header action area', () => {
     render(<Page title="Tasks" actions={<button type="button">New task</button>}>x</Page>)
     const button = screen.getByRole('button', {name: 'New task'})

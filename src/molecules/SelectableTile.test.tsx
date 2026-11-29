@@ -59,4 +59,16 @@ describe('SelectableTile', () => {
     expect(tile).toHaveAttribute('aria-describedby', 'hint')
     expect(tile).toHaveAttribute('aria-pressed', 'true')
   })
+
+  it('shows a second line under the label, part of the name', () => {
+    render(<SelectableTile label="Sales" description="3 undertakings · 12 open" glyph={<span aria-hidden>S</span>} active={false} onClick={() => {}} />)
+    const tile = screen.getByRole('button', {name: 'Sales 3 undertakings · 12 open'})
+    expect(tile.querySelector('[data-slot="selectable-tile-label"]')).toHaveTextContent('Sales')
+    expect(tile.querySelector('[data-slot="selectable-tile-description"]')).toHaveTextContent('3 undertakings · 12 open')
+  })
+
+  it('has no second line without a description', () => {
+    const {container} = render(<SelectableTile label="Sales" glyph={<span>S</span>} active={false} onClick={() => {}} />)
+    expect(container.querySelector('[data-slot="selectable-tile-description"]')).toBeNull()
+  })
 })

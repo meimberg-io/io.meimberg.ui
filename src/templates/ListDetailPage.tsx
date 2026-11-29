@@ -2,8 +2,10 @@
 
 // ListDetailPage — the page type ST-02: every zone of `ListPage`, and beside
 // them, below the page header, the detail area with the open entry. From `lg`
-// on the area stands beside the list at a fixed width, so opening an entry
-// never moves the list; below `lg` the open entry is a sheet from the right.
+// on the area stands beside the list at a fixed width while an entry is open;
+// without one the list takes the whole width. Below `lg` the open entry is a
+// sheet from the right. Beside an open entry, the columns of the table whose
+// fields have `hideBesideDetail` step back.
 // The list keeps a least width beside the area (`minListWidth`): where the
 // page is narrower than both together, e.g. beside the app's sidebar just
 // above `lg`, the entry opens as the sheet too. The page measures the width it
@@ -50,7 +52,7 @@ import {idAfter} from '../lib/record'
 import type {ListDetailContextValue, ListDetailPageLabels, ListDetailPageProps} from '../lib/record-components'
 import type {IconComponent} from '../lib/variants'
 import {DEFAULT_DETAIL_PANEL_LABELS} from '../organisms/DetailPanel'
-import {CloseIcon, ListChecks, PanelRight, SearchX} from '../particles/icons'
+import {CloseIcon, ListChecks, SearchX} from '../particles/icons'
 import {Skeleton} from '../ui/skeleton'
 import {SheetOverlay, SheetPortal} from '../ui/sheet'
 import {ListPage} from './ListPage'
@@ -60,7 +62,6 @@ export type {ListDetailContextValue, ListDetailPageLabels, ListDetailPageProps} 
 const defaultLabels: ListDetailPageLabels = {
   selected: '{count} selected',
   selectedHint: 'Choose a single entry to see its details.',
-  nothingOpen: 'Choose an entry to see it here.',
   notFound: 'This entry could not be found.',
 }
 
@@ -339,8 +340,6 @@ export function ListDetailPage<Row>({
   let area: ReactNode
   if (several) {
     area = <AreaMessage icon={ListChecks} title={fillLabel(l.selected, {count: collection.selection.length})} description={l.selectedHint} />
-  } else if (openId === null) {
-    area = <AreaMessage icon={PanelRight} description={l.nothingOpen} />
   } else if (openRow !== undefined) {
     // Keyed by the entry: a form in the detail starts over for every entry.
     area = <Fragment key={openId}>{detail(openRow)}</Fragment>
@@ -350,13 +349,13 @@ export function ListDetailPage<Row>({
     area = <AreaMessage icon={SearchX} description={l.notFound} onClose={close} closeLabel={panelLabels.close} />
   }
 
-  let panel: ReactNode
+  let panel: ReactNode = null
   if (wide) {
-    panel = (
+    // Without an open entry there is no area: the list takes the whole width.
+    panel = openId !== null && (
       <div
         ref={panelRef}
         data-slot="detail-area"
-        data-state={openId === null ? 'empty' : 'open'}
         tabIndex={-1}
         style={{width: panelWidth}}
         className={cn(
@@ -406,6 +405,7 @@ export function ListDetailPage<Row>({
   const pageDetail: ListPageDetail = {
     panel,
     openRowId: openId,
+    besideOpen: wide && openId !== null,
     setContent,
     onContentClick,
     onContentKeyDown,

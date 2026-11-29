@@ -210,11 +210,11 @@ describe('FieldInput with input rating', () => {
   it('chooses in the popover of a chip and closes', async () => {
     const onCommit = vi.fn()
     const {user} = renderWithUi(<Controlled field={fieldOf('weight')} appearance="chip" initial={1} onCommit={onCommit} />)
-    await user.click(screen.getByRole('button', {name: 'Weight: 1'}))
+    await user.click(screen.getByRole('button', {name: 'Weight: 1 of 4'}))
     await user.click(within(await screen.findByRole('dialog')).getByRole('radio', {name: '3 of 4'}))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(onCommit).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole('button', {name: 'Weight: 3'})).toBeInTheDocument()
+    expect(screen.getByRole('button', {name: 'Weight: 3 of 4'})).toBeInTheDocument()
   })
 })
 

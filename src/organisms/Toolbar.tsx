@@ -22,8 +22,13 @@
 // icons first (named by the label, which also shows as their tooltip), then
 // the buttons move one by one, the last first, into the menu of actions, and
 // last the toolbar takes its narrow form. The pinned filters take what the
-// first row leaves; they do not count here. Without layout (server render,
-// jsdom) the full form stands.
+// first row leaves; before one of them moves behind the filter menu, the
+// labels of the actions give way as well. Moving buttons into the menu does
+// not wait for the filters. Without layout (server render, jsdom) the full
+// form stands.
+//
+// With `showCount` the number of matches stands before the search, "12 of 60"
+// while filters or the search reduce the rows.
 //
 // Below `md` the toolbar is the search and one button that opens a sheet with
 // the filter and display settings (R-26); the actions move into a menu. The
@@ -43,7 +48,7 @@ import {SearchInput} from '../atoms/SearchInput'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useListPageContext} from '../hooks/list-page-context'
 import {useIsMobile} from '../hooks/use-mobile'
-import {useLabels} from '../i18n/context'
+import {useLabels, useUiLocale} from '../i18n/context'
 import {DisplayPanel} from '../internal/collection/DisplayPanel'
 import {FilterPanel} from '../internal/collection/FilterPanel'
 import {filterableFields} from '../internal/collection/filters'
@@ -54,6 +59,7 @@ import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
 import type {CollectionDensity} from '../lib/collection'
 import {filterPresentationOf} from '../lib/fields'
+import {formatNumber} from '../lib/format'
 import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
 import {ActionMenu} from '../molecules/ActionMenu'
 import {PanelRight, SlidersHorizontal} from '../particles/icons'
@@ -84,6 +90,8 @@ export interface ToolbarProps {
   search?: boolean
   /** Number of actions shown as buttons. Default 2. */
   maxActions?: number
+  /** Shows the number of matches before the search, as the footer of a list page does. Default false. */
+  showCount?: boolean
   /** Renders `href` actions; default a plain anchor. */
   linkComponent?: ActionLinkComponent
   /**
@@ -135,16 +143,21 @@ const FIT_TOLERANCE = 0.5
  * The form the toolbar takes in its own width: an index into `forms` wide forms, `forms` for the narrow one. Each
  * wide form is measured once it renders; the toolbar takes the widest form known to fit and renders a form not yet
  * measured to learn its width. `signature` changes with anything that changes the widths of the forms.
+ *
+ * The first `labelledForms` forms show the labels of the actions. One of them that leaves a pinned filter behind the
+ * filter menu does not fit either: the widest room at which that was seen is kept, and a labelled form is taken again
+ * only in more room. Fewer filters fit in less room, so that room is a bound for every narrower width.
  */
-function useToolbarFit(forms: number, signature: string) {
+function useToolbarFit(forms: number, labelledForms: number, signature: string) {
   const [frame, setFrame] = useState<HTMLDivElement | null>(null)
   const [form, setForm] = useState(0)
-  const cache = useRef({signature, widths: new Map<number, number>()})
+  const cache = useRef({signature, widths: new Map<number, number>(), crowded: 0})
+  const hiddenFilters = useRef(0)
 
   const measure = useCallback(() => {
     if (frame === null) return
     if (cache.current.signature !== signature) {
-      cache.current = {signature, widths: new Map()}
+      cache.current = {signature, widths: new Map(), crowded: 0}
       if (form !== 0) {
         setForm(0)
         return
@@ -153,10 +166,12 @@ function useToolbarFit(forms: number, signature: string) {
     const room = frame.clientWidth
     // Not laid out: the full form stands.
     if (room <= 0) return
-    const widths = cache.current.widths
+    const {widths} = cache.current
     if (form < forms) widths.set(form, firstRowWidth(frame))
+    if (form < labelledForms && hiddenFilters.current > 0) cache.current.crowded = Math.max(cache.current.crowded, room)
     let next = forms
     for (let index = 0; index < forms; index += 1) {
+      if (index < labelledForms && room <= cache.current.crowded) continue
       const width = widths.get(index)
       if (width === undefined || width <= room + FIT_TOLERANCE) {
         next = index
@@ -164,7 +179,7 @@ function useToolbarFit(forms: number, signature: string) {
       }
     }
     setForm(current => (current === next ? current : next))
-  }, [frame, form, forms, signature])
+  }, [frame, form, forms, labelledForms, signature])
 
   // Every render may change a width, such as the count on the filter menu.
   useLayoutEffect(() => {
@@ -178,7 +193,17 @@ function useToolbarFit(forms: number, signature: string) {
     return () => observer.disconnect()
   }, [frame, measure])
 
-  return {ref: setFrame, form: Math.min(form, forms)}
+  /** The wide form says how many pinned filters it leaves behind the filter menu. */
+  const reportHiddenFilters = useCallback(
+    (count: number) => {
+      if (hiddenFilters.current === count) return
+      hiddenFilters.current = count
+      measure()
+    },
+    [measure],
+  )
+
+  return {ref: setFrame, form: Math.min(form, forms), reportHiddenFilters}
 }
 
 export function Toolbar(props: ToolbarProps) {
@@ -192,17 +217,39 @@ export function Toolbar(props: ToolbarProps) {
     shown.map(action => `${action.id}:${action.label}:${action.icon === undefined ? '' : 'icon'}:${action.iconOnly === true ? 'only' : ''}:${action.count ?? ''}`).join(','),
     direct.length,
     collection.state.density,
-    collection.state.filters.length,
+    // The pills of the pinned filters show their conditions: what fits beside the first row changes with them.
+    JSON.stringify(collection.state.filters),
+    (collection.activeView?.pinnedFilters ?? []).join(','),
     props.search === false ? 'no-search' : 'search',
     props.searchPlaceholder ?? '',
+    props.showCount === true ? `${collection.total}/${collection.allRows.length}` : '',
     aside === undefined ? '' : aside.title,
     JSON.stringify(props.labels ?? {}),
   ].join('\n')
-  const fit = useToolbarFit(fits.length, signature)
+  // Only labels give way to the filters: the form with labels counts when the next one shows the same buttons as icons.
+  const labelledForms = fits[1]?.iconOnly === true && fits[1].buttons === fits[0]!.buttons ? 1 : 0
+  const fit = useToolbarFit(fits.length, labelledForms, signature)
   // On a phone the narrow form stands whatever the width; its frame takes no part in the measurement.
   if (isMobile) return <NarrowToolbar {...props} frameRef={noFrame} />
   if (fit.form === fits.length) return <NarrowToolbar {...props} frameRef={fit.ref} />
-  return <WideToolbar {...props} fit={fits[fit.form]!} frameRef={fit.ref} />
+  return <WideToolbar {...props} fit={fits[fit.form]!} frameRef={fit.ref} onHiddenFilters={fit.reportHiddenFilters} />
+}
+
+/** The number of matches: "12 results", or "12 of 60" while filters or the search reduce the rows. */
+function MatchCount({labels}: {labels: ToolbarLabels}) {
+  const collection = useCollectionContext()
+  const locale = useUiLocale()
+  const {mode, total, allRows} = collection
+  const count = (value: number) => formatNumber(value, {locale})
+  const text =
+    mode === 'client' && total < allRows.length
+      ? fillLabel(labels.matchCountOf, {count: count(total), total: count(allRows.length)})
+      : fillLabel(total === 1 ? labels.matchCountOne : labels.matchCount, {count: count(total)})
+  return (
+    <span role="status" data-slot="match-count" className="shrink-0 whitespace-nowrap body-sm text-muted-foreground tabular-nums">
+      {text}
+    </span>
+  )
 }
 
 const noFrame = () => {}
@@ -218,14 +265,16 @@ function WideToolbar({
   displayOptions,
   searchPlaceholder,
   search = true,
+  showCount = false,
   linkComponent,
   className,
   labels,
   fit,
   frameRef,
+  onHiddenFilters,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
-}: ToolbarProps & FrameProps & {fit: WideFit}) {
+}: ToolbarProps & FrameProps & {fit: WideFit; onHiddenFilters: (count: number) => void}) {
   const collection = useCollectionContext()
   const l = useLabels('toolbar', defaultToolbarLabels, labels)
   const {density} = collection.state
@@ -255,6 +304,7 @@ function WideToolbar({
 
   // The filter row leaves out the conditions of the pinned controls that stand here.
   useReportShownFilterFields(visible === null ? pinned : pinned.filter((_, index) => visible.includes(index)))
+  useLayoutEffect(() => onHiddenFilters(hidden.length), [onHiddenFilters, hidden.length])
 
   const shown = visibleActions(actions)
   const direct = shown.slice(0, fit.buttons)
@@ -295,8 +345,9 @@ function WideToolbar({
       <div data-slot="display" className={FIRST_ROW_CLASS}>
         <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
       </div>
-      {(search || shown.length > 0 || aside !== undefined) && (
+      {(search || showCount || shown.length > 0 || aside !== undefined) && (
         <div data-slot="end" className={cn(FIRST_ROW_CLASS, 'ml-auto', density === 'compact' ? 'gap-2' : 'gap-3')}>
+          {showCount && <MatchCount labels={l} />}
           {search && (
             <div role="search" {...searchName(ariaLabel, ariaLabelledBy)} data-slot="search">
               <SearchInput
@@ -328,7 +379,20 @@ function WideToolbar({
   )
 }
 
-function NarrowToolbar({actions, viewTypes, displayOptions, searchPlaceholder, search = true, linkComponent, className, labels, frameRef, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy}: ToolbarProps & FrameProps) {
+function NarrowToolbar({
+  actions,
+  viewTypes,
+  displayOptions,
+  searchPlaceholder,
+  search = true,
+  showCount = false,
+  linkComponent,
+  className,
+  labels,
+  frameRef,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+}: ToolbarProps & FrameProps) {
   const collection = useCollectionContext()
   const l = useLabels('toolbar', defaultToolbarLabels, labels)
   const filterLabels = useLabels('filterMenu', defaultFilterMenuLabels)
@@ -353,6 +417,7 @@ function NarrowToolbar({actions, viewTypes, displayOptions, searchPlaceholder, s
           />
         </div>
       )}
+      {showCount && <MatchCount labels={l} />}
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <Button variant="outline" size="xs" icon={SlidersHorizontal} data-slot="filter-and-display" className={cn('shrink-0 pointer-coarse:min-w-tap', !search && 'mr-auto')}>

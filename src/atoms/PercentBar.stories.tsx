@@ -9,8 +9,9 @@ const meta: Meta<typeof PercentBar> = {
     docs: {
       description: {
         component:
-          'A share as a passive bar with its value as text beside it. The bar is hidden from assistive technology; the text carries the ' +
-          'value. Above 1 the bar stays full. A `percent` field with `display: \'bar\'` reads through it in a field, a table cell and a KPI tile.',
+          'A share as a bar with its value as text beside it. Passive, the bar is hidden from assistive technology and the text carries the ' +
+          'value; a `percent` field with `display: \'bar\'` reads through it in a field, a table cell and a KPI tile. With `label` or ' +
+          '`aria-label` it stands alone as a `progressbar`. Above 1 the bar stays full.',
       },
     },
   },
@@ -55,4 +56,20 @@ export const Tones: Story = {
 
 export const Empty: Story = {
   args: {share: null, children: '–'},
+}
+
+/** With `label` the bar stands alone: a `progressbar` named by the label above it, the value at the end of the line. */
+export const WithLabel: Story = {
+  name: 'With label (progress)',
+  args: {share: 0.45, label: 'Progress', children: '45 %'},
+}
+
+/** `aria-label` without a visible label: a progressbar in a compact place. */
+export const Standalone: Story = {
+  args: {share: 0.7, 'aria-label': 'Delivered', tone: 'success', children: undefined},
+}
+
+/** `size="sm"`: a 2 px line, e.g. under the number of a table cell. */
+export const Thin: Story = {
+  args: {share: 0.6, size: 'sm', children: undefined},
 }

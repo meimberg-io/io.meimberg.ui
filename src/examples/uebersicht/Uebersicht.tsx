@@ -1,10 +1,11 @@
 'use client'
 
-// Übersicht — the overview of one area (ST-06) on `Page`: the page header
-// names the area with its mark, the day, how fresh its lists are and its two
-// actions; under it a strip that switches the area, five key figures with
-// their curve and the change since last week, the undertakings of the area as
-// tiles, and two columns of task panels.
+// Übersicht — the overview of one area (ST-06) on `Page`: above the page
+// header a strip that switches the area; the header, framed as a panel, names
+// the area with its mark, the day, how fresh its lists are and its two
+// actions; under it five key figures with their curve and the change since
+// last week, the undertakings of the area as tiles, and two columns of task
+// panels.
 //
 // The task panels are framed sections, each a card around its title and rows.
 //
@@ -38,7 +39,7 @@ import type {Task} from '../aufgabenliste/fields'
 import {ContextGlyph} from '../ContextGlyph'
 import {CONTEXTS, contextOf, type ContextId} from '../contexts'
 import {dueState} from '../due'
-import {ExampleFrame, StaticLink} from '../frame'
+import {ExampleFrame} from '../frame'
 import {TODAY, TODAY_ISO} from '../today'
 import {undertakings} from '../vorhaben/data'
 import {getUndertakingId, undertakingFields, type Undertaking} from '../vorhaben/fields'
@@ -154,11 +155,11 @@ function UebersichtPage({context, density, onContextChange}: UebersichtPageProps
       leading={<ContextGlyph context={context} size="lg" />}
       description={`${format(TODAY, 'EEEE', {locale: dateLocale})}, ${formatDateValue(TODAY_ISO, locale)} · Stand: ${formatRelativeTime(figures.syncedAt, {locale, now: OVERVIEW_NOW})}`}
       actions={AREA_ACTIONS}
+      aboveHeader={<AreaSwitcher value={context} onChange={onContextChange} counts={counts} />}
+      framedHeader
     >
       <Stack gap="lg">
-        <AreaSwitcher value={context} onChange={onContextChange} counts={counts} />
-
-        <Grid minItemWidth="11rem" gap="md">
+        <Grid columns={{base: 2, md: 3, xl: 5}} gap="md">
           <KpiTile label="Offen" sublabel="Aufgaben" {...figure('open')} />
           <KpiTile label="Überfällig" tone={now.overdue > 0 ? 'destructive' : 'neutral'} {...figure('overdue')} />
           <KpiTile label="Heute fällig" tone={now.today > 0 ? 'warning' : 'neutral'} {...figure('today')} />
@@ -176,7 +177,6 @@ function UebersichtPage({context, density, onContextChange}: UebersichtPageProps
             </>
           }
           actions={ALL_UNDERTAKINGS}
-          linkComponent={StaticLink}
           collection={undertakingCollection}
           footer={false}
         >

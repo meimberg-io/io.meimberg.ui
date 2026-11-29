@@ -13,7 +13,7 @@
 
 import {Badge, RecordPage, RecordRows, recordPaging, useRecordForm, type FieldEntry, type RecordSection} from '../../index'
 import {STATUS_OPTIONS} from '../auftragsliste/fields'
-import {ExampleFrame, StaticLink} from '../frame'
+import {ExampleFrame} from '../frame'
 import {announceSaved, orderActions} from './actions'
 import {HOURLY_RATE, NOW, listIds, order, orderHistory} from './data'
 import {orderRecordFields, positionFields, type OrderPosition, type OrderRecord} from './fields'
@@ -99,7 +99,6 @@ function AuftragPage({record}: {record: OrderRecord}) {
       actions={orderActions(stored)}
       back={{label: 'Aufträge', href: '/auftraege'}}
       paging={recordPaging(listIds, stored.id, {href: id => `/auftraege/${id}`})}
-      linkComponent={StaticLink}
       kpis={<OrderFigures order={stored} />}
       sections={SECTIONS}
       properties={{title: 'Auftragsdaten', fields: PROPERTIES}}

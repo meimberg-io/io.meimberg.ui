@@ -159,6 +159,17 @@ interface FieldBase<Row> {
   /** `false`: the field never becomes a column. It stays available for filters, grouping and sorting. */
   column?: false
   /**
+   * The table cell opens the row, as the primary text does: a link with `rowHref`, a button with `onRowOpen`. It
+   * wraps the cell's content, a `cells` renderer included, e.g. the number of a record beside its title.
+   */
+  opensRow?: boolean
+  /** The column stands out: header, cells and sums on a tinted background. */
+  emphasis?: boolean
+  /** In a `ListDetailPage` the column steps back while an entry is open beside the list. A primary text field stays. */
+  hideBesideDetail?: boolean
+  /** Where the group of the rows without a value stands while the rows are grouped by the field. Default `last`. */
+  noValueGroup?: 'first' | 'last'
+  /**
    * Passive content after the field's input and after its value in a record field, e.g. the share of a duration in
    * a total. It receives the value as it stands, a draft included, and the record (`undefined` in a form that creates
    * one). It is never focusable; a table cell does not show it.
@@ -205,6 +216,8 @@ interface NumericBase<Row> extends FieldBase<Row> {
    * returns wins over `thresholds`; when it returns `undefined`, they apply.
    */
   tone?: (value: number, row: Row | undefined) => Tone | undefined
+  /** A value of 0 shows as an empty cell, in the table and in `FieldValue`. Sums, filters and inputs keep the 0. */
+  hideZero?: boolean
 }
 
 /**

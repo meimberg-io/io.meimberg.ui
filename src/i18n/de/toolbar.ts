@@ -7,4 +7,7 @@ export const toolbar: ToolbarLabels = {
   sheetDescription: 'Filter und Anzeige-Einstellungen dieser Liste',
   filterSection: 'Filter',
   displaySection: 'Anzeige',
+  matchCount: '{count} Treffer',
+  matchCountOne: '{count} Treffer',
+  matchCountOf: '{count} von {total}',
 }

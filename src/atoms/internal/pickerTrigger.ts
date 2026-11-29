@@ -8,13 +8,19 @@ import {FIELD_INVALID_CLASS} from './fieldInvalid'
 /** `sm`: 32 px, `w-auto`. `lg`: fixed 40 px, `w-full`. */
 export type PickerSize = 'sm' | 'lg'
 
+/**
+ * The text step of every field trigger: `Select`, `Combobox`, `TextField` and the pickers read the same at each
+ * height, as `field-shell` sets it.
+ */
+export const FIELD_TRIGGER_TEXT = 'body-sm'
+
 const SIZE_CLASS: Record<PickerSize, string> = {
   sm: cn(CONTROL_SIZE.sm.height, CONTROL_SIZE.sm.text, 'w-auto gap-1.5 px-2.5'),
-  lg: cn(CONTROL_SIZE.lg.height, CONTROL_SIZE.lg.text, 'w-full gap-2 px-3'),
+  lg: cn(CONTROL_SIZE.lg.height, FIELD_TRIGGER_TEXT, 'w-full gap-2 px-3'),
 }
 
 // Default size: the height follows the density tier instead of a fixed step.
-const DEFAULT_SIZE_CLASS = cn('h-field', CONTROL_SIZE.lg.text, 'w-full gap-2 px-3')
+const DEFAULT_SIZE_CLASS = cn('h-field', FIELD_TRIGGER_TEXT, 'w-full gap-2 px-3')
 
 /**
  * The surface of a trigger: as a field (`lg` and the default) the surface of `Select` and `TextField` (`field-shell`:

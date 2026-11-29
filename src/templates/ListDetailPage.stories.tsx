@@ -111,9 +111,25 @@ export const TableWithDetail: Story = {
   render: () => <RequestsPage defaultOpenId="SR-2003" />,
 }
 
-/** Nothing is open yet: the area beside the list says how to open a request. */
+/** Nothing is open yet: the list takes the whole width; a click on a row opens the area beside it. */
 export const NothingOpen: Story = {
   render: () => <RequestsPage />,
+}
+
+/** Beside the open request the columns with `hideBesideDetail` step back, so the title stays readable. */
+const STEP_BACK = new Set(['team', 'owner', 'estimate', 'cost', 'billable'])
+const CONTENT_BESIDE_DETAIL = {
+  table: <CollectionTable<ServiceRequest> aria-label="Service requests" pinned={['id']} />,
+}
+
+export const ColumnsStepBesideTheDetail: Story = {
+  render: () => (
+    <RequestsPage
+      start={{fields: serviceRequestFields.map(field => (STEP_BACK.has(field.id) ? {...field, hideBesideDetail: true} : field))}}
+      content={CONTENT_BESIDE_DETAIL}
+      defaultOpenId="SR-2003"
+    />
+  ),
 }
 
 export const RowListWithDetail: Story = {

@@ -124,4 +124,17 @@ describe('DateTimePicker', () => {
     expect(screen.getByRole('textbox', {name: 'Uhrzeit'})).toHaveValue('16:30')
     expect(screen.getByRole('button', {name: /20\. Mai 2026/})).toBeInTheDocument()
   })
+
+  it('names the clear control of its day by its own label, German by default from the messages', async () => {
+    const onChange = vi.fn()
+    const {rerender} = render(<DateTimePicker value="2026-05-20T14:30:00Z" timeZone="UTC" allowClear onChange={onChange} labels={{clear: 'Clear'}} />)
+    await userEvent.setup().click(screen.getByRole('button', {name: 'Clear'}))
+    expect(onChange).toHaveBeenCalledWith(null)
+    rerender(
+      <UiI18nProvider messages={de.messages}>
+        <DateTimePicker value="2026-05-20T14:30:00Z" timeZone="UTC" allowClear onChange={onChange} />
+      </UiI18nProvider>,
+    )
+    expect(screen.getByRole('button', {name: 'Datum löschen'})).toBeInTheDocument()
+  })
 })

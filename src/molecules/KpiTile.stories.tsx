@@ -254,6 +254,35 @@ export const AsFilter: Story = {
   ),
 }
 
+function StatusTilesWithAll() {
+  const {allRows} = useCollectionContext<ServiceRequest>()
+  const count = (status: ServiceRequest['status']) => allRows.filter(row => row.status === status).length
+  return (
+    <Grid columns={{base: 2, md: 4}} gap="md">
+      <KpiTile label="All" value={allRows.length} filter={{field: 'status'}} />
+      <KpiTile label="New" value={count('new')} filter={{field: 'status', value: 'new'}} />
+      <KpiTile label="In progress" value={count('active')} filter={{field: 'status', value: 'active'}} />
+      <KpiTile label="Waiting" value={count('waiting')} tone="warning" filter={{field: 'status', value: 'waiting'}} />
+    </Grid>
+  )
+}
+
+/**
+ * A tile whose `filter` names only the field means "all": it is pressed while the field carries no filter, and a
+ * click clears every condition on the field. The other tiles of the field set their value as before.
+ */
+export const AllTile: Story = {
+  name: 'As filter with an "all" tile',
+  render: () => (
+    <StoryCollection initialState={{filters: [{field: 'status', operator: 'in', values: ['active']}]}}>
+      <div className="flex flex-col gap-4">
+        <StatusTilesWithAll />
+        <FilterRow />
+      </div>
+    </StoryCollection>
+  ),
+}
+
 interface OrderFigures {
   hoursSold: number
   hoursPlanned: number

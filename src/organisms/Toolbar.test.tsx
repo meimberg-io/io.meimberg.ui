@@ -271,10 +271,12 @@ describe('Toolbar', () => {
     let resize = () => {}
     let restore: () => void = () => {}
 
-    function mockToolbarLayout(width: number) {
+    /** `filterWidth`: the width of every pinned filter control. */
+    function mockToolbarLayout(width: number, filterWidth = 0) {
       frameWidth = width
       const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
         let size = 0
+        if (this.hasAttribute('data-overflow-item')) size = filterWidth
         if (this.dataset.slot === 'filter-menu' || this.dataset.slot === 'display') size = 80
         if (this.dataset.slot === 'end') {
           size = this.querySelector('[data-slot="search"]') === null ? 0 : 200
@@ -379,6 +381,55 @@ describe('Toolbar', () => {
       expect(shownActions().map(([, labelled]) => labelled)).toEqual([false, false, false])
     })
 
+    describe('beside pinned filters (gap 83)', () => {
+      // Three pinned filters of 100 px flow into two rows beside the first row: two rows of 200 px hold all three,
+      // two rows of 100 px only two. With labels the first row takes 590 px, with icons 450.
+      const pinnedShown = () => within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button').length
+
+      it('lets the labels of the actions give way before a pinned filter moves behind the filter menu', () => {
+        mockToolbarLayout(700, 100)
+        renderZone(<Toolbar actions={iconActions()} />, {initialView: 'open'})
+        expect(shownActions().map(([, labelled]) => labelled)).toEqual([false, false, false])
+        expect(pinnedShown()).toBe(3)
+        expect(screen.getByRole('button', {name: 'Filter1 active'})).toBeInTheDocument()
+      })
+
+      it('keeps the labels while the filters fit beside them, and takes them again once there is room', () => {
+        mockToolbarLayout(700, 100)
+        renderZone(<Toolbar actions={iconActions()} />, {initialView: 'open'})
+        frameWidth = 900
+        resize()
+        expect(shownActions().map(([, labelled]) => labelled)).toEqual([true, true, false])
+        expect(pinnedShown()).toBe(3)
+        frameWidth = 700
+        resize()
+        expect(shownActions().map(([, labelled]) => labelled)).toEqual([false, false, false])
+        expect(pinnedShown()).toBe(3)
+      })
+
+      it('moves no button into the menu for the filters: they move behind the filter menu then', () => {
+        mockToolbarLayout(500, 100)
+        renderZone(<Toolbar actions={iconActions()} />, {initialView: 'open'})
+        expect(shownActions()).toEqual([
+          ['Export', false],
+          ['Refresh', false],
+          ['More actions', false],
+        ])
+        expect(screen.getByRole('button', {name: /3 more pinned filters in the menu/})).toBeInTheDocument()
+      })
+
+      it('moves the filters behind the filter menu for actions that have no icon to show', () => {
+        mockToolbarLayout(700, 100)
+        renderZone(<Toolbar actions={makeActions()} />, {initialView: 'open'})
+        expect(shownActions()).toEqual([
+          ['Export', true],
+          ['Refresh', true],
+          ['More actions', false],
+        ])
+        expect(pinnedShown()).toBe(2)
+      })
+    })
+
     it('keeps the labels of actions without an icon and moves them into the menu instead', () => {
       mockToolbarLayout(500)
       renderZone(<Toolbar actions={makeActions()} />)
@@ -386,6 +437,28 @@ describe('Toolbar', () => {
         ['Export', true],
         ['More actions', false],
       ])
+    })
+  })
+
+  describe('number of matches (gap 54)', () => {
+    it('stands before the search with showCount and follows filters and search', async () => {
+      const {container, collection} = renderZone(<Toolbar showCount />)
+      const all = collection().allRows.length
+      const count = container.querySelector<HTMLElement>('[data-slot="match-count"]')!
+      expect(count).toHaveTextContent(`${all} results`)
+      expect(count).toHaveAttribute('role', 'status')
+      expect(count.nextElementSibling).toBe(container.querySelector('[data-slot="search"]'))
+      act(() => collection().setSearch('printer'))
+      await waitFor(() => expect(count).toHaveTextContent(`${collection().total} of ${all}`))
+    })
+
+    it('is left out without showCount, and stands in the narrow form as well', () => {
+      const {container, unmount} = renderZone(<Toolbar />)
+      expect(container.querySelector('[data-slot="match-count"]')).toBeNull()
+      unmount()
+      isMobile.value = true
+      renderZone(<Toolbar showCount />, {german: true})
+      expect(document.querySelector('[data-slot="match-count"]')).toHaveTextContent(/^\d+ Treffer$/)
     })
   })
 

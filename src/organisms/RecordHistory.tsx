@@ -19,6 +19,11 @@
 // history is mounted it therefore renders what both agree on: times as date and
 // time, days and times in UTC unless `timeZone` is given, and "today" and
 // relative times only when `now` is given.
+//
+// `variant: 'compact'` shows the entries without filter, days, composer and
+// loading: inside a section that names them, or under a small heading of its
+// own when it has a `title`. `limit` keeps the newest entries of those the
+// filter keeps.
 
 import {
   Fragment,
@@ -32,6 +37,7 @@ import {
   useSyncExternalStore,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from 'react'
 import {Avatar} from '../atoms/Avatar'
 import {Button} from '../atoms/Button'
@@ -46,13 +52,13 @@ import {getFieldReference, type FieldDefinition, type FieldReference} from '../l
 import {EMPTY_VALUE, formatRelativeTime} from '../lib/format'
 import {normalizeSaveResult, saveFailure, type NormalizedSaveResult} from '../lib/form'
 import {historyDays, type RecordFieldChange, type RecordHistoryEntry} from '../lib/record'
-import type {RecordHistoryCompose, RecordHistoryLabels, RecordHistoryProps} from '../lib/record-components'
+import type {RecordHistoryCompose, RecordHistoryFilter, RecordHistoryLabels, RecordHistoryProps} from '../lib/record-components'
 import {formatShortcut} from '../lib/shortcut'
 import {MarkdownRenderer} from '../molecules/markdown-renderer'
 import {AlertTriangle, Send} from '../particles/icons'
 import {Skeleton} from '../ui/skeleton'
 
-export type {RecordHistoryCompose, RecordHistoryLabels, RecordHistoryProps} from '../lib/record-components'
+export type {RecordHistoryCompose, RecordHistoryFilter, RecordHistoryLabels, RecordHistoryProps} from '../lib/record-components'
 
 const RichTextField = lazy(() => import('../molecules/RichTextField').then(module => ({default: module.RichTextField})))
 
@@ -83,8 +89,6 @@ const defaultLabels: RecordHistoryLabels = {
 }
 
 const defaultFormatLabels: FieldFormatLabels = {yes: 'Yes', no: 'No'}
-
-type HistoryFilter = 'all' | 'messages' | 'changes'
 
 /** Longest value text a change shows; the whole text stands in its tooltip. */
 const MAX_VALUE_LENGTH = 120
@@ -166,6 +170,25 @@ function fillNodes(template: string, values: Record<string, ReactNode>): ReactNo
   })
 }
 
+// --- Selection ---------------------------------------------------------------
+
+function keeps(filter: RecordHistoryFilter, entry: RecordHistoryEntry): boolean {
+  return filter === 'all' ? true : filter === 'messages' ? entry.kind === 'message' : entry.kind !== 'message'
+}
+
+/** The `limit` newest entries; an entry without a valid time counts as the oldest. */
+function newest(entries: readonly RecordHistoryEntry[], limit: number): RecordHistoryEntry[] {
+  const timeOf = (entry: RecordHistoryEntry) => {
+    const time = Date.parse(entry.at)
+    return Number.isNaN(time) ? -Infinity : time
+  }
+  return entries
+    .map((entry, index) => ({entry, index, time: timeOf(entry)}))
+    .sort((a, b) => b.time - a.time || a.index - b.index)
+    .slice(0, Math.max(0, limit))
+    .map(({entry}) => entry)
+}
+
 // --- Component ---------------------------------------------------------------
 
 const subscribeNothing = () => () => {}
@@ -182,7 +205,10 @@ function useMounted(): boolean {
 export function RecordHistory<Row>({
   entries,
   fields: givenFields,
-  compose,
+  compose: givenCompose,
+  variant = 'full',
+  filter: givenFilter = 'all',
+  limit,
   order = 'newest',
   timeZone: givenTimeZone,
   now,
@@ -199,7 +225,10 @@ export function RecordHistory<Row>({
   const locale = useUiLocale()
   const form = useRecordFormContext()
   const titleId = useId()
-  const [filter, setFilter] = useState<HistoryFilter>('all')
+  const compact = variant === 'compact'
+  const compose = compact ? undefined : givenCompose
+  const [chosenFilter, setFilter] = useState<RecordHistoryFilter>(givenFilter)
+  const filter = compact ? givenFilter : chosenFilter
   const rootRef = useRef<HTMLElement>(null)
   const articles = useRef(new Map<string, HTMLElement>())
   const loadRequest = useRef<{entries: readonly RecordHistoryEntry[]; ids: Set<string>} | null>(null)
@@ -209,20 +238,17 @@ export function RecordHistory<Row>({
   const fields = (givenFields ?? form?.fields) as readonly FieldDefinition<unknown>[] | undefined
   const fieldsById = useMemo(() => new Map((fields ?? []).map(field => [field.id, field])), [fields])
 
-  const visible = useMemo(
-    () =>
-      entries.filter(entry =>
-        filter === 'all' ? true : filter === 'messages' ? entry.kind === 'message' : entry.kind !== 'message',
-      ),
-    [entries, filter],
-  )
+  const visible = useMemo(() => {
+    const kept = entries.filter(entry => keeps(filter, entry))
+    return limit === undefined ? kept : newest(kept, limit)
+  }, [entries, filter, limit])
   const days = useMemo(() => historyDays(visible, {order, timeZone}), [visible, order, timeZone])
 
   const moment = now !== undefined ? now() : mounted ? new Date() : null
   const nowTime = moment?.getTime() ?? null
   const today = moment === null ? null : dayKeyOf(moment, timeZone)
 
-  const canLoadMore = hasMore && onLoadMore !== undefined
+  const canLoadMore = !compact && hasMore && onLoadMore !== undefined
   const requestMore = () => {
     if (!canLoadMore || loading) return
     loadRequest.current = {entries, ids: new Set(entries.map(entry => entry.id))}
@@ -372,10 +398,20 @@ export function RecordHistory<Row>({
       </div>
     )
   } else if (days.length === 0) {
-    body = (
+    body = compact ? (
+      <p className="body-sm text-muted-foreground">{empty ? l.empty : l.emptyFiltered}</p>
+    ) : (
       <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center body-sm text-muted-foreground">
         {empty ? l.empty : l.emptyFiltered}
       </p>
+    )
+  } else if (compact) {
+    body = (
+      <ul aria-label={title === undefined ? l.title : undefined} aria-labelledby={title === undefined ? undefined : titleId} aria-busy={busy || undefined} className="flex flex-col gap-4">
+        {days.flatMap(day => day.entries).map(entry => (
+          <li key={entry.id}>{renderEntry(entry)}</li>
+        ))}
+      </ul>
     )
   } else {
     body = (
@@ -423,17 +459,36 @@ export function RecordHistory<Row>({
         </Button>
       </div>
     )
-  } else if (!empty && onLoadMore !== undefined && !loading) {
+  } else if (!compact && !empty && onLoadMore !== undefined && !loading) {
     more = <p className="text-center caption text-muted-foreground">{l.end}</p>
   }
 
   const composer = compose ? <HistoryComposer compose={compose} labels={l} /> : null
+
+  if (compact) {
+    const compactClass = cn('flex min-w-0 flex-col gap-3', className)
+    return title === undefined ? (
+      <div ref={rootRef as RefObject<HTMLDivElement | null>} data-slot="record-history" data-variant="compact" className={compactClass}>
+        {body}
+        {more}
+      </div>
+    ) : (
+      <section ref={rootRef} aria-labelledby={titleId} data-slot="record-history" data-variant="compact" className={compactClass}>
+        <h3 id={titleId} className="caption font-medium text-muted-foreground">
+          {title}
+        </h3>
+        {body}
+        {more}
+      </section>
+    )
+  }
 
   return (
     <section
       ref={rootRef}
       aria-labelledby={titleId}
       data-slot="record-history"
+      data-variant="full"
       className={cn('flex min-w-0 flex-col gap-4', className)}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

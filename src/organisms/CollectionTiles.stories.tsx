@@ -119,3 +119,14 @@ export const TilesByGroup: Story = {
 export const LoadingMore: Story = {
   render: () => <Tiles collection={{loading: true}} />,
 }
+
+// Each tile carries the tone of its priority as a bar on its leading edge, and the urgent requests stand in wider tiles.
+export const TonesAndWidthByGroup: Story = {
+  render: () => (
+    <Tiles
+      collection={{rows: serviceRequests.slice(0, 18), initialState: {grouping: 'priority'}}}
+      tileTone={request => (request.priority === 'urgent' ? 'destructive' : request.priority === 'high' ? 'warning' : undefined)}
+      groupTileWidth={({key}) => (key === 'urgent' ? '24rem' : undefined)}
+    />
+  ),
+}

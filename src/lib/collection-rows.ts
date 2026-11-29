@@ -317,7 +317,8 @@ export interface RowGroup<Row> {
  * the rows inside each group. Groups follow the order of the field's values:
  * option order, text by label, numbers and dates ascending, the `due` groups
  * from overdue to later. Rows without a value form the last group in both
- * directions. An unknown field and `null` give no groups.
+ * directions, the first with `noValueGroup: 'first'` at the field. An unknown
+ * field and `null` give no groups.
  */
 export function groupRows<Row>(
   rows: readonly Row[],
@@ -340,8 +341,9 @@ export function groupRows<Row>(
   const groupBy = dateGroupByOf(field)
   const dueIndex = (key: string) => DUE_GROUP_KEYS.indexOf(key as DueGroupKey)
   const sortValue = (key: string) => getSortValue(field, getFieldValue(field, buckets.get(key)![0]!))
+  const noValueSign = field.noValueGroup === 'first' ? -1 : 1
   const keys = [...buckets.keys()].sort((a, b) => {
-    if (a === NO_GROUP_KEY || b === NO_GROUP_KEY) return a === b ? 0 : a === NO_GROUP_KEY ? 1 : -1
+    if (a === NO_GROUP_KEY || b === NO_GROUP_KEY) return a === b ? 0 : a === NO_GROUP_KEY ? noValueSign : -noValueSign
     if (groupBy === 'due') return sign * (dueIndex(a) - dueIndex(b))
     // Week and month keys, and the day keys of a `datetime`, are ISO strings: their text order is the order of time.
     if (groupBy === 'week' || groupBy === 'month' || field.type === 'datetime') return sign * (a < b ? -1 : a > b ? 1 : 0)
@@ -401,7 +403,8 @@ export function matchRows<Row>(
 
 /**
  * `rows` sorted by `state.sort` and, with `state.grouping`, group after group: groups in the direction the grouping
- * field is sorted by, the group without a value last. `groups` is empty without a grouping.
+ * field is sorted by, the group without a value where the field's `noValueGroup` puts it. `groups` is empty without a
+ * grouping.
  */
 export function arrangeRows<Row>(
   rows: readonly Row[],

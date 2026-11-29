@@ -286,7 +286,7 @@ describe('RowList', () => {
     it('shows a description after label and count and describes the group and its toggle with it', () => {
       const groupDescription = vi.fn(({key, rows}: {key: string; rows: Task[]}) => (key === 'desk' ? `${rows.length} tasks at the desk` : undefined))
       render(<List groups={groups} groupDescription={groupDescription} />)
-      expect(groupDescription).toHaveBeenCalledWith({key: 'desk', rows: groups[0].rows})
+      expect(groupDescription).toHaveBeenCalledWith({key: 'desk', rows: groups[0].rows, label: 'Service desk'})
       const header = groupHeader('Service desk')
       const description = within(header).getByText('3 tasks at the desk')
       expect(description).toHaveAttribute('data-slot', 'group-description')
@@ -343,7 +343,7 @@ describe('RowList', () => {
       expect(groupsSeen.every(group => group === null)).toBe(true)
     })
 
-    it('renders the label of a group through `groupLabel`, with the key and the rows of the group', () => {
+    it('renders the label of a group through `groupLabel`, with the key, the rows and the label of the group', () => {
       const groupLabel = vi.fn(({key, rows}: {key: string; rows: Task[]}) => (
         <span>
           {key.toUpperCase()} <em>{rows.length} open</em>
@@ -351,7 +351,7 @@ describe('RowList', () => {
       ))
       render(<List groups={groups} groupLabel={groupLabel} />)
       expect(groupHeader('3 open')).toHaveTextContent('DESK 3 open')
-      expect(groupLabel).toHaveBeenCalledWith({key: 'network', rows: groups[1].rows})
+      expect(groupLabel).toHaveBeenCalledWith({key: 'network', rows: groups[1].rows, label: groups[1].label})
       // The label still names the list of the group.
       expect(within(screen.getByRole('list', {name: 'DESK 3 open'})).getAllByRole('listitem')).toHaveLength(3)
       expect(screen.queryByText('Service desk')).toBeNull()

@@ -1,6 +1,8 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
 import {DatePicker} from './DatePicker'
+import {Select} from './Select'
+import {FormField} from '../molecules/FormField'
 
 const meta: Meta<typeof DatePicker> = {
   title: '02 Atoms/DatePicker',
@@ -128,5 +130,24 @@ export const OpenWithReferenceDate: Story = {
   render: () => <OpenDemo />,
   play: async ({canvasElement}) => {
     canvasElement.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')?.click()
+  },
+}
+
+/** Beside a `Select`: both triggers read in the same text step (`body-sm`, as `field-shell` sets it). */
+export const BesideSelect: Story = {
+  name: 'Beside a Select',
+  render: function Render() {
+    const [due, setDue] = useState<string | null>('2026-05-19')
+    const [status, setStatus] = useState<string | null>('open')
+    return (
+      <div className="grid w-[520px] grid-cols-2 gap-3">
+        <FormField label="Status">
+          <Select value={status} onChange={setStatus} options={[{value: 'open', label: 'Open'}, {value: 'done', label: 'Done'}]} />
+        </FormField>
+        <FormField label="Due">
+          <DatePicker value={due} onChange={setDue} referenceDate={TODAY} />
+        </FormField>
+      </div>
+    )
   },
 }

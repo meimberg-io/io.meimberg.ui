@@ -8,7 +8,7 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../../ui
 import {fillLabel} from './labels'
 import {ResizeHandle} from './ResizeHandle'
 import {SelectCheckbox} from './SelectCheckbox'
-import {cellPaddingClass, edgeClass, pinStyle} from './table-styles'
+import {cellPaddingClass, edgeClass, emphasisClass, pinStyle} from './table-styles'
 import type {ColumnView, DataTableModel} from './use-data-table'
 
 interface HeaderCellProps<Row extends object> {
@@ -143,6 +143,7 @@ export function HeaderCell<Row extends object>({view, model, scroll}: HeaderCell
       aria-describedby={description ? descriptionId : undefined}
       style={pinStyle(view)}
       data-column={view.id}
+      data-emphasis={(view.kind === 'field' && view.field?.emphasis) || undefined}
       className={cn(
         'group sticky top-0 h-row-head border-b bg-card align-middle font-medium text-muted-foreground',
         view.numeric ? 'text-right' : 'text-left',
@@ -150,6 +151,7 @@ export function HeaderCell<Row extends object>({view, model, scroll}: HeaderCell
         view.kind === 'select' && 'cursor-pointer',
         view.pin ? 'z-30' : 'z-20',
         edgeClass(view, scroll),
+        emphasisClass(view),
       )}
       // The whole cell of the select column toggles; a click on the checkbox itself does not reach it.
       onClick={view.kind === 'select' ? () => model.toggleAll() : undefined}

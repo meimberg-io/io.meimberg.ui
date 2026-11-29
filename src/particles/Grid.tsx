@@ -2,7 +2,8 @@ import {createElement, forwardRef, type CSSProperties, type HTMLAttributes} from
 import {cn} from '../lib/cn'
 import {STACK_GAP, type LayoutElement, type StackGap} from './Stack'
 
-export type GridColumns = 1 | 2 | 3 | 4 | 6 | 12
+/** One to six equal columns, or twelve for a layout grid. */
+export type GridColumns = 1 | 2 | 3 | 4 | 5 | 6 | 12
 export type GridGap = StackGap
 /** `base` holds without a media query, the others from that Tailwind breakpoint up. */
 export type GridBreakpoint = 'base' | 'sm' | 'md' | 'lg' | 'xl'
@@ -19,6 +20,7 @@ export const GRID_COLUMNS: Record<GridColumns, string> = {
   2: 'grid-cols-2',
   3: 'grid-cols-3',
   4: 'grid-cols-4',
+  5: 'grid-cols-5',
   6: 'grid-cols-6',
   12: 'grid-cols-12',
 }
@@ -31,6 +33,7 @@ export const GRID_COLUMNS_AT: Record<GridBreakpoint, Record<GridColumns, string>
     2: 'sm:grid-cols-2',
     3: 'sm:grid-cols-3',
     4: 'sm:grid-cols-4',
+    5: 'sm:grid-cols-5',
     6: 'sm:grid-cols-6',
     12: 'sm:grid-cols-12',
   },
@@ -39,6 +42,7 @@ export const GRID_COLUMNS_AT: Record<GridBreakpoint, Record<GridColumns, string>
     2: 'md:grid-cols-2',
     3: 'md:grid-cols-3',
     4: 'md:grid-cols-4',
+    5: 'md:grid-cols-5',
     6: 'md:grid-cols-6',
     12: 'md:grid-cols-12',
   },
@@ -47,6 +51,7 @@ export const GRID_COLUMNS_AT: Record<GridBreakpoint, Record<GridColumns, string>
     2: 'lg:grid-cols-2',
     3: 'lg:grid-cols-3',
     4: 'lg:grid-cols-4',
+    5: 'lg:grid-cols-5',
     6: 'lg:grid-cols-6',
     12: 'lg:grid-cols-12',
   },
@@ -55,6 +60,7 @@ export const GRID_COLUMNS_AT: Record<GridBreakpoint, Record<GridColumns, string>
     2: 'xl:grid-cols-2',
     3: 'xl:grid-cols-3',
     4: 'xl:grid-cols-4',
+    5: 'xl:grid-cols-5',
     6: 'xl:grid-cols-6',
     12: 'xl:grid-cols-12',
   },
@@ -101,6 +107,7 @@ export type GridProps = GridColumnsProps | GridAutoProps
  * @example
  *   <Grid columns={3} gap="lg">…</Grid>
  *   <Grid columns={{base: 2, lg: 4}}>…</Grid>
+ *   <Grid columns={{base: 2, md: 3, xl: 6}}>…</Grid>
  *   <Grid minItemWidth="16rem">…</Grid>
  *   <Grid minItemWidth="9.5rem" fill="auto-fit">…</Grid>
  */

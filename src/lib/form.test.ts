@@ -6,7 +6,9 @@ import {
   actionInput,
   dependencyContextOf,
   emptyFieldValue,
+  extendFields,
   fieldActionPresetValue,
+  fieldAtPlacement,
   fieldOptionsFor,
   formErrorsFor,
   formErrorsFromIssues,
@@ -319,6 +321,52 @@ describe('field entries', () => {
 
   it('throws for an entry that names no field', () => {
     expect(() => resolveFieldEntries(fields, ['missing'])).toThrow('No field "missing"')
+  })
+
+  it('gives each entry the field as it stands at its place: the placement renders, the definition stays (gap 85)', () => {
+    const renderValue = (reference: {label: string}) => reference.label.toUpperCase()
+    const suffix = () => 'of 8 h'
+    const [owner, amount, area] = resolveFieldEntries(fields, [{field: 'owner', renderValue}, {field: 'amount', suffix}, 'area'])
+    expect(owner!.field).toMatchObject({id: 'owner', renderValue})
+    expect(amount!.field.suffix).toBe(suffix)
+    expect(area!.field).toBe(fields[0])
+    expect(fields.find(field => field.id === 'owner')).not.toHaveProperty('renderValue')
+  })
+})
+
+describe('fieldAtPlacement', () => {
+  const owner = fields.find(field => field.id === 'owner')!
+  const amount = fields.find(field => field.id === 'amount')!
+
+  it('is the same definition while the placement renders nothing of its own', () => {
+    expect(fieldAtPlacement(owner, {label: 'Owner'})).toBe(owner)
+  })
+
+  it('takes the renderers of a reference or person field and the suffix of any field', () => {
+    const renderOption = () => 'option'
+    expect(fieldAtPlacement(owner, {renderOption})).toMatchObject({type: 'person', renderOption})
+    const suffix = () => '%'
+    expect(fieldAtPlacement(amount, {suffix}).suffix).toBe(suffix)
+  })
+
+  it('ignores the renderers at a field that is no reference', () => {
+    expect(fieldAtPlacement(amount, {renderOption: () => 'option'})).toBe(amount)
+  })
+})
+
+describe('extendFields', () => {
+  it('adds the rendering of a client module by id and keeps the rest and the order (gap 85)', () => {
+    const renderValue = (reference: {label: string}) => `» ${reference.label}`
+    const extended = extendFields(fields, {owner: {renderValue, renderOption: renderValue}, note: {suffix: value => String(value).length}})
+    expect(extended.map(field => field.id)).toEqual(fields.map(field => field.id))
+    expect(extended.find(field => field.id === 'owner')).toMatchObject({renderValue, renderOption: renderValue})
+    expect(extended.find(field => field.id === 'note')!.suffix!('four', undefined)).toBe(4)
+    expect(extended.find(field => field.id === 'area')).toBe(fields[0])
+    expect(fields.find(field => field.id === 'owner')).not.toHaveProperty('renderValue')
+  })
+
+  it('throws for an id that names no field', () => {
+    expect(() => extendFields(fields, {missing: {suffix: () => ''}})).toThrow('No field "missing" among the fields to extend.')
   })
 })
 

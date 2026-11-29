@@ -1,22 +1,25 @@
 'use client'
 
-// Provider-Contract von @meimberg/ui.
+// The provider contract of @meimberg/ui.
 //
-// Manche Primitives setzen React-Contexts voraus:
-//   • Theme (next-themes) — ThemeToggle liest/setzt das Theme, Dark Mode hängt
-//     an der Klasse `.dark`.
-//   • Tooltip (Radix TooltipProvider) — Select.IconTrigger & Co. rendern Tooltips.
-//   • Sprache (UiI18nProvider) — Labels, Zahlen- und Datumsformat.
+// Some primitives need React contexts:
+//   • Theme (next-themes): ThemeToggle reads and sets the theme; dark mode
+//     hangs on the class `.dark`.
+//   • Tooltip (Radix TooltipProvider): Select.IconTrigger and others render tooltips.
+//   • Language (UiI18nProvider): labels, number and date format.
+//   • Link (UiLinkProvider): the app's link component for navigation,
+//     breadcrumbs, the user menu, actions and rows.
 //
-// `UiProviders` bündelt genau diese Contexts, damit eine Consumer-App das
-// Package mit einem einzigen Wrapper lauffähig mounten kann. Den <Toaster>
-// setzt die App innerhalb von UiProviders (sonst folgt er dem Theme nicht).
+// `UiProviders` bundles exactly these contexts, so an app mounts the package
+// with one wrapper. The app puts the <Toaster> inside UiProviders, else it
+// does not follow the theme.
 
 import type {ReactNode} from 'react'
 import type {Locale} from 'date-fns'
 import {ThemeProvider} from 'next-themes'
 import {TooltipProvider} from './ui/tooltip'
 import {UiI18nProvider, type UiMessagesOverride} from './i18n/context'
+import {UiLinkProvider, type LinkComponent} from './hooks/link-context'
 
 type ThemeConfig = {
   defaultTheme?: 'light' | 'dark' | 'system'
@@ -38,6 +41,11 @@ export interface UiProvidersProps {
   timeZone?: string
   /** App-weite Label-Overrides, z. B. `de.messages` aus `@meimberg/ui/i18n/de`. */
   messages?: UiMessagesOverride
+  /**
+   * The app's link component, e.g. `next/link`, for navigation, breadcrumbs, the user menu, actions with `href`, row
+   * links and "open fully". A `linkComponent` on a single component wins. Default: a plain anchor.
+   */
+  linkComponent?: LinkComponent
 }
 
 const DEFAULT_THEME: ThemeConfig = {
@@ -59,11 +67,13 @@ export function UiProviders({
   dateLocale,
   timeZone,
   messages,
+  linkComponent,
 }: UiProvidersProps) {
+  const content = <TooltipProvider delayDuration={tooltipDelayDuration}>{children}</TooltipProvider>
   return (
     <ThemeProvider attribute="class" {...DEFAULT_THEME} {...theme}>
       <UiI18nProvider locale={locale} dateLocale={dateLocale} timeZone={timeZone} messages={messages}>
-        <TooltipProvider delayDuration={tooltipDelayDuration}>{children}</TooltipProvider>
+        {linkComponent === undefined ? content : <UiLinkProvider linkComponent={linkComponent}>{content}</UiLinkProvider>}
       </UiI18nProvider>
     </ThemeProvider>
   )

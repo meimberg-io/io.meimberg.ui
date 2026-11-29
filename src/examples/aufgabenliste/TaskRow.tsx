@@ -1,12 +1,13 @@
 'use client'
 
-// One task as a row: a checkbox for "done", a dot in the tone of the
+// One task as a row: a round checkbox for "done" in the tone of the
 // priority, the title with markers for a note and for waiting, one line of
 // description as plain text, then date, list and area. What a task looks like is the
 // application's (R-30); the frame around the row (menu, context menu, focus,
 // grouping) is the list's.
 
-import {Badge, BadgeDot, Checkbox, Text, cn, formatDateValue, formatFieldText, getFieldTone, useUiLocale} from '../../index'
+import {useId} from 'react'
+import {Badge, Checkbox, Text, cn, formatDateValue, formatFieldText, getFieldTone, useUiLocale} from '../../index'
 import {Clock, Hourglass, StickyNote} from '../../particles/icons'
 import {ContextGlyph} from '../ContextGlyph'
 import {daysUntil} from '../due'
@@ -52,16 +53,26 @@ export function TaskRow({task, onToggleDone, showContext = true}: TaskRowProps) 
   const priority = PRIORITY_OPTIONS.find(option => option.value === task.priority)
   const list = LISTS.find(entry => entry.value === task.list)
   const locale = useUiLocale()
+  const priorityId = useId()
   return (
     // The row is a container: what it shows beside the title follows its own width, not that of the screen.
     <div className="@container min-w-0">
       <div className="flex min-w-0 items-start gap-3 py-1 @md:items-center">
-        {/* The first line of a narrow row is as high as the title, so box and dot stand beside it. */}
-        <span className="flex h-6 shrink-0 items-center gap-3 @md:h-auto">
-          <Checkbox checked={task.done} onChange={() => onToggleDone(task)} aria-label={`Erledigt: ${task.title}`} />
-          <Badge variant="plain" tone={priority?.tone} iconOnly leading={<BadgeDot className="size-2" />} className={cn(priority?.tone === 'neutral' && 'text-muted-foreground')}>
-            {`Priorität: ${priority?.label}`}
-          </Badge>
+        {/* The first line of a narrow row is as high as the title, so the box stands beside it. */}
+        <span className="flex h-6 shrink-0 items-center @md:h-auto">
+          <Checkbox
+            shape="round"
+            tone={priority?.tone}
+            checked={task.done}
+            onChange={() => onToggleDone(task)}
+            aria-label={`Erledigt: ${task.title}`}
+            aria-describedby={priority === undefined ? undefined : priorityId}
+          />
+          {priority !== undefined && (
+            <span id={priorityId} hidden>
+              {`Priorität: ${priority.label}`}
+            </span>
+          )}
         </span>
 
         <div className="min-w-0 flex-1">

@@ -5,7 +5,8 @@
 // Identity (name/email/avatarUrl) and menu links come in as props, the
 // sign-out action as `footer` slot (auth stays with the consumer — the
 // package knows nothing about auth). Initials are derived from the name.
-// Link renderer as slot (default `<a>`). Items are either links (`href`) or
+// Links render through the link component of `UiProviders` or the
+// `linkComponent` slot (default `<a>`). Items are either links (`href`) or
 // actions (`onSelect`, optionally `tone="destructive"`); activating any item
 // closes the popover.
 //
@@ -22,6 +23,7 @@ import {Avatar} from '../atoms/Avatar'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Separator} from '../ui/separator'
 import {useLabels} from '../i18n/context'
+import {useLinkComponent} from '../hooks/link-context'
 import {cn} from '../lib/cn'
 import type {IconComponent} from '../lib/variants'
 
@@ -60,6 +62,7 @@ export interface UserMenuProps {
   /** Avatar only: no name (and email) in the trigger, as in the collapsed sidebar. */
   collapsed?: boolean
   items?: UserMenuItem[]
+  /** Link renderer, e.g. `next/link`. Default: the link component of `UiProviders`, else `<a>`. */
   linkComponent?: UserMenuLinkComponent
   onNavigate?: () => void
   /** Footer in the popover (e.g. a sign-out `<form action={signOut}>`). */
@@ -81,12 +84,6 @@ const TRIGGER_CLS: Record<UserMenuPlacement, string> = {
   header: 'inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-1.5 hover:bg-accent data-[state=open]:bg-accent',
 }
 
-const DefaultLink: UserMenuLinkComponent = ({href, children, ...rest}) => (
-  <a href={href} {...rest}>
-    {children}
-  </a>
-)
-
 function initials(name: string, fallback: string): string {
   const source = (name.trim().length > 0 ? name : fallback).trim()
   if (!source) return '·'
@@ -106,12 +103,13 @@ export function UserMenu({
   placement = 'sidebar',
   collapsed = false,
   items = [],
-  linkComponent: Link = DefaultLink,
+  linkComponent,
   onNavigate,
   footer,
   className,
   labels,
 }: UserMenuProps) {
+  const Link = useLinkComponent(linkComponent)
   const l = useLabels('userMenu', defaultLabels, labels)
   const [open, setOpen] = useState(false)
   const label = name.trim().length > 0 ? name : email

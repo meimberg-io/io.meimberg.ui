@@ -33,8 +33,9 @@ export function ObjectiveRow({objective}: ObjectiveRowProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <RecordField name="progress" presentation="control" className="w-full @sm:w-44" />
-          <RecordField name="weight" />
+          {/* Repeated in every row, the labels would say nothing new to the eye; they stay the names of the inputs. */}
+          <RecordField name="progress" presentation="control" labelHidden className="w-full @sm:w-44" />
+          <RecordField name="weight" labelHidden />
           <Badge compact variant="outline" leading={<ListChecks aria-hidden className="size-3" />} title="Offene Aufgaben">
             {objective.open}
             <span className="sr-only"> offene Aufgaben</span>

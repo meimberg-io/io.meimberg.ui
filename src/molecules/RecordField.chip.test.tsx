@@ -137,7 +137,9 @@ describe('RecordField in the chip form with actions (R-19)', () => {
   it('clears a date with the picker’s own clear control', async () => {
     const user = userEvent.setup()
     renderWithUi(chips([{field: 'due', actions: ['clear']}]))
-    await user.click(screen.getByRole('button', {name: 'Clear date'}))
+    // The control carries the label of the action, as the field's own button and a select's list do.
+    expect(screen.queryByRole('button', {name: 'Clear date'})).toBeNull()
+    await user.click(screen.getByRole('button', {name: 'Clear'}))
     expect(values().due).toBeNull()
   })
 

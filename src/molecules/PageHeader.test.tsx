@@ -56,4 +56,17 @@ describe('PageHeader', () => {
     expect(root.className).toContain('mb-4')
     expect(root.className).not.toContain('mb-8')
   })
+
+  it('frames the header as a card with framed and keeps the margin below', () => {
+    renderWithUi(<PageHeader title='X' framed data-testid='header' />)
+    const root = screen.getByTestId('header')
+    expect(root).toHaveAttribute('data-framed')
+    expect(root).toHaveClass('rounded-lg', 'border', 'bg-card', 'shadow-card', 'mb-6')
+  })
+
+  it('is not framed by default', () => {
+    renderWithUi(<PageHeader title='X' data-testid='header' />)
+    expect(screen.getByTestId('header')).not.toHaveAttribute('data-framed')
+    expect(screen.getByTestId('header')).not.toHaveClass('bg-card')
+  })
 })

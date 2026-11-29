@@ -137,6 +137,10 @@ export interface DisplayMenuLabels {
   addSort: string
   columns: string
   showAllColumns: string
+  /** Placeholder and accessible name of the search of the column choice. */
+  searchColumns: string
+  /** Shown when no column matches the search. */
+  noColumnMatches: string
   density: string
   comfortable: string
   compact: string
@@ -161,6 +165,8 @@ export const defaultDisplayMenuLabels: DisplayMenuLabels = {
   addSort: 'Add a second level',
   columns: 'Columns',
   showAllColumns: 'Show all',
+  searchColumns: 'Search columns…',
+  noColumnMatches: 'No column matches',
   density: 'Density',
   comfortable: 'Comfortable',
   compact: 'Compact',
@@ -180,6 +186,12 @@ export interface ToolbarLabels {
   sheetDescription: string
   filterSection: string
   displaySection: string
+  /** The number of matches with `showCount`; `{count}` is the number. Used for every count except one. */
+  matchCount: string
+  /** The same for exactly one match. */
+  matchCountOne: string
+  /** The number of matches while filters or the search reduce the rows; `{total}` is the number of all rows. */
+  matchCountOf: string
 }
 
 export const defaultToolbarLabels: ToolbarLabels = {
@@ -189,6 +201,9 @@ export const defaultToolbarLabels: ToolbarLabels = {
   sheetDescription: 'Filters and display settings of this list',
   filterSection: 'Filter',
   displaySection: 'Display',
+  matchCount: '{count} results',
+  matchCountOne: '{count} result',
+  matchCountOf: '{count} of {total}',
 }
 
 export interface FilterRowLabels {

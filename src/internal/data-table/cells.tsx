@@ -45,9 +45,9 @@ export interface FieldCellProps<Row> {
   value: unknown
   format: CellFormatOptions
   override?: (context: DataTableCellContext<Row>) => ReactNode
-  /** Opens the row; set when the table has `onRowOpen`. Only the primary text cell uses it. */
+  /** Opens the row; set when the table has `onRowOpen`. The primary text cell and a field with `opensRow` use it. */
   onOpen?: () => void
-  /** The row's address (`rowHref`): the primary text cell is a link to it. */
+  /** The row's address (`rowHref`): the primary text cell and a field with `opensRow` are a link to it. */
   href?: string
   linkComponent?: ActionLinkComponent
   /** Whether controls inside the cell are part of the tab order. */
@@ -61,8 +61,55 @@ function MissingValue() {
 }
 
 export function FieldCell<Row>({field, row, value, format, override, onOpen, href, linkComponent, tabbable, lines}: FieldCellProps<Row>): ReactNode {
-  if (override) return override({row, value, field})
-  return <FieldValueContent field={field} row={row} value={value} format={format} onOpen={onOpen} href={href} linkComponent={linkComponent} tabbable={tabbable} lines={lines} />
+  const content = override ? (
+    override({row, value, field})
+  ) : (
+    <FieldValueContent field={field} row={row} value={value} format={format} onOpen={onOpen} href={href} linkComponent={linkComponent} tabbable={tabbable} lines={lines} />
+  )
+  // The primary text opens the row itself.
+  if (field.opensRow !== true || (field.type === 'text' && field.primary)) return content
+  return (
+    <RowOpener onOpen={onOpen} href={href} linkComponent={linkComponent} tabbable={tabbable}>
+      {content}
+    </RowOpener>
+  )
+}
+
+const OPENER_CLASS =
+  'inline-flex max-w-full min-w-0 cursor-pointer items-center rounded-sm text-left align-middle hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
+interface RowOpenerProps {
+  onOpen?: () => void
+  href?: string
+  linkComponent?: ActionLinkComponent
+  tabbable: boolean
+  children: ReactNode
+}
+
+/** The content of a cell with `opensRow` as the control that opens the row: a link to `href`, else a button for `onOpen`. */
+function RowOpener({onOpen, href, linkComponent: Link = DefaultRowLink, tabbable, children}: RowOpenerProps) {
+  if (href !== undefined) {
+    return (
+      <Link href={href} data-slot={ROW_LINK_SLOT} tabIndex={tabbable ? 0 : -1} className={OPENER_CLASS} onClick={rowLinkClick(onOpen)}>
+        {children}
+      </Link>
+    )
+  }
+  if (onOpen === undefined) return children
+  return (
+    <button
+      type="button"
+      data-slot="row-opener"
+      tabIndex={tabbable ? 0 : -1}
+      className={OPENER_CLASS}
+      onClick={event => {
+        event.stopPropagation()
+        onOpen()
+      }}
+    >
+      {children}
+    </button>
+  )
 }
 
 export interface FieldValueContentProps<Row> {
@@ -90,6 +137,7 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, href,
   const tone = getFieldTone(field, value, row)
 
   if (isNumericField(field)) {
+    if (field.hideZero === true && value === 0) return null
     const text = formatFieldText(field, value, format)
     if (field.type === 'number' && numericInputOf(field) === 'rating') {
       const bounds = numericBoundsOf(field)

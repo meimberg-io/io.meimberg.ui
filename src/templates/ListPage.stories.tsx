@@ -132,6 +132,11 @@ export const TilesView: Story = {
   render: () => <RequestsPage start={{defaults: {viewType: 'tiles'}}} />,
 }
 
+// The number of matches stands in the toolbar before the search, and the footer of the tiles keeps only the sums.
+export const CountInToolbar: Story = {
+  render: () => <RequestsPage countIn="toolbar" start={{defaults: {viewType: 'tiles'}, initialView: 'open'}} />,
+}
+
 export const GroupedList: Story = {
   render: () => <RequestsPage start={{defaults: {viewType: 'list'}, initialView: 'due-this-week'}} />,
 }

@@ -10,6 +10,8 @@
 //   or `aria-labelledby`.
 // - Inside a `<FormField>` the control takes the id of the field, so the label
 //   of the field names and toggles it.
+// - `shape="round"` draws a circle, e.g. the done toggle of a task; `tone`
+//   colours border and fill, e.g. by the task's priority.
 // - `data-*`/`aria-*` and the ref go to the control (`button role="checkbox"`),
 //   `className` to the outermost element.
 
@@ -18,10 +20,41 @@ import type {ComponentPropsWithoutRef, ReactNode} from 'react'
 import {Checkbox as CheckboxPrimitive} from '../ui/checkbox'
 import {Minus} from '../particles/icons'
 import {cn} from '../lib/cn'
+import type {Tone} from '../lib/variants'
 import {useFormFieldId} from '../molecules/FormField'
 
 // Top margin that centres the 16 px box on the 22 px first line of the label.
 const LABEL_OFFSET = 'mt-[3px]'
+
+export type CheckboxShape = 'square' | 'round'
+
+const SHAPE_CLASS: Record<CheckboxShape, string> = {
+  square: '',
+  round: 'rounded-full [&_svg]:size-3',
+}
+
+// Border and fill in the tone; unchecked, a faint tint of it. Every class is a complete literal for Tailwind's scan.
+const TONE_CLASS: Record<Tone, string> = {
+  neutral:
+    'border-muted-foreground bg-muted-foreground/10 data-[state=checked]:bg-muted-foreground data-[state=checked]:text-background data-[state=indeterminate]:bg-muted-foreground',
+  primary: 'border-primary bg-primary/10',
+  success:
+    'border-success bg-success/10 data-[state=checked]:bg-success data-[state=checked]:text-success-foreground data-[state=indeterminate]:bg-success',
+  warning:
+    'border-warning bg-warning/10 data-[state=checked]:bg-warning data-[state=checked]:text-warning-foreground data-[state=indeterminate]:bg-warning',
+  info: 'border-info bg-info/10 data-[state=checked]:bg-info data-[state=checked]:text-info-foreground data-[state=indeterminate]:bg-info',
+  destructive:
+    'border-destructive bg-destructive/10 data-[state=checked]:bg-destructive data-[state=checked]:text-destructive-foreground data-[state=indeterminate]:bg-destructive',
+}
+
+const DASH_TONE: Record<Tone, string> = {
+  neutral: 'text-background',
+  primary: 'text-primary-foreground',
+  success: 'text-success-foreground',
+  warning: 'text-warning-foreground',
+  info: 'text-info-foreground',
+  destructive: 'text-destructive-foreground',
+}
 
 export interface CheckboxProps
   extends Omit<
@@ -38,10 +71,14 @@ export interface CheckboxProps
   description?: ReactNode
   /** Marks the control as invalid (`aria-invalid`, destructive border). */
   invalid?: boolean
+  /** `square` (default) or `round`, e.g. the done toggle of a task. */
+  shape?: CheckboxShape
+  /** Colours border and fill, e.g. by a priority. Without it the control has no tint, in the primary colour. */
+  tone?: Tone
 }
 
 export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Checkbox(
-  {checked, onChange, indeterminate = false, label, description, invalid = false, disabled, className, id: ownId, 'aria-describedby': describedBy, ...rest},
+  {checked, onChange, indeterminate = false, label, description, invalid = false, shape = 'square', tone, disabled, className, id: ownId, 'aria-describedby': describedBy, ...rest},
   ref,
 ) {
   const fieldId = useFormFieldId()
@@ -52,7 +89,7 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
   const describedByIds = [describedBy, description != null ? descriptionId : undefined].filter(Boolean).join(' ')
 
   const control = (
-    <span className={cn('relative inline-flex shrink-0', hasText ? LABEL_OFFSET : className)}>
+    <span data-shape={shape} data-tone={tone} className={cn('relative inline-flex shrink-0', hasText ? LABEL_OFFSET : className)}>
       <CheckboxPrimitive
         ref={ref}
         id={id}
@@ -61,10 +98,15 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
         disabled={disabled}
         aria-invalid={invalid || undefined}
         aria-describedby={describedByIds || undefined}
-        className="data-[state=indeterminate]:bg-primary aria-invalid:border-destructive data-[state=indeterminate]:[&_svg]:hidden"
+        className={cn(
+          'data-[state=indeterminate]:bg-primary data-[state=indeterminate]:[&_svg]:hidden',
+          SHAPE_CLASS[shape],
+          tone !== undefined && TONE_CLASS[tone],
+          'aria-invalid:border-destructive',
+        )}
         {...rest}
       />
-      {indeterminate && <Minus aria-hidden className="pointer-events-none absolute inset-0 m-auto size-3 text-primary-foreground" />}
+      {indeterminate && <Minus aria-hidden className={cn('pointer-events-none absolute inset-0 m-auto size-3', DASH_TONE[tone ?? 'primary'])} />}
     </span>
   )
 

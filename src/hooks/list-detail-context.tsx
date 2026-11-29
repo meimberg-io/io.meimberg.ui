@@ -33,6 +33,8 @@ export interface ListPageDetail {
   panel: ReactNode
   /** The open entry; the content marks it and keeps it in view. */
   openRowId: string | null
+  /** An entry is open in the area beside the list, not in a sheet: the table leaves out the columns with `hideBesideDetail`. */
+  besideOpen: boolean
   /** Receives the element of the content area, and `null` when it goes. */
   setContent: (element: HTMLDivElement | null) => void
   onContentClick: MouseEventHandler<HTMLDivElement>

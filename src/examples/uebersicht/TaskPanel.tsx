@@ -20,7 +20,6 @@ import {
 } from '../../index'
 import {getTaskId, taskFields, type Task} from '../aufgabenliste/fields'
 import {TaskRow} from '../aufgabenliste/TaskRow'
-import {StaticLink} from '../frame'
 import {TODAY} from '../today'
 import {panelDefaults} from './fields'
 
@@ -60,7 +59,7 @@ export function TaskPanel({id, title, description, tasks, fields = taskFields, d
   )
   const actions: Action[] = allHref === undefined ? [] : [{id: 'all', label: 'Alle anzeigen', href: allHref, link: true}]
   return (
-    <CollectionSection<Task> framed title={title} description={description} actions={actions} linkComponent={StaticLink} collection={collection} headingLevel={2} footer={false}>
+    <CollectionSection<Task> framed title={title} description={description} actions={actions} collection={collection} headingLevel={2} footer={false}>
       <CollectionList<Task>
         aria-label={title}
         renderRow={task => <TaskRow task={task} onToggleDone={onToggleDone} showContext={false} />}

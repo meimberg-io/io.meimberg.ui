@@ -2,8 +2,8 @@
 
 // Ticket — a record page (ST-03) that saves explicitly: header with number,
 // title, status and actions, paging through "Meine offenen" (R-15), seven
-// sections without tabs (R-16), the property column, the history with the
-// message composer, the save bar with the errors of a simulated server, two
+// sections without tabs (R-16), the property column with the last message, the
+// history with the message composer, the save bar with the errors of a simulated server, two
 // steps with input (R-18) and the working times as a child collection (R-20).
 //
 // The page holds which ticket it shows, in place of the address, and the
@@ -16,6 +16,7 @@ import {
   CollectionSection,
   CollectionTable,
   InfoBanner,
+  RecordHistory,
   RecordPage,
   toast,
   useCollection,
@@ -38,10 +39,10 @@ import {
   ticketHeaderActions,
   type TicketStepHandlers,
 } from './actions'
-import {CLOSED_RELEASE, bookingFields, getBookingId, type TicketRecord} from './fields'
+import {CLOSED_RELEASE, bookingFields, getBookingId, ticketRecordFields, type TicketRecord} from './fields'
 import {ticketSchema, type TicketOutput, type TicketValues} from './schema'
 import {EXAMPLE_NOW, createTicketServer, myOpenTicketIds, type TicketServer} from './server'
-import {StatusBadge, ticketPageFields} from './TicketParts'
+import {StatusBadge, TICKET_REFERENCE} from './TicketParts'
 
 export interface TicketProps {
   /** The ticket the page opens with. Default: the first of "Meine offenen". */
@@ -98,7 +99,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
   }, [])
 
   const form = useRecordForm<TicketRecord, TicketValues, TicketOutput>({
-    fields: ticketPageFields,
+    fields: ticketRecordFields,
     record: ticket,
     recordKey: id,
     schema: ticketSchema,
@@ -129,7 +130,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
         title: 'Ticket',
         layout: 'inline',
         // The long text reads as rendered Markdown and turns into the editor through its pencil.
-        fields: ['title', 'followUpOf', {field: 'text', presentation: 'quiet'}, 'files', 'tags'],
+        fields: ['title', {field: 'followUpOf', ...TICKET_REFERENCE}, {field: 'text', presentation: 'quiet'}, 'files', 'tags'],
       },
       {
         id: 'base',
@@ -158,7 +159,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
           'quoted',
           {field: 'deadline', actions: ['now', 'clear'], menuActions: [deadlineNextWeek]},
           {field: 'delivery', actions: ['clear']},
-          {field: 'dependsOn', actions: [createDependency]},
+          {field: 'dependsOn', actions: [createDependency], ...TICKET_REFERENCE},
         ],
       },
       {
@@ -203,7 +204,13 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
       }
       notFound={ticket === undefined}
       sections={sections}
-      properties={{fields: PROPERTIES}}
+      properties={{
+        fields: PROPERTIES,
+        content:
+          ticket === undefined ? undefined : (
+            <RecordHistory entries={ticket.history} variant="compact" filter="messages" limit={1} title="Letzte Mitteilung" timeZone="Europe/Berlin" now={() => EXAMPLE_NOW} />
+          ),
+      }}
       history={
         ticket === undefined
           ? undefined

@@ -106,6 +106,18 @@ export const FramedWithIconActions: Story = {
   ),
 }
 
+/** Gap 81: in a narrow framed section the link stays at the top right; only title and description break beside it. */
+export const FramedNarrowWithLink: Story = {
+  name: 'Framed, narrow, with a link',
+  render: () => (
+    <div className="w-[320px]">
+      <Section framed description="Service requests that name this site, newest first." actions={ICON_ACTIONS.filter(action => action.link)}>
+        <CollectionList<ServiceRequest> aria-label="Requests" renderRow={request => <RequestRow request={request} />} />
+      </Section>
+    </div>
+  ),
+}
+
 export const FramedWithLinkAndTable: Story = {
   render: () => <Section framed headingLevel={3} description="The last eight requests." actions={ICON_ACTIONS.slice(0, 2)} />,
 }

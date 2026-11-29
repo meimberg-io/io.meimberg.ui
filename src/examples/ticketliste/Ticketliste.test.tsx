@@ -41,8 +41,8 @@ describe('Ticketliste', () => {
 
     const groups = tableGroupLabels()
     expect(groups).toHaveLength(days(mineOpen))
-    expect(groups[0]).toMatch(/^\d{2}\.\d{2}\.\d{4}$/)
-    expect(document.querySelector('tbody [data-slot="group-description"]')).toHaveTextContent(/^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)$/)
+    // The weekday stands before the date the group header shows by default.
+    expect(groups[0]).toMatch(/^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag), \d{2}\.\d{2}\.\d{4}$/)
     expect(document.querySelector('[data-slot="collection-table"]')).toHaveAttribute('data-density', 'compact')
   })
 
@@ -187,6 +187,46 @@ describe('Ticketliste', () => {
     await user.click(link)
     const preview = await screen.findByRole('region', {name: 'Detail'})
     expect(within(preview).getByRole('heading')).toHaveTextContent(ticket.title)
+  })
+
+  it('opens the preview also from the number of a ticket, which links to the record page', async () => {
+    const user = userEvent.setup()
+    render(<Ticketliste rowHref={ticket => `/tickets/${ticket.id}`} />)
+    const ticket = mineOpen[1]!
+    const link = within(rowOf(ticket)).getByRole('link', {name: new RegExp(ticket.id)})
+    expect(link).toHaveAttribute('href', `/tickets/${ticket.id}`)
+    await user.click(link)
+    const preview = await screen.findByRole('region', {name: 'Detail'})
+    expect(within(preview).getByRole('heading')).toHaveTextContent(ticket.title)
+  })
+
+  it('leaves number, title, priority and deadline beside the open preview, and every column again once it closes', async () => {
+    // From `lg` on the preview stands beside the list.
+    const wide = {matches: true, addEventListener: () => {}, removeEventListener: () => {}} as unknown as MediaQueryList
+    const matchMedia = vi.spyOn(window, 'matchMedia').mockReturnValue(wide)
+    try {
+      const user = userEvent.setup()
+      render(<Ticketliste defaultOpenId={mineOpen[0]!.id} />)
+      const preview = await screen.findByRole('region', {name: 'Detail'})
+      const columns = () =>
+        Array.from(document.querySelectorAll<HTMLElement>('thead th[data-column]'), cell => cell.dataset.column).filter(column => !column?.startsWith('__'))
+      expect(columns()).toEqual(['id', 'title', 'priority', 'deadline'])
+      await user.click(within(preview).getByRole('button', {name: 'Schließen'}))
+      await waitFor(() => expect(screen.queryByRole('region', {name: 'Detail'})).toBeNull())
+      expect(columns()).toHaveLength(16)
+    } finally {
+      matchMedia.mockRestore()
+    }
+  })
+
+  it('puts the tickets nobody works on first when the list is grouped by assignee', async () => {
+    const user = userEvent.setup()
+    render(<Ticketliste />)
+    await user.click(viewTab('Überfällig'))
+    const groups = tableGroupLabels()
+    expect(tickets.some(ticket => overdue(ticket) && ticket.assignee === null)).toBe(true)
+    expect(groups[0]).toBe('Kein Wert')
+    expect(groups.slice(1)).not.toContain('Kein Wert')
   })
 
   it('shows the progress of a row as a bar beside its value', () => {

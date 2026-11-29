@@ -7,7 +7,7 @@
 
 import {useMemo} from 'react'
 import {FormPage, InfoBanner, toast, useRecordForm, type FormPageSection, type FormSaveResult} from '../../index'
-import {ExampleFrame, StaticLink} from '../frame'
+import {ExampleFrame} from '../frame'
 import {TODAY} from '../today'
 import {EMPTY_TICKET} from './data'
 import {newTicketFields, type NewTicket} from './fields'
@@ -107,7 +107,6 @@ export function TicketAnlegen({draft = EMPTY_TICKET, server = SERVER}: TicketAnl
         sections={SECTIONS}
         submitLabel="Ticket anlegen"
         cancel={{href: '/tickets'}}
-        linkComponent={StaticLink}
       />
     </ExampleFrame>
   )

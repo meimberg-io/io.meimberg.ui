@@ -77,7 +77,7 @@ export function CollectionList<Row>({
   ...name
 }: CollectionListProps<Row>) {
   const page = useListPageContext<Row>()
-  const {density, ...records} = useCollectionRecords<Row>({groups, groupLabel, groupDescription, groupSummary, groupActions, rowActions, onRowOpen, rowHref, selectable})
+  const {density, records} = useCollectionRecords<Row>({groups, groupLabel, groupDescription, groupSummary, groupActions, rowActions, onRowOpen, rowHref, selectable})
   const height = maxHeight ?? (page.fill ? 'fill' : undefined)
   const boundRows = useRowForm(rowForm)
   return (

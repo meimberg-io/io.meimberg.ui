@@ -85,7 +85,7 @@ describe('FieldInput of a datetime field', () => {
     await user.click(within(dialog).getByRole('button', {name: 'Now'}))
     expect(onChange).toHaveBeenLastCalledWith('2026-05-19T07:05:00Z')
     expect(onCommit).toHaveBeenCalledTimes(1)
-    await user.click(screen.getByRole('button', {name: 'Clear date'}))
+    await user.click(screen.getByRole('button', {name: 'Clear'}))
     expect(onChange).toHaveBeenLastCalledWith(null)
     expect(screen.getByRole('button', {name: 'Starts'})).toHaveTextContent('Starts')
   })

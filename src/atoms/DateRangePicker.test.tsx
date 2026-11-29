@@ -355,4 +355,11 @@ describe('DateRangePicker', () => {
     renderWithUi(<DateRangePicker value={EMPTY} onChange={() => {}} referenceDate={reference} defaultOpen />)
     expect(screen.getByRole('group', {name: 'Quick ranges'})).toBeInTheDocument()
   })
+
+  it('reads in the text step of the other field triggers (field-shell: body-sm)', () => {
+    renderWithUi(<DateRangePicker value={{from: null, to: null}} onChange={() => {}} aria-label="Span" size="lg" />)
+    const trigger = screen.getByRole('button', {name: /^Span/})
+    expect(trigger).toHaveClass('body-sm')
+    expect(trigger).not.toHaveClass('body')
+  })
 })

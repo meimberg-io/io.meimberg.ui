@@ -81,6 +81,11 @@ export function footerCount(): string {
   return document.querySelector('[data-slot="list-footer"] [data-slot="count"]')?.textContent ?? ''
 }
 
+/** The number of matches the toolbar of a list page shows with `countIn="toolbar"`, e.g. "8 von 12". */
+export function toolbarCount(): string {
+  return document.querySelector('[data-slot="toolbar"] [data-slot="match-count"]')?.textContent ?? ''
+}
+
 /** Queries inside the toolbar of the list page: pinned filters, "Filter", "Anzeige", search and actions. */
 export function toolbar(): ReturnType<typeof within> {
   return within(document.querySelector<HTMLElement>('[data-slot="toolbar"]')!)

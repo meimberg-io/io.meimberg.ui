@@ -371,4 +371,62 @@ describe('RecordHistory', () => {
     expect(screen.getByRole('button', {name: 'Senden'})).toBeInTheDocument()
     await user.click(screen.getByRole('button', {name: 'Ältere laden'}))
   })
+
+  describe('limit and the compact form (gap 87)', () => {
+    const more: RecordHistoryEntry[] = [
+      ...entries,
+      {id: 'm-0', kind: 'message', at: '2026-11-20T08:00:00Z', author: ben, text: 'First note.'},
+      {id: 'm-2', kind: 'message', at: '2026-11-29T09:30:00Z', author: ben, text: 'Latest note.'},
+    ]
+
+    it('shows the newest entries up to the limit', () => {
+      renderHistory({entries: more, limit: 2})
+      expect(screen.getAllByRole('article').map(entry => entry.getAttribute('data-kind'))).toEqual(['message', 'message'])
+      expect(screen.getByText('Latest note.')).toBeInTheDocument()
+      expect(screen.getByText(/Checked the/)).toBeInTheDocument()
+      expect(screen.queryByText('First note.')).toBeNull()
+    })
+
+    it('starts the full form with the given filter and lets the reader switch', () => {
+      renderHistory({filter: 'changes'})
+      expect(screen.getAllByRole('article').map(entry => entry.getAttribute('data-kind'))).toEqual(['change', 'event'])
+      fireEvent.click(screen.getByRole('radio', {name: 'All'}))
+      expect(screen.getAllByRole('article')).toHaveLength(3)
+    })
+
+    it('shows the last message alone inside a section: no heading, filter, days, composer or loading', () => {
+      const {container} = renderHistory({
+        entries: more,
+        variant: 'compact',
+        filter: 'messages',
+        limit: 1,
+        compose: {submit: () => undefined},
+        hasMore: true,
+        onLoadMore: () => {},
+      })
+      const root = container.querySelector('[data-slot="record-history"]')!
+      expect(root).toHaveAttribute('data-variant', 'compact')
+      expect(root.tagName).toBe('DIV')
+      expect(screen.queryByRole('heading')).toBeNull()
+      expect(screen.queryByRole('radiogroup')).toBeNull()
+      expect(screen.queryByRole('textbox')).toBeNull()
+      expect(screen.queryByRole('button')).toBeNull()
+      const list = screen.getByRole('list', {name: 'History'})
+      expect(within(list).getAllByRole('article')).toHaveLength(1)
+      expect(within(list).getByText('Latest note.')).toBeInTheDocument()
+    })
+
+    it('stands under a small heading of its own with a title', () => {
+      renderHistory({entries: more, variant: 'compact', filter: 'messages', limit: 1, title: 'Last message'})
+      const region = screen.getByRole('region', {name: 'Last message'})
+      expect(within(region).getByRole('heading', {level: 3, name: 'Last message'})).toBeInTheDocument()
+      expect(within(region).getByRole('list', {name: 'Last message'})).toBeInTheDocument()
+      expect(within(region).queryByRole('radiogroup')).toBeNull()
+    })
+
+    it('says so when the compact form has nothing to show', () => {
+      renderHistory({entries: entries.filter(entry => entry.kind !== 'message'), variant: 'compact', filter: 'messages', limit: 1})
+      expect(screen.getByText('No entries in this selection')).toBeInTheDocument()
+    })
+  })
 })

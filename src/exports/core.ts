@@ -10,6 +10,8 @@ export type { Breakpoint, ControlSize, IconComponent, Tone } from '../lib/varian
 // Provider-Contract (Contexts, die @meimberg/ui voraussetzt).
 export { UiProviders } from '../providers'
 export type { UiProvidersProps } from '../providers'
+export { UiLinkProvider, useLinkComponent } from '../hooks/link-context'
+export type { LinkComponent, UiLinkProviderProps } from '../hooks/link-context'
 
 // Sprache: Labels, Locale. Deutsches Paket: `@meimberg/ui/i18n/de`.
 export { UiI18nProvider, useUiLocale, useDateLocale, useUiTimeZone, useLabels } from '../i18n/context'

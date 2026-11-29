@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {expectDataOnly, expectNoOwnMechanics, footerCount, listEntries, listGroupLabels, toolbar} from '../test-support'
+import {expectDataOnly, expectNoOwnMechanics, footerCount, listEntries, listGroupLabels, toolbar, toolbarCount} from '../test-support'
 import {undertakings} from './data'
 import {openTasks} from './fields'
 import {Vorhaben} from './Vorhaben'
@@ -29,7 +29,10 @@ describe('Vorhaben', () => {
     expect(screen.getByRole('heading', {level: 1, name: 'Vorhaben'})).toBeInTheDocument()
     expect(document.querySelector('[data-view-type]')).toHaveAttribute('data-view-type', 'tiles')
     expect(listEntries()).toHaveLength(12)
-    expect(footerCount()).toBe('12 Zeilen')
+    // The number of matches stands in the toolbar; the footer keeps the sums.
+    expect(toolbarCount()).toBe('12 Treffer')
+    expect(footerCount()).toBe('')
+    expect(document.querySelector('[data-slot="list-footer"]')).toHaveTextContent('Offene Aufgaben')
     expect(listGroupLabels()).toEqual(['Im Fokus', 'Weitere Vorhaben'])
     const [focus, further] = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="group-header"]'))
     expect(focus).toHaveTextContent('Daran wird in diesem Quartal zuerst gearbeitet.')
@@ -37,6 +40,21 @@ describe('Vorhaben', () => {
     expect(further).toHaveTextContent('Laufen mit, wenn Zeit bleibt.')
     expect(listEntries(groups()[0]!)).toHaveLength(4)
     for (const undertaking of inFocus) expect(groups()[0]).toHaveTextContent(undertaking.title)
+  })
+
+  it('marks the group in focus with a star before the label of the field and gives it wider tiles', () => {
+    render(<Vorhaben />)
+    const [focus, further] = groups()
+    expect(focus!.querySelector('[data-slot="group-header"] svg')).not.toBeNull()
+    expect(within(focus!).getByRole('list').style.gridTemplateColumns).toContain('26rem')
+    expect(within(further!).getByRole('list').style.gridTemplateColumns).toContain('19rem')
+  })
+
+  it('gives every tile the tone of its status as a bar on its leading edge', () => {
+    render(<Vorhaben />)
+    const first = listEntries().find(entry => entry.textContent?.includes(active[0]!.title))!
+    expect(first).toHaveAttribute('data-tone', 'success')
+    expect(first.querySelector('[data-slot="tile-tone"]')).toHaveClass('bg-success')
   })
 
   it('counts undertakings and open tasks in the header line', () => {
@@ -59,7 +77,9 @@ describe('Vorhaben', () => {
     expect(first).toHaveTextContent('Läuft')
     expect(first).toHaveTextContent('Qualität')
     expect(first).toHaveTextContent(`Hoch: ${inFocus[0]!.tasks.high}`)
-    expect(within(first).getByRole('progressbar')).toHaveAccessibleName(/^Fortschritt/)
+    const progress = within(first).getByRole('progressbar', {name: 'Fortschritt'})
+    expect(progress).toHaveAttribute('aria-valuenow', String(Math.round(inFocus[0]!.progress * 100)))
+    expect(progress).toHaveAttribute('data-slot', 'percent-bar')
     expect(first).toHaveTextContent(`${inFocus[0]!.goals} Ziele`)
   })
 
@@ -70,8 +90,22 @@ describe('Vorhaben', () => {
     await user.click(tile('Läuft'))
     expect(tile('Läuft')).toHaveAttribute('aria-pressed', 'true')
     expect(listEntries()).toHaveLength(active.length)
-    expect(footerCount()).toBe(`${active.length} von 12 Zeilen`)
+    expect(toolbarCount()).toBe(`${active.length} von 12`)
     expect(toolbar().getByRole('button', {name: 'Status: Läuft'})).toBeInTheDocument()
+  })
+
+  it('shows every undertaking again through the tile "Alle", which is pressed while no status is filtered', async () => {
+    const user = userEvent.setup()
+    render(<Vorhaben />)
+    expect(tile('Alle')).toHaveAttribute('aria-pressed', 'true')
+    await user.click(tile('Läuft'))
+    await user.click(tile('Geplant'))
+    expect(tile('Alle')).toHaveAttribute('aria-pressed', 'false')
+    await user.click(tile('Alle'))
+    expect(tile('Alle')).toHaveAttribute('aria-pressed', 'true')
+    expect(tile('Läuft')).toHaveAttribute('aria-pressed', 'false')
+    expect(listEntries()).toHaveLength(undertakings.length)
+    expect(toolbar().queryByRole('button', {name: /^Status: /})).toBeNull()
   })
 
   it('filters through the second pinned filter of the toolbar', async () => {
@@ -88,7 +122,7 @@ describe('Vorhaben', () => {
     render(<Vorhaben />)
     await user.type(toolbar().getByRole('textbox', {name: 'Vorhaben durchsuchen'}), 'Herbstmesse')
     await waitFor(() => expect(listEntries()).toHaveLength(1))
-    expect(footerCount()).toBe('1 von 12 Zeilen')
+    expect(toolbarCount()).toBe('1 von 12')
   })
 
   it('moves a tile into the first group through its menu', async () => {

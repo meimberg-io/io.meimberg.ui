@@ -35,7 +35,7 @@ import {useVirtualRows} from '../data-table/virtual'
 import {DefaultRowLink, followRowLink, ROW_LINK_SLOT, rowLinkClick} from '../row-link'
 import type {RowListLabels} from './labels'
 import {RowFormScope} from './RowFormScope'
-import type {RecordListBaseProps, RowListGroup, RowListItemContext} from './types'
+import type {RecordListBaseProps, RowListGroup, RowListGroupLabelContext, RowListItemContext} from './types'
 
 const SKELETON_ENTRIES = 6
 const FALLBACK_AREA_HEIGHT = 480
@@ -52,6 +52,16 @@ const TONE_TEXT: Record<Tone, string> = {
   destructive: 'text-destructive-text',
 }
 
+/** The bar on the leading edge of a tile with a tone. */
+const TONE_BAR: Record<Tone, string> = {
+  neutral: 'bg-muted-foreground/40',
+  primary: 'bg-primary',
+  success: 'bg-success',
+  warning: 'bg-warning',
+  info: 'bg-info',
+  destructive: 'bg-destructive',
+}
+
 /** A click on one of these inside an entry belongs to the control, not to the entry. */
 const INTERACTIVE = 'a[href], button, input, select, textarea, label, [role="button"], [role="checkbox"], [role="menuitem"], [contenteditable="true"]'
 
@@ -66,6 +76,10 @@ export interface RecordListProps<Row> extends RecordListBaseProps<Row> {
   maxHeight?: number | string
   /** Tiles only: the narrowest a tile gets, as a CSS length. */
   minTileWidth?: string
+  /** Tiles only: the narrowest a tile of one group gets; `undefined` keeps `minTileWidth`. */
+  groupTileWidth?: (group: RowListGroup<Row>) => string | undefined
+  /** Tiles only: the tone of a tile, shown as a bar on its leading edge. */
+  tileTone?: (row: Row) => Tone | undefined
   /** `data-slot` of the root element. */
   slot: string
 }
@@ -135,6 +149,7 @@ interface EntryShared<Row> {
     | 'groupSummary'
     | 'groupActions'
     | 'rowForm'
+    | 'tileTone'
   >
 }
 
@@ -152,6 +167,7 @@ interface EntryProps<Row> extends EntryShared<Row> {
 
 function Entry<Row>({item, index, active, current, focused, group, gapBefore, layout, labels, selectable, selection, measureRef, onActivate, props}: EntryProps<Row>) {
   const {rowActions, onRowOpen, renderItem, rowForm, linkComponent: Link = DefaultRowLink} = props
+  const tone = layout === 'tiles' ? props.tileTone?.(item.row) : undefined
   const contentId = useId()
   const href = props.rowHref?.(item.row)
   const linked = href !== undefined
@@ -177,6 +193,7 @@ function Entry<Row>({item, index, active, current, focused, group, gapBefore, la
   )
   const content = (
     <>
+      {tone !== undefined && <span aria-hidden data-slot="tile-tone" className={cn('absolute inset-y-0 left-0 w-1', TONE_BAR[tone])} />}
       {selectable && (
         <SelectCheckbox
           state={selected}
@@ -239,8 +256,9 @@ function Entry<Row>({item, index, active, current, focused, group, gapBefore, la
     layout === 'tiles' ? (
       <Card
         {...shared}
+        data-tone={tone}
         className={cn(
-          'group relative flex h-full items-start gap-3 p-4 transition-colors hover:border-muted-foreground/40 data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
+          'group relative flex h-full items-start gap-3 overflow-hidden p-4 transition-colors hover:border-muted-foreground/40 data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
           ITEM_FOCUS,
           (onRowOpen || linked) && 'cursor-pointer',
         )}
@@ -289,16 +307,22 @@ interface GroupHeaderProps<Row> extends EntryShared<Row> {
 }
 
 /** The sentence a list shows about one group; `undefined` when it has none. */
-function groupDescriptionOf<Row>(props: Pick<RecordListProps<Row>, 'groupDescription'>, item: GroupItem<Row>): string | undefined {
-  return props.groupDescription?.({key: item.groupKey, rows: item.group.rows}) || undefined
+function groupDescriptionOf<Row>(props: Pick<RecordListProps<Row>, 'groupDescription'>, item: GroupItem<Row>, group: RowListGroup<Row> | undefined): string | undefined {
+  return props.groupDescription?.(groupLabelContext(item, group)) || undefined
+}
+
+/** What the renderers of a group header receive: key, rows and the group's own label. */
+function groupLabelContext<Row>(item: GroupItem<Row>, group: RowListGroup<Row> | undefined): RowListGroupLabelContext<Row> {
+  return {key: item.groupKey, rows: item.group.rows, label: group?.label ?? item.groupKey}
 }
 
 function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, gapBefore, layout, labels, selectable, selection, measureRef, onActivate, onToggle, props}: GroupHeaderProps<Row>) {
   const {collapsed, groupKey} = item
   const ids = item.group.rows.map(props.getRowId)
-  const label = props.groupLabel ? props.groupLabel({key: groupKey, rows: item.group.rows}) : (group?.label ?? groupKey)
-  const description = groupDescriptionOf(props, item)
-  const summary = props.groupSummary?.({key: groupKey, rows: item.group.rows})
+  const context = groupLabelContext(item, group)
+  const label = props.groupLabel ? props.groupLabel(context) : context.label
+  const description = groupDescriptionOf(props, item, group)
+  const summary = props.groupSummary?.(context)
   const hasSummary = summary != null && summary !== false
   // In a grid of tiles a group is a section of the page: its label is a heading.
   const Label = layout === 'tiles' ? 'h3' : 'span'
@@ -409,6 +433,10 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   const idPrefix = useId()
 
   const groupsByKey = useMemo(() => new Map((groups ?? []).map(group => [group.key, group])), [groups])
+  const tileWidthOf = (groupKey: string | null) => {
+    const group = groupKey === null ? undefined : groupsByKey.get(groupKey)
+    return (group === undefined ? undefined : props.groupTileWidth?.(group)) ?? minTileWidth
+  }
   const groupModels = useMemo<GroupModel<Row>[] | null>(
     () => (groups ? groups.map(group => ({key: group.key, rows: group.rows, count: group.count ?? group.rows.length, aggregates: {}})) : null),
     [groups],
@@ -581,7 +609,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   }
   const listOf = (block: Block<Row>, listName: {'aria-labelledby'?: string; 'aria-label'?: string}) =>
     layout === 'tiles' ? (
-      <Grid role="list" {...listName} minItemWidth={minTileWidth} gap="md">
+      <Grid role="list" {...listName} minItemWidth={tileWidthOf(block.groupKey)} gap="md">
         {renderRows(block)}
       </Grid>
     ) : (
@@ -604,7 +632,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
         const labelId = header ? `${idPrefix}-group-${header.index}` : ''
         const descriptionId = `${labelId}-description`
         const groupName = header ? {'aria-labelledby': labelId} : {}
-        const described = header && groupDescriptionOf(props, header.item) !== undefined ? {'aria-describedby': descriptionId} : {}
+        const described = header && groupDescriptionOf(props, header.item, groupsByKey.get(block.groupKey)) !== undefined ? {'aria-describedby': descriptionId} : {}
         return (
           <div key={`group:${block.groupKey}`} role="group" {...groupName} {...described} className={layout === 'tiles' ? 'flex flex-col gap-3' : undefined}>
             {header && (

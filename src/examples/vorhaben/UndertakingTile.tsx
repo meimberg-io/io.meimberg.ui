@@ -6,9 +6,8 @@
 // undertaking looks like is the application's (R-30); the frame of the tile
 // (menu, focus, grouping) is the grid's.
 
-import {Badge, BadgeDot, Heading, Sparkline, Text, formatDateValue, formatPercent, useUiLocale} from '../../index'
+import {Badge, BadgeDot, Heading, PercentBar, Sparkline, Text, formatDateValue, formatPercent, useUiLocale} from '../../index'
 import {CalendarDays, ListChecks, Target} from '../../particles/icons'
-import {Progress} from '../../ui/progress'
 import {ContextGlyph} from '../ContextGlyph'
 import {CATEGORY_OPTIONS, STATUS_OPTIONS, type TaskCounts, type Undertaking} from './fields'
 
@@ -81,17 +80,9 @@ export function UndertakingTile({undertaking, showContext = true, showDescriptio
         <Sparkline values={undertaking.trend} width={72} height={20} fill={false} aria-hidden className="shrink-0 text-muted-foreground" />
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-baseline justify-between gap-2">
-          <Text as="span" variant="caption" tone="neutral" weight="medium" className="uppercase tracking-wide">
-            Fortschritt
-          </Text>
-          <Text as="span" variant="body-sm" weight="semibold" numeric>
-            {progress}
-          </Text>
-        </div>
-        <Progress value={undertaking.progress * 100} aria-label={`Fortschritt ${progress}`} className="h-1.5" />
-      </div>
+      <PercentBar share={undertaking.progress} label="Fortschritt">
+        {progress}
+      </PercentBar>
 
       <Text as="div" variant="caption" tone="neutral" className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="inline-flex items-center gap-1">

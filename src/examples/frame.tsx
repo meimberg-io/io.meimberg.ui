@@ -20,6 +20,7 @@ import {
   Breadcrumbs,
   Logo,
   Toaster,
+  UiLinkProvider,
   UserMenu,
   type BreadcrumbEntry,
   type SidebarNavGroup,
@@ -82,9 +83,9 @@ const AppMark = () => (
 )
 
 /**
- * The link of the examples, for navigation, breadcrumbs, menus and actions
- * alike. The examples have no router: a link shows its address and stays on
- * the page.
+ * The link of the examples, set once for the frame: navigation, breadcrumbs,
+ * menus, actions and row links render through it. The examples have no
+ * router: a link shows its address and stays on the page.
  */
 export function StaticLink({onClick, children, ...rest}: AnchorHTMLAttributes<HTMLAnchorElement> & {href: string}) {
   return (
@@ -111,36 +112,36 @@ export interface ExampleFrameProps {
 export function ExampleFrame({currentPath, crumbs, children}: ExampleFrameProps) {
   return (
     <UiI18nProvider {...de}>
-      <TooltipProvider>
-        <AppShell
-          sidebar={
-            <AppSidebar
-              groups={NAVIGATION}
-              currentPath={currentPath}
-              linkComponent={StaticLink}
-              // The exact path is the active entry: the areas live under the entry that lists all of them.
-              isActive={(href, path) => href === path}
-              header={({collapsed}) => <Logo mark={<AppMark />} wordmark={APP_NAME} collapsed={collapsed} />}
-            />
-          }
-          headerStart={<Breadcrumbs className="flex-1" rootLabel={APP_NAME} rootHref="/" items={crumbs} linkComponent={StaticLink} />}
-          headerEnd={
-            <UserMenu
-              placement="header"
-              name={CURRENT_USER.label}
-              email={CURRENT_USER_EMAIL}
-              linkComponent={StaticLink}
-              items={[
-                {label: 'Profil', href: '/profil', icon: UserRound},
-                {label: 'Einstellungen', href: '/einstellungen', icon: Settings},
-              ]}
-            />
-          }
-        >
-          {children}
-        </AppShell>
-        <Toaster />
-      </TooltipProvider>
+      <UiLinkProvider linkComponent={StaticLink}>
+        <TooltipProvider>
+          <AppShell
+            sidebar={
+              <AppSidebar
+                groups={NAVIGATION}
+                currentPath={currentPath}
+                // The exact path is the active entry: the areas live under the entry that lists all of them.
+                isActive={(href, path) => href === path}
+                header={({collapsed}) => <Logo mark={<AppMark />} wordmark={APP_NAME} collapsed={collapsed} />}
+              />
+            }
+            headerStart={<Breadcrumbs className="flex-1" rootLabel={APP_NAME} rootHref="/" items={crumbs} />}
+            headerEnd={
+              <UserMenu
+                placement="header"
+                name={CURRENT_USER.label}
+                email={CURRENT_USER_EMAIL}
+                items={[
+                  {label: 'Profil', href: '/profil', icon: UserRound},
+                  {label: 'Einstellungen', href: '/einstellungen', icon: Settings},
+                ]}
+              />
+            }
+          >
+            {children}
+          </AppShell>
+          <Toaster />
+        </TooltipProvider>
+      </UiLinkProvider>
     </UiI18nProvider>
   )
 }

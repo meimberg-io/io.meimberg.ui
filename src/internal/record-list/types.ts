@@ -18,10 +18,12 @@ export interface RowListGroup<Row> {
   aggregates?: {label: string; value: string; tone?: Tone}[]
 }
 
-/** What `groupLabel` of a list without field definitions receives: the group's key and its rows. */
+/** What `groupLabel` of a list without field definitions receives: the group's key, its rows and its label. */
 export interface RowListGroupLabelContext<Row> {
   key: string
   rows: Row[]
+  /** The label the header shows by default: the group's `label`. */
+  label: ReactNode
 }
 
 /** What the renderer of a row or tile receives besides the row. */

@@ -219,4 +219,16 @@ describe('DatePicker', () => {
     )
     expect(screen.getByRole('button', {name: 'Due date'})).toHaveAttribute('aria-labelledby', 'due-name')
   })
+
+  it('reads in the text step of the other field triggers at every height (field-shell: body-sm)', () => {
+    const {rerender} = render(<DatePicker value={null} onChange={() => {}} aria-label="Due" />)
+    const trigger = () => screen.getByRole('button', {name: /^Due/})
+    expect(trigger()).toHaveClass('body-sm')
+    expect(trigger()).not.toHaveClass('body')
+    rerender(<DatePicker value={null} onChange={() => {}} aria-label="Due" size="lg" />)
+    expect(trigger()).toHaveClass('body-sm', 'h-10')
+    expect(trigger()).not.toHaveClass('body')
+    rerender(<DatePicker value={null} onChange={() => {}} aria-label="Due" size="sm" />)
+    expect(trigger()).toHaveClass('body-sm', 'h-8')
+  })
 })

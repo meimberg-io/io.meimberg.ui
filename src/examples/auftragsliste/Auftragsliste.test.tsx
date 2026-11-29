@@ -127,11 +127,62 @@ describe('Auftragsliste', () => {
     }
   })
 
+  it('opens an order also from its number', async () => {
+    const user = userEvent.setup()
+    render(<Auftragsliste />)
+    const order = mine[0]!
+    await user.click(within(cell(rowOf(order), 'id')).getByRole('button', {name: new RegExp(order.id)}))
+    expect(await screen.findByText(`Hier öffnet ${order.id}: ${order.title}`)).toBeInTheDocument()
+  })
+
+  it('leaves hours of 0 empty and keeps them in the sums', async () => {
+    const user = userEvent.setup()
+    render(<Auftragsliste />)
+    await user.click(viewTab('Alle Aufträge'))
+    const unbooked = orders.find(order => order.hoursBooked === 0)!
+    expect(cell(rowOf(unbooked), 'hoursBooked')).toBeEmptyDOMElement()
+    const booked = orders.find(order => order.hoursBooked > 0)!
+    expect(cell(rowOf(booked), 'hoursBooked')).toHaveTextContent(formatDuration(booked.hoursBooked, {locale: 'de-DE'}))
+    expect(document.querySelector('tfoot')).toHaveTextContent(formatDuration(sum(orders, order => order.hoursBooked), {locale: 'de-DE'}))
+  })
+
+  it('tints the column of the hours left', () => {
+    render(<Auftragsliste />)
+    expect(header('hoursLeft')).toHaveAttribute('data-emphasis', 'true')
+    expect(cell(tableRows()[0]!, 'hoursLeft')).toHaveAttribute('data-emphasis', 'true')
+    expect(header('hoursBooked')).not.toHaveAttribute('data-emphasis')
+  })
+
+  it('offers a search in the column choice of its 22 columns', async () => {
+    const user = userEvent.setup()
+    render(<Auftragsliste />)
+    await user.click(toolbar().getByRole('button', {name: 'Anzeige'}))
+    const dialog = await screen.findByRole('dialog', {name: 'Anzeige'})
+    await user.type(within(dialog).getByRole('textbox', {name: 'Spalten durchsuchen…'}), 'stunden')
+    const columns = within(within(dialog).getByRole('group', {name: 'Spalten'})).getAllByRole('checkbox')
+    expect(columns.map(box => box.closest('label')?.textContent)).toEqual([
+      'Stunden verkauft',
+      'Stunden verplant',
+      'Stunden Rest',
+      'Stunden gebucht',
+      'Stunden unverplant',
+      'Stunden fakturiert',
+    ])
+  })
+
   it('keeps fields, views and data free of React, so a server imports them', () => {
     for (const file of ['fields.ts', 'views.ts', 'data.ts']) expectDataOnly(`src/examples/auftragsliste/${file}`)
   })
 
   it('holds no state and no list mechanics of its own', () => {
     expectNoOwnMechanics('src/examples/auftragsliste', 'Auftragsliste.tsx', [])
+  })
+
+  it('shows the delivered share under the number as the thin bar of the library, passive beside the number', () => {
+    render(<Auftragsliste />)
+    const bar = tableRows()[0]!.querySelector('[data-slot="percent-bar"]')
+    expect(bar).toHaveAttribute('data-size', 'sm')
+    expect(bar).not.toHaveAttribute('role')
+    expect(screen.queryByRole('progressbar')).toBeNull()
   })
 })

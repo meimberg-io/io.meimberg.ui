@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest'
-import {render, screen, within} from '@testing-library/react'
+import {fireEvent, render, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {tasks} from '../aufgabenliste/data'
 import type {Task} from '../aufgabenliste/fields'
@@ -27,11 +27,34 @@ describe('Übersicht', () => {
     expect(screen.getByRole('button', {name: 'Neue Aufgabe'})).toBeInTheDocument()
   })
 
+  it('stands the switcher of the areas above the header, which is framed as a panel (gaps 58 and 80)', () => {
+    render(<Uebersicht />)
+    const zone = document.querySelector<HTMLElement>('[data-slot="above-header"]')!
+    expect(zone).toContainElement(areaTile('Vertrieb'))
+    const header = screen.getByRole('heading', {level: 1, name: 'Kundenarbeit'}).closest<HTMLElement>('[data-framed]')!
+    expect(header).toContainElement(screen.getByRole('button', {name: 'Neue Aufgabe'}))
+    expect(header).not.toContainElement(zone)
+    expect(zone.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('renders navigation, breadcrumbs and the links of its sections through the link of the frame (gap 60)', () => {
+    render(<Uebersicht />)
+    const links = [
+      within(screen.getByRole('navigation', {name: 'Pfadnavigation'})).getByRole('link', {name: 'Bereiche'}),
+      screen.getAllByRole('link', {name: /Aufgaben/})[0]!,
+      within(panel('Heute fällig')).getByRole('link', {name: 'Alle anzeigen'}),
+    ]
+    // The link of the frame stays on the page: a click does not navigate.
+    for (const link of links) expect(fireEvent.click(link)).toBe(false)
+  })
+
   it('offers one tile per area and marks the one that is shown', () => {
     render(<Uebersicht context="sales" />)
     for (const context of CONTEXTS) {
       const count = undertakings.filter(undertaking => undertaking.context === context.value).length
-      expect(areaTile(context.label)).toHaveTextContent(`${count} Vorhaben · ${openOf(context.value).length} offen`)
+      expect(areaTile(context.label).querySelector('[data-slot="selectable-tile-description"]')).toHaveTextContent(
+        `${count} Vorhaben · ${openOf(context.value).length} offen`,
+      )
       expect(areaTile(context.label)).toHaveAttribute('aria-pressed', String(context.value === 'sales'))
     }
   })
@@ -56,6 +79,8 @@ describe('Übersicht', () => {
     expect(figure('Heute fällig')).toHaveTextContent(`Heute fällig${open.filter(task => dueIn(task, 0, 0)).length}`)
     expect(figure('Eingang')).toHaveTextContent(`Eingang${AREA_FIGURES.clients.incoming}zu sichten`)
     expect(figure('Offen').querySelector('svg')).not.toBeNull()
+    // Five figures stand in one row of five columns on a wide screen.
+    expect(figure('Offen').parentElement).toHaveClass('grid-cols-2', 'md:grid-cols-3', 'xl:grid-cols-5')
   })
 
   it('shows the undertakings of the area as tiles in a section with a count and a link', () => {

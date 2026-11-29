@@ -93,6 +93,7 @@ export interface DataTableModel<Row extends object> {
   toggleRow: (id: string, range: boolean) => void
   groupState: (group: GroupModel<Row>, getRowId: (row: Row) => string) => CheckState
   toggleGroupSelection: (group: GroupModel<Row>, getRowId: (row: Row) => string) => void
+  /** The table has an actions column: for the actions of its rows, or of its groups. */
   hasActions: boolean
 }
 
@@ -178,7 +179,8 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>, min
   const [collapsed, setCollapsed] = useControllable<string[]>(props.collapsedGroups, props.onCollapsedGroupsChange, [])
   const [selection, setSelection] = useControllable<string[]>(props.selection, props.onSelectionChange, [])
   const selectable = props.selection !== undefined || props.onSelectionChange !== undefined
-  const hasActions = rowActions !== undefined
+  // A grouped table with group actions holds them in the actions column of its group headers.
+  const hasActions = rowActions !== undefined || (props.groupActions !== undefined && groupField !== null)
   const coarsePointer = useCoarsePointer()
 
   const clampSize = (columnId: string, size: number) => {

@@ -25,6 +25,8 @@ afterEach(() => {
   isMobile.value = false
 })
 
+const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
 interface Booking {
   hours: number
   description: string
@@ -668,6 +670,21 @@ describe('RecordPage', () => {
       const place = container.querySelector<HTMLElement>('[data-section="bookings"]')!
       expect(place.tagName).toBe('SECTION')
       expect(within(place).getAllByRole('heading', {name: 'Bookings'})).toHaveLength(2)
+    })
+  })
+
+  describe('the zones of the page header (gaps 58 and 80)', () => {
+    it('shows the zone above the header and frames the header, below the back link', () => {
+      const {container} = render(
+        <RecordPage fields={fields} record={request} title={request.title} sections={[detailsSection]} back={{href: '/requests'}} aboveHeader={<span>Switch area</span>} framedHeader />,
+      )
+      const zone = container.querySelector<HTMLElement>('[data-slot="above-header"]')!
+      expect(zone).toHaveTextContent('Switch area')
+      const header = screen.getByRole('heading', {level: 1}).closest('[data-framed]')
+      expect(header).not.toBeNull()
+      expect(follows(container.querySelector('[data-slot="record-navigation"]')!, zone)).toBe(true)
+      expect(follows(zone, header!)).toBe(true)
+      expect(container.querySelector('[data-slot="record-page"]')).not.toHaveAttribute('aboveheader')
     })
   })
 

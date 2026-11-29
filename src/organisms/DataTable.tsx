@@ -15,6 +15,7 @@
 // Virtual (row windowing) do the headless work; the markup is the table's own.
 
 import {useMemo, useState} from 'react'
+import {useLinkComponent} from '../hooks/link-context'
 import {useIsMobile} from '../hooks/use-mobile'
 import type {CellFormatOptions} from '../internal/data-table/cell-format'
 import {DesktopTable} from '../internal/data-table/DesktopTable'
@@ -38,7 +39,10 @@ export type {
 
 const NO_SUM_WIDTHS: Readonly<Record<string, number>> = {}
 
-export function DataTable<Row extends object>(props: DataTableProps<Row>) {
+export function DataTable<Row extends object>(given: DataTableProps<Row>) {
+  // Row links render with the app's link component: the prop, else the one the providers set.
+  const linkComponent = useLinkComponent(given.linkComponent)
+  const props = {...given, linkComponent}
   const isMobile = useIsMobile()
   // The widths the sums of a column need; the table measures them and no column gets narrower.
   const [sumWidths, setSumWidths] = useState(NO_SUM_WIDTHS)

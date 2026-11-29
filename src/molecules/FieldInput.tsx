@@ -16,7 +16,9 @@
 // the value the popover opened with. The chip form also places the field's
 // actions: `clear` as the picker's own clear control, the others in the
 // footer of the chip's popover, or beside the chip where the picker has no
-// footer (a select's list, a switch).
+// footer (a select's list, a switch). A picker's own clear control carries the
+// label of the action `clear`, in the chip and in the field. A rating reads as
+// its dots in the chip.
 
 import {lazy, Suspense, useMemo, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
 import {Avatar} from '../atoms/Avatar'
@@ -42,11 +44,13 @@ import {Switch} from '../atoms/Switch'
 import {TagInput} from '../atoms/TagInput'
 import {TextField} from '../atoms/TextField'
 import {TimeField} from '../atoms/TimeField'
+import {WeightDots, type WeightDotsLabels} from '../atoms/WeightDots'
 import {useCreatedOptions, useRecordFormContext} from '../hooks/form-context'
 import {useLabels, useUiLocale, useUiTimeZone} from '../i18n/context'
 import {editorKindOf} from '../internal/data-table/cell-edit'
 import {FieldStepInput, isStepInput} from '../internal/field-step-input'
 import {useFocusLeave} from '../internal/focus-leave'
+import {fillLabel} from '../internal/collection/labels'
 import {focusWhenShown} from '../internal/focus-when-shown'
 import type {Action} from '../lib/actions'
 import {cn} from '../lib/cn'
@@ -60,6 +64,8 @@ import {
   type FieldType,
   getFieldReference,
   multilineRowsOf,
+  numericBoundsOf,
+  numericInputOf,
 } from '../lib/fields'
 import {
   emptyFieldValue,
@@ -477,7 +483,7 @@ function FieldControl<Row>(props: ControlProps<Row>) {
     case 'date':
       return <DatePicker {...a11y} size={pickerSize(size)} value={asString(value)} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} onChange={choose} />
     case 'month':
-      return <MonthPicker {...a11y} size={pickerSize(size)} value={asString(value)} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} onChange={choose} />
+      return <MonthPicker {...a11y} size={pickerSize(size)} value={asString(value)} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} labels={{clear: l.clear}} onChange={choose} />
     case 'datetime':
       return <DateTimePicker {...a11y} size={pickerSize(size)} value={asString(value)} timeZone={field.timeZone} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} onChange={choose} />
     case 'dateRange':
@@ -490,6 +496,7 @@ function FieldControl<Row>(props: ControlProps<Row>) {
           placeholder={placeholder}
           disabled={disabled}
           aria-invalid={invalid || undefined}
+          labels={{clear: l.clear}}
           onChange={range => {
             change(range)
             if (isCompleteRange(range)) commit()
@@ -674,6 +681,15 @@ function initialsOf(label: string): string {
 
 // --- The form `chip` -------------------------------------------------------------
 
+const DEFAULT_WEIGHT_DOTS_LABELS: WeightDotsLabels = {label: 'Weight', value: '{value} of {max}'}
+
+/** The bounds of a field entered as a rating; `null` for every other field. */
+function ratingOf<Row>(field: FieldDefinition<Row>): {max: number} | null {
+  if (field.type !== 'number' || numericInputOf(field) !== 'rating') return null
+  const bounds = numericBoundsOf(field)
+  return bounds === null ? null : {max: bounds.max}
+}
+
 const CHIP_TRIGGER = 'max-w-64'
 
 /** The chip form's actions split by where they stand: `clear` at the picker, the rest elsewhere. */
@@ -727,8 +743,11 @@ function ChipControl<Row>(props: ControlProps<Row>) {
   const locale = useUiLocale()
   const timeZone = useUiTimeZone()
   const name = ariaLabel ?? field.label
+  const dots = useLabels('weightDots', DEFAULT_WEIGHT_DOTS_LABELS)
+  const rating = ratingOf(field)
   const empty = isMissingFieldValue(value) || (field.type === 'dateRange' && asRange(value).from === null)
-  const text = empty ? '' : formatFieldText(field, value, {locale, timeZone})
+  // A rating reads as its dots in the chip, named as the dots are, e.g. "3 of 5".
+  const text = empty ? '' : rating !== null && typeof value === 'number' ? fillLabel(dots.value, {value, max: rating.max}) : formatFieldText(field, value, {locale, timeZone})
   const chipName = empty ? name : `${name}: ${text}`
   const a11y = {id, 'aria-label': chipName, 'aria-describedby': ariaDescribedBy, 'aria-invalid': invalid || undefined}
   // A picker puts the text it shows into its name itself, before the field's.
@@ -779,11 +798,25 @@ function ChipControl<Row>(props: ControlProps<Row>) {
           placeholder={placeholder ?? field.label}
           disabled={disabled}
           footer={footer}
+          labels={{clear: l.clear}}
           onChange={choose}
         />
       )
     case 'month':
-      return <MonthPicker {...pickerA11y} size="sm" className={CHIP_TRIGGER} value={asString(value)} referenceDate={today} placeholder={placeholder ?? field.label} disabled={disabled} footer={footer} onChange={choose} />
+      return (
+        <MonthPicker
+          {...pickerA11y}
+          size="sm"
+          className={CHIP_TRIGGER}
+          value={asString(value)}
+          referenceDate={today}
+          placeholder={placeholder ?? field.label}
+          disabled={disabled}
+          footer={footer}
+          labels={{clear: l.clear}}
+          onChange={choose}
+        />
+      )
     case 'datetime':
       return (
         <DateTimePicker
@@ -796,6 +829,7 @@ function ChipControl<Row>(props: ControlProps<Row>) {
           placeholder={placeholder ?? field.label}
           disabled={disabled}
           footer={footer}
+          labels={{clear: l.clear}}
           onChange={choose}
         />
       )
@@ -810,6 +844,7 @@ function ChipControl<Row>(props: ControlProps<Row>) {
           placeholder={placeholder ?? field.label}
           disabled={disabled}
           footer={footer}
+          labels={{clear: l.clear}}
           onChange={range => {
             change(range)
             if (isCompleteRange(range)) commit()
@@ -854,6 +889,7 @@ function ChipControl<Row>(props: ControlProps<Row>) {
 /** A chip that opens a popover with the field's input: for text, numbers, lists, files and formatted text. */
 function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string; chipName: string}) {
   const {field, value, change, commit, context, disabled, invalid, placeholder, id, ariaDescribedBy, name, text, chipName, edge} = props
+  const rating = ratingOf(field)
   const [open, setOpen] = useState(false)
   const opened = useRef<unknown>(value)
   const cancelled = useRef(false)
@@ -901,7 +937,11 @@ function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string
           data-empty={text === '' || undefined}
           className={pickerTriggerClass('sm', cn(CHIP_TRIGGER, 'data-empty:text-muted-foreground aria-invalid:border-destructive'))}
         >
-          <span className="truncate">{text === '' ? (placeholder ?? field.label) : text}</span>
+          {rating !== null && text !== '' ? (
+            <WeightDots value={asNumber(value)} max={rating.max} size="sm" aria-hidden />
+          ) : (
+            <span className="truncate">{text === '' ? (placeholder ?? field.label) : text}</span>
+          )}
         </button>
       </PopoverTrigger>
       <PopoverContent

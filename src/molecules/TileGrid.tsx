@@ -11,6 +11,8 @@ import {SelectableTile} from './SelectableTile'
 export interface TileDef<T extends string> {
   id: T
   label: ReactNode
+  /** A second line under the label (`SelectableTile` `description`). */
+  description?: ReactNode
   glyph: ReactNode
   glyphBackground?: string
   glyphColor?: string
@@ -51,6 +53,7 @@ export function TileGrid<T extends string>({
         <SelectableTile
           key={opt.id}
           label={opt.label}
+          description={opt.description}
           glyph={opt.glyph}
           glyphBackground={opt.glyphBackground}
           glyphColor={opt.glyphColor}

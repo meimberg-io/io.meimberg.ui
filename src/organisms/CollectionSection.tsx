@@ -14,6 +14,7 @@
 // card's edges. A record page shows such a section in place of its own frame.
 // Header actions are data: up to two are controls of their own, an icon
 // button with `iconOnly` or a text link with `link`, the rest sits in a menu.
+// They stay at the top right; in a narrow section only the title breaks.
 
 import {useId, useMemo, type ReactNode} from 'react'
 import {CollectionProvider} from '../hooks/collection-context'
@@ -108,8 +109,9 @@ export function CollectionSection<Row>({
   const overflow = shown.slice(MAX_HEADER_ACTIONS)
 
   const header = (
-    <header className={cn('flex flex-wrap items-start justify-between gap-x-4 gap-y-2', framed && 'px-4 pt-4 pb-3 md:px-5 md:pt-5')}>
-      <div className="min-w-0">
+    // The actions stay at the top right however narrow the section is; title and description break beside them.
+    <header className={cn('flex items-start justify-between gap-x-4', framed && 'px-4 pt-4 pb-3 md:px-5 md:pt-5')}>
+      <div data-slot="heading" className="min-w-0 flex-1 break-words">
         {framed ? (
           <Heading level={3} as={HEADING_ELEMENT[headingLevel]} id={headingId}>
             {title}

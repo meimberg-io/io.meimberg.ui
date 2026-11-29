@@ -22,6 +22,7 @@ export const dataTable: DataTableLabels = {
   resizeColumn: 'Spalte {field} in der Breite ändern',
   actionsColumn: 'Aktionen',
   moreActions: 'Weitere Aktionen',
+  groupActions: 'Aktionen der Gruppe',
   editCell: '{field} bearbeiten',
   saving: 'Wird gespeichert',
   saveFailed: 'Nicht gespeichert',

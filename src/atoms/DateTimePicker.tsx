@@ -24,10 +24,13 @@ import {TimeField} from './TimeField'
 export interface DateTimePickerLabels {
   /** Accessible name of the time input; with an `aria-label` it follows that name. */
   time: string
+  /** Accessible name of the clear button in the day's trigger. */
+  clear: string
 }
 
 const defaultLabels: DateTimePickerLabels = {
   time: 'Time',
+  clear: 'Clear date',
 }
 
 export interface DateTimePickerProps {
@@ -128,6 +131,7 @@ export function DateTimePicker({
           placeholder={placeholder}
           disabled={disabled}
           footer={footer}
+          labels={{clear: l.clear}}
           onChange={changeDay}
         />
       </div>

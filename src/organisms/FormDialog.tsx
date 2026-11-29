@@ -29,7 +29,7 @@ import {Button, type ButtonTone} from '../atoms/Button'
 import type {IconComponent} from '../lib/variants'
 import {visibleActions, type Action} from '../lib/actions'
 import type {FormDialogFormProps} from '../lib/record-components'
-import {DEFAULT_FORM_LABELS, recordFormShared, type AnyRecordForm} from '../hooks/form-context'
+import {DEFAULT_FORM_LABELS, RecordFormProvider, recordFormShared, type AnyRecordForm} from '../hooks/form-context'
 import {useIsMobile} from '../hooks/use-mobile'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
@@ -73,7 +73,8 @@ export interface FormDialogProps<Row = unknown, Values extends FieldValues = Fie
   title: ReactNode
   /**
    * Passive content at the end of the title line, before the close button, e.g. the context name with its icon.
-   * It stands beside the title in a wide dialog and under it in a narrow one; no controls in there.
+   * It stands beside the title in a wide dialog and under it in a narrow one; no controls in there. With `form` it
+   * reads the form like the body does, so a `RecordValue` there follows a field.
    */
   headerEnd?: ReactNode
   /** Any CSS colour, e.g. `"hsl(4 55% 50%)"` or `"var(--primary)"` — renders
@@ -378,7 +379,7 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
                   </div>
                   {headerEnd != null && (
                     <div data-slot="header-end" className="flex max-w-full shrink-0 items-center gap-2 text-muted-foreground">
-                      {headerEnd}
+                      {form === undefined ? headerEnd : <RecordFormProvider form={form}>{headerEnd}</RecordFormProvider>}
                     </div>
                   )}
                 </div>

@@ -211,3 +211,23 @@ export const Loading: Story = {
 export const LoadError: Story = {
   args: {entries: [], error: {description: 'The server did not answer in time.', onRetry: () => {}}},
 }
+
+/** The last message inside a section that names it (gap 87): no heading, filter, days, composer or loading. */
+export const CompactLastMessage: Story = {
+  args: {variant: 'compact', filter: 'messages', limit: 1},
+  decorators: [
+    Story => (
+      <section aria-labelledby="last-message" className="flex flex-col gap-3 rounded-lg border border-border p-4">
+        <h3 id="last-message" className="heading-3">
+          Last message
+        </h3>
+        <Story />
+      </section>
+    ),
+  ],
+}
+
+/** The compact form with a title of its own, e.g. in the property column of a record page. */
+export const CompactWithTitle: Story = {
+  args: {variant: 'compact', filter: 'messages', limit: 1, title: 'Last message'},
+}

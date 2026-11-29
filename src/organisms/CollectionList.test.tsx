@@ -102,12 +102,12 @@ describe('CollectionList', () => {
   })
 
   describe('group header', () => {
-    it('renders the label through `groupLabel`, with the field, the key and the rows like the table', () => {
+    it('renders the label through `groupLabel`, with the field, the key, the rows and the default label like the table', () => {
       const groupLabel = vi.fn(({field, key, rows}: {field: {label: string}; key: string; rows: Ticket[]}) => `${field.label} ${key}: ${rows.length}`)
       const {collection} = setup({groupLabel})
       act(() => collection().setGrouping('status'))
       expect(groupLabels()).toEqual(['Status new: 1', 'Status active: 1', 'Status done: 2'])
-      expect(groupLabel).toHaveBeenCalledWith({field: collection().fields[1], key: 'done', rows: [tickets[0], tickets[2]]})
+      expect(groupLabel).toHaveBeenCalledWith({field: collection().fields[1], key: 'done', rows: [tickets[0], tickets[2]], label: 'Done'})
     })
 
     it('shows a description and a passive summary of a group, with the field like the table', () => {

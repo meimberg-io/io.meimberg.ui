@@ -13,6 +13,8 @@ export const displayMenu: DisplayMenuLabels = {
   addSort: 'Zweite Ebene hinzufügen',
   columns: 'Spalten',
   showAllColumns: 'Alle anzeigen',
+  searchColumns: 'Spalten durchsuchen…',
+  noColumnMatches: 'Keine Spalte passt',
   density: 'Dichte',
   comfortable: 'Bequem',
   compact: 'Dicht',

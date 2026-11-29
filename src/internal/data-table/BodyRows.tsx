@@ -13,13 +13,13 @@ import {Skeleton} from '../../ui/skeleton'
 import {formatAggregate, type CellFormatOptions} from './cell-format'
 import {FieldCell, TONE_TEXT} from './cells'
 import {GridCell, type GridEditing} from './GridCell'
-import {defaultGroupLabel} from './group-label'
-import {rowCountLabel} from './labels'
+import {groupContextOf} from './group-label'
+import {rowCountLabel, type DataTableLabels} from './labels'
 import type {GroupItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
 import {useCoarsePointer} from './use-coarse-pointer'
 import {summaryCells, type SummaryCell} from './summary'
-import {bodyCellClass, cellPaddingClass, edgeClass, focusLinesClass, pinStyle, wrapLinesOfView} from './table-styles'
+import {bodyCellClass, cellPaddingClass, edgeClass, emphasisClass, focusLinesClass, pinStyle, wrapLinesOfView} from './table-styles'
 import type {DataTableProps} from './types'
 import type {ColumnView, DataTableModel} from './use-data-table'
 
@@ -129,6 +129,7 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
           <td
             key={view.id}
             aria-hidden={view.kind === 'filler' || undefined}
+            data-emphasis={view.field?.emphasis || undefined}
             style={pinStyle(view)}
             className={cn(
               bodyCellClass(view, ctx.scroll),
@@ -180,6 +181,8 @@ function summaryCellElement<Row extends object>(
     summary?: ReactNode
     /** Toggles what the checkbox of the select cell toggles; the whole cell is its click target. */
     onSelect?: () => void
+    /** What the cell of the actions column holds, e.g. the actions of a group. */
+    actionsCell?: ReactNode
     /** The focus lines of a pinned cell, for a row that takes the focus. */
     focusLines?: string
   },
@@ -206,8 +209,19 @@ function summaryCellElement<Row extends object>(
         <td
           key={cell.key}
           style={pinStyle(cell.view)}
-          className={cn('h-row', base, cellPaddingClass(cell.view), stickyClass, 'z-20', edgeClass(cell.view, ctx.scroll), options.focusLines)}
-        />
+          className={cn(
+            'h-row',
+            base,
+            cellPaddingClass(cell.view),
+            stickyClass,
+            'z-20',
+            edgeClass(cell.view, ctx.scroll),
+            options.focusLines,
+            options.actionsCell != null && 'overflow-visible',
+          )}
+        >
+          {options.actionsCell}
+        </td>
       )
     case 'filler':
       return <td key={cell.key} aria-hidden className={cn('h-row', padded, stickyClass)} />
@@ -247,13 +261,37 @@ function summaryCellElement<Row extends object>(
     case 'aggregate':
       return (
         // The sum is inline, so a cell too narrow for it cuts it off with an ellipsis.
-        <td key={cell.key} style={pinStyle(cell.view)} className={cn('h-row text-right', padded, stickyClass, cell.view.pin && 'z-10', options.focusLines)}>
+        <td
+          key={cell.key}
+          data-emphasis={cell.view.field?.emphasis || undefined}
+          style={pinStyle(cell.view)}
+          className={cn('h-row text-right', padded, stickyClass, cell.view.pin && 'z-10', options.focusLines, emphasisClass(cell.view))}
+        >
           <AggregateText view={cell.view} value={options.aggregates[cell.view.id]} ctx={ctx} />
         </td>
       )
     case 'empty':
-      return <td key={cell.key} style={pinStyle(cell.view)} className={cn('h-row', padded, stickyClass, cell.view.pin && 'z-10', options.focusLines)} />
+      return (
+        <td
+          key={cell.key}
+          data-emphasis={cell.view.field?.emphasis || undefined}
+          style={pinStyle(cell.view)}
+          className={cn('h-row', padded, stickyClass, cell.view.pin && 'z-10', options.focusLines, emphasisClass(cell.view))}
+        />
+      )
   }
+}
+
+/** The actions of a group in the actions column: the first one marked `primary` as an icon button, the rest in a menu. */
+function GroupActionsCell({actions, labels, tabbable}: {actions: Action[]; labels: DataTableLabels; tabbable: boolean}) {
+  const direct = actions.find(action => action.primary)
+  const inMenu = actions.filter(action => action !== direct)
+  return (
+    <div data-slot="group-actions" className="flex items-center justify-end gap-1 font-normal [&_button]:size-row-control">
+      {direct && <ActionButton action={direct} iconOnly size="sm" menuAlign="end" tabIndex={tabbable ? 0 : -1} />}
+      {inMenu.length > 0 && <ActionMenu actions={inMenu} label={labels.groupActions} tabIndex={tabbable ? 0 : -1} />}
+    </div>
+  )
 }
 
 interface GroupRowProps<Row extends object> extends ItemRowProps {
@@ -267,18 +305,14 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
   const {model, props} = ctx
   const {group, collapsed} = item
   const field = model.groupField
-  const label =
-    field === null
-      ? group.key
-      : props.groupLabel
-        ? props.groupLabel({field, key: group.key, rows: group.rows})
-        : defaultGroupLabel(field, group, ctx.format, model.labels.noValue)
+  const groupContext = field === null ? null : groupContextOf(field, group, ctx.format, model.labels.noValue)
+  const label = groupContext === null ? group.key : props.groupLabel ? props.groupLabel(groupContext) : groupContext.label
   const aggregateIds = new Set(model.aggregateFields.map(f => f.id))
   const cells = summaryCells(model.columnViews, aggregateIds)
   const descriptionId = useId()
-  const groupContext = field === null ? null : {field, key: group.key, rows: group.rows}
   const description = groupContext === null ? undefined : props.groupDescription?.(groupContext) || undefined
   const summary = groupContext === null ? undefined : props.groupSummary?.(groupContext)
+  const actions = groupContext === null || props.groupActions === undefined ? [] : visibleActions(props.groupActions(groupContext))
   // A finger finds the small toggle hard to hit: with a coarse pointer the whole header toggles.
   const coarsePointer = useCoarsePointer()
   const onRowClick = coarsePointer
@@ -331,6 +365,7 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
             </>
           ),
           summary,
+          actionsCell: actions.length > 0 ? <GroupActionsCell actions={actions} labels={model.labels} tabbable={active} /> : undefined,
           onSelect: model.selectable ? () => model.toggleGroupSelection(group, props.getRowId) : undefined,
           selectCell: model.selectable ? (
             <SelectCheckbox

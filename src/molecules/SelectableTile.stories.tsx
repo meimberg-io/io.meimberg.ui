@@ -63,3 +63,22 @@ export const WithoutBrandColor: Story = {
     </div>
   ),
 }
+
+/** `description` is a second line under the label, muted and cut off with an ellipsis. */
+export const WithDescription: Story = {
+  name: 'With description',
+  render: function Render() {
+    const [active, setActive] = useState(true)
+    return (
+      <div style={{width: 220}}>
+        <SelectableTile
+          label="Cloud"
+          description="3 undertakings · 12 open"
+          glyph={<Cloud className="size-5" aria-hidden />}
+          active={active}
+          onClick={() => setActive(value => !value)}
+        />
+      </div>
+    )
+  },
+}

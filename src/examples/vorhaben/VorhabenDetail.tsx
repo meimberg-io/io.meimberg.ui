@@ -35,7 +35,7 @@ import {
 } from '../../index'
 import {CheckCircle2, ListChecks, Star, Target} from '../../particles/icons'
 import {ContextGlyph} from '../ContextGlyph'
-import {ExampleFrame, StaticLink} from '../frame'
+import {ExampleFrame} from '../frame'
 import {BucketRow} from './BucketRow'
 import {bucketRowActions, bucketSectionActions, objectiveSectionActions, undertakingHeaderActions, type UndertakingDetailHandlers} from './detail-actions'
 import {DETAIL_NOW, undertakingRecord} from './detail-data'
@@ -199,7 +199,6 @@ function VorhabenDetailPage({record, onChange, back}: VorhabenDetailPageProps) {
           title={<SectionTitle label="Verknüpfte Listen" count={record.buckets.length} />}
           description={`${bucketTasks} offene Aufgaben`}
           actions={bucketSectionActions(handlers)}
-          linkComponent={StaticLink}
           collection={buckets}
           footer={false}
         >
@@ -240,7 +239,6 @@ function VorhabenDetailPage({record, onChange, back}: VorhabenDetailPageProps) {
         </>
       }
       actions={undertakingHeaderActions(record, handlers)}
-      linkComponent={StaticLink}
       back={back}
       kpis={
         <Grid columns={{base: 1, md: 3}} gap="md">

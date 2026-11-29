@@ -14,7 +14,7 @@ import {applyFilters, type FilterCondition} from '../lib/collection'
 import {defineFields, getFieldValue} from '../lib/fields'
 import {formatCurrency} from '../lib/format'
 import type {Action, RowActions as RowActionsOf} from '../lib/actions'
-import {DeleteIcon, EditIcon, ExternalLink} from '../particles/icons'
+import {AddIcon, DeleteIcon, EditIcon, ExternalLink} from '../particles/icons'
 import {DataTable, type DataTableCellCommitContext, type DataTableSort} from './DataTable'
 import {
   editableWorkOrderFields,
@@ -462,6 +462,61 @@ export const GroupDescriptionAndSummary: Story = {
           </>
         )
       }}
+    />
+  ),
+}
+
+/**
+ * Actions of a group in the actions column of its header: "Add" as an icon button, the rest in its menu. The label
+ * keeps the default text of the group and puts the dot of its status before it.
+ */
+export const GroupActionsAndLabel: Story = {
+  render: () => (
+    <GroupedTable
+      rows={workOrders}
+      rowActions={rowActions}
+      groupLabel={({field, key, label}) => {
+        const tone = field.type === 'select' ? field.options.find(option => option.value === key)?.tone : undefined
+        return (
+          <span className="inline-flex items-center gap-2">
+            <Badge variant="plain" tone={tone} iconOnly leading={<BadgeDot className="size-2" />}>
+              {label}
+            </Badge>
+            {label}
+          </span>
+        )
+      }}
+      groupActions={({label}) => [
+        {id: 'add', label: `Add an order to ${label}`, icon: AddIcon, primary: true, run: () => undefined},
+        {id: 'assign', label: 'Assign all', run: () => undefined},
+        {id: 'archive', label: 'Archive the group', run: () => undefined},
+      ]}
+    />
+  ),
+}
+
+const emphasisFields = workOrderFields.map(field => {
+  if (field.id === 'id') return {...field, opensRow: true}
+  if (field.id === 'budget') return {...field, emphasis: true}
+  if (field.id === 'hoursBooked') return {...field, hideZero: true}
+  return field
+})
+
+/**
+ * Three options of a field: the number opens the row like the title (`opensRow`), the budget stands out as a tinted
+ * column (`emphasis`), and booked hours of 0 stay empty (`hideZero`) while the sums keep them.
+ */
+export const OpensRowEmphasisAndHiddenZero: Story = {
+  render: () => <GroupedTable fields={emphasisFields} rows={workOrders} rowHref={row => `#${row.id}`} pinned={['id']} />,
+}
+
+/** Grouped by the month of the due date, the orders without one stand first (`noValueGroup: 'first'`). */
+export const NoValueGroupFirst: Story = {
+  render: () => (
+    <Table
+      fields={workOrderFields.map(field => (field.id === 'due' && field.type === 'date' ? {...field, groupBy: 'month' as const, noValueGroup: 'first' as const} : field))}
+      rows={workOrders}
+      grouping="due"
     />
   ),
 }

@@ -7,7 +7,7 @@ import {TODAY_ISO} from '../today'
 import {tickets} from '../ticketliste/data'
 import {STATUS_OPTIONS, openTodos} from '../ticketliste/fields'
 import {ticketRecords} from './data'
-import {CLOSED_RELEASE} from './fields'
+import {CLOSED_RELEASE, ticketRecordFields} from './fields'
 import {myOpenTicketIds} from './server'
 import {Ticket} from './Ticket'
 
@@ -110,6 +110,28 @@ describe('Ticket', () => {
     await user.keyboard(dependency.id)
     const option = await screen.findByRole('option', {name: new RegExp(dependency.id)})
     expect(option).toHaveTextContent(statusLabel(dependency.id))
+  })
+
+  it('sets the renderers of the references at their places, so the definitions stay data (gap 85)', () => {
+    for (const id of ['followUpOf', 'dependsOn']) {
+      const definition = ticketRecordFields.find(field => field.id === id)!
+      expect(definition).not.toHaveProperty('renderOption')
+      expect(definition).not.toHaveProperty('renderValue')
+    }
+  })
+
+  it('shows the newest message in the property column (gap 87)', () => {
+    const ticket = recordOf(inWork)
+    const messages = ticket.history.filter(entry => entry.kind === 'message').sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    expect(messages.length).toBeGreaterThan(0)
+    renderTicket(inWork)
+    const properties = within(screen.getByRole('complementary', {name: 'Eigenschaften'}))
+    const last = within(properties.getByRole('region', {name: 'Letzte Mitteilung'}))
+    const entries = last.getAllByRole('article')
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toHaveAttribute('data-kind', 'message')
+    expect(entries[0]!.getAttribute('aria-label')).toContain(messages[0]!.author?.label ?? 'System')
+    expect(last.queryByRole('radiogroup')).toBeNull()
   })
 
   it('shows when and by whom the ticket was created, in the zone of Berlin', () => {

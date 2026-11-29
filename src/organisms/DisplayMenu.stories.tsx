@@ -77,6 +77,16 @@ export const WithViewTypesAndOptions: Story = {
   play: open,
 }
 
+/** From ten fields on the column choice has a search; "st" leaves the fields whose label holds it. */
+export const ColumnSearch: Story = {
+  render: () => <Menu />,
+  play: async ({canvasElement}) => {
+    await userEvent.click(within(canvasElement).getByRole('button', {name: 'Display'}))
+    const dialog = within(canvasElement.ownerDocument.body).getByRole('dialog')
+    await userEvent.type(within(dialog).getByRole('textbox', {name: 'Search columns…'}), 'st')
+  },
+}
+
 /** A view type without columns: the menu leaves "Columns" out. The format of durations stays, the estimate is a duration. */
 export const ViewTypeWithoutColumns: Story = {
   render: () => <Menu viewTypes={['table', 'list', 'cards']} initialState={{viewType: 'list'}} menu={{viewTypes: VIEW_TYPES}} />,

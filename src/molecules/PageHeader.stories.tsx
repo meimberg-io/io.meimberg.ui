@@ -123,3 +123,14 @@ export const WithMeta: Story = {
     onAction: () => {},
   },
 }
+
+/** The header as a panel (gap 80); `Page framedHeader` sets it. */
+export const Framed: Story = {
+  args: {
+    title: 'Marketing site',
+    description: 'Relaunch of the public website',
+    framed: true,
+    actionLabel: 'New task',
+    onAction: () => {},
+  },
+}
