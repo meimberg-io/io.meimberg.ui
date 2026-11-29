@@ -142,8 +142,12 @@ try {
   await step('C on the list opens the form through the action that creates a request', async () => {
     await page.goto(`${baseUrl}/requests`)
     await page.getByRole('heading', {level: 1, name: 'Anfragen'}).waitFor()
-    await page.keyboard.press('c')
-    await page.waitForURL(/\/requests\/new$/)
+    // The page takes its keys once it has hydrated; a key pressed before that is lost, so it is pressed again.
+    for (let attempt = 0; !page.url().endsWith('/requests/new'); attempt++) {
+      if (attempt === 15) throw new Error('C did not open the form')
+      await page.keyboard.press('c')
+      await page.waitForURL(/\/requests\/new$/, {timeout: 1_000}).catch(() => {})
+    }
     await page.getByRole('heading', {level: 1, name: 'Anfrage anlegen'}).waitFor()
   })
 
