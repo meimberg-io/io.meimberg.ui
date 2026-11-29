@@ -410,14 +410,17 @@ export function Select<T extends string>(props: SelectProps<T>) {
     else if (next !== null) onChange(next as T)
   }
 
-  // Pill: Wert mit „Alle"-Präfix als accessible Name („Status: Open"). Field
-  // bekommt den Namen vom <label> des FormField.
+  // Pill: the value with the clear label as prefix is the accessible name
+  // ("Status: Open"); without a value the clear label or the placeholder. A
+  // combobox takes no name from its content. A field gets its name from the
+  // <label> of the FormField.
   const selectedText = selected && typeof selected.label === 'string' ? selected.label : null
+  const placeholderText = typeof placeholder === 'string' ? placeholder : undefined
   const pillAriaLabel = variant !== 'pill'
     ? undefined
     : selectedText != null
       ? (clearLabel ? `${clearLabel}: ${selectedText}` : selectedText)
-      : clearLabel
+      : clearLabel ?? placeholderText
 
   // Convenience-Leading ist ein kleines Inline-Symbol, kein border-bündiges
   // Quadrat — im Pill daher links eingerückt.

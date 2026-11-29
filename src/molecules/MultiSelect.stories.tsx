@@ -2,11 +2,11 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
 import {userEvent, within} from 'storybook/test'
 import {MultiSelect} from './MultiSelect'
-import type {ComboboxItem} from './Combobox'
-import {FormField} from '../molecules/FormField'
+import type {ComboboxItem} from '../atoms/Combobox'
+import {FormField} from './FormField'
 
 const meta: Meta<typeof MultiSelect> = {
-  title: '04 Atoms/MultiSelect',
+  title: '05 Molecules/MultiSelect',
   parameters: {
     docs: {
       description: {

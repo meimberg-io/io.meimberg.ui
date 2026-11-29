@@ -1,4 +1,4 @@
-import type {MultiSelectLabels} from '../../atoms/MultiSelect'
+import type {MultiSelectLabels} from '../../molecules/MultiSelect'
 
 export const multiSelect: MultiSelectLabels = {
   placeholder: 'Wählen…',

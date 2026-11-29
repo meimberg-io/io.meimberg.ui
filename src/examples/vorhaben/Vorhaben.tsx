@@ -42,7 +42,7 @@ const history = (now: number, steps: number[]) => [...steps.map(step => Math.max
 const focusGroupLabel = ({rows, label}: DataTableGroupLabelContext<Undertaking>) =>
   rows[0]?.focus ? (
     <span className="inline-flex items-center gap-2">
-      <Star aria-hidden className="size-4 text-warning" />
+      <Star aria-hidden className="size-4 text-warning-text" />
       {label}
     </span>
   ) : (

@@ -2,6 +2,7 @@ import {describe, expect, it, vi} from 'vitest'
 import {screen} from '@testing-library/react'
 import {renderWithUi} from '../testing'
 import {FormField} from '../molecules/FormField'
+import {axeFindings} from '../internal/axe'
 import {Select} from './Select'
 
 const OPTIONS = [
@@ -140,5 +141,12 @@ describe('Select', () => {
     expect(frame).toContainElement(screen.getByRole('button', {name: 'Clear'}))
     rerender(<Select<Status> value={null} onChange={() => {}} options={OPTIONS} aria-label="Status" onClear={onClear} clearButtonLabel="Clear" />)
     expect(screen.queryByRole('button', {name: 'Clear'})).toBeNull()
+  })
+  it('names an empty pill after its placeholder, so axe finds no button without a name', async () => {
+    const {container} = renderWithUi(
+      <Select variant="pill" value={null} onChange={() => {}} options={[{value: 'high', label: 'High'}]} placeholder="Priority" />,
+    )
+    expect(screen.getByRole('combobox', {name: 'Priority'})).toBeInTheDocument()
+    expect((await axeFindings(container)).map(finding => finding.id)).toEqual([])
   })
 })

@@ -23,7 +23,7 @@ describe('cn', () => {
   })
 
   it('keeps typography roles next to a text colour', () => {
-    expect(cn('body', 'text-primary')).toBe('body text-primary')
+    expect(cn('body', 'text-primary-text')).toBe('body text-primary-text')
     expect(cn('caption', 'text-muted-foreground')).toBe('caption text-muted-foreground')
   })
 

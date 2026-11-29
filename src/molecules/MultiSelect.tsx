@@ -24,11 +24,11 @@ import {Skeleton} from '../ui/skeleton'
 import {useFormFieldId, useFormFieldLabelId} from '../hooks/form-field-context'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
-import {Chip} from './Chip'
-import type {ComboboxItem} from './Combobox'
-import {filterItems, findEnabled} from './internal/itemList'
-import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
-import {DEFAULT_LOAD_DELAY, DEFAULT_PAGE_SIZE, useAsyncItems, type AsyncItemsLoader} from './internal/useAsyncItems'
+import {Chip} from '../atoms/Chip'
+import type {ComboboxItem} from '../atoms/Combobox'
+import {filterItems, findEnabled} from '../atoms/internal/itemList'
+import {FIELD_INVALID_CLASS} from '../atoms/internal/fieldInvalid'
+import {DEFAULT_LOAD_DELAY, DEFAULT_PAGE_SIZE, useAsyncItems, type AsyncItemsLoader} from '../atoms/internal/useAsyncItems'
 
 export interface MultiSelectLabels {
   /** Trigger without a selection. */

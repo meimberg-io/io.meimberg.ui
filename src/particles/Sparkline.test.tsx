@@ -52,9 +52,9 @@ describe('Sparkline atom', () => {
   })
 
   it('merges className with the base block class', () => {
-    const {container} = render(<Sparkline values={[1, 2, 3]} className="text-success" />)
+    const {container} = render(<Sparkline values={[1, 2, 3]} className="text-success-text" />)
     const cls = container.querySelector('svg')!.getAttribute('class')
     expect(cls).toContain('block')
-    expect(cls).toContain('text-success')
+    expect(cls).toContain('text-success-text')
   })
 })

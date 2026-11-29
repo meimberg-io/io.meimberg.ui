@@ -4,8 +4,8 @@ import {act, screen, waitFor, within} from '@testing-library/react'
 import {renderWithUi} from '../testing'
 import {multiSelect as multiSelectDe} from '../i18n/de/multiSelect'
 import {MultiSelect} from './MultiSelect'
-import type {ComboboxItem} from './Combobox'
-import {FormField} from '../molecules/FormField'
+import type {ComboboxItem} from '../atoms/Combobox'
+import {FormField} from './FormField'
 
 const items: ComboboxItem[] = [
   {id: 'a', label: 'Alpha', sub: 'First letter'},

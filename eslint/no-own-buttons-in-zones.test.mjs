@@ -151,6 +151,31 @@ export const B = () => <SectionCardHeader title={<>Projects <button>All</button>
     },
     {
       ...tsx(
+        'buttons in the title of pages, dialogs, panels and sections',
+        `import {Button, CollectionSection, DetailPanel, FormDialog, Page} from '@meimberg/ui'
+export const A = () => <Page title={<>Orders <Button>Sync</Button></>} />
+export const B = () => <FormDialog open title={<span>Task <button>Copy</button></span>}>body</FormDialog>
+export const C = () => <DetailPanel title={<Button>Order</Button>} actions={[]} />
+export const D = () => <CollectionSection title="Tasks" description={<Button>Add</Button>} collection={tasks} />`,
+      ),
+      errors: [
+        passive('Button', 'Page', 'title', 'actions'),
+        passive('button', 'FormDialog', 'title', 'headerActions'),
+        passive('Button', 'DetailPanel', 'title', 'actions'),
+        passive('Button', 'CollectionSection', 'description', 'actions'),
+      ],
+    },
+    {
+      ...tsx(
+        'a button in the identifier of a record page and in the description of a form page',
+        `import {Button, FormPage, RecordPage} from '@meimberg/ui'
+export const A = () => <RecordPage title="Order" identifier={<>A-17 <Button>Copy</Button></>} sections={[]} />
+export const B = () => <FormPage title="New order" description={<Button>Template</Button>} form={form} sections={[]} />`,
+      ),
+      errors: [passive('Button', 'RecordPage', 'identifier', 'actions'), passive('Button', 'FormPage', 'description', 'footerActions')],
+    },
+    {
+      ...tsx(
         'library from a module named in sources',
         `import {CollectionTiles} from '../../index'
 export default () => <CollectionTiles renderTile={row => ({title: row.title, body: <button>Open</button>})} />`,

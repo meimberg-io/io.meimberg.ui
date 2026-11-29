@@ -23,9 +23,9 @@ describe('IconByName', () => {
   })
 
   it('loads the icon by kebab-case name at the default md size', async () => {
-    const svg = await renderLoaded(<IconByName name="lightbulb" className="text-primary" />)
+    const svg = await renderLoaded(<IconByName name="lightbulb" className="text-primary-text" />)
     expect(svg?.getAttribute('width')).toBe('16')
-    expect(svg?.getAttribute('class')).toContain('text-primary')
+    expect(svg?.getAttribute('class')).toContain('text-primary-text')
     expect(svg?.getAttribute('aria-hidden')).toBe('true')
   })
 

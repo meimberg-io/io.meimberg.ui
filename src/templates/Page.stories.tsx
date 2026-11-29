@@ -1,7 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
 import {Page} from './Page'
-import {TileGrid} from '../layout/TileGrid'
+import {TileGrid} from '../organisms/TileGrid'
 import {SubNavLayout} from './SubNavLayout'
 import {Avatar} from '../atoms/Avatar'
 import {InfoBanner} from '../molecules/InfoBanner'

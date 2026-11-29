@@ -8,7 +8,7 @@ import {TileGrid, type TileDef} from './TileGrid'
 import {Cloud, Zap, FileText, Globe, Grid3x3, Mail, CheckSquare, Star} from '../particles/icons'
 
 const meta: Meta<typeof TileGrid> = {
-  title: '02 Layout/TileGrid',
+  title: '06 Organisms/TileGrid',
   component: TileGrid,
   parameters: {layout: 'padded'},
 }

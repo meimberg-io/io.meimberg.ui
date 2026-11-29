@@ -297,6 +297,57 @@ const noRawMotion = {
   },
 }
 
+// The fill colour of a tone (`--primary`, `--success`, `--warning`, `--info`,
+// `--destructive`) is made for surfaces, tints, borders and dots; as a text or
+// icon colour it falls below 4.5:1 on neutral surfaces. Text and icons in a
+// tone use `text-<tone>-text`. Only class contexts are checked, as for
+// `no-raw-motion`; `text-<tone>-foreground` and `text-<tone>-text` do not match,
+// because the class must end after the tone.
+const TONES = ['primary', 'success', 'warning', 'info', 'destructive']
+const TONE_TEXT = new RegExp(String.raw`(?<![\w-])text-(${TONES.join('|')})(?![\w-])`, 'g')
+
+const noRawToneText = {
+  meta: {
+    type: 'problem',
+    fixable: 'code',
+    docs: {
+      description:
+        'Disallow the fill colour of a tone as text colour (`text-success` and the like) in class contexts; use `text-<tone>-text`.',
+    },
+    schema: [],
+    messages: {
+      toneText:
+        '`text-{{tone}}` uses the fill colour of the tone as text colour and falls below a contrast of 4.5:1. Use `text-{{tone}}-text` for text and icons in the tone; `bg-{{tone}}` with `text-{{tone}}-foreground` is the filled surface.',
+    },
+  },
+  create(context) {
+    const {sourceCode} = context
+    function check(node) {
+      const text = sourceCode.getText(node)
+      const matches = [...text.matchAll(TONE_TEXT)]
+      if (matches.length === 0 || !isClassContext(node, sourceCode.getAncestors(node))) return
+      const start = node.range[0]
+      for (const match of matches) {
+        const from = start + match.index
+        const to = from + match[0].length
+        context.report({
+          node,
+          loc: {start: sourceCode.getLocFromIndex(from), end: sourceCode.getLocFromIndex(to)},
+          messageId: 'toneText',
+          data: {tone: match[1]},
+          fix: fixer => fixer.replaceTextRange([from, to], `text-${match[1]}-text`),
+        })
+      }
+    }
+    return {
+      Literal(node) {
+        if (typeof node.value === 'string') check(node)
+      },
+      TemplateElement: check,
+    }
+  },
+}
+
 // The list rules look at components of the library. A component counts as one
 // when its name is imported from a module whose specifier matches one of the
 // `sources` patterns (default: the root barrel `@meimberg/ui`); a renamed
@@ -782,18 +833,21 @@ const RENDER_ZONES = new Map([
   ['RowList', new Map([['renderRow', 'rowActions']])],
 ])
 const HEADER_PASSIVE = new Map([
+  ['title', 'actions'],
   ['description', 'actions'],
   ['leading', 'actions'],
 ])
+const RECORD_HEADER_PASSIVE = new Map([...HEADER_PASSIVE, ['identifier', 'actions']])
 const PASSIVE_ZONES = new Map([
   ['Page', HEADER_PASSIVE],
   ['PageHeader', HEADER_PASSIVE],
   ['ListPage', HEADER_PASSIVE],
   ['ListDetailPage', HEADER_PASSIVE],
-  ['RecordPage', HEADER_PASSIVE],
-  ['FormPage', HEADER_PASSIVE],
-  ['FormDialog', new Map([['headerEnd', 'headerActions'], ['caption', 'headerActions']])],
-  ['DetailPanel', new Map([['identifier', 'actions']])],
+  ['RecordPage', RECORD_HEADER_PASSIVE],
+  ['FormPage', new Map([...HEADER_PASSIVE.keys()].map(prop => [prop, 'footerActions']))],
+  ['CollectionSection', new Map([['title', 'actions'], ['description', 'actions']])],
+  ['FormDialog', new Map([['title', 'headerActions'], ['headerEnd', 'headerActions'], ['caption', 'headerActions']])],
+  ['DetailPanel', new Map([['title', 'actions'], ['identifier', 'actions']])],
   ['SectionCardHeader', new Map([['title', 'actions'], ['subtitle', 'actions']])],
   ...['CollectionTiles', 'CollectionList', 'RowList', 'CollectionTable', 'DataTable'].map(component => [
     component,
@@ -958,6 +1012,7 @@ export const plugin = {
   rules: {
     'no-server-icon-props': noServerIconProps,
     'no-raw-motion': noRawMotion,
+    'no-raw-tone-text': noRawToneText,
     'no-free-list-slots': noFreeListSlots,
     'intro-is-passive': introIsPassive,
     'collection-needs-list': collectionNeedsList,
@@ -1002,6 +1057,27 @@ export function motionRules(files, {ignores = []} = {}) {
       ignores,
       plugins: {meimberg: plugin},
       rules: {'meimberg/no-raw-motion': 'error'},
+    },
+  ]
+}
+
+/**
+ * Flat-config block for the colour rule: reports the fill colour of a tone as
+ * text colour (`text-success` instead of `text-success-text`).
+ *
+ *   ...colorRules(['src/**\/*.{ts,tsx}'], {ignores: ['src/legacy/**']})
+ *
+ * @param {string[]} files Globs of the files to check.
+ * @param {{ignores?: string[]}} [options] Globs exempt from the rule.
+ */
+export function colorRules(files, {ignores = []} = {}) {
+  return [
+    {
+      name: '@meimberg/ui/color',
+      files,
+      ignores,
+      plugins: {meimberg: plugin},
+      rules: {'meimberg/no-raw-tone-text': 'error'},
     },
   ]
 }
@@ -1076,6 +1152,7 @@ export const recommended = [
       ],
       'no-restricted-syntax': ['error', ...restrictedSyntax],
       'meimberg/no-raw-motion': 'warn',
+      'meimberg/no-raw-tone-text': 'warn',
       'meimberg/no-free-list-slots': 'warn',
       'meimberg/intro-is-passive': 'warn',
       'meimberg/collection-needs-list': 'warn',

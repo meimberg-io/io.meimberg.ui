@@ -69,7 +69,7 @@ export const Removable: Story = {
               {f}
             </Chip>
           ))}
-          <Chip tone="neutral" leading={<BadgeDot className="text-success" />} onRemove={() => {}}>
+          <Chip tone="neutral" leading={<BadgeDot className="text-success-text" />} onRemove={() => {}}>
             Status: open
           </Chip>
         </div>

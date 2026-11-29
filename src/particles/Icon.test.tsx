@@ -36,8 +36,8 @@ describe('Icon atom', () => {
   })
 
   it('forwards className', () => {
-    const {container} = render(<Icon icon={Inbox} className="text-primary" />)
-    expect(container.querySelector('svg')?.getAttribute('class')).toContain('text-primary')
+    const {container} = render(<Icon icon={Inbox} className="text-primary-text" />)
+    expect(container.querySelector('svg')?.getAttribute('class')).toContain('text-primary-text')
   })
 
   it('re-exports Lucide icon components from the icons barrel', () => {

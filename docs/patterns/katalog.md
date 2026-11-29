@@ -66,7 +66,7 @@ Der Rahmen umgibt jeden Seitentyp und gehört zu keinem.
 | Zone | Inhalt | Stand in `@meimberg/ui` |
 | --- | --- | --- |
 | Navigation | Bereiche der Anwendung, Favoriten, Arbeitsbereichswechsel | `AppSidebar` |
-| Kopfzeile | Brotkrumen links, globale Aktionen und Benutzermenü rechts | `AppShell`, `Breadcrumbs`, `UserMenu` |
+| Kopfzeile | Brotkrumen links, globale Aktionen und Benutzermenü rechts | `AppShell`: `headerStart` mit `Breadcrumbs`, am Ende die Zone `headerActions` (Aktionen als Daten, als Icon-Knöpfe in der Größe der Leiste), danach `themeToggle` und `userMenu` (die Props von `UserMenu`) |
 | Globale Suche | Suche über alle Sammlungen und alle Aktionen, siehe `R-24 Tastatur und Command-Palette` | `CommandPalette` in `AppShell`, `ShortcutOverview` |
 | Unterrahmen | Zweite Navigationsebene für Einstellungen | `SubNavLayout` |
 
@@ -80,12 +80,12 @@ Zeigt eine Sammlung. Die Zonen stehen in dieser Reihenfolge von oben nach unten.
 
 | Zone | Inhalt | Ruhezustand | Stand in `@meimberg/ui` |
 | --- | --- | --- | --- |
-| Seitenkopf | Titel, Beschreibung, rechts die Anlegen-Aktion | sichtbar | `Page`, `PageHeader` |
+| Seitenkopf | Titel, Beschreibung, rechts die Anlegen-Aktion | sichtbar | `Page`, `PageHeader`; Aktionen als Daten, die Aktion mit `create` bekommt das Kürzel `C` |
 | Ansichtenleiste | Gespeicherte Ansichten als Tabs | sichtbar ab der zweiten Ansicht oder sobald der Zustand von der gespeicherten Ansicht abweicht | `ViewTabs` |
 | Einstieg | Kennzahlen zur Sammlung | ausgeblendet, wenn leer | `ListPage` Slot `intro` |
-| Werkzeugleiste | Vier Gruppen in fester Reihenfolge: Filter, Anzeige, Suche, Aktionen | sichtbar | `Toolbar` mit `FilterMenu`, `DisplayMenu`, Suche und `toolbarActions` |
-| Filterzeile | Teil der Werkzeugleiste: aktive Filter als entfernbare Chips, soweit kein sichtbarer angehefteter Filter sie schon zeigt, dazu eine abweichende Sortierung | ausgeblendet, wenn leer | `FilterBar` Slot `below` |
-| Inhalt | Die Sammlung in einer Ansichtsart | sichtbar | `DataTable`, `TileGrid` |
+| Werkzeugleiste | Vier Gruppen in fester Reihenfolge: Filter, Anzeige, Suche, Aktionen | sichtbar | `Toolbar`, von `ListPage` selbst gerendert: angeheftete Filter als Schnellfilter mit Überlauf in „Weitere Filter“, `FilterMenu`, `DisplayMenu`, Suche (abschaltbar mit `search`) und `toolbarActions` |
+| Filterzeile | Teil der Werkzeugleiste: aktive Filter als entfernbare Chips, soweit kein sichtbarer angehefteter Filter sie schon zeigt, dazu eine abweichende Sortierung | ausgeblendet, wenn leer | `FilterRow`, von `ListPage` unter der Werkzeugleiste gerendert |
+| Inhalt | Die Sammlung in einer Ansichtsart | sichtbar | `ListPage` `content` mit einem Inhalt-Baustein je Ansichtsart: `CollectionTable`, `CollectionList`, `CollectionTiles` |
 | Auswahlleiste | Anzahl der gewählten Datensätze und Sammelaktionen | nur bei Auswahl | `BulkActionBar` |
 | Fuß | Anzahl, Summen, Blättern oder Nachladen | sichtbar | `ListFooter`; in der Tabelle stehen die Summen unter den Spalten |
 | Seitenleiste | Auswertung der Sammlung nach Merkmalen | eingeklappt | `ListAside` mit `CollectionBreakdown`, Schalter in der Werkzeugleiste |
@@ -113,7 +113,7 @@ Zeigt einen Datensatz vollständig.
 
 | Zone | Inhalt | Stand in `@meimberg/ui` |
 | --- | --- | --- |
-| Datensatzkopf | Kennung, Titel, Status als Anzeige, Aktionen, Blättern im Listenkontext | `RecordPage` mit `identifier`, `title`, `status`, `actions`, `paging` und `back`; mit `titleField` ist der Titel ein Feld |
+| Datensatzkopf | Kennung, Titel, Status als Anzeige, Aktionen, Blättern im Listenkontext | `RecordPage` mit `identifier`, `title`, `status` (Beschreibungen einer `MetaRow`), `actions` als Daten, `paging` und `back`; mit `titleField` ist der Titel ein Feld |
 | Kennzahlen | Wenige Kacheln zum Datensatz, nur wenn er selbst etwas zusammenfasst | `RecordPage` `kpis` mit `KpiTile` |
 | Hauptbereich | Inhalt in Abschnitten, etwa Beschreibung, Felder nach Thema, Kind-Sammlungen | `RecordPage` `sections`: Felder als `RecordFields`, eigener Inhalt, Kind-Sammlung als `CollectionSection` oder `RecordRows`, angeheftete Aktion als `ActionInputForm`; Tabs ab dem achten Abschnitt |
 | Eigenschaftenspalte | Kurze Felder, die den Datensatz einordnen: Status, Zuständige, Termine, Verknüpfungen | `RecordPage` `properties`, schmal unter dem Hauptbereich |
@@ -156,7 +156,7 @@ Erklärte Ausnahme für Editoren, Zeichenflächen, Regel-Baukästen und Auswertu
 
 ### ST-08 Inhaltsseite
 
-Zeigt Lesetext: Hilfe, Neuigkeiten, rechtliche Hinweise, Dokumente. Zonen: Seitenkopf, Text in Lesebreite, bei langen Texten ein Inhaltsverzeichnis am Rand. In `@meimberg/ui` deckt `Page` mit `markdown-renderer` das ab.
+Zeigt Lesetext: Hilfe, Neuigkeiten, rechtliche Hinweise, Dokumente. Zonen: Seitenkopf, Text in Lesebreite, bei langen Texten ein Inhaltsverzeichnis am Rand. In `@meimberg/ui` deckt `Page` mit `MarkdownRenderer` aus `@meimberg/ui/atoms/markdown-renderer` das ab; ein Inhaltsverzeichnis am Rand fehlt.
 
 ## Ansichtsarten
 
@@ -164,9 +164,9 @@ Eine Sammlung hat eine oder mehrere Ansichtsarten. Der Wechsel steht in der Grup
 
 | Kennung | Ansichtsart | Wann | Stand in `@meimberg/ui` |
 | --- | --- | --- | --- |
-| `AA-01` | Tabelle | Viele Felder je Datensatz, Vergleich über Spalten, Summen | `DataTable` mit Sortierung, Auswahl, Gruppierung mit Summen, festen Spalten und Virtualisierung |
-| `AA-02` | Zeilenliste | Ein Titel und wenige Merkmale je Datensatz | über `DataTable` oder eigene Zeilen |
-| `AA-03` | Kartenraster | Bild oder Vorschau zählt mehr als Vergleich | `TileGrid`, `SelectableTile` |
+| `AA-01` | Tabelle | Viele Felder je Datensatz, Vergleich über Spalten, Summen | `CollectionTable` an der Sammlung, darunter `DataTable` mit Sortierung, Auswahl, Gruppierung mit Summen, festen Spalten, Zellbearbeitung und Virtualisierung |
+| `AA-02` | Zeilenliste | Ein Titel und wenige Merkmale je Datensatz | `CollectionList`; die Zeile beschreibt die Anwendung als `RowParts` mit `renderRow`, die Liste gibt Form und Abstand vor. `RowList` zeigt Zeilen ohne Sammlung, etwa in einem `Dashlet` |
+| `AA-03` | Kartenraster | Bild oder Vorschau zählt mehr als Vergleich | `CollectionTiles`; die Kachel beschreibt die Anwendung als `TileParts` mit `renderTile` (Kopf mit Titel, Meta und Menü, darunter Inhalt und Fuß); mit `layout="flow"` brechen kleine Einträge wie Wörter um. `SelectableTile` als einzelne wählbare Kachel |
 | `AA-04` | Board | Datensätze wandern durch Zustände | fehlt |
 | `AA-05` | Kalender | Datensätze haben einen Termin | fehlt |
 | `AA-06` | Zeitachse | Datensätze haben Beginn und Ende | fehlt |
@@ -179,7 +179,7 @@ Eine Sammlung hat eine oder mehrere Ansichtsarten. Der Wechsel steht in der Grup
 | --- | --- | --- |
 | `R-01` | **Vier Dinge getrennt.** Ansicht, Filter, Anzeige und Aktion haben je einen eigenen Ort. Die Ansicht steht in der Ansichtenleiste, die anderen drei in getrennten Gruppen der Werkzeugleiste. | Die Bestandsanwendung mischt alle vier in einem Panel; Linear trennt sie. |
 | `R-02` | **Eine Filterleiste je Sammlung.** Alle Filter und die Suche gehören zur Werkzeugleiste und haben nur dort ihren Zustand. Die Filterzeile zeigt, was gesetzt ist. Kacheln nach `R-06` und der Dialog nach `R-28` setzen Filter dieser Leiste und führen keine eigenen. | Fiori Filter Bar; Pulse hat auf Todo und Inbox mehrere Filterorte. |
-| `R-03` | **Überlauf der Filter.** Sichtbar sind die angehefteten Filter der Ansicht. Sie laufen in eine zweite Zeile, bevor einer hinter den Filter-Knopf rückt; der Knopf zeigt dann, wie viele fehlen. Filter-Knopf, Anzeige, Suche und Aktionen bleiben in der ersten Zeile. Ein Ja-Nein-Feld erscheint als zwei Chips „Ja" und „Nein". Weitere Filter kommen über „Filter hinzufügen" und erscheinen in der Filterzeile. | Die Ticketliste der Bestandsanwendung bricht in zwei Zeilen um; Fiori „Filter anpassen". |
+| `R-03` | **Überlauf der Filter.** Sichtbar sind die angehefteten Filter der Ansicht als Schnellfilter, ohne Auswahl des Operators und alle in einer Form. Sie bleiben in einer Zeile mit Filter-Knopf, Anzeige, Suche und Aktionen; was nicht passt, rückt vom Ende her in ein Menü „Weitere Filter“, das zeigt, wie viele seiner Bedingungen gesetzt sind. Ein Ja-Nein-Feld erscheint als ein Schalter. Weitere Filter und die Operatoren kommen über „Filter hinzufügen" und erscheinen in der Filterzeile. | Die Ticketliste der Bestandsanwendung bricht in zwei Zeilen um; Fiori „Filter anpassen". In `@meimberg/ui` seit `S-07` nach `E-08`: `Toolbar`, angeheftete Filter als Vorgabe an der Sammlung (`pinnedFilters`). |
 | `R-04` | **Abhängige Filter.** Ein Filter, der von einem anderen abhängt, steht in derselben Leiste. Er ist gesperrt, bis der andere gesetzt ist, und schränkt dann nur seine Werteliste ein. Ändert sich der andere, gilt `R-27 Abhängige Felder` sinngemäß. | Pulse Garden: Status erscheint erst nach der Stage. |
 | `R-05` | **Mehrfachwerte.** Jeder Auswahlfilter nimmt mehrere Werte. Ein Zusatzknopf für einen zweiten Wert entfällt. | Die Bestandsanwendung hat „+" neben fast jedem Filter. |
 | `R-06` | **Kennzahl als Filter.** Eine Kachel im Einstieg darf filtern. Sie setzt dann einen Filter der Werkzeugleiste und erscheint in der Filterzeile. Einen eigenen Filterzustand hat sie nicht. | Pulse `ContextCardsStrip` und `InboxStatsBar`. |
@@ -220,8 +220,8 @@ Eine Sammlung hat eine oder mehrere Ansichtsarten. Der Wechsel steht in der Grup
 | `R-22` | **Dichte.** Es gibt zwei Stufen, bequem und dicht. Die Stufe gehört zur Ansicht und wirkt auf Zeilenhöhe, Feldhöhe und Abstände. | Die Bestandsanwendung braucht die dichte Stufe, Linear und Pulse die bequeme. |
 | `R-23` | **Meldungen.** Das Ergebnis einer Aktion erscheint als vergängliche Meldung. Ein Zustand der Seite steht als Banner an einem festen Platz unter dem Seitenkopf oder Datensatzkopf. Meldungen stapeln sich nicht dauerhaft über dem Inhalt. | Die Bestandsanwendung zeigt zwei Banner über der Ticketliste. |
 | `R-24` | **Tastatur und Command-Palette.** Jede Hauptaktion eines Seitentyps hat ein Kürzel; die Kürzel stehen in der Tabelle unter den Regeln. Die Command-Palette kennt jede Navigation und jede Aktion der aktuellen Seite und der aktuellen Auswahl und sucht über die Datensätze aller Sammlungen. Zeilenmenü, Kontextmenü und Command-Palette zeigen dieselben Aktionen. Eine Taste gehört der Seite vorne; ein Dialog davor behält seine Tasten. | Linear, Twenty, Attio; in Pulse fehlt beides. In `@meimberg/ui`: `CommandPalette` und `ShortcutOverview` in `AppShell`, die Seitentypen melden ihre Kürzel selbst an. |
-| `R-25` | **Leer, Laden, Fehler.** Jede Zone mit Daten hat diese drei Zustände in einheitlicher Form. | `EmptyState`, `Skeleton`, `RouteErrorState` sind vorhanden, aber nicht an die Zonen gebunden. Für eine ganze Route stehen `RouteErrorState`, `NotFoundState` und `NoAccessState` in einer Form, im Rahmen oder als einzelne Karte (`SingleCardPage`). |
-| `R-26` | **Schmale Bildschirme.** Die Tabelle wird zur Kartenliste, die Werkzeugleiste zu einem Blatt, die Eigenschaftenspalte rutscht unter den Hauptbereich. | `DataTable` setzt den ersten Teil um. |
+| `R-25` | **Leer, Laden, Fehler.** Jede Zone mit Daten hat diese drei Zustände in einheitlicher Form. | In `@meimberg/ui` an die Zonen gebunden: Die Inhalt-Bausteine einer Sammlung zeigen Laden, Fehler mit erneutem Versuch und Leer aus `loading` und `error` der Sammlung, Leer unterschieden in „nichts da“ (`emptyAll`) und „nichts passt“ (`empty`); `Dashlet` mit `loading` und `empty`, `RecordHistory` mit eigenem Leer- und Ladezustand. Bevor eine Sammlung da ist, steht `ListPageSkeleton`. Für eine ganze Route stehen `RouteErrorState`, `NotFoundState` und `NoAccessState` in einer Form, im Rahmen oder als einzelne Karte (`SingleCardPage`). |
+| `R-26` | **Schmale Bildschirme.** Die Tabelle wird zur Kartenliste, die Werkzeugleiste zu einem Blatt, die Eigenschaftenspalte rutscht unter den Hauptbereich. | In `@meimberg/ui` alle drei: `DataTable` als Kartenliste, `Toolbar` als Suche und ein Knopf zu einem Blatt mit Filtern und Anzeige, `RecordPage` mit der Eigenschaftenspalte unter dem Hauptbereich. Der Server rendert Tabelle und Werkzeugleiste in beiden Formen, CSS zeigt die passende. |
 | `R-30` | **Eigene Bausteine der Anwendung.** Fachinhalt gehört in die Anwendung: wie eine Karte, eine Kachel oder ein Fortschritt aussieht. Mechanik gehört in die Bibliothek: filtern, gruppieren, auswählen, Ansichten speichern. Ein eigener Baustein besteht aus Atoms und Molecules der Bibliothek, füllt eine Zone und verändert sie nicht. Braucht eine zweite Anwendung ihn genauso, wandert er in die Bibliothek. | Pulse hat eigene Karten für Missions und Kontexte, aber auch zwei eigene Gruppierungs-Umschalter und eigene Ansichten-Tabs. |
 
 ### Kürzel der Seitentypen
@@ -240,13 +240,17 @@ Festgehalten mit `S-05`. Eine Anwendung vergibt keines davon selbst; eigene Akti
 | Öffnen, vollständig öffnen | Eingabe, Cmd+Eingabe | `ST-01`, `ST-02` |
 | Zurück zur Liste, Detail schließen | Escape | `ST-02`, `ST-03`, Dialoge |
 | Formular speichern | Cmd+S | `ST-02`, `ST-03`, `ST-04` beim ausdrücklichen Speichern |
+| Formular absenden, Mitteilung senden | Cmd+Eingabe | Dialog und Formular, die es einschalten (`submitShortcut`); Eingabe im Verlauf der Datensatzseite |
+| Position nach oben und unten verschieben | Alt+Pfeil hoch, Alt+Pfeil runter | bearbeitbare Kind-Zeilen (`RecordRows`) |
+| Seitenleiste ein- und ausklappen | Cmd+B | alle, im Rahmen; nicht beim Tippen |
 
-Eine Taste ohne Cmd, Strg oder Alt gilt nicht, solange der Fokus in einem Textfeld, einer Auswahlliste oder einem Menü steht.
+Cmd steht auf anderen Systemen für Strg. Eine Taste ohne Cmd, Strg oder Alt gilt nicht, solange der Fokus in einem Textfeld, einer Auswahlliste oder einem Menü steht.
 
 ## Wie der Katalog durchgesetzt wird
 
 - **Slots statt freier Kinder.** Ein Seitentyp ist eine Komponente mit festen Zonen. `ListPage`, `ListDetailPage`, `RecordPage` und `FormPage` arbeiten so; `Page` behält freien Inhalt für Übersicht und Inhaltsseite.
-- **Lint-Regeln.** Was eine Regel verbietet, meldet `@meimberg/ui/eslint`, etwa freie Slots an einer Listenseite oder eine Sammlung ohne Liste.
+- **Beschreibungen statt freier Elemente.** Leisten, Reihen und Kacheln nehmen Felder, Aktionen und Optionen als Daten und geben jedem Eintrag Größe, Form und Abstand vor (`E-08` im [Konzept](../v4-konzept.md#e-08-der-behälter-bestimmt-die-form-seiner-einträge)).
+- **Lint-Regeln.** Was eine Regel verbietet, meldet `@meimberg/ui/eslint`, etwa freie Slots an einer Listenseite, eine Sammlung ohne Liste oder eigene Knöpfe in einer Zone, die Aktionen nimmt.
 - **Ausnahmen sind sichtbar.** Eine Maske, die keinen Seitentyp trifft, nutzt `ST-07 Arbeitsfläche` und steht im Abgleich der Anwendung.
 
 ## Quellen
