@@ -22,11 +22,15 @@ export interface PercentFormatOptions {
   basis?: 'fraction' | 'percent'
 }
 
-export type DurationDisplay = 'hm' | 'decimal'
+/** `hm`: 1:30. `decimal`: 1.5 hours. `units`: hours and minutes named, e.g. "1 hr 30 min", "1 Std. 30 Min.". */
+export type DurationDisplay = 'hm' | 'decimal' | 'units'
 
 export interface DurationFormatOptions {
   locale: string
-  /** `hm`: 1:30. `decimal`: 1.5 with the locale's decimal separator. Default `hm`. */
+  /**
+   * `hm`: 1:30. `decimal`: 1.5 with the locale's decimal separator. `units`: hours and minutes with the locale's short
+   * unit names, a part that is zero left out. Default `hm`.
+   */
   display?: DurationDisplay
 }
 
@@ -80,12 +84,22 @@ export function formatPercent(
   }).format(basis === 'percent' ? value / 100 : value)
 }
 
+/** "1 hr 30 min": the hours and the minutes of `total` minutes, each left out while it is zero, 0 as minutes. */
+function durationUnits(total: number, locale: string): string {
+  const hours = Math.floor(total / 60)
+  const minutes = total % 60
+  const unit = (value: number, name: 'hour' | 'minute') => numberFormat(locale, {style: 'unit', unit: name, unitDisplay: 'short'}).format(value)
+  if (hours === 0) return unit(minutes, 'minute')
+  return minutes === 0 ? unit(hours, 'hour') : `${unit(hours, 'hour')} ${unit(minutes, 'minute')}`
+}
+
 /** Formats a duration given in minutes. */
 export function formatDuration(minutes: number | null | undefined, {locale, display = 'hm'}: DurationFormatOptions): string {
   if (isMissing(minutes)) return EMPTY_VALUE
   if (display === 'decimal') return formatNumber(minutes / 60, {locale, decimals: 2})
   const sign = minutes < 0 ? '-' : ''
   const total = Math.round(Math.abs(minutes))
+  if (display === 'units') return `${sign}${durationUnits(total, locale)}`
   return `${sign}${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 

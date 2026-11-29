@@ -175,7 +175,7 @@ describe('Ticket', () => {
     await user.click(within(bar).getByRole('button', {name: 'Speichern'}))
     await waitFor(() => expect(heading()).toHaveTextContent('Einrichtung beim Kunden abschließen'))
     expect(document.querySelector('[data-slot="save-bar"]')).toBeNull()
-    expect(history()).toHaveTextContent(/hat Titel von .* geändert/)
+    expect(history()).toHaveTextContent(/Titel .* → Einrichtung beim Kunden abschließen/)
   })
 
   it('shows what the server refuses at the fields and in the overview', async () => {
@@ -252,7 +252,7 @@ describe('Ticket', () => {
     await user.click(await screen.findByRole('option', {name: 'In Prüfung'}))
     await user.click(workflow.getByRole('button', {name: 'Ausführen'}))
     await waitFor(() => expect(document.querySelector('[data-slot="meta"]')).toHaveTextContent('In Prüfung'))
-    expect(history()).toHaveTextContent(/hat Status von In Arbeit auf In Prüfung geändert/)
+    expect(history()).toHaveTextContent('Status In Arbeit → In Prüfung')
   })
 
   it('asks for a message when the step is a question to the customer', async () => {

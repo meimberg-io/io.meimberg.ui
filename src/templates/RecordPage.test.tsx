@@ -557,7 +557,8 @@ describe('RecordPage', () => {
       const form = container.querySelector('form') as HTMLFormElement
       expect(form.firstElementChild).toBe(summary)
       await user.click(within(summary).getByRole('button', {name: 'Owner: Unknown person'}))
-      await waitFor(() => expect(screen.getByLabelText('Owner')).toHaveFocus())
+      // The property column reads quietly in every form: the jump lands on the row that opens the field.
+      await waitFor(() => expect(screen.getByRole('button', {name: /^Edit Owner/})).toHaveFocus())
     })
 
     it('jumps from the overview into a field of a closed tab and opens the tab', async () => {

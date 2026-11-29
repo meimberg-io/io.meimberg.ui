@@ -16,6 +16,7 @@ import {filterOperators} from '../../lib/collection'
 import type {FilterCondition, FilterOperator} from '../../lib/collection'
 import {maxFilterValues} from '../../lib/collection-state'
 import type {FieldDefinition} from '../../lib/fields'
+import type {Pressure} from '../../lib/visual-language'
 
 /** Height, radius, padding and type of every quick filter of a toolbar: pill, chip and toggle alike. */
 export const QUICK_FILTER_FORM =
@@ -26,6 +27,22 @@ export const QUICK_FILTER_IDLE = 'border-border bg-card text-muted-foreground ho
 
 /** A quick filter that carries a condition: the tint of a pressed chip. */
 export const QUICK_FILTER_ACTIVE = 'border-primary/30 bg-primary/10 text-primary-text'
+
+/** A pressed chip of a level of the pressure scale: the border in the level's colour, its tint, the text in its text colour. */
+export const QUICK_FILTER_PRESSED: Record<Pressure, string> = {
+  1: 'border-pressure-1 bg-[color-mix(in_srgb,var(--pressure-1)_10%,var(--card))] text-pressure-1-text',
+  2: 'border-pressure-2 bg-[color-mix(in_srgb,var(--pressure-2)_10%,var(--card))] text-pressure-2-text',
+  3: 'border-pressure-3 bg-[color-mix(in_srgb,var(--pressure-3)_10%,var(--card))] text-pressure-3-text',
+  4: 'border-pressure-4 bg-[color-mix(in_srgb,var(--pressure-4)_10%,var(--card))] text-pressure-4-text',
+}
+
+/** The mark of a chip of a level of the pressure scale: an icon in the level's colour. */
+export const QUICK_FILTER_PRESSURE_ICON: Record<Pressure, string> = {
+  1: 'text-pressure-1',
+  2: 'text-pressure-2',
+  3: 'text-pressure-3',
+  4: 'text-pressure-4',
+}
 
 const SET_OPERATORS = new Set<FilterOperator>(['in', 'notIn', 'all'])
 const NO_VALUE_OPERATORS = new Set<FilterOperator>(['empty', 'notEmpty'])

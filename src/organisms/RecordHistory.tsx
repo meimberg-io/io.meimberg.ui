@@ -24,6 +24,15 @@
 // loading: inside a section that names them, or under a small heading of its
 // own when it has a `title`. `limit` keeps the newest entries of those the
 // filter keeps.
+//
+// The full form is one card: its title and the filter in the head, the
+// composer as one framed input, then the timeline. A hairline runs through the
+// markers, one size for everyone (`EventMarker`): a person by picture or
+// initials, a system by the glyph of its origin. Each day opens with its name
+// and a hairline. Every entry reads the same way: marker, who in bold, what,
+// when muted; a note stands in a bubble, a change in one line whose values
+// read as their field's role does (a priority as its dot and word, a due date
+// as its date, a context as its tile).
 
 import {
   Fragment,
@@ -39,23 +48,25 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import {Avatar} from '../atoms/Avatar'
 import {Button} from '../atoms/Button'
+import {DueLabel} from '../atoms/DueLabel'
 import {SegmentedControl} from '../atoms/SegmentedControl'
-import {TextField} from '../atoms/TextField'
 import {useRecordFormContext} from '../hooks/form-context'
 import {useLabels, useUiLocale} from '../i18n/context'
-import {initialsOf} from '../internal/data-table/cell-format'
+import {fillLabel} from '../internal/collection/labels'
+import {ContextValue, PressureDot, PriorityValue, contextMarkOf, priorityPressureOf} from '../internal/role-value'
+import {SECTION_CARD, SECTION_CARD_BODY, SECTION_CARD_HEAD, SECTION_CARD_TITLE} from '../internal/section-card'
 import {cn} from '../lib/cn'
-import {formatFieldText, isMissingFieldValue, richTextPlainText, type FieldFormatLabels} from '../lib/field-format'
-import {getFieldReference, type FieldDefinition, type FieldReference} from '../lib/fields'
+import {findFieldOption, formatFieldText, isMissingFieldValue, richTextPlainText, type FieldFormatLabels} from '../lib/field-format'
+import {fieldRoleOf, getFieldReference, type FieldDefinition} from '../lib/fields'
 import {EMPTY_VALUE, formatRelativeTime} from '../lib/format'
 import {normalizeSaveResult, saveFailure, type NormalizedSaveResult} from '../lib/form'
 import {historyDays, type RecordFieldChange, type RecordHistoryEntry} from '../lib/record'
 import type {RecordHistoryCompose, RecordHistoryFilter, RecordHistoryLabels, RecordHistoryProps} from '../lib/record-components'
 import {formatShortcut} from '../lib/shortcut'
 import {MarkdownRenderer} from '../atoms/markdown-renderer'
-import {AlertTriangle, Send} from '../particles/icons'
+import {EventMarker} from '../particles/EventMarker'
+import {AlertTriangle, Send, Zap} from '../particles/icons'
 import {Skeleton} from '../ui/skeleton'
 
 export type {RecordHistoryCompose, RecordHistoryFilter, RecordHistoryLabels, RecordHistoryProps} from '../lib/record-components'
@@ -66,15 +77,16 @@ const defaultLabels: RecordHistoryLabels = {
   title: 'History',
   filter: 'Show',
   all: 'All',
-  messages: 'Messages',
+  messages: 'Notes',
   changes: 'Changes',
   today: 'Today',
   yesterday: 'Yesterday',
-  compose: 'Message',
-  composePlaceholder: 'Write a message…',
+  compose: 'Note',
+  composePlaceholder: 'Write a note …',
   send: 'Send',
+  sendHint: '{shortcut} to send',
   sending: 'Sending…',
-  sendFailed: 'The message could not be sent.',
+  sendFailed: 'The note could not be sent.',
   loadMore: 'Load older',
   loading: 'Loading older entries…',
   end: 'Beginning of the history',
@@ -83,9 +95,9 @@ const defaultLabels: RecordHistoryLabels = {
   errorTitle: 'The history could not be loaded.',
   retry: 'Try again',
   system: 'System',
-  changed: 'changed {field} from {from} to {to}',
-  set: 'set {field} to {to}',
-  cleared: 'cleared {field}',
+  changed: '{field} {from} → {to}',
+  set: '{field} {to}',
+  cleared: '{field} cleared',
 }
 
 const defaultFormatLabels: FieldFormatLabels = {yes: 'Yes', no: 'No'}
@@ -94,6 +106,9 @@ const defaultFormatLabels: FieldFormatLabels = {yes: 'Yes', no: 'No'}
 const MAX_VALUE_LENGTH = 120
 
 const SEND_SHORTCUT = 'mod+enter'
+
+/** The glyph of an entry without author and without a glyph of its own origin. */
+const SYSTEM_ICON = Zap
 
 // --- Time --------------------------------------------------------------------
 
@@ -271,17 +286,61 @@ export function RecordHistory<Row>({
   const formatValue = (field: FieldDefinition<unknown> | undefined, value: unknown): ValueText =>
     clip(field === undefined ? looseValueText(value) : formatFieldText(field, value, {locale, labels: formatLabels}))
 
-  const changeSentence = (change: RecordFieldChange): ReactNode[] => {
-    const field = fieldsById.get(change.field)
-    const value = (text: ValueText) => (
+  /** A value of a change as its field's role reads it; the value it changed to carries the colour of its pressure. */
+  const changeValue = (field: FieldDefinition<unknown> | undefined, value: unknown, after: boolean): ReactNode => {
+    const role = field === undefined ? undefined : fieldRoleOf(field)
+    if (field !== undefined && role === 'priority') {
+      const option = findFieldOption(field, value)
+      const pressure = priorityPressureOf(field, option)
+      if (option !== undefined && pressure !== undefined) {
+        return after ? (
+          <span className="font-medium">
+            <PriorityValue label={option.label} pressure={pressure} />
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-foreground">
+            <PressureDot pressure={pressure} />
+            {option.label}
+          </span>
+        )
+      }
+    }
+    // Until the history knows the user's day, a due date reads as its plain date, the same on server and browser.
+    if (field !== undefined && role === 'due' && moment !== null) {
+      return (
+        <DueLabel
+          date={typeof value === 'string' ? value : null}
+          today={moment}
+          timeZone={field.type === 'datetime' ? (field.timeZone ?? timeZone) : undefined}
+          display="date"
+          className="align-[-1px] font-medium"
+        />
+      )
+    }
+    if (field !== undefined && role === 'context') {
+      const mark = contextMarkOf(field, field.type === 'reference' ? value : findFieldOption(field, value))
+      if (mark !== undefined) {
+        return (
+          <span className="font-medium text-foreground">
+            <ContextValue mark={mark} />
+          </span>
+        )
+      }
+    }
+    const text = formatValue(field, value)
+    return (
       <span className="font-medium text-foreground break-words" title={text.full === text.text ? undefined : text.full}>
         {text.text}
       </span>
     )
-    const nodes = {field: <span className="font-medium text-foreground">{field?.label ?? change.field}</span>}
+  }
+
+  const changeSentence = (change: RecordFieldChange): ReactNode[] => {
+    const field = fieldsById.get(change.field)
+    const nodes = {field: <span className="text-secondary-foreground">{field?.label ?? change.field}</span>}
     if (isMissingFieldValue(change.to)) return fillNodes(l.cleared, nodes)
-    if (isMissingFieldValue(change.from)) return fillNodes(l.set, {...nodes, to: value(formatValue(field, change.to))})
-    return fillNodes(l.changed, {...nodes, from: value(formatValue(field, change.from)), to: value(formatValue(field, change.to))})
+    if (isMissingFieldValue(change.from)) return fillNodes(l.set, {...nodes, to: changeValue(field, change.to, true)})
+    return fillNodes(l.changed, {...nodes, from: changeValue(field, change.from, false), to: changeValue(field, change.to, true)})
   }
 
   const renderEntry = (entry: RecordHistoryEntry) => {
@@ -298,69 +357,61 @@ export function RecordHistory<Row>({
         {nowTime === null ? absolute : formatRelativeTime(time, {locale, now: new Date(nowTime)})}
       </time>
     ) : null
+    // The article is named by its author; the marker beside the name says it again only to the eye.
+    const marker = entry.author ? (
+      <EventMarker person={entry.author} label={author} decorative className="relative" />
+    ) : (
+      <EventMarker icon={entry.icon ?? SYSTEM_ICON} label={author} decorative className="relative" />
+    )
+    const who = entry.author ? <span className="font-semibold text-foreground">{author}</span> : null
     const article = (content: ReactNode) => (
       <article
         ref={register}
         tabIndex={-1}
         aria-label={absolute === '' ? author : `${author}, ${absolute}`}
         data-kind={entry.kind}
-        className="flex min-w-0 gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="grid min-w-0 grid-cols-[1.5rem_minmax(0,1fr)] gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
+        {marker}
         {content}
       </article>
     )
 
     if (entry.kind === 'message') {
       return article(
-        <>
-          <AuthorAvatar author={entry.author} label={author} size="md" />
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex flex-wrap items-baseline gap-x-2">
-              <span className="body-sm font-medium text-foreground">{author}</span>
-              {timeNode}
-            </div>
-            <div className="rounded-lg border border-border bg-card px-3 py-2">
-              <MarkdownRenderer value={entry.text ?? ''} typography="damped" />
-            </div>
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="body-sm flex min-h-6 flex-wrap items-center gap-x-1.5">
+            <span className="font-semibold text-foreground">{author}</span>
+            {timeNode}
+          </p>
+          <div data-slot="history-note" className="max-w-[62ch] rounded-[2px_10px_10px_10px] bg-surface-2 px-3 py-2 text-foreground">
+            <MarkdownRenderer value={entry.text ?? ''} typography="damped" />
           </div>
-        </>,
+        </div>,
       )
     }
 
-    const lines = entry.kind === 'change' ? (entry.changes ?? []).map(changeSentence) : [[entry.text ?? '']]
-    const single = lines.length <= 1
+    const what =
+      entry.kind === 'change'
+        ? (entry.changes ?? []).map((change, index) => (
+            <Fragment key={index}>
+              {index > 0 && ', '}
+              {changeSentence(change)}
+            </Fragment>
+          ))
+        : entry.text
     return article(
-      <>
-        <span className="flex w-8 shrink-0 justify-center pt-0.5">
-          <AuthorAvatar author={entry.author} label={author} size="xs" />
-        </span>
-        <div className="body-sm min-w-0 flex-1 text-muted-foreground">
-          {entry.kind === 'event' ? (
-            <p>
-              <span className="text-foreground">{lines[0]}</span>
-              {entry.author && <> · {author}</>}
-              {timeNode && <> · {timeNode}</>}
-            </p>
-          ) : single ? (
-            <p>
-              <span className="font-medium text-foreground">{author}</span> {lines[0]}
-              {timeNode && <> · {timeNode}</>}
-            </p>
-          ) : (
-            <>
-              <p>
-                <span className="font-medium text-foreground">{author}</span>
-                {timeNode && <> · {timeNode}</>}
-              </p>
-              <ul className="mt-0.5 flex flex-col gap-0.5">
-                {lines.map((line, index) => (
-                  <li key={index}>{line}</li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      </>,
+      <p className="body-sm min-w-0 py-0.5 text-secondary-foreground">
+        {who}
+        {who !== null && ' '}
+        {what}
+        {timeNode && (
+          <span className="caption whitespace-nowrap text-muted-foreground">
+            {' · '}
+            {timeNode}
+          </span>
+        )}
+      </p>,
     )
   }
 
@@ -370,7 +421,7 @@ export function RecordHistory<Row>({
   let body: ReactNode
   if (empty && error !== null) {
     body = (
-      <div role="alert" className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-8 text-center">
+      <div role="alert" className="flex flex-col items-center gap-3 px-4 py-6 text-center">
         <AlertTriangle aria-hidden className="size-6 text-destructive-text" />
         <div className="flex flex-col gap-1">
           <p className="body-sm font-medium text-foreground">{error.title ?? l.errorTitle}</p>
@@ -388,7 +439,7 @@ export function RecordHistory<Row>({
       <div aria-busy="true" data-slot="record-history-loading" className="flex flex-col gap-4">
         {[0, 1, 2].map(index => (
           <div key={index} className="flex gap-3">
-            <Skeleton className="size-8 rounded-full" />
+            <Skeleton className="size-6 rounded-full" />
             <div className="flex flex-1 flex-col gap-2">
               <Skeleton className="h-3 w-40" />
               <Skeleton className="h-12 w-full" />
@@ -401,9 +452,7 @@ export function RecordHistory<Row>({
     body = compact ? (
       <p className="body-sm text-muted-foreground">{empty ? l.empty : l.emptyFiltered}</p>
     ) : (
-      <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center body-sm text-muted-foreground">
-        {empty ? l.empty : l.emptyFiltered}
-      </p>
+      <p className="px-4 py-6 text-center body-sm text-muted-foreground">{empty ? l.empty : l.emptyFiltered}</p>
     )
   } else if (compact) {
     body = (
@@ -415,17 +464,18 @@ export function RecordHistory<Row>({
     )
   } else {
     body = (
-      <div className="flex flex-col gap-5">
+      // The hairline through the markers: at the centre of their 24 px column, behind them.
+      <div data-slot="record-history-timeline" className="relative flex flex-col gap-3.5 before:absolute before:top-2 before:bottom-2 before:left-[11.5px] before:w-px before:bg-border">
         {days.map(day => {
           const headingId = `${titleId}-${day.day}`
           return (
-            <div key={day.day} className="flex flex-col gap-3">
+            <div key={day.day} className="flex flex-col gap-3.5">
               {day.day !== '' && (
-                <h3 id={headingId} className="caption font-medium text-muted-foreground">
+                <h3 id={headingId} className="caption flex items-center gap-2.5 pl-9 font-semibold text-secondary-foreground after:h-px after:flex-1 after:bg-border">
                   {dayHeading(day.day, today, l, locale)}
                 </h3>
               )}
-              <ul aria-labelledby={day.day === '' ? undefined : headingId} aria-busy={busy || undefined} className="flex flex-col gap-4">
+              <ul aria-labelledby={day.day === '' ? undefined : headingId} aria-busy={busy || undefined} className="flex flex-col gap-3.5">
                 {day.entries.map(entry => (
                   <li key={entry.id}>{renderEntry(entry)}</li>
                 ))}
@@ -489,10 +539,10 @@ export function RecordHistory<Row>({
       aria-labelledby={titleId}
       data-slot="record-history"
       data-variant="full"
-      className={cn('flex min-w-0 flex-col gap-4', className)}
+      className={cn(SECTION_CARD, 'flex min-w-0 flex-col', className)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={titleId} className="heading-3 text-foreground">
+      <div className={cn(SECTION_CARD_HEAD, 'items-center')}>
+        <h2 id={titleId} className={SECTION_CARD_TITLE}>
           {title ?? l.title}
         </h2>
         <SegmentedControl
@@ -507,31 +557,17 @@ export function RecordHistory<Row>({
           ]}
         />
       </div>
-      {order === 'newest' && composer}
-      {order === 'oldest' && more}
-      {body}
-      {order === 'newest' && more}
-      {order === 'oldest' && composer}
+      <div data-slot="record-history-body" className={cn(SECTION_CARD_BODY, 'flex min-w-0 flex-col gap-4.5')}>
+        {order === 'newest' && composer}
+        {order === 'oldest' && more}
+        {body}
+        {order === 'newest' && more}
+        {order === 'oldest' && composer}
+      </div>
       <p aria-live="polite" className="sr-only">
         {busy && !empty ? l.loading : ''}
       </p>
     </section>
-  )
-}
-
-function AuthorAvatar({author, label, size}: {author: FieldReference | undefined; label: string; size: 'xs' | 'md'}) {
-  return (
-    <span aria-hidden className="shrink-0">
-      <Avatar
-        size={size}
-        shape="circle"
-        src={author?.imageUrl}
-        initials={initialsOf(label)}
-        colorSeed={author?.id}
-        tone={author ? 'auto' : 'neutral'}
-        showTitle={false}
-      />
-    </span>
   )
 }
 
@@ -590,27 +626,75 @@ function HistoryComposer({compose, labels: l}: {compose: RecordHistoryCompose; l
 
   const placeholder = compose.placeholder ?? l.composePlaceholder
   const describedBy = failure === null ? undefined : errorId
+  const author = compose.author
+  const marker = author === undefined ? null : <EventMarker person={author} label={author.label} decorative className="mt-px" />
+
+  const bar = (
+    <div data-slot="record-history-compose-bar" className={cn('flex flex-wrap items-center gap-x-3 gap-y-2', richText ? (author === undefined ? '' : 'pl-8.5') : cn('pr-2 pb-2', author === undefined ? 'pl-3' : 'pl-11.5'))}>
+      {failure !== null ? (
+        <p id={errorId} role="alert" className="mr-auto body-sm text-destructive-text">
+          {failure}
+        </p>
+      ) : (
+        <span aria-hidden data-slot="record-history-send-hint" className="mr-auto caption text-muted-foreground">
+          {fillLabel(l.sendHint, {shortcut: formatShortcut(SEND_SHORTCUT)})}
+        </span>
+      )}
+      <Button
+        size="sm"
+        icon={Send}
+        busy={sending}
+        disabled={blank && !sending}
+        aria-keyshortcuts="Meta+Enter Control+Enter"
+        onClick={() => void send()}
+      >
+        {sending ? l.sending : l.send}
+      </Button>
+    </div>
+  )
+
+  if (richText) {
+    // The editor is a framed input of its own; the marker stands beside it and the bar under it.
+    return (
+      <div data-slot="record-history-compose" className="flex flex-col gap-2" onKeyDownCapture={onKeyDownCapture}>
+        <div className="flex gap-2.5">
+          {marker}
+          <div className="min-w-0 flex-1">
+            <Suspense fallback={<Skeleton className="h-28 w-full rounded-md" />}>
+              <RichTextField
+                value={draft}
+                onChange={setDraft}
+                toolbar="basic"
+                minRows={3}
+                disabled={sending}
+                invalid={failure !== null}
+                placeholder={placeholder}
+                aria-label={l.compose}
+                aria-describedby={describedBy}
+              />
+            </Suspense>
+          </div>
+        </div>
+        {bar}
+      </div>
+    )
+  }
 
   return (
-    <div data-slot="record-history-compose" className="flex flex-col gap-2" onKeyDownCapture={onKeyDownCapture}>
-      {richText ? (
-        <Suspense fallback={<Skeleton className="h-28 w-full rounded-md" />}>
-          <RichTextField
-            value={draft}
-            onChange={setDraft}
-            toolbar="basic"
-            minRows={3}
-            disabled={sending}
-            invalid={failure !== null}
-            placeholder={placeholder}
-            aria-label={l.compose}
-            aria-describedby={describedBy}
-          />
-        </Suspense>
-      ) : (
-        <TextField
-          as="textarea"
-          rows={3}
+    <div
+      data-slot="record-history-compose"
+      data-invalid={failure !== null || undefined}
+      className={cn(
+        'flex flex-col rounded-lg border border-foreground/20 bg-card transition-[border-color,box-shadow]',
+        'focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/15',
+        'data-invalid:border-destructive data-invalid:focus-within:ring-destructive/15',
+      )}
+      onKeyDownCapture={onKeyDownCapture}
+    >
+      <div className="flex gap-2.5 px-3 pt-2.5 pb-1">
+        {marker}
+        <textarea
+          rows={2}
           value={draft}
           onChange={event => setDraft(event.target.value)}
           readOnly={sending}
@@ -618,28 +702,10 @@ function HistoryComposer({compose, labels: l}: {compose: RecordHistoryCompose; l
           aria-label={l.compose}
           aria-invalid={failure !== null || undefined}
           aria-describedby={describedBy}
+          className="min-h-11 max-h-60 min-w-0 flex-1 resize-none border-0 bg-transparent p-0 text-[14px] leading-[22px] text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground"
         />
-      )}
-      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-        {failure !== null && (
-          <p id={errorId} role="alert" className="mr-auto body-sm text-destructive-text">
-            {failure}
-          </p>
-        )}
-        <kbd aria-hidden className="caption font-sans text-muted-foreground">
-          {formatShortcut(SEND_SHORTCUT)}
-        </kbd>
-        <Button
-          size="sm"
-          icon={Send}
-          busy={sending}
-          disabled={blank && !sending}
-          aria-keyshortcuts="Meta+Enter Control+Enter"
-          onClick={() => void send()}
-        >
-          {sending ? l.sending : l.send}
-        </Button>
       </div>
+      {bar}
     </div>
   )
 }

@@ -3,7 +3,7 @@
 // the record carries (text, files, follow-up, the customer's reference). Data
 // only, so the simulated server validates with the same definitions.
 
-import {defineFields, type FieldDefinition, type FieldFile, type FieldOption, type FieldReference, type FieldUploadOptions, type RecordHistoryEntry} from '../../collection'
+import {defineFields, type FieldDefinition, type FieldFile, type FieldOption, type FieldReference, type FieldUploadOptions, type Pressure, type RecordHistoryEntry} from '../../collection'
 import {CUSTOMERS, PEOPLE, customerReference} from '../directory'
 import {tickets} from '../ticketliste/data'
 import {ticketFields, type Ticket} from '../ticketliste/fields'
@@ -125,6 +125,9 @@ export async function uploadTicketFiles(files: File[], {onProgress, signal}: Fie
 /** The fields of the list the record page may change. */
 const EDITABLE = new Set(['title', 'type', 'priority', 'discipline', 'deadline', 'delivery', 'release', 'billing', 'internal', 'planned', 'rate'])
 
+/** The pressure of each priority: it colours the priority wherever the record page shows it. */
+const PRIORITY_PRESSURE: Record<string, Pressure> = {urgent: 1, high: 2, normal: 3, low: 4}
+
 function recordField(field: FieldDefinition<Ticket>): FieldDefinition<TicketRecord> {
   if (field.type === 'reference' || field.type === 'person') {
     switch (field.id) {
@@ -139,6 +142,10 @@ function recordField(field: FieldDefinition<Ticket>): FieldDefinition<TicketReco
     }
   }
   if (field.type === 'multiSelect' && field.id === 'tags') return {...field, editable: true, create: createTag}
+  if (field.type === 'select' && field.id === 'priority') {
+    return {...field, editable: true, role: 'priority', options: field.options.map(option => ({...option, pressure: PRIORITY_PRESSURE[option.value]}))}
+  }
+  if (field.type === 'date' && field.id === 'deadline') return {...field, editable: true, role: 'due'}
   if (field.type === 'percent' && field.id === 'bookedShare') return {...field, display: 'bar'}
   return EDITABLE.has(field.id) ? {...field, editable: true} : field
 }

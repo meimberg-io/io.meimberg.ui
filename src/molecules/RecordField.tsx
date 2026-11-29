@@ -32,6 +32,15 @@
 // `loading` stands the field as a busy placeholder of its input's shape.
 // `collapsed` puts a link-shaped button in its place until the user asks for
 // the field, it holds a value or an error, or `focusField` reveals it.
+//
+// A row of a property column (`layout: 'property'`) is quiet whatever the
+// form's saving: the value reads as text, the row lights up on hover and shows
+// at its end a chevron for a choice or a pencil for anything typed, and a
+// click on the row opens the input. A field with several values stands as its
+// value chips and a dashed chip that adds one.
+//
+// What a value reads as outside a column: a due date as its date in the colour
+// of its pressure, a duration in hours and minutes named.
 
 import {
   createContext,
@@ -55,15 +64,16 @@ import {useKnownOptions, useResolvedRecordForm} from '../hooks/form-context'
 import {useLabels} from '../i18n/context'
 import {fillLabel} from '../internal/collection/labels'
 import {editorKindOf} from '../internal/data-table/cell-edit'
-import {INLINE_FIELD_CONTAINER, INLINE_FIELD_FRAME} from '../internal/inline-field-frame'
+import {INLINE_FIELD_CONTAINER, INLINE_FIELD_FRAME, PROPERTY_EDIT_SLOT, PROPERTY_FIELD_FRAME, PROPERTY_REVEAL} from '../internal/inline-field-frame'
 import {DEFAULT_RECORD_TITLE_LABELS, SaveStatus} from '../internal/record-title'
 import {cn} from '../lib/cn'
 import {isMissingFieldValue} from '../lib/field-format'
-import {dependencyIdsOf, fieldPlaceholderOf, isFieldEditable, multilineRowsOf, numericInputOf, percentDisplayOf, type FieldDefinition} from '../lib/fields'
+import {dependencyIdsOf, fieldPlaceholderOf, fieldRoleOf, isFieldEditable, multilineRowsOf, numericInputOf, percentDisplayOf, type FieldDefinition} from '../lib/fields'
 import {fieldAtPlacement, isFieldVisible, type FieldActionEntry, type FieldEdgeActions, type FieldEditorContext, type FieldPlacement} from '../lib/form'
 import type {FieldSaveStatus, FormFieldBinding, RecordFieldLabels, RecordFieldProps} from '../lib/record-components'
 import {Button} from '../atoms/Button'
-import {AddIcon} from '../particles/icons'
+import {AddIcon, ChevronDown, EditIcon} from '../particles/icons'
+import {DueLabel} from '../atoms/DueLabel'
 import {Skeleton} from '../ui/skeleton'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/tooltip'
 import {FieldActions, FieldInput, FieldValueChips, SelectedOption, fieldActionNow, hasOwnClear} from './FieldInput'
@@ -92,6 +102,7 @@ export const DEFAULT_RECORD_FIELD_LABELS: RecordFieldLabels = {
   pickColor: 'Choose colour',
   colorDefault: 'Use default',
   removeValue: 'Remove {value}',
+  addValue: 'Add',
   optional: 'optional',
   reveal: 'Add {field}',
   loading: 'Loading {field}…',
@@ -248,13 +259,14 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
       </div>
     )
   }
-  const shown = presentation ?? (form.saveMode === 'field' ? 'quiet' : 'control')
-  const quiet = editable && !chip && shown === 'quiet' && hasQuietForm(field)
-  // Among open inputs a value that only reads stands in the frame of a field.
-  const framed = !editable && !chip && shown === 'control'
   const hiddenLabel = placement.labelHidden === true
   // A label column without a visible label would stand empty.
   const inline = !chip && !hiddenLabel && layout === 'inline'
+  const property = !chip && !hiddenLabel && layout === 'property'
+  const shown = presentation ?? (property || form.saveMode === 'field' ? 'quiet' : 'control')
+  const quiet = editable && !chip && shown === 'quiet' && hasQuietForm(field)
+  // Among open inputs a value that only reads stands in the frame of a field.
+  const framed = !editable && !chip && shown === 'control'
   const frame = (
     <FormField
       name={name}
@@ -263,7 +275,7 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
       required={placement.required}
       optional={placement.optional}
       description={placement.description}
-      className={cn(chip ? CHIP_FRAME : inline && INLINE_FIELD_FRAME, hiddenLabel && HIDDEN_LABEL, !inline && className)}
+      className={cn(chip ? CHIP_FRAME : inline ? INLINE_FIELD_FRAME : property && PROPERTY_FIELD_FRAME, hiddenLabel && HIDDEN_LABEL, !inline && className)}
       disabled={editable && Boolean(placement.disabled)}
       note={editable && rowReason === undefined ? disabledReason : undefined}
       labels={l}
@@ -278,6 +290,7 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
           quiet={quiet}
           framed={framed}
           chip={chip}
+          property={property}
           lockedReason={chip && editable ? disabledReason : undefined}
           reasonId={rowReason === undefined ? undefined : chipReasons?.idOf(rowReason)}
           labels={l}
@@ -303,6 +316,8 @@ interface RecordFieldBodyProps {
   /** A value that only reads stands in the frame of a field. */
   framed: boolean
   chip: boolean
+  /** A row of a property column. */
+  property: boolean
   /** A locked chip: the reason it shows as a tooltip. */
   lockedReason: string | undefined
   /** In a row of chips: the id of the element that states the reason under the row. */
@@ -312,7 +327,7 @@ interface RecordFieldBodyProps {
   id?: string
 }
 
-function RecordFieldBody({form, field: definition, binding, placement: givenPlacement, editable, quiet, framed, chip, lockedReason, reasonId, labels: l, id: frameId}: RecordFieldBodyProps) {
+function RecordFieldBody({form, field: definition, binding, placement: givenPlacement, editable, quiet, framed, chip, property, lockedReason, reasonId, labels: l, id: frameId}: RecordFieldBodyProps) {
   const contextId = useFormFieldId()
   const messageId = useFormFieldMessageId()
   const id = frameId ?? contextId
@@ -454,7 +469,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
         tabIndex={-1}
         role="status"
         aria-busy="true"
-        className={cn('outline-none', chip ? 'inline-flex' : 'flex min-h-field min-w-0 items-center')}
+        className={cn('outline-none', chip ? 'inline-flex' : cn('flex min-w-0 items-center', property ? 'min-h-9' : 'min-h-field'))}
       >
         <Skeleton aria-hidden className={chip ? 'h-6.5 w-24 rounded-md' : cn('w-full rounded-[var(--radius)]', field.type === 'richText' ? 'h-24' : 'h-field')} />
         <span className="sr-only">{fillLabel(l.loading, {field: placement.label ?? field.label})}</span>
@@ -472,6 +487,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
           title={placement.label ?? field.label}
           aria-describedby={messageId}
           placeholder={placement.placeholder}
+          today={form.today}
           display={placement.display === undefined || isMissingFieldValue(value) ? undefined : placement.display({field, value, record: form.record})}
         />
         {suffix}
@@ -481,12 +497,15 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
 
   if (!editable) {
     // The frame of a field around a value that reads among open inputs; formatted text brings a surface of its own.
-    const frame = framed && field.type !== 'richText' ? cn(READ_FRAME, multiline ? 'items-start py-2' : 'items-center') : 'items-center'
+    const frame = cn(
+      framed && field.type !== 'richText' ? cn(READ_FRAME, multiline ? 'items-start py-2' : 'items-center') : 'items-center',
+      property && 'min-h-9! body-sm',
+    )
     // A bar fills its line and does not break; its suffix stands beside it.
     if (percentDisplayOf(field) === 'bar') {
       return (
         <div data-slot="record-field" data-state="read" data-framed={framed || undefined} id={id} ref={bindingRef} tabIndex={-1} className={cn('flex min-h-field min-w-0 gap-2 outline-none', frame)}>
-          <ReadValue field={field} value={value} record={form.record} placement={placement} />{' '}
+          <ReadValue field={field} value={value} record={form.record} placement={placement} today={form.today} />{' '}
           {suffix}
         </div>
       )
@@ -495,7 +514,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
       <div data-slot="record-field" data-state="read" data-framed={framed || undefined} id={id} ref={bindingRef} tabIndex={-1} className={cn('flex min-h-field min-w-0 outline-none', frame)}>
         {/* Value and suffix are one run of text: where the value breaks, the suffix breaks with it. */}
         <div data-slot="record-field-value" className="min-w-0 break-words">
-          <ReadValue field={field} value={value} record={form.record} placement={placement} framed={framed} />{' '}
+          <ReadValue field={field} value={value} record={form.record} placement={placement} framed={framed} today={form.today} />{' '}
           <FieldSuffix field={field} value={value} record={form.record} inline />
         </div>
       </div>
@@ -560,6 +579,34 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
     )
   }
 
+  // A field with several values in a property row stands as its value chips and the chip that adds one.
+  if (property && field.type === 'multiSelect' && placement.editor === undefined) {
+    return (
+      <div ref={containerRef} data-slot="record-field" data-state="chips" className="flex min-h-9 min-w-0 items-center gap-1 py-1">
+        <FieldInput
+          ref={setInputRef}
+          field={definition}
+          name={name}
+          id={id}
+          appearance="chip"
+          value={value}
+          onChange={binding.onChange}
+          onCommit={commit}
+          context={context}
+          disabled={binding.disabled}
+          invalid={binding.invalid}
+          placeholder={placement.placeholder}
+          today={form.today}
+          values={form.methods.getValues() as Record<string, unknown>}
+          record={form.record}
+          aria-describedby={messageId}
+          labels={l}
+        />
+        {statusElement}
+      </div>
+    )
+  }
+
   const input = placement.editor ? (
     <div ref={setInputRef} tabIndex={-1} className="min-w-0 outline-none" onFocus={focusFirstControl} onBlur={leaveEditor}>
       <CustomEditor render={placement.editor} context={editorContext} />
@@ -618,7 +665,43 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
       onKeyDown={handleKeyDown}
     >
       <div className="min-w-0 flex-1">
-        {showsText ? (
+        {showsText && property ? (
+          <button
+            ref={setQuietRef}
+            type="button"
+            id={id}
+            data-slot={PROPERTY_EDIT_SLOT}
+            // The name holds the value the button shows (WCAG 2.5.3, label in name).
+            aria-labelledby={`${editId} ${valueId}`}
+            aria-describedby={messageId}
+            aria-invalid={binding.invalid || undefined}
+            disabled={binding.disabled}
+            className={cn(
+              'body-sm flex min-h-9 w-full min-w-0 cursor-pointer gap-2 text-left text-foreground outline-none',
+              multiline ? 'items-start py-2' : 'items-center',
+              'aria-invalid:text-destructive-text disabled:cursor-not-allowed disabled:opacity-60',
+            )}
+            onClick={startEdit}
+            onKeyDown={event => {
+              if (event.key !== 'F2') return
+              event.preventDefault()
+              startEdit()
+            }}
+          >
+            <span id={valueId} className="flex min-w-0 flex-1 items-center gap-2">
+              <span className={cn('min-w-0', multiline ? LINE_BREAKS : 'truncate')}>
+                <QuietValue field={field} value={value} record={form.record} placement={placement} today={form.today} />
+              </span>{' '}
+              {suffix}
+            </span>
+            <span aria-hidden data-slot="property-affordance" className={cn('flex shrink-0 text-muted-foreground [&_svg]:size-3', PROPERTY_REVEAL)}>
+              {isChoice(field) ? <ChevronDown /> : <EditIcon />}
+            </span>
+            <span id={editId} hidden>
+              {fillLabel(l.edit, {field: placement.label ?? field.label})}
+            </span>
+          </button>
+        ) : showsText ? (
           <button
             ref={setQuietRef}
             type="button"
@@ -644,7 +727,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
           >
             <span id={valueId} className="flex min-w-0 items-center gap-2">
               <span className={cn('min-w-0', multiline ? LINE_BREAKS : 'truncate')}>
-                <QuietValue field={field} value={value} record={form.record} placement={placement} />
+                <QuietValue field={field} value={value} record={form.record} placement={placement} today={form.today} />
               </span>{' '}
               {suffix}
             </span>
@@ -656,16 +739,16 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
           input
         )}
       </div>
-      {!showsText && <div className="flex min-h-field shrink-0 items-center empty:hidden">{suffix}</div>}
+      {!showsText && <div className={cn('flex shrink-0 items-center empty:hidden', property ? 'min-h-9' : 'min-h-field')}>{suffix}</div>}
       {showsText && placement.trailing !== undefined && placement.trailing !== null && (
         <span data-slot="field-trailing" className="flex min-h-field shrink-0 items-center">
           {placement.trailing}
         </span>
       )}
       {(statusElement !== null || actions !== null) && (
-        <div className="flex min-h-field shrink-0 items-center gap-1">
+        <div className={cn('flex shrink-0 items-center gap-1', property ? 'min-h-9' : 'min-h-field')}>
           {statusElement}
-          {actions}
+          {actions !== null && property ? <span className={cn('flex items-center', PROPERTY_REVEAL)}>{actions}</span> : actions}
         </div>
       )}
     </div>
@@ -687,9 +770,25 @@ interface ValueProps {
   value: unknown
   record: unknown
   placement: Omit<FieldPlacement, 'field'>
+  /** The user's day a due date is read from. */
+  today: Date | undefined
 }
 
-function ReadValue({field, value, record, placement, framed = false}: ValueProps & {framed?: boolean}) {
+/** Types whose input is a choice among values: their row opens with a chevron, the others with a pencil. */
+function isChoice(field: FieldDefinition<unknown>): boolean {
+  return field.type === 'select' || field.type === 'multiSelect' || field.type === 'reference' || field.type === 'person'
+}
+
+/** A field's value as a single place reads it: a duration with its units named, else as the table shows it. */
+function SingleValue({field, value, today}: {field: FieldDefinition<unknown>; value: unknown; today: Date | undefined}) {
+  if (fieldRoleOf(field) === 'due') {
+    return <DueLabel date={typeof value === 'string' ? value : null} today={today} timeZone={field.type === 'datetime' ? field.timeZone : undefined} display="date" />
+  }
+  const units = field.type === 'duration' && field.display === undefined ? 'units' : undefined
+  return <FieldValue field={field} value={value} durationDisplay={units} className={multilineRowsOf(field) > 0 ? LINE_BREAKS : undefined} />
+}
+
+function ReadValue({field, value, record, placement, today, framed = false}: ValueProps & {framed?: boolean}) {
   if (placement.display) return <>{placement.display({field, value, record})}</>
   // In the frame of a field a chosen option reads as the select beside it shows one.
   if (framed && field.type === 'select' && field.options.some(candidate => candidate.value === value)) return <SelectedOption field={field} value={value} />
@@ -703,15 +802,15 @@ function ReadValue({field, value, record, placement, framed = false}: ValueProps
   if (isMissingFieldValue(value) && placement.placeholder !== undefined) {
     return <span className="text-muted-foreground">{placement.placeholder}</span>
   }
-  return <FieldValue field={field} value={value} className={multilineRowsOf(field) > 0 ? LINE_BREAKS : undefined} />
+  return <SingleValue field={field} value={value} today={today} />
 }
 
-function QuietValue({field, value, record, placement}: ValueProps) {
+function QuietValue({field, value, record, placement, today}: ValueProps) {
   if (placement.display) return <>{placement.display({field, value, record})}</>
   if (isMissingFieldValue(value) && placement.placeholder !== undefined) {
     return <span className="text-muted-foreground">{placement.placeholder}</span>
   }
-  return <FieldValue field={field} value={value} />
+  return <SingleValue field={field} value={value} today={today} />
 }
 
 /** The field's `suffix` for the value as it stands; nothing without one. */

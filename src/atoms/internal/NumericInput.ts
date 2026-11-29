@@ -1,7 +1,9 @@
 'use client'
 
-// The input shared by the numeric atoms: a right-aligned TextField with an
-// optional trailing text (unit, currency symbol, `%`).
+// The input shared by the numeric atoms: a TextField with tabular figures and an
+// optional trailing text (unit, currency symbol, `%`). A single field reads its
+// number from the start, as every other input; a column of a table aligns its
+// figures at the end and says so through `className`.
 
 import {createElement, forwardRef} from 'react'
 import type {InputHTMLAttributes} from 'react'
@@ -19,7 +21,7 @@ export const NumericInput = forwardRef<HTMLInputElement, NumericInputProps>(func
   return createElement(TextField, {
     ref,
     type: 'text',
-    className: cn('text-right tabular-nums', className),
+    className: cn('tabular-nums', className),
     style: trailing ? {paddingRight: `calc(${trailing.length}ch + 1.75rem)`, ...style} : style,
     trailing: trailing ? createElement('span', {className: 'body-sm text-muted-foreground'}, trailing) : undefined,
     ...rest,

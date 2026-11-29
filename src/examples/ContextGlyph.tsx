@@ -1,29 +1,23 @@
 'use client'
 
-// The mark of an area of work: its icon on a square in its tone. Navigation,
-// task rows, tiles and the overview show the same mark.
+// The mark of an area of work: its tile, in its tint with its letters.
+// Navigation, task rows, tiles and the overview show the same mark.
 
-import {Badge, cn} from '../index'
+import {ContextTile} from '../index'
 import {CONTEXT_ICONS, contextOf, type ContextId} from './contexts'
 
 export {CONTEXT_ICONS}
 
-const BOX = {sm: 'size-6', md: 'size-8', lg: 'size-12'} as const
-const ICON = {sm: 'size-3.5', md: 'size-4', lg: 'size-6'} as const
+const SIZE = {sm: 22, md: 28, lg: 40} as const
 
 export interface ContextGlyphProps {
   context: ContextId
-  /** Edge of the square: 24, 32 or 48 px. Default `sm`. */
-  size?: keyof typeof BOX
+  /** Edge of the tile: 22, 28 or 40 px. Default `sm`. */
+  size?: keyof typeof SIZE
   className?: string
 }
 
 export function ContextGlyph({context, size = 'sm', className}: ContextGlyphProps) {
-  const {label, tone} = contextOf(context)
-  const Icon = CONTEXT_ICONS[context]
-  return (
-    <Badge tone={tone} shape="rounded" iconOnly leading={<Icon className={ICON[size]} />} className={cn('shrink-0 justify-center p-0', BOX[size], className)}>
-      {label}
-    </Badge>
-  )
+  const {label, tint, initials} = contextOf(context)
+  return <ContextTile tint={tint} label={label} initials={initials} size={SIZE[size]} className={className} />
 }

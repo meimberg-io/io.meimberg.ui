@@ -1,7 +1,8 @@
 'use client'
 
 // RecordFields — several fields of the surrounding `Form` in one layout: label
-// above (`stacked`), label in a column beside (`inline`, a property column) or
+// above (`stacked`), label in a column beside (`inline`), the rows of a
+// property column (`property`, one under the other, columns ignored) or
 // a row of chips (`chips`, the head row of a record, gap 41), each of one
 // family in height, radius and type, a field that only reads included. The
 // fields come as placements; an entry naming no field of the form throws. A
@@ -60,6 +61,16 @@ function FieldsLayout({fields: entries, layout = 'stacked', columns = 1, mode, p
           <RecordField key={field} name={field} {...placement} appearance="chip" mode={mode} presentation={placement.presentation ?? presentation} />
         ))}
       </ChipRow>
+    )
+  }
+
+  if (layout === 'property') {
+    return (
+      <div data-slot="record-fields" data-layout={layout} className={cn('flex min-w-0 flex-col', className)}>
+        {resolved.map(({placement: {field, ...placement}}) => (
+          <RecordField key={field} name={field} {...placement} layout="property" mode={mode} presentation={placement.presentation ?? presentation} />
+        ))}
+      </div>
     )
   }
 

@@ -93,8 +93,9 @@
   --pressure-4-soft: hsl(220 12% 56% / 0.1);
 
   /* Context tints: the colour of a context's tile. None is red or amber, those
-   * belong to the pressure scale. White initials stand on each of them. */
-  --context-teal: hsl(175 52% 36%);
+   * belong to the pressure scale. White initials stand on each of them at
+   * 4.5:1 or more, in light and in dark. */
+  --context-teal: hsl(175 52% 33%);
   --context-sky: hsl(205 58% 44%);
   --context-indigo: hsl(235 48% 56%);
   --context-violet: hsl(275 42% 52%);
@@ -184,14 +185,14 @@
   --pressure-3-soft: hsl(215 78% 66% / 0.14);
   --pressure-4-soft: hsl(220 10% 60% / 0.14);
 
-  --context-teal: hsl(175 48% 40%);
-  --context-sky: hsl(205 54% 48%);
-  --context-indigo: hsl(235 46% 60%);
-  --context-violet: hsl(275 40% 56%);
+  --context-teal: hsl(175 48% 34%);
+  --context-sky: hsl(205 54% 44%);
+  --context-indigo: hsl(235 46% 59%);
+  --context-violet: hsl(275 40% 55%);
   --context-plum: hsl(320 34% 50%);
-  --context-green: hsl(145 40% 38%);
+  --context-green: hsl(145 40% 37%);
   --context-slate: hsl(190 12% 44%);
-  --context-olive: hsl(85 34% 40%);
+  --context-olive: hsl(85 34% 37%);
 }
 
 /* The font comes from the app in `--font-inter` (e.g. through `next/font`). */

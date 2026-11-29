@@ -7,7 +7,7 @@
 import {forwardRef} from 'react'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {cn} from '../lib/cn'
-import {formatDuration, parseDuration} from '../lib/format'
+import {formatDuration, parseDuration, type DurationDisplay} from '../lib/format'
 import {NumericInput} from './internal/NumericInput'
 import {clamp, PLACEHOLDER_START, type NumericFieldBaseProps} from './internal/numeric'
 import {useNumericInput} from './internal/useNumericInput'
@@ -24,8 +24,8 @@ const defaultLabels: DurationFieldLabels = {
 }
 
 export interface DurationFieldProps extends NumericFieldBaseProps<number> {
-  /** `hm`: 1:30. `decimal`: 1.5 hours. Default `hm`. */
-  display?: 'hm' | 'decimal'
+  /** `hm`: 1:30. `decimal`: 1.5 hours. Default `hm`; `units` is a display to read and edits as `hm`. */
+  display?: DurationDisplay
   labels?: Partial<DurationFieldLabels>
 }
 
@@ -35,10 +35,11 @@ export const DurationField = forwardRef<HTMLInputElement, DurationFieldProps>(fu
 ) {
   const l = useLabels('durationField', defaultLabels, labels)
   const locale = useUiLocale()
+  const edited = display === 'decimal' ? 'decimal' : 'hm'
   const numeric = useNumericInput<number>({
     value,
     onChange,
-    format: v => formatDuration(v, {locale, display}),
+    format: v => formatDuration(v, {locale, display: edited}),
     parse: text => {
       const parsed = parseDuration(text, locale)
       return parsed !== null && Number.isNaN(parsed) ? undefined : parsed
@@ -55,7 +56,7 @@ export const DurationField = forwardRef<HTMLInputElement, DurationFieldProps>(fu
   return (
     <NumericInput
       ref={ref}
-      trailing={display === 'decimal' ? l.hoursUnit : undefined}
+      trailing={edited === 'decimal' ? l.hoursUnit : undefined}
       placeholder={placeholder ?? l.placeholder}
       className={cn(PLACEHOLDER_START, className)}
       {...rest}

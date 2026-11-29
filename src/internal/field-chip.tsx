@@ -24,6 +24,9 @@ export const CHIP_EDITABLE = cn(
 /** The surface of a chip that only reads: no border to press, no hover. */
 export const CHIP_READ = 'border-transparent bg-muted text-foreground'
 
+/** The chip that adds a value beside the value chips of a field with several: dashed, no surface of its own. */
+export const CHIP_ADD = 'border-dashed bg-transparent text-muted-foreground hover:text-foreground'
+
 /** A toggle that is on. */
 export const CHIP_ON = 'border-primary/30 bg-primary/10 text-primary-text'
 

@@ -190,6 +190,14 @@ describe('starting an edit', () => {
     expect(editor('Edit Budget')).toHaveValue('7')
   })
 
+  it('aligns a number it edits at the end, as the cells of its column, where a single field reads from the start', async () => {
+    const user = userEvent.setup()
+    render(<Harness onCommit={vi.fn()} />)
+    cell(0, 'budget').focus()
+    await user.keyboard('7')
+    expect(editor('Edit Budget')).toHaveClass('text-right')
+  })
+
   it('does not start on a cell that is not editable and lets Enter open the row', async () => {
     const user = userEvent.setup()
     const onRowOpen = vi.fn()

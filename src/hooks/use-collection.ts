@@ -38,6 +38,7 @@ import type {
   CollectionView,
   FilterCondition,
   FilterOperator,
+  QuickFilterGroup,
   WeekStart,
 } from '../lib/collection'
 import {isoDay, startOfIsoDay} from '../lib/date-presets'
@@ -190,6 +191,8 @@ export interface Collection<Row> {
    * `defaults`. They are no part of the state.
    */
   pinnedFilters: string[]
+  /** `defaults.quickFilterGroups`: the captions the toolbar groups its quick filters under. */
+  quickFilterGroups: readonly QuickFilterGroup[]
   /** Whether the state deviates from the active view. */
   dirty: boolean
   /** Shipped views, then the user's. Shipped views carry `readonly: true`. */
@@ -315,6 +318,7 @@ export interface Collection<Row> {
 const NO_VIEWS: CollectionView[] = []
 const NO_SELECTION: string[] = []
 const NO_FILTERS: FilterCondition[] = []
+const NO_QUICK_FILTER_GROUPS: readonly QuickFilterGroup[] = []
 const DEFAULT_VIEW_TYPES = [DEFAULT_COLLECTION_STATE.viewType]
 
 /** Keeps the previous reference while a prop that is plain data has the same content, e.g. an array literal in JSX. */
@@ -472,6 +476,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
   const baseState = useMemo(() => resolveViewState(activeView, defaults, {fields}), [activeView, defaults, fields])
   const baseFilters = activeView?.baseFilters ?? NO_FILTERS
   const pinnedFilters = useStableData(pinnedFiltersOf(activeView, defaults))
+  const quickFilterGroups = defaults.quickFilterGroups ?? NO_QUICK_FILTER_GROUPS
   const dirty = useMemo(() => isStateDirty(state, baseState, {fields}), [state, baseState, fields])
 
   const todayTime = options.today?.getTime()
@@ -859,6 +864,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
       activeView,
       baseState,
       pinnedFilters,
+      quickFilterGroups,
       dirty,
       views,
       viewTypes,
@@ -909,7 +915,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
       filterCounts,
     }),
     [
-      id, fields, mode, snapshot, state, activeView, baseState, pinnedFilters, dirty, views, viewTypes, fallbackViewId, userDefaultView,
+      id, fields, mode, snapshot, state, activeView, baseState, pinnedFilters, quickFilterGroups, dirty, views, viewTypes, fallbackViewId, userDefaultView,
       options.onUserDefaultViewChange, setUserDefaultView, baseFilters, setView, setFilters,
       toggleFilterValue, setSearch, setSort, setGrouping, setColumns, setColumnSizes, setDensity, setViewType,
       setDisplay, setPage, resetToView, canSave, saveView, saveViewAs, renameView, deleteView, rows, filteredRows,

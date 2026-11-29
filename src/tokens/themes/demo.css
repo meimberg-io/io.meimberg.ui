@@ -82,7 +82,7 @@
   --pressure-4-soft: hsl(250 10% 58% / 0.1);
 
   --context-teal: hsl(178 46% 34%);
-  --context-sky: hsl(200 56% 42%);
+  --context-sky: hsl(200 56% 41%);
   --context-indigo: hsl(240 44% 54%);
   --context-violet: hsl(285 38% 50%);
   --context-plum: hsl(325 34% 44%);
@@ -159,12 +159,12 @@
   --pressure-3-soft: hsl(262 80% 72% / 0.14);
   --pressure-4-soft: hsl(250 10% 62% / 0.14);
 
-  --context-teal: hsl(178 44% 40%);
-  --context-sky: hsl(200 52% 48%);
-  --context-indigo: hsl(240 42% 60%);
-  --context-violet: hsl(285 36% 56%);
+  --context-teal: hsl(178 44% 35%);
+  --context-sky: hsl(200 52% 42%);
+  --context-indigo: hsl(240 42% 59%);
+  --context-violet: hsl(285 36% 53%);
   --context-plum: hsl(325 32% 50%);
-  --context-green: hsl(150 38% 38%);
+  --context-green: hsl(150 38% 37%);
   --context-slate: hsl(250 10% 48%);
-  --context-olive: hsl(80 30% 40%);
+  --context-olive: hsl(80 30% 37%);
 }

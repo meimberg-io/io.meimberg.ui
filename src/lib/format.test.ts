@@ -66,6 +66,15 @@ describe('formatDuration', () => {
     expect(formatDuration(90, {locale: 'en-US', display: 'decimal'})).toBe('1.50')
   })
 
+  it('names hours and minutes with the short units of the locale, leaving out a part that is zero', () => {
+    expect(formatDuration(90, {locale: 'de-DE', display: 'units'})).toBe('1 Std. 30 Min.')
+    expect(formatDuration(90, {locale: 'en-US', display: 'units'})).toBe('1 hr 30 min')
+    expect(formatDuration(120, {locale: 'de-DE', display: 'units'})).toBe('2 Std.')
+    expect(formatDuration(45, {locale: 'de-DE', display: 'units'})).toBe('45 Min.')
+    expect(formatDuration(0, {locale: 'en-US', display: 'units'})).toBe('0 min')
+    expect(formatDuration(-75, {locale: 'en-US', display: 'units'})).toBe('-1 hr 15 min')
+  })
+
   it('shows the placeholder for a missing value', () => {
     expect(formatDuration(null, {locale: 'en-US'})).toBe(EMPTY_VALUE)
   })

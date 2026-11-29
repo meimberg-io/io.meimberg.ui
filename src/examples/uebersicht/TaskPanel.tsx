@@ -2,7 +2,9 @@
 
 // One panel of the overview: a card with a heading, an optional line under it
 // and a link, and the tasks as rows. The panel is a collection of its own
-// (R-20), so its rows sort and group like those of the task list.
+// (R-20), so its rows sort and group like those of the task list and lead
+// with the same circle, which ticks a task off. The overview shows one area at
+// a time: its panels leave out the tile of the area.
 
 import {format, parseISO} from 'date-fns'
 import {useCallback, useMemo} from 'react'
@@ -12,12 +14,12 @@ import {
   Text,
   useCollection,
   useDateLocale,
-  useUiLocale,
   type Action,
   type CollectionDensity,
   type CollectionState,
   type DataTableGroupLabelContext,
   type FieldDefinition,
+  type RowFormSpec,
 } from '../../index'
 import {getTaskId, taskFields, type Task} from '../aufgabenliste/fields'
 import {taskRow} from '../aufgabenliste/TaskRow'
@@ -46,11 +48,25 @@ export interface TaskPanelProps {
   onToggleDone: (task: Task) => void
 }
 
+/** The fields of a panel: the area stays a field, without the role that shows its tile in every row. */
+const withoutContextRole = (fields: FieldDefinition<Task>[]) =>
+  fields.map(field => (field.id === 'context' && field.type === 'select' ? {...field, role: undefined} : field))
+
 export function TaskPanel({id, title, description, tasks, fields = taskFields, defaults = panelDefaults, density, allHref, empty, onToggleDone}: TaskPanelProps) {
   const start = useMemo(() => (density === undefined ? defaults : {...defaults, density}), [defaults, density])
-  const collection = useCollection<Task>({id, fields, rows: tasks, getRowId: getTaskId, defaults: start, viewTypes: VIEW_TYPES, today: TODAY})
+  const panelFields = useMemo(() => withoutContextRole(fields), [fields])
+  const collection = useCollection<Task>({id, fields: panelFields, rows: tasks, getRowId: getTaskId, defaults: start, viewTypes: VIEW_TYPES, today: TODAY})
   const dateLocale = useDateLocale()
-  const locale = useUiLocale()
+  // The circle of a row ticks the task off: the only field a row of a panel saves.
+  const rowForm = useMemo<RowFormSpec<Task>>(
+    () => ({
+      save: task => {
+        onToggleDone(task)
+        return {ok: true}
+      },
+    }),
+    [onToggleDone],
+  )
   // A group of one day says which weekday it is.
   const weekday = useCallback(
     ({field, rows}: DataTableGroupLabelContext<Task>) => {
@@ -64,7 +80,8 @@ export function TaskPanel({id, title, description, tasks, fields = taskFields, d
     <CollectionSection<Task> framed title={title} description={description} actions={actions} collection={collection} headingLevel={2} footer={false}>
       <CollectionList<Task>
         aria-label={title}
-        renderRow={task => taskRow(task, {onToggleDone, locale, showContext: false})}
+        renderRow={taskRow}
+        rowForm={rowForm}
         groupDescription={weekday}
         empty={
           <Text variant="body-sm" tone="neutral" className="px-4 py-6 text-center">

@@ -1,7 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields} from '../lib/fields'
-import {Clock, Handshake, ListChecks, Users} from '../particles/icons'
+import {Clock, Handshake, ListChecks, Ticket, Users} from '../particles/icons'
 import {Form} from './Form'
 import {MetaRow} from './MetaRow'
 
@@ -14,7 +14,7 @@ export default meta
 type Story = StoryObj<typeof MetaRow>
 
 /**
- * Every kind of entry in one row: text, badge, count, link, person and mark stand at the height of the chip family,
+ * Every kind of entry in one row: text, badge, count, link, person, origin and mark stand at the height of the chip family,
  * with one radius and one type, whatever they show.
  */
 export const EveryKind: Story = {
@@ -25,6 +25,7 @@ export const EveryKind: Story = {
       {kind: 'badge', label: 'Active', tone: 'success', dot: true},
       {kind: 'badge', label: 'Fair', outline: true},
       {kind: 'person', person: {id: 'ak', label: 'Anna Kranz'}},
+      {kind: 'origin', label: 'Tickets', icon: Ticket, reference: 'T-1042'},
       {kind: 'text', text: 'in 3 days', icon: Clock, tone: 'warning'},
       {kind: 'count', count: 4, label: 'Members', icon: Users},
       {kind: 'count', count: 2, label: 'Urgent', tone: 'destructive', solid: true},

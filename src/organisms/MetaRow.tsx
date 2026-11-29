@@ -121,6 +121,19 @@ export interface MetaMark extends MetaItemBase {
 }
 
 /**
+ * Where a record comes from, e.g. the ticket or the mail it was created from: the glyph of its kind, its name and,
+ * in monospace, the number it has there. A chip of the quiet surface of the read-only chips.
+ */
+export interface MetaOrigin extends MetaItemBase {
+  kind: 'origin'
+  /** The kind of source, e.g. "Tickets" or "Mail". */
+  label: string
+  icon: IconComponent
+  /** The number of the source, e.g. `T-1042`. */
+  reference?: string
+}
+
+/**
  * A field of the surrounding form as a chip of the chip family, editable where its definition allows, e.g. the status
  * of a row of a list with `rowForm` or of a record page. Outside a form it throws, as `RecordField` does.
  */
@@ -139,7 +152,7 @@ export interface MetaField extends MetaItemBase {
 }
 
 /** One entry of a meta row. */
-export type MetaItem = MetaText | MetaValue | MetaBadge | MetaCount | MetaLink | MetaPerson | MetaMark | MetaField
+export type MetaItem = MetaText | MetaValue | MetaBadge | MetaCount | MetaLink | MetaPerson | MetaMark | MetaOrigin | MetaField
 
 export interface MetaRowProps {
   items: readonly (MetaItem | false | null | undefined)[] | undefined
@@ -268,7 +281,7 @@ function MetaEntry({item, linkComponent, height}: {item: MetaItem; linkComponent
     case 'person':
       return (
         <span className="inline-flex min-w-0 items-center gap-1.5 text-foreground" title={item.pictureOnly === true ? item.person.label : undefined}>
-          <Avatar size="xs" src={item.person.imageUrl} initials={initialsOf(item.person.label)} colorSeed={item.person.id} decorative />
+          <Avatar size="xs" shape="circle" src={item.person.imageUrl} initials={initialsOf(item.person.label)} colorSeed={item.person.id} decorative />
           <span className={item.pictureOnly === true ? 'sr-only' : 'truncate'}>{item.person.label}</span>
         </span>
       )
@@ -278,6 +291,23 @@ function MetaEntry({item, linkComponent, height}: {item: MetaItem; linkComponent
         <Badge tone={item.tone} shape="rounded" iconOnly leading={<Icon aria-hidden className="size-3.5!" />} className={cn('justify-center p-0', height === 'chip' ? 'size-6.5' : 'size-5')}>
           {item.label}
         </Badge>
+      )
+    }
+    case 'origin': {
+      const Icon = item.icon
+      return (
+        <span className={cn('inline-flex min-w-0 items-center gap-1.5 rounded-md bg-muted px-2 font-medium text-secondary-foreground', BADGE[height])}>
+          <Icon aria-hidden />
+          <span className="truncate">{item.label}</span>
+          {item.reference !== undefined && (
+            <>
+              <span aria-hidden className="text-muted-foreground">
+                ·
+              </span>
+              <span className="font-mono text-[11px] font-normal">{item.reference}</span>
+            </>
+          )}
+        </span>
       )
     }
     case 'field':

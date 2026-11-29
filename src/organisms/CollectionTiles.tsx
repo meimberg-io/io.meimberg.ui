@@ -37,6 +37,7 @@ import {RecordList} from '../internal/record-list/RecordList'
 import type {FlowEntryParts, RowDragProps, RowFormSpec, RowListGroup, RowListItemContext, TileParts} from '../internal/record-list/types'
 import {useCollectionRecords, type RowGroupChange} from '../internal/record-list/use-collection-records'
 import {useRowForm} from '../internal/record-list/use-row-form'
+import {useEntryRoles} from '../internal/record-list/role-parts'
 
 export type {FlowEntryParts, TileParts} from '../internal/record-list/types'
 
@@ -180,6 +181,7 @@ export function CollectionTiles<Row>({
     labels: l,
   })
   const boundTiles = useRowForm(rowForm)
+  const entryRoles = useEntryRoles<Row>()
   const tileWidthOf =
     groupTileWidth === undefined || groupContext === undefined ? undefined : (group: RowListGroup<Row>) => groupTileWidth(groupContext(group))
   return (
@@ -197,6 +199,7 @@ export function CollectionTiles<Row>({
         tileEmphasis={tileEmphasis}
         weight={weight}
         rowForm={boundTiles}
+        entryRoles={entryRoles}
         rowDraggable={rowDraggable}
         onRowDragStart={onRowDragStart}
         onRowDragEnd={onRowDragEnd}

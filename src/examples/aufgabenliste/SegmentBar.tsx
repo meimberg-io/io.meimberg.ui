@@ -1,16 +1,18 @@
 'use client'
 
-// A bar in segments with the number of each segment underneath: how the open
-// tasks of an area spread over the priorities. Passive content of a KPI tile.
+// A bar in segments, one per level of the pressure scale, with the number of
+// each segment underneath: how the open tasks of an area spread over the
+// priorities. Passive content of a KPI tile.
 
-import {Text, cn} from '../../index'
+import {Text, cn, type Pressure} from '../../index'
 
-const FILL = {destructive: 'bg-destructive', warning: 'bg-warning', info: 'bg-info', neutral: 'bg-muted-foreground/40'} as const
+const FILL: Record<Pressure, string> = {1: 'bg-pressure-1', 2: 'bg-pressure-2', 3: 'bg-pressure-3', 4: 'bg-pressure-4'}
+const TEXT: Record<Pressure, string> = {1: 'text-pressure-1-text', 2: 'text-pressure-2-text', 3: 'text-pressure-3-text', 4: 'text-pressure-4-text'}
 
 export interface Segment {
   label: string
   count: number
-  tone: keyof typeof FILL
+  pressure: Pressure
 }
 
 export interface SegmentBarProps {
@@ -25,8 +27,8 @@ export function SegmentBar({segments}: SegmentBarProps) {
       {shown.map(segment => (
         // The width of a segment is data and has no class of its own.
         <div key={segment.label} className="flex min-w-4 flex-col gap-1" style={{flex: segment.count}}>
-          <span aria-hidden className={cn('block h-1.5 rounded-full', FILL[segment.tone])} />
-          <Text as="span" variant="caption" tone={segment.tone} weight="semibold" numeric title={segment.label}>
+          <span aria-hidden className={cn('block h-1.5 rounded-full', FILL[segment.pressure])} />
+          <Text as="span" variant="caption" weight="semibold" numeric title={segment.label} className={TEXT[segment.pressure]}>
             <span className="sr-only">{segment.label}: </span>
             {segment.count}
           </Text>

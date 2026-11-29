@@ -24,6 +24,14 @@
 // Shortcuts: J next and K previous record, Escape back to the list. They act
 // while the page is in front and the focus is not in an input or a grid of
 // child rows, and go through the same link or button a click would.
+//
+// Surfaces: the page stands on the tinted ground, every section, the property
+// column and the history each in one card; the tabs are page chrome above the
+// cards. The property column shows its fields as property rows.
+//
+// The head: a record whose fields have a priority (`role: 'priority'`) and a
+// done flag (`role: 'done'`) leads its title with the tick-off circle in the
+// colour of its priority; ticking it writes the done field as editing it would.
 
 import {
   isValidElement,
@@ -82,7 +90,12 @@ import {RecordHistory} from '../organisms/RecordHistory'
 import {PageContainer} from '../layout/PageContainer'
 import {AlertTriangle, ArrowLeft, ChevronDown, ChevronUp, FileQuestion} from '../particles/icons'
 import {useOverflow} from '../internal/collection/use-overflow'
-import {Card} from '../ui/card'
+import {SECTION_CARD, SECTION_CARD_BODY, SECTION_CARD_HEAD, SECTION_CARD_TITLE} from '../internal/section-card'
+import {PriorityCheck} from '../atoms/PriorityCheck'
+import {findFieldOption} from '../lib/field-format'
+import {fieldRoleOf, isFieldEditable} from '../lib/fields'
+import {priorityPressureOf} from '../internal/role-value'
+import {useWatch} from 'react-hook-form'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger} from '../ui/dropdown-menu'
 import {Skeleton} from '../ui/skeleton'
 import {shownMetaItems} from '../organisms/MetaRow'
@@ -281,6 +294,7 @@ function RecordPageView<Row>({
         <Page
           contained={false}
           title={titleNode}
+          titleLeading={state === null ? <RecordCheck form={form} title={title} titleField={titleField} readOnly={readOnly} /> : undefined}
           description={headerDescription}
           leading={leading}
           meta={state === null && headerMeta.length > 0 ? headerMeta : undefined}
@@ -328,6 +342,37 @@ function RecordPageView<Row>({
       {body}
     </div>
   )
+}
+
+// --- The tick-off circle of the head ---------------------------------------------
+
+interface RecordCheckProps {
+  form: AnyRecordForm
+  title: ReactNode
+  titleField: string | undefined
+  readOnly: boolean
+}
+
+/**
+ * The tick-off circle before the title: in the colour of the record's priority, checked while its done field holds.
+ * Nothing without a field of each role or while the priority has no pressure. It ticks only where the done field
+ * may be edited; a form that saves per field saves it at once.
+ */
+function RecordCheck({form, title, titleField, readOnly}: RecordCheckProps) {
+  const priorityField = form.fields.find(field => fieldRoleOf(field) === 'priority')
+  const doneField = form.fields.find(field => fieldRoleOf(field) === 'done')
+  const names = [priorityField?.id ?? '', doneField?.id ?? '', titleField ?? '']
+  const [priority, done, titleValue] = useWatch({control: form.methods.control, name: names, disabled: priorityField === undefined || doneField === undefined}) as unknown[]
+  if (priorityField === undefined || doneField === undefined) return null
+  const pressure = priorityPressureOf(priorityField, findFieldOption(priorityField, priority))
+  if (pressure === undefined) return null
+  const label = typeof titleValue === 'string' && titleValue !== '' ? titleValue : typeof title === 'string' ? title : doneField.label
+  const editable = !readOnly && isFieldEditable(doneField, form.record) && !form.isLocked(doneField.id)
+  const tick = (checked: boolean) => {
+    form.setFieldValue(doneField.id, checked)
+    if (form.saveMode === 'field') void form.commitField(doneField.id)
+  }
+  return <PriorityCheck size={28} pressure={pressure} state={done === true ? 'done' : 'open'} label={label} onCheckedChange={editable ? tick : undefined} />
 }
 
 // --- Reveal a field in a closed tab -------------------------------------------
@@ -589,13 +634,19 @@ function RecordBody({sections, tabs, activeTab, errorTabs, onSelectTab, properti
           aria-labelledby={propertiesId}
           className={cn('min-w-0 lg:col-start-2 lg:row-start-1 lg:self-start', !below && 'lg:row-span-2')}
         >
-          <Card className="flex flex-col gap-4 p-4 md:p-5">
-            <h2 id={propertiesId} className="heading-3 text-foreground">
-              {properties.title ?? l.properties}
-            </h2>
-            <RecordFields fields={properties.fields} layout="inline" />
-            {properties.content}
-          </Card>
+          <div className={cn(SECTION_CARD, 'flex flex-col')}>
+            <div className={SECTION_CARD_HEAD}>
+              <h2 id={propertiesId} className={SECTION_CARD_TITLE}>
+                {properties.title ?? l.properties}
+              </h2>
+            </div>
+            <RecordFields fields={properties.fields} layout="property" className="px-2 pt-1.5 pb-2.5" />
+            {properties.content != null && properties.content !== false && (
+              <div data-slot="record-properties-content" className="border-t border-border px-4 pt-3 pb-4 md:px-4.5">
+                {properties.content}
+              </div>
+            )}
+          </div>
         </aside>
       )}
       {below && (
@@ -613,7 +664,7 @@ function RecordBody({sections, tabs, activeTab, errorTabs, onSelectTab, properti
         </div>
       )}
       {history !== null && (
-        <div data-slot="record-history-zone" className={cn('min-w-0 pt-2 lg:col-start-1', below ? 'lg:row-start-3' : 'lg:row-start-2')}>
+        <div data-slot="record-history-zone" className={cn('min-w-0 lg:col-start-1', below ? 'lg:row-start-3' : 'lg:row-start-2')}>
           {history}
         </div>
       )}
@@ -784,13 +835,13 @@ function SectionFrame({section, width, linkComponent, children}: SectionFramePro
   const overflow = shown.slice(MAX_SECTION_ACTIONS)
   return (
     <section id={section.id} data-slot="record-section" data-section={section.id} aria-labelledby={headingId} className={cn('min-w-0', width)}>
-      <Card className="flex h-full flex-col gap-4 p-4 md:p-5">
-        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+      <div className={cn(SECTION_CARD, 'flex h-full flex-col')}>
+        <header className={SECTION_CARD_HEAD}>
           <div className="min-w-0">
-            <h2 id={headingId} className="heading-3 text-foreground">
+            <h2 id={headingId} className={SECTION_CARD_TITLE}>
               {section.title}
             </h2>
-            {section.description !== undefined && <p className="body-sm mt-1 text-muted-foreground">{section.description}</p>}
+            {section.description !== undefined && <p className="body-sm mt-0.5 text-muted-foreground">{section.description}</p>}
           </div>
           {shown.length > 0 && (
             <div data-slot="actions" className="flex shrink-0 items-center gap-2">
@@ -801,8 +852,10 @@ function SectionFrame({section, width, linkComponent, children}: SectionFramePro
             </div>
           )}
         </header>
-        {children}
-      </Card>
+        <div data-slot="record-section-body" className={cn(SECTION_CARD_BODY, 'flex min-w-0 flex-1 flex-col gap-4')}>
+          {children}
+        </div>
+      </div>
     </section>
   )
 }

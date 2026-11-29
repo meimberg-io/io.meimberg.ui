@@ -30,6 +30,8 @@ export interface PageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' 
   description?: ReactNode
   /** Glyph or avatar before the title block. Passive: no controls. */
   leading?: ReactNode
+  /** A control on the line of the title, before it (`PageHeader titleLeading`), e.g. the circle that ticks a record off. */
+  titleLeading?: ReactNode
   /** The row under the description as entries of a `MetaRow` (`PageHeader meta`); an action goes into `actions`. */
   meta?: MetaRowProps['items']
   /**
@@ -58,6 +60,7 @@ export interface PageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' 
 export function Page({
   title,
   titleField,
+  titleLeading,
   description,
   leading,
   meta,
@@ -80,6 +83,7 @@ export function Page({
       <PageHeader
         title={title}
         titleField={titleField}
+        titleLeading={titleLeading}
         description={description}
         leading={leading}
         meta={meta}

@@ -1,4 +1,4 @@
-import {useState, type ComponentProps} from 'react'
+import {useState, type ComponentProps, type SVGProps} from 'react'
 import {describe, expect, it, vi} from 'vitest'
 import {act, fireEvent, screen, waitFor, within} from '@testing-library/react'
 import {renderWithUi} from '../testing'
@@ -90,13 +90,36 @@ describe('RecordHistory', () => {
       expect(time).toHaveAttribute('dateTime', '2026-11-29T08:00:00Z')
       expect(time).toHaveAttribute('title', 'Nov 29, 2026, 9:00 AM')
       expect(within(message).getByText('invoice').tagName).toBe('STRONG')
-      expect(within(message).getByText('AB').closest('[aria-hidden]')).not.toBeNull()
+      expect(within(message).getByText('invoice').closest('[data-slot="history-note"]')).not.toBeNull()
+      const marker = message.querySelector('[data-slot="event-marker"]')
+      expect(marker).toHaveAttribute('data-kind', 'person')
+      expect(marker).toHaveAttribute('aria-hidden', 'true')
       expect(container.querySelector('[data-kind="message"]')).toBe(message)
     })
 
-    it('names an entry without author by the system', () => {
+    it('names an entry without author by the system and marks it with a glyph, never a letter', () => {
       renderHistory()
-      expect(article(/^System, /)).toHaveTextContent('Ticket created')
+      const event = article(/^System, /)
+      expect(event).toHaveTextContent('Ticket created')
+      const marker = event.querySelector('[data-slot="event-marker"]')!
+      expect(marker).toHaveAttribute('data-kind', 'system')
+      expect(marker.querySelector('svg')).not.toBeNull()
+      expect(marker.textContent).toBe('')
+    })
+
+    it('marks an entry without author with the glyph of its origin', () => {
+      function MailGlyph(props: SVGProps<SVGSVGElement>) {
+        return <svg data-testid="mail-glyph" {...props} />
+      }
+      renderHistory({entries: [{id: 'e-2', kind: 'event', at: '2026-11-29T09:00:00Z', text: 'Created from an e-mail', icon: MailGlyph}]})
+      expect(within(article(/^System, /)).getByTestId('mail-glyph')).toBeInTheDocument()
+    })
+
+    it('marks every entry with one marker of one size', () => {
+      const {container} = renderHistory()
+      const markers = [...container.querySelectorAll('article [data-slot="event-marker"]')]
+      expect(markers).toHaveLength(3)
+      for (const marker of markers) expect(marker).toHaveClass('size-6')
     })
   })
 
@@ -119,27 +142,63 @@ describe('RecordHistory', () => {
       ]
       renderHistory({entries: changes})
       const change = article(/^Ben Kurz/)
-      const lines = within(change)
-        .getAllByRole('listitem')
-        .map(item => item.textContent)
-      expect(lines).toEqual([
-        'changed Status from Open to Done',
-        'changed Amount from €1,200.00 to €1,500.50',
-        'changed Description from Plan first step to A link only',
-        'set Attachments to offer.pdf, plan.png',
-        'cleared Owner',
-      ])
+      expect(within(change).queryAllByRole('listitem')).toHaveLength(0)
+      expect(change).toHaveTextContent(
+        'Ben Kurz Status Open → Done, Amount €1,200.00 → €1,500.50, Description Plan first step → A link only, Attachments offer.pdf, plan.png, Owner cleared · 1 hour ago',
+      )
       expect(within(change).getByText('1 hour ago')).toBeInTheDocument()
     })
 
-    it('reads one change as one sentence after the author', () => {
+    it('reads one change as one line after the author', () => {
       renderHistory()
-      expect(article(/^Ben Kurz/)).toHaveTextContent(/Ben Kurz changed Status from Open to Done · 19 hours ago$/)
+      expect(article(/^Ben Kurz/)).toHaveTextContent(/^Ben Kurz Status Open → Done · 19 hours ago$/)
+    })
+
+    it('reads the values of a priority, a due date and a context as their role does', () => {
+      const roleFields = defineFields<{priority: string | null; due: string | null; area: string | null}>([
+        {
+          id: 'priority',
+          label: 'Priority',
+          type: 'select',
+          role: 'priority',
+          options: [
+            {value: 'normal', label: 'Normal', pressure: 3},
+            {value: 'urgent', label: 'Urgent', pressure: 1},
+          ],
+        },
+        {id: 'due', label: 'Due', type: 'date', role: 'due'},
+        {id: 'area', label: 'Area', type: 'select', role: 'context', options: [{value: 'office', label: 'Office', tint: 'teal'}]},
+      ])
+      renderWithUi(
+        <RecordHistory
+          entries={[
+            {
+              id: 'c-5',
+              kind: 'change',
+              at: '2026-11-29T09:00:00Z',
+              author: ben,
+              changes: [
+                {field: 'priority', from: 'normal', to: 'urgent'},
+                {field: 'due', from: null, to: '2026-11-27'},
+                {field: 'area', from: null, to: 'office'},
+              ],
+            },
+          ]}
+          fields={roleFields}
+          timeZone="Europe/Berlin"
+          now={now}
+        />,
+      )
+      const change = article(/^Ben Kurz/)
+      expect(change.querySelectorAll('[data-slot="pressure-dot"]')).toHaveLength(2)
+      expect(within(change).getByText('Urgent').closest('[data-slot="priority-value"]')).toHaveAttribute('data-pressure', '1')
+      expect(change.querySelector('[data-slot="due-label"]')).toHaveAttribute('dateTime', '2026-11-27')
+      expect(change.querySelector('[data-slot="context-value"] [data-slot="context-tile"]')).toHaveAttribute('data-tint', 'teal')
     })
 
     it('shows a field it does not know by its id and its value as text', () => {
       renderHistory({fields: [], entries: [{id: 'c-3', kind: 'change', at: '2026-11-29T09:30:00Z', author: ben, changes: [{field: 'priority', from: 'low', to: 'high'}]}]})
-      expect(article(/^Ben Kurz/)).toHaveTextContent('Ben Kurz changed priority from low to high')
+      expect(article(/^Ben Kurz/)).toHaveTextContent('Ben Kurz priority low → high')
     })
 
     it('shortens a long value and keeps the whole text in its tooltip', () => {
@@ -160,7 +219,7 @@ describe('RecordHistory', () => {
         )
       }
       renderWithUi(<WithForm />)
-      expect(article(/^Ben Kurz/)).toHaveTextContent('changed Status from Open to Done')
+      expect(article(/^Ben Kurz/)).toHaveTextContent('Status Open → Done')
     })
   })
 
@@ -169,7 +228,7 @@ describe('RecordHistory', () => {
       const {user} = renderHistory()
       const filter = screen.getByRole('radiogroup', {name: 'Show'})
       expect(screen.getAllByRole('article')).toHaveLength(3)
-      await user.click(within(filter).getByRole('radio', {name: 'Messages'}))
+      await user.click(within(filter).getByRole('radio', {name: 'Notes'}))
       expect(screen.getAllByRole('article').map(entry => entry.dataset.kind)).toEqual(['message'])
       await user.click(within(filter).getByRole('radio', {name: 'Changes'}))
       expect(screen.getAllByRole('article').map(entry => entry.dataset.kind)).toEqual(['change', 'event'])
@@ -197,7 +256,7 @@ describe('RecordHistory', () => {
       const pending = deferred()
       const submit = vi.fn(() => pending.promise)
       const {user} = renderHistory({compose: {submit}})
-      const input = screen.getByRole('textbox', {name: 'Message'})
+      const input = screen.getByRole('textbox', {name: 'Note'})
       const send = screen.getByRole('button', {name: 'Send'})
       expect(send).toBeDisabled()
       await user.type(input, 'Called the customer')
@@ -214,7 +273,7 @@ describe('RecordHistory', () => {
     it('sends with Cmd+Enter and Ctrl+Enter, not with Enter alone', async () => {
       const submit = vi.fn(() => undefined)
       const {user} = renderHistory({compose: {submit}})
-      const input = screen.getByRole('textbox', {name: 'Message'})
+      const input = screen.getByRole('textbox', {name: 'Note'})
       await user.type(input, 'First{Enter}line')
       expect(submit).not.toHaveBeenCalled()
       await user.keyboard('{Meta>}{Enter}{/Meta}')
@@ -228,7 +287,7 @@ describe('RecordHistory', () => {
     it('keeps the draft and shows the message of a failed send', async () => {
       const submit = vi.fn(() => ({ok: false as const, message: 'The ticket is closed.'}))
       const {user} = renderHistory({compose: {submit}})
-      const input = screen.getByRole('textbox', {name: 'Message'})
+      const input = screen.getByRole('textbox', {name: 'Note'})
       await user.type(input, 'Please reopen')
       await user.click(screen.getByRole('button', {name: 'Send'}))
       const alert = await screen.findByRole('alert')
@@ -241,27 +300,37 @@ describe('RecordHistory', () => {
     it('reports a send that threw without a message in its own words', async () => {
       const submit = vi.fn(() => Promise.reject(new Error('')))
       const {user} = renderHistory({compose: {submit}})
-      await user.type(screen.getByRole('textbox', {name: 'Message'}), 'Hello')
+      await user.type(screen.getByRole('textbox', {name: 'Note'}), 'Hello')
       await user.click(screen.getByRole('button', {name: 'Send'}))
-      expect(await screen.findByRole('alert')).toHaveTextContent('The message could not be sent.')
+      expect(await screen.findByRole('alert')).toHaveTextContent('The note could not be sent.')
     })
 
     it('writes formatted text in the rich text editor on request and keeps Cmd+Enter from it', async () => {
       renderHistory({compose: {submit: () => undefined, richText: true}})
-      const editor = await screen.findByRole('textbox', {name: 'Message'})
+      const editor = await screen.findByRole('textbox', {name: 'Note'})
       expect(editor).toHaveAttribute('aria-multiline', 'true')
       expect(screen.getByRole('button', {name: 'Bold (⌘B)'})).toBeInTheDocument()
       expect(fireEvent.keyDown(editor, {key: 'Enter', metaKey: true})).toBe(false)
     })
 
+    it('is one framed input: the writer\'s marker, the text, the hint and the send button inside its frame', () => {
+      const {container} = renderHistory({compose: {submit: () => undefined, author: anna}})
+      const composer = container.querySelector('[data-slot="record-history-compose"]')!
+      expect(composer).toHaveClass('rounded-lg', 'border', 'focus-within:ring-3')
+      expect(within(composer as HTMLElement).getByRole('textbox', {name: 'Note'})).toHaveAttribute('placeholder', 'Write a note …')
+      expect(composer.querySelector('[data-slot="event-marker"]')).toHaveAttribute('data-kind', 'person')
+      expect(composer.querySelector('[data-slot="record-history-send-hint"]')).toHaveTextContent(/to send$/)
+      expect(within(composer as HTMLElement).getByRole('button', {name: 'Send'})).toBeInTheDocument()
+    })
+
     it('uses the placeholder of the composer', () => {
       renderHistory({compose: {submit: () => undefined, placeholder: 'Note for the team'}})
-      expect(screen.getByRole('textbox', {name: 'Message'})).toHaveAttribute('placeholder', 'Note for the team')
+      expect(screen.getByRole('textbox', {name: 'Note'})).toHaveAttribute('placeholder', 'Note for the team')
     })
 
     it('stands above the entries when newest come first and below with oldest', () => {
       const {unmount} = renderHistory({compose: {submit: () => undefined}})
-      const input = () => screen.getByRole('textbox', {name: 'Message'})
+      const input = () => screen.getByRole('textbox', {name: 'Note'})
       const first = () => screen.getAllByRole('article')[0]!
       expect(input().compareDocumentPosition(first()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       unmount()
@@ -358,6 +427,21 @@ describe('RecordHistory', () => {
       expect(screen.getByRole('region', {name: 'Activity'})).toBeInTheDocument()
       expect(screen.getByRole('heading', {level: 2, name: 'Activity'})).toBeInTheDocument()
     })
+
+    it('stands in one card with its title and filter in the head', () => {
+      renderHistory()
+      const region = screen.getByRole('region', {name: 'History'})
+      expect(region).toHaveClass('rounded-lg', 'border', 'bg-card', 'shadow-card')
+      const title = screen.getByRole('heading', {level: 2, name: 'History'})
+      expect(title).toHaveClass('body', 'font-semibold')
+      expect(title.parentElement).toContainElement(screen.getByRole('radiogroup', {name: 'Show'}))
+    })
+
+    it('names its days no smaller than its times: a label in the caption size, bold, with a hairline', () => {
+      renderHistory()
+      const day = screen.getByRole('heading', {level: 3, name: 'Today'})
+      expect(day).toHaveClass('caption', 'font-semibold', 'after:h-px')
+    })
   })
 
   it('speaks German with the German package', async () => {
@@ -365,9 +449,11 @@ describe('RecordHistory', () => {
     expect(screen.getByRole('region', {name: 'Verlauf'})).toBeInTheDocument()
     expect(screen.getByRole('radiogroup', {name: 'Anzeigen'})).toBeInTheDocument()
     expect(screen.getAllByRole('heading', {level: 3}).map(heading => heading.textContent)).toEqual(['Heute', 'Gestern', 'Dienstag, 24. November'])
-    expect(article(/^Ben Kurz/)).toHaveTextContent('Ben Kurz hat Status von Open auf Done geändert')
+    expect(article(/^Ben Kurz/)).toHaveTextContent('Ben Kurz Status Open → Done')
     expect(within(article(/^Anna Berg/)).getByText('vor 2 Stunden')).toBeInTheDocument()
-    expect(screen.getByRole('textbox', {name: 'Mitteilung'})).toHaveAttribute('placeholder', 'Mitteilung schreiben…')
+    expect(screen.getByRole('radio', {name: 'Notizen'})).toBeInTheDocument()
+    expect(screen.getByRole('textbox', {name: 'Notiz'})).toHaveAttribute('placeholder', 'Notiz schreiben …')
+    expect(document.querySelector('[data-slot="record-history-send-hint"]')).toHaveTextContent(/zum Senden$/)
     expect(screen.getByRole('button', {name: 'Senden'})).toBeInTheDocument()
     await user.click(screen.getByRole('button', {name: 'Ältere laden'}))
   })

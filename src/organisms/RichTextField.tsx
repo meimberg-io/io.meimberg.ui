@@ -8,8 +8,9 @@
 //
 // `edit` stands open; `onCommit` runs when the focus leaves the editor with
 // its toolbar and popovers. Where the text reads (`read`, `readOnly`) it stands
-// on a surface of its own with the border of a field, so two such fields never
-// run into each other; its headings read at most at the size of the body text,
+// as text: `readOnly` on a surface of its own with the border of a field, so two
+// such fields never run into each other, `read` without a frame, only the edit
+// button at its head; its headings read at most at the size of the body text,
 // below the labels and section titles around it. A long text reads in a
 // limited height with "Show more"; an empty one shows `placeholder`, else the
 // label `empty`, on the surface. `read` puts an edit button at the head of the
@@ -40,7 +41,7 @@ const defaultLabels: RichTextFieldLabels = {
 const DEFAULT_MIN_ROWS = 4
 const DEFAULT_MAX_HEIGHT = 240
 
-/** The surface the text reads on: the border and radius of a field; card while it can be edited, muted while not. */
+/** The surface a text that only reads stands on: the border and radius of a field, muted. */
 const SURFACE = 'min-w-0 rounded-[var(--radius)] border-[1.5px] border-border'
 
 /** The text of a `richText` value as it reads, in the damped typography, or the empty label. */
@@ -197,7 +198,8 @@ export function RichTextField({
   }
 
   return (
-    <div data-slot="rich-text-field" data-mode="read" className={cn(SURFACE, 'flex items-start gap-2 bg-card py-2 pr-1.5 pl-3', className)}>
+    // The text reads as text: only an editable control has a frame, and the editor gets it once it opens.
+    <div data-slot="rich-text-field" data-mode="read" className={cn('flex min-w-0 items-start gap-2', className)}>
       <div className="min-w-0 flex-1">
         <LimitedText value={value} format={format} empty={placeholder ?? l.empty} maxHeight={maxHeight} labels={l} />
       </div>

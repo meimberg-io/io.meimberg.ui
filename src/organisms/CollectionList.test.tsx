@@ -302,7 +302,7 @@ describe('CollectionList', () => {
       const onRowOpen = vi.fn()
       setup({renderRow: boundRow, rowForm: {save}, onRowOpen}, {options: {fields: editable}})
       const row = entry('Unlock account')
-      expect(within(row).getByText('2:00')).toBeInTheDocument()
+      expect(within(row).getByText('2 hr')).toBeInTheDocument()
       expect(within(row).queryByRole('button', {name: /^Edit Estimate/})).toBeNull()
       await user.click(within(row).getByRole('button', {name: /^Edit Title/}))
       const input = within(row).getByRole('textbox', {name: 'Title'})

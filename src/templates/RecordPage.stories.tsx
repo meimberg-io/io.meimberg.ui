@@ -3,7 +3,9 @@
 // state it is in. Each one stands in an area with the height of the viewport,
 // like the main area of the app frame, so the save bar sticks to its bottom.
 // J and K page through the list, Escape goes back; below `lg` the property
-// column moves under the main area.
+// column moves under the main area. The request has a priority, a due date, an
+// area as its context and a done flag, so the head leads with the tick-off
+// circle and its meta row reads priority, due date, area and origin as chips.
 
 import {useState} from 'react'
 import type {Decorator, Meta, StoryObj} from '@storybook/react-vite'
@@ -20,7 +22,7 @@ import {KpiTile} from '../molecules/KpiTile'
 import {CollectionSection} from '../organisms/CollectionSection'
 import {CollectionTable} from '../organisms/CollectionTable'
 import {RecordRows} from '../organisms/RecordRows'
-import {CheckCircle2, Clock, Plus, Timer, UserRoundPlus} from '../particles/icons'
+import {CheckCircle2, Clock, Mail, Plus, Timer, UserRoundPlus} from '../particles/icons'
 import {RecordPage} from './RecordPage'
 
 /** An area with a definite height that scrolls, as the main area of `AppShell` is. */
@@ -60,6 +62,8 @@ interface ServiceRequest {
   location: string
   status: string
   priority: string | null
+  area: string | null
+  resolved: boolean
   owner: {id: string; label: string} | null
   due: string | null
   estimate: number | null
@@ -99,15 +103,30 @@ const requestFields = defineFields<ServiceRequest>([
     id: 'priority',
     label: 'Priority',
     type: 'select',
+    role: 'priority',
     editable: true,
     options: [
-      {value: 'urgent', label: 'Urgent', tone: 'destructive'},
-      {value: 'normal', label: 'Normal'},
-      {value: 'low', label: 'Low'},
+      {value: 'urgent', label: 'Urgent', pressure: 1},
+      {value: 'high', label: 'High', pressure: 2},
+      {value: 'normal', label: 'Normal', pressure: 3},
+      {value: 'low', label: 'Low', pressure: 4},
     ],
   },
+  {
+    id: 'area',
+    label: 'Area',
+    type: 'select',
+    role: 'context',
+    editable: true,
+    options: [
+      {value: 'office', label: 'Office', tint: 'teal'},
+      {value: 'warehouse', label: 'Warehouse', tint: 'indigo'},
+      {value: 'shop', label: 'Shop floor', tint: 'green'},
+    ],
+  },
+  {id: 'resolved', label: 'Resolved', type: 'boolean', role: 'done', editable: true},
   {id: 'owner', label: 'Owner', type: 'person', editable: true, options: people},
-  {id: 'due', label: 'Due', type: 'date', editable: true},
+  {id: 'due', label: 'Due', type: 'date', role: 'due', editable: true},
   {id: 'estimate', label: 'Estimate', type: 'duration', editable: true},
   {
     id: 'tags',
@@ -142,8 +161,10 @@ const serviceRequest: ServiceRequest = {
   location: 'Floor 2, kitchen',
   status: 'active',
   priority: 'urgent',
+  area: 'office',
+  resolved: false,
   owner: people[1],
-  due: '2026-12-02',
+  due: '2026-11-27',
   estimate: 90,
   tags: ['printer', 'floor-2'],
   costCentre: 'CC-4100',
@@ -164,6 +185,8 @@ const requestSchema = z.object({
   category: z.string().nullable(),
   location: z.string().min(1, 'Name the location'),
   priority: z.string().nullable(),
+  area: z.string().nullable(),
+  resolved: z.boolean(),
   owner: z.object({id: z.string(), label: z.string()}).nullable(),
   due: z.string().nullable(),
   estimate: z.number().nullable(),
@@ -191,9 +214,17 @@ const now = () => NOW
 const historyEntries: RecordHistoryEntry[] = [
   {id: 'h5', kind: 'message', at: '2026-11-29T10:12:00+01:00', author: people[1], text: 'The fuser unit is ordered, delivery on **Tuesday**.'},
   {id: 'h4', kind: 'change', at: '2026-11-29T09:40:00+01:00', author: people[1], changes: [{field: 'priority', from: 'normal', to: 'urgent'}]},
-  {id: 'h3', kind: 'change', at: '2026-11-28T15:05:00+01:00', author: people[0], changes: [{field: 'owner', from: null, to: people[1]}, {field: 'due', from: null, to: '2026-12-02'}]},
+  {id: 'h3', kind: 'change', at: '2026-11-28T15:05:00+01:00', author: people[0], changes: [{field: 'owner', from: null, to: people[1]}, {field: 'due', from: null, to: '2026-11-27'}]},
   {id: 'h2', kind: 'message', at: '2026-11-28T14:58:00+01:00', author: people[0], text: 'Tray 1 prints fine, tray 2 jams. Probably the pickup roller.'},
-  {id: 'h1', kind: 'event', at: '2026-11-27T08:30:00+01:00', text: 'Created from an e-mail'},
+  {id: 'h1', kind: 'event', at: '2026-11-27T08:30:00+01:00', text: 'Created from an e-mail', icon: Mail},
+]
+
+/** The head's meta row: priority, due date and area as chips of their role, and where the request came from. */
+const requestMeta: RecordPageBaseProps<ServiceRequest>['meta'] = [
+  {kind: 'field', name: 'priority', readOnly: true},
+  {kind: 'field', name: 'due', readOnly: true},
+  {kind: 'field', name: 'area', readOnly: true},
+  {kind: 'origin', label: 'Mail', icon: Mail, reference: 'MSG-4471'},
 ]
 
 const listIds = ['SR-10419', 'SR-10420', 'SR-10421', 'SR-10422', 'SR-10423', 'SR-10424', 'SR-10425']
@@ -321,6 +352,7 @@ function RequestPage({save, sectionsWith = defaultSections, ...props}: RequestPa
     defaultValues: {...(formValuesOf(requestFields, serviceRequest) as RequestValues), parts: serviceRequest.parts},
     schema: requestSchema,
     save,
+    today: NOW,
   })
   const collection = useWorkLog()
   const workLogSection: RecordSection = {
@@ -328,7 +360,7 @@ function RequestPage({save, sectionsWith = defaultSections, ...props}: RequestPa
     title: 'Work log',
     framed: false,
     content: (
-      <CollectionSection title="Work log" collection={collection} actions={[{id: 'add-time', label: 'Add', run: () => {}}]}>
+      <CollectionSection framed title="Work log" collection={collection} actions={[{id: 'add-time', label: 'Add', run: () => {}}]}>
         <CollectionTable aria-label="Work log" />
       </CollectionSection>
     ),
@@ -341,22 +373,26 @@ function RequestPage({save, sectionsWith = defaultSections, ...props}: RequestPa
       title={serviceRequest.title}
       titleField="title"
       status={[{kind: 'badge', label: 'In progress', tone: 'info', dot: true}]}
+      meta={requestMeta}
       actions={headerActions}
       back={{label: 'Service requests', onClick: () => {}}}
       paging={paging === null ? null : {...paging, onNavigate: setCurrent}}
       kpis={kpis}
       sections={sectionsWith(workLogSection)}
       properties={{
-        fields: ['priority', 'owner', {field: 'due', actions: ['now', 'clear']}, 'estimate', 'tags'],
+        fields: ['priority', 'owner', {field: 'due', actions: ['now', 'clear']}, 'estimate', 'area', 'tags'],
       }}
       history={{
         entries: historyEntries,
         timeZone: 'Europe/Berlin',
         now,
-        compose: {submit: async () => {
-          await wait(400)
-          return {ok: true}
-        }},
+        compose: {
+          author: people[2],
+          submit: async () => {
+            await wait(400)
+            return {ok: true}
+          },
+        },
       }}
       {...props}
     />
@@ -522,7 +558,7 @@ export const RenderingAtPlacement: Story = {
       save={{mode: 'explicit', submit: submitOnServer}}
       sectionsWith={sectionsWithRendering}
       properties={{
-        fields: ['priority', 'owner', 'due', {field: 'estimate', suffix: value => (typeof value === 'number' ? `${Math.round((value / 120) * 100)} % of 2:00` : null)}, 'tags'],
+        fields: ['priority', 'owner', 'due', {field: 'estimate', suffix: value => (typeof value === 'number' ? `${Math.round((value / 120) * 100)} % of 2:00` : null)}, 'area', 'tags'],
       }}
     />
   ),
@@ -619,6 +655,7 @@ export const ReadOnly: Story = {
       title={serviceRequest.title}
       titleField="title"
       status={[{kind: 'badge', label: 'In progress', tone: 'info', dot: true}]}
+      meta={requestMeta}
       actions={headerActions}
       back={{label: 'Service requests', onClick: () => {}}}
       sections={[
@@ -627,7 +664,7 @@ export const ReadOnly: Story = {
         {id: 'purchasing', title: 'Purchasing', columns: 3, fields: ['costCentre', 'approver', 'supplier', 'orderNumber', 'warranty']},
         {id: 'booking', title: 'Book time', action: bookTime},
       ]}
-      properties={{fields: ['priority', 'owner', 'due', 'estimate', 'tags']}}
+      properties={{fields: ['priority', 'owner', 'due', 'estimate', 'area', 'tags']}}
       history={{entries: historyEntries, timeZone: 'Europe/Berlin', now}}
     />
   ),

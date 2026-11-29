@@ -54,6 +54,8 @@ describe('FieldValue', () => {
     rerender(<FieldValue field={field('owner')} row={order} />)
     expect(slot()).toHaveTextContent('Avery Fenwick')
     expect(slot().querySelector('[aria-hidden]')).not.toBeNull()
+    // A person is round; a square tile marks a place.
+    expect(slot().querySelector('.rounded-full')).not.toBeNull()
   })
 
   it('tones by thresholds and by the tone function of the field, with the row', () => {

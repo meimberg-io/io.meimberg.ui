@@ -13,9 +13,11 @@
 import {ME_TOKEN} from '../../lib/collection'
 import type {FilterCondition} from '../../lib/collection'
 import {allowedFilterValues, filterDependencyContext, isSameFilterSet, maxFilterValues} from '../../lib/collection-state'
-import {MAX_FILTER_CHIPS, filterPresentationOf, optionsForContext} from '../../lib/fields'
+import {MAX_FILTER_CHIPS, fieldRoleOf, filterPresentationOf, optionsForContext} from '../../lib/fields'
 import type {DateFilterChip, FieldDefinition, FieldOption, FieldReference, SelectFieldDefinition} from '../../lib/fields'
 import type {IconComponent, Tone} from '../../lib/variants'
+import type {Pressure} from '../../lib/visual-language'
+import {CalendarDays, Clock, TriangleAlert} from '../../particles/icons'
 import {referencesInRows, type FilterWriter} from './filters'
 
 export interface FilterChipModel {
@@ -25,6 +27,11 @@ export interface FilterChipModel {
   tone?: Tone
   /** The icon of the option the chip stands for; wins over the dot of `tone`. */
   icon?: IconComponent
+  /**
+   * The level of the pressure scale the chip stands for, from the role of its field: a priority's option or a due
+   * date's late and today chips. It colours the mark (the dot without an icon) and the chip while it is pressed.
+   */
+  pressure?: Pressure
   /** The condition that keeps exactly the rows of this chip. */
   condition: FilterCondition
 }
@@ -42,6 +49,14 @@ export interface FilterChipSet {
 }
 
 const DUE_CHIPS: DateFilterChip[] = ['overdue', 'today', 'thisWeek']
+
+/** How the chips of a due date (`role: 'due'`) read: late and today on the pressure scale, a period in the primary colour. */
+const DUE_CHIP_LOOK: Partial<Record<DateFilterChip, Pick<FilterChipModel, 'icon' | 'pressure' | 'tone'>>> = {
+  overdue: {icon: TriangleAlert, pressure: 1},
+  today: {icon: Clock, pressure: 2},
+  thisWeek: {icon: CalendarDays, tone: 'primary'},
+  thisMonth: {icon: CalendarDays, tone: 'primary'},
+}
 const DATE_CHIPS: DateFilterChip[] = ['today', 'thisWeek', 'thisMonth']
 
 export interface FilterChipLabels {
@@ -116,6 +131,7 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
   switch (field.type) {
     case 'select':
     case 'multiSelect': {
+      const priority = fieldRoleOf(field) === 'priority'
       const filters = context.filters ?? []
       const selected = filters.flatMap(condition => (condition.field === field.id && condition.operator === 'in' ? condition.values : []))
       set = {
@@ -126,6 +142,7 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
           label: option.label,
           tone: option.tone,
           icon: option.icon,
+          ...(priority && option.pressure !== undefined ? {pressure: option.pressure} : {}),
           condition: {field: field.id, operator: 'in', values: [option.value]},
         })),
       }
@@ -169,12 +186,14 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
       break
     }
     case 'date': {
-      const listed = field.filterChips ?? (field.groupBy === 'due' ? DUE_CHIPS : DATE_CHIPS)
+      const due = fieldRoleOf(field) === 'due'
+      const listed = field.filterChips ?? (field.groupBy === 'due' || due ? DUE_CHIPS : DATE_CHIPS)
       set = {
         kind: 'one',
         chips: [...new Set(listed)].map(chip => ({
           key: chip,
           label: chip === 'overdue' ? context.labels.overdue : chip === 'none' ? context.labels.noDate : (context.labels.presets[chip] ?? chip),
+          ...(due ? DUE_CHIP_LOOK[chip] : undefined),
           condition: dateChipCondition(field.id, chip),
         })),
       }

@@ -5,14 +5,16 @@ import type {FieldDefinition, FieldReference} from '../../lib/fields'
 import type {FormSaveResult, StandardSchema} from '../../lib/form'
 import type {FieldChange} from '../../lib/record-components'
 import type {IconComponent, Tone} from '../../lib/variants'
+import type {ContextTint, Pressure} from '../../lib/visual-language'
 import type {ActionLinkComponent} from '../../atoms/ActionButton'
 import type {MetaRowProps} from '../../organisms/MetaRow'
 
 /**
  * What stands before the label of a group header (E-08): the icon of an option in its tone, else the dot of its
- * tone, or the picture of a person, the initials without one. The header sets its size.
+ * tone, or the picture of a person, the initials without one; for a field with a role the tile of a context or the
+ * dot of a priority's pressure. The header sets its size.
  */
-export type GroupMark = {icon?: IconComponent; tone?: Tone} | {person: FieldReference}
+export type GroupMark = {icon?: IconComponent; tone?: Tone} | {person: FieldReference} | {context: {tint: ContextTint; label: string; initials?: string}} | {pressure: Pressure}
 
 /** One group of a grouped list (R-10): header with label, count and sums, then its rows. */
 export interface RowListGroup<Row> {
@@ -23,6 +25,12 @@ export interface RowListGroup<Row> {
    * tone of a `select` option, the picture of a `person` or of a `reference` that has one.
    */
   mark?: GroupMark
+  /**
+   * The header is loud: it stands on the soft band of this level of the pressure scale, its label in the level's
+   * text colour, e.g. the groups of late and of today's rows of a grouping by a due date. A list of a collection sets
+   * it from the field the collection is grouped by.
+   */
+  pressure?: Pressure
   rows: Row[]
   /** Number of rows the group stands for. Default: `rows.length`; a server that sends one page of a group names the whole. */
   count?: number

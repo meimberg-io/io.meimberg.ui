@@ -12,6 +12,7 @@ import type {DefaultValues, FieldValues, Resolver, UseFormReturn} from 'react-ho
 import type {CollectionError} from '../hooks/use-collection'
 import type {ActionLinkComponent} from '../atoms/ActionButton'
 import type {MetaRowProps} from '../organisms/MetaRow'
+import type {EventMarkerPerson} from '../particles/EventMarker'
 import type {ListPageLabels, ListPageProps} from '../templates/ListPage'
 import type {PageProps} from '../templates/Page'
 import type {Action} from './actions'
@@ -387,7 +388,7 @@ export interface FieldInputProps<Row> {
 }
 
 /** The words of `FieldInput`; app-wide they come from `recordField`. */
-export type FieldInputLabels = Pick<RecordFieldLabels, 'choose' | 'showSecret' | 'hideSecret' | 'pickColor' | 'colorDefault' | 'removeValue'> & FieldActionsLabels
+export type FieldInputLabels = Pick<RecordFieldLabels, 'choose' | 'showSecret' | 'hideSecret' | 'pickColor' | 'colorDefault' | 'removeValue' | 'addValue'> & FieldActionsLabels
 
 export interface RecordFieldLabels {
   saving: string
@@ -418,6 +419,8 @@ export interface RecordFieldLabels {
   colorDefault: string
   /** The button on a value chip of a field with several values that removes the value; `{value}` is its label. */
   removeValue: string
+  /** The dashed chip beside the value chips of a field with several values that adds one. */
+  addValue: string
   /** Beside the label of a field that may stay empty (`optional`). */
   optional: string
   /** The button in place of a field shown on request (`collapsed: true`); `{field}` is its label. */
@@ -438,8 +441,11 @@ export interface RecordFieldProps extends Omit<FieldPlacement, 'field'> {
    * `read` always shows the value, `edit` always the input.
    */
   mode?: 'auto' | 'read' | 'edit'
-  /** `stacked` (default): label above. `inline`: label in a column beside, as in a property column. */
-  layout?: 'stacked' | 'inline'
+  /**
+   * `stacked` (default): label above. `inline`: label in a column beside. `property`: a row of a property column, a
+   * narrow label column and the value as text; the row shows on hover that it edits and opens the input on click.
+   */
+  layout?: 'stacked' | 'inline' | 'property'
   className?: string
   labels?: Partial<RecordFieldLabels>
 }
@@ -763,6 +769,8 @@ export interface RecordHistoryLabels {
   compose: string
   composePlaceholder: string
   send: string
+  /** Beside the send button; `{shortcut}` is the key combination that sends. */
+  sendHint: string
   sending: string
   /** The message of a send that failed without saying why. */
   sendFailed: string
@@ -778,15 +786,17 @@ export interface RecordHistoryLabels {
   retry: string
   /** Who made an entry without `author`, e.g. an import or an automation. */
   system: string
-  /** `{field}`, `{from}`, `{to}`. */
+  /** One change after the author's name, e.g. "Priority Normal → Urgent"; `{field}`, `{from}`, `{to}`. */
   changed: string
-  /** `{field}`, `{to}`: a value was set where there was none. */
+  /** `{field}`, `{to}`: a value was set where there was none, e.g. "Owner Ben Okafor". */
   set: string
-  /** `{field}`. */
+  /** `{field}`: the value was removed. */
   cleared: string
 }
 
 export interface RecordHistoryCompose {
+  /** The person who writes, e.g. the signed-in user: their marker leads the input, as it will lead the note. */
+  author?: EventMarkerPerson
   placeholder?: string
   /** Default false: a plain text area; true: the rich text editor. */
   richText?: boolean

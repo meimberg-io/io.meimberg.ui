@@ -43,7 +43,7 @@ import {
 import type {FilterCondition, FilterOperator} from '../../lib/collection'
 import {allowedFilterValues, datePresetId, filterDependencyContext, maxFilterValues} from '../../lib/collection-state'
 import {cn} from '../../lib/cn'
-import {isNumericField} from '../../lib/fields'
+import {fieldRoleOf, isNumericField} from '../../lib/fields'
 import {formatNumber} from '../../lib/format'
 import type {
   BooleanFieldDefinition,
@@ -53,7 +53,7 @@ import type {
   ReferenceFieldDefinition,
   SelectFieldDefinition,
 } from '../../lib/fields'
-import {Check} from '../../particles/icons'
+import {Check, LayoutGrid} from '../../particles/icons'
 import {Checkbox} from '../../ui/checkbox'
 import {RadioGroup, RadioGroupItem} from '../../ui/radio-group'
 import {filterOptionsOf} from './filter-chips'
@@ -61,6 +61,8 @@ import {countValues} from './filter-when'
 import {filterWriter, operatorChoiceLabel, referencesInRows, rememberReferences} from './filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from './labels'
 import {OptionMark} from './option-mark'
+import {contextMarkOf, roleLeadingOf} from '../role-value'
+import {ContextTile} from '../../particles/ContextTile'
 
 const SET_OPERATORS = new Set<FilterOperator>(['in', 'notIn', 'all'])
 const NO_VALUE_OPERATORS = new Set<FilterOperator>(['empty', 'notEmpty'])
@@ -373,6 +375,22 @@ const CHOICE_ROW =
   'flex w-full cursor-pointer items-center gap-2.5 rounded-sm px-1 py-1.5 text-left body-sm text-foreground hover:bg-accent/40 focus-visible:bg-accent/40 focus-visible:outline-none'
 const ALL_VALUE = '\u0000all'
 
+/** The tile of a record of a reference field with `role: 'context'`; nothing for any other. */
+function contextTileOf<Row>(field: FieldDefinition<Row>, reference: FieldReference): ReactNode {
+  const mark = contextMarkOf(field, reference)
+  return mark === undefined ? undefined : <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} size={22} decorative />
+}
+
+/** The neutral square before "All" of a context field: the place of the tiles beside it, with the grid of all of them. */
+function allContextsLeading<Row>(field: FieldDefinition<Row>): ReactNode {
+  if (fieldRoleOf(field) !== 'context') return undefined
+  return (
+    <span aria-hidden data-slot="all-contexts" className="inline-flex size-5.5 items-center justify-center rounded-[5px] bg-surface-2 text-muted-foreground">
+      <LayoutGrid className="size-3.5" />
+    </span>
+  )
+}
+
 /** One value of a list: what it writes, how it reads and what stands before its label. */
 interface ValueEntry {
   value: string
@@ -384,6 +402,8 @@ interface ValueRowsProps {
   /** Accessible name of the list: the label of the field. */
   name: string
   entries: ValueEntry[]
+  /** What stands before "All" in a choice of one, e.g. a neutral square where every value leads with a context tile. */
+  allLeading?: ReactNode
   values: readonly string[]
   /** A choice of one: a check mark at the chosen value, "All" first with `allLabel`. Else a check box per value. */
   single: boolean
@@ -412,7 +432,7 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
 }
 
 /** The values of a choice field or of a reference field, as a choice of one or as check boxes. */
-function ValueRows({name, entries, values, single, allLabel, onToggle, onChoose, full, counts, busy, labels}: ValueRowsProps) {
+function ValueRows({name, entries, allLeading, values, single, allLabel, onToggle, onChoose, full, counts, busy, labels}: ValueRowsProps) {
   const locale = useUiLocale()
   const countOf = (value: string) => {
     const count = counts?.[value]
@@ -429,7 +449,7 @@ function ValueRows({name, entries, values, single, allLabel, onToggle, onChoose,
   }
   if (single) {
     const chosen = values[0] ?? ALL_VALUE
-    const choices = allLabel === undefined ? entries : [{value: ALL_VALUE, label: allLabel}, ...entries]
+    const choices: ValueEntry[] = allLabel === undefined ? entries : [{value: ALL_VALUE, label: allLabel, leading: allLeading}, ...entries]
     return (
       <div role="menu" aria-label={name} aria-busy={busy || undefined} onKeyDown={moveFocus} className="-mx-1 flex max-h-64 flex-col overflow-y-auto">
         {choices.map(entry => {
@@ -441,10 +461,15 @@ function ValueRows({name, entries, values, single, allLabel, onToggle, onChoose,
               role="menuitemradio"
               aria-checked={checked}
               data-value={entry.value === ALL_VALUE ? undefined : entry.value}
-              className={CHOICE_ROW}
+              data-empty={counts?.[entry.value] === 0 || undefined}
+              className={cn(CHOICE_ROW, 'data-[empty]:[&_[data-slot=choice-leading]]:opacity-40')}
               onClick={() => onChoose(entry.value === ALL_VALUE ? null : entry.value)}
             >
-              {entry.leading}
+              {entry.leading !== undefined && (
+                <span data-slot="choice-leading" className="inline-flex shrink-0">
+                  {entry.leading}
+                </span>
+              )}
               <span className="min-w-0 flex-1 truncate">{entry.label}</span>
               {entry.value !== ALL_VALUE && countOf(entry.value)}
               <Check aria-hidden strokeWidth={3} className={cn('size-3 shrink-0 text-primary-text', !checked && 'invisible')} />
@@ -500,8 +525,13 @@ function OptionChecklist<Row>({field, values, ...rest}: ChecklistProps & {field:
   const {baseFilters} = collection
   const options = useMemo(() => filterOptionsOf(field, [...baseFilters, ...filters], values), [field, baseFilters, filters, values])
   const counts = useValueCounts(field.id, options.map(option => option.value))
-  const entries = options.map(option => ({value: option.value, label: option.label, leading: <OptionMark icon={option.icon} tone={option.tone} />}))
-  return <ValueRows name={field.label} entries={entries} values={values} counts={counts} {...rest} />
+  // A value of a field with a role leads with its mark: a context's tile, a priority's dot.
+  const entries = options.map(option => ({
+    value: option.value,
+    label: option.label,
+    leading: roleLeadingOf(field, option, 22) ?? <OptionMark icon={option.icon} tone={option.tone} />,
+  }))
+  return <ValueRows name={field.label} entries={entries} allLeading={allContextsLeading(field)} values={values} counts={counts} {...rest} />
 }
 
 /**
@@ -545,7 +575,7 @@ function ReferenceChecklist<Row>({field, values, labels, ...rest}: ChecklistProp
     operatorLabels.me.toLowerCase().includes(needle)
   const entries: ValueEntry[] = [
     ...(offersMe ? [{value: ME_TOKEN, label: operatorLabels.me}] : []),
-    ...items.map(reference => ({value: reference.id, label: reference.label})),
+    ...items.map(reference => ({value: reference.id, label: reference.label, leading: contextTileOf(field, reference)})),
   ]
   const counts = useValueCounts(field.id, entries.map(entry => entry.value))
   return (
@@ -553,7 +583,7 @@ function ReferenceChecklist<Row>({field, values, labels, ...rest}: ChecklistProp
       {searchable && (
         <TextField className={FIELD_CLASS} aria-label={labels.searchValues} placeholder={labels.searchValues} value={query} onChange={event => setQuery(event.target.value)} />
       )}
-      <ValueRows name={field.label} entries={entries} values={values} counts={counts} busy={waiting} labels={labels} {...rest} />
+      <ValueRows name={field.label} entries={entries} allLeading={allContextsLeading(field)} values={values} counts={counts} busy={waiting} labels={labels} {...rest} />
       {loaded.status === 'error' ? (
         <div role="alert" className="flex items-center justify-between gap-2 body-sm text-muted-foreground">
           {labels.loadError}

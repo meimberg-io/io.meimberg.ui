@@ -30,6 +30,7 @@ const ROLES: Role[] = [
   {className: 'body', varPrefix: '--type-body', spec: '15 / 22 / 400', purpose: 'Default body text, list item titles.'},
   {className: 'body-sm', varPrefix: '--type-body-sm', spec: '13 / 20 / 400', purpose: 'Compact body — help text, sublines, inputs.'},
   {className: 'caption', varPrefix: '--type-caption', spec: '12 / 16 / 400', purpose: 'Meta text, counters, small hints.'},
+  {className: 'eyebrow', varPrefix: '--type-eyebrow', spec: '11 / 16 / 600, caps, +0.06em', purpose: 'Caption above a group of controls, e.g. a group of quick filters.'},
 ]
 
 const SAMPLE_TEXT = 'The quick brown fox jumps over the lazy dog 0123456789'

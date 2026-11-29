@@ -3,22 +3,24 @@
 // Aufgabenliste — a list page (ST-01) with a comfortable row list (AA-02):
 // own rows grouped by how far their date is away, the quick choices
 // "Aktuell", "Heute", "Warten" and "Alle" as shipped views, one KPI tile per
-// area that sets the area filter, and creating and editing in a dialog.
+// area that sets the area filter, and creating and editing in a dialog. The
+// fields say what priority, due date, area and "done" mean; the list, the
+// group heads and the toolbar derive their look from that. A task is ticked
+// off through its row's form, which saves the field "done".
 //
 // The page holds the tasks, since the example has no server, and which dialog
 // is open. It holds nothing about the list: views, filters, search, sorting,
 // grouping and density are the collection's.
 
 import {useCallback, useMemo, useState} from 'react'
-import {Badge, CollectionList, Grid, KpiTile, ListPage, Text, useCollection, useLocalStorageViews, useUiLocale, type DataTableGroupLabelContext, type UseCollectionOptions} from '../../index'
-import {CONTEXT_ICONS} from '../ContextGlyph'
+import {CollectionList, ContextTile, Grid, KpiTile, ListPage, useCollection, useLocalStorageViews, type RowFormSpec, type UseCollectionOptions} from '../../index'
 import {CONTEXTS} from '../contexts'
 import {dueState} from '../due'
 import {ExampleFrame} from '../frame'
 import {TODAY} from '../today'
 import {taskPageActions, taskRowActions, type TaskHandlers} from './actions'
 import {tasks as initialTasks} from './data'
-import {LISTS, PRIORITY_OPTIONS, getTaskId, taskFields, type Task} from './fields'
+import {LISTS, getTaskId, taskFields, type Task} from './fields'
 import {SegmentBar} from './SegmentBar'
 import {checkTaskSave, listFor, type TaskValues} from './form'
 import {TaskDialog} from './TaskDialog'
@@ -31,29 +33,6 @@ export type TaskDialogTarget = {kind: 'new'} | {kind: 'edit'; id: string}
 const VIEW_TYPES = ['list']
 
 const count = (tasks: Task[], test: (task: Task) => boolean) => tasks.filter(test).length
-
-/** What a group of the grouping by date asks for, by the key of the group. */
-const DUE_HINTS: Record<string, string> = {
-  overdue: 'Der Termin ist verstrichen: erledigen oder neu planen.',
-  today: 'Bis heute Abend fällig.',
-  thisWeek: 'Bis Sonntag fällig.',
-  nextWeek: 'In der kommenden Woche fällig.',
-  later: 'Hat noch Zeit.',
-}
-
-const dueHint = ({field, key}: DataTableGroupLabelContext<Task>) => (field.id === 'due' ? DUE_HINTS[key] : undefined)
-
-/** The urgent and the high tasks of a group, each as a small count. */
-function prioritySummary({rows}: DataTableGroupLabelContext<Task>) {
-  return PRIORITY_OPTIONS.slice(0, 2).map(option => {
-    const tasks = count(rows, task => task.priority === option.value)
-    return tasks > 0 ? (
-      <Badge key={option.value} compact tone={option.tone}>
-        {tasks} {option.label.toLowerCase()}
-      </Badge>
-    ) : null
-  })
-}
 
 export interface AufgabenlisteProps {
   /** Overrides options of the collection, e.g. the snapshot kept in the address or the id its saved views are stored under. */
@@ -73,7 +52,6 @@ export function Aufgabenliste(props: AufgabenlisteProps) {
 
 function AufgabenlistePage({options, dialog: initialDialog}: AufgabenlisteProps) {
   const [tasks, setTasks] = useState(initialTasks)
-  const locale = useUiLocale()
   const [dialog, setDialog] = useState<TaskDialogTarget | null>(initialDialog ?? null)
   const collectionId = options?.id ?? 'tasks'
   const [userViews, setUserViews] = useLocalStorageViews(collectionId)
@@ -110,20 +88,17 @@ function AufgabenlistePage({options, dialog: initialDialog}: AufgabenlisteProps)
   )
   const pageActions = useMemo(() => taskPageActions(handlers), [handlers])
   const rowActions = useCallback((task: Task) => taskRowActions(task, handlers), [handlers])
-  const toggleDone = useCallback((task: Task) => handlers.update(task, {done: !task.done}), [handlers])
-  const content = useMemo(
+  // A row saves the field it changes, the circle that ticks a task off among them.
+  const rowForm = useMemo<RowFormSpec<Task>>(
     () => ({
-      list: (
-        <CollectionList<Task>
-          aria-label="Aufgaben"
-          renderRow={task => taskRow(task, {onToggleDone: toggleDone, locale})}
-          groupDescription={dueHint}
-          groupSummary={prioritySummary}
-        />
-      ),
+      save: (task, {name, value}) => {
+        handlers.update(task, {[name]: value})
+        return {ok: true}
+      },
     }),
-    [toggleDone, locale],
+    [handlers],
   )
+  const content = useMemo(() => ({list: <CollectionList<Task> aria-label="Aufgaben" renderRow={taskRow} rowForm={rowForm} />}), [rowForm])
 
   const editing = dialog?.kind === 'edit' ? (tasks.find(task => task.id === dialog.id) ?? null) : null
   // Stands in for a server action: it checks again and answers with data; the dialog closes once it went through.
@@ -141,12 +116,19 @@ function AufgabenlistePage({options, dialog: initialDialog}: AufgabenlisteProps)
   const tiles = CONTEXTS.map(context => {
     const own = open.filter(task => task.context === context.value)
     return (
-      <KpiTile key={context.value} label={context.label} value={own.length} icon={CONTEXT_ICONS[context.value]} tone={context.tone} filter={{field: 'context', value: context.value}}>
+      <KpiTile
+        key={context.value}
+        label={context.label}
+        value={own.length}
+        accent={<ContextTile tint={context.tint} label={context.label} initials={context.initials} decorative className="size-5" />}
+        filter={{field: 'context', value: context.value}}
+      >
         <SegmentBar
           segments={[
-            {label: 'Dringend und hoch', count: count(own, task => task.priority === 'p1' || task.priority === 'p2'), tone: 'warning'},
-            {label: 'Normal', count: count(own, task => task.priority === 'p3'), tone: 'info'},
-            {label: 'Niedrig', count: count(own, task => task.priority === 'p4'), tone: 'neutral'},
+            {label: 'Dringend', count: count(own, task => task.priority === 'p1'), pressure: 1},
+            {label: 'Hoch', count: count(own, task => task.priority === 'p2'), pressure: 2},
+            {label: 'Normal', count: count(own, task => task.priority === 'p3'), pressure: 3},
+            {label: 'Niedrig', count: count(own, task => task.priority === 'p4'), pressure: 4},
           ]}
         />
       </KpiTile>
@@ -160,14 +142,8 @@ function AufgabenlistePage({options, dialog: initialDialog}: AufgabenlisteProps)
         description={
           <>
             {open.length} offen ·{' '}
-            <Text as="span" variant="body-sm" tone="destructive" weight="medium">
-              {count(open, task => dueState(task.due) === 'overdue')} überfällig
-            </Text>{' '}
-            ·{' '}
-            <Text as="span" variant="body-sm" tone="warning" weight="medium">
-              {count(open, task => dueState(task.due) === 'today')} heute
-            </Text>{' '}
-            · alle Bereiche
+            <span className="font-semibold text-pressure-1-text">{count(open, task => dueState(task.due) === 'overdue')} überfällig</span> ·{' '}
+            <span className="font-semibold text-pressure-2-text">{count(open, task => dueState(task.due) === 'today')} heute</span> · alle Bereiche
           </>
         }
         actions={pageActions}

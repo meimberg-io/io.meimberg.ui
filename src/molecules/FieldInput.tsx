@@ -44,12 +44,12 @@ import {DateTimePicker} from './DateTimePicker'
 import {DurationField} from '../atoms/DurationField'
 import {FileField} from './FileField'
 import {IconButton} from '../atoms/IconButton'
-import {ChipButton, ChipText} from '../internal/field-chip'
+import {CHIP_ADD, ChipButton, ChipText} from '../internal/field-chip'
 import {contextMarkOf, priorityPressureOf, roleLeadingOf} from '../internal/role-value'
 import type {ContextTileSize} from '../particles/ContextTile'
 import {DueLabel} from '../atoms/DueLabel'
 import {ContextTile} from '../particles/ContextTile'
-import {PRESSURE_TEXT} from '../lib/visual-language'
+import {DUE_PRESSURE, PRESSURE_SOFT, PRESSURE_TEXT, dueStatusOf} from '../lib/visual-language'
 import {MonthPicker} from '../atoms/MonthPicker'
 import {MultiSelect} from './MultiSelect'
 import {NumberField} from '../atoms/NumberField'
@@ -322,6 +322,7 @@ const defaultInputLabels: FieldInputLabels = {
   pickColor: 'Choose colour',
   colorDefault: 'Use default',
   removeValue: 'Remove {value}',
+  addValue: 'Add',
   clear: 'Clear',
   today: 'Today',
   thisMonth: 'This month',
@@ -1511,12 +1512,10 @@ function ChipPopover<Row>(props: ControlProps<Row> & ChipTexts & {adds?: boolean
           empty={!adds && text === ''}
           chevron={!adds}
           leading={adds ? <AddIcon aria-hidden /> : option === undefined ? undefined : optionLeading(option, field)}
-          className={adds ? undefined : optionTextClass(field, option)}
+          className={adds ? CHIP_ADD : optionTextClass(field, option)}
         >
           {adds ? (
-            asStrings(value).length === 0 ? (
-              <span className="truncate text-muted-foreground">{placeholder ?? field.label}</span>
-            ) : null
+            <span className="truncate">{asStrings(value).length === 0 ? (placeholder ?? field.label) : props.labels.addValue}</span>
           ) : display ? (
             <span data-slot="chip-display" className="inline-flex min-w-0 items-center gap-1.5 truncate">
               {props.chipDisplay}
@@ -1639,13 +1638,16 @@ export interface FieldValueChipsProps<Row> {
   title?: string
   id?: string
   'aria-describedby'?: string
+  /** The user's day a due date is read from. Default: the runtime's. */
+  today?: Date
 }
 
 /**
  * A value that only reads, in the form of the chips of a record's head row: a select with its icon or dot, each value
- * of a field with several as a chip of its own, a switch as its label with a check while on, a rating as its dots.
+ * of a field with several as a chip of its own, a switch as its label with a check while on, a rating as its dots. A
+ * priority fills its chip with the soft band of its pressure, as does a due date that is late or due today.
  */
-export function FieldValueChips<Row>({field, value, display, placeholder, title, id, 'aria-describedby': ariaDescribedBy}: FieldValueChipsProps<Row>) {
+export function FieldValueChips<Row>({field, value, display, placeholder, title, id, today, 'aria-describedby': ariaDescribedBy}: FieldValueChipsProps<Row>) {
   const {text} = useChipText(field, value, undefined)
   const common = {id, title, 'aria-describedby': ariaDescribedBy}
   if (display !== undefined && display !== null && text !== '') return <ChipText {...common}>{display}</ChipText>
@@ -1681,9 +1683,12 @@ export function FieldValueChips<Row>({field, value, display, placeholder, title,
     )
   }
   if (fieldRoleOf(field) === 'due') {
+    const timeZone = field.type === 'datetime' ? field.timeZone : undefined
+    const status = dueStatusOf(value, {today, timeZone})
+    const pressure = status === null ? null : DUE_PRESSURE[status]
     return (
-      <ChipText {...common}>
-        <DueLabel date={asString(value)} timeZone={field.type === 'datetime' ? field.timeZone : undefined} />
+      <ChipText {...common} className={pressure === null ? undefined : PRESSURE_SOFT[pressure]}>
+        <DueLabel date={asString(value)} today={today} timeZone={timeZone} />
       </ChipText>
     )
   }
@@ -1692,8 +1697,9 @@ export function FieldValueChips<Row>({field, value, display, placeholder, title,
   const leading =
     option !== undefined ? optionLeading(option, field) : context !== undefined ? <ContextTile tint={context.tint} label={context.label} initials={context.initials} size={16} decorative /> : undefined
   const rating = ratingOf(field)
+  const pressure = priorityPressureOf(field, option)
   return (
-    <ChipText {...common} leading={leading} className={optionTextClass(field, option)}>
+    <ChipText {...common} leading={leading} className={cn(optionTextClass(field, option), pressure !== undefined && PRESSURE_SOFT[pressure])}>
       {rating !== null ? (
         <>
           <WeightDots value={asNumber(value)} max={rating.max} size="sm" aria-hidden />

@@ -2,21 +2,27 @@
 // "Warten" and "Alle" are read-only views of the collection and no mechanism
 // of their own. The state under all of them is a comfortable row list,
 // grouped by how far the date of a task is away; every view, a view the user
-// saves included, pins the same quick filters.
+// saves included, pins the same quick filters, the date under "Wann" and the
+// priority under "Wichtig".
 
 import type {CollectionDefaults, CollectionView, FilterCondition} from '../../collection'
 
-// The order of the toolbar: what does not fit in two rows moves behind the filter button, from the end.
-const PINNED = ['priority', 'context', 'list', 'due', 'done']
+// The order of the toolbar: what does not fit in its row moves into "Weitere Filter", from the end.
+const PINNED = ['context', 'due', 'priority', 'done']
 
 export const taskDefaults: CollectionDefaults = {
   pinnedFilters: PINNED,
+  // The filters by the question they answer, not by their field.
+  quickFilterGroups: [
+    {label: 'Wann', fields: ['due']},
+    {label: 'Wichtig', fields: ['priority']},
+  ],
   viewType: 'list',
   density: 'comfortable',
   grouping: 'due',
   sort: [
-    {field: 'priority', direction: 'asc'},
     {field: 'due', direction: 'asc'},
+    {field: 'priority', direction: 'asc'},
   ],
 }
 
@@ -47,10 +53,11 @@ export const taskViews: CollectionView[] = [
       sort: [{field: 'due', direction: 'asc'}],
     },
   },
+  // Every task, the finished ones included: they stand struck through, so ticking a task off keeps it in place.
   {
     id: 'all',
     label: 'Alle',
     readonly: true,
-    state: {filters: [open]},
+    state: {filters: []},
   },
 ]

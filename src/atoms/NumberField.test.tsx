@@ -187,9 +187,9 @@ describe('NumberField', () => {
     expect(screen.getByText('pcs')).toBeInTheDocument()
   })
 
-  it('right-aligns the text with tabular numbers', () => {
+  it('reads from the start, as every single field does, with tabular numbers', () => {
     render(<Harness initial={3} />)
-    expect(field().className).toContain('text-right')
+    expect(field().className).not.toContain('text-right')
     expect(field().className).toContain('tabular-nums')
     expect(field()).toHaveAttribute('inputmode', 'decimal')
   })

@@ -42,6 +42,15 @@
 // first row takes the same form at any window width. The server does not know the width:
 // it renders both forms and CSS shows the one that fits (`useScreenForm`).
 //
+// The quick filters stand in groups by the question they answer where the
+// collection's defaults name them (`quickFilterGroups`): each group under its
+// caption, a hairline between a group and its neighbours. A group moves into
+// "More filters" as a whole. A pinned filter of no group stands as it would
+// without groups.
+//
+// While the collection is filtered to one context (a field with `role:
+// 'context'` holding one value), the frame takes the colour of its tile.
+//
 // Padding and gaps follow the density of the collection's state; the controls
 // keep their size.
 
@@ -65,8 +74,12 @@ import {useOverflow} from '../internal/collection/use-overflow'
 import {NARROW_FORM_CLASS, WIDE_FORM_CLASS, useScreenForm} from '../internal/screen-form'
 import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
-import type {CollectionDensity} from '../lib/collection'
-import {filterPresentationOf, isSearchableField} from '../lib/fields'
+import type {CollectionDensity, QuickFilterGroup} from '../lib/collection'
+import {findFieldOption} from '../lib/field-format'
+import {fieldRoleOf, filterPresentationOf, isSearchableField, type FieldDefinition} from '../lib/fields'
+import {CONTEXT_TINT_BORDER, type ContextTint} from '../lib/visual-language'
+import {contextMarkOf} from '../internal/role-value'
+import {referencesInRows} from '../internal/collection/filters'
 import {formatNumber} from '../lib/format'
 import {ActionButton, type ActionLinkComponent} from '../atoms/ActionButton'
 import {ActionMenu} from '../atoms/ActionMenu'
@@ -80,7 +93,7 @@ import {FilterControl, FilterMenu} from '../molecules/FilterMenu'
 export type {ToolbarLabels}
 
 const SEARCH_DEBOUNCE = 250
-const FRAME_CLASS = 'flex rounded-lg border-[1.5px] border-border bg-card shadow-card'
+const FRAME_CLASS = 'flex rounded-lg border-[1.5px] border-border bg-card shadow-card transition-colors'
 /** A group beside the filters is as high as their row and centres its controls in it. */
 const FIRST_ROW_CLASS = 'flex h-6.5 shrink-0 items-center pointer-coarse:h-tap'
 const FRAME_DENSITY: Record<CollectionDensity, string> = {comfortable: 'gap-x-3 p-3', compact: 'gap-x-2 p-2'}
@@ -261,6 +274,62 @@ function offeredPinned<Row>(collection: Collection<Row>): string[] {
   return collection.pinnedFilters.filter(id => filterable.has(id) && isFilterOffered(filterable.get(id)!, collection))
 }
 
+/** What stands as one in the row of quick filters: a pinned filter of no group, or a group with its caption. */
+interface QuickFilterUnit {
+  key: string
+  /** The caption of a group; `undefined` for a filter of no group. */
+  label?: string
+  fields: string[]
+}
+
+/** The pinned fields in units: a group stands at the place of its first pinned field and gathers its pinned fields in its order. */
+function quickFilterUnits(pinned: readonly string[], groups: readonly QuickFilterGroup[]): QuickFilterUnit[] {
+  const units: QuickFilterUnit[] = []
+  const placed = new Set<QuickFilterGroup>()
+  for (const fieldId of pinned) {
+    const group = groups.find(candidate => candidate.fields.includes(fieldId))
+    if (group === undefined) {
+      units.push({key: fieldId, fields: [fieldId]})
+      continue
+    }
+    if (placed.has(group)) continue
+    placed.add(group)
+    units.push({key: `group:${group.label}`, label: group.label, fields: group.fields.filter(id => pinned.includes(id))})
+  }
+  return units
+}
+
+/** A hairline stands between a group and its neighbours. */
+function separatesFrom(units: readonly QuickFilterUnit[], index: number): boolean {
+  return index > 0 && (units[index]!.label !== undefined || units[index - 1]!.label !== undefined)
+}
+
+/** The tint of the one context the collection is filtered to; `undefined` while none or several are. */
+function filteredContextTint<Row>(collection: Collection<Row>): ContextTint | undefined {
+  for (const field of collection.fields) {
+    if (fieldRoleOf(field) !== 'context') continue
+    const conditions = collection.state.filters.filter(condition => condition.field === field.id)
+    const only = conditions.length === 1 ? conditions[0]! : undefined
+    if (only === undefined || only.operator !== 'in' || only.values.length !== 1) continue
+    const tint = contextTintOf(field, only.values[0]!, collection.allRows)
+    if (tint !== undefined) return tint
+  }
+  return undefined
+}
+
+function contextTintOf<Row>(field: FieldDefinition<Row>, value: string, rows: readonly Row[]): ContextTint | undefined {
+  if (field.type === 'select') return contextMarkOf(field, findFieldOption(field, value))?.tint
+  if (field.type !== 'reference') return undefined
+  const reference = (field.options ?? []).find(candidate => candidate.id === value) ?? referencesInRows(field, rows).find(candidate => candidate.id === value)
+  return contextMarkOf(field, reference)?.tint
+}
+
+/** The frame's border while the collection is filtered to one context. */
+function useFrameTint(): string | undefined {
+  const tint = filteredContextTint(useCollectionContext())
+  return tint === undefined ? undefined : CONTEXT_TINT_BORDER[tint]
+}
+
 /** The number of matches: "12 results", or "12 of 60" while filters or the search reduce the rows. */
 function MatchCount({labels}: {labels: ToolbarLabels}) {
   const collection = useCollectionContext()
@@ -306,12 +375,14 @@ function WideToolbar({
   const {density} = collection.state
   const filterable = new Map(filterableFields(collection.fields).map(field => [field.id, field]))
   const pinned = offeredPinned(collection)
+  const units = quickFilterUnits(pinned, collection.quickFilterGroups)
   const presentation = (fieldId: string) => filterPresentationOf(filterable.get(fieldId)!)
+  const frameTint = useFrameTint()
 
   // What the row of quick filters may take: the inner width of the toolbar without the other groups.
   const {containerRef, visible, hidden} = useOverflow<HTMLDivElement>({
-    count: pinned.length,
-    signature: `${pinned.join('\n')}\n${JSON.stringify(collection.state.filters)}\n${density}\n${collection.total}\n${fit.iconOnly}:${fit.buttons}`,
+    count: units.length,
+    signature: `${units.map(unit => `${unit.key}:${unit.fields.join(',')}`).join('\n')}\n${JSON.stringify(collection.state.filters)}\n${density}\n${collection.total}\n${fit.iconOnly}:${fit.buttons}`,
     available: row => {
       const style = getComputedStyle(row)
       const rowGap = parseFloat(style.columnGap) || 0
@@ -326,14 +397,15 @@ function WideToolbar({
   })
 
   // Measuring again renders every quick filter for a moment and leaves none hidden: an open menu keeps the ones it holds.
-  const hiddenFields = hidden.map(index => pinned[index]!)
+  const hiddenUnits = hidden.map(index => units[index]!)
   const [moreOpen, setMoreOpen] = useState(false)
-  const [heldFields, setHeldFields] = useState<string[]>([])
-  if (hiddenFields.length > 0 && hiddenFields.join('\n') !== heldFields.join('\n')) setHeldFields(hiddenFields)
-  const moreFields = hiddenFields.length > 0 ? hiddenFields : moreOpen ? heldFields : []
+  const [heldUnits, setHeldUnits] = useState<QuickFilterUnit[]>([])
+  const unitsKey = (list: readonly QuickFilterUnit[]) => list.map(unit => `${unit.key}:${unit.fields.join(',')}`).join('\n')
+  if (hiddenUnits.length > 0 && unitsKey(hiddenUnits) !== unitsKey(heldUnits)) setHeldUnits(hiddenUnits)
+  const moreUnits = hiddenUnits.length > 0 ? hiddenUnits : moreOpen ? heldUnits : []
 
   // The filter row leaves out the conditions of the pinned controls that stand here.
-  useReportShownFilterFields(visible === null ? pinned : pinned.filter((_, index) => visible.includes(index)))
+  useReportShownFilterFields(visible === null ? pinned : units.filter((_, index) => visible.includes(index)).flatMap(unit => unit.fields))
   useLayoutEffect(() => onHiddenFilters(hidden.length), [onHiddenFilters, hidden.length])
 
   const shown = visibleActions(actions)
@@ -349,18 +421,19 @@ function WideToolbar({
   )
 
   return (
-    <div ref={setFrame} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-center', FRAME_DENSITY[density], className)}>
+    <div ref={setFrame} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-center', FRAME_DENSITY[density], frameTint, className)}>
       {pinned.length > 0 && (
         <div role="group" aria-label={l.filters} data-slot="filters" data-overflow-list className="flex min-w-0 items-center gap-2">
-          {pinned.map((fieldId, index) =>
+          {units.map((unit, index) =>
             visible === null || visible.includes(index) ? (
-              <span key={fieldId} data-overflow-item={index} className="inline-flex shrink-0">
-                <QuickFilter field={fieldId} presentation={presentation(fieldId)} />
+              <span key={unit.key} data-overflow-item={index} className="inline-flex shrink-0 items-center gap-3">
+                {separatesFrom(units, index) && <span aria-hidden data-slot="quick-filter-separator" className="h-5.5 w-px shrink-0 bg-border" />}
+                <QuickFilterUnitView unit={unit} presentation={presentation} />
               </span>
             ) : null,
           )}
-          {moreFields.length > 0 && (
-            <MoreFilters fields={moreFields} label={l.moreFilters} presentation={presentation} open={moreOpen} onOpenChange={setMoreOpen} />
+          {moreUnits.length > 0 && (
+            <MoreFilters units={moreUnits} label={l.moreFilters} presentation={presentation} open={moreOpen} onOpenChange={setMoreOpen} />
           )}
         </div>
       )}
@@ -412,9 +485,24 @@ function QuickFilter({field, presentation, stacked = false}: {field: string; pre
   return <FilterChips field={field} wrap={stacked} showLabel={stacked} />
 }
 
+/** A pinned filter of no group, or a group under its caption. `stacked`: the form of the menu, each filter under its label. */
+function QuickFilterUnitView({unit, presentation, stacked = false}: {unit: QuickFilterUnit; presentation: (fieldId: string) => Presentation; stacked?: boolean}) {
+  if (unit.label === undefined) return <QuickFilter field={unit.fields[0]!} presentation={presentation(unit.fields[0]!)} stacked={stacked} />
+  return (
+    <div role="group" aria-label={unit.label} data-slot="quick-filter-group" className={cn('flex min-w-0', stacked ? 'flex-col items-start gap-2' : 'items-center gap-1.5')}>
+      <span aria-hidden data-slot="quick-filter-caption" className={cn('eyebrow shrink-0 text-muted-foreground', !stacked && 'mr-0.5')}>
+        {unit.label}
+      </span>
+      {unit.fields.map(fieldId => (
+        <QuickFilter key={fieldId} field={fieldId} presentation={presentation(fieldId)} stacked={stacked} />
+      ))}
+    </div>
+  )
+}
+
 interface MoreFiltersProps {
-  /** The pinned fields without room in the row, in order. */
-  fields: string[]
+  /** The pinned filters and groups without room in the row, in order. */
+  units: QuickFilterUnit[]
   label: string
   presentation: (fieldId: string) => Presentation
   open: boolean
@@ -422,9 +510,10 @@ interface MoreFiltersProps {
 }
 
 /** The menu at the end of the quick filters: the ones without room in the row, each in its form. */
-function MoreFilters({fields, label, presentation, open, onOpenChange}: MoreFiltersProps) {
+function MoreFilters({units, label, presentation, open, onOpenChange}: MoreFiltersProps) {
   const collection = useCollectionContext()
   const filterLabels = useLabels('filterMenu', defaultFilterMenuLabels)
+  const fields = units.flatMap(unit => unit.fields)
   const active = collection.state.filters.filter(condition => fields.includes(condition.field)).length
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
@@ -449,8 +538,8 @@ function MoreFilters({fields, label, presentation, open, onOpenChange}: MoreFilt
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={label} className="flex w-80 flex-col items-start gap-3 p-3">
-        {fields.map(field => (
-          <QuickFilter key={field} field={field} presentation={presentation(field)} stacked />
+        {units.map(unit => (
+          <QuickFilterUnitView key={unit.key} unit={unit} presentation={presentation} stacked />
         ))}
       </PopoverContent>
     </Popover>
@@ -484,8 +573,9 @@ function NarrowToolbar({
   })
   const chipFields = offered.filter(field => filterPresentationOf(field) === 'chips')
   const toggleFields = offered.filter(field => filterPresentationOf(field) === 'toggle')
+  const frameTint = useFrameTint()
   return (
-    <div ref={frameRef} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-center', FRAME_DENSITY[density], className)}>
+    <div ref={frameRef} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-center', FRAME_DENSITY[density], frameTint, className)}>
       {search && (
         <div role="search" {...searchName(ariaLabel, ariaLabelledBy)} data-slot="search" className="min-w-0 flex-1">
           <SearchInput

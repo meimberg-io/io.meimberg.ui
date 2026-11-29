@@ -21,6 +21,11 @@
 // pill takes the form of the toolbar's quick filters, the chips beside it
 // included.
 //
+// A choice of one context (`role: 'context'`) leads its pill with the tile of
+// the chosen context, flush with the pill's edge, or with a neutral square of
+// the grid of all of them while none is chosen; its menu leads every context
+// with its tile.
+//
 // Both read and write the collection of the nearest `CollectionProvider`. A
 // field with `dependsOn` is locked until the field it depends on carries a
 // filter; when that filter changes, the dependent filter is removed.
@@ -32,14 +37,17 @@ import {useCollectionContext} from '../hooks/collection-context'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {FilterEditor} from '../internal/collection/FilterEditor'
 import {FilterPanel} from '../internal/collection/FilterPanel'
-import {filterDescriber, lockingField} from '../internal/collection/filters'
+import {filterDescriber, lockingField, referencesInRows} from '../internal/collection/filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from '../internal/collection/labels'
 import {OptionMark} from '../internal/collection/option-mark'
 import {QUICK_FILTER_ACTIVE, QUICK_FILTER_FORM, QUICK_FILTER_IDLE, expressesConditions, quickFilterOf} from '../internal/collection/quick-filter'
+import {contextMarkOf, roleLeadingOf, type ContextMark} from '../internal/role-value'
 import {cn} from '../lib/cn'
 import {defaultFilterOperatorLabels} from '../lib/collection'
-import type {FieldDefinition} from '../lib/fields'
-import {ChevronDown, ListFilter} from '../particles/icons'
+import {findFieldOption} from '../lib/field-format'
+import {fieldRoleOf, type FieldDefinition} from '../lib/fields'
+import {ContextTile} from '../particles/ContextTile'
+import {ChevronDown, LayoutGrid, ListFilter} from '../particles/icons'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/tooltip'
 
@@ -95,11 +103,30 @@ export interface FilterControlProps {
   labels?: Partial<FilterMenuLabels>
 }
 
-/** The icon or dot of the option a value names; nothing for a value of a field without options. */
+/** The icon or dot of the option a value names, the mark of its role first; nothing for a value of a field without options. */
 function valueMark<Row>(field: FieldDefinition<Row>, value: string | undefined) {
   if (value === undefined || (field.type !== 'select' && field.type !== 'multiSelect')) return null
   const option = field.options.find(candidate => candidate.value === value)
-  return option === undefined ? null : <OptionMark icon={option.icon} tone={option.tone} className="size-3" />
+  return option === undefined ? null : (roleLeadingOf(field, option) ?? <OptionMark icon={option.icon} tone={option.tone} className="size-3" />)
+}
+
+/** The context a value of a field with `role: 'context'` names: its option, or its record among `options` and the rows. */
+function contextOfValue<Row>(field: FieldDefinition<Row>, value: string | undefined, rows: readonly Row[]): ContextMark | undefined {
+  if (value === undefined) return undefined
+  if (field.type === 'select') return contextMarkOf(field, findFieldOption(field, value))
+  if (field.type !== 'reference') return undefined
+  const reference = (field.options ?? []).find(candidate => candidate.id === value) ?? referencesInRows(field, rows).find(candidate => candidate.id === value)
+  return contextMarkOf(field, reference)
+}
+
+/** What leads the pill of a choice of one context, flush with its edge: the chosen context's tile, else the grid of all. */
+function ContextLead({mark}: {mark: ContextMark | undefined}) {
+  if (mark !== undefined) return <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} size={22} flush decorative />
+  return (
+    <span aria-hidden data-slot="all-contexts" className="inline-flex w-5.5 shrink-0 items-center justify-center self-stretch bg-surface-2 text-muted-foreground">
+      <LayoutGrid className="size-3" />
+    </span>
+  )
 }
 
 export function FilterControl<Row>({field: fieldId, className, labels}: FilterControlProps) {
@@ -143,10 +170,15 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
   const chosen = editable && quick.form === 'choice' && summary !== null
   const name = summary === null ? field.label : `${field.label}: ${summary}`
   const form = editable ? quick.form : 'condition'
+  const contextChoice = editable && quick.form === 'choice' && fieldRoleOf(field) === 'context'
   const content = (
     <>
-      {chosen && valueMark(field, conditions[0]?.values[0])}
-      <span className="truncate">
+      {contextChoice ? (
+        <ContextLead mark={chosen ? contextOfValue(field, conditions[0]?.values[0], collection.allRows) : undefined} />
+      ) : (
+        chosen && valueMark(field, conditions[0]?.values[0])
+      )}
+      <span className={cn('truncate', contextChoice && 'self-center')}>
         {chosen ? (
           summary
         ) : (
@@ -161,7 +193,7 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
           </>
         )}
       </span>
-      <ChevronDown aria-hidden className="size-[11px] shrink-0" />
+      <ChevronDown aria-hidden className="size-[11px] shrink-0 self-center" />
     </>
   )
   const trigger = (props: object) => (
@@ -171,7 +203,14 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
       data-form={form}
       data-active={conditions.length > 0}
       aria-label={chosen ? name : undefined}
-      className={cn(PILL_CLASS, conditions.length > 0 ? QUICK_FILTER_ACTIVE : QUICK_FILTER_IDLE, className)}
+      className={cn(
+        PILL_CLASS,
+        conditions.length > 0 ? QUICK_FILTER_ACTIVE : QUICK_FILTER_IDLE,
+        // The tile speaks for the chosen context: the pill around it stays neutral.
+        contextChoice && 'items-stretch overflow-hidden pl-0',
+        contextChoice && chosen && 'border-border bg-card text-foreground',
+        className,
+      )}
       {...props}
     >
       {content}

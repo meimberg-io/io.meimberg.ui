@@ -61,7 +61,9 @@ import {DefaultRowLink, followRowLink, ROW_LINK_SLOT, rowLinkClick} from '../row
 import {GroupMarkView} from '../collection/group-mark'
 import {TILE_HOVER} from '../tile-link'
 import {MetaItems, shownMetaItems} from '../../organisms/MetaRow'
+import {PRESSURE_SOFT, PRESSURE_TEXT} from '../../lib/visual-language'
 import type {RowListLabels} from './labels'
+import type {EntryRoleParts, EntryRoles} from './role-parts'
 import {RowFormScope} from './RowFormScope'
 import {ROW_DRAG_TYPE, type RecordListBaseProps, type RowListGroup, type RowListGroupLabelContext, type RowListItemContext, type RowParts, type TileParts} from './types'
 
@@ -151,6 +153,8 @@ export interface RecordListProps<Row> extends RecordListBaseProps<Row> {
   weight?: (row: Row) => number
   /** Entries change their group by drag and drop and through "Move to" in their menu. */
   groupMove?: RecordListGroupMove<Row>
+  /** Rows and tiles: what the roles of the collection's fields add to an entry (check, due date, context, done). */
+  entryRoles?: EntryRoles<Row>
   /** `data-slot` of the root element. */
   slot: string
 }
@@ -276,6 +280,7 @@ interface EntryShared<Row> {
     | 'tileTone'
     | 'tileEmphasis'
     | 'groupEmpty'
+    | 'entryRoles'
   >
 }
 
@@ -336,6 +341,8 @@ function Entry<Row>({
     : undefined
 
   const itemContext: RowListItemContext<Row> = {selected, focused, group}
+  const roles: EntryRoleParts | undefined = layout === 'flow' ? undefined : props.entryRoles?.(item.row, rowForm !== undefined)
+  const done = roles?.done === true
   const withRowForm = (node: ReactNode) =>
     rowForm ? (
       <RowFormScope row={item.row} id={item.id} spec={rowForm}>
@@ -378,6 +385,14 @@ function Entry<Row>({
     const parts: RowParts = renderRow?.(item.row, itemContext) ?? {title: null}
     const has = (part: ReactNode) => part != null && part !== false
     const meta = shownMetaItems(parts.meta)
+    const hasCheck = has(roles?.check)
+    // The columns of the roles stand in every row of a wide list, empty where a record has no value; a narrow row shows only what it has.
+    const roleColumn = (slot: string, content: ReactNode, width: string) => (
+      <span data-slot={slot} className={cn('inline-flex h-6.5 shrink-0 items-center', width, !has(content) && 'hidden @md/entry:inline-flex')}>
+        {content}
+      </span>
+    )
+    const hasMeta = meta.length > 0 || roles?.dueColumn === true || roles?.contextColumn === true
     // A wide row keeps title and meta in one line, the meta at its end; a narrow one (the row's own width, not the
     // screen's) gives the title up to two lines and puts the meta under it.
     body = (
@@ -385,6 +400,11 @@ function Entry<Row>({
         {checkbox}
         {withRowForm(
           <>
+            {hasCheck && (
+              <span data-slot="row-check" className="flex h-6 shrink-0 items-center self-start @md/entry:self-center">
+                {roles!.check}
+              </span>
+            )}
             {has(parts.leading) && (
               <span data-slot="row-leading" className="flex shrink-0 items-center self-start @md/entry:self-center [&>svg]:size-4">
                 {parts.leading}
@@ -392,7 +412,11 @@ function Entry<Row>({
             )}
             <div data-slot="content" className="flex min-w-0 flex-1 flex-col gap-0.5 @md/entry:flex-row @md/entry:items-center @md/entry:gap-3">
               <div className="flex min-w-0 flex-col @md/entry:min-w-[40%] @md/entry:flex-1">
-                <span id={contentId} data-slot="row-title" className="line-clamp-2 min-w-0 font-medium [overflow-wrap:anywhere] @md/entry:line-clamp-1">
+                <span
+                  id={contentId}
+                  data-slot="row-title"
+                  className={cn('line-clamp-2 min-w-0 font-medium [overflow-wrap:anywhere] @md/entry:line-clamp-1', done && 'text-muted-foreground line-through')}
+                >
                   {parts.title}
                 </span>
                 {has(parts.description) && (
@@ -401,9 +425,11 @@ function Entry<Row>({
                   </span>
                 )}
               </div>
-              {meta.length > 0 && (
+              {hasMeta && (
                 <div data-slot="row-meta" className="caption flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground @md/entry:justify-end">
+                  {roles?.dueColumn === true && roleColumn('row-due', roles.due, '@md/entry:w-24 @md/entry:justify-end')}
                   <MetaItems items={meta} linkComponent={Link} columns />
+                  {roles?.contextColumn === true && roleColumn('row-context', roles.context, '@md/entry:w-5.5')}
                 </div>
               )}
             </div>
@@ -444,12 +470,15 @@ function Entry<Row>({
       // The tile's title is a heading one level below the group's heading, or below the list's own heading.
       const Title = HEADING_TAGS[headingIndexOf(headingLevel + (group === null ? 1 : 2))]
       const hasLeading = has(parts.leading)
-      const hasMeta = meta.length > 0
-      // Leading and meta share the first line of the head with checkbox and actions; the title then has a line of its
-      // own under them, as wide as the tile. Without leading and meta the title stands in the first line.
-      const titleBelow = hasLeading || hasMeta
-      const columns = [selectable ? 'auto' : null, hasLeading ? '2.5rem' : null, 'minmax(0, 1fr)', hasActions ? 'auto' : null].filter(Boolean)
-      const main = (selectable ? 1 : 0) + (hasLeading ? 1 : 0) + 1
+      const hasCheck = has(roles?.check)
+      const hasDue = has(roles?.due)
+      const hasContext = has(roles?.context)
+      const hasMeta = meta.length > 0 || hasDue || hasContext
+      // Check, leading and meta share the first line of the head with checkbox and actions; the title then has a line
+      // of its own under them, as wide as the tile. Without them the title stands in the first line.
+      const titleBelow = hasLeading || hasMeta || hasCheck
+      const columns = [selectable ? 'auto' : null, hasCheck ? 'auto' : null, hasLeading ? '2.5rem' : null, 'minmax(0, 1fr)', hasActions ? 'auto' : null].filter(Boolean)
+      const main = (selectable ? 1 : 0) + (hasCheck ? 1 : 0) + (hasLeading ? 1 : 0) + 1
       const at = (column: number | string, row = 1): CSSProperties => ({gridColumn: column, gridRow: row})
       body = withRowForm(
         <>
@@ -461,6 +490,11 @@ function Entry<Row>({
             {checkbox && (
               <div data-slot="tile-select" className={cn('flex', !titleBelow && 'mt-[3px]')} style={at(1)}>
                 {checkbox}
+              </div>
+            )}
+            {hasCheck && (
+              <div data-slot="tile-check" className="flex" style={at((selectable ? 1 : 0) + 1)}>
+                {roles!.check}
               </div>
             )}
             {hasLeading && (
@@ -476,13 +510,15 @@ function Entry<Row>({
               id={contentId}
               data-slot="tile-title"
               style={titleBelow ? at('1 / -1', 2) : at(main)}
-              className="body line-clamp-2 min-w-0 font-semibold text-foreground [overflow-wrap:anywhere]"
+              className={cn('body line-clamp-2 min-w-0 font-semibold text-foreground [overflow-wrap:anywhere]', done && 'text-muted-foreground line-through')}
             >
               {parts.title}
             </Title>
             {hasMeta && (
               <div data-slot="tile-meta" style={at(main)} className="caption flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground">
+                {hasDue && roles!.due}
                 <MetaItems items={meta} linkComponent={Link} />
+                {hasContext && <span className="ml-auto inline-flex">{roles!.context}</span>}
               </div>
             )}
             {actionsAt(at(main + 1), cn('-mr-1 gap-0.5', !titleBelow && '-mt-[3px]'))}
@@ -535,6 +571,7 @@ function Entry<Row>({
     'data-selected': selected || undefined,
     'data-current': current || undefined,
     'data-emphasis': emphasis || undefined,
+    'data-done': done || undefined,
     'aria-current': current || undefined,
     'aria-busy': busy || undefined,
     'data-dragging': (draggedRow !== null && draggedRow === item.row) || undefined,
@@ -572,6 +609,7 @@ function Entry<Row>({
           emphasisClass,
           ITEM_FOCUS,
           (onRowOpen || linked) && 'cursor-pointer',
+          done && 'opacity-55',
           busy && 'opacity-60',
           'data-[dragging]:opacity-50',
         )}
@@ -602,6 +640,7 @@ function Entry<Row>({
           'group @container/entry relative flex min-h-row items-center gap-3 border-b px-cell-x py-1.5 hover:bg-surface-2 data-[selected]:bg-surface-2 data-[current]:bg-surface-3',
           ITEM_FOCUS,
           (onRowOpen || linked) && 'cursor-pointer',
+          done && 'opacity-55',
           busy && 'opacity-60',
           'data-[dragging]:opacity-50',
         )}
@@ -671,9 +710,12 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
       data-state={collapsed ? 'collapsed' : 'expanded'}
       tabIndex={active ? 0 : -1}
       style={gapBefore === undefined ? undefined : {marginTop: gapBefore}}
+      data-pressure={group?.pressure}
       className={cn(
         'flex min-h-row flex-wrap items-center gap-x-2 gap-y-1 py-1 font-medium',
-        layout === 'rows' ? 'border-b bg-surface-2 px-cell-x' : 'rounded-md border-b px-1',
+        layout === 'rows' ? 'border-b px-cell-x' : 'rounded-md border-b px-1',
+        // A loud group stands on the soft band of its pressure; a quiet one on the surface of the list.
+        group?.pressure !== undefined ? cn(PRESSURE_SOFT[group.pressure], PRESSURE_TEXT[group.pressure]) : layout === 'rows' && 'bg-surface-2',
         ITEM_FOCUS,
       )}
       onFocus={() => onActivate(item.key)}

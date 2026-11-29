@@ -35,6 +35,8 @@ export type EditResult = {commit: true; value: unknown} | {commit: false}
 
 // 32 px in the comfortable tier, 26 px in the compact tier: one step below the row height.
 const CONTROL = 'h-8 in-data-[density=compact]:h-6.5'
+/** A number in a column stands at its end, as the cells around it do. */
+const NUMERIC_CONTROL = `${CONTROL} text-right`
 const TRIGGER = 'w-full h-8 in-data-[density=compact]:h-6.5'
 const STEP = 'flex w-full items-center gap-3 px-3 h-8 min-h-0 in-data-[density=compact]:h-6.5 in-data-[density=compact]:px-2'
 const OPEN_KEY = 'Enter'
@@ -292,16 +294,16 @@ export function CellEditor<Row>({field, row, initial, startText, labels, duratio
         break
       }
       case 'number':
-        control = <NumberField aria-label={label} className={CONTROL} value={(draft as number | null) ?? null} decimals={field.decimals} unit={field.unit} onChange={update} />
+        control = <NumberField aria-label={label} className={NUMERIC_CONTROL} value={(draft as number | null) ?? null} decimals={field.decimals} unit={field.unit} onChange={update} />
         break
       case 'currency':
-        control = <CurrencyField aria-label={label} className={CONTROL} value={(draft as number | null) ?? null} currency={field.currency} decimals={field.decimals} onChange={update} />
+        control = <CurrencyField aria-label={label} className={NUMERIC_CONTROL} value={(draft as number | null) ?? null} currency={field.currency} decimals={field.decimals} onChange={update} />
         break
       case 'percent':
-        control = <PercentField aria-label={label} className={CONTROL} value={(draft as number | null) ?? null} basis={field.basis} decimals={field.decimals} onChange={update} />
+        control = <PercentField aria-label={label} className={NUMERIC_CONTROL} value={(draft as number | null) ?? null} basis={field.basis} decimals={field.decimals} onChange={update} />
         break
       case 'duration':
-        control = <DurationField aria-label={label} className={CONTROL} value={(draft as number | null) ?? null} display={durationDisplay ?? field.display} onChange={update} />
+        control = <DurationField aria-label={label} className={NUMERIC_CONTROL} value={(draft as number | null) ?? null} display={durationDisplay ?? field.display} onChange={update} />
         break
       case 'time':
         control = <TimeField aria-label={label} className={CONTROL} value={(draft as string | null) ?? null} onChange={update} />

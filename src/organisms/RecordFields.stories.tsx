@@ -129,6 +129,19 @@ export const PropertyColumn: Story = {
   ),
 }
 
+/**
+ * The rows of a property column (`layout: 'property'`): a narrow label column, the values as text, also in a form
+ * that saves explicitly. Hovering a row lights it up and shows a chevron for a choice or a pencil for anything typed;
+ * a click opens the input. The tags stand as chips with a dashed chip that adds one.
+ */
+export const PropertyRows: Story = {
+  render: () => (
+    <TaskForm save={explicit} width="w-[320px]">
+      <RecordFields layout="property" fields={['status', 'priority', {field: 'due', actions: ['now', 'clear']}, 'owner', 'effort', 'tags']} />
+    </TaskForm>
+  ),
+}
+
 /** The property row of a dialog: each field as a chip that opens its picker. */
 export const PropertyRow: Story = {
   render: () => (

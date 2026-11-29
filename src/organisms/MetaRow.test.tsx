@@ -8,7 +8,7 @@ import {renderWithUi} from '../testing'
 import {UiLinkProvider} from '../hooks/link-context'
 import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields} from '../lib/fields'
-import {Clock, Users} from '../particles/icons'
+import {Clock, Mail, Users} from '../particles/icons'
 import {Form} from './Form'
 import {MetaItems, MetaRow, type MetaItem} from './MetaRow'
 
@@ -115,6 +115,23 @@ describe('MetaRow', () => {
     expect(ana).toHaveTextContent('Ana Lima')
     expect(within(ben!).getByText('Ben Ott')).toHaveClass('sr-only')
     expect(ben!.firstElementChild).toHaveAttribute('title', 'Ben Ott')
+  })
+
+  it('shows a person round, the shape of a person', () => {
+    renderWithUi(<MetaRow items={[{kind: 'person', person: {id: 'u-1', label: 'Ana Lima'}}]} />)
+    expect(entries()[0]!.querySelector('.rounded-full')).not.toBeNull()
+    expect(entries()[0]!.querySelector('.rounded-md')).toBeNull()
+  })
+
+  it('names an origin by the glyph of its kind, its name and its number in monospace, at the height of the chips', () => {
+    renderWithUi(<MetaRow items={[{kind: 'origin', label: 'Tickets', icon: Mail, reference: 'T-1042'}, {kind: 'origin', label: 'Mail', icon: Mail}]} />)
+    const [ticket, mail] = entries()
+    expect(ticket).toHaveAttribute('data-kind', 'origin')
+    expect(ticket).toHaveTextContent('Tickets·T-1042')
+    expect(within(ticket!).getByText('T-1042')).toHaveClass('font-mono')
+    expect(ticket!.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(ticket!.firstElementChild).toHaveClass('h-6.5', 'rounded-md')
+    expect(mail).toHaveTextContent(/^Mail$/)
   })
 
   it('gives `width` its columns only in a row of a list', () => {

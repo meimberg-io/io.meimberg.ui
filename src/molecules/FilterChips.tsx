@@ -39,7 +39,8 @@ import {countChips} from '../internal/collection/filter-when'
 import {filterWriter, lockingField} from '../internal/collection/filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from '../internal/collection/labels'
 import {OptionMark} from '../internal/collection/option-mark'
-import {QUICK_FILTER_FORM, QUICK_FILTER_IDLE} from '../internal/collection/quick-filter'
+import {QUICK_FILTER_FORM, QUICK_FILTER_IDLE, QUICK_FILTER_PRESSED, QUICK_FILTER_PRESSURE_ICON} from '../internal/collection/quick-filter'
+import {PressureDot} from '../internal/role-value'
 import {cn} from '../lib/cn'
 import {defaultFilterOperatorLabels} from '../lib/collection'
 import {filterPresentationOf} from '../lib/fields'
@@ -124,16 +125,35 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
     const count = counts?.[chip.key]
     const number = count === undefined ? undefined : formatNumber(count, {locale})
     const active = isChipActive(set, chip, filters, me)
+    // A chip that leads to no row dims its mark; its words keep their contrast.
+    const empty = count === 0 && !active
+    const {pressure} = chip
+    const mark =
+      pressure === undefined ? (
+        <OptionMark icon={chip.icon} tone={chip.tone} className="size-3" />
+      ) : chip.icon === undefined ? (
+        <PressureDot pressure={pressure} />
+      ) : (
+        <chip.icon aria-hidden data-slot="option-icon" className={cn('size-3 shrink-0', QUICK_FILTER_PRESSURE_ICON[pressure])} />
+      )
     return (
       <Chip
         key={chip.key}
         data-slot="filter-choice"
         data-value={chip.key}
+        data-pressure={pressure}
+        data-empty={empty || undefined}
         // The form of the toolbar's quick filters; a chip is a tap target of its own with a coarse pointer.
-        className={cn(QUICK_FILTER_FORM, !active && QUICK_FILTER_IDLE, 'disabled:cursor-not-allowed disabled:opacity-50')}
+        className={cn(
+          QUICK_FILTER_FORM,
+          !active && QUICK_FILTER_IDLE,
+          active && pressure !== undefined && QUICK_FILTER_PRESSED[pressure],
+          empty && '[&_[data-slot=option-icon]]:opacity-40 [&_[data-slot=pressure-dot]]:opacity-40',
+          'disabled:cursor-not-allowed disabled:opacity-50',
+        )}
         disabled={isChipBlocked(set, chip, filters, me)}
         active={active}
-        leading={<OptionMark icon={chip.icon} tone={chip.tone} className="size-3" />}
+        leading={mark}
         onClick={() => toggleChip(set, chip, {filters, viewFilters: collection.baseState.filters, me}, writer)}
       >
         {chip.label}

@@ -46,7 +46,7 @@ describe('Aufgabenliste', () => {
   it('opens with the view "Aktuell" as a comfortable row list, grouped by how far the date is away', () => {
     render(<Aufgabenliste />)
     expect(screen.getByRole('heading', {level: 1, name: 'Aufgaben'})).toBeInTheDocument()
-    const counts = [current, open.filter(task => dueWithin(task, 0)), open.filter(task => task.waiting), open].map(rows => rows.length)
+    const counts = [current, open.filter(task => dueWithin(task, 0)), open.filter(task => task.waiting), tasks].map(rows => rows.length)
     expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(
       ['Aktuell', 'Heute', 'Warten', 'Alle'].map((label, index) => `${label}${counts[index]}, ${counts[index]} Zeilen`),
     )
@@ -85,9 +85,13 @@ describe('Aufgabenliste', () => {
     expect(listEntries()).toHaveLength(waiting.length)
     expect(listGroupLabels()).toEqual(CONTEXTS.filter(context => waiting.some(task => task.context === context.value)).map(context => context.label))
 
+    // Every task, the finished ones struck through and faded.
     await user.click(viewTab('Alle'))
-    expect(listEntries()).toHaveLength(open.length)
-    expect(listGroupLabels()).toEqual(dueGroups(open))
+    expect(listEntries()).toHaveLength(tasks.length)
+    expect(listGroupLabels()).toEqual(dueGroups(tasks))
+    const finished = listEntries().filter(entry => entry.hasAttribute('data-done'))
+    expect(finished).toHaveLength(tasks.filter(task => task.done).length)
+    expect(finished[0]!.querySelector('[data-slot="row-title"]')).toHaveClass('line-through')
   })
 
   it('shows one tile per area with the number of its open tasks and their spread over the priorities', () => {
@@ -163,7 +167,7 @@ describe('Aufgabenliste', () => {
     expect(listEntries()).toHaveLength(current.length)
   })
 
-  it('chooses one area at a time through the menu of its quick filter, with the icon of each area', async () => {
+  it('chooses one area at a time through the menu of its quick filter, with the tile of each area', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
     await user.click(toolbar().getByRole('button', {name: 'Bereich'}))
@@ -172,23 +176,36 @@ describe('Aufgabenliste', () => {
     expect(within(menu).getAllByRole('menuitemradio').map(item => item.textContent?.replace(/\d.*$/, ''))).toEqual(['Alle', ...CONTEXTS.map(context => context.label)])
     const team = current.filter(task => task.context === 'team').length
     expect(within(menu).getByRole('menuitemradio', {name: `Team, ${team} ${team === 1 ? 'Zeile' : 'Zeilen'}`})).toBeInTheDocument()
-    expect(menu.querySelectorAll('[data-slot="option-icon"]')).toHaveLength(CONTEXTS.length)
+    expect([...menu.querySelectorAll('[data-slot="context-tile"]')].map(tile => tile.getAttribute('data-tint'))).toEqual(CONTEXTS.map(context => context.tint))
+    expect(menu.querySelector('[data-slot="all-contexts"]')).not.toBeNull()
     await user.click(within(menu).getByRole('menuitemradio', {name: /^Team/}))
     expect(listEntries()).toHaveLength(team)
-    expect(toolbar().getByRole('button', {name: 'Bereich: Team'})).toBeInTheDocument()
+    // The pill leads with the tile of the chosen area, and the toolbar takes its colour.
+    const pill = toolbar().getByRole('button', {name: 'Bereich: Team'})
+    expect(pill.querySelector('[data-slot="context-tile"]')).toHaveAttribute('data-tint', 'green')
+    expect(document.querySelector('[data-slot="toolbar"]')).toHaveClass('border-context-green')
     // A tile takes the place of the area the menu chose.
     await user.click(tile('Vertrieb'))
     expect(toolbar().getByRole('button', {name: 'Bereich: Vertrieb'})).toBeInTheDocument()
     expect(tile('Team')).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('describes each group of the grouping by date and counts its urgent and high tasks', () => {
+  it('sets the late and today groups of the grouping by date on the band of their pressure, the others quiet', () => {
     render(<Aufgabenliste />)
-    const header = document.querySelector<HTMLElement>('[data-slot="group-header"]')!
-    expect(header).toHaveTextContent('Überfällig')
-    expect(header).toHaveTextContent('Der Termin ist verstrichen: erledigen oder neu planen.')
-    const overdue = current.filter(task => dueWithin(task, -1))
-    expect(header).toHaveTextContent(`${overdue.filter(task => task.priority === 'p1').length} dringend`)
+    const headers = [...document.querySelectorAll<HTMLElement>('[data-slot="group-header"]')]
+    const pressureOf = (label: string) => headers.find(header => header.querySelector('[data-slot="group-label"]')?.textContent === label)?.getAttribute('data-pressure')
+    expect(pressureOf('Überfällig')).toBe('1')
+    expect(pressureOf('Heute')).toBe('2')
+    expect(pressureOf('Diese Woche')).toBeNull()
+    expect(headers[0]).toHaveClass('bg-pressure-1-soft', 'text-pressure-1-text')
+  })
+
+  it('groups the toolbar\'s quick filters under "Wann" and "Wichtig"', () => {
+    render(<Aufgabenliste />)
+    const groups = [...document.querySelectorAll('[data-slot="quick-filter-group"]')]
+    expect(groups.map(group => group.getAttribute('aria-label'))).toEqual(['Wann', 'Wichtig'])
+    expect(within(groups[0] as HTMLElement).getByRole('group', {name: 'Termin'})).toBeInTheDocument()
+    expect(within(groups[1] as HTMLElement).getByRole('group', {name: 'Priorität'})).toBeInTheDocument()
   })
 
   it('searches', async () => {
@@ -199,7 +216,7 @@ describe('Aufgabenliste', () => {
     expect(listEntries()[0]).toHaveTextContent(current[0]!.title)
   })
 
-  it('finishes a task through the checkbox of its row', async () => {
+  it('finishes a task through the circle of its row, in the colour of its priority', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
     const first = listEntries()[0]!
@@ -207,14 +224,15 @@ describe('Aufgabenliste', () => {
     const context = CONTEXTS.find(entry => entry.value === task.context)!
     const before = open.filter(entry => entry.context === task.context).length
 
-    const box = within(first).getByRole('checkbox', {name: `Erledigt: ${task.title}`})
-    // The box itself is round and carries the tone of the priority; the priority is its description.
+    const circle = within(first).getByRole('checkbox', {name: task.title})
+    // The circle carries the pressure of the priority, which it names in words.
     const priority = PRIORITY_OPTIONS.find(option => option.value === task.priority)!
-    expect(box.parentElement).toHaveAttribute('data-shape', 'round')
-    expect(box.parentElement).toHaveAttribute('data-tone', priority.tone)
-    expect(box).toHaveAccessibleDescription(`Priorität: ${priority.label}`)
-    await user.click(box)
-    expect(listEntries()).toHaveLength(current.length - 1)
+    expect(circle).toHaveAttribute('data-pressure', String(priority.pressure))
+    expect(circle).toHaveAccessibleDescription(`${priority.label}, Offen`)
+    // The tile of the area stands at the end of the row.
+    expect(first.querySelector('[data-slot="row-context"] [data-slot="context-tile"]')).toHaveAttribute('data-tint', context.tint)
+    await user.click(circle)
+    await waitFor(() => expect(listEntries()).toHaveLength(current.length - 1))
     expect(tile(context.label)).toHaveTextContent(`${context.label}${before - 1}`)
   })
 
@@ -237,7 +255,7 @@ describe('Aufgabenliste', () => {
     await user.click(viewTab('Warten'))
     expect(screen.getByText('Blumen für den Empfang bestellen')).toBeInTheDocument()
     await user.click(viewTab('Alle'))
-    expect(footerCount()).toBe(`${open.length + 1} von 51 Zeilen`)
+    expect(footerCount()).toBe(`${tasks.length + 1} Zeilen`)
   })
 
   it('edits a task from the menu of its row and saves it explicitly', async () => {

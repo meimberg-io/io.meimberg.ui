@@ -23,7 +23,7 @@ import {EmptyState} from '../../molecules/EmptyState'
 import {SearchX} from '../../particles/icons'
 import {formatAggregate, type CellFormatOptions} from '../data-table/cell-format'
 import {defaultGroupLabel} from '../data-table/group-label'
-import {groupMarkOf} from '../collection/group-mark'
+import {groupMarkOf, groupPressureOf} from '../collection/group-mark'
 import {defaultLabels as tableLabels} from '../data-table/labels'
 import {groupKeyValue} from '../data-table/group-key'
 import {
@@ -231,6 +231,7 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
       key: model.key,
       label: defaultGroupLabel(groupField, model, format, labels.noValue),
       mark: groupMarkOf(groupField, model.key, model.rows),
+      pressure: groupPressureOf(groupField, model.key),
       rows: model.rows,
       count: model.count,
       ...(model.partial === true ? {partial: true} : {}),

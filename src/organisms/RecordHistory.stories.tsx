@@ -9,6 +9,7 @@ import {defineFields} from '../lib/fields'
 import type {FormSaveResult} from '../lib/form'
 import type {RecordHistoryEntry} from '../lib/record'
 import type {RecordHistoryProps} from '../lib/record-components'
+import {Globe} from '../particles/icons'
 import {RecordHistory} from './RecordHistory'
 
 interface ServiceRequest {
@@ -38,12 +39,13 @@ const fields = defineFields<ServiceRequest>([
     id: 'priority',
     label: 'Priority',
     type: 'select',
+    role: 'priority',
     options: [
-      {value: 'low', label: 'Low'},
-      {value: 'high', label: 'High'},
+      {value: 'low', label: 'Low', pressure: 4},
+      {value: 'high', label: 'High', pressure: 2},
     ],
   },
-  {id: 'due', label: 'Due', type: 'date'},
+  {id: 'due', label: 'Due', type: 'date', role: 'due'},
   {id: 'estimate', label: 'Estimate', type: 'duration'},
   {id: 'budget', label: 'Budget', type: 'currency', currency: 'EUR'},
   {id: 'description', label: 'Description', type: 'richText'},
@@ -102,7 +104,7 @@ const older: RecordHistoryEntry[] = [
   {id: 'h-04', kind: 'message', at: '2026-11-19T15:45:00Z', author: jonas, text: 'Taking this one, will coordinate with facilities.'},
   {id: 'h-03', kind: 'change', at: '2026-11-19T15:40:00Z', author: jonas, changes: [{field: 'status', from: 'new', to: 'progress'}]},
   {id: 'h-02', kind: 'change', at: '2026-11-18T08:30:00Z', changes: [{field: 'owner', from: ida, to: null}]},
-  {id: 'h-01', kind: 'event', at: '2026-11-18T08:00:00Z', text: 'Request created from the service portal'},
+  {id: 'h-01', kind: 'event', at: '2026-11-18T08:00:00Z', text: 'Request created from the service portal', icon: Globe},
 ]
 
 const all = [...recent, ...older]
@@ -152,7 +154,7 @@ function LiveHistory(props: Partial<RecordHistoryProps<ServiceRequest>>) {
       hasMore={entries.length < all.length}
       loading={loading}
       onLoadMore={loadMore}
-      compose={{submit, ...props.compose}}
+      compose={{submit, author: mara, ...props.compose}}
     />
   )
 }

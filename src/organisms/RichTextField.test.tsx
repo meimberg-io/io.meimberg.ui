@@ -122,10 +122,11 @@ describe('RichTextField', () => {
   describe('where it reads', () => {
     const HEADINGS = '# Handover\n\nThe report is due.\n\n## Steps\n\nExport it.'
 
-    it('stands on a surface with the border of a field, the edit button at its head', () => {
+    it('reads as text without a frame, the edit button at its head', () => {
       renderWithUi(<Controlled initial={HEADINGS} mode="read" />)
       const surface = document.querySelector<HTMLElement>('[data-slot="rich-text-field"]')!
-      expect(surface).toHaveClass('border-[1.5px]', 'border-border', 'bg-card')
+      expect(surface).not.toHaveClass('border-[1.5px]')
+      expect(surface).not.toHaveClass('bg-card')
       const [content, edit] = [...surface.children]
       expect(content).toContainElement(document.querySelector('[data-slot="rich-text-content"]'))
       expect(edit).toBe(screen.getByRole('button', {name: 'Edit: Description'}))

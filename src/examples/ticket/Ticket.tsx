@@ -6,6 +6,9 @@
 // history with the message composer, the save bar with the errors of a simulated server, two
 // steps with input (R-18) and the working times as a child collection (R-20).
 //
+// The head reads priority and deadline as chips of their role and names where
+// the ticket came in, with the customer's reference.
+//
 // The page holds which ticket it shows, in place of the address, and the
 // ticket as the simulated server last answered with it. Values, changes,
 // errors, saving and leaving are the form's; the working times are the
@@ -23,10 +26,13 @@ import {
   useRecordForm,
   type FieldEntry,
   type FormSaveResult,
+  type MetaItem,
   type RecordPaging,
   type RecordSection,
 } from '../../index'
 import {recordPaging} from '../../collection'
+import {CalendarDays, Globe, Mail, Phone} from '../../particles/icons'
+import {CURRENT_USER} from '../directory'
 import {ExampleFrame} from '../frame'
 import {isOpen} from '../ticketliste/fields'
 import {
@@ -39,7 +45,7 @@ import {
   ticketHeaderActions,
   type TicketStepHandlers,
 } from './actions'
-import {CLOSED_RELEASE, bookingFields, getBookingId, ticketRecordFields, type TicketRecord} from './fields'
+import {CLOSED_RELEASE, SOURCE_OPTIONS, bookingFields, getBookingId, ticketRecordFields, type TicketRecord, type TicketSource} from './fields'
 import {ticketSchema, type TicketOutput, type TicketValues} from './schema'
 import {EXAMPLE_NOW, createTicketServer, myOpenTicketIds, type TicketServer} from './server'
 import {TICKET_REFERENCE} from './TicketParts'
@@ -60,6 +66,23 @@ const PROPERTIES: FieldEntry[] = [
   'rate',
   'sprint',
 ]
+
+/** The glyph of each way a ticket comes in. */
+const SOURCE_ICON = {mail: Mail, phone: Phone, portal: Globe, meeting: CalendarDays} satisfies Record<TicketSource, unknown>
+
+/** The head's chips: priority and deadline as their role reads them, and where the ticket came in. */
+function ticketMeta(ticket: TicketRecord): MetaItem[] {
+  return [
+    {kind: 'field', name: 'priority', readOnly: true},
+    {kind: 'field', name: 'deadline', readOnly: true},
+    {
+      kind: 'origin',
+      label: SOURCE_OPTIONS.find(option => option.value === ticket.source)?.label ?? ticket.source,
+      icon: SOURCE_ICON[ticket.source],
+      reference: ticket.externalId === '' ? undefined : ticket.externalId,
+    },
+  ]
+}
 
 /** The page in the frame of the application. */
 export function Ticket({ticketId, latency, onBack}: TicketProps) {
@@ -104,6 +127,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
     recordKey: id,
     schema: ticketSchema,
     save: {mode: 'explicit', submit: values => keep(server.save(id, values))},
+    today: EXAMPLE_NOW,
   })
   const bookings = useCollection({
     id: `ticket-bookings-${id}`,
@@ -191,6 +215,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
       identifier={id}
       title={ticket?.title ?? ''}
       status={ticket === undefined ? undefined : [{kind: 'field', name: 'status', readOnly: true}]}
+      meta={ticket === undefined ? undefined : ticketMeta(ticket)}
       description={ticket === undefined ? undefined : `${ticket.customer.label} · ${ticket.project.label}`}
       actions={ticket === undefined ? undefined : ticketHeaderActions(ticket, handlers)}
       back={{label: 'Tickets', onClick: onBack}}
@@ -218,7 +243,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
               entries: ticket.history,
               timeZone: 'Europe/Berlin',
               now: () => EXAMPLE_NOW,
-              compose: {richText: true, placeholder: 'Mitteilung an das Team…', submit: text => keep(server.post(id, text))},
+              compose: {richText: true, author: CURRENT_USER, placeholder: 'Notiz an das Team …', submit: text => keep(server.post(id, text))},
             }
       }
     />

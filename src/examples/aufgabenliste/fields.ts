@@ -1,10 +1,12 @@
 // The fields of a task: one definition for the filter, the group header, the
 // sum of a group and the form. Data only, so a server reads the list state
-// with it.
+// with it. Four of them say what they mean (`role`), and the library derives
+// their look everywhere: the priority colours the circle a task is ticked off
+// with, the date reads as a due date, the area is a tile, and "done" ticks the
+// circle.
 
 import {defineFields, type FieldOption} from '../../collection'
 import {contextField, type ContextId} from '../contexts'
-import {TODAY_ISO} from '../today'
 
 export type TaskPriority = 'p1' | 'p2' | 'p3' | 'p4'
 
@@ -63,11 +65,12 @@ export const GOALS: TaskGoal[] = [
 
 const optionOf = ({value, label}: FieldOption): FieldOption => ({value, label})
 
+/** The priorities in words, each on its level of the pressure scale. */
 export const PRIORITY_OPTIONS: FieldOption[] = [
-  {value: 'p1', label: 'Dringend', tone: 'destructive'},
-  {value: 'p2', label: 'Hoch', tone: 'warning'},
-  {value: 'p3', label: 'Normal', tone: 'info'},
-  {value: 'p4', label: 'Niedrig', tone: 'neutral'},
+  {value: 'p1', label: 'Dringend', pressure: 1},
+  {value: 'p2', label: 'Hoch', pressure: 2},
+  {value: 'p3', label: 'Normal', pressure: 3},
+  {value: 'p4', label: 'Niedrig', pressure: 4},
 ]
 
 export const TAG_OPTIONS: FieldOption[] = [
@@ -80,7 +83,7 @@ export const TAG_OPTIONS: FieldOption[] = [
 export const taskFields = defineFields<Task>([
   {id: 'title', label: 'Titel', type: 'text', primary: true},
   {id: 'description', label: 'Beschreibung', type: 'richText', sortable: false},
-  contextField<Task>(),
+  contextField<Task>({role: true}),
   {
     id: 'goal',
     label: 'Ziel',
@@ -91,22 +94,19 @@ export const taskFields = defineFields<Task>([
     optionsFor: ({context}) => GOALS.filter(goal => goal.context === context).map(optionOf),
   },
   {id: 'list', label: 'Liste', type: 'select', options: LISTS.map(optionOf)},
-  {id: 'priority', label: 'Priorität', type: 'select', options: PRIORITY_OPTIONS, filterAs: 'chips'},
+  {id: 'priority', label: 'Priorität', type: 'select', role: 'priority', options: PRIORITY_OPTIONS},
   {
     id: 'due',
     label: 'Termin',
     type: 'date',
+    role: 'due',
     // Groups as overdue, today, this week, next week, later and without a date.
     groupBy: 'due',
-    // Overdue and one period together are one condition: up to the end of that period.
-    filterAs: 'chips',
-    filterChips: ['overdue', 'today', 'thisWeek'],
-    tone: (due, task) => (task?.done ? undefined : due < TODAY_ISO ? 'destructive' : due === TODAY_ISO ? 'warning' : undefined),
   },
   {id: 'effort', label: 'Aufwand', type: 'duration', aggregate: 'sum'},
   {id: 'waiting', label: 'Wartet', type: 'boolean'},
-  // One toggle in the toolbar: pressed, it shows the finished tasks.
-  {id: 'done', label: 'Erledigt', type: 'boolean'},
+  // One toggle in the toolbar: pressed, it shows the finished tasks. Editable, so the circle of a row ticks it off.
+  {id: 'done', label: 'Erledigt', type: 'boolean', role: 'done', editable: true},
   {
     id: 'tags',
     label: 'Tags',

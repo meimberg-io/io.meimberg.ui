@@ -39,6 +39,11 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   /** Glyph or avatar before the title block. Passive: no controls. */
   leading?: ReactNode;
   /**
+   * A control on the line of the title, before it, e.g. the circle that ticks a record off: it stands at the height
+   * of the title's first line, description and meta start under the title.
+   */
+  titleLeading?: ReactNode;
+  /**
    * The row under the description as entries of a `MetaRow` (E-08), e.g. status, kind, owner and dates, or fields of
    * the surrounding form as chips; one height for every entry. An action goes into `actions`.
    */
@@ -59,6 +64,7 @@ const LAYOUT = 'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-betwe
 export function PageHeader({
   title,
   titleField,
+  titleLeading,
   description,
   leading,
   meta,
@@ -79,6 +85,11 @@ export function PageHeader({
     <>
       <div className="flex min-w-0 items-center gap-3">
         {leading != null && <div data-slot="leading" className="shrink-0">{leading}</div>}
+        {titleLeading != null && titleLeading !== false && (
+          <div data-slot="title-leading" className="flex shrink-0 self-start pt-0.5 empty:hidden">
+            {titleLeading}
+          </div>
+        )}
         <div className="min-w-0">
           <h1 className="heading-1 text-foreground tracking-tight">
             {titleField !== undefined && form !== null ? (
@@ -96,7 +107,7 @@ export function PageHeader({
             <p className="body-sm text-muted-foreground mt-1.5">{description}</p>
           )}
           {metaItems.length > 0 && (
-            <div data-slot="meta" className="caption mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+            <div data-slot="meta" className="caption mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-muted-foreground">
               <MetaItems items={metaItems} linkComponent={linkComponent} />
             </div>
           )}

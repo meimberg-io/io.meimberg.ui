@@ -404,7 +404,10 @@ interface DateFieldProps<Row> extends FieldBase<Row> {
    * yesterday, earlier this week, older and no date.
    */
   groupBy?: DateGroupBy
-  /** `date`: `chips` shows a pinned filter as one toggle per entry of `filterChips`; one of them is set at a time. */
+  /**
+   * `date`: `chips` shows a pinned filter as one toggle per entry of `filterChips`; one of them is set at a time.
+   * Default `chips` for a field with `role: 'due'`, else `menu`.
+   */
   filterAs?: FieldFilterPresentation
   /**
    * `date` with `filterAs: 'chips'`: the chips in order. Default: overdue, today and this week for a field grouped
@@ -448,7 +451,7 @@ interface SelectFieldProps<Row> extends FieldBase<Row> {
    * production a value that is not among `options` is reported once on the console.
    */
   optionsFor?: (context: Record<string, unknown>) => FieldOption[]
-  /** `chips` shows a pinned filter as one toggle per option; fitting for a handful of options. */
+  /** `chips` shows a pinned filter as one toggle per option; fitting for a handful of options. Default `chips` for `role: 'priority'`, else `menu`. */
   filterAs?: FieldFilterPresentation
   /**
    * `multiSelect`: lets the user add a value that is not among the options, e.g. a new tag. Receives the typed
@@ -718,7 +721,8 @@ export const MAX_FILTER_CHIPS = 8
 
 /**
  * How a pinned filter of the field stands in the toolbar: what the field declares, `toggle` for a yes/no field that
- * declares nothing, `menu` for a field that cannot be chips.
+ * declares nothing, `chips` for a priority and a due date that declare nothing, `menu` for a field that cannot be
+ * chips.
  */
 export function filterPresentationOf<Row>(field: FieldDefinition<Row>): FieldFilterPresentation | BooleanFilterPresentation {
   switch (field.type) {
@@ -728,8 +732,10 @@ export function filterPresentationOf<Row>(field: FieldDefinition<Row>): FieldFil
     case 'multiSelect':
     case 'reference':
     case 'person':
-    case 'date':
-      return (field as {filterAs?: FieldFilterPresentation}).filterAs ?? 'menu'
+    case 'date': {
+      const role = fieldRoleOf(field)
+      return (field as {filterAs?: FieldFilterPresentation}).filterAs ?? (role === 'priority' || role === 'due' ? 'chips' : 'menu')
+    }
     default:
       return 'menu'
   }

@@ -75,7 +75,7 @@ describe('RecordField suffix', () => {
       </Harness>,
     )
     const run = slot('record-field-value')!
-    expect(run).toHaveTextContent('1:00 25%')
+    expect(run).toHaveTextContent('1 hr 25%')
     expect(run).toHaveClass('break-words')
     expect(run.contains(slot('field-suffix'))).toBe(true)
     expect(slot('field-suffix')).toHaveAttribute('data-inline', 'true')
@@ -101,7 +101,7 @@ describe('RecordField suffix', () => {
         <RecordField name="effort" />
       </Harness>,
     )
-    const quiet = screen.getByRole('button', {name: 'Edit Effort 1:00 25%'})
+    const quiet = screen.getByRole('button', {name: 'Edit Effort 1 hr 25%'})
     await user.click(quiet)
     const input = await screen.findByRole('textbox')
     expect(slot('field-suffix')).toHaveTextContent('25%')

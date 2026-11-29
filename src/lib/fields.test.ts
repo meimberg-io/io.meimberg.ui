@@ -171,6 +171,14 @@ describe('fields', () => {
     expect(filterPresentationOf({id: 'title', label: 'Title', type: 'text'})).toBe('menu')
   })
 
+  it('shows a priority and a due date as chips unless they declare otherwise', () => {
+    expect(filterPresentationOf({id: 'priority', label: 'Priority', type: 'select', role: 'priority', options: []})).toBe('chips')
+    expect(filterPresentationOf({id: 'priority', label: 'Priority', type: 'select', role: 'priority', options: [], filterAs: 'menu'})).toBe('menu')
+    expect(filterPresentationOf({id: 'due', label: 'Due', type: 'date', role: 'due'})).toBe('chips')
+    // A context is a choice of one in a menu.
+    expect(filterPresentationOf({id: 'context', label: 'Context', type: 'select', role: 'context', options: []})).toBe('menu')
+  })
+
   it('reads the one record of a reference value and nothing else', () => {
     const ada = {id: 'u1', label: 'Ada'}
     expect(getFieldReference(ada)).toBe(ada)

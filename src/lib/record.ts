@@ -8,6 +8,7 @@
 import type {ReactNode} from 'react'
 import type {Action} from './actions'
 import type {FieldReference} from './fields'
+import type {IconComponent} from './variants'
 import {fieldPlacementOf, isWithin, type FieldEntry, type FieldPresentation} from './form'
 
 // --- Sections (R-16) ---------------------------------------------------------
@@ -25,8 +26,11 @@ export type RecordSectionWidth = 'full' | 'threeQuarters' | 'twoThirds' | 'half'
  */
 export type RecordSectionPlacement = 'main' | 'below'
 
-/** How the fields of a section stand: label above (`stacked`), label beside (`inline`) or as a row of chips. */
-export type RecordFieldsLayout = 'stacked' | 'inline' | 'chips'
+/**
+ * How the fields of a section stand: label above (`stacked`), label beside (`inline`), as rows of a property column
+ * (`property`: a narrow label column, values as text, a row shows on hover that it edits) or as a row of chips.
+ */
+export type RecordFieldsLayout = 'stacked' | 'inline' | 'property' | 'chips'
 
 interface RecordSectionBase {
   /** Stable key; the tab, the anchor and the jump from the error overview use it. */
@@ -242,6 +246,8 @@ export interface RecordHistoryEntry {
   text?: string
   /** `change`: the fields that changed. */
   changes?: readonly RecordFieldChange[]
+  /** Without `author`: the glyph of where the entry comes from, e.g. the mail a record was created from. */
+  icon?: IconComponent
 }
 
 export interface RecordHistoryDay {

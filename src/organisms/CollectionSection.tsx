@@ -34,6 +34,7 @@ import {ActionButton, type ActionLinkComponent} from '../atoms/ActionButton'
 import {ActionMenu} from '../atoms/ActionMenu'
 import {Heading} from '../particles/Heading'
 import {Card} from '../ui/card'
+import {SECTION_CARD_TITLE} from '../internal/section-card'
 import {BulkActionBar} from './BulkActionBar'
 import type {DisplayViewType} from './DisplayMenu'
 import {FilterRow} from '../molecules/FilterRow'
@@ -134,23 +135,25 @@ export function CollectionSection<Row>({
   const returnFocus = useCallback(() => sectionRef.current?.querySelector<HTMLElement>('[data-key][tabindex="0"], [data-key] [tabindex="0"]') ?? null, [])
   const bulkBar = bulkActions && <BulkActionBar actions={bulkActions} linkComponent={linkComponent} returnFocus={returnFocus} />
   const shown = visibleActions(actions)
+  const HeadingTag = HEADING_ELEMENT[headingLevel]
   const buttons = shown.slice(0, MAX_HEADER_ACTIONS)
   const overflow = shown.slice(MAX_HEADER_ACTIONS)
 
   const header = (
     // The actions stay at the top right however narrow the section is; title and description break beside them.
-    <header className={cn('flex items-start justify-between gap-x-4', framed && 'px-4 pt-4 pb-3 md:px-5 md:pt-5')}>
+    <header className={cn('flex items-start justify-between gap-x-4', framed && 'px-4 pt-3.5 pb-3 md:px-4.5')}>
       <div data-slot="heading" className="min-w-0 flex-1 break-words">
         {framed ? (
-          <Heading level={3} as={HEADING_ELEMENT[headingLevel]} id={headingId}>
+          // A card titles itself as every section card of a record does.
+          <HeadingTag id={headingId} className={SECTION_CARD_TITLE}>
             {title}
-          </Heading>
+          </HeadingTag>
         ) : (
           <Heading level={headingLevel} id={headingId}>
             {title}
           </Heading>
         )}
-        {description != null && <p className="body-sm mt-1 text-muted-foreground">{description}</p>}
+        {description != null && <p className={cn('body-sm text-muted-foreground', framed ? 'mt-0.5' : 'mt-1')}>{description}</p>}
       </div>
       {shown.length > 0 && (
         <div data-slot="actions" className="flex shrink-0 items-center gap-2">

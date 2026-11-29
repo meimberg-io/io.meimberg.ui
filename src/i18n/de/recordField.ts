@@ -17,6 +17,7 @@ export const recordField: RecordFieldLabels = {
   pickColor: 'Farbe wählen',
   colorDefault: 'Standard verwenden',
   removeValue: '{value} entfernen',
+  addValue: 'Hinzufügen',
   optional: 'optional',
   reveal: '{field} hinzufügen',
   loading: '{field} wird geladen…',

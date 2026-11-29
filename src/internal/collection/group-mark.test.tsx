@@ -10,7 +10,7 @@ import {CollectionTable} from '../../organisms/CollectionTable'
 import {CollectionTiles} from '../../organisms/CollectionTiles'
 import {Flame, Snowflake} from '../../particles/icons'
 import {TicketCollection, ticketFields, tickets, type Ticket} from '../record-list/test-harness'
-import {groupMarkOf} from './group-mark'
+import {groupMarkOf, groupPressureOf} from './group-mark'
 
 type Owned = Ticket & {owner: FieldReference | null; contact: FieldReference | null; heat: 'hot' | 'cold'}
 
@@ -98,5 +98,41 @@ describe('the group header', () => {
   it('shows no mark for a value without icon and tone', () => {
     grouped('status', <CollectionList<Ticket> aria-label="Tickets" renderRow={ticket => ({title: ticket.title})} />)
     expect(marks()).toHaveLength(0)
+  })
+})
+
+describe('groupMarkOf by the role of the field', () => {
+  const byRole = defineFields<{id: string; due: string | null; priority: string; plainDue: string | null; context: string}>([
+    {id: 'due', label: 'Due', type: 'date', role: 'due', groupBy: 'due'},
+    {id: 'plainDue', label: 'Planned', type: 'date', groupBy: 'due'},
+    {
+      id: 'priority',
+      label: 'Priority',
+      type: 'select',
+      role: 'priority',
+      options: [
+        {value: 'p1', label: 'Urgent', pressure: 1, icon: Flame},
+        {value: 'none', label: 'None'},
+      ],
+    },
+    {id: 'context', label: 'Context', type: 'select', role: 'context', options: [{value: 'office', label: 'Office', tint: 'teal', initials: 'OF'}]},
+  ])
+  const of = (id: string) => byRole.find(entry => entry.id === id)!
+
+  it('marks the groups of a due date by the time they stand for, and puts late and today on the pressure scale', () => {
+    expect(groupMarkOf(of('due'), 'overdue')).toEqual({icon: expect.any(Object)})
+    expect(groupMarkOf(of('due'), '')).toBeUndefined()
+    expect(groupPressureOf(of('due'), 'overdue')).toBe(1)
+    expect(groupPressureOf(of('due'), 'today')).toBe(2)
+    expect(groupPressureOf(of('due'), 'thisWeek')).toBeUndefined()
+    // A date without the role keeps quiet heads without marks.
+    expect(groupMarkOf(of('plainDue'), 'overdue')).toBeUndefined()
+    expect(groupPressureOf(of('plainDue'), 'overdue')).toBeUndefined()
+  })
+
+  it('marks a priority by the dot of its pressure and a context by its tile', () => {
+    expect(groupMarkOf(of('priority'), 'p1')).toEqual({pressure: 1})
+    expect(groupMarkOf(of('priority'), 'none')).toBeUndefined()
+    expect(groupMarkOf(of('context'), 'office')).toEqual({context: {tint: 'teal', label: 'Office', initials: 'OF'}})
   })
 })

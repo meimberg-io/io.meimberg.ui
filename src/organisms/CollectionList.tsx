@@ -25,6 +25,7 @@ import type {RowDragProps, RowFormSpec, RowListItemContext, RowParts} from '../i
 import {useCollectionRecords, type RowGroupChange} from '../internal/record-list/use-collection-records'
 import {RecordList} from '../internal/record-list/RecordList'
 import {useRowForm} from '../internal/record-list/use-row-form'
+import {useEntryRoles} from '../internal/record-list/role-parts'
 import type {RowListLabels} from './RowList'
 
 export type {AlwaysGroups} from '../internal/data-table/list-model'
@@ -139,6 +140,7 @@ export function CollectionList<Row>({
   })
   const height = maxHeight ?? (page.fill ? 'fill' : undefined)
   const boundRows = useRowForm(rowForm)
+  const entryRoles = useEntryRoles<Row>()
   return (
     <div data-slot="collection-list" data-density={density} className={cn(height === 'fill' && 'flex h-full min-h-0 flex-col', className)}>
       <RecordList<Row>
@@ -150,6 +152,7 @@ export function CollectionList<Row>({
         renderRow={renderRow}
         maxHeight={height}
         rowForm={boundRows}
+        entryRoles={entryRoles}
         rowDraggable={rowDraggable}
         onRowDragStart={onRowDragStart}
         onRowDragEnd={onRowDragEnd}
