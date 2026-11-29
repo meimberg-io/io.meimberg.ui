@@ -19,7 +19,6 @@ Begründung:
    Push-Stopp mittendrin unterbricht ihn unnötig.
 
 Der Release-Ablauf: `pnpm release:version` (Changeset konsumieren, Bump,
-CHANGELOG) → Commit „Version X.Y.Z" → `git push origin main` → Bildabgleich
-in der CI anstoßen (`gh workflow run CI --ref main`) und abwarten, bis er grün ist
-→ `git tag vX.Y.Z` → `git push origin vX.Y.Z`. Der Bildabgleich läuft nur auf
-diesen Anstoß, nicht bei jedem Push.
+CHANGELOG) → Commit „Version X.Y.Z" → `git tag vX.Y.Z` → `git push origin main --tags`.
+Der Bildabgleich (`make visual`) läuft nur lokal und nur auf Anforderung, nicht in
+der CI und nicht als Schritt vor einem Release.

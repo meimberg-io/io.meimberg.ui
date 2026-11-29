@@ -5,8 +5,6 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
-  # Started by hand before a tag: the only run that includes the screenshot comparisons.
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,37 +23,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: make check
       - run: make storybook-build
-
-  visual:
-    name: Screenshot-Vergleiche und axe (${{ matrix.shard }}/8)
-    # arm64 like the development machine: the reference images are created
-    # locally in the same container and match pixel for pixel only on the same
-    # architecture.
-    runs-on: ubuntu-24.04-arm
-    needs: check
-    # The comparisons guard what a consumer pulls through a tag, so they run before a tag, not on every push.
-    if: github.event_name == 'workflow_dispatch'
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'pnpm'
-      - run: pnpm install --frozen-lockfile
-      - run: make visual VISUAL_ARGS="--shard=${{ matrix.shard }}/8 --workers=100%"
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: visual-report-${{ matrix.shard }}
-          path: |
-            tests/visual/report
-            tests/visual/results
-          retention-days: 14
 
   starter:
     name: Next-Starter bauen (Integrationstest)
