@@ -2,9 +2,13 @@
 
 import type {BadgesMessages} from '../../areas/badges'
 import {chip} from '../chip'
+import {dueLabel} from '../dueLabel'
+import {priorityCheck} from '../priorityCheck'
 import {themeToggle} from '../themeToggle'
 
 export const badgesMessages: BadgesMessages = {
   chip,
+  dueLabel,
+  priorityCheck,
   themeToggle,
 }

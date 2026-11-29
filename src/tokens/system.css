@@ -72,6 +72,28 @@
   --color-info-foreground: var(--info-foreground);
   --color-info-text: var(--info-text);
 
+  --color-pressure-1: var(--pressure-1);
+  --color-pressure-2: var(--pressure-2);
+  --color-pressure-3: var(--pressure-3);
+  --color-pressure-4: var(--pressure-4);
+  --color-pressure-1-text: var(--pressure-1-text);
+  --color-pressure-2-text: var(--pressure-2-text);
+  --color-pressure-3-text: var(--pressure-3-text);
+  --color-pressure-4-text: var(--pressure-4-text);
+  --color-pressure-1-soft: var(--pressure-1-soft);
+  --color-pressure-2-soft: var(--pressure-2-soft);
+  --color-pressure-3-soft: var(--pressure-3-soft);
+  --color-pressure-4-soft: var(--pressure-4-soft);
+
+  --color-context-teal: var(--context-teal);
+  --color-context-sky: var(--context-sky);
+  --color-context-indigo: var(--context-indigo);
+  --color-context-violet: var(--context-violet);
+  --color-context-plum: var(--context-plum);
+  --color-context-green: var(--context-green);
+  --color-context-slate: var(--context-slate);
+  --color-context-olive: var(--context-olive);
+
   --shadow-card: var(--elev-card);
   --shadow-floating: var(--elev-floating);
   --shadow-modal: var(--elev-modal);

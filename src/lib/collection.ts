@@ -104,6 +104,18 @@ export interface CollectionView {
 export interface CollectionDefaults extends Partial<CollectionState> {
   /** Field ids whose quick filters the toolbar shows under every view without a list of its own. */
   pinnedFilters?: readonly string[]
+  /**
+   * Groups of quick filters by the question they answer, e.g. "When" for the due date and "Important" for the
+   * priority: the toolbar shows each group under its caption, a hairline between groups. A pinned filter of no
+   * group stands as it would without groups.
+   */
+  quickFilterGroups?: readonly QuickFilterGroup[]
+}
+
+/** A group of quick filters in the toolbar: its caption and the ids of its fields, in order. */
+export interface QuickFilterGroup {
+  label: string
+  fields: readonly string[]
 }
 
 /** The resolved state of a collection at one moment. */

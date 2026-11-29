@@ -30,6 +30,8 @@
 //
 // The root entry `@meimberg/ui` exports the same names next to the components.
 export * from './lib/fields'
+export {CONTEXT_TINTS, PRESSURES, dueDaysOf, dueStatusOf} from './lib/visual-language'
+export type {ContextTint, DueOptions, DueStatus, Pressure} from './lib/visual-language'
 export * from './lib/collection'
 export * from './lib/format'
 export {dayStartInstant, formatDateTimeValue, formatDateValue, formatMonthValue, formatTimeValue, zonedDayOf, zonedInstantOf, zonedTimeOf} from './lib/datetime'

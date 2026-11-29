@@ -187,4 +187,14 @@ describe('@meimberg/ui', () => {
     expectTypeOf<AlwaysGroups>().toMatchTypeOf<true | readonly string[] | Readonly<Record<string, true | readonly string[]>>>()
     expect(ui.ROW_DRAG_TYPE).toBe('application/x-row-id')
   })
+
+  it('exports the building blocks, types and functions of the visual language', () => {
+    for (const name of ['ContextTile', 'EventMarker', 'PriorityCheck', 'DueLabel', 'fieldRoleOf', 'dueStatusOf', 'dueDaysOf', 'PRESSURES', 'CONTEXT_TINTS']) {
+      expect(ui, name).toHaveProperty(name)
+    }
+    expectTypeOf<ui.Pressure>().toEqualTypeOf<1 | 2 | 3 | 4>()
+    expectTypeOf<ui.ContextTint>().toEqualTypeOf<'teal' | 'sky' | 'indigo' | 'violet' | 'plum' | 'green' | 'slate' | 'olive'>()
+    expectTypeOf<ui.FieldRole>().toEqualTypeOf<'priority' | 'due' | 'context' | 'done'>()
+    expectTypeOf<NonNullable<ui.CollectionDefaults['quickFilterGroups']>[number]>().toEqualTypeOf<ui.QuickFilterGroup>()
+  })
 })

@@ -21,6 +21,8 @@
   --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
   --motion-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Overshoots and settles: a mark that springs in, such as the check of a ticked task. */
+  --motion-ease-spring: cubic-bezier(0.4, 1.6, 0.5, 1);
 }
 
 @theme inline {
@@ -83,4 +85,11 @@
   transition-property: transform, translate, scale, rotate, opacity;
   transition-duration: var(--motion-duration-base);
   transition-timing-function: var(--motion-ease-in-out);
+}
+
+/* A mark that appears with weight: scales and fades in, overshoots and settles. */
+@utility motion-spring {
+  transition-property: transform, translate, scale, opacity;
+  transition-duration: var(--motion-duration-slow);
+  transition-timing-function: var(--motion-ease-spring);
 }

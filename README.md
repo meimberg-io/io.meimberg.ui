@@ -105,6 +105,7 @@ Die mitgelieferte Palette ist neutral: Slate-Grautöne und ein blaues Primary. E
 | Markenfarbe | `--primary`, `--primary-foreground`, `--primary-text`, `--ring`, `--sidebar-primary`, `--sidebar-primary-foreground`, `--sidebar-ring` |
 | Grautöne und Flächen | `--background`, `--foreground`, `--card`, `--popover`, `--secondary`, `--muted`, `--accent`, `--border`, `--input`, `--surface-0` … `--surface-3`, `--sidebar-*` (jeweils mit `-foreground`) |
 | Status | `--success`, `--warning`, `--info`, `--destructive` (jeweils mit `-foreground` und `-text`) |
+| Bildsprache | `--pressure-1` … `--pressure-4` (jeweils mit `-text` und `-soft`), `--context-teal`, `--context-sky`, `--context-indigo`, `--context-violet`, `--context-plum`, `--context-green`, `--context-slate`, `--context-olive` (siehe „Bildsprache“) |
 | Radius | `--radius` (Basis; `rounded-sm/md/lg/xl/2xl`, Form-Felder und Dialoge leiten sich davon ab) |
 | Schatten | `--elev-card`, `--elev-floating`, `--elev-modal` (Klassen `shadow-card`, `shadow-floating`, `shadow-modal`) |
 | Schrift | `--font-inter` (per `next/font`, siehe Schritt 5) oder direkt `--font-sans` in einem eigenen `@theme` |
@@ -129,7 +130,7 @@ Jeder Ton (`primary`, `success`, `warning`, `info`, `destructive`) hat drei Toke
 
 Dark Mode hängt an der Klasse `.dark` auf `<html>`; `UiProviders` konfiguriert next-themes entsprechend. Im DS-Storybook zeigt der Theme-Switch neben hell/dunkel eine Demo-Marke.
 
-Eigene semantische Tokens (bei Pulse z. B. Prioritäts- und Stage-Farben) gehören nicht ins Package. Die App legt sie in einer eigenen Datei an: Werte in `:root`/`.dark`, dazu ein `@theme inline`-Block, der sie als Tailwind-Farben verfügbar macht (`--color-p1: var(--p1);`). Diese Datei per `@import` einbinden: Ein zweiter `@theme inline`-Block direkt in der Einstiegsdatei wird von Tailwind v4 nicht zuverlässig gemergt.
+Eigene semantische Tokens (z. B. Stage-Farben) gehören nicht ins Package; Priorität und Fälligkeit bringt es mit der Druckskala mit. Die App legt sie in einer eigenen Datei an: Werte in `:root`/`.dark`, dazu ein `@theme inline`-Block, der sie als Tailwind-Farben verfügbar macht (`--color-stage-1: var(--stage-1);`). Diese Datei per `@import` einbinden: Ein zweiter `@theme inline`-Block direkt in der Einstiegsdatei wird von Tailwind v4 nicht zuverlässig gemergt.
 
 ### 5. Root-Layout, Font und Provider
 
@@ -806,8 +807,47 @@ Ein `CommandRecord` hat `id`, `label`, wahlweise `description`, `icon`, `group` 
 | `motion-panel` | Blätter und Seitenbereiche |
 | `motion-layout` | Layout, das sich an Ort und Stelle ändert, etwa eine einklappende Spalte |
 | `motion-move` | Etwas, das sich dreht oder verschiebt, etwa ein Chevron |
+| `motion-spring` | Ein Zeichen, das mit Gewicht erscheint und kurz nachfedert, etwa der Haken beim Abhaken |
 
 Einfache `transition-*`-Klassen folgen der Rolle für Rückmeldung. Die Tokens stehen in `src/tokens/motion.css`.
+
+## Bildsprache
+
+Die Bildsprache legt fest, welche Bedeutung welches Mittel trägt; eine Anwendung sagt nur, was ein Feld bedeutet, das Aussehen leitet die Bibliothek überall gleich daraus ab. Die Übersicht steht im Storybook unter „01 Tokens/Bildsprache“ ([`next`](https://meimberg-io.github.io/io.meimberg.ui/next/?path=/story/01-tokens-bildsprache--overview)).
+
+- **Formgrammatik.** Ein Kreis ist eine Person oder etwas zum Abhaken, ein Quadrat ein Ort, zu dem etwas gehört (Kontext, Bereich, Projekt), ein Zeichen auf leiser Fläche die Art oder Herkunft, die Uhr die Zeit. Eine Form trägt nie zwei Bedeutungen.
+- **Ein Kanal je Dimension.** Priorität und Fälligkeit teilen die Druckskala: 1 Rot „jetzt“, 2 Amber „bald“, 3 Kobalt „geplant“, 4 Schiefer „irgendwann“ (`--pressure-1` … `-4`, dazu `-text` für Schrift und `-soft` für getönte Bänder; Klassen `bg-pressure-1`, `text-pressure-1-text`, `bg-pressure-1-soft`). Rot und Amber bedeuten nur Druck. Ein Kontext hat eine der acht Farben ohne Rot und Amber (`ContextTint`, `--context-*`, Klassen `bg-context-teal` …); der Typ lässt keine andere zu.
+- **Lautstärke.** Der Normalfall ist leise, eine Angabe erscheint nur, wenn sie etwas sagt; heute Fälliges ist ein Hinweis, Überfälliges die Ausnahme.
+
+| Rolle | Feldtyp | Aussehen |
+| --- | --- | --- |
+| `priority` | `select`, Optionen mit `pressure` | Farbe des Abhakkreises der Zeile; in Zelle, Chip und Eigenschaft Punkt und Wort in der Schriftfarbe der Stufe |
+| `due` | `date`, `datetime` | `DueLabel`; ohne Datum steht nichts |
+| `context` | `select` mit `tint` (und `initials`) an den Optionen, `reference` mit `tint` an den Datensätzen | `ContextTile` mit Namen: 16 in Zelle, Chip und Eigenschaft, 22 in Menü und Zeile |
+| `done` | `boolean` | ob der Abhakkreis der Zeile gefüllt ist; als Wert bleibt es Ja/Nein |
+
+```ts
+const fields = defineFields<Task>([
+  {id: 'priority', label: 'Priorität', type: 'select', role: 'priority', options: [
+    {value: 'urgent', label: 'Dringend', pressure: 1},
+    {value: 'high', label: 'Hoch', pressure: 2},
+  ]},
+  {id: 'due', label: 'Fällig', type: 'date', role: 'due'},
+  {id: 'context', label: 'Kontext', type: 'select', role: 'context', options: [
+    {value: 'ag', label: 'Agentur', tint: 'teal', initials: 'AG'},
+  ]},
+  {id: 'done', label: 'Erledigt', type: 'boolean', role: 'done'},
+])
+```
+
+Eine Rolle passt nur zu ihren Feldtypen; `fieldRoleOf(field)` liest sie. Fehlt einem Wert, was seine Rolle braucht (`pressure`, `tint`), sieht er aus wie ohne Rolle. `CollectionDefaults.quickFilterGroups` ordnet angeheftete Filter unter Überschriften wie „Wann“ und „Wichtig“.
+
+Die Bausteine der Bildsprache:
+
+- `ContextTile` (Particle): Kachel eines Kontexts mit Kürzel in 16, 22, 28 oder 40; `flush` füllt den Anfang eines Auslösers bündig aus.
+- `EventMarker` (Particle): Kreis in 24 (20 im Text) für die Person, von der ein Ereignis stammt, oder das Zeichen seiner Herkunft, nie ein einzelner Buchstabe.
+- `PriorityCheck` (Atom): Abhakkreis mit Priorität (Farbe) und Status (`open`, `progress`, `waiting`, `done`); mit `onCheckedChange` ein Kontrollkästchen.
+- `DueLabel` (Atom): Uhr und Abstand zu heute, „seit 2 Tagen“, „heute“, „morgen“, später das Datum, gefärbt nach Druck; `dueStatusOf` liefert dieselbe Einordnung als Funktion.
 
 ## Von v3 auf v4: Farb-Tokens umstellen
 

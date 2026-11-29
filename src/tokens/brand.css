@@ -3,7 +3,8 @@
  * and dark (`.dark`), the radius every corner derives from, the shadows and
  * the font family.
  *
- * The palette is neutral (slate greys, blue primary). A colour token is a
+ * The palette is neutral (slate greys, blue primary), with the pressure scale
+ * and the context tints of the visual language. A colour token is a
  * complete CSS colour value used as `var(--token)`; transparency comes from
  * `color-mix()`. A theme is a CSS file imported after `@meimberg/ui/tokens`
  * that sets these tokens, scoped by a class on `<html>` or for the whole app.
@@ -74,6 +75,33 @@
   --sidebar-accent-foreground: hsl(222 20% 15%);
   --sidebar-border: hsl(220 13% 89%);
   --sidebar-ring: hsl(221 83% 51%);
+
+  /* Pressure scale, shared by priority and due date: 1 now, 2 soon, 3 planned,
+   * 4 some time. Red and amber mean pressure and nothing else. `-text` reads
+   * on every surface (AA), `-soft` tints the band of a group. */
+  --pressure-1: hsl(0 72% 52%);
+  --pressure-2: hsl(35 92% 48%);
+  --pressure-3: hsl(215 80% 54%);
+  --pressure-4: hsl(220 12% 56%);
+  --pressure-1-text: hsl(0 70% 42%);
+  --pressure-2-text: hsl(30 90% 32%);
+  --pressure-3-text: hsl(215 70% 42%);
+  --pressure-4-text: hsl(220 10% 40%);
+  --pressure-1-soft: hsl(0 72% 52% / 0.09);
+  --pressure-2-soft: hsl(35 92% 48% / 0.11);
+  --pressure-3-soft: hsl(215 80% 54% / 0.09);
+  --pressure-4-soft: hsl(220 12% 56% / 0.1);
+
+  /* Context tints: the colour of a context's tile. None is red or amber, those
+   * belong to the pressure scale. White initials stand on each of them. */
+  --context-teal: hsl(175 52% 36%);
+  --context-sky: hsl(205 58% 44%);
+  --context-indigo: hsl(235 48% 56%);
+  --context-violet: hsl(275 42% 52%);
+  --context-plum: hsl(320 35% 46%);
+  --context-green: hsl(145 42% 34%);
+  --context-slate: hsl(190 12% 40%);
+  --context-olive: hsl(85 35% 36%);
 }
 
 .dark {
@@ -142,6 +170,28 @@
   --sidebar-accent-foreground: hsl(220 13% 91%);
   --sidebar-border: hsl(222 10% 15%);
   --sidebar-ring: hsl(217 91% 63%);
+
+  --pressure-1: hsl(0 72% 62%);
+  --pressure-2: hsl(35 88% 58%);
+  --pressure-3: hsl(215 78% 66%);
+  --pressure-4: hsl(220 10% 60%);
+  --pressure-1-text: hsl(0 80% 72%);
+  --pressure-2-text: hsl(38 90% 64%);
+  --pressure-3-text: hsl(215 85% 74%);
+  --pressure-4-text: hsl(220 10% 70%);
+  --pressure-1-soft: hsl(0 72% 62% / 0.14);
+  --pressure-2-soft: hsl(35 88% 58% / 0.14);
+  --pressure-3-soft: hsl(215 78% 66% / 0.14);
+  --pressure-4-soft: hsl(220 10% 60% / 0.14);
+
+  --context-teal: hsl(175 48% 40%);
+  --context-sky: hsl(205 54% 48%);
+  --context-indigo: hsl(235 46% 60%);
+  --context-violet: hsl(275 40% 56%);
+  --context-plum: hsl(320 34% 50%);
+  --context-green: hsl(145 40% 38%);
+  --context-slate: hsl(190 12% 44%);
+  --context-olive: hsl(85 34% 40%);
 }
 
 /* The font comes from the app in `--font-inter` (e.g. through `next/font`). */

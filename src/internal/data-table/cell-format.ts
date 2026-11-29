@@ -18,6 +18,8 @@ export {
 export interface CellFormatOptions extends FieldFormatOptions {
   /** Yes and no of boolean fields; with the labels of the date groups a group header reads in the app's language. */
   labels: Pick<DataTableLabels, 'yes' | 'no'> & Partial<GroupRowsLabels>
+  /** The user's day a due date reads against (`role: 'due'`). Default: that of the collection, else the runtime's. */
+  today?: Date
 }
 
 export function initialsOf(label: string): string {

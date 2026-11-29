@@ -11,6 +11,7 @@ import type {ReactNode} from 'react'
 import type {FilterCondition, FilterOperator} from './collection'
 import type {DurationDisplay} from './format'
 import type {IconComponent, Tone} from './variants'
+import type {ContextTint, Pressure} from './visual-language'
 
 export type FieldType =
   | 'text'
@@ -40,7 +41,27 @@ export interface FieldOption {
   icon?: IconComponent
   /** A second line under the label in the list of the input. */
   description?: string
+  /** On a field with `role: 'priority'`: the option's level of the pressure scale, its colour everywhere it stands. */
+  pressure?: Pressure
+  /** On a field with `role: 'context'`: the tint of the context's tile. */
+  tint?: ContextTint
+  /** On a field with `role: 'context'`: the letters on the tile. Default: derived from `label`. */
+  initials?: string
 }
+
+/**
+ * What a field means. The library derives its look from it, the same in cell, row, tile, chip, property, filter and
+ * group head. Each role fits certain field types only:
+ *
+ * - `priority` (`select`): the `pressure` of the chosen option colours the tick-off circle of a row; a value reads as
+ *   a dot and its label in the colour of its pressure.
+ * - `due` (`date`, `datetime`): a value reads as a clock and the distance to today, coloured by its pressure; no
+ *   date reads as nothing.
+ * - `context` (`select` with `tint` on its options, `reference` with `tint` on its records): a value reads as the
+ *   context's tile with its label.
+ * - `done` (`boolean`): whether the tick-off circle of a row is checked.
+ */
+export type FieldRole = 'priority' | 'due' | 'context' | 'done'
 
 /**
  * The value of a `reference` or `person` field: one other record, shown by its
@@ -56,6 +77,10 @@ export interface FieldReference {
   description?: string
   /** Id of the group among the field's `groups` the candidate is listed in, e.g. its kind of record. */
   group?: string
+  /** On a field with `role: 'context'`: the tint of the record's tile. */
+  tint?: ContextTint
+  /** On a field with `role: 'context'`: the letters on the tile. Default: derived from `label`. */
+  initials?: string
 }
 
 /**
@@ -369,9 +394,7 @@ export interface DurationFieldDefinition<Row> extends NumericBase<Row> {
   display?: DurationDisplay
 }
 
-/** `date`: ISO date. `time`: `HH:mm`. `month`: `YYYY-MM`. `dateRange`: `FieldDateRange`. */
-export interface DateFieldDefinition<Row> extends FieldBase<Row> {
-  type: 'date' | 'time' | 'month' | 'dateRange'
+interface DateFieldProps<Row> extends FieldBase<Row> {
   /** `date` and `month`: the tone of a value, shown as its text colour. `row` is `undefined` where a value stands without its row. */
   tone?: (value: string, row: Row | undefined) => Tone | undefined
   /**
@@ -391,6 +414,13 @@ export interface DateFieldDefinition<Row> extends FieldBase<Row> {
 }
 
 /**
+ * `date`: ISO date. `time`: `HH:mm`. `month`: `YYYY-MM`. `dateRange`: `FieldDateRange`. Only a `date` field takes
+ * the role `due`.
+ */
+export type DateFieldDefinition<Row> = DateFieldProps<Row> &
+  ({type: 'date'; role?: 'due'} | {type: 'time' | 'month' | 'dateRange'; role?: never})
+
+/**
  * The value is an instant in ISO 8601, e.g. `2026-05-20T14:30:00Z` or `2026-05-20T16:30:00+02:00`. It is shown,
  * entered, filtered and grouped in the display zone: `timeZone`, else the user's (the `timeZone` of
  * `UiI18nProvider`, else the runtime's). Sorting orders by the instant.
@@ -403,10 +433,10 @@ export interface DateTimeFieldDefinition<Row> extends FieldBase<Row> {
   tone?: (value: string, row: Row | undefined) => Tone | undefined
   /** What a grouping by this field collects, by the days of the display zone; as `groupBy` of a `date` field. */
   groupBy?: DateGroupBy
+  role?: 'due'
 }
 
-export interface SelectFieldDefinition<Row> extends FieldBase<Row> {
-  type: 'select' | 'multiSelect'
+interface SelectFieldProps<Row> extends FieldBase<Row> {
   options: FieldOption[]
   /**
    * The options while the fields this one depends on (`dependsOn`) hold `context`, e.g. the lists of one area.
@@ -449,8 +479,11 @@ export interface SelectFieldDefinition<Row> extends FieldBase<Row> {
   selectOnlyOption?: boolean
 }
 
-export interface ReferenceFieldDefinition<Row> extends FieldBase<Row> {
-  type: 'reference' | 'person'
+/** A choice among options: one with `select`, several with `multiSelect`. Only a `select` field takes a role. */
+export type SelectFieldDefinition<Row> = SelectFieldProps<Row> &
+  ({type: 'select'; role?: 'priority' | 'context'} | {type: 'multiSelect'; role?: never})
+
+interface ReferenceFieldProps<Row> extends FieldBase<Row> {
   /**
    * Searches the candidates on the server. `context` holds each field this one depends on by its id: in a form its
    * value, in a filter the values of its condition.
@@ -482,8 +515,13 @@ export interface ReferenceFieldDefinition<Row> extends FieldBase<Row> {
   filterAs?: FieldFilterPresentation
 }
 
+/** Another record (`reference`) or a person (`person`). Only a `reference` field takes the role `context`. */
+export type ReferenceFieldDefinition<Row> = ReferenceFieldProps<Row> &
+  ({type: 'reference'; role?: 'context'} | {type: 'person'; role?: never})
+
 export interface BooleanFieldDefinition<Row> extends FieldBase<Row> {
   type: 'boolean'
+  role?: 'done'
   /** Labels for true and false in filters and group headers. */
   labels?: {true: string; false: string}
   /**
@@ -752,6 +790,19 @@ export function hasAggregate<Row>(field: FieldDefinition<Row>): field is Numeric
 /** What a grouping by the field collects: `groupBy` of a `date` or `datetime` field, `null` for every other field. */
 export function dateGroupByOf<Row>(field: FieldDefinition<Row>): DateGroupBy | null {
   return field.type === 'date' || field.type === 'datetime' ? (field.groupBy ?? 'day') : null
+}
+
+const ROLE_TYPES: Record<FieldRole, ReadonlySet<FieldType>> = {
+  priority: new Set(['select']),
+  due: new Set(['date', 'datetime']),
+  context: new Set(['select', 'reference']),
+  done: new Set(['boolean']),
+}
+
+/** The role of a field, `undefined` without one and for a role its type does not take. */
+export function fieldRoleOf<Row>(field: FieldDefinition<Row>): FieldRole | undefined {
+  const role = (field as {role?: FieldRole}).role
+  return role !== undefined && ROLE_TYPES[role]?.has(field.type) === true ? role : undefined
 }
 
 export function isFieldEditable<Row>(field: FieldDefinition<Row>, row: Row): boolean {

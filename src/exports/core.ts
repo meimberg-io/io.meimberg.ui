@@ -6,6 +6,8 @@ export * from '../hooks/use-collection'
 export * from '../hooks/collection-context'
 export * from '../hooks/use-local-storage-views'
 export type { Breakpoint, ControlSize, IconComponent, Tone } from '../lib/variants'
+export { CONTEXT_TINTS, PRESSURES, dueDaysOf, dueStatusOf } from '../lib/visual-language'
+export type { ContextTint, DueOptions, DueStatus, Pressure } from '../lib/visual-language'
 
 // Provider-Contract (Contexts, die @meimberg/ui voraussetzt).
 export { UiProviders } from '../providers'

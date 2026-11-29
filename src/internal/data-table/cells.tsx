@@ -7,11 +7,14 @@
 import type {ReactNode} from 'react'
 import {Avatar} from '../../atoms/Avatar'
 import {Badge} from '../../atoms/Badge'
+import {DueLabel} from '../../atoms/DueLabel'
+import {useOptionalCollectionContext} from '../../hooks/collection-context'
 import {PercentBar} from '../../particles/PercentBar'
 import {WeightDots} from '../../atoms/WeightDots'
 import {useUiTimeZone} from '../../i18n/context'
 import {cn} from '../../lib/cn'
 import {
+  fieldRoleOf,
   getFieldTone,
   isNumericField,
   multilineRowsOf,
@@ -29,6 +32,7 @@ import {fieldFilesOf, findOption, formatFieldText, initialsOf, isMissingValue, r
 import {lineClampStyle} from './table-styles'
 import type {ActionLinkComponent} from '../../atoms/ActionButton'
 import {DefaultRowLink, ROW_LINK_SLOT, rowLinkClick} from '../row-link'
+import {ContextValue, PriorityValue, contextMarkOf, priorityPressureOf} from '../role-value'
 import type {DataTableCellContext} from './types'
 
 export const TONE_TEXT: Record<Tone, string> = {
@@ -134,6 +138,11 @@ export interface FieldValueContentProps<Row> {
  */
 export function FieldValueContent<Row>({field, row, value, format, onOpen, href, linkComponent: Link = DefaultRowLink, tabbable, lines}: FieldValueContentProps<Row>): ReactNode {
   const timeZone = useUiTimeZone()
+  const collectionToday = useOptionalCollectionContext()?.today
+  // A due date reads as its distance to today; no date reads as nothing.
+  if (fieldRoleOf(field) === 'due') {
+    return <DueLabel date={typeof value === 'string' ? value : null} today={format.today ?? collectionToday} timeZone={field.type === 'datetime' ? (field.timeZone ?? format.timeZone) : undefined} />
+  }
   if (isMissingValue(value)) return <MissingValue />
   const tone = getFieldTone(field, value, row)
 
@@ -236,6 +245,11 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, href,
       return <FilesValue value={value} />
     case 'select': {
       const option = findOption(field, value)
+      const pressure = priorityPressureOf(field, option)
+      if (pressure !== undefined) return <PriorityValue label={option!.label} pressure={pressure} />
+      if (fieldRoleOf(field) === 'priority') return <span>{option?.label ?? String(value)}</span>
+      const context = contextMarkOf(field, option)
+      if (context !== undefined) return <ContextValue mark={context} />
       return (
         <Badge tone={option?.tone ?? 'neutral'} leading={option?.icon && <option.icon aria-hidden className="size-3" />}>
           {option?.label ?? String(value)}
@@ -265,6 +279,11 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, href,
           <span className="truncate">{person.label}</span>
         </span>
       )
+    }
+    case 'reference': {
+      const context = contextMarkOf(field, value)
+      if (context !== undefined) return <ContextValue mark={context} />
+      return <span>{formatFieldText(field, value, format)}</span>
     }
     case 'boolean':
       if (value !== true) return null

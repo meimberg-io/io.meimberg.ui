@@ -50,9 +50,9 @@ export function DataTable<Row extends object>(given: DataTableProps<Row>) {
   // The widths the sums of a column need; the table measures them and no column gets narrower.
   const [sumWidths, setSumWidths] = useState(NO_SUM_WIDTHS)
   const model = useDataTable(props, sumWidths)
-  const {locale, labels} = model
+  const {locale, labels, today} = model
   const {durationDisplay} = props
-  const format = useMemo<CellFormatOptions>(() => ({locale, durationDisplay, labels}), [locale, durationDisplay, labels])
+  const format = useMemo<CellFormatOptions>(() => ({locale, durationDisplay, labels, today}), [locale, durationDisplay, labels, today])
   const both = screenForm === 'both'
   return (
     <>

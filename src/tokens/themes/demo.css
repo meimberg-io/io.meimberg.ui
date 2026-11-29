@@ -66,6 +66,29 @@
   --sidebar-accent-foreground: hsl(250 24% 15%);
   --sidebar-border: hsl(250 24% 12% / 0.1);
   --sidebar-ring: hsl(262 70% 50%);
+
+  /* The pressure scale leans to the theme's warm red; planned is its violet. */
+  --pressure-1: hsl(350 75% 50%);
+  --pressure-2: hsl(32 92% 48%);
+  --pressure-3: hsl(262 60% 56%);
+  --pressure-4: hsl(250 10% 58%);
+  --pressure-1-text: hsl(350 75% 40%);
+  --pressure-2-text: hsl(28 90% 31%);
+  --pressure-3-text: hsl(262 60% 44%);
+  --pressure-4-text: hsl(250 10% 40%);
+  --pressure-1-soft: hsl(350 75% 50% / 0.09);
+  --pressure-2-soft: hsl(32 92% 48% / 0.11);
+  --pressure-3-soft: hsl(262 60% 56% / 0.09);
+  --pressure-4-soft: hsl(250 10% 58% / 0.1);
+
+  --context-teal: hsl(178 46% 34%);
+  --context-sky: hsl(200 56% 42%);
+  --context-indigo: hsl(240 44% 54%);
+  --context-violet: hsl(285 38% 50%);
+  --context-plum: hsl(325 34% 44%);
+  --context-green: hsl(150 40% 32%);
+  --context-slate: hsl(250 10% 42%);
+  --context-olive: hsl(80 32% 34%);
 }
 
 .theme-demo.dark {
@@ -122,4 +145,26 @@
   --sidebar-accent-foreground: hsl(40 20% 94%);
   --sidebar-border: hsl(0 0% 100% / 0.1);
   --sidebar-ring: hsl(262 85% 74%);
+
+  --pressure-1: hsl(350 80% 63%);
+  --pressure-2: hsl(36 88% 58%);
+  --pressure-3: hsl(262 80% 72%);
+  --pressure-4: hsl(250 10% 62%);
+  --pressure-1-text: hsl(350 85% 74%);
+  --pressure-2-text: hsl(38 90% 64%);
+  --pressure-3-text: hsl(262 85% 80%);
+  --pressure-4-text: hsl(250 10% 72%);
+  --pressure-1-soft: hsl(350 80% 63% / 0.14);
+  --pressure-2-soft: hsl(36 88% 58% / 0.14);
+  --pressure-3-soft: hsl(262 80% 72% / 0.14);
+  --pressure-4-soft: hsl(250 10% 62% / 0.14);
+
+  --context-teal: hsl(178 44% 40%);
+  --context-sky: hsl(200 52% 48%);
+  --context-indigo: hsl(240 42% 60%);
+  --context-violet: hsl(285 36% 56%);
+  --context-plum: hsl(325 32% 50%);
+  --context-green: hsl(150 38% 38%);
+  --context-slate: hsl(250 10% 48%);
+  --context-olive: hsl(80 30% 40%);
 }

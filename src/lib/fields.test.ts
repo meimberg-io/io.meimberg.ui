@@ -122,12 +122,13 @@ describe('fields', () => {
   })
 
   it('tones a date and a month by the function of the field', () => {
-    const due: FieldDefinition<Order> = {id: 'due', label: 'Due', type: 'date', tone: (value, row) => (value < '2026-05-20' && !row?.locked ? 'destructive' : undefined)}
+    const tone = (value: string, row: Order | undefined) => (value < '2026-05-20' && !row?.locked ? 'destructive' : undefined)
+    const due: FieldDefinition<Order> = {id: 'due', label: 'Due', type: 'date', tone}
     expect(getFieldTone(due, '2026-05-01', rows[0])).toBe('destructive')
     expect(getFieldTone(due, '2026-05-01', rows[1])).toBeUndefined()
     expect(getFieldTone(due, '2026-06-01', rows[0])).toBeUndefined()
     expect(getFieldTone(due, null, rows[0])).toBeUndefined()
-    expect(getFieldTone({...due, type: 'month'}, '2026-04', undefined)).toBe('destructive')
+    expect(getFieldTone({id: 'due', label: 'Due', type: 'month', tone}, '2026-04', undefined)).toBe('destructive')
     expect(getFieldTone({id: 'plain', label: 'Plain', type: 'date'}, '2026-05-01', rows[0])).toBeUndefined()
     expect(getFieldTone(fields[0], 'a', rows[0])).toBeUndefined()
   })

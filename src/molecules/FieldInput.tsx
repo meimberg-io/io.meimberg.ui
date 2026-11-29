@@ -45,6 +45,11 @@ import {DurationField} from '../atoms/DurationField'
 import {FileField} from './FileField'
 import {IconButton} from '../atoms/IconButton'
 import {ChipButton, ChipText} from '../internal/field-chip'
+import {contextMarkOf, priorityPressureOf, roleLeadingOf} from '../internal/role-value'
+import type {ContextTileSize} from '../particles/ContextTile'
+import {DueLabel} from '../atoms/DueLabel'
+import {ContextTile} from '../particles/ContextTile'
+import {PRESSURE_TEXT} from '../lib/visual-language'
 import {MonthPicker} from '../atoms/MonthPicker'
 import {MultiSelect} from './MultiSelect'
 import {NumberField} from '../atoms/NumberField'
@@ -75,6 +80,7 @@ import {
   type FieldReference,
   type FieldType,
   fieldPlaceholderOf,
+  fieldRoleOf,
   getFieldReference,
   isSecretField,
   multilineMaxRowsOf,
@@ -220,18 +226,29 @@ const TONE_DOT: Record<Tone, string> = {
   destructive: 'text-destructive-text',
 }
 
-/** What leads an option: its icon, else a dot in its tone. */
-function optionLeading(option: FieldOption): ReactNode {
+/**
+ * What leads an option: the mark of its field's role (the dot of a priority, the tile of a context at `size`), else
+ * its icon, else a dot in its tone.
+ */
+function optionLeading<Row>(option: FieldOption, field?: FieldDefinition<Row>, size: ContextTileSize = 16): ReactNode {
+  const role = field === undefined ? undefined : roleLeadingOf(field, option, size)
+  if (role !== undefined) return role
   if (option.icon !== undefined) return <option.icon aria-hidden data-slot="option-icon" className={cn('size-3.5 shrink-0', option.tone === undefined ? 'text-muted-foreground' : TONE_DOT[option.tone])} />
   return option.tone === undefined ? undefined : <BadgeDot className={TONE_DOT[option.tone]} />
 }
 
-/** The options of a select as `Select` takes them: with their icon or tone and their description. */
-function selectOptionsOf(options: readonly FieldOption[]) {
+/** The text colour of a chosen option of a priority: that of its pressure; `undefined` for any other. */
+function optionTextClass<Row>(field: FieldDefinition<Row>, option: FieldOption | undefined): string | undefined {
+  const pressure = priorityPressureOf(field, option)
+  return pressure === undefined ? undefined : PRESSURE_TEXT[pressure]
+}
+
+/** The options of a select as `Select` takes them: with their mark and their description. */
+function selectOptionsOf<Row>(options: readonly FieldOption[], field: FieldDefinition<Row>) {
   return options.map(option => ({
     value: option.value,
     label: option.label,
-    leading: optionLeading(option),
+    leading: optionLeading(option, field, 22),
     description: option.description,
   }))
 }
@@ -245,8 +262,8 @@ function optionItemOf(option: FieldOption): OptionItem {
   return {id: option.value, label: option.label, sub: option.description, option}
 }
 
-function OptionContent({option, sub = true}: {option: FieldOption; sub?: boolean}) {
-  const leading = optionLeading(option)
+function OptionContent<Row>({option, field, sub = true}: {option: FieldOption; field?: FieldDefinition<Row>; sub?: boolean}) {
+  const leading = optionLeading(option, field, sub ? 22 : 16)
   return (
     <span className="flex min-w-0 items-center gap-2">
       {leading}
@@ -710,7 +727,7 @@ function FieldControl<Row>(props: ControlProps<Row>) {
           {...a11y}
           size={size}
           value={asString(value)}
-          options={selectOptionsOf(options)}
+          options={selectOptionsOf(options, field)}
           placeholder={placeholder ?? l.choose}
           disabled={disabled}
           aria-invalid={invalid || undefined}
@@ -856,8 +873,8 @@ function OptionCombobox<Row>({
       pageSize={Number.MAX_SAFE_INTEGER}
       placeholder={placeholder ?? l.choose}
       disabled={disabled}
-      renderSelected={item => <OptionContent option={item.option} sub={false} />}
-      renderItem={item => <OptionContent option={item.option} />}
+      renderSelected={item => <OptionContent option={item.option} field={field} sub={false} />}
+      renderItem={item => <OptionContent option={item.option} field={field} />}
       onClear={onClear}
       labels={clearLabel === undefined ? undefined : {clear: clearLabel}}
       footer={footer}
@@ -1338,7 +1355,7 @@ function OptionMenuChip<Row>(
   const display = props.chipDisplay !== undefined && props.chipDisplay !== null && selectedValue !== null
   const baseId = useId()
   // Where some options lead with an icon or dot, every label starts at the same place.
-  const leads = options.some(option => optionLeading(option) !== undefined)
+  const leads = options.some(option => optionLeading(option, field) !== undefined)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -1349,7 +1366,8 @@ function OptionMenuChip<Row>(
           aria-describedby={ariaDescribedBy}
           aria-invalid={invalid || undefined}
           empty={selectedValue === null}
-          leading={display || selected === undefined ? undefined : optionLeading(selected)}
+          leading={display || selected === undefined ? undefined : optionLeading(selected, field)}
+          className={display ? undefined : optionTextClass(field, selected)}
         >
           {display ? props.chipDisplay : selectedValue === null ? (placeholder ?? field.label) : (selected?.label ?? selectedValue)}
         </ChipButton>
@@ -1368,8 +1386,8 @@ function OptionMenuChip<Row>(
               className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 body-sm outline-none focus:bg-accent focus:text-accent-foreground"
             >
               {leads && (
-                <span aria-hidden className="inline-flex w-3.5 shrink-0 justify-center">
-                  {optionLeading(option)}
+                <span aria-hidden className="inline-flex min-w-3.5 shrink-0 justify-center">
+                  {optionLeading(option, field, 22)}
                 </span>
               )}
               <span className="flex min-w-0 flex-1 flex-col">
@@ -1492,7 +1510,8 @@ function ChipPopover<Row>(props: ControlProps<Row> & ChipTexts & {adds?: boolean
           aria-invalid={invalid || undefined}
           empty={!adds && text === ''}
           chevron={!adds}
-          leading={adds ? <AddIcon aria-hidden /> : option === undefined ? undefined : optionLeading(option)}
+          leading={adds ? <AddIcon aria-hidden /> : option === undefined ? undefined : optionLeading(option, field)}
+          className={adds ? undefined : optionTextClass(field, option)}
         >
           {adds ? (
             asStrings(value).length === 0 ? (
@@ -1601,8 +1620,8 @@ export function SelectedOption<Row>({field, value}: {field: FieldDefinition<Row>
   const option = field.type === 'select' ? field.options.find(candidate => candidate.value === value) : undefined
   if (option === undefined) return null
   return (
-    <span data-slot="selected-option" className="inline-flex min-w-0 items-center gap-2">
-      {optionLeading(option)}
+    <span data-slot="selected-option" className={cn('inline-flex min-w-0 items-center gap-2', optionTextClass(field, option))}>
+      {optionLeading(option, field)}
       <span className="truncate">{option.label}</span>
     </span>
   )
@@ -1639,6 +1658,8 @@ export function FieldValueChips<Row>({field, value, display, placeholder, title,
     )
   }
   if (text === '') {
+    // No due date reads as nothing, not as a dash.
+    if (placeholder === undefined && fieldRoleOf(field) === 'due') return null
     return (
       <ChipText {...common} empty>
         {placeholder ?? '–'}
@@ -1659,10 +1680,20 @@ export function FieldValueChips<Row>({field, value, display, placeholder, title,
       </span>
     )
   }
+  if (fieldRoleOf(field) === 'due') {
+    return (
+      <ChipText {...common}>
+        <DueLabel date={asString(value)} timeZone={field.type === 'datetime' ? field.timeZone : undefined} />
+      </ChipText>
+    )
+  }
   const option = field.type === 'select' ? field.options.find(candidate => candidate.value === value) : undefined
+  const context = field.type === 'reference' ? contextMarkOf(field, value) : undefined
+  const leading =
+    option !== undefined ? optionLeading(option, field) : context !== undefined ? <ContextTile tint={context.tint} label={context.label} initials={context.initials} size={16} decorative /> : undefined
   const rating = ratingOf(field)
   return (
-    <ChipText {...common} leading={option === undefined ? undefined : optionLeading(option)}>
+    <ChipText {...common} leading={leading} className={optionTextClass(field, option)}>
       {rating !== null ? (
         <>
           <WeightDots value={asNumber(value)} max={rating.max} size="sm" aria-hidden />
