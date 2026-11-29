@@ -41,6 +41,11 @@ const loadFont = async () => {
 const preview: Preview = {
   loaders: [loadFont],
   parameters: {
+    options: {
+      storySort: {
+        order: ['01 Tokens', '02 Layout', '03 Particles', '04 Atoms', '05 Molecules', '06 Organisms', '07 Templates', '08 Beispiele'],
+      },
+    },
     controls: {
       matchers: {
         color: /(background|color)$/i,
