@@ -19,7 +19,7 @@ export const NumericInput = forwardRef<HTMLInputElement, NumericInputProps>(func
   return createElement(TextField, {
     ref,
     type: 'text',
-    className: cn('text-right tabular-nums aria-invalid:border-destructive', className),
+    className: cn('text-right tabular-nums', className),
     style: trailing ? {paddingRight: `calc(${trailing.length}ch + 1.75rem)`, ...style} : style,
     trailing: trailing ? createElement('span', {className: 'body-sm text-muted-foreground'}, trailing) : undefined,
     ...rest,

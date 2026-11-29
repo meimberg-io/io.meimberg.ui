@@ -164,8 +164,13 @@ export interface FormLabels {
   leaveDescription: string
   /** Leaves and drops the changes. */
   leaveConfirm: string
-  /** Stays on the page. */
+  /** Stays on the page, or in the dialog. */
   leaveCancel: string
+  /** Title of the question before a dialog with a form closes and drops its changes. */
+  dialogLeaveTitle: string
+  dialogLeaveDescription: string
+  /** Closes the dialog and drops the changes. */
+  dialogLeaveConfirm: string
   /** The message of a save that failed without saying why. */
   saveFailed: string
 }
@@ -639,6 +644,18 @@ export interface RecordPageLabels {
   position: string
   properties: string
   sections: string
+  /** Accessible name of the zones while the record loads. */
+  loading: string
+  notFoundTitle: string
+  notFoundDescription: string
+  /** Title of the error state when the app's error has none. */
+  errorTitle: string
+  errorDescription: string
+  retry: string
+  /** Holds the tabs of the sections that do not fit. */
+  more: string
+  /** Read after the name of a tab whose sections hold a field with an error. */
+  tabErrors: string
 }
 
 /** The property column: short fields that place the record (R-16); under the main area on narrow screens. */
@@ -678,6 +695,14 @@ export interface RecordPageProps<Row, Values extends FieldValues, Output>
   /** The open tab once the page shows tabs; controlled with `onTabChange`, e.g. from the address. */
   tab?: string
   onTabChange?: (tab: string) => void
+  /**
+   * The states of R-25 in place of the zones below the header; back link, paging, identifier and title stay. In
+   * this order: `error`, `notFound`, `loading`. While loading, an empty `title` shows as a placeholder.
+   */
+  loading?: boolean
+  /** The record does not exist, e.g. it was deleted or the address is wrong. */
+  notFound?: boolean
+  error?: CollectionError | null
   labels?: Partial<RecordPageLabels>
 }
 
@@ -767,6 +792,8 @@ export interface ListDetailPageLabels {
   selectedHint: string
   /** Shown while no entry is open, from `lg` on where the panel stands beside the list. */
   nothingOpen: string
+  /** The open entry is not among the rows of the collection. */
+  notFound: string
 }
 
 /**
@@ -779,10 +806,20 @@ export interface ListDetailPageProps<Row> extends Omit<ListPageProps<Row>, 'onRo
   detail: (row: Row) => ReactNode
   /** Id of the open entry; controlled with `onOpenIdChange`, e.g. from the address (`useUrlDetail`). */
   openId?: string | null
+  /**
+   * The open entry when the rows of the collection do not hold it, e.g. in server mode when it lies on another page.
+   * Shown while its id is the open id; without it such an entry counts as not found.
+   */
+  openRow?: Row | null
   defaultOpenId?: string | null
   onOpenIdChange?: (id: string | null) => void
   /** Where an entry opens fully (ST-03); the panel's "open fully" and Cmd+Enter in the list use it. */
   fullHref?: (row: Row) => string
+  /**
+   * Opens an entry fully through the app, e.g. `useGuardedRouter().push`; wins over following `fullHref` for the
+   * panel's "open fully" button and for Cmd+Enter in the list.
+   */
+  onOpenFull?: (row: Row) => void
   /** The work-through variant: after an action in the panel the next entry opens (`idAfter`). */
   workThrough?: boolean
   /** Width of the panel in px from `lg` on. Default 420. */
@@ -799,6 +836,8 @@ export interface ListDetailContextValue {
   advance: () => void
   workThrough: boolean
   fullHref: string | undefined
+  /** Opens the open entry fully through `ListDetailPage onOpenFull`; `undefined` without it. */
+  onOpenFull: (() => void) | undefined
 }
 
 // --- Next adapter (`@meimberg/ui/next`) --------------------------------------

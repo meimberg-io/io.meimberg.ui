@@ -471,10 +471,25 @@ describe('FieldActions', () => {
 
   it('puts further actions into a menu', async () => {
     const run = vi.fn()
-    const {user} = renderWithUi(<Actions field={fieldOf('due')} initial="2026-01-02" actions={['now']} menuActions={['clear', {id: 'copy', label: 'Copy from parent', run}]} />)
-    await user.click(screen.getByRole('button', {name: 'More actions'}))
-    await user.click(await screen.findByRole('menuitem', {name: 'Copy from parent'}))
+    const {user, container} = renderWithUi(<Actions field={fieldOf('due')} initial="2026-01-02" actions={['now']} menuActions={['clear', {id: 'copy', label: 'Copy from parent', run}]} />)
+    const wide = container.querySelector('[data-slot="field-actions"]') as HTMLElement
+    await user.click(within(wide).getAllByRole('button', {name: 'More actions'})[0]!)
+    expect(await screen.findAllByRole('menuitem')).toHaveLength(2)
+    await user.click(screen.getByRole('menuitem', {name: 'Copy from parent'}))
     expect(run).toHaveBeenCalled()
+  })
+
+  it('collapses its edge actions into one menu inside a narrow container', async () => {
+    const onCommit = vi.fn()
+    const {user, container} = renderWithUi(<Actions field={fieldOf('due')} initial={null} actions={['now', 'clear']} menuActions={[{id: 'copy', label: 'Copy from parent', run: vi.fn()}]} onCommit={onCommit} />)
+    expect(screen.getByRole('button', {name: 'Today'})).toHaveClass('@max-[16rem]:hidden')
+    const collapsed = container.querySelector('[data-slot="field-actions-collapsed"]') as HTMLElement
+    expect(collapsed).toHaveClass('hidden', '@max-[16rem]:contents')
+    await user.click(within(collapsed).getByRole('button', {name: 'More actions'}))
+    expect((await screen.findAllByRole('menuitem')).map(item => item.textContent)).toEqual(['Today', 'Clear', 'Copy from parent'])
+    await user.click(screen.getByRole('menuitem', {name: 'Today'}))
+    expect(screen.getByTestId('value')).toHaveTextContent('"2026-05-19"')
+    expect(onCommit).toHaveBeenCalledTimes(1)
   })
 
   it('reads its labels from the app-wide messages of recordField', () => {

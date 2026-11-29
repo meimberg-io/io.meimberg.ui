@@ -78,6 +78,7 @@ interface DataRowProps<Row extends object> extends ItemRowProps {
 export function DataRow<Row extends object>({item, index, measureRef, active, ctx, onActivate}: DataRowProps<Row>) {
   const {model, props} = ctx
   const selected = model.isSelected(item.id)
+  const current = props.currentRowId === item.id
   const onOpen = props.onRowOpen ? () => props.onRowOpen?.(item.row) : undefined
   const menuActions = props.rowActions ? contextMenuActions(props, item.row) : []
   const rowElement = (
@@ -85,10 +86,12 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
       ref={measureRef}
       data-key={item.key}
       data-index={index}
+      data-current={current || undefined}
       aria-rowindex={index + ROW_INDEX_OFFSET}
       aria-selected={model.selectable ? selected : undefined}
+      aria-current={current || undefined}
       tabIndex={active && !ctx.edit ? 0 : -1}
-      className={cn('group hover:bg-surface-2 aria-selected:bg-surface-2', ROW_FOCUS)}
+      className={cn('group hover:bg-surface-2 aria-selected:bg-surface-2 data-[current]:bg-surface-3', ROW_FOCUS)}
       onFocus={() => onActivate(item.key)}
     >
       {model.columnViews.map((view, position) => {

@@ -10,7 +10,7 @@ import type {EditMove, EditResult} from './CellEditor'
 import type {GridEditing} from './GridCell'
 import {dataAttributes, tableName} from './frame-props'
 import {HeaderCell} from './HeaderCell'
-import {indexItemsByKey} from './list-model'
+import {indexItemsByKey, rowItemKey} from './list-model'
 import {isNavigationKey, nextIndex} from './keyboard'
 import {LoadingLine} from './LoadingLine'
 import {EmptyBlock, ErrorBlock} from './StateBlocks'
@@ -68,6 +68,13 @@ export function DesktopTable<Row extends object>({model, props, format, onSumWid
   }, [onSumWidths, aggregateFields, totals, groups, showFooter, format, fontEpoch])
   const [activeKey, setActiveKey] = useState<string | null>(null)
   const [activeColumn, setActiveColumn] = useState<string | null>(null)
+  // The row open elsewhere becomes the active row: the Tab key enters the table there and it stays in the DOM.
+  const currentKey = props.currentRowId == null ? null : rowItemKey(props.currentRowId)
+  const [adoptedKey, setAdoptedKey] = useState<string | null>(null)
+  if (currentKey !== adoptedKey) {
+    setAdoptedKey(currentKey)
+    if (currentKey !== null) setActiveKey(currentKey)
+  }
   const pendingFocus = useRef<{key: string; columnId?: string} | null>(null)
   const flushRef = useRef<(() => void) | null>(null)
   const draftRef = useRef<unknown>(undefined)
@@ -101,6 +108,17 @@ export function DesktopTable<Row extends object>({model, props, format, onSumWid
     () => (virtualised ? virtual.indexes : items.map((_, index) => index)),
     [virtualised, virtual.indexes, items],
   )
+
+  // The open row comes into view when it changes, and once it is among the rows when they arrive later.
+  const currentShown = currentKey !== null && indexByKey.has(currentKey)
+  const {virtualizer} = virtual
+  useEffect(() => {
+    if (currentKey === null || !currentShown) return
+    const index = latest.current.indexByKey.get(currentKey)
+    if (index === undefined) return
+    if (virtualised) virtualizer.scrollToIndex(index, {align: 'auto'})
+    else Array.from(scrollRef.current?.querySelectorAll<HTMLElement>('tr[data-key]') ?? []).find(row => row.dataset.key === currentKey)?.scrollIntoView({block: 'nearest'})
+  }, [currentKey, currentShown, virtualised, virtualizer])
 
   const firstRendered = renderedIndexes[0] !== undefined ? items[renderedIndexes[0]]?.key : undefined
   const tabbableKey = activeKey !== null && renderedIndexes.some(index => items[index]?.key === activeKey) ? activeKey : firstRendered

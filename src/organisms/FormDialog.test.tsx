@@ -1,8 +1,16 @@
 import {describe, expect, it, vi} from 'vitest'
-import {render, screen} from '@testing-library/react'
+import {render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import {useState} from 'react'
+import {z} from 'zod'
+import {useRecordForm} from '../hooks/use-record-form'
+import type {Action} from '../lib/actions'
+import {defineFields} from '../lib/fields'
+import type {FormSaveResult} from '../lib/form'
+import {RecordFields} from '../molecules/RecordFields'
 import {Star} from '../particles/icons'
 import {UiI18nProvider} from '../i18n/context'
+import {form as formDe} from '../i18n/de/form'
 import {formDialog as formDialogDe} from '../i18n/de/formDialog'
 import {FormDialog} from './FormDialog'
 
@@ -241,5 +249,237 @@ describe('FormDialog', () => {
     )
     expect(screen.getByRole('button', {name: 'Abbrechen'})).toBeInTheDocument()
     expect(screen.getByRole('button', {name: 'Dialog-Hero schließen'})).toBeInTheDocument()
+  })
+})
+
+interface Task {
+  id: string
+  title: string
+  note: string
+}
+
+type TaskValues = Omit<Task, 'id'>
+
+const taskFields = defineFields<Task>([
+  {id: 'title', label: 'Title', type: 'text'},
+  {id: 'note', label: 'Note', type: 'text'},
+])
+
+const taskSchema = z.object({
+  title: z.string().min(3, 'Enter at least three characters'),
+  note: z.string(),
+})
+
+const task: Task = {id: 'T-1', title: 'Order toner', note: 'Floor 3'}
+
+interface TaskDialogProps {
+  submit?: (values: TaskValues) => FormSaveResult | Promise<FormSaveResult>
+  onOpenChange?: (open: boolean) => void
+  initialOpen?: boolean
+  secondaryActions?: Action[]
+}
+
+function TaskDialog({submit = () => ({ok: true}), onOpenChange, initialOpen = true, secondaryActions}: TaskDialogProps) {
+  const [open, setOpen] = useState(initialOpen)
+  const form = useRecordForm<Task, TaskValues>({fields: taskFields, record: task, schema: taskSchema, save: {mode: 'explicit', submit}})
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Edit task
+      </button>
+      <FormDialog
+        open={open}
+        onOpenChange={next => {
+          setOpen(next)
+          onOpenChange?.(next)
+        }}
+        title="Edit task"
+        form={form}
+        secondaryActions={secondaryActions}
+      >
+        <RecordFields fields={['title', 'note']} />
+      </FormDialog>
+    </>
+  )
+}
+
+const taskDialog = () => screen.getByRole('dialog', {name: 'Edit task'})
+const titleInput = () => within(taskDialog()).getByRole('textbox', {name: 'Title'})
+
+describe('FormDialog with a form', () => {
+  it('starts with the focus in the first field and edits every field it places', async () => {
+    render(<TaskDialog />)
+    await waitFor(() => expect(titleInput()).toHaveFocus())
+    expect(titleInput()).toHaveValue('Order toner')
+    expect(within(taskDialog()).getByRole('textbox', {name: 'Note'})).toBeEnabled()
+    expect(within(taskDialog()).getByRole('button', {name: 'Save'})).toBeInTheDocument()
+  })
+
+  it('closes on Escape without asking while nothing changed', async () => {
+    const user = userEvent.setup()
+    const onOpenChange = vi.fn()
+    render(<TaskDialog onOpenChange={onOpenChange} />)
+    await waitFor(() => expect(titleInput()).toHaveFocus())
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', {name: 'Edit task'})).not.toBeInTheDocument())
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('asks before Escape drops changes, keeps them on "keep editing" and discards them on leaving', async () => {
+    const user = userEvent.setup()
+    const onOpenChange = vi.fn()
+    render(<TaskDialog onOpenChange={onOpenChange} />)
+    await waitFor(() => expect(titleInput()).toHaveFocus())
+    await user.type(titleInput(), '!')
+
+    await user.keyboard('{Escape}')
+    await user.click(await screen.findByRole('button', {name: 'Keep editing'}))
+    expect(taskDialog()).toBeInTheDocument()
+    expect(titleInput()).toHaveValue('Order toner!')
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    titleInput().focus()
+    await user.keyboard('{Escape}')
+    await user.click(await screen.findByRole('button', {name: 'Discard'}))
+    await waitFor(() => expect(screen.queryByRole('dialog', {name: 'Edit task'})).not.toBeInTheDocument())
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+
+    await user.click(screen.getByRole('button', {name: 'Edit task'}))
+    await waitFor(() => expect(titleInput()).toHaveValue('Order toner'))
+  })
+
+  it('asks with the wording of a dialog, in German from the app-wide messages', async () => {
+    const user = userEvent.setup()
+    render(
+      <UiI18nProvider messages={{form: formDe}}>
+        <TaskDialog />
+      </UiI18nProvider>,
+    )
+    await waitFor(() => expect(titleInput()).toHaveFocus())
+    await user.type(titleInput(), '!')
+    await user.keyboard('{Escape}')
+    const question = await screen.findByRole('alertdialog', {name: 'Änderungen verwerfen?'})
+    expect(question).toHaveTextContent('Die Änderungen in diesem Dialog gehen verloren.')
+    expect(within(question).getByRole('button', {name: 'Verwerfen'})).toBeInTheDocument()
+    expect(within(question).getByRole('button', {name: 'Weiter bearbeiten'})).toBeInTheDocument()
+  })
+
+  it('asks on a click outside, on the close button and on cancel', async () => {
+    const user = userEvent.setup()
+    render(<TaskDialog />)
+    await waitFor(() => expect(titleInput()).toHaveFocus())
+    await user.type(titleInput(), '!')
+
+    await user.click(document.querySelector('.form-dialog-overlay') as HTMLElement)
+    await user.click(await screen.findByRole('button', {name: 'Keep editing'}))
+    expect(taskDialog()).toBeInTheDocument()
+
+    await user.click(within(taskDialog()).getByRole('button', {name: 'Close dialog'}))
+    await user.click(await screen.findByRole('button', {name: 'Keep editing'}))
+    expect(taskDialog()).toBeInTheDocument()
+
+    await user.click(within(taskDialog()).getByRole('button', {name: 'Cancel'}))
+    await user.click(await screen.findByRole('button', {name: 'Discard'}))
+    await waitFor(() => expect(screen.queryByRole('dialog', {name: 'Edit task'})).not.toBeInTheDocument())
+  })
+
+  it('shows the errors of the server in the overview and moves the focus to the first invalid field', async () => {
+    const user = userEvent.setup()
+    render(<TaskDialog submit={() => ({ok: false, message: 'The task was changed meanwhile.', fieldErrors: {note: ['Name a room']}})} />)
+    await waitFor(() => expect(titleInput()).toHaveFocus())
+    await user.click(within(taskDialog()).getByRole('button', {name: 'Save'}))
+    const summary = await within(taskDialog()).findByRole('alert', {name: 'Check 2 entries'})
+    expect(summary).toHaveTextContent('The task was changed meanwhile.')
+    expect(summary).toHaveTextContent('Name a room')
+    await waitFor(() => expect(within(taskDialog()).getByRole('textbox', {name: 'Note'})).toHaveFocus())
+    expect(taskDialog()).toBeInTheDocument()
+  })
+
+  it('moves the focus to the first invalid field after a failed check, also on Cmd+S', async () => {
+    const user = userEvent.setup()
+    const submit = vi.fn(() => ({ok: true}) as const)
+    render(<TaskDialog submit={submit} />)
+    await waitFor(() => expect(titleInput()).toHaveFocus())
+    await user.clear(titleInput())
+    within(taskDialog()).getByRole('textbox', {name: 'Note'}).focus()
+    await user.keyboard('{Meta>}s{/Meta}')
+    await waitFor(() => expect(titleInput()).toHaveFocus())
+    expect(within(taskDialog()).getByRole('alert', {name: 'Check 1 entry'})).toHaveTextContent('Enter at least three characters')
+    expect(submit).not.toHaveBeenCalled()
+  })
+
+  it('closes once the save went through and returns the focus to the element that opened it', async () => {
+    const user = userEvent.setup()
+    const submit = vi.fn(() => ({ok: true}) as const)
+    const onOpenChange = vi.fn()
+    render(<TaskDialog submit={submit} onOpenChange={onOpenChange} initialOpen={false} />)
+    await user.click(screen.getByRole('button', {name: 'Edit task'}))
+    await waitFor(() => expect(titleInput()).toHaveFocus())
+    await user.type(titleInput(), '!')
+    await user.click(within(taskDialog()).getByRole('button', {name: 'Save'}))
+    await waitFor(() => expect(screen.queryByRole('dialog', {name: 'Edit task'})).not.toBeInTheDocument())
+    expect(submit).toHaveBeenCalledWith({title: 'Order toner!', note: 'Floor 3'}, expect.anything())
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', {name: 'Edit task'})).toHaveFocus())
+  })
+
+  it('ignores Escape and disables cancel while it saves', async () => {
+    const user = userEvent.setup()
+    let finish: (result: FormSaveResult) => void = () => {}
+    render(<TaskDialog submit={() => new Promise<FormSaveResult>(resolve => (finish = resolve))} />)
+    await waitFor(() => expect(titleInput()).toHaveFocus())
+    await user.type(titleInput(), '!')
+    await user.click(within(taskDialog()).getByRole('button', {name: 'Save'}))
+    await waitFor(() => expect(within(taskDialog()).getByRole('button', {name: 'Cancel'})).toBeDisabled())
+    await user.keyboard('{Escape}')
+    expect(taskDialog()).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    finish({ok: true})
+    await waitFor(() => expect(screen.queryByRole('dialog', {name: 'Edit task'})).not.toBeInTheDocument())
+  })
+
+  it('keeps the footer outside the scrolling body', () => {
+    render(<TaskDialog />)
+    const body = taskDialog().querySelector('[data-slot="form-dialog-body"]') as HTMLElement
+    const footer = taskDialog().querySelector('[data-slot="form-dialog-footer"]') as HTMLElement
+    expect(body).toHaveClass('form-dialog-body')
+    expect(body).toContainElement(titleInput())
+    expect(body).not.toContainElement(footer)
+    expect(footer).toContainElement(within(taskDialog()).getByRole('button', {name: 'Save'}))
+    expect(body.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('renders side actions in the footer, left of cancel and submit', async () => {
+    const user = userEvent.setup()
+    const remove = vi.fn()
+    render(<TaskDialog secondaryActions={[{id: 'delete', label: 'Delete', tone: 'destructive', run: remove}]} />)
+    const footer = taskDialog().querySelector('[data-slot="form-dialog-footer"]') as HTMLElement
+    const deleteButton = within(footer).getByRole('button', {name: 'Delete'})
+    expect(deleteButton.compareDocumentPosition(within(footer).getByRole('button', {name: 'Cancel'})) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await user.click(deleteButton)
+    expect(remove).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns the focus to the element that opened it without a form as well', async () => {
+    const user = userEvent.setup()
+    function Plain() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open
+          </button>
+          <FormDialog open={open} onOpenChange={setOpen} title="Plain">
+            body
+          </FormDialog>
+        </>
+      )
+    }
+    render(<Plain />)
+    await user.click(screen.getByRole('button', {name: 'Open'}))
+    await user.click(await screen.findByRole('button', {name: 'Close'}))
+    await waitFor(() => expect(screen.getByRole('button', {name: 'Open'})).toHaveFocus())
   })
 })

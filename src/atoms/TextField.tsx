@@ -14,6 +14,7 @@ import {forwardRef} from 'react'
 import type {InputHTMLAttributes, ReactNode, TextareaHTMLAttributes} from 'react'
 import {cn} from '../lib/cn'
 import {useFormFieldId} from '../molecules/FormField'
+import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
 
 type CommonProps = {
   /** Visual links im Input (nur für `as='input'`), z. B. ein 14-px-Icon.
@@ -57,7 +58,7 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
         <textarea
           ref={ref as React.Ref<HTMLTextAreaElement>}
           id={ownId ?? contextId}
-          className={cn('field-shell focus-ring', className)}
+          className={cn('field-shell focus-ring', FIELD_INVALID_CLASS, className)}
           {...rest}
         />
       )
@@ -86,7 +87,7 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
         ref={ref as React.Ref<HTMLInputElement>}
         type={type}
         id={ownId ?? contextId}
-        className={cn('field-shell focus-ring', className)}
+        className={cn('field-shell focus-ring', FIELD_INVALID_CLASS, className)}
         style={{...paddingStyle, ...userStyle}}
         {...rest}
       />

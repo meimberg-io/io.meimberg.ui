@@ -65,6 +65,11 @@ export interface RecordListBaseProps<Row> {
   rowActions?: (row: Row) => RowActions
   /** Click on the entry, Enter on the focused entry. */
   onRowOpen?: (row: Row) => void
+  /**
+   * Id of the entry open elsewhere, e.g. in a detail panel beside the list: marked with `aria-current`, scrolled into
+   * view when it changes and the entry the Tab key enters the list on.
+   */
+  currentRowId?: string | null
   loading?: boolean
   error?: RowListError | null
   /** Replaces the default empty state. */

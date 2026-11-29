@@ -17,6 +17,7 @@ import {Skeleton} from '../ui/skeleton'
 import {useFormFieldId} from '../molecules/FormField'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
+import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
 import {filterItems, findEnabled} from './internal/itemList'
 import {DEFAULT_LOAD_DELAY, DEFAULT_PAGE_SIZE, useAsyncItems, type AsyncItemsLoader} from './internal/useAsyncItems'
 
@@ -252,6 +253,7 @@ export function Combobox<T extends ComboboxItem>({
           data-slot="combobox-trigger"
           className={cn(
             'field-shell focus-ring cursor-pointer hover:bg-accent/40 disabled:cursor-not-allowed disabled:opacity-50',
+            FIELD_INVALID_CLASS,
             className,
           )}
           onKeyDown={event => {

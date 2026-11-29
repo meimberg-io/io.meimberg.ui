@@ -1,10 +1,11 @@
 import {describe, expect, it, vi} from 'vitest'
 import {render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {useEffect, useState, type ReactNode} from 'react'
+import {useEffect, useState, type FormEvent, type ReactNode} from 'react'
+import {createPortal} from 'react-dom'
 import {z} from 'zod'
 import {z as z3} from 'zod/v3'
-import {useRecordFormSections} from '../hooks/form-context'
+import {recordFormShared, useRecordFormSections} from '../hooks/form-context'
 import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields} from '../lib/fields'
 import type {FormSaveResult, StandardSchema} from '../lib/form'
@@ -366,6 +367,54 @@ describe.each(schemas)('Form with %s', (_version, schema) => {
       await user.click(screen.getByRole('button', {name: 'Save'}))
       expect(await screen.findByRole('alert')).toHaveTextContent('Network down')
     })
+
+    it('saves on a button that declares type submit, not on one that leaves the type out', async () => {
+      const user = userEvent.setup()
+      const submit = vi.fn(() => undefined)
+      render(
+        <TicketForm
+          schema={schema}
+          save={{mode: 'explicit', submit}}
+          extra={() => (
+            <>
+              <button>Open filter</button>
+              <button type="submit">Submit ticket</button>
+            </>
+          )}
+        />,
+      )
+      await user.type(screen.getByLabelText('Title'), '!')
+      await user.click(screen.getByRole('button', {name: 'Open filter'}))
+      await new Promise(resolve => setTimeout(resolve, 0))
+      expect(submit).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', {name: 'Submit ticket'}))
+      await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
+    })
+
+    it('does not save on the submit of a form in a portal inside it', async () => {
+      const user = userEvent.setup()
+      const submit = vi.fn(() => undefined)
+      const onLink = vi.fn((event: FormEvent) => event.preventDefault())
+      render(
+        <TicketForm
+          schema={schema}
+          save={{mode: 'explicit', submit}}
+          extra={() =>
+            createPortal(
+              <form onSubmit={onLink}>
+                <button type="submit">Apply link</button>
+              </form>,
+              document.body,
+            )
+          }
+        />,
+      )
+      await user.type(screen.getByLabelText('Title'), '!')
+      await user.click(screen.getByRole('button', {name: 'Apply link'}))
+      expect(onLink).toHaveBeenCalledTimes(1)
+      await new Promise(resolve => setTimeout(resolve, 0))
+      expect(submit).not.toHaveBeenCalled()
+    })
   })
 
   describe('dependent fields', () => {
@@ -476,6 +525,50 @@ describe('Form', () => {
     await user.click(screen.getByRole('button', {name: 'Save'}))
     const summary = await screen.findByRole('alert')
     expect(within(summary).getAllByRole('button').map(button => button.textContent)).toEqual(['Code: Taken', 'Title: Too short'])
+  })
+
+  describe('focus after a save that failed', () => {
+    function Reordered({save, schema}: {save: RecordSave<TicketValues, TicketValues>; schema?: StandardSchema<TicketValues, TicketValues>}) {
+      const form = useRecordForm<Ticket, TicketValues>({fields, record: ticket, schema, save})
+      return (
+        <Form form={form}>
+          <FormErrorSummary />
+          <TextInput name="code" label="Code" />
+          <TextInput name="title" label="Title" />
+          <SaveBar />
+        </Form>
+      )
+    }
+
+    it('moves to the first field the server refused in the order the page shows them', async () => {
+      const user = userEvent.setup()
+      render(<Reordered save={{mode: 'explicit', submit: () => ({ok: false, fieldErrors: {title: ['Too short'], code: ['Taken']}})}} />)
+      await user.type(screen.getByLabelText('Title'), '!')
+      await user.click(screen.getByRole('button', {name: 'Save'}))
+      await waitFor(() => expect(screen.getByLabelText('Code')).toHaveFocus())
+    })
+
+    it('moves to the first field the schema refused in the order the page shows them, also on Cmd+S', async () => {
+      const user = userEvent.setup()
+      const submit = vi.fn()
+      render(<Reordered schema={schemas[0][1]} save={{mode: 'explicit', submit}} />)
+      await user.clear(screen.getByLabelText('Title'))
+      await user.clear(screen.getByLabelText('Code'))
+      await user.type(screen.getByLabelText('Code'), 'abc')
+      await user.click(screen.getByLabelText('Title'))
+      await user.keyboard('{Meta>}s{/Meta}')
+      await waitFor(() => expect(screen.getByLabelText('Code')).toHaveFocus())
+      expect(submit).not.toHaveBeenCalled()
+    })
+
+    it('moves to the error overview when the server names no field', async () => {
+      const user = userEvent.setup()
+      render(<Reordered save={{mode: 'explicit', submit: () => ({ok: false, message: 'Changed by someone else'})}} />)
+      await user.type(screen.getByLabelText('Title'), '!')
+      await user.click(screen.getByRole('button', {name: 'Save'}))
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus())
+      expect(screen.getByRole('alert')).toHaveTextContent('Changed by someone else')
+    })
   })
 
   it('places a field in a closed tab by tab, section and its place in the section', async () => {
@@ -662,6 +755,33 @@ describe('Form', () => {
     await user.type(screen.getByLabelText('Title'), '!')
     await user.click(screen.getByRole('link', {name: 'All tickets'}))
     expect(await screen.findByRole('alertdialog', {name: 'Leave the ticket?'})).toBeInTheDocument()
+  })
+
+  it('shares its leave question for a close that is not a navigation, and only while it shows the form', async () => {
+    const user = userEvent.setup()
+    let shown: RecordForm<Ticket, TicketValues> | null = null
+    function Shared({mounted}: {mounted: boolean}) {
+      const form = useRecordForm<Ticket, TicketValues>({fields, record: ticket, save: {mode: 'explicit', submit: () => undefined}})
+      useEffect(() => {
+        shown = form
+      })
+      return mounted ? (
+        <Form form={form}>
+          <TextInput name="title" label="Title" />
+        </Form>
+      ) : null
+    }
+    const {rerender} = render(<Shared mounted />)
+    const confirmLeave = () => recordFormShared(shown as RecordForm<Ticket, TicketValues>).confirmLeave
+    await expect(confirmLeave()?.()).resolves.toBe(true)
+
+    await user.type(screen.getByLabelText('Title'), '!')
+    const answer = confirmLeave()?.()
+    await user.click(await screen.findByRole('button', {name: 'Keep editing'}))
+    await expect(answer).resolves.toBe(false)
+
+    rerender(<Shared mounted={false} />)
+    expect(confirmLeave()).toBeNull()
   })
 
   it('keeps the controlled use of FormField inside a form', () => {

@@ -21,6 +21,7 @@ import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'reac
 import { Button } from '../atoms/Button'
 import { Popover, PopoverAnchor, PopoverContent } from '../ui/popover'
 import { TextField } from '../atoms/TextField'
+import { FIELD_INVALID_FRAME_CLASS } from '../atoms/internal/fieldInvalid'
 import { useLabels } from '../i18n/context'
 import { cn } from '../lib/cn'
 import {
@@ -100,6 +101,11 @@ interface Props {
   invalid?: boolean
   className?: string
   labels?: Partial<MarkdownEditorLabels>
+}
+
+/** Whether the element is the editor's writing area, whose focus is the focus of the field. */
+function isWritingArea(target: EventTarget): boolean {
+  return target instanceof HTMLElement && target.getAttribute('contenteditable') === 'true'
 }
 
 const AREA_CLASS = cn(
@@ -189,6 +195,7 @@ export function MarkdownEditor({
   labels,
 }: Props) {
   const l = useLabels('markdownEditor', defaultLabels, labels)
+  const [writing, setWriting] = useState(false)
   const editor = useEditor({
     immediatelyRender: false,
     editable: !disabled,
@@ -250,7 +257,19 @@ export function MarkdownEditor({
   }, [editor, id, ariaLabel, ariaLabelledBy, ariaDescribedBy, invalid, minRows])
 
   return (
-    <div className={cn('rounded-md border border-input bg-background', invalid && 'border-destructive', className)}>
+    // The frame shows the focus ring of a field while the writing area holds the focus, not the toolbar.
+    <div
+      data-slot="markdown-editor"
+      data-open={writing || undefined}
+      data-invalid={invalid || undefined}
+      className={cn('focus-ring rounded-md border border-input bg-background', FIELD_INVALID_FRAME_CLASS, className)}
+      onFocus={event => {
+        if (isWritingArea(event.target)) setWriting(true)
+      }}
+      onBlur={event => {
+        if (isWritingArea(event.target)) setWriting(false)
+      }}
+    >
       <Toolbar editor={editor} disabled={disabled} basic={toolbar === 'basic'} labels={l} />
       <div className='border-t border-border/40'>
         <EditorContent editor={editor} placeholder={placeholder} />

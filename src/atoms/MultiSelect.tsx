@@ -27,6 +27,7 @@ import {cn} from '../lib/cn'
 import {Chip} from './Chip'
 import type {ComboboxItem} from './Combobox'
 import {filterItems, findEnabled} from './internal/itemList'
+import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
 import {DEFAULT_LOAD_DELAY, DEFAULT_PAGE_SIZE, useAsyncItems, type AsyncItemsLoader} from './internal/useAsyncItems'
 
 export interface MultiSelectLabels {
@@ -300,6 +301,7 @@ export function MultiSelect<T extends ComboboxItem>({
           data-open={open || undefined}
           className={cn(
             'field-shell focus-ring cursor-pointer hover:bg-accent/40 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+            FIELD_INVALID_CLASS,
             className,
           )}
           {...rest}

@@ -5,21 +5,19 @@
 // whichever way the record saves; a failed run shows its messages at the fields
 // and in the error overview and keeps what the user entered, a successful one
 // closes the dialog and calls `onDone`. Each opening starts from the input's
-// default values.
+// default values. It is a `FormDialog` with the input's form, so closing with
+// changes asks with the dialog's wording, and the focus starts in the first
+// field.
 //
 // `ActionInputHostProvider` is the host `Page` renders around its content: it
 // opens the dialog for every action component inside the page.
 
-import {useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from 'react'
+import {useLayoutEffect, useMemo, useRef, useState, type ReactNode} from 'react'
 import {ActionInputHostContext} from '../hooks/action-input-context'
-import {recordFormShared} from '../hooks/form-context'
 import {useRecordForm} from '../hooks/use-record-form'
 import type {Action} from '../lib/actions'
-import {fieldPlacementOf, formValuesOf, normalizeSaveResult, type ActionInput, type FieldEntry} from '../lib/form'
+import {formValuesOf, normalizeSaveResult, type ActionInput, type FieldEntry} from '../lib/form'
 import type {ActionInputDialogProps, ActionInputHost, RecordForm} from '../lib/record-components'
-import {Form} from '../molecules/Form'
-import {FormErrorSummary} from '../molecules/FormErrorSummary'
-import {RecordFieldScope} from '../molecules/RecordField'
 import {RecordFields} from '../molecules/RecordFields'
 import {FormDialog} from './FormDialog'
 
@@ -81,44 +79,20 @@ function DialogContent({action, input, open, onOpenChange, onDone}: DialogConten
       callbacks.current.onOpenChange(false)
       callbacks.current.onDone?.()
     },
-    false,
+    true,
   )
-  const entries = actionInputEntries(input)
-  const first = entries[0] === undefined ? undefined : fieldPlacementOf(entries[0]).field
-
-  // The first field takes the focus once the dialog stands, instead of its close button; the dialog moves the focus
-  // into its content when that has mounted in its portal, after this component's effects.
-  useEffect(() => {
-    if (!open || first === undefined) return
-    const timer = window.setTimeout(() => recordFormShared(form).elements.get(first)?.focus(), 0)
-    return () => window.clearTimeout(timer)
-    // Only when the dialog opens: each opening mounts this content anew.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
   const title = input.title ?? action.label
   return (
     <FormDialog
       open={open}
-      onOpenChange={next => {
-        if (!next && form.saving) return
-        onOpenChange(next)
-      }}
+      onOpenChange={onOpenChange}
       title={title}
+      form={form}
       submitLabel={input.submitLabel ?? action.label}
       submitTone={action.tone === 'destructive' ? 'destructive' : 'primary'}
-      submitBusy={form.saving}
-      onSubmit={() => {
-        void form.submit()
-      }}
     >
-      <Form form={form} aria-label={title} className="flex flex-col gap-4">
-        {input.description !== undefined && <p className="body-sm text-muted-foreground">{input.description}</p>}
-        <FormErrorSummary />
-        <RecordFieldScope edits="placed">
-          <RecordFields fields={entries} />
-        </RecordFieldScope>
-      </Form>
+      {input.description !== undefined && <p className="body-sm text-muted-foreground">{input.description}</p>}
+      <RecordFields fields={actionInputEntries(input)} />
     </FormDialog>
   )
 }

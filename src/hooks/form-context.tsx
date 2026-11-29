@@ -53,6 +53,11 @@ export interface RecordFormShared {
   sections: RecordFormSections | null
   /** Names for the error overview by the prefix they cover, e.g. the rows of a `RecordRows`. */
   labels: Map<string, FormLabelResolver>
+  /**
+   * The question of the rendered `Form`'s leave guard, for a close that is not a navigation, e.g. a dialog's
+   * Escape. Asks only while the guard is active; resolves `true` to leave. `null` while no `Form` shows the form.
+   */
+  confirmLeave: (() => Promise<boolean>) | null
 }
 
 /** Names a field inside a prefix for the error overview, e.g. `positions.1.price`; `undefined` leaves it to others. */
@@ -69,7 +74,7 @@ export function recordFormShared(form: {readonly methods: {readonly control: obj
   const key = form.methods.control
   let entry = shared.get(key)
   if (entry === undefined) {
-    entry = {summary: null, elements: new Map(), sections: null, labels: new Map()}
+    entry = {summary: null, elements: new Map(), sections: null, labels: new Map(), confirmLeave: null}
     shared.set(key, entry)
   }
   return entry
@@ -80,6 +85,9 @@ export const DEFAULT_FORM_LABELS: FormLabels = {
   leaveDescription: 'The changes on this page are not saved yet and are lost when you leave.',
   leaveConfirm: 'Discard and leave',
   leaveCancel: 'Keep editing',
+  dialogLeaveTitle: 'Discard changes?',
+  dialogLeaveDescription: 'The changes in this dialog are lost.',
+  dialogLeaveConfirm: 'Discard',
   saveFailed: 'Saving failed.',
 }
 

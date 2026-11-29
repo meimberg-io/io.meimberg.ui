@@ -563,3 +563,12 @@ describe('ListPage', () => {
     })
   })
 })
+
+describe('ListPage without detail', () => {
+  it('stands without a detail area and marks no row', () => {
+    setup()
+    expect(document.querySelector('[data-slot="list-detail"]')).toBeNull()
+    expect(document.querySelector('[data-slot="list-page"]')?.parentElement).toHaveAttribute('data-slot', 'page')
+    expect(document.querySelector('[aria-current]')).toBeNull()
+  })
+})

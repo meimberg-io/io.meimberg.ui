@@ -514,11 +514,18 @@ function createKeyReader(context) {
   return {valueKeys}
 }
 
+// The list templates: `ListPage` (ST-01) and `ListDetailPage` (ST-02), which
+// carries every zone of the list page. The list rules treat both alike.
+const LIST_TEMPLATES = new Set(['ListPage', 'ListDetailPage'])
+const LIST_TEMPLATE_PROPS = new Set(['ListPageProps', 'ListDetailPageProps'])
+
 // The free slots of the v3 list page. In v4 filters, search, sorting and views
 // are no content an app passes in: they follow from the fields and the
 // collection (R-03, R-04, R-09).
+const LIST_PAGE_SLOTS = new Set(['filters', 'view', 'search', 'filterActions', 'filterBelow', 'filterTint'])
 const REMOVED_SLOTS = new Map([
-  ['ListPage', new Set(['filters', 'view', 'search', 'filterActions', 'filterBelow', 'filterTint'])],
+  ['ListPage', LIST_PAGE_SLOTS],
+  ['ListDetailPage', LIST_PAGE_SLOTS],
   ['FilterBar', new Set(['filters', 'view', 'search', 'actions', 'below', 'tint'])],
 ])
 
@@ -530,14 +537,14 @@ const noFreeListSlots = {
     type: 'problem',
     docs: {
       description:
-        'Disallow the removed v3 slot props of ListPage and FilterBar, the import of FilterBar and type references to those props.',
+        'Disallow the removed v3 slot props of ListPage, ListDetailPage and FilterBar, the import of FilterBar and type references to those props.',
     },
     schema: SOURCES_SCHEMA,
     messages: {
       removedProp: `\`{{prop}}\` on \`<{{component}}>\` is a free slot of v3 and does not exist any more. ${COLLECTION_INSTEAD}`,
       removedSpread: `This spread passes the removed slot props {{props}} to \`<{{component}}>\`. ${COLLECTION_INSTEAD}`,
       removedComponent: `\`FilterBar\` does not exist any more. ${COLLECTION_INSTEAD}`,
-      removedType: `This type names the removed slot props {{props}} of \`ListPageProps\`. ${COLLECTION_INSTEAD}`,
+      removedType: `This type names the removed slot props {{props}} of \`{{type}}\`. ${COLLECTION_INSTEAD}`,
     },
   },
   create(context) {
@@ -545,11 +552,13 @@ const noFreeListSlots = {
     const reader = createKeyReader(context)
 
     const isListPageProps = type =>
-      type.type === 'TSTypeReference' && library.type(type.typeName) === 'ListPageProps'
+      type.type === 'TSTypeReference' && LIST_TEMPLATE_PROPS.has(library.type(type.typeName))
 
-    function reportType(node, keyType) {
-      const props = literalKeys(keyType).filter(key => REMOVED_SLOTS.get('ListPage').has(key))
-      if (props.length > 0) context.report({node, messageId: 'removedType', data: {props: formatList(props)}})
+    function reportType(node, source, keyType) {
+      const props = literalKeys(keyType).filter(key => LIST_PAGE_SLOTS.has(key))
+      if (props.length > 0) {
+        context.report({node, messageId: 'removedType', data: {props: formatList(props), type: library.type(source.typeName)}})
+      }
     }
 
     return {
@@ -588,12 +597,12 @@ const noFreeListSlots = {
         }
       },
       TSIndexedAccessType(node) {
-        if (isListPageProps(node.objectType)) reportType(node, node.indexType)
+        if (isListPageProps(node.objectType)) reportType(node, node.objectType, node.indexType)
       },
       TSTypeReference(node) {
         if (node.typeName.type !== 'Identifier' || node.typeName.name !== 'Pick') return
         const [source, keys] = typeArgumentsOf(node)
-        if (source && keys && isListPageProps(source)) reportType(node, keys)
+        if (source && keys && isListPageProps(source)) reportType(node, source, keys)
       },
     }
   },
@@ -607,11 +616,11 @@ const HANDLER_PROP = /^on[A-Z]/
 const introIsPassive = {
   meta: {
     type: 'problem',
-    docs: {description: 'Disallow elements with event handlers in the `intro` of ListPage.'},
+    docs: {description: 'Disallow elements with event handlers in the `intro` of ListPage and ListDetailPage.'},
     schema: SOURCES_SCHEMA,
     messages: {
       handler:
-        '`<{{element}}>` in the `intro` of `ListPage` handles {{props}}. The intro holds no state of its own: a tile filters through `<KpiTile filter={…}>`, saved shortcuts are views, grouping and sorting belong to the display menu (R-06, R-08, R-09).',
+        '`<{{element}}>` in the `intro` of a list page handles {{props}}. The intro holds no state of its own: a tile filters through `<KpiTile filter={…}>`, saved shortcuts are views, grouping and sorting belong to the display menu (R-06, R-08, R-09).',
     },
   },
   create(context) {
@@ -672,7 +681,7 @@ const introIsPassive = {
     return {
       JSXAttribute(node) {
         if (node.name.type !== 'JSXIdentifier' || node.name.name !== 'intro' || node.value == null) return
-        if (library.component(node.parent.name) !== 'ListPage') return
+        if (!LIST_TEMPLATES.has(library.component(node.parent.name))) return
         const variables = new Set()
         if (node.value.type === 'JSXExpressionContainer') visit(node.value.expression, variables)
         else walk(node.value, variables)
@@ -696,7 +705,7 @@ const collectionNeedsList = {
     },
     schema: SOURCES_SCHEMA,
     messages: {
-      bare: '`<{{component}}>` stands in a `<Page>` without a collection around it. A collection lives in `<ListPage>` or in a `<CollectionSection>` (R-02, R-20).',
+      bare: '`<{{component}}>` stands in a `<Page>` without a collection around it. A collection lives in `<ListPage>`, `<ListDetailPage>` or a `<CollectionSection>` (R-02, R-20).',
     },
   },
   create(context) {
@@ -716,7 +725,7 @@ const collectionNeedsList = {
       JSXOpeningElement(node) {
         const component = library.component(node.name)
         if (component === 'Page') rendersPage = true
-        else if (component === 'ListPage') rendersListPage = true
+        else if (LIST_TEMPLATES.has(component)) rendersListPage = true
         else if (COLLECTION_CONTENT.has(component) && !insideSection(node)) bare.push(node)
       },
       'Program:exit'() {
@@ -743,7 +752,7 @@ const toolbarOnlyInList = {
     },
     schema: SOURCES_SCHEMA,
     messages: {
-      part: '`<{{component}}>` is a zone of the list templates, not a part for app code. `<ListPage>` brings view tabs, toolbar and filter row; inside a page `<CollectionSection toolbar>` brings the toolbar (R-01, R-02).',
+      part: '`<{{component}}>` is a zone of the list templates, not a part for app code. `<ListPage>` and `<ListDetailPage>` bring view tabs, toolbar and filter row; inside a page `<CollectionSection toolbar>` brings the toolbar (R-01, R-02).',
     },
   },
   create(context) {

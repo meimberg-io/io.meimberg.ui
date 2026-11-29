@@ -59,6 +59,7 @@ export function CollectionTable<Row extends object>({
   selectable,
   rowActions,
   onRowOpen,
+  currentRowId,
   showFooter,
   columnSizes,
   onColumnSizeChange,
@@ -116,6 +117,7 @@ export function CollectionTable<Row extends object>({
         durationDisplay={durationDisplayOf(state.display)}
         rowActions={rowActions ?? page.rowActions}
         onRowOpen={onRowOpen ?? page.onRowOpen}
+        currentRowId={currentRowId !== undefined ? currentRowId : page.openRowId}
         showFooter={showFooter}
       />
     </div>

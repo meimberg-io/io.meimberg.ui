@@ -6,13 +6,15 @@
 // executes and a returned promise shows the busy state until it settles. An
 // action with `children` opens a menu of its sub-actions instead, and an action
 // with `input` opens its small form through the page's host (R-18). A disabled
-// action with a reason explains itself in a tooltip.
+// action with a reason explains itself in a tooltip. The action's `shortcut`
+// is named in `aria-keyshortcuts`; the key is handled where the action lives.
 
 import {useEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type MouseEvent} from 'react'
 import {Button, type ButtonTone, type ButtonVariant} from '../atoms/Button'
 import {IconButton, type IconButtonTone, type IconButtonVariant} from '../atoms/IconButton'
 import {openActionInput, opensActionInput, useActionInputHost} from '../hooks/action-input-context'
 import {isActionDisabled, subActions, type Action} from '../lib/actions'
+import {ariaKeyShortcuts} from '../lib/shortcut'
 import type {ControlSize, Tone} from '../lib/variants'
 import {ChevronDown} from '../particles/icons'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger} from '../ui/dropdown-menu'
@@ -122,6 +124,7 @@ export function ActionButton({
   const Icon = action.icon
   const children = subActions(action)
   const asLink = action.href !== undefined && !disabled && children === null && !opensActionInput(action)
+  const keyShortcuts = action.shortcut === undefined ? undefined : ariaKeyShortcuts(action.shortcut)
   const onClick = asLink ? undefined : (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
     if (children === null) run()
@@ -132,7 +135,7 @@ export function ActionButton({
     const iconVariant = variant ? ICON_VARIANT[variant] : 'quiet'
     const tone = ICON_TONE[action.tone ?? 'neutral']
     control = asLink ? (
-      <IconButton asChild size={size ?? 'sm'} variant={iconVariant} tone={tone} className={className} aria-label={action.label} title={action.label} tabIndex={tabIndex}>
+      <IconButton asChild size={size ?? 'sm'} variant={iconVariant} tone={tone} className={className} aria-label={action.label} aria-keyshortcuts={keyShortcuts} title={action.label} tabIndex={tabIndex}>
         <Link href={action.href as string}>
           <Icon aria-hidden />
         </Link>
@@ -146,6 +149,7 @@ export function ActionButton({
         disabled={disabled}
         className={className}
         aria-label={action.label}
+        aria-keyshortcuts={keyShortcuts}
         title={reason ? undefined : action.label}
         tabIndex={tabIndex}
         onClick={onClick}
@@ -156,7 +160,7 @@ export function ActionButton({
   } else {
     const tone = action.tone ? BUTTON_TONE[action.tone] : undefined
     control = asLink ? (
-      <Button asChild size={size} variant={variant ?? 'outline'} tone={tone} icon={Icon} className={className} tabIndex={tabIndex}>
+      <Button asChild size={size} variant={variant ?? 'outline'} tone={tone} icon={Icon} className={className} aria-keyshortcuts={keyShortcuts} tabIndex={tabIndex}>
         <Link href={action.href as string}>{action.label}</Link>
       </Button>
     ) : (
@@ -169,6 +173,7 @@ export function ActionButton({
         busy={busy}
         disabled={disabled}
         className={className}
+        aria-keyshortcuts={keyShortcuts}
         tabIndex={tabIndex}
         onClick={onClick}
       >

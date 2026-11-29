@@ -80,6 +80,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   busy?: boolean
   /** Rendert das einzige Kind (z. B. einen Link) mit Button-Optik. */
   asChild?: boolean
+  /** Default `button`, so a button inside a form does not submit it; a submit button says `submit`. */
+  type?: 'button' | 'submit' | 'reset'
   ref?: Ref<HTMLButtonElement>
 }
 
@@ -90,6 +92,7 @@ export function Button({
   icon: IconCmp,
   busy = false,
   asChild = false,
+  type = 'button',
   className,
   onClick,
   children,
@@ -101,6 +104,7 @@ export function Button({
     : onClick
   return (
     <Comp
+      type={asChild ? undefined : type}
       className={buttonVariants({variant, tone, size, className})}
       aria-busy={busy || undefined}
       data-busy={busy || undefined}

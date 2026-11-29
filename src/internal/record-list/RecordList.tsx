@@ -9,7 +9,7 @@
 // renders), which an option must not, and selecting is one thing an entry
 // offers beside opening it, not the purpose of the list.
 
-import {useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
+import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
 import {Badge} from '../../atoms/Badge'
 import {visibleActions} from '../../lib/actions'
 import {cn} from '../../lib/cn'
@@ -26,7 +26,7 @@ import {contextMenuActions} from '../data-table/BodyRows'
 import {isNavigationKey, nextIndex} from '../data-table/keyboard'
 import {LoadingLine} from '../data-table/LoadingLine'
 import {rowCountLabel} from '../data-table/labels'
-import {flattenItems, indexItemsByKey, rowItems, type GroupItem, type GroupModel, type ListItem, type RowItem} from '../data-table/list-model'
+import {flattenItems, indexItemsByKey, rowItemKey, rowItems, type GroupItem, type GroupModel, type ListItem, type RowItem} from '../data-table/list-model'
 import {SelectCheckbox} from '../data-table/SelectCheckbox'
 import {EmptyBlock, ErrorBlock} from '../data-table/StateBlocks'
 import {useControllable} from '../data-table/useControllable'
@@ -127,13 +127,15 @@ interface EntryProps<Row> extends EntryShared<Row> {
   item: RowItem<Row>
   index: number
   active: boolean
+  /** The entry is open elsewhere, e.g. in a detail panel. */
+  current: boolean
   focused: boolean
   group: RowListGroup<Row> | null
   /** Room for the entries left out before this one, between the kept entry and the window. */
   gapBefore?: number
 }
 
-function Entry<Row>({item, index, active, focused, group, gapBefore, layout, labels, selectable, selection, measureRef, onActivate, props}: EntryProps<Row>) {
+function Entry<Row>({item, index, active, current, focused, group, gapBefore, layout, labels, selectable, selection, measureRef, onActivate, props}: EntryProps<Row>) {
   const {rowActions, onRowOpen, renderItem} = props
   const selected = selection.isSelected(item.id)
   const actions = rowActions?.(item.row)
@@ -187,6 +189,8 @@ function Entry<Row>({item, index, active, focused, group, gapBefore, layout, lab
     'data-key': item.key,
     'data-index': index,
     'data-selected': selected || undefined,
+    'data-current': current || undefined,
+    'aria-current': current || undefined,
     tabIndex: active ? 0 : -1,
     style: gapBefore === undefined ? undefined : {marginTop: gapBefore},
     onFocus: () => onActivate(item.key),
@@ -197,7 +201,7 @@ function Entry<Row>({item, index, active, focused, group, gapBefore, layout, lab
       <Card
         {...shared}
         className={cn(
-          'group relative flex h-full items-start gap-3 p-4 transition-colors hover:border-muted-foreground/40 data-[selected]:border-primary data-[selected]:bg-surface-2',
+          'group relative flex h-full items-start gap-3 p-4 transition-colors hover:border-muted-foreground/40 data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
           ITEM_FOCUS,
           onRowOpen && 'cursor-pointer',
         )}
@@ -208,7 +212,7 @@ function Entry<Row>({item, index, active, focused, group, gapBefore, layout, lab
       <div
         {...shared}
         className={cn(
-          'group relative flex min-h-row items-center gap-3 border-b px-cell-x py-1.5 hover:bg-surface-2 data-[selected]:bg-surface-2',
+          'group relative flex min-h-row items-center gap-3 border-b px-cell-x py-1.5 hover:bg-surface-2 data-[selected]:bg-surface-2 data-[current]:bg-surface-3',
           ITEM_FOCUS,
           onRowOpen && 'cursor-pointer',
         )}
@@ -396,6 +400,13 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
 
   const getKey = useCallback((index: number) => items[index]?.key ?? String(index), [items])
   const [activeKey, setActiveKey] = useState<string | null>(null)
+  // The entry open elsewhere becomes the active entry: the Tab key enters the list there and it stays in the DOM.
+  const currentKey = props.currentRowId == null ? null : rowItemKey(props.currentRowId)
+  const [adoptedKey, setAdoptedKey] = useState<string | null>(null)
+  if (currentKey !== adoptedKey) {
+    setAdoptedKey(currentKey)
+    if (currentKey !== null) setActiveKey(currentKey)
+  }
   const virtual = useVirtualRows({
     enabled: virtualised && showItems,
     count: items.length,
@@ -408,6 +419,21 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   })
   const renderedIndexes = useMemo(() => (virtualised ? virtual.indexes : items.map((_, index) => index)), [virtualised, virtual.indexes, items])
   const blocks = useMemo(() => toBlocks(items, renderedIndexes), [items, renderedIndexes])
+
+  // The open entry comes into view when it changes, and once it is among the entries when they arrive later.
+  const currentIndex = currentKey === null ? undefined : indexByKey.get(currentKey)
+  const currentShown = currentIndex !== undefined
+  const latestCurrentIndex = useRef(currentIndex)
+  useLayoutEffect(() => {
+    latestCurrentIndex.current = currentIndex
+  })
+  const {virtualizer} = virtual
+  useEffect(() => {
+    const index = latestCurrentIndex.current
+    if (currentKey === null || !currentShown || index === undefined) return
+    if (virtualised) virtualizer.scrollToIndex(index, {align: 'auto'})
+    else scrollRef.current?.querySelector<HTMLElement>(`[data-index="${index}"]`)?.scrollIntoView({block: 'nearest'})
+  }, [currentKey, currentShown, virtualised, virtualizer])
 
   const [focusWithin, setFocusWithin] = useState(false)
   const firstRendered = renderedIndexes[0] !== undefined ? items[renderedIndexes[0]]?.key : undefined
@@ -504,6 +530,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
         item={item}
         index={index}
         active={item.key === tabbableKey}
+        current={item.key === currentKey}
         focused={focusWithin && item.key === activeKey}
         group={group}
         gapBefore={virtualised ? virtual.gapBefore.get(index) : undefined}

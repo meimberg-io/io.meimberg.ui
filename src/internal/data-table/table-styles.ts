@@ -41,7 +41,7 @@ export function edgeClass<Row>(view: ColumnView<Row>, scroll: {atStart: boolean;
   return undefined
 }
 
-const PINNED_BODY = 'z-10 bg-card group-hover:bg-surface-2 group-aria-selected:bg-surface-2'
+const PINNED_BODY = 'z-10 bg-card group-hover:bg-surface-2 group-aria-selected:bg-surface-2 group-data-[current]:bg-surface-3'
 const PINNED_SUMMARY = 'z-10 bg-surface-2'
 
 /**

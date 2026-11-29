@@ -134,6 +134,11 @@ export interface DataTableProps<Row> {
   /** Click on the primary cell, Enter on a focused row. */
   onRowOpen?: (row: Row) => void
   /**
+   * Id of the row open elsewhere, e.g. in a detail panel beside the table: marked with `aria-current`, scrolled into
+   * view when it changes and the row the Tab key enters the table on.
+   */
+  currentRowId?: string | null
+  /**
    * Saves one value. Presence of this prop turns editing in the cell on for fields with `editable`
    * (not for fields with `dependsOn`). Reject (throw or return a rejected promise) with an `Error`
    * whose message is shown at the cell.

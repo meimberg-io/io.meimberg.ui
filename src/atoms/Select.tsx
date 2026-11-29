@@ -23,6 +23,7 @@ import {Check, ChevronDown} from '../particles/icons'
 import {Tooltip, TooltipContent, TooltipTrigger} from '../ui/tooltip'
 import {useFormFieldId} from '../molecules/FormField'
 import {cn} from '../lib/cn'
+import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
 import {CONTROL_SIZE, SHOW_FROM, type Breakpoint, type ControlSize} from '../lib/variants'
 
 /** Radix-Value der „leer/alle"-Zeile; nach außen immer `null`. */
@@ -116,6 +117,7 @@ function SelectTrigger({
           // `focus-ring` greift auch auf `[data-state="open"]`.
           className={cn(
             'field-shell focus-ring cursor-pointer hover:bg-accent/40',
+            FIELD_INVALID_CLASS,
             'disabled:cursor-not-allowed disabled:opacity-50',
             size !== undefined && FIELD[size],
             className,
@@ -146,6 +148,7 @@ function SelectTrigger({
           PILL[effectiveSize].surface,
           'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent/40',
           'disabled:cursor-not-allowed disabled:opacity-50',
+          FIELD_INVALID_CLASS,
           className,
         )}
         {...rest}

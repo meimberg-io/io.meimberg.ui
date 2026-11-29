@@ -81,6 +81,7 @@ export interface CollectionRecords<Row> {
   onSelectionChange: ((ids: string[]) => void) | undefined
   rowActions: ((row: Row) => RowActions) | undefined
   onRowOpen: ((row: Row) => void) | undefined
+  currentRowId: string | null | undefined
   loading: boolean
   error: RowListError | null
   density: CollectionDensity
@@ -151,6 +152,7 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
     onSelectionChange: selectable ? onSelectionChange : undefined,
     rowActions: options.rowActions ?? page.rowActions,
     onRowOpen: options.onRowOpen ?? page.onRowOpen,
+    currentRowId: page.openRowId,
     loading: collection.loading,
     error: collection.error,
     density: state.density,

@@ -1,0 +1,52 @@
+'use client'
+
+// The list with detail (ST-02) hands two things down. To the panel and its
+// content: which entry is open and how to open, close, advance and open fully
+// (`useListDetail`). To the list page it is built on: the panel beside the
+// zones of the list, the open entry the content marks, and the handlers the
+// content area takes for row clicks and keys (`ListPageDetailProvider`).
+
+import {createContext, useContext, type KeyboardEventHandler, type MouseEventHandler, type ReactNode} from 'react'
+import type {ListDetailContextValue} from '../lib/record-components'
+
+export type {ListDetailContextValue} from '../lib/record-components'
+
+const ListDetailContext = createContext<ListDetailContextValue | null>(null)
+
+export interface ListDetailProviderProps {
+  value: ListDetailContextValue
+  children: ReactNode
+}
+
+export function ListDetailProvider({value, children}: ListDetailProviderProps) {
+  return <ListDetailContext.Provider value={value}>{children}</ListDetailContext.Provider>
+}
+
+/** The open entry of the surrounding `ListDetailPage` and what moves it; `null` outside one. */
+export function useListDetail(): ListDetailContextValue | null {
+  return useContext(ListDetailContext)
+}
+
+/** What `ListDetailPage` gives the `ListPage` it renders. Not for apps: they use `ListDetailPage`. */
+export interface ListPageDetail {
+  /** Stands beside every zone of the list, below the page header. */
+  panel: ReactNode
+  /** The open entry; the content marks it and keeps it in view. */
+  openRowId: string | null
+  /** Receives the element of the content area, and `null` when it goes. */
+  setContent: (element: HTMLDivElement | null) => void
+  onContentClick: MouseEventHandler<HTMLDivElement>
+  onContentKeyDown: KeyboardEventHandler<HTMLDivElement>
+  onContentKeyDownCapture: KeyboardEventHandler<HTMLDivElement>
+}
+
+const ListPageDetailContext = createContext<ListPageDetail | null>(null)
+
+export function ListPageDetailProvider({value, children}: {value: ListPageDetail; children: ReactNode}) {
+  return <ListPageDetailContext.Provider value={value}>{children}</ListPageDetailContext.Provider>
+}
+
+/** The detail of the `ListDetailPage` around a `ListPage`; `null` for a plain list page. */
+export function useListPageDetail(): ListPageDetail | null {
+  return useContext(ListPageDetailContext)
+}

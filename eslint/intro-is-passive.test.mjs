@@ -13,6 +13,9 @@ const handler = (element, props) => ({messageId: 'handler', data: {element, prop
 
 tester.run('intro-is-passive', plugin.rules['intro-is-passive'], {
   valid: [
+    // A passive intro of the list with detail.
+    `import {KpiTile, ListDetailPage} from '@meimberg/ui'
+export default () => <ListDetailPage title="Inbox" detail={detail} intro={<KpiTile label="Open" value={open} filter={{field: 'status', value: 'open'}} />} />`,
     // Tiles that show, and a tile that filters through its binding.
     `import {KpiTile, ListPage} from '@meimberg/ui'
 export default () => (
@@ -205,6 +208,12 @@ export function View() {
       code: `import {ListPage} from '@meimberg/ui'
 export default () => <ListPage title="x" intro={<Summary action={<Button onClick={reset}>Reset</Button>} />} />`,
       errors: [handler('Button', '`onClick`')],
+    },
+    // The intro of the list with detail is passive as well.
+    {
+      code: `import {ListDetailPage} from '@meimberg/ui'
+export default () => <ListDetailPage title="Inbox" detail={detail} intro={<Tabs value={tab} onChange={setTab} />} />`,
+      errors: [handler('Tabs', '`onChange`')],
     },
   ],
 })

@@ -518,7 +518,6 @@ Was beim Umsetzen auffällt und nicht sofort behoben wird, steht hier, bis es er
 | axe misst weder Hover noch Fokus und stuft je Theme rund 490 Stellen als nicht bestimmbar ein. Der Kontrast dieser Zustände ist nur über die Token-Werte gerechnet. | `S-03` | In `S-06` die Zustände Hover und Fokus der gefüllten Bausteine einmal nachmessen. |
 | Auf schmalen Bildschirmen rendern Tabelle, Werkzeugleiste und Listenseite zuerst ihre breite Form und schalten nach dem ersten Messen um. Das gerenderte HTML des Servers ist immer die breite Form; es flackert kurz und montiert doppelt. | `S-03` | Mit `S-05` prüfen, ob die schmale Form allein über CSS-Container wählbar ist; bis dahin kein Handlungsbedarf. |
 | Die Liste der bekannten axe-Befunde führt noch 13 Stories, ohne Kontrast: Beschriftung bei `TextField` und Tabellen im Markdown, Reihenfolge der Überschriften im Kartenraster (die Gruppe ist immer eine `h3`), scrollbare Bereiche ohne Fokus in zwei Foundation-Stories, ein Pill-Select ohne Namen, eine doppelte Landmarke. | `S-03` | In `S-06` die Liste leeren; die Ebene der Gruppenüberschrift folgt dann der Seite. |
-| `TextField` mit `aria-invalid` zeigt keinen Fehlerrahmen; ein Feld mit Fehler ist nur an der Meldung darunter zu erkennen. | `S-04` | In `S-04` mit Paket `G` für alle Eingaben einheitlich lösen. |
 | Im Storybook im Browser kommt mit `userEvent.type` getippter Text nicht in einem gesteuerten `textarea` an; in jsdom schon. Der Ablauf einer Story nutzt deshalb `fireEvent.input`. | `S-04` | Ursache in `S-05` klären, wenn die Bedienung ohne Maus in Playwright geprüft wird. |
 | Farbverläufe weichen seit der Umstellung der Farb-Tokens um höchstens eine von 255 Stufen je Kanal ab, weil der Build Farbwerte auf Hex rundet. Flächenfarben sind unverändert. | `S-01` | Kein Handlungsbedarf. |
 
@@ -626,6 +625,7 @@ Die Umstellung von Pulse gehört seit dem 28.11.2026 zu diesem Vorhaben: Sie ist
 | Farb-Tokens als vollständige Werte nach `E-03` | 93 Stellen in 21 Dateien, darunter die Token-Dateien; ein Dutzend davon mit Transparenz; die Props `heroTint` und `tint` | Mitgeliefertes Skript, Transparenz von Hand, danach Sichtprüfung |
 | Peers für Formulare | Pulse hat alle drei in passenden Versionen | nichts, solange die Bereiche aus den Festlegungen halten |
 | Aktionen im Seitenkopf als Daten | 24 Dateien mit `Page` oder `ListPage` | Die bisherige Form bleibt in v4 gültig; solche Aktionen fehlen aber in der Command-Palette |
+| `Button` hat ohne Angabe `type="button"` | jeder `Button` in Pulse, der ohne `type` ein Formular absendet | `type="submit"` setzen; `SaveButton` setzt es selbst |
 | `AppShell` hat die Höhe des Fensters; der Hauptbereich scrollt, nicht das Dokument | jede Seite; Code, der die Scrollposition des Dokuments liest oder setzt | Bei der Umstellung prüfen: Sprungmarken, „nach oben", wiederhergestellte Scrollposition |
 | Neue Lint-Regeln | Pulse spreizt die Listen der Bibliothek in eigene Blöcke und bekommt Plugin-Regeln nicht von selbst | Regeln einhängen, zunächst als Warnung, mit der Migration schärfen |
 

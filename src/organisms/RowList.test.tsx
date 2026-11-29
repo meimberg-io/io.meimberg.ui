@@ -552,3 +552,21 @@ describe('RowList', () => {
     })
   })
 })
+
+describe('RowList current entry', () => {
+  it('marks the entry open elsewhere, makes it the tab stop and scrolls it into view', () => {
+    const scrolled: string[] = []
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      scrolled.push((this as HTMLElement).dataset.key ?? '')
+    })
+    const {rerender} = render(<List currentRowId="c" />)
+    const entry = (id: string) => document.querySelector<HTMLElement>(`[data-key="row:${id}"]`)!
+    expect(entry('c')).toHaveAttribute('aria-current', 'true')
+    expect(entry('c')).toHaveAttribute('tabindex', '0')
+    expect(entry('a')).toHaveAttribute('tabindex', '-1')
+    expect(scrolled).toEqual(['row:c'])
+
+    rerender(<List currentRowId={null} />)
+    expect(document.querySelector('[aria-current]')).toBeNull()
+  })
+})

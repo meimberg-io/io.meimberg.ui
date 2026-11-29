@@ -13,6 +13,11 @@ const bare = component => ({messageId: 'bare', data: {component}})
 
 tester.run('collection-needs-list', plugin.rules['collection-needs-list'], {
   valid: [
+    // The list with detail is the collection as well, a page in its detail included.
+    `import {CollectionTable, ListDetailPage, Page} from '@meimberg/ui'
+const content = {table: <CollectionTable />}
+export const Loading = () => <Page title="Orders" />
+export default () => <ListDetailPage title="Orders" collection={collection} content={content} detail={detail} />`,
     // A collection inside a page: the section carries it.
     `import {CollectionSection, CollectionTable, Page} from '@meimberg/ui'
 export default () => (
@@ -132,6 +137,18 @@ export default () => (
 import {CollectionSection} from './CollectionSection'
 export default () => <Page title="x"><CollectionSection><DataTable rows={rows} fields={fields} /></CollectionSection></Page>`,
       errors: [bare('DataTable')],
+    },
+    // A list with detail in another file does not carry the table of this page.
+    {
+      code: `import {CollectionTable, Page} from '@meimberg/ui'
+import {ListDetailPage} from './elsewhere'
+export default () => (
+  <Page title="x">
+    <CollectionTable />
+    <ListDetailPage />
+  </Page>
+)`,
+      errors: [bare('CollectionTable')],
     },
   ],
 })

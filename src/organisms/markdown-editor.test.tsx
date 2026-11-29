@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from 'vitest'
-import {screen, waitFor} from '@testing-library/react'
+import {fireEvent, screen, waitFor} from '@testing-library/react'
 import {renderWithUi} from '../testing'
+import {FIELD_INVALID_FRAME_CLASS} from '../atoms/internal/fieldInvalid'
 import {MarkdownEditor} from './markdown-editor'
 
 // Tiptap/ProseMirror's contentEditable handling depends on selection APIs that
@@ -17,6 +18,28 @@ describe('MarkdownEditor', () => {
   it('overrides toolbar titles via the labels prop', async () => {
     renderWithUi(<MarkdownEditor value='' onChange={vi.fn()} labels={{bold: 'Strong'}} />)
     expect(await screen.findByRole('button', {name: 'Strong'})).toBeInTheDocument()
+  })
+
+  it('shows the focus ring of a field while the writing area holds the focus, not the toolbar', async () => {
+    const {container} = renderWithUi(<MarkdownEditor value='Hello' onChange={vi.fn()} aria-label='Description' />)
+    const area = await screen.findByRole('textbox', {name: 'Description'})
+    const frame = container.querySelector('[data-slot="markdown-editor"]') as HTMLElement
+    expect(frame).toHaveClass('focus-ring')
+    expect(frame).not.toHaveAttribute('data-open')
+    fireEvent.focus(area)
+    expect(frame).toHaveAttribute('data-open', 'true')
+    fireEvent.blur(area)
+    expect(frame).not.toHaveAttribute('data-open')
+    fireEvent.focus(screen.getByRole('button', {name: 'Bold (⌘B)'}))
+    expect(frame).not.toHaveAttribute('data-open')
+  })
+
+  it('marks the frame invalid with the destructive border and focus ring', async () => {
+    const {container} = renderWithUi(<MarkdownEditor value='Hello' onChange={vi.fn()} aria-label='Description' invalid />)
+    expect(await screen.findByRole('textbox', {name: 'Description'})).toHaveAttribute('aria-invalid', 'true')
+    const frame = container.querySelector('[data-slot="markdown-editor"]') as HTMLElement
+    expect(frame).toHaveAttribute('data-invalid')
+    for (const name of FIELD_INVALID_FRAME_CLASS.split(' ')) expect(frame).toHaveClass(name)
   })
 
   it('reflects the disabled prop on the wrapper', () => {

@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest'
-import {render, screen, waitFor} from '@testing-library/react'
+import {render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type {ReactNode} from 'react'
 import {z} from 'zod'
@@ -259,6 +259,19 @@ describe('RecordField saving per field', () => {
     expect(screen.getByRole('button', {name: 'Clear'})).toBeDisabled()
   })
 
+  it('is the container whose width collapses its edge actions, and only with edge actions', () => {
+    const {container} = render(
+      <Harness save={fieldSave()}>
+        <RecordField name="due" actions={['now', 'clear']} />
+        <RecordField name="title" />
+      </Harness>,
+    )
+    const [due, title] = [...container.querySelectorAll('[data-slot="record-field"]')]
+    expect(due).toHaveClass('@container')
+    expect(within(due as HTMLElement).getByRole('button', {name: 'Today'})).toHaveClass('@max-[16rem]:hidden')
+    expect(title).not.toHaveClass('@container')
+  })
+
   it('shows a field the definition does not mark editable as its value', () => {
     render(
       <Harness save={fieldSave()}>
@@ -366,7 +379,7 @@ describe('RecordField saving explicitly', () => {
     expect(input).toHaveValue('Printer jams')
     expect(screen.getByText('required')).toBeInTheDocument()
     expect(screen.getByText('What the ticket is about')).toBeInTheDocument()
-    expect(input.closest('[data-slot="record-field"]')?.parentElement?.className).toContain('grid-cols-[140px_minmax(0,1fr)]')
+    expect(input.closest('[data-slot="record-field"]')?.parentElement?.className).toContain('grid-cols-[minmax(6rem,40%)_minmax(0,1fr)]')
   })
 
   it('renders as a chip that names itself by label and value', async () => {

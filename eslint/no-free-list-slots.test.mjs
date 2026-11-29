@@ -18,11 +18,14 @@ const tester = new RuleTester({
 const tsx = code => ({code, filename: 'view.tsx'})
 const prop = (name, component = 'ListPage') => ({messageId: 'removedProp', data: {prop: name, component}})
 const spread = (props, component = 'ListPage') => ({messageId: 'removedSpread', data: {props, component}})
-const type = props => ({messageId: 'removedType', data: {props}})
+const type = (props, name = 'ListPageProps') => ({messageId: 'removedType', data: {props, type: name}})
 const component = {messageId: 'removedComponent'}
 
 tester.run('no-free-list-slots', plugin.rules['no-free-list-slots'], {
   valid: [
+    // The list with detail takes the same props as the list page.
+    tsx(`import {ListDetailPage, CollectionTable} from '@meimberg/ui'
+export default () => <ListDetailPage title="Orders" collection={collection} content={{table: <CollectionTable />}} detail={order => <OrderDetail order={order} />} />`),
     // The v4 list page: a collection and content per view type.
     tsx(`import {ListPage, CollectionTable} from '@meimberg/ui'
 export default () => <ListPage title="Orders" collection={collection} content={{table: <CollectionTable />}} intro={tiles} actions={actions} />`),
@@ -192,6 +195,17 @@ export function Bar({slots}) {
 export default () => <ListPage title="x" filters={filters} />`),
       options: [{sources: ['^@meimberg/ui$', '^\\.{1,2}/']}],
       errors: [prop('filters')],
+    },
+    // The list with detail carries every zone of the list page and none of the removed slots.
+    {
+      ...tsx(`import {ListDetailPage} from '@meimberg/ui'
+export default () => <ListDetailPage title="x" filters={filters} search={search} detail={detail} />`),
+      errors: [prop('filters', 'ListDetailPage'), prop('search', 'ListDetailPage')],
+    },
+    {
+      ...tsx(`import type {ListDetailPageProps} from '@meimberg/ui'
+type Slots = Pick<ListDetailPageProps<Order>, 'title' | 'view'>`),
+      errors: [type('`view`', 'ListDetailPageProps')],
     },
   ],
 })

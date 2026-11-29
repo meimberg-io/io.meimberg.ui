@@ -15,6 +15,9 @@
 // every zone reads it from the collection, so view tabs, toolbar, filter row,
 // content, bulk action bar, footer and aside change together.
 //
+// With detail (ST-02, `ListDetailPage`): a panel stands beside every zone of
+// the list, below the page header, and the content marks the open entry.
+//
 // Height: with `layout="fill"` the page takes the height of its container (the
 // main area of the app frame), every zone keeps its own height and the content
 // takes the rest and scrolls inside, so header, toolbar and footer stay in
@@ -26,6 +29,7 @@
 
 import {useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from 'react'
 import {CollectionProvider} from '../hooks/collection-context'
+import {useListPageDetail} from '../hooks/list-detail-context'
 import {ListPageProvider, type ListPageContextValue} from '../hooks/list-page-context'
 import type {Collection} from '../hooks/use-collection'
 import {useIsMobile} from '../hooks/use-mobile'
@@ -113,6 +117,8 @@ export function ListPage<Row>({
   ...page
 }: ListPageProps<Row>) {
   const l = useLabels('listPage', defaultLabels, labels)
+  const detail = useListPageDetail()
+  const openRowId = detail?.openRowId
   const isMobile = useIsMobile()
   const fill = layout === 'fill'
   // The classes switch at `md` in CSS; the content components learn it here, at the same width.
@@ -123,8 +129,8 @@ export function ListPage<Row>({
   const [asideOpen, setAsideOpen] = useState(false)
   const asideState = useMemo(() => (hasAside ? {title, open: asideOpen, setOpen: setAsideOpen} : undefined), [hasAside, title, asideOpen])
   const context = useMemo<ListPageContextValue<Row>>(
-    () => ({rowActions, onRowOpen, bulkActions, totals, fill: contentFills, sumsInContent, claimSums, aside: asideState}),
-    [rowActions, onRowOpen, bulkActions, totals, contentFills, sumsInContent, claimSums, asideState],
+    () => ({rowActions, onRowOpen, bulkActions, totals, fill: contentFills, sumsInContent, claimSums, aside: asideState, openRowId}),
+    [rowActions, onRowOpen, bulkActions, totals, contentFills, sumsInContent, claimSums, asideState, openRowId],
   )
   const {viewType, density} = collection.state
   const compact = density === 'compact'
@@ -133,6 +139,14 @@ export function ListPage<Row>({
 
   const frameRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
+  const setDetailContent = detail?.setContent
+  const setContentRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      contentRef.current = element
+      setDetailContent?.(element)
+    },
+    [setDetailContent],
+  )
   // The container leaves the content less than its least height: the page grows instead of filling.
   const [tooLow, setTooLow] = useState(false)
   useLayoutEffect(() => {
@@ -161,51 +175,68 @@ export function ListPage<Row>({
     return content?.querySelector<HTMLElement>('[data-key][tabindex="0"], [data-key] [tabindex="0"]') ?? content
   }, [])
 
+  const listElement = (
+    <div data-slot="list-page" data-density={density} className={cn('flex flex-col', compact ? 'gap-3' : 'gap-4', fill && 'md:min-h-0 md:flex-1', detail && 'min-w-0 lg:flex-1')}>
+      <ViewTabs />
+      {intro != null && intro !== false && (
+        <div data-slot="intro" className="empty:hidden">
+          {intro}
+        </div>
+      )}
+      <div data-slot="toolbar-zone" className={cn('flex flex-col', compact ? 'gap-1.5' : 'gap-2')}>
+        <Toolbar
+          actions={toolbarActions}
+          viewTypes={viewTypes}
+          displayOptions={displayOptions}
+          searchPlaceholder={searchPlaceholder}
+          linkComponent={linkComponent}
+        />
+        <FilterRow />
+      </div>
+      <div data-slot="body" className={cn('flex flex-col md:flex-row', compact ? 'gap-3' : 'gap-4', fill ? 'md:min-h-0 md:flex-1' : 'md:items-start')}>
+        <div data-slot="main" className={cn('flex min-w-0 flex-1 flex-col', compact ? 'gap-2' : 'gap-3', fill && 'md:min-h-0')}>
+          {/*
+            A table or row list shrinks to this height and scrolls itself; any other content scrolls here. The
+            area is positioned, so what is positioned inside the content scrolls with it.
+          */}
+          <div
+            ref={setContentRef}
+            data-slot="content"
+            data-view-type={activeKey}
+            // A target for the focus, not a stop of the Tab key.
+            tabIndex={-1}
+            onClick={detail?.onContentClick}
+            onKeyDown={detail?.onContentKeyDown}
+            onKeyDownCapture={detail?.onContentKeyDownCapture}
+            className={cn('outline-none', fill && 'md:relative md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto', fill && tooLow && MIN_CONTENT_CLASS)}
+          >
+            {activeKey !== undefined ? content[activeKey] : null}
+          </div>
+          {bulkActions && <BulkActionBar actions={bulkActions} linkComponent={linkComponent} returnFocus={returnFocus} />}
+          <ListFooter pageSize={pageSize} totals={totals} />
+        </div>
+        {hasAside && (
+          <ListAside title={title} open={asideOpen} onOpenChange={setAsideOpen} toggle="narrow" className={cn(fill && 'md:max-h-full md:overflow-y-auto')}>
+            {aside}
+          </ListAside>
+        )}
+      </div>
+    </div>
+  )
+
   const pageElement = (
     <Page {...page} data-layout={layout} data-too-low={(fill && tooLow) || undefined} className={cn(fill && 'md:flex md:flex-col', fills && 'md:h-full', className)}>
-      <div data-slot="list-page" data-density={density} className={cn('flex flex-col', compact ? 'gap-3' : 'gap-4', fill && 'md:min-h-0 md:flex-1')}>
-        <ViewTabs />
-        {intro != null && intro !== false && (
-          <div data-slot="intro" className="empty:hidden">
-            {intro}
-          </div>
-        )}
-        <div data-slot="toolbar-zone" className={cn('flex flex-col', compact ? 'gap-1.5' : 'gap-2')}>
-          <Toolbar
-            actions={toolbarActions}
-            viewTypes={viewTypes}
-            displayOptions={displayOptions}
-            searchPlaceholder={searchPlaceholder}
-            linkComponent={linkComponent}
-          />
-          <FilterRow />
+      {detail ? (
+        <div
+          data-slot="list-detail"
+          className={cn('flex flex-col lg:flex-row', compact ? 'gap-3' : 'gap-4', fill ? 'md:min-h-0 md:flex-1' : 'lg:items-start')}
+        >
+          {listElement}
+          {detail.panel}
         </div>
-        <div data-slot="body" className={cn('flex flex-col md:flex-row', compact ? 'gap-3' : 'gap-4', fill ? 'md:min-h-0 md:flex-1' : 'md:items-start')}>
-          <div data-slot="main" className={cn('flex min-w-0 flex-1 flex-col', compact ? 'gap-2' : 'gap-3', fill && 'md:min-h-0')}>
-            {/*
-              A table or row list shrinks to this height and scrolls itself; any other content scrolls here. The
-              area is positioned, so what is positioned inside the content scrolls with it.
-            */}
-            <div
-              ref={contentRef}
-              data-slot="content"
-              data-view-type={activeKey}
-              // A target for the focus, not a stop of the Tab key.
-              tabIndex={-1}
-              className={cn('outline-none', fill && 'md:relative md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto', fill && tooLow && MIN_CONTENT_CLASS)}
-            >
-              {activeKey !== undefined ? content[activeKey] : null}
-            </div>
-            {bulkActions && <BulkActionBar actions={bulkActions} linkComponent={linkComponent} returnFocus={returnFocus} />}
-            <ListFooter pageSize={pageSize} totals={totals} />
-          </div>
-          {hasAside && (
-            <ListAside title={title} open={asideOpen} onOpenChange={setAsideOpen} toggle="narrow" className={cn(fill && 'md:max-h-full md:overflow-y-auto')}>
-              {aside}
-            </ListAside>
-          )}
-        </div>
-      </div>
+      ) : (
+        listElement
+      )}
     </Page>
   )
 

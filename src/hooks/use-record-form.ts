@@ -528,6 +528,36 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
     }
   }, [])
 
+  /**
+   * After a save that failed: moves the focus to the first field with an error in the order the page shows its
+   * fields (`inPageOrder`, as the error overview orders them), else to the error overview once it stands.
+   */
+  const focusFirstError = useCallback(
+    (errors: FormErrors) => {
+      const definitionOrder = latest.current.options.fields.map(field => field.id)
+      const shared = recordFormShared({methods})
+      const named = orderFormErrors({formErrors: [], fieldErrors: errors.fieldErrors}, definitionOrder, name => name)
+      const first = inPageOrder(named, shared, definitionOrder)[0]
+      if (first?.name) {
+        focusField(first.name)
+        return
+      }
+      if (errors.formErrors.length === 0) return
+      let attempts = 0
+      const tryFocus = () => {
+        const summary = shared.summary
+        if (summary !== null && summary.isConnected) {
+          summary.focus()
+          return
+        }
+        attempts += 1
+        if (attempts < 20) setTimeout(tryFocus, 16)
+      }
+      tryFocus()
+    },
+    [methods, focusField],
+  )
+
   const submit = useCallback(async (): Promise<boolean> => {
     const save = latest.current.options.save
     if (save.mode !== 'explicit') return false
@@ -535,7 +565,7 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
     setFormErrors([])
     methods.clearErrors()
     let outcome = false
-    let firstInvalid: string | null = null
+    let failed: FormErrors | null = null
     await methods.handleSubmit(
       async values => {
         setSubmitting(true)
@@ -553,16 +583,15 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
         }
         setFormErrors(result.errors.formErrors)
         showFieldErrors(result.errors)
+        failed = result.errors
       },
       errors => {
-        const flat = flattenErrors(errors)
-        firstInvalid =
-          orderFormErrors(flat, latest.current.options.fields.map(field => field.id), name => name).find(entry => entry.name !== null)?.name ?? null
+        failed = flattenErrors(errors)
       },
     )()
-    if (firstInvalid !== null) focusField(firstInvalid)
+    if (failed !== null) focusFirstError(failed)
     return outcome
-  }, [methods, runSave, showFieldErrors, startOver, focusField, isPending])
+  }, [methods, runSave, showFieldErrors, startOver, focusFirstError, isPending])
 
   const discard = useCallback(() => {
     if (latest.current.options.save.mode !== 'explicit') return

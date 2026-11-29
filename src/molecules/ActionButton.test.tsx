@@ -168,4 +168,21 @@ describe('ActionButton', () => {
       expect(onDone).toHaveBeenCalledTimes(1)
     })
   })
+
+  it('names the shortcut of the action in aria-keyshortcuts, for buttons, icon buttons and links', () => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel')
+    render(
+      <>
+        <ActionButton action={{id: 'save', label: 'Save', shortcut: 'mod+s', run: () => {}}} />
+        <ActionButton action={{id: 'edit', label: 'Edit', icon: EditIcon, shortcut: 'e', run: () => {}}} iconOnly />
+        <ActionButton action={{id: 'open', label: 'Open', shortcut: 'shift+enter', href: '/orders/1'}} />
+        <ActionButton action={{id: 'plain', label: 'Plain', run: () => {}}} />
+      </>,
+    )
+    expect(screen.getByRole('button', {name: 'Save'})).toHaveAttribute('aria-keyshortcuts', 'Meta+S')
+    expect(screen.getByRole('button', {name: 'Edit'})).toHaveAttribute('aria-keyshortcuts', 'E')
+    expect(screen.getByRole('link', {name: 'Open'})).toHaveAttribute('aria-keyshortcuts', 'Shift+Enter')
+    expect(screen.getByRole('button', {name: 'Plain'})).not.toHaveAttribute('aria-keyshortcuts')
+    vi.restoreAllMocks()
+  })
 })

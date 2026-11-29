@@ -5,17 +5,42 @@
 // header (optional tint gradient + preview slot), sticky footer with
 // Cancel + Submit, Escape/outside closing and focus trap (Radix Dialog).
 //
+// With `form` it is ST-04 as a dialog: the body stands inside `Form` with the
+// error overview at its top and edits every field it places (a form, also of a
+// stored record), submit runs `form.submit` and the dialog closes
+// once the save went through. Cancel, the close button, Escape and a click
+// outside ask through the form's leave guard while it holds changes, with the
+// dialog's own wording (`dialogLeave*` of the form labels), and leaving
+// discards them. The focus starts in the first field and moves to the
+// first invalid one after a save that failed. Without `form` the dialog is
+// controlled by its props alone.
+//
+// Closing returns the focus to the element that held it when the dialog
+// opened, also when no Radix trigger opened it.
+//
 // If a form doesn't fit this pattern, extend this component rather than
 // bending the form.
 
-import type {ReactNode} from 'react'
+import {useLayoutEffect, useRef, type ReactNode} from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
+import type {FieldValues} from 'react-hook-form'
 import {Check, Info, Loader2, X} from '../particles/icons'
 import {Button, type ButtonTone} from '../atoms/Button'
 import type {IconComponent} from '../lib/variants'
+import {visibleActions, type Action} from '../lib/actions'
+import type {FormDialogFormProps} from '../lib/record-components'
+import {DEFAULT_FORM_LABELS, recordFormShared, type AnyRecordForm} from '../hooks/form-context'
 import {useIsMobile} from '../hooks/use-mobile'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
+import {firstFieldElement, SubmitOutcome} from '../internal/form-submit'
+import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
+import {ActionMenu} from '../molecules/ActionMenu'
+import {Form} from '../molecules/Form'
+import {FormErrorSummary} from '../molecules/FormErrorSummary'
+import {RecordFieldScope} from '../molecules/RecordField'
+
+export type {FormDialogFormProps} from '../lib/record-components'
 
 export interface FormDialogLabels {
   /** Footer cancel button in form mode. */
@@ -32,7 +57,14 @@ const defaultLabels: FormDialogLabels = {
   closeHero: 'Close dialog',
 }
 
-export interface FormDialogProps {
+/** The submit label with `form` and without `submitLabel`, from the labels of `FormActions`. */
+const defaultSaveLabels = {cancel: 'Cancel', save: 'Save', saving: 'Saving…'}
+
+/** Side actions shown as buttons; the rest moves into a menu. */
+const MAX_SECONDARY_ACTIONS = 2
+
+export interface FormDialogProps<Row = unknown, Values extends FieldValues = FieldValues, Output = Values>
+  extends FormDialogFormProps<Row, Values, Output> {
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Caption above the title in the hero (e.g. "Create project"). */
@@ -50,12 +82,14 @@ export interface FormDialogProps {
    *  bottom sheet. */
   disableMobileSheet?: boolean
   /** When omitted → view-only mode: no submit button, the cancel button
-   *  becomes a "Close" button. */
+   *  becomes a "Close" button. With `form` the submit stays and defaults to
+   *  the save label. */
   submitLabel?: ReactNode
   /** Colour of the submit button. Default `primary`. */
   submitTone?: ButtonTone
   submitDisabled?: boolean
-  /** Submit is running: spinner icon, clicks ignored, Cancel disabled. */
+  /** Submit is running: spinner icon, clicks ignored, Cancel disabled. With
+   *  `form` it follows `form.saving`. */
   submitBusy?: boolean
   /** Leading submit icon (default: `Check` for `success`, none otherwise).
    *  Replaced by a spinner while `submitBusy`. */
@@ -68,9 +102,13 @@ export interface FormDialogProps {
   /** Extra buttons in the footer's right group, left of Cancel/Submit —
    *  for detail dialogs with several actions. */
   footerActions?: ReactNode
-  /** Required in form mode (with `submitLabel`), ignored in view-only mode. */
+  /** Required in form mode without `form` (with `submitLabel`), ignored in
+   *  view-only mode. With `form` the submit runs `form.submit`. */
   onSubmit?: () => void | Promise<void>
+  /** Runs instead of closing, after the question when `form` holds changes. */
   onCancel?: () => void
+  /** Renders `href` actions of `secondaryActions`; default a plain anchor. */
+  linkComponent?: ActionLinkComponent
   /** Body — usually several `<FormSection>`s. */
   children: ReactNode
   /** Test hook on the submit button (`data-testid`). */
@@ -80,7 +118,52 @@ export interface FormDialogProps {
   labels?: Partial<FormDialogLabels>
 }
 
-export function FormDialog({
+/**
+ * Whether an interaction outside the dialog belongs to a popover the dialog opened, e.g. a select's list in a
+ * portal, or is a focus move rather than a click. Neither is the user's intent to close the dialog.
+ */
+function isPopoverOrFocusEvent(originalEvent: Event): boolean {
+  // Radix calls `onInteractOutside` from pointer-down-outside and from
+  // focus-outside. `focusin` happens e.g. when a dropdown closes after an item
+  // click and focus briefly leaves the layer.
+  if (originalEvent.type === 'focusin') return true
+  // `composedPath()` is fixed at event time — it still contains the menu item
+  // and its popper wrapper even if the popover has unmounted by now, unlike
+  // `event.target.closest(...)`. Matched: every Radix float
+  // (`[data-radix-popper-content-wrapper]`) and the ARIA roles that only occur
+  // in popover surfaces, for popovers that unmount on click before this runs.
+  const path = (originalEvent.composedPath?.() as Element[]) ?? []
+  return path.some(el => {
+    if (!(el instanceof Element)) return false
+    if (el.hasAttribute('data-radix-popper-content-wrapper')) return true
+    const role = el.getAttribute('role')
+    return (
+      role === 'menu' ||
+      role === 'menuitem' ||
+      role === 'menuitemcheckbox' ||
+      role === 'menuitemradio' ||
+      role === 'listbox' ||
+      role === 'option'
+    )
+  })
+}
+
+function SecondaryActions({actions, linkComponent}: {actions: Action[]; linkComponent?: ActionLinkComponent}) {
+  const shown = visibleActions(actions)
+  if (shown.length === 0) return null
+  const buttons = shown.slice(0, MAX_SECONDARY_ACTIONS)
+  const overflow = shown.slice(MAX_SECONDARY_ACTIONS)
+  return (
+    <div data-slot="secondary-actions" className="flex items-center gap-2">
+      {buttons.map(action => (
+        <ActionButton key={action.id} action={action} variant="ghost" size="md" linkComponent={linkComponent} />
+      ))}
+      <ActionMenu actions={overflow} size="md" align="start" linkComponent={linkComponent} />
+    </div>
+  )
+}
+
+export function FormDialog<Row = unknown, Values extends FieldValues = FieldValues, Output = Values>({
   open,
   onOpenChange,
   caption,
@@ -92,27 +175,77 @@ export function FormDialog({
   submitLabel,
   submitTone = 'primary',
   submitDisabled,
-  submitBusy = false,
+  submitBusy: submitBusyProp = false,
   submitIcon,
   cancelLabel,
   footerInfo,
   footerActions,
   onSubmit,
   onCancel,
+  form: typedForm,
+  secondaryActions,
+  linkComponent,
   children,
   submitTestId,
   className,
   labels,
-}: FormDialogProps) {
+}: FormDialogProps<Row, Values, Output>) {
   const l = useLabels('formDialog', defaultLabels, labels)
-  const viewOnly = submitLabel === undefined
+  const saveLabels = useLabels('formActions', defaultSaveLabels)
+  const formLabels = useLabels('form', DEFAULT_FORM_LABELS)
+  const form = typedForm as unknown as AnyRecordForm | undefined
+  const viewOnly = form === undefined && submitLabel === undefined
+  const effectiveSubmitLabel = submitLabel ?? saveLabels.save
+  const submitBusy = form === undefined ? submitBusyProp : form.saving
   const effectiveCancelLabel = cancelLabel ?? (viewOnly ? l.close : l.cancel)
+
+  const contentRef = useRef<HTMLDivElement>(null)
+  const returnFocus = useRef<HTMLElement | null>(null)
+  const closing = useRef(false)
+  const latest = useRef({form, onOpenChange, onCancel})
+  useLayoutEffect(() => {
+    latest.current = {form, onOpenChange, onCancel}
+  })
+
+  // Runs before the content's focus scope moves the focus in, so it still sees the element that opened the dialog.
+  useLayoutEffect(() => {
+    if (!open) return
+    const active = document.activeElement
+    returnFocus.current = active instanceof HTMLElement && active !== document.body ? active : null
+  }, [open])
+
   const handleCancel = () => {
     if (onCancel) onCancel()
     else onOpenChange(false)
   }
+
+  /** Form mode: asks while the form holds changes, then discards them and closes (or runs `onCancel`). */
+  const requestClose = async () => {
+    const current = latest.current.form
+    if (current === undefined) {
+      handleCancel()
+      return
+    }
+    if (current.saving || closing.current) return
+    closing.current = true
+    try {
+      const confirm = recordFormShared(current).confirmLeave
+      if (confirm !== null && !(await confirm())) return
+      current.discard()
+      const {onCancel: cancel, onOpenChange: change} = latest.current
+      if (cancel) cancel()
+      else change(false)
+    } finally {
+      closing.current = false
+    }
+  }
+
   const handleSubmit = () => {
     if (viewOnly || submitDisabled || submitBusy) return
+    if (form !== undefined) {
+      void form.submit()
+      return
+    }
     if (onSubmit) void onSubmit()
   }
 
@@ -127,11 +260,34 @@ export function FormDialog({
       }
     : {background: 'linear-gradient(180deg, var(--surface-2) 0%, var(--card) 100%)'}
 
+  const closeButton = (
+    <button
+      type="button"
+      className="text-muted-foreground hover:text-foreground rounded p-1 cursor-pointer shrink-0"
+      // Deliberately distinct from `labels.close` so it doesn't clash with the
+      // footer button's accessible name in view-only mode.
+      aria-label={l.closeHero}
+      onClick={form === undefined ? undefined : () => void requestClose()}
+    >
+      <X width={18} height={18} />
+    </button>
+  )
+
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root
+      open={open}
+      onOpenChange={next => {
+        if (!next && form !== undefined) {
+          void requestClose()
+          return
+        }
+        onOpenChange(next)
+      }}
+    >
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="form-dialog-overlay" />
         <DialogPrimitive.Content
+          ref={contentRef}
           // No `transform: translateX(-50%)`: the resulting stacking context
           // breaks hit-testing of portalled listboxes (Chromium routes the
           // click to the dialog footer instead of the item). Centring via
@@ -148,6 +304,20 @@ export function FormDialog({
               ? {maxWidth: 'none', width: '100%', maxHeight: '92dvh'}
               : {maxWidth, width: 'calc(100vw - 32px)'}
           }
+          onOpenAutoFocus={event => {
+            if (form === undefined) return
+            const first = firstFieldElement(form, contentRef.current)
+            if (first === null) return
+            event.preventDefault()
+            first.focus()
+          }}
+          onCloseAutoFocus={event => {
+            const target = returnFocus.current
+            returnFocus.current = null
+            if (target === null || !target.isConnected) return
+            event.preventDefault()
+            target.focus()
+          }}
           onEscapeKeyDown={event => {
             // Popover surfaces (Radix floats inside
             // `data-radix-popper-content-wrapper`) live outside DialogContent
@@ -157,51 +327,26 @@ export function FormDialog({
               event.preventDefault()
               return
             }
+            if (form !== undefined) {
+              event.preventDefault()
+              void requestClose()
+              return
+            }
             handleCancel()
           }}
           onInteractOutside={event => {
             // A click inside a portalled popover (select option, dropdown
-            // item, …) counts as "outside DialogContent" for Radix. Without
-            // this filter every popover click would close the whole dialog.
-            //
-            // Radix wraps the DOM event in a CustomEvent — `event.target` is
+            // item, …) counts as "outside DialogContent" for Radix. Radix
+            // wraps the DOM event in a CustomEvent — `event.target` is
             // DialogContent itself; the real target is in
             // `event.detail.originalEvent`.
-            //
-            // Matched conventions:
-            //   • `[data-radix-popper-content-wrapper]` — all Radix floats
-            //   • ARIA roles that only occur in popover surfaces (menu,
-            //     menuitem*, listbox, option) — covers popovers that unmount
-            //     themselves on click before this handler runs.
-            //
-            // Radix calls `onInteractOutside` from pointer-down-outside and
-            // from focus-outside. `focusin` happens e.g. when a dropdown
-            // closes after an item click and focus briefly leaves the layer —
-            // not a user intent to close the dialog, so it is ignored.
-            const originalEvent = event.detail.originalEvent as Event
-            if (originalEvent.type === 'focusin') {
+            if (isPopoverOrFocusEvent(event.detail.originalEvent as Event)) {
               event.preventDefault()
               return
             }
-            // `composedPath()` is fixed at event time — it still contains the
-            // menu item and its popper wrapper even if the popover has
-            // unmounted by now, unlike `event.target.closest(...)`.
-            const path = (originalEvent.composedPath?.() as Element[]) ?? []
-            const looksLikePopoverInteraction = path.some(el => {
-              if (!(el instanceof Element)) return false
-              if (el.hasAttribute('data-radix-popper-content-wrapper')) return true
-              const role = el.getAttribute('role')
-              return (
-                role === 'menu' ||
-                role === 'menuitem' ||
-                role === 'menuitemcheckbox' ||
-                role === 'menuitemradio' ||
-                role === 'listbox' ||
-                role === 'option'
-              )
-            })
-            if (looksLikePopoverInteraction) {
+            if (form !== undefined) {
               event.preventDefault()
+              void requestClose()
               return
             }
             handleCancel()
@@ -223,43 +368,57 @@ export function FormDialog({
                   {title}
                 </DialogPrimitive.Title>
               </div>
-              <DialogPrimitive.Close asChild>
-                <button
-                  type="button"
-                  className="text-muted-foreground hover:text-foreground rounded p-1 cursor-pointer shrink-0"
-                  // Deliberately distinct from `labels.close` so it doesn't
-                  // clash with the footer button's accessible name in
-                  // view-only mode.
-                  aria-label={l.closeHero}
-                >
-                  <X width={18} height={18} />
-                </button>
-              </DialogPrimitive.Close>
+              {form === undefined ? <DialogPrimitive.Close asChild>{closeButton}</DialogPrimitive.Close> : closeButton}
             </div>
             {hero}
           </div>
 
           {/* Body — scrollable, constant gap between sections. */}
-          <div className="form-dialog-body px-6 py-6 flex flex-col gap-6">{children}</div>
+          {form === undefined ? (
+            <div data-slot="form-dialog-body" className="form-dialog-body px-6 py-6 flex flex-col gap-6">
+              {children}
+            </div>
+          ) : (
+            <div data-slot="form-dialog-body" className="form-dialog-body px-6 py-6">
+              <Form
+                form={form}
+                aria-label={typeof title === 'string' ? title : undefined}
+                className="flex flex-col gap-6"
+                labels={{
+                  leaveTitle: formLabels.dialogLeaveTitle,
+                  leaveDescription: formLabels.dialogLeaveDescription,
+                  leaveConfirm: formLabels.dialogLeaveConfirm,
+                }}
+              >
+                <FormErrorSummary />
+                <RecordFieldScope edits="placed">{children}</RecordFieldScope>
+                <SubmitOutcome form={form} onSuccess={() => latest.current.onOpenChange(false)} />
+              </Form>
+            </div>
+          )}
 
-          {/* Sticky footer — info note left, Cancel + Submit right.
-             `shrink-0`: see hero header. */}
-          <div className="px-6 py-4 border-t border-border bg-surface-1 flex items-center justify-between gap-2 shrink-0">
-            <div className="caption text-muted-foreground inline-flex items-center gap-1.5 min-w-0">
+          {/* Sticky footer — side actions and info note left, Cancel + Submit
+             right. `shrink-0`: see hero header. */}
+          <div
+            data-slot="form-dialog-footer"
+            className="px-6 py-4 border-t border-border bg-surface-1 flex flex-wrap items-center justify-between gap-2 shrink-0"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              {secondaryActions !== undefined && <SecondaryActions actions={secondaryActions} linkComponent={linkComponent} />}
               {footerInfo && (
-                <>
+                <span className="caption text-muted-foreground inline-flex items-center gap-1.5 min-w-0">
                   <Info width={12} height={12} className="shrink-0" />
                   <span className="truncate">{footerInfo}</span>
-                </>
+                </span>
               )}
             </div>
-            <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+            <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end ml-auto">
               {footerActions}
               <Button
                 type="button"
                 variant="ghost"
                 size="md"
-                onClick={handleCancel}
+                onClick={form === undefined ? handleCancel : () => void requestClose()}
                 disabled={submitBusy}
               >
                 {effectiveCancelLabel}
@@ -275,7 +434,7 @@ export function FormDialog({
                   onClick={handleSubmit}
                   data-testid={submitTestId}
                 >
-                  {submitLabel}
+                  {effectiveSubmitLabel}
                 </Button>
               )}
             </div>
@@ -285,4 +444,3 @@ export function FormDialog({
     </DialogPrimitive.Root>
   )
 }
-

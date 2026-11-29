@@ -100,7 +100,7 @@ function hasQuietForm(field: FieldDefinition<unknown>): boolean {
 
 // The label in a column beside label-less rows: description, control and message stand in the second column.
 const INLINE_FRAME =
-  'grid grid-cols-[140px_minmax(0,1fr)] items-start gap-x-3 [&>*]:col-start-2 [&>label]:col-start-1 [&>label]:row-span-3 [&>label]:mb-0 [&>label]:flex [&>label]:min-h-field [&>label]:items-center'
+  'grid grid-cols-[minmax(6rem,40%)_minmax(0,1fr)] items-start gap-x-3 [&>*]:col-start-2 [&>label]:col-start-1 [&>label]:row-span-3 [&>label]:mb-0 [&>label]:flex [&>label]:min-h-field [&>label]:items-center'
 // A chip names itself; its label stays for assistive technology.
 const CHIP_FRAME = 'inline-flex max-w-full flex-col [&>label]:sr-only'
 
@@ -350,7 +350,8 @@ function RecordFieldBody({form, field, binding, placement, editable, quiet, chip
       ref={containerRef}
       data-slot="record-field"
       data-state={showsText ? 'quiet' : 'edit'}
-      className="flex min-w-0 items-start gap-1"
+      // The field's width decides whether its edge actions stand as buttons or collapse into its menu.
+      className={cn('flex min-w-0 items-start gap-1', actions !== null && '@container')}
       onKeyDown={handleKeyDown}
     >
       <div className="min-w-0 flex-1">

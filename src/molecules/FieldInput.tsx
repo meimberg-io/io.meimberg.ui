@@ -681,6 +681,10 @@ function presetIcon<Row>(preset: FieldActionPreset, field: FieldDefinition<Row>)
  * `now` sets today, this month or the current time; an app's action receives the field's name and values and a
  * `setValue` that changes and commits the field.
  */
+/** Container queries on the nearest `@container`: below 16rem the edge actions collapse into the field's menu. */
+const FIELD_ACTIONS_WIDE = '@max-[16rem]:hidden'
+const FIELD_ACTIONS_NARROW = 'hidden @max-[16rem]:contents'
+
 export function FieldActions<Row>({
   field,
   name,
@@ -735,20 +739,24 @@ export function FieldActions<Row>({
     .slice(0, MAX_FIELD_EDGE_ACTIONS)
     .map(resolve)
     .filter((entry): entry is ResolvedFieldAction => entry !== null && !entry.hidden)
+  const asAction = (entry: ResolvedFieldAction): Action => ({
+    id: entry.id,
+    label: entry.label,
+    icon: entry.icon,
+    tone: entry.tone,
+    disabled: entry.reason ?? entry.disabled,
+    run: entry.run,
+  })
   const menu: Action[] = menuActions
     .map(resolve)
     .filter((entry): entry is ResolvedFieldAction => entry !== null && !entry.hidden)
-    .map(entry => ({
-      id: entry.id,
-      label: entry.label,
-      icon: entry.icon,
-      tone: entry.tone,
-      disabled: entry.reason ?? entry.disabled,
-      run: entry.run,
-    }))
+    .map(asAction)
 
   if (edge.length === 0 && menu.length === 0) return null
 
+  // Inside a container narrower than 16rem, e.g. a field of `RecordField`, the edge buttons give way to one menu
+  // that holds them and the menu actions.
+  const collapsible = edge.length > 0
   return (
     <div data-slot="field-actions" className={cn('flex shrink-0 items-center gap-0.5', className)}>
       {edge.map(entry => {
@@ -761,17 +769,23 @@ export function FieldActions<Row>({
             aria-label={entry.label}
             title={title}
             disabled={entry.disabled}
+            className={FIELD_ACTIONS_WIDE}
             onClick={entry.run}
           >
             <entry.icon />
           </IconButton>
         ) : (
-          <Button key={entry.id} type="button" variant="ghost" size={size} title={title} disabled={entry.disabled} onClick={entry.run}>
+          <Button key={entry.id} type="button" variant="ghost" size={size} title={title} disabled={entry.disabled} className={FIELD_ACTIONS_WIDE} onClick={entry.run}>
             {entry.label}
           </Button>
         )
       })}
-      {menu.length > 0 && <ActionMenu actions={menu} size={size} label={l.moreActions} />}
+      {menu.length > 0 && <ActionMenu actions={menu} size={size} label={l.moreActions} className={collapsible ? FIELD_ACTIONS_WIDE : undefined} />}
+      {collapsible && (
+        <span data-slot="field-actions-collapsed" className={FIELD_ACTIONS_NARROW}>
+          <ActionMenu actions={[...edge.map(asAction), ...menu]} size={size} label={l.moreActions} />
+        </span>
+      )}
     </div>
   )
 }

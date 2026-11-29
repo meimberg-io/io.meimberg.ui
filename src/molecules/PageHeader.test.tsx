@@ -40,6 +40,16 @@ describe('PageHeader', () => {
     expect(container.querySelector('[data-slot="meta"]')).toHaveTextContent('3 members')
   })
 
+  it('wraps its actions where the header stacks and keeps them in one row beside the title', () => {
+    const {container} = renderWithUi(
+      <PageHeader title='X'>
+        <button type='button'>One</button>
+        <button type='button'>Two</button>
+      </PageHeader>,
+    )
+    expect(container.querySelector('[data-slot="actions"]')).toHaveClass('flex-wrap', 'sm:shrink-0')
+  })
+
   it('passes className and HTML attributes through to the root', () => {
     renderWithUi(<PageHeader title='X' className='mb-4' data-testid='header' />)
     const root = screen.getByTestId('header')

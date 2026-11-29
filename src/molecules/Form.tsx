@@ -26,6 +26,17 @@ function shortcutTarget(): HTMLFormElement | undefined {
   return shortcutForms.find(form => focused !== null && form.contains(focused)) ?? shortcutForms.at(-1)
 }
 
+/**
+ * Whether a submit event saves this form. Not: a submit that reaches it through a portal from a form of its own
+ * (e.g. the link form of the Markdown editor), and a click on a button that does not declare `type="submit"`, the
+ * default type of a button that a library or app control inside the form forgot to set.
+ */
+function isOwnSubmit(target: EventTarget, form: HTMLFormElement, event: Event): boolean {
+  if (target !== form) return false
+  const submitter = (event as Partial<SubmitEvent>).submitter
+  return !(submitter instanceof HTMLButtonElement && submitter.getAttribute('type') === null)
+}
+
 export function Form<Row, Values extends FieldValues, Output>({
   form,
   saveShortcut = true,
@@ -43,6 +54,16 @@ export function Form<Row, Values extends FieldValues, Output>({
     latest.current = form
     recordFormShared(form).saveFailedLabel = l.saveFailed
   })
+
+  const confirmLeave = guard.confirm
+  const control = form.methods.control
+  useLayoutEffect(() => {
+    const shared = recordFormShared({methods: {control}})
+    shared.confirmLeave = confirmLeave
+    return () => {
+      if (shared.confirmLeave === confirmLeave) shared.confirmLeave = null
+    }
+  }, [control, confirmLeave])
 
   const explicit = form.saveMode === 'explicit'
   useEffect(() => {
@@ -69,6 +90,7 @@ export function Form<Row, Values extends FieldValues, Output>({
         {...rest}
         onSubmit={event => {
           event.preventDefault()
+          if (!isOwnSubmit(event.target, event.currentTarget, event.nativeEvent)) return
           if (form.saveMode === 'explicit' && !form.saving) void form.submit()
         }}
       >

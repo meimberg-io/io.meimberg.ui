@@ -1,0 +1,459 @@
+// The record page (ST-03) with every zone on an invented service request. The
+// stories differ in how the record saves, how many sections it has and the
+// state it is in. Each one stands in an area with the height of the viewport,
+// like the main area of the app frame, so the save bar sticks to its bottom.
+// J and K page through the list, Escape goes back; below `lg` the property
+// column moves under the main area.
+
+import {useState} from 'react'
+import type {Decorator, Meta, StoryObj} from '@storybook/react-vite'
+import {expect, fireEvent, userEvent, within} from 'storybook/test'
+import {z} from 'zod'
+import {Badge} from '../atoms/Badge'
+import {useCollection} from '../hooks/use-collection'
+import {useRecordForm} from '../hooks/use-record-form'
+import type {Action} from '../lib/actions'
+import {defineFields} from '../lib/fields'
+import {actionInput, formValuesOf, type FormSaveResult} from '../lib/form'
+import {recordPaging, type RecordHistoryEntry, type RecordSection} from '../lib/record'
+import type {RecordPageProps, RecordSave} from '../lib/record-components'
+import {KpiTile} from '../molecules/KpiTile'
+import {CollectionSection} from '../organisms/CollectionSection'
+import {CollectionTable} from '../organisms/CollectionTable'
+import {RecordRows} from '../organisms/RecordRows'
+import {CheckCircle2, Clock, Timer, UserRoundPlus} from '../particles/icons'
+import {RecordPage} from './RecordPage'
+
+/** An area with a definite height that scrolls, as the main area of `AppShell` is. */
+const inMainArea: Decorator = Story => (
+  <div className="h-svh overflow-auto">
+    <Story />
+  </div>
+)
+
+const meta: Meta<typeof RecordPage> = {
+  title: '05 Templates/RecordPage',
+  component: RecordPage,
+  parameters: {layout: 'fullscreen'},
+  decorators: [inMainArea],
+}
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+// --- Invented data ---------------------------------------------------------------
+
+interface Part {
+  item: string
+  quantity: number | null
+  price: number | null
+}
+
+interface ServiceRequest {
+  id: string
+  number: string
+  title: string
+  description: string
+  category: string | null
+  location: string
+  status: string
+  priority: string | null
+  owner: {id: string; label: string} | null
+  due: string | null
+  estimate: number | null
+  tags: string[]
+  costCentre: string
+  approver: {id: string; label: string} | null
+  supplier: string
+  orderNumber: string
+  warranty: boolean
+  parts: Part[]
+}
+
+type RequestValues = Omit<ServiceRequest, 'id' | 'number' | 'status'>
+
+const people = [
+  {id: 'ana', label: 'Ana Lopez'},
+  {id: 'ben', label: 'Ben Okafor'},
+  {id: 'cleo', label: 'Cleo Brandt'},
+]
+
+const requestFields = defineFields<ServiceRequest>([
+  {id: 'title', label: 'Title', type: 'text', editable: true},
+  {id: 'description', label: 'Description', type: 'richText', editable: true},
+  {
+    id: 'category',
+    label: 'Category',
+    type: 'select',
+    editable: true,
+    options: [
+      {value: 'hardware', label: 'Hardware'},
+      {value: 'software', label: 'Software'},
+      {value: 'facility', label: 'Facility'},
+    ],
+  },
+  {id: 'location', label: 'Location', type: 'text', editable: true},
+  {
+    id: 'priority',
+    label: 'Priority',
+    type: 'select',
+    editable: true,
+    options: [
+      {value: 'urgent', label: 'Urgent', tone: 'destructive'},
+      {value: 'normal', label: 'Normal'},
+      {value: 'low', label: 'Low'},
+    ],
+  },
+  {id: 'owner', label: 'Owner', type: 'person', editable: true, options: people},
+  {id: 'due', label: 'Due', type: 'date', editable: true},
+  {id: 'estimate', label: 'Estimate', type: 'duration', editable: true},
+  {
+    id: 'tags',
+    label: 'Tags',
+    type: 'multiSelect',
+    editable: true,
+    options: [
+      {value: 'printer', label: 'Printer'},
+      {value: 'vendor', label: 'Vendor'},
+      {value: 'floor-2', label: 'Floor 2'},
+    ],
+  },
+  {id: 'costCentre', label: 'Cost centre', type: 'text', editable: true},
+  {id: 'approver', label: 'Approver', type: 'person', editable: true, options: people},
+  {id: 'supplier', label: 'Supplier', type: 'text', editable: true},
+  {id: 'orderNumber', label: 'Order number', type: 'text', editable: true},
+  {id: 'warranty', label: 'Under warranty', type: 'boolean', editable: true},
+])
+
+const partFields = defineFields<Part>([
+  {id: 'item', label: 'Item', type: 'text', editable: true, width: 260},
+  {id: 'quantity', label: 'Quantity', type: 'number', editable: true, aggregate: 'sum'},
+  {id: 'price', label: 'Price', type: 'currency', currency: 'EUR', editable: true, aggregate: 'sum'},
+])
+
+const serviceRequest: ServiceRequest = {
+  id: 'SR-10423',
+  number: 'SR-10423',
+  title: 'Printer on floor 2 jams on every second page',
+  description: 'Since Monday the printer next to the kitchen **jams** on every second page.\n\n- Paper tray 2 is affected\n- Tray 1 prints fine',
+  category: 'hardware',
+  location: 'Floor 2, kitchen',
+  status: 'active',
+  priority: 'urgent',
+  owner: people[1],
+  due: '2026-12-02',
+  estimate: 90,
+  tags: ['printer', 'floor-2'],
+  costCentre: 'CC-4100',
+  approver: people[2],
+  supplier: 'Office Supply Partners',
+  orderNumber: 'PO-58122',
+  warranty: true,
+  parts: [
+    {item: 'Fuser unit', quantity: 1, price: 189},
+    {item: 'Pickup roller', quantity: 2, price: 24},
+  ],
+}
+
+const requestSchema = z.object({
+  title: z.string().min(5, 'Describe the request in a few words'),
+  description: z.string(),
+  category: z.string().nullable(),
+  location: z.string().min(1, 'Name the location'),
+  priority: z.string().nullable(),
+  owner: z.object({id: z.string(), label: z.string()}).nullable(),
+  due: z.string().nullable(),
+  estimate: z.number().nullable(),
+  tags: z.array(z.string()),
+  costCentre: z.string().regex(/^CC-\d{4}$/, 'Use the form CC-1234'),
+  approver: z.object({id: z.string(), label: z.string()}).nullable(),
+  supplier: z.string(),
+  orderNumber: z.string(),
+  warranty: z.boolean(),
+  parts: z.array(
+    z.object({
+      item: z.string().min(1, 'Name the item'),
+      quantity: z.number({message: 'Enter a quantity'}).positive('Enter a quantity above zero'),
+      price: z.number({message: 'Enter a price'}).min(0, 'A price cannot be negative'),
+    }),
+  ),
+})
+
+const NOW = new Date('2026-11-29T12:00:00+01:00')
+const now = () => NOW
+
+const historyEntries: RecordHistoryEntry[] = [
+  {id: 'h5', kind: 'message', at: '2026-11-29T10:12:00+01:00', author: people[1], text: 'The fuser unit is ordered, delivery on **Tuesday**.'},
+  {id: 'h4', kind: 'change', at: '2026-11-29T09:40:00+01:00', author: people[1], changes: [{field: 'priority', from: 'normal', to: 'urgent'}]},
+  {id: 'h3', kind: 'change', at: '2026-11-28T15:05:00+01:00', author: people[0], changes: [{field: 'owner', from: null, to: people[1]}, {field: 'due', from: null, to: '2026-12-02'}]},
+  {id: 'h2', kind: 'message', at: '2026-11-28T14:58:00+01:00', author: people[0], text: 'Tray 1 prints fine, tray 2 jams. Probably the pickup roller.'},
+  {id: 'h1', kind: 'event', at: '2026-11-27T08:30:00+01:00', text: 'Created from an e-mail'},
+]
+
+const listIds = ['SR-10419', 'SR-10420', 'SR-10421', 'SR-10422', 'SR-10423', 'SR-10424', 'SR-10425']
+
+const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
+
+const saveFieldOnServer = async (): Promise<FormSaveResult> => {
+  await wait(500)
+  return {ok: true}
+}
+
+/** A server that also checks across fields: an order number needs a supplier, and the cost centre must exist. */
+async function submitOnServer(values: RequestValues): Promise<FormSaveResult> {
+  await wait(700)
+  const fieldErrors: Record<string, string[]> = {}
+  if (values.costCentre !== 'CC-4100') fieldErrors.costCentre = ['This cost centre does not exist']
+  if (values.orderNumber !== '' && values.supplier === '') fieldErrors.supplier = ['An order needs a supplier']
+  if (Object.keys(fieldErrors).length > 0) return {ok: false, message: 'The request was not saved.', fieldErrors}
+  return {ok: true}
+}
+
+// --- Actions --------------------------------------------------------------------
+
+interface HandOver {
+  owner: {id: string; label: string} | null
+  note: string
+}
+
+const handOver: Action = {
+  id: 'hand-over',
+  label: 'Hand over',
+  icon: UserRoundPlus,
+  input: actionInput<HandOver>({
+    description: 'The new owner gets a message with the note.',
+    fields: defineFields<HandOver>([
+      {id: 'owner', label: 'New owner', type: 'person', options: people},
+      {id: 'note', label: 'Note', type: 'text'},
+    ]),
+    schema: z.object({owner: z.object({id: z.string(), label: z.string()}, {message: 'Choose the new owner'}), note: z.string()}),
+    submit: async () => {
+      await wait(500)
+      return {ok: true}
+    },
+  }),
+}
+
+const headerActions: Action[] = [
+  {id: 'resolve', label: 'Resolve', icon: CheckCircle2, run: () => {}},
+  handOver,
+  {id: 'duplicate', label: 'Duplicate', run: () => {}},
+  {id: 'print', label: 'Print', run: () => {}},
+]
+
+interface TimeBooking {
+  minutes: number | null
+  activity: string
+}
+
+const bookTime: Action = {
+  id: 'book-time',
+  label: 'Book time',
+  input: actionInput<TimeBooking>({
+    submitLabel: 'Book',
+    fields: defineFields<TimeBooking>([
+      {id: 'minutes', label: 'Time', type: 'duration'},
+      {id: 'activity', label: 'Activity', type: 'text'},
+    ]),
+    schema: z.object({minutes: z.number({message: 'Enter the time'}).positive('Enter the time'), activity: z.string().min(1, 'Name the activity')}),
+    submit: async () => {
+      await wait(500)
+      return {ok: true}
+    },
+  }),
+}
+
+// --- Page -----------------------------------------------------------------------
+
+interface WorkLogEntry {
+  id: string
+  date: string
+  person: {id: string; label: string}
+  activity: string
+  minutes: number
+}
+
+const workLogFields = defineFields<WorkLogEntry>([
+  {id: 'date', label: 'Date', type: 'date'},
+  {id: 'person', label: 'Person', type: 'person', options: people},
+  {id: 'activity', label: 'Activity', type: 'text', primary: true},
+  {id: 'minutes', label: 'Time', type: 'duration', aggregate: 'sum'},
+])
+
+const workLog: WorkLogEntry[] = [
+  {id: 'w1', date: '2026-11-28', person: people[0], activity: 'Diagnosis at the device', minutes: 30},
+  {id: 'w2', date: '2026-11-29', person: people[1], activity: 'Ordered spare parts', minutes: 15},
+]
+
+function useWorkLog() {
+  return useCollection<WorkLogEntry>({id: 'work-log', fields: workLogFields, rows: workLog, getRowId: entry => entry.id})
+}
+
+const kpis = (
+  <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <KpiTile label="Time booked" value="0:45" icon={Timer} />
+    <KpiTile label="Estimate left" value="0:45" icon={Clock} />
+    <KpiTile label="Parts" value="237 €" />
+    <KpiTile label="Open for" value="2 days" tone="warning" />
+  </div>
+)
+
+type PageOverrides = Partial<RecordPageProps<ServiceRequest, RequestValues, RequestValues>>
+
+interface RequestPageProps extends PageOverrides {
+  save: RecordSave<RequestValues, RequestValues>
+  /** Builds the sections with the work log of the page. */
+  sectionsWith?: (workLogSection: RecordSection) => RecordSection[]
+}
+
+function RequestPage({save, sectionsWith = defaultSections, ...props}: RequestPageProps) {
+  const [current, setCurrent] = useState(serviceRequest.id)
+  const form = useRecordForm<ServiceRequest, RequestValues>({
+    fields: requestFields,
+    record: serviceRequest,
+    recordKey: serviceRequest.id,
+    defaultValues: {...(formValuesOf(requestFields, serviceRequest) as RequestValues), parts: serviceRequest.parts},
+    schema: requestSchema,
+    save,
+  })
+  const collection = useWorkLog()
+  const workLogSection: RecordSection = {
+    id: 'work-log',
+    title: 'Work log',
+    framed: false,
+    content: (
+      <CollectionSection title="Work log" collection={collection} actions={[{id: 'add-time', label: 'Add', run: () => {}}]}>
+        <CollectionTable aria-label="Work log" />
+      </CollectionSection>
+    ),
+  }
+  const paging = recordPaging(listIds, current)
+  return (
+    <RecordPage
+      form={form}
+      identifier={serviceRequest.number}
+      title={serviceRequest.title}
+      titleField="title"
+      status={<Badge tone="info">In progress</Badge>}
+      actions={headerActions}
+      back={{label: 'Service requests', onClick: () => {}}}
+      paging={paging === null ? null : {...paging, onNavigate: setCurrent}}
+      kpis={kpis}
+      sections={sectionsWith(workLogSection)}
+      properties={{
+        fields: ['priority', 'owner', {field: 'due', actions: ['now', 'clear']}, 'estimate', 'tags'],
+      }}
+      history={{
+        entries: historyEntries,
+        timeZone: 'Europe/Berlin',
+        now,
+        compose: {submit: async () => {
+          await wait(400)
+          return {ok: true}
+        }},
+      }}
+      {...props}
+    />
+  )
+}
+
+const partsSection: RecordSection = {
+  id: 'parts',
+  title: 'Spare parts',
+  content: (
+    <RecordRows<Part>
+      name="parts"
+      fields={partFields}
+      createRow={() => ({item: '', quantity: 1, price: 0})}
+      rowLabel={(row, index) => row.item || `Part ${index + 1}`}
+      aria-label="Spare parts"
+    />
+  ),
+}
+
+function defaultSections(workLogSection: RecordSection): RecordSection[] {
+  return [
+    {id: 'request', title: 'Request', fields: ['description']},
+    {id: 'classification', title: 'Classification', width: 'half', fields: ['category', 'location']},
+    {id: 'booking', title: 'Book time', width: 'half', action: bookTime},
+    {id: 'purchasing', title: 'Purchasing', columns: 3, fields: ['costCentre', 'approver', 'supplier', 'orderNumber', 'warranty']},
+    partsSection,
+    workLogSection,
+  ]
+}
+
+/** Nine sections: the page groups them into tabs, the two purchasing sections share one. */
+function nineSections(workLogSection: RecordSection): RecordSection[] {
+  return [
+    {id: 'request', title: 'Request', fields: ['description']},
+    {id: 'classification', title: 'Classification', columns: 2, fields: ['category', 'location']},
+    {id: 'purchasing', title: 'Purchasing', tab: 'Purchasing', width: 'half', fields: ['costCentre', 'approver']},
+    {id: 'supplier', title: 'Supplier', tab: 'Purchasing', width: 'half', fields: ['supplier', 'orderNumber', 'warranty']},
+    partsSection,
+    {id: 'booking', title: 'Book time', action: bookTime},
+    workLogSection,
+    {id: 'documents', title: 'Documents', content: <p className="body-sm text-muted-foreground">No documents attached yet.</p>},
+    {id: 'notes', title: 'Internal notes', content: <p className="body-sm text-muted-foreground">Only the service team sees this section.</p>},
+  ]
+}
+
+// --- Stories --------------------------------------------------------------------
+
+/**
+ * Saves per field: a field reads as text and becomes its input on click, Enter or F2; it saves when the user is
+ * done with it. No save bar. The title is edited in place; J and K page through the list.
+ */
+export const PerField: Story = {
+  render: () => <RequestPage save={{mode: 'field', saveField: saveFieldOnServer, saveRow: saveFieldOnServer}} />,
+}
+
+/**
+ * Saves explicitly: the inputs stand open, the save bar appears with the first change, Cmd+S saves. The server
+ * refuses the changed cost centre and an order number without supplier; the overview above the sections jumps to
+ * each field.
+ */
+export const ExplicitWithServerErrors: Story = {
+  render: () => <RequestPage save={{mode: 'explicit', submit: submitOnServer}} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement)
+    // `userEvent.type` does not reach a controlled input in the browser of Storybook; the values come as input events.
+    fireEvent.input(await canvas.findByLabelText('Cost centre'), {target: {value: 'CC-4999'}})
+    fireEvent.input(canvas.getByLabelText('Supplier'), {target: {value: ''}})
+    await userEvent.click(await canvas.findByRole('button', {name: 'Save'}))
+    const summary = await canvas.findByRole('alert', {}, {timeout: 3000})
+    await expect(summary).toHaveTextContent('The request was not saved.')
+    await expect(within(summary).getByRole('button', {name: /Cost centre/})).toBeInTheDocument()
+  },
+}
+
+/** Nine sections, from the eighth on in tabs; Supplier shares the tab of Purchasing. Errors jump into closed tabs. */
+export const WithTabs: Story = {
+  render: () => <RequestPage save={{mode: 'explicit', submit: submitOnServer}} sectionsWith={nineSections} kpis={undefined} />,
+}
+
+/** The tabs on a narrow screen: those that do not fit move into "More"; a tab with an error shows a mark. */
+export const WithTabsNarrow: Story = {
+  globals: {viewport: {value: 'mobile1', isRotated: false}},
+  render: () => <RequestPage save={{mode: 'explicit', submit: submitOnServer}} sectionsWith={nineSections} kpis={undefined} />,
+}
+
+/** Below `lg` every section takes the full width and the property column stands under the main area. */
+export const Narrow: Story = {
+  globals: {viewport: {value: 'mobile1', isRotated: false}},
+  render: () => <RequestPage save={{mode: 'field', saveField: saveFieldOnServer, saveRow: saveFieldOnServer}} />,
+}
+
+/** The record loads: back link and paging stand, the zones show placeholders. */
+export const Loading: Story = {
+  render: () => <RequestPage save={{mode: 'field', saveField: saveFieldOnServer}} loading title="" />,
+}
+
+/** Loading failed; the retry runs the app's loader. */
+export const LoadError: Story = {
+  render: () => <RequestPage save={{mode: 'field', saveField: saveFieldOnServer}} error={{onRetry: () => {}}} title="" />,
+}
+
+/** The record does not exist; the user pages on or goes back to the list. */
+export const NotFound: Story = {
+  render: () => <RequestPage save={{mode: 'field', saveField: saveFieldOnServer}} notFound title="" />,
+}

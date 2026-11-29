@@ -27,6 +27,8 @@ export interface ListPageContextValue<Row> {
   claimSums?: () => () => void
   /** The side panel of the page; the toolbar holds its toggle from `md` on. */
   aside?: ListPageAside
+  /** The entry open beside the content, as in a list with detail (ST-02): the content marks it and keeps it in view. */
+  openRowId?: string | null
 }
 
 export interface ListPageAside {

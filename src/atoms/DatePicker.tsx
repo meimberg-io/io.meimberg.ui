@@ -24,6 +24,7 @@ import {CalendarDays, X, Sun, Armchair, CalendarClock, Ban} from '../particles/i
 import {Calendar} from '../ui/calendar'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {cn} from '../lib/cn'
+import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
 import {CONTROL_SIZE, type IconComponent} from '../lib/variants'
 import {formatAbsoluteDate} from '../lib/datetime'
 import {useFormFieldId} from '../molecules/FormField'
@@ -204,6 +205,7 @@ export function DatePicker({
             size === undefined ? DEFAULT_SIZE_CLASS : SIZE_CLASS[size],
             'hover:bg-accent/50 focus:outline-none',
             'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-background',
+            FIELD_INVALID_CLASS,
             showClear && (size === 'sm' ? 'pr-[30px]' : 'pr-[34px]'),
             className,
           )}

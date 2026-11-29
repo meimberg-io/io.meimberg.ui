@@ -1272,3 +1272,34 @@ describe('rich text, files and tags', () => {
     expect(card.getByRole('list')).toHaveTextContent('Offer.pdfPhoto.jpgPlan.png')
   })
 })
+
+describe('current row', () => {
+  it('marks the row open elsewhere and makes it the row the Tab key enters on', () => {
+    const {rerender} = render(<Table currentRowId="C" />)
+    const row = (id: string) => bodyRows().find(element => element.dataset.key === `row:${id}`)!
+    expect(row('C')).toHaveAttribute('aria-current', 'true')
+    expect(row('C')).toHaveAttribute('tabindex', '0')
+    expect(row('A')).not.toHaveAttribute('aria-current')
+    expect(row('A')).toHaveAttribute('tabindex', '-1')
+
+    rerender(<Table currentRowId="D" />)
+    expect(row('D')).toHaveAttribute('aria-current', 'true')
+    expect(row('C')).not.toHaveAttribute('aria-current')
+  })
+
+  it('scrolls the current row into view when it changes', () => {
+    const scrolled: string[] = []
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      scrolled.push((this as HTMLElement).dataset.key ?? '')
+    })
+    const {rerender} = render(<Table />)
+    expect(scrolled).toEqual([])
+    rerender(<Table currentRowId="B" />)
+    expect(scrolled).toEqual(['row:B'])
+  })
+
+  it('marks no row without a current row', () => {
+    render(<Table />)
+    expect(document.querySelector('[aria-current]')).toBeNull()
+  })
+})

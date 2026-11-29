@@ -15,6 +15,7 @@ import {useId, useMemo, useRef, useState, type KeyboardEvent} from 'react'
 import {useLabels} from '../i18n/context'
 import {fillLabel} from '../internal/data-table/labels'
 import {cn} from '../lib/cn'
+import {FIELD_INVALID_FRAME_CLASS} from './internal/fieldInvalid'
 import type {FieldOption} from '../lib/fields'
 import type {TagInputLabels, TagInputProps} from '../lib/record-components'
 import {useFormFieldId, useFormFieldLabelId} from '../molecules/FormField'
@@ -183,7 +184,8 @@ export function TagInput({
             // `focus-ring` draws the ring of an open control; the input inside has the focus.
             data-open={focused || undefined}
             className={cn(
-              'field-shell focus-ring h-auto min-h-field cursor-text flex-wrap gap-1 py-1 data-invalid:border-destructive',
+              'field-shell focus-ring h-auto min-h-field cursor-text flex-wrap gap-1 py-1',
+              FIELD_INVALID_FRAME_CLASS,
               disabled && 'cursor-not-allowed opacity-50',
               className,
             )}

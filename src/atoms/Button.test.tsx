@@ -13,6 +13,21 @@ describe('Button', () => {
     expect(button.className).toContain('bg-primary')
   })
 
+  it('is a plain button unless it says submit, and leaves the type to the child with asChild', () => {
+    render(
+      <>
+        <Button>Plain</Button>
+        <Button type="submit">Send</Button>
+        <Button asChild>
+          <a href="/x">Link</a>
+        </Button>
+      </>,
+    )
+    expect(screen.getByRole('button', {name: 'Plain'})).toHaveAttribute('type', 'button')
+    expect(screen.getByRole('button', {name: 'Send'})).toHaveAttribute('type', 'submit')
+    expect(screen.getByRole('link', {name: 'Link'})).not.toHaveAttribute('type')
+  })
+
   it('maps sizes to the control scale', () => {
     const heights = [['xs', 'h-6.5'], ['sm', 'h-8'], ['md', 'h-9'], ['lg', 'h-10']] as const
     for (const [size, cls] of heights) {

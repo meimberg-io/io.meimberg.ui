@@ -3,6 +3,7 @@
 
 import {cn} from '../../lib/cn'
 import {CONTROL_SIZE} from '../../lib/variants'
+import {FIELD_INVALID_CLASS} from './fieldInvalid'
 
 /** `sm`: 32 px, `w-auto`. `lg`: fixed 40 px, `w-full`. */
 export type PickerSize = 'sm' | 'lg'
@@ -21,6 +22,7 @@ export function pickerTriggerClass(size: PickerSize | undefined, className: stri
     size === undefined ? DEFAULT_SIZE_CLASS : SIZE_CLASS[size],
     'hover:bg-accent/50 focus:outline-none',
     'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-background',
+    FIELD_INVALID_CLASS,
     className,
   )
 }
