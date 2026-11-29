@@ -1,36 +1,11 @@
-import {existsSync, readFileSync} from 'node:fs'
+import {readFileSync} from 'node:fs'
 import path from 'node:path'
 import {describe, expect, it} from 'vitest'
+import {z} from 'zod'
 import * as collection from './collection'
+import {runtimeModules} from './internal/module-graph'
 
 const SOURCE = path.resolve(process.cwd(), 'src')
-
-/** The source file a relative import of `from` names. */
-function resolve(from: string, specifier: string): string {
-  const base = path.resolve(path.dirname(from), specifier)
-  const found = [`${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts')].find(candidate => existsSync(candidate))
-  if (found === undefined) throw new Error(`Cannot resolve "${specifier}" from ${from}`)
-  return found
-}
-
-/** Every module the entry loads at run time: relative imports and re-exports, without type-only ones. */
-function runtimeModules(entry: string): {files: string[]; packages: string[]} {
-  const files = new Set<string>()
-  const packages = new Set<string>()
-  const queue = [entry]
-  while (queue.length > 0) {
-    const file = queue.pop()!
-    if (files.has(file)) continue
-    files.add(file)
-    const source = readFileSync(file, 'utf8')
-    for (const match of source.matchAll(/^(?:import|export)\s+(?!type\b)[^'"]*?from\s+['"]([^'"]+)['"]/gm)) {
-      const specifier = match[1]!
-      if (specifier.startsWith('.')) queue.push(resolve(file, specifier))
-      else packages.add(specifier)
-    }
-  }
-  return {files: [...files], packages: [...packages]}
-}
 
 describe('@meimberg/ui/collection', () => {
   it('exports what a server needs to answer the state of a list', () => {
@@ -76,9 +51,73 @@ describe('@meimberg/ui/collection', () => {
     expect(collection.formatFieldText(fields[0]!, 'a', {locale: 'en-US'})).toBe('Amber')
   })
 
+  it('exports what a server action of a form and a record page need', () => {
+    for (const name of [
+      'validateSchema',
+      'formErrorsFromIssues',
+      'formErrorsFor',
+      'nestFieldErrors',
+      'normalizeSaveResult',
+      'saveFailure',
+      'orderFormErrors',
+      'formValuesOf',
+      'emptyFieldValue',
+      'resolveDependentChange',
+      'isFieldLocked',
+      'fieldOptionsFor',
+      'fieldActionPresetValue',
+      'resolveFieldEntries',
+      'actionInput',
+      'recordSectionLayout',
+      'sectionOfField',
+      'recordPaging',
+      'idAfter',
+      'historyDays',
+    ]) {
+      expect(typeof (collection as Record<string, unknown>)[name], name).toBe('function')
+    }
+  })
+
+  it('keeps the helpers of the form state and the leave guard out', () => {
+    for (const name of ['issueName', 'isWithin', 'dependencyContextOf', 'fieldPlacementOf', 'tabOfSection', 'requestLeave', 'registerLeaveGuard', 'useRecordForm']) {
+      expect(collection, name).not.toHaveProperty(name)
+    }
+  })
+
+  it('answers a field-wise save as a server action does', async () => {
+    interface Request {
+      id: string
+      title: string
+      hours: number | null
+    }
+    const fields = collection.defineFields<Request>([
+      {id: 'title', label: 'Titel', type: 'text', editable: true},
+      {id: 'hours', label: 'Stunden', type: 'duration', editable: true},
+    ])
+    const schema = z.object({title: z.string().min(1, 'Titel fehlt'), hours: z.number().nullable()})
+    const current: Request = {id: 'r-1', title: 'Drucker', hours: 30}
+
+    async function saveField(name: string, value: unknown): Promise<collection.FormSaveResult> {
+      const parsed = await collection.validateSchema(schema, {...collection.formValuesOf(fields, current), [name]: value})
+      if (!parsed.ok) return {ok: false, ...collection.formErrorsFor(collection.formErrorsFromIssues(parsed.issues), name)}
+      return {ok: true, record: {...current, [name]: value}}
+    }
+
+    expect(collection.normalizeSaveResult(await saveField('title', ''))).toEqual({ok: false, errors: {formErrors: [], fieldErrors: {title: ['Titel fehlt']}}})
+    expect(collection.normalizeSaveResult(await saveField('hours', 45))).toEqual({ok: true, record: {id: 'r-1', title: 'Drucker', hours: 45}})
+    expect(collection.saveFailure(new Error('Gesperrt'), 'Speichern fehlgeschlagen')).toEqual({ok: false, errors: {formErrors: ['Gesperrt'], fieldErrors: {}}})
+  })
+
+  it('pages through the list a record was opened from', () => {
+    const paging = collection.recordPaging(['a', 'b', 'c'], 'b', {href: id => `/requests/${id}`})
+    expect(paging).toEqual({position: 2, total: 3, previous: {id: 'a', href: '/requests/a'}, next: {id: 'c', href: '/requests/c'}})
+    expect(collection.idAfter(['a', 'b', 'c'], 'b', ['a', 'c'])).toBe('c')
+  })
+
   it('loads no client module and no React', () => {
     const {files, packages} = runtimeModules(path.join(SOURCE, 'collection.ts'))
     expect(files.length).toBeGreaterThan(5)
+    for (const module of ['lib/form.ts', 'lib/record.ts']) expect(files, module).toContain(path.join(SOURCE, module))
     for (const file of files) {
       expect(readFileSync(file, 'utf8'), path.relative(SOURCE, file)).not.toMatch(/^\s*['"]use client['"]/m)
       expect(path.extname(file), path.relative(SOURCE, file)).toBe('.ts')

@@ -1,0 +1,75 @@
+// Owned by area forms — the data and pure functions of forms and record pages:
+// validation against a Standard Schema, errors, the result of a save, values
+// from a record, dependent fields, field actions, sections, paging and history.
+//
+// No module behind this file is a client module or imports React at run time,
+// so `@meimberg/ui/collection` re-exports it for server actions and route
+// handlers. The root entry exports the same names next to the components.
+export {
+  actionInput,
+  emptyFieldValue,
+  fieldActionPresetValue,
+  fieldOptionsFor,
+  formErrorsFor,
+  formErrorsFromIssues,
+  formValuesOf,
+  isFieldLocked,
+  nestFieldErrors,
+  normalizeSaveResult,
+  orderFormErrors,
+  resolveDependentChange,
+  resolveFieldEntries,
+  saveFailure,
+  validateSchema,
+} from '../lib/form'
+export type {
+  ActionInput,
+  ActionInputSpec,
+  DependentReset,
+  FieldAction,
+  FieldActionContext,
+  FieldActionEntry,
+  FieldActionPreset,
+  FieldAppearance,
+  FieldDisplayContext,
+  FieldEdgeActions,
+  FieldEditorContext,
+  FieldEntry,
+  FieldPlacement,
+  FormErrorEntry,
+  FormErrors,
+  FormIssue,
+  FormSaveResult,
+  NestedFieldError,
+  NormalizedSaveResult,
+  ResolvedFieldEntry,
+  SchemaInput,
+  SchemaOutput,
+  SchemaValidation,
+  StandardSchema,
+  StandardSchemaIssue,
+  StandardSchemaPathSegment,
+  StandardSchemaProps,
+  StandardSchemaResult,
+} from '../lib/form'
+
+export {historyDays, idAfter, recordPaging, recordSectionLayout, sectionOfField} from '../lib/record'
+export type {
+  HistoryDaysOptions,
+  RecordActionSection,
+  RecordBack,
+  RecordContentSection,
+  RecordFieldChange,
+  RecordFieldsLayout,
+  RecordFieldsSection,
+  RecordHistoryDay,
+  RecordHistoryEntry,
+  RecordHistoryKind,
+  RecordPaging,
+  RecordPagingOptions,
+  RecordPagingTarget,
+  RecordSection,
+  RecordSectionLayout,
+  RecordSectionWidth,
+  RecordTab,
+} from '../lib/record'

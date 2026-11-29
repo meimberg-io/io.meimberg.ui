@@ -11,7 +11,8 @@
 //
 // Lucide-Icons sind bewusst NICHT hier, sondern im separaten Barrel
 // `@meimberg/ui/icons` (Namens-Kollisionen: Pill/Tag/Donut).
-// Schwere Bundles (markdown-editor = TipTap) sind NICHT hier, nur via Subpath.
+// Heavy bundles (markdown-editor and RichTextField load TipTap) are not here,
+// only on their subpaths; `index.test.ts` checks the module graph for it.
 export * from './exports/core'
 export * from './exports/selects'
 export * from './exports/badges'

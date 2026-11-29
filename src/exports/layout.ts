@@ -43,3 +43,13 @@ export * from '../organisms/ListAside'
 export * from '../organisms/ListFooter'
 export * from '../organisms/Toolbar'
 export * from '../organisms/ViewTabs'
+
+// Record page and list with detail (S-04).
+export * from '../organisms/RecordHistory'
+export {RecordPage} from '../templates/RecordPage'
+export type {RecordPageLabels, RecordPageProps, RecordProperties} from '../templates/RecordPage'
+export * from '../templates/ListDetailPage'
+export {DetailPanel} from '../organisms/DetailPanel'
+export type {DetailPanelLabels, DetailPanelProps} from '../organisms/DetailPanel'
+export {ListDetailProvider, useListDetail} from '../hooks/list-detail-context'
+export type {ListDetailContextValue, ListDetailProviderProps} from '../hooks/list-detail-context'

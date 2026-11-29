@@ -27,3 +27,43 @@ export * from '../molecules/SelectableTile'
 export * from '../molecules/TileGrid'
 export * from '../organisms/FormDialog'
 export * from '../organisms/IconUploadCropDialog'
+
+// Record and form (S-04): the form state, its inputs and the form page.
+export * from './record-data'
+export {useRecordForm} from '../hooks/use-record-form'
+export type {
+  ExplicitSave,
+  ExplicitSaveContext,
+  FieldChange,
+  FieldSave,
+  FieldSaveStatus,
+  RecordForm,
+  RecordRowChange,
+  RecordSave,
+  RecordSaveMode,
+  UseRecordForm,
+  UseRecordFormOptions,
+} from '../hooks/use-record-form'
+export * from '../hooks/use-leave-guard'
+export {requestLeave} from '../lib/leave-guard'
+export * from '../molecules/Form'
+export * from '../molecules/FormErrorSummary'
+export * from '../molecules/SaveBar'
+export {FieldActions, FieldInput} from '../molecules/FieldInput'
+export type {FieldActionsLabels, FieldActionsProps, FieldInputProps} from '../molecules/FieldInput'
+// RichTextField loads TipTap — only per subpath `@meimberg/ui/molecules/rich-text-field`;
+// `FieldInput` and `RecordField` load it lazily for a `richText` field.
+export type {RichTextFieldLabels, RichTextFieldProps} from '../molecules/RichTextField'
+export {FileField} from '../atoms/FileField'
+export type {FileFieldLabels, FileFieldProps} from '../atoms/FileField'
+export * from '../atoms/TagInput'
+export {RecordField, RecordFieldScope} from '../molecules/RecordField'
+export type {RecordFieldEdits, RecordFieldLabels, RecordFieldProps, RecordFieldScopeProps} from '../molecules/RecordField'
+export * from '../molecules/RecordFields'
+export {RecordRows} from '../organisms/RecordRows'
+export type {RecordRowsLabels, RecordRowsProps} from '../organisms/RecordRows'
+export {ActionInputDialog, ActionInputHostProvider} from '../organisms/ActionInputDialog'
+export type {ActionInputDialogProps, ActionInputHost} from '../organisms/ActionInputDialog'
+export * from '../organisms/ActionInputForm'
+export {FormPage} from '../templates/FormPage'
+export type {FormPageLabels, FormPageProps, FormPageSection} from '../templates/FormPage'

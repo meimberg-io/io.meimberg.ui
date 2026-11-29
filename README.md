@@ -11,10 +11,10 @@ Fünf Ebenen nach Atomic Design, geschnitten nach **Komposition**. Was eine Mask
 | Ebene | Ordner | Inhalt |
 | --- | --- | --- |
 | Particles | `src/particles/` | Tokens (`tokens/`) und Grundelemente ohne Bedienung: `Text`, `Heading`, `Icon`, `IconByName`, `icons`, `Logo`, `Surface`, `Stack`, `Grid`, `PageContainer`, `ScrollableContent` |
-| Atoms | `src/atoms/` | Ein Element: Controls (`Button`, `IconButton`, `Select`, `Combobox`, `TextField`, `Checkbox`, `Switch`, `DatePicker`, `SearchInput`, `SegmentedControl`, `Chip`, …) und Anzeige (`Badge`, `Avatar`, `Donut`, `Sparkline`, …) |
-| Molecules | `src/molecules/` | Kompositionen aus mehreren Elementen: `FormField`, `FormRow`, `FormSection`, `FormActions`, `KpiTile`, `EmptyState`, `PageHeader`, `EditableSection`, … |
-| Organisms | `src/organisms/` | Große Kompositionen, die eine Zone füllen: `AppSidebar`, `Breadcrumbs`, `UserMenu`, `FormDialog`, `DataTable`, `RowList`, `CollectionTable`, `CollectionList`, `CollectionTiles`, `CollectionSection`, `IconUploadCropDialog`, `markdown-editor`, … |
-| Templates | `src/templates/` | Rahmen und Seitentypen: `AppShell`, `SubNavLayout`, `Page`, `ListPage` |
+| Atoms | `src/atoms/` | Ein Element: Controls (`Button`, `IconButton`, `Select`, `Combobox`, `TextField`, `Checkbox`, `Switch`, `DatePicker`, `SearchInput`, `SegmentedControl`, `Chip`, `TagInput`, `FileField`, …) und Anzeige (`Badge`, `Avatar`, `Donut`, `Sparkline`, …) |
+| Molecules | `src/molecules/` | Kompositionen aus mehreren Elementen: `FormField`, `FormRow`, `FormSection`, `FormActions`, `Form`, `FormErrorSummary`, `SaveBar`, `FieldInput`, `RecordField`, `RecordFields`, `RichTextField`, `KpiTile`, `EmptyState`, `PageHeader`, `EditableSection`, … |
+| Organisms | `src/organisms/` | Große Kompositionen, die eine Zone füllen: `AppSidebar`, `Breadcrumbs`, `UserMenu`, `FormDialog`, `DataTable`, `RowList`, `CollectionTable`, `CollectionList`, `CollectionTiles`, `CollectionSection`, `RecordRows`, `RecordHistory`, `DetailPanel`, `ActionInputDialog`, `ActionInputForm`, `IconUploadCropDialog`, `markdown-editor`, … |
+| Templates | `src/templates/` | Rahmen und Seitentypen: `AppShell`, `SubNavLayout`, `Page`, `ListPage`, `ListDetailPage`, `RecordPage`, `FormPage` |
 
 `src/ui/` ist keine Ebene. Dort liegen nur die unveränderten shadcn- und Radix-Primitives (Dialog, Popover, Sheet, Sidebar, Card, …). Eigenbauten liegen nie dort; Abweichungen von Upstream stehen unter „Vendor-Änderungen".
 
@@ -24,14 +24,14 @@ Fünf Ebenen nach Atomic Design, geschnitten nach **Komposition**. Was eine Mask
 | --- | --- |
 | `@meimberg/ui` | Root-Barrel: alle Atoms, Molecules und Organisms außer den schweren Subpaths unten, dazu `cn`, `useIsMobile`, `UiProviders`, die i18n-Hooks, `Toaster`/`toast` und die Vokabular-Typen (`ControlSize`, `Tone`, `Breakpoint`, `IconComponent`). |
 | `@meimberg/ui/icons` | Lucide-Icons plus semantische Aliase (`SaveIcon`, `DeleteIcon`, `EditIcon`, `AddIcon`, `CloseIcon`, `CancelIcon`, `OpenExternalIcon`); separates Barrel wegen Namens-Kollisionen. Der frühere Pfad `@meimberg/ui/atoms/icons` bleibt als Alias gültig. |
-| `@meimberg/ui/organisms/markdown-editor` · `@meimberg/ui/molecules/markdown-renderer` · `@meimberg/ui/molecules/icon-picker` | Schwere Bundles (TipTap, react-markdown, komplette Lucide-Registry) — bewusst nur per Subpath. |
+| `@meimberg/ui/organisms/markdown-editor` · `@meimberg/ui/molecules/rich-text-field` · `@meimberg/ui/molecules/markdown-renderer` · `@meimberg/ui/molecules/icon-picker` | Schwere Bundles (TipTap, react-markdown, komplette Lucide-Registry) — bewusst nur per Subpath. `FieldInput` und `RecordField` laden `RichTextField` erst, wenn ein Feld `richText` erscheint. Den Renderer bringen `RecordHistory` und damit `RecordPage` für Mitteilungen mit. |
 | `@meimberg/ui/ui/*` | Einzelne Vendor-Primitives (`dialog`, `popover`, `card`, `alert-dialog`, …) für Fälle ohne eigene Komponente. |
 | `@meimberg/ui/providers` | Provider-Contract (`UiProviders`). |
 | `@meimberg/ui/i18n/de` | Deutsches Sprachpaket (`de` für `<UiProviders {...de}>`). |
 | `@meimberg/ui/tokens` | Foundations/Preset (Tailwind-v4-Tokens, Custom-Variants, Base-Resets, Utilities) — als CSS `@import`. |
 | `@meimberg/ui/themes/demo` | Erfundenes Demo-Theme als Vorlage für ein eigenes Theme (siehe „Themes, Dichte, Bewegung"). |
-| `@meimberg/ui/collection` | Der reine Teil ohne React und ohne Client-Code: Felddefinitionen, Zustand einer Sammlung, Adresse (`parseCollection`, `serializeCollection`), `applyFilters`, `applySearch` und die Formate. Für Server-Komponenten, Route-Handler und Skripte; dieselben Namen exportiert auch das Root-Barrel. |
-| `@meimberg/ui/next` | Next.js-Adapter: `useUrlCollection` hält den Zustand einer Sammlung in der Adresse (`next/navigation`). Der einzige Pfad mit Next-Importen; `next` ist dafür optionaler Peer (`>=15`). |
+| `@meimberg/ui/collection` | Der reine Teil ohne React und ohne Client-Code: Felddefinitionen, Zustand einer Sammlung, Adresse (`parseCollection`, `serializeCollection`), `applyFilters`, `applySearch`, die Formate und die Daten des Formulars und der Datensatzseite (`validateSchema`, `formErrorsFromIssues`, `formErrorsFor`, `FormSaveResult`, `recordPaging`, …). Für Server-Komponenten, Server-Aktionen, Route-Handler und Skripte; dieselben Namen exportiert auch das Root-Barrel. |
+| `@meimberg/ui/next` | Next.js-Adapter: `useUrlCollection` hält den Zustand einer Sammlung in der Adresse (`next/navigation`), `useUrlDetail` den geöffneten Eintrag einer `ListDetailPage` (`?open=`), `useGuardedRouter` ist der Router, der vor dem Verlassen ungespeicherter Änderungen fragt. Der einzige Pfad mit Next-Importen; `next` ist dafür optionaler Peer (`>=15`). |
 | `@meimberg/ui/eslint` | ESLint-Regeln für Apps (siehe § ESLint-Regeln für Apps). |
 | `@meimberg/ui/styles.css` | Stylesheet des DS-Storybooks (Tailwind + Tokens + Radix-Animationen). |
 | `@meimberg/ui/testing` · `@meimberg/ui/testing/setup` | Test-Helper (`renderWithUi`) und Vitest-Setup (jest-dom + jsdom-Polyfills), siehe „Testen in Apps". |
@@ -259,13 +259,15 @@ export const orderFields = defineFields<Order>([
 | Feldtyp | Wert | Eingabe |
 | --- | --- | --- |
 | `text` | `string` | `TextField` |
+| `richText` | Markdown als `string` | `RichTextField`; in Zelle, Suche und Filter als Klartext |
 | `number`, `currency`, `percent` | `number` | `NumberField`, `CurrencyField`, `PercentField` |
 | `duration` | Minuten als `number` | `DurationField` |
 | `date`, `time`, `month` | `YYYY-MM-DD`, `HH:mm`, `YYYY-MM` | `DatePicker`, `TimeField`, `MonthPicker` |
 | `dateRange` | `{from, to}` | `DateRangePicker` mit Voreinstellungen |
-| `select`, `multiSelect` | `string`, `string[]` | `Select`, `MultiSelect` |
+| `select`, `multiSelect` | `string`, `string[]` | `Select`, `MultiSelect`; `multiSelect` mit `create` oder `input: 'tags'` als `TagInput` |
 | `reference`, `person` | `{id, label, imageUrl?}`, genau ein Datensatz | `Combobox` mit `loadItems` (Suche gegen den Server) |
 | `boolean` | `boolean` | Checkbox, Schalter |
+| `files` | `FieldFile[]` (`{id, name, size?, type?, url?}`) | `FileField`; in der Zelle Anzahl und Name, im Filter leer und nicht leer, nie gruppierbar |
 
 Was ein Feld über seinen Typ hinaus sagt:
 
@@ -300,7 +302,7 @@ cells={{
 }}
 ```
 
-**Aktion.** Eine Aktion ist ein Datensatz (`Action`: `id`, `label`, `icon`, `shortcut`, `tone`, `disabled`, `run` oder `href`). `ActionButton` rendert eine, `ActionMenu` eine Liste. Eine Zeile hat nach `RowActions` höchstens eine direkte Aktion (`primary`) und ein Menü (`menu`).
+**Aktion.** Eine Aktion ist ein Datensatz (`Action`: `id`, `label`, `icon`, `shortcut`, `tone`, `disabled`, `run` oder `href`). `ActionButton` rendert eine, `ActionMenu` eine Liste. Eine Zeile hat nach `RowActions` höchstens eine direkte Aktion (`primary`) und ein Menü (`menu`). Mit `input` fragt eine Aktion vor dem Ausführen eine kleine Eingabe ab, siehe „Datensatz und Formular".
 
 Mit `children` hat eine Aktion Unteraktionen, etwa je Zielstatus eine unter „Status setzen". Sie läuft dann nicht selbst: Im Menü und im Kontextmenü ist sie ein Untermenü, als `ActionButton` öffnet sie ein Menü ihrer Unteraktionen. Das gilt überall, wo Aktionen stehen, also im Seitenkopf, in der Werkzeugleiste, an der Zeile, in der Auswahlleiste und im Gruppenkopf. Eine Aktion ohne sichtbare Unteraktion entfällt. `primary: true` an einer Aktion zeigt sie dort als Knopf, wo eine Liste von Aktionen sonst im Menü steht (Gruppenkopf).
 
@@ -420,6 +422,193 @@ const orders = useCollection({...config, id: 'orders', rows, getRowId, onUserVie
 ```
 
 `views` sind die mitgelieferten Ansichten, jede mit `readonly: true`, `userViews` die eigenen des Benutzers; `useUrlCollection` braucht beide, sonst lässt sich eine eigene Ansicht nicht aktivieren. `prefix` und `history` (`'replace'` oder `'push'`) gehen nur an `useUrlCollection`. Stehen zwei Sammlungen auf einer Seite, bekommt jede ihr `prefix`; ihre Änderungen bauen aufeinander auf, auch wenn die Navigation der ersten noch unterwegs ist. Eine Server-Komponente liest dieselbe Adresse mit `parseCollection` und denselben `fields`, `views`, `defaults`, `defaultView`, `viewTypes` und `prefix`.
+
+## Datensatz und Formular
+
+Ein Datensatz wird aus denselben Felddefinitionen bearbeitet, aus denen die Tabelle ihre Spalten bildet. `useRecordForm` hält den Zustand, die Seitentypen `RecordPage` (`ST-03`), `FormPage` und `FormDialog` (`ST-04`) und `ListDetailPage` mit `DetailPanel` (`ST-02`) zeigen ihn. Geprüft wird über [Standard Schema](https://standardschema.dev); zod 3.25 und zod 4 erfüllen es, die Bibliothek importiert zod nicht.
+
+**Formularzustand.** `useRecordForm` bindet react-hook-form an Felder, Schema und eine Speicherweise und liefert ein `RecordForm`. Jeder Baustein dieses Abschnitts liest es aus seiner Prop `form` oder aus dem umgebenden `Form`.
+
+```tsx
+'use client'
+
+const form = useRecordForm({
+  fields: requestFields,
+  record: request,
+  recordKey: request.id,
+  schema: requestSchema,
+  save: {mode: 'field', saveField: ({name, value}) => saveRequestField(request.id, name, value)},
+})
+```
+
+| Option | Wirkung |
+| --- | --- |
+| `fields` | Die Felder des Datensatzes; ihre Kennungen sind die Namen der Werte. |
+| `record` | Der gespeicherte Datensatz. Ohne ihn legt das Formular einen an. |
+| `recordKey` | Kennung des Datensatzes. Ändert sie sich, beginnt das Formular neu aus `record` und verwirft, was es hält. Ohne sie beginnt es neu, wenn `record` ein anderes Objekt ist und das Formular keine Änderungen hält. |
+| `defaultValues` | Startwerte; Vorgabe `formValuesOf(fields, record)`. |
+| `schema` | Ein Standard Schema. Ein- und Ausgabetyp leiten sich daraus ab; der Server prüft beim Speichern noch einmal. |
+| `resolver` | Ein Resolver von react-hook-form statt `schema`, etwa `zodResolver` mit eigenen Optionen. |
+| `save` | `{mode: 'field', saveField, saveRow?}` oder `{mode: 'explicit', submit}`, siehe unten. |
+| `leaveGuard` | Fragt vor dem Verlassen ungespeicherter Änderungen. Vorgabe `true`. |
+
+| Speicherweise | Verhalten |
+| --- | --- |
+| Je Feld (`mode: 'field'`) | Jedes Feld speichert, wenn der Benutzer damit fertig ist: nach der Wahl in einer Auswahl, beim Verlassen eines Textfelds oder mit Eingabe. Geprüft wird mit dem ganzen Schema, gemeldet nur, was das Feld betrifft; gespeichert wird nur ein geänderter gültiger Wert. Nach einem Fehler bleibt der versuchte Wert stehen. `fieldStatus(name)` ist `idle`, `saving`, `saved` oder `error`. `saveRow` speichert eine Änderung an Kind-Zeilen sofort; ohne sie sind die Zeilen nur lesbar. |
+| Ausdrücklich (`mode: 'explicit'`) | Der Datensatz speichert als Ganzes über `form.submit()`: aus der Speicherleiste, mit Cmd+S oder Strg+S und aus dem Fuß von Formularseite und Dialog. `submit(values, {dirtyNames, previous})` bekommt die Werte, die das Schema zurückgibt. Nach dem Erfolg beginnt das Formular neu aus dem gespeicherten Datensatz der Antwort, ohne ihn aus den gesendeten Werten. `form.discard()` verwirft alle Änderungen. |
+
+**Antwort eines Speicherns.** `saveField`, `saveRow`, `submit` und die Eingabe einer Aktion antworten mit Daten (`FormSaveResult`): nichts oder `{ok: true, record?}` ist ein Erfolg, `{ok: false, message?, formErrors?, fieldErrors?}` ein Fehler in der Form von zods `flatten`. Feldfehler stehen am Feld und in der Fehlerübersicht, `message` und `formErrors` in der Übersicht. Ein Wurf gilt als Fehler des ganzen Formulars mit seiner Meldung, sonst mit dem Label `saveFailed`. Eine Server-Aktion von Next verliert die Meldung eines Wurfs im Produktivbetrieb; deshalb antwortet sie mit Daten.
+
+Eine Server-Aktion prüft mit denselben Funktionen aus `@meimberg/ui/collection`, die das Formular im Client nutzt. Je Feld meldet sie nur, was das eine Feld betrifft:
+
+```ts
+'use server'
+
+import {formErrorsFor, formErrorsFromIssues, formValuesOf, validateSchema, type FormSaveResult} from '@meimberg/ui/collection'
+
+export async function saveRequestField(id: string, name: string, value: unknown): Promise<FormSaveResult> {
+  const current = await loadRequest(id)
+  const parsed = await validateSchema(requestSchema, {...formValuesOf(requestFields, current), [name]: value})
+  if (!parsed.ok) return {ok: false, ...formErrorsFor(formErrorsFromIssues(parsed.issues), name)}
+  return {ok: true, record: await updateRequest(id, {[name]: value})}
+}
+```
+
+Ausdrücklich prüft sie den ganzen Datensatz:
+
+```ts
+export async function saveOrder(id: string, input: unknown): Promise<FormSaveResult> {
+  const parsed = await validateSchema(orderSchema, input)
+  if (!parsed.ok) return {ok: false, ...formErrorsFromIssues(parsed.issues)}
+  if (await isLocked(id)) return {ok: false, message: 'Der Auftrag ist abgerechnet.'}
+  return {ok: true, record: await updateOrder(id, parsed.value)}
+}
+
+// Client
+const form = useRecordForm({fields: orderFields, record: order, recordKey: order.id, schema: orderSchema, save: {mode: 'explicit', submit: values => saveOrder(order.id, values)}})
+```
+
+`formErrorsFromIssues` nimmt auch die Fehler von zods `safeParse` (`parsed.error.issues`). Ein Feld in Kind-Zeilen heißt mit Punkten wie in react-hook-form (`positions.2.amount`).
+
+**`Form` und `FormField` mit Namen.** `Form` ist das `<form>` eines `RecordForm`: Es stellt das Formular den Feldern bereit, fragt vor dem Verlassen und speichert ausdrücklich mit Cmd+S oder Strg+S (`saveShortcut={false}` schaltet das ab). `FormField` mit `name` zeigt innerhalb eines `Form` den Fehler des Felds aus Schema und Server; eine Funktion als Kind bekommt die Bindung `{name, value, onChange, onBlur, ref, invalid, disabled}`. Ohne `name` bleibt `FormField` gesteuert wie bisher.
+
+```tsx
+<Form form={form}>
+  <FormField name="title" label="Titel">
+    {binding => <TextField ref={binding.ref} value={String(binding.value ?? '')} onChange={event => binding.onChange(event.target.value)} onBlur={binding.onBlur} aria-invalid={binding.invalid || undefined} />}
+  </FormField>
+  <FormErrorSummary />
+  <SaveBar />
+</Form>
+```
+
+**Fehlerübersicht und Speicherleiste.** `FormErrorSummary` zeigt jede Meldung des Formulars, die eines Felds als Verweis, der den Fokus zum Feld bringt; liegt es in einem geschlossenen Tab, öffnet die Seite ihn vorher. Ohne Fehler rendert sie nichts. `SaveBar` gehört zum ausdrücklichen Speichern: Sie sagt, dass sich etwas geändert hat, zählt die Fehler mit einem Sprung zur Übersicht und bietet Verwerfen und Speichern. Ohne Änderungen ist sie ausgeblendet; `position="sticky"` (Vorgabe) steht am unteren Rand des scrollenden Bereichs, `static` an ihrem Platz. Datensatzseite, Formularseite, Dialog und Detail setzen beide selbst.
+
+**Abfrage beim Verlassen.** Hält ein Formular ungespeicherte Änderungen, fragt die Seite, bevor sie verloren gehen: beim Schließen und Neuladen des Tabs (`beforeunload`), beim Klick auf einen Verweis derselben Herkunft, beim Navigieren über `useGuardedRouter` aus `@meimberg/ui/next` und vor jeder eigenen Navigation, die `await requestLeave()` fragt. `Form` richtet das ein; `useLeaveGuard({when})` liefert `{confirm, dialog}` für einen eigenen Fall, etwa einen Abbrechen-Knopf, und der Aufrufer rendert `dialog`. Stehen zwei Formulare auf einer Seite, fragt die Seite einmal je Navigation.
+
+Grenze: Die Zurück-Taste des Browsers innerhalb der Anwendung fragt nicht. Der App Router von Next meldet keinen Wechsel, bevor er geschieht; abfangen ließe sie sich nur über manipulierte Einträge im Verlauf.
+
+**Eingabe eines Felds.** `FieldInput` wählt die Eingabe nach dem Feldtyp, gesteuert und ohne Beschriftung: `value`, `onChange`, dazu `onCommit`, sobald der Benutzer fertig ist (Text und Zahl mit Eingabe und beim Verlassen, eine Auswahl beim Wählen, Mehrfachauswahl und Schlagwörter beim Verlassen der Liste, ein Schalter beim Umschalten, Dateien nach jedem Hochladen und Entfernen, formatierter Text beim Verlassen des Editors). `appearance="chip"` zeigt das Feld als kompakten Chip, dessen Popover die Eingabe hält: Schließen übernimmt, Escape stellt den Wert beim Öffnen wieder her. `RecordField` setzt `FieldInput` an seinen Platz; eine eigene Maske nutzt es direkt.
+
+| Feld | Eingabe |
+| --- | --- |
+| `richText` | `RichTextField`: liest sich als gerenderter Markdown und bearbeitet im Markdown-Editor. Es lädt TipTap und steht deshalb nur unter `@meimberg/ui/molecules/rich-text-field`; `FieldInput` lädt es nach, wenn ein solches Feld erscheint. |
+| `files` | `FileField`: Liste mit Name, Größe und Entfernen, dazu ein Knopf und eine Fläche zum Ablegen. Das Hochladen gehört der Anwendung: `upload(files, {onProgress, signal})` an der Felddefinition wird je Datei gerufen und gibt die gespeicherten `FieldFile` zurück. Jede Datei zeigt ihren Fortschritt, lässt sich abbrechen (`signal`) und zeigt ihren Fehler mit „Erneut versuchen". `accept`, `maxSize` und `multiple` (Vorgabe `true`) prüft das Feld vor dem Hochladen. Ohne `upload` listet und entfernt es nur. |
+| `multiSelect` mit `create` | `TagInput`: Schlagwörter mit Vorschlägen aus `options`; Eingabe auf einem Text ohne passende Option legt über `create(label)` eine an. `null` oder eine Ablehnung zeigt die Meldung und behält den Text. `input: 'tags'` wählt die Eingabe auch ohne `create`, `input: 'list'` die Liste mit Kästchen. |
+
+**Abhängige Felder** (`R-27`). Ein Feld mit `dependsOn` wartet auf das andere: Es ist gesperrt und sagt warum, bis das andere einen Wert hat. `optionsFor(context)` liefert die Optionen zum Wert des anderen Felds, `loadOptions(query, context)` an einem Verweis bekommt ihn ebenso. Ändert sich das andere Feld, prüft das Formular den abhängigen Wert: mit `isValidFor(value, context)`, sonst behält eine Auswahl ihre Optionen aus `optionsFor` und jedes andere Feld wird geleert. Das Leeren setzt sich über weitere abhängige Felder fort, und das Feld zeigt einen Hinweis, wodurch es geleert wurde. `resolveDependentChange(fields, values, changed)` rechnet dasselbe ohne React.
+
+**Felder am Datensatz.** `RecordField name="…"` zeigt ein Feld aus seiner Definition mit Beschriftung, Wert oder Eingabe, Fehler, Speicherzustand und den Aktionen am Rand, gebunden an das umgebende `Form`. `RecordFields fields={[…]}` ordnet mehrere an. Ein Eintrag ist die Kennung des Felds oder ein Platz (`FieldPlacement`): `label`, `description`, `hint`, `placeholder`, `required` (nur die Markierung, ob ein Wert Pflicht ist, entscheidet das Schema), `readOnly`, `span`, `appearance`, `actions`, `menuActions`, dazu `display` und `editor`, die Anzeige und Eingabe der Anwendung einsetzen (`R-30`).
+
+| Prop | Werte |
+| --- | --- |
+| `mode` an `RecordField` und `RecordFields` | `auto` (Vorgabe): eine Eingabe, wo das Feld bearbeitet werden darf, sonst der Wert. `read` zeigt immer den Wert, `edit` immer die Eingabe. |
+| `presentation` | `quiet`: Der Wert liest sich als Text und wird auf Klick, Eingabe oder F2 zur Eingabe; Escape stellt den Wert beim Öffnen wieder her. `control`: Die Eingabe steht offen. Vorgabe `quiet` je Feld, `control` ausdrücklich. |
+| `layout` an `RecordField` | `stacked` (Vorgabe), `inline` mit der Beschriftung in einer Spalte daneben. |
+| `layout` an `RecordFields` | `stacked`, `inline` oder `chips`, die Eigenschaftenzeile eines Dialogs (Status, Priorität, Termin, Schlagwörter); `columns` setzt ab `md` ein Raster aus bis zu vier Spalten. |
+
+Was bearbeitet wird: Datensatzseite und Detail bearbeiten, was die Definition `editable` nennt, ein Formular jedes Feld, das es platziert; `readOnly` am Platz geht beidem vor. `RecordFieldScope edits="editable" | "placed"` setzt die Regel für eigene Masken.
+
+**Aktionen am Feld** (`R-19`). `actions` am Platz nimmt höchstens zwei Aktionen, der Typ lässt keine dritte zu; weitere stehen in `menuActions`. Mitgeliefert sind `'clear'` (leert das Feld) und `'now'` (heute an einem Datum, dieser Monat an einem Monat, jetzt an einer Uhrzeit). Eine eigene Aktion ist ein `FieldAction` mit `run({name, value, values, setValue})`, etwa „Anlegen" neben einem Verweis. `FieldActions` rendert dieselben Knöpfe neben einer eigenen Eingabe.
+
+```ts
+const entries: FieldEntry[] = ['title', {field: 'due', actions: ['now', 'clear']}, {field: 'owner', actions: [createPerson]}]
+```
+
+**Aktionen mit Eingabe** (`R-18`). Eine Aktion, die vor dem Ausführen etwas wissen muss, etwa „Ablehnen" mit Begründung, trägt `input`, gebaut mit `actionInput({fields, entries?, schema?, defaultValues?, title?, submitLabel?, submit})`. `submit` ist dann, was die Aktion tut, und antwortet wie jedes Speichern mit `FormSaveResult`; `run` und `href` gelten nicht. Jede Stelle, die Aktionen zeigt, öffnet die Eingabe als `ActionInputDialog`: Seitenkopf, Menüs, Auswahlleiste, Abschnitte und Detail. `Page` stellt dafür den Ort; außerhalb einer Seite tut es `ActionInputHostProvider`. Der Dialog speichert für sich, unabhängig davon, wie der Datensatz speichert, und fragt beim Schließen, wenn er Eingaben hält. Als Abschnitt `{id, title, action}` steht die Eingabe offen als `ActionInputForm`.
+
+```ts
+const reject: Action = {
+  id: 'reject',
+  label: 'Ablehnen',
+  input: actionInput({
+    fields: defineFields<{reason: string}>([{id: 'reason', label: 'Begründung', type: 'richText'}]),
+    schema: z.object({reason: z.string().min(1)}),
+    submit: values => rejectRequest(request.id, values.reason),
+  }),
+}
+```
+
+**Kind-Zeilen** (`R-20`). `RecordRows` bearbeitet Zeilen, die zum Datensatz gehören, etwa die Positionen eines Auftrags, als Tabelle am Feld `name` des Formulars: anlegen (`createRow`), in der Zelle ändern, nach Rückfrage löschen (`deletable`), Summen der Felder mit `aggregate` im Fuß. Ausdrücklich speichern die Zeilen mit dem Datensatz, je Feld geht jede Änderung sofort an `saveRow`. Fehler einer Zeile markieren ihre Zelle und stehen unter der Tabelle mit dem Namen der Zeile (`rowLabel`). Auf einer Seite steht sie als Abschnitt mit `content`.
+
+```tsx
+{id: 'positions', title: 'Positionen', content: <RecordRows name="positions" fields={positionFields} createRow={() => ({title: '', quantity: 1, amount: null})} />}
+```
+
+**Verlauf.** `RecordHistory` zeigt `entries` (`RecordHistoryEntry`: Mitteilung, Änderung oder Ereignis mit `at`, `author`, `text`, `changes`) nach Tagen in der Zeitzone `timeZone`, mit dem Filter Alles, Mitteilungen, Änderungen. Änderungen formatiert er mit den Feldern des Formulars der Seite oder mit `fields`. `compose: {submit, richText?}` öffnet die Eingabe einer Mitteilung, `hasMore` und `onLoadMore` laden ältere Einträge, dazu `loading` und `error`. `historyDays` bildet die Tage ohne React.
+
+**Datensatzseite.** `RecordPage` ist der Seitentyp `ST-03`. Zonen von oben: Zurück und Blättern, Kopf mit Kennung (`identifier`), Titel, Status und Aktionen, Banner, Kennzahlen (`kpis`), dann die Abschnitte neben der Eigenschaftenspalte (`properties`), darunter der Verlauf (`history`). Unter `lg` steht die Eigenschaftenspalte unter den Abschnitten. Mit `titleField` wird der Titel an Ort und Stelle als dieses Feld bearbeitet. Ausdrücklich stehen Fehlerübersicht und Speicherleiste dazu, je Feld keine Speicherleiste.
+
+| Prop | Inhalt |
+| --- | --- |
+| `sections` | Abschnitte mit genau einem Inhalt: Felder (`fields`, `columns`, `layout`, optional `content` danach), eigener Inhalt (`content`, `framed: false` für eine `CollectionSection`) oder eine angeheftete Aktion mit Eingabe (`action`). `width` (`full`, `half`, `third`, `quarter`) ordnet sie ab `lg` nebeneinander. Ab acht Abschnitten werden sie Tabs; Abschnitte mit gleichem `tab` teilen einen. `tab` und `onTabChange` steuern den offenen Tab, etwa aus der Adresse. |
+| `paging` | `RecordPaging` aus `recordPaging(ids, id, {href})`: „6 / 49" und die Nachbarn in der Liste, aus der der Datensatz geöffnet wurde (`R-15`). J und K blättern, wenn der Fokus nicht in einer Eingabe steht. Ein Ziel ohne `href` ruft `onNavigate(id)`. |
+| `back` | `{label?, href?, onClick?}`: zurück zur Liste in ihrem Zustand; Escape tut dasselbe. |
+| `loading`, `notFound`, `error` | Die Zustände anstelle der Zonen unter dem Kopf (`R-25`); Zurück, Blättern, Kennung und Titel bleiben. |
+
+```tsx
+// page.tsx, Server-Komponente: der Verweis aus der Liste trägt deren Adresse in `from`
+const snapshot = parseCollection(new URLSearchParams(from), {fields: requestFields, views})
+const paging = recordPaging(await requestIds(snapshot), id, {href: other => `/requests/${other}?from=${encodeURIComponent(from)}`})
+return <RequestRecord request={await loadRequest(id)} paging={paging} back={{href: `/requests?${from}`}} />
+
+// request-record.tsx, Client
+<RecordPage form={form} identifier={request.number} title={request.title} titleField="title" paging={paging} back={back} sections={sections} properties={{fields: ['status', 'owner', 'due']}} history={{entries}} />
+```
+
+**Formularseite und Dialog.** `FormPage` ist `ST-04` als Seite: Kopf, Banner, Fehlerübersicht, Abschnitte und ein Fuß mit Speichern und Abbrechen, der sichtbar bleibt. Sie speichert immer ausdrücklich; `cancel` (`{href}` oder `{onClick}`) fragt bei Änderungen und verwirft sie danach, `footerActions` stehen links daneben. `FormDialog` mit `form` ist dasselbe als Dialog: Der Inhalt steht in `Form`, Speichern ruft `form.submit` und schließt nach dem Erfolg, Abbrechen, Escape und ein Klick daneben fragen bei Änderungen, `secondaryActions` stehen links im Fuß. Beide bearbeiten jedes Feld, das sie platzieren, und setzen den Fokus nach einem fehlgeschlagenen Speichern in das erste Feld mit Fehler. Ein Dialog gibt den Fokus beim Schließen dem Element zurück, das ihn beim Öffnen hatte.
+
+```tsx
+<FormDialog open={open} onOpenChange={setOpen} title="Aufgabe bearbeiten" form={form} secondaryActions={[deleteTask]}>
+  <RecordFields fields={['status', 'priority', 'due', 'tags']} layout="chips" />
+  <RecordFields fields={['title', 'description']} />
+</FormDialog>
+```
+
+**Liste mit Detail.** `ListDetailPage` ist der Seitentyp `ST-02`: alle Zonen von `ListPage` und daneben das Detail des geöffneten Eintrags, ab `lg` mit fester Breite (`panelWidth`, Vorgabe 420 px) neben der Liste, darunter als Blatt. Ein Klick auf die Zeile und Eingabe öffnen, Schließen und Escape schließen das Detail. Der geöffnete Eintrag gehört nicht zum Zustand der Sammlung: `openId` und `onOpenIdChange` steuern ihn, `useUrlDetail()` aus `@meimberg/ui/next` hält ihn als `?open=` in der Adresse. Ein Eintrag, den die geladenen Zeilen nicht enthalten, etwa im Server-Betrieb auf einer anderen Seite, kommt als `openRow`. Hält das Detail Änderungen, fragt der Wechsel vorher. Mit mehreren gewählten Einträgen zeigt das Detail einen Hinweis statt Feldern. `workThrough` öffnet nach jeder Aktion im Detail den nächsten Eintrag (`idAfter`). `fullHref` oder `onOpenFull` öffnen den Eintrag vollständig, aus dem Detail und mit Cmd+Eingabe in der Liste.
+
+`DetailPanel` ist der Inhalt des Details: Kopf mit Kennung, Titel und Status, „Vollständig öffnen" und Schließen, die Aktionen, die Felder (`entries`, Vorgabe alle) und eigener Inhalt. Mit `form` bearbeitet es wie die Datensatzseite desselben Datensatzes, mit `fields` und `record` zeigt es nur. Innerhalb einer `ListDetailPage` liest es Schließen, „Vollständig öffnen" und das Abarbeiten von der Seite; `useListDetail()` gibt eigenem Inhalt `{openId, open, close, advance, workThrough, fullHref, onOpenFull}`; `ListDetailProvider` stellt ihn für ein Detail außerhalb der Seite bereit, etwa in einem Test.
+
+```tsx
+'use client'
+
+const detail = useUrlDetail()
+<ListDetailPage
+  title="Tickets"
+  collection={tickets}
+  content={{table: <CollectionTable pinned={['number']} />}}
+  {...detail}
+  fullHref={ticket => `/tickets/${ticket.id}`}
+  detail={ticket => <TicketDetail ticket={ticket} />}
+/>
+
+function TicketDetail({ticket}: {ticket: Ticket}) {
+  const form = useRecordForm({fields: ticketFields, record: ticket, recordKey: ticket.id, schema: ticketSchema, save: {mode: 'field', saveField: ({name, value}) => saveTicketField(ticket.id, name, value)}})
+  return <DetailPanel form={form} identifier={ticket.number} title={ticket.title} entries={['status', 'owner', 'due']} />
+}
+```
+
+**Reine Funktionen.** Neben `validateSchema`, `formErrorsFromIssues`, `formErrorsFor`, `normalizeSaveResult`, `saveFailure`, `formValuesOf`, `recordPaging` und `idAfter` stehen unter `@meimberg/ui/collection` und im Root-Barrel `nestFieldErrors` (Feldfehler als verschachteltes Objekt für `setError`), `orderFormErrors`, `emptyFieldValue`, `isFieldLocked`, `fieldOptionsFor`, `resolveDependentChange`, `fieldActionPresetValue`, `resolveFieldEntries`, `recordSectionLayout`, `sectionOfField`, `historyDays` und `actionInput`. `requestLeave` gibt es nur im Root-Barrel, weil es die Abfragen der Seite im Browser fragt.
 
 ## Themes, Dichte, Bewegung
 
@@ -566,7 +755,7 @@ Eigene Skalen haben nur Anzeige-Elemente: `Icon` (`xs`–`lg`, 12–20 px), `Ava
 - **`className`** hat jede Komponente — als Escape-Hatch für Layout, nicht als Styling-Mechanismus. Einzige legitime Farb-Nutzung: produkteigene Tints auf `Badge variant="outline"`.
 - **Test-IDs:** Das DS verdrahtet keine `data-testid`; `data-*`/`aria-*` werden aufs primäre Element durchgereicht, interne Teile tragen `data-slot`.
 - **Texte:** nie hart kodiert — englische Defaults als `<Komponente>Labels`, aufgelöst über `useLabels`, überschreibbar per `labels`-Prop; deutsche Fassung in `src/i18n/de/`.
-- **Form und Rendering:** IconButton `shape` `rounded` (Default) | `circle`; `asChild` an Button und IconButton rendert das einzige Kind (z. B. `next/link`) mit derselben Optik, `type="button"` nur ohne `asChild`.
+- **Form und Rendering:** IconButton `shape` `rounded` (Default) | `circle`; `asChild` an Button und IconButton rendert das einzige Kind (z. B. `next/link`) mit derselben Optik, `type="button"` nur ohne `asChild`. `Button` hat ohne Angabe `type="button"` und sendet damit kein umgebendes Formular ab; ein Knopf, der absendet, sagt `type="submit"`.
 - **Slots und Routing:** `children` = primärer Inhalt; benannte Slots (`leading`, `meta`, `header`/`footer`) für Zusatz-Regionen. Framework-Kopplung nie hart im Package — Pfad als Prop (`currentPath`), Links als `linkComponent`.
 - **Story-Pflicht:** jede Komponente in den fünf Ebenen-Ordnern hat eine sibling `.stories.tsx` (`make check-stories`).
 
