@@ -311,6 +311,32 @@ function separatesFrom(units: readonly QuickFilterUnit[], index: number): boolea
   return index > 0 && (units[index]!.label !== undefined || units[index - 1]!.label !== undefined)
 }
 
+/**
+ * Marks each quick filter that begins a row of the wrapped filters (`data-row-start`), so its hairline hides: a line
+ * only stands between neighbours of one row. Read from the layout after it is rendered; without layout (server
+ * render, jsdom) every hairline stands. The hairline takes no room in the flow, so hiding it changes nothing measured.
+ */
+function markRowStarts(list: HTMLElement | null): void {
+  if (list === null) return
+  let previousTop: number | null = null
+  for (const item of list.querySelectorAll<HTMLElement>(':scope > [data-overflow-item]')) {
+    const top = item.offsetTop
+    item.toggleAttribute('data-row-start', previousTop !== null && top > previousTop)
+    previousTop = top
+  }
+}
+
+/** Keeps `markRowStarts` current over every render and every change of the list's size. */
+function useRowStarts(list: HTMLElement | null): void {
+  useLayoutEffect(() => markRowStarts(list))
+  useLayoutEffect(() => {
+    if (list === null || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => markRowStarts(list))
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [list])
+}
+
 /** The tint of the one context the collection is filtered to; `undefined` while none or several are. */
 function filteredContextTint<Row>(collection: Collection<Row>): ContextTint | undefined {
   for (const field of collection.fields) {
@@ -429,6 +455,8 @@ function WideToolbar({
     },
     [containerRef, frameRef],
   )
+  const [filterList, setFilterList] = useState<HTMLDivElement | null>(null)
+  useRowStarts(grouped ? filterList : null)
 
   return (
     <div
@@ -440,16 +468,30 @@ function WideToolbar({
     >
       {pinned.length > 0 && (
         <div
+          ref={setFilterList}
           role="group"
           aria-label={l.filters}
           data-slot="filters"
           data-overflow-list
-          className={cn('flex min-w-0 items-center gap-2', grouped && 'flex-wrap gap-y-2')}
+          // Grouped, the gap is wider than inside a group: its middle holds the hairline.
+          className={cn('flex min-w-0 items-center', grouped ? 'flex-wrap gap-x-4 gap-y-2' : 'gap-2')}
         >
           {units.map((unit, index) =>
             visible === null || visible.includes(index) ? (
-              <span key={unit.key} data-overflow-item={index} data-overflow-whole={unit.label !== undefined || undefined} className="inline-flex shrink-0 items-center gap-3">
-                {separatesFrom(units, index) && <span aria-hidden data-slot="quick-filter-separator" className="h-5.5 w-px shrink-0 bg-border" />}
+              <span
+                key={unit.key}
+                data-overflow-item={index}
+                data-overflow-whole={unit.label !== undefined || undefined}
+                className="group/unit relative inline-flex shrink-0 items-center"
+              >
+                {separatesFrom(units, index) && (
+                  <span
+                    aria-hidden
+                    data-slot="quick-filter-separator"
+                    // In the middle of the gap before the unit, outside the flow: a row start hides it without moving anything.
+                    className="absolute top-1/2 -left-2 h-5.5 w-px -translate-x-1/2 -translate-y-1/2 bg-border group-data-[row-start]/unit:hidden"
+                  />
+                )}
                 <QuickFilterUnitView unit={unit} presentation={presentation} />
               </span>
             ) : null,

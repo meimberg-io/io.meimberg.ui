@@ -168,6 +168,36 @@ describe('Toolbar by the roles of its fields', () => {
     }
   })
 
+  it('hides the hairline of a group that begins the second row, and keeps it between neighbours of one row', () => {
+    const restore = mockLayout({containerWidth: 330, itemWidth: 150})
+    // The first two units stand in the first row, the others in the second.
+    const top = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return Number(this.dataset.overflowItem ?? 0) >= 2 ? 34 : 0
+    })
+    try {
+      render(<TodoToolbar />)
+      const items = [...document.querySelectorAll<HTMLElement>('[data-overflow-item]')]
+      expect(items.map(item => item.hasAttribute('data-row-start'))).toEqual([false, false, true, false])
+      const separator = (item: HTMLElement) => item.querySelector('[data-slot="quick-filter-separator"]')!
+      // Outside the flow in the middle of the gap, hidden by the mark: nothing measured moves.
+      expect(separator(items[2]!)).toHaveClass('absolute', '-left-2', 'group-data-[row-start]/unit:hidden')
+      expect(items[2]).toHaveClass('group/unit', 'relative')
+      // Between groups the gap is wider than between the chips of a group.
+      expect(screen.getByRole('group', {name: 'Filters'})).toHaveClass('gap-x-4')
+      expect(items[1]!.hasAttribute('data-row-start')).toBe(false)
+    } finally {
+      top.mockRestore()
+      restore()
+    }
+  })
+
+  it('renders every hairline before the layout is read', () => {
+    render(<TodoToolbar />)
+    const items = [...document.querySelectorAll<HTMLElement>('[data-overflow-item]')]
+    expect(items.some(item => item.hasAttribute('data-row-start'))).toBe(false)
+    expect(items.slice(1).every(item => item.querySelector('[data-slot="quick-filter-separator"]') !== null)).toBe(true)
+  })
+
   it('moves a group into "More filters" as a whole, under its caption, once two rows are not enough', async () => {
     const restore = mockLayout({containerWidth: 330, itemWidth: 200})
     try {
