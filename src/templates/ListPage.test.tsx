@@ -334,7 +334,7 @@ describe('ListPage', () => {
 
   describe('layout', () => {
     const tableFrame = () => slot('data-table')!
-    const scrollArea = () => screen.getByRole('region', {name: 'Tickets as table'})
+    const scrollArea = () => screen.getByRole('group', {name: 'Tickets as table'})
 
     it('fills its container by default: the page takes the height and the content the rest', () => {
       withLayout()

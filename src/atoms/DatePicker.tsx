@@ -25,6 +25,7 @@ import {Calendar} from '../ui/calendar'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {cn} from '../lib/cn'
 import {pickerTriggerClass} from './internal/pickerTrigger'
+import {usePickerTriggerName} from './internal/pickerTriggerName'
 import type {IconComponent} from '../lib/variants'
 import {formatAbsoluteDate} from '../lib/datetime'
 import {useFormFieldId} from '../molecules/FormField'
@@ -155,6 +156,8 @@ export function DatePicker({
   labels,
   className,
   id: ownId,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
   ...rest
 }: DatePickerProps) {
   const contextId = useFormFieldId()
@@ -183,6 +186,8 @@ export function DatePicker({
   }
 
   const showClear = Boolean(allowClear && parsed)
+  const triggerText = parsed ? formatAbsoluteDate(parsed, 'list', uiLocale) : (placeholder ?? l.placeholder)
+  const name = usePickerTriggerName(ariaLabel, ariaLabelledBy, triggerText)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -192,6 +197,7 @@ export function DatePicker({
       <div className={cn('relative', size === 'sm' ? 'inline-flex max-w-full' : 'flex')}>
         <PopoverTrigger
           {...rest}
+          {...name.triggerProps}
           id={ownId ?? contextId}
           type="button"
           disabled={disabled}
@@ -203,10 +209,11 @@ export function DatePicker({
             className="text-muted-foreground shrink-0"
             aria-hidden="true"
           />
-          <span className={cn('flex-1 truncate', !parsed && 'text-muted-foreground')}>
-            {parsed ? formatAbsoluteDate(parsed, 'list', uiLocale) : (placeholder ?? l.placeholder)}
+          <span id={name.textId} className={cn('flex-1 truncate', !parsed && 'text-muted-foreground')}>
+            {triggerText}
           </span>
         </PopoverTrigger>
+        {name.labelElement}
         {showClear && (
           <button
             type="button"

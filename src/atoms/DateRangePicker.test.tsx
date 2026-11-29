@@ -110,6 +110,11 @@ describe('DateRangePicker', () => {
     expect(trigger()).toHaveTextContent('Pick a date range…')
   })
 
+  it('names the trigger by its aria-label and then the range it shows', () => {
+    renderWithUi(<DateRangePicker value={{from: '2026-05-19', to: '2026-06-02'}} onChange={() => {}} referenceDate={reference} aria-label="Span" />)
+    expect(screen.getByRole('button', {name: 'Span May 19, 2026 – June 2, 2026'})).toBeInTheDocument()
+  })
+
   it('shows from – to for a manual range', () => {
     renderWithUi(<DateRangePicker value={{from: '2026-05-19', to: '2026-06-02'}} onChange={() => {}} referenceDate={reference} />)
     expect(trigger()).toHaveTextContent('May 19, 2026 – June 2, 2026')

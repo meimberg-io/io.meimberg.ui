@@ -48,7 +48,7 @@ describe('FieldInput of a datetime field', () => {
     await user.type(time, '17:45{Enter}')
     expect(onChange).toHaveBeenLastCalledWith('2026-05-20T15:45:00Z')
     expect(onCommit).toHaveBeenCalledTimes(1)
-    await user.click(screen.getByRole('button', {name: 'Starts'}))
+    await user.click(screen.getByRole('button', {name: 'Starts May 20, 2026'}))
     await user.click(await screen.findByRole('button', {name: /Thursday, 21 May 2026/}))
     expect(onChange).toHaveBeenLastCalledWith('2026-05-21T15:45:00Z')
     expect(onCommit).toHaveBeenCalledTimes(2)
@@ -69,7 +69,7 @@ describe('FieldInput of a datetime field', () => {
     expect(screen.getByRole('button', {name: 'Begins'})).toHaveTextContent('May 20, 2026')
   })
 
-  it('stands as a chip with the date and time in its name, clears with the day and sets now from its footer', async () => {
+  it('stands as a chip whose day and time are named by what they show and the field, clears with the day and sets now from its footer', async () => {
     vi.useFakeTimers({toFake: ['Date']})
     vi.setSystemTime(new Date('2026-05-19T07:05:42Z'))
     const onChange = vi.fn()
@@ -78,7 +78,8 @@ describe('FieldInput of a datetime field', () => {
       <Controlled field={starts} appearance="chip" initial="2026-05-20T14:30:00Z" actions={['now', 'clear']} onChange={onChange} onCommit={onCommit} />,
       BERLIN,
     )
-    const chip = screen.getByRole('button', {name: 'Starts: 05/20/2026, 04:30 PM'})
+    const chip = screen.getByRole('button', {name: 'Starts May 20, 2026'})
+    expect(screen.getByRole('textbox', {name: 'Starts, Time'})).toHaveValue('16:30')
     await user.click(chip)
     const dialog = await screen.findByRole('dialog', {name: 'Date'})
     await user.click(within(dialog).getByRole('button', {name: 'Now'}))
@@ -104,7 +105,7 @@ describe('FieldInput of a datetime field', () => {
       BERLIN,
     )
     act(() => element?.focus())
-    expect(screen.getByRole('button', {name: 'Starts'})).toHaveFocus()
+    expect(screen.getByRole('button', {name: 'Starts May 20, 2026'})).toHaveFocus()
   })
 
   it('starts at the day when a quiet record field opens and when the form focuses an open one', async () => {
@@ -128,8 +129,8 @@ describe('FieldInput of a datetime field', () => {
       )
     }
     const {user} = renderWithUi(<Harness />, BERLIN)
-    await user.click(screen.getByRole('button', {name: 'Edit Starts'}))
-    await waitFor(() => expect(screen.getByRole('button', {name: 'Starts'})).toHaveFocus())
+    await user.click(screen.getByRole('button', {name: /^Edit Starts/}))
+    await waitFor(() => expect(screen.getByRole('button', {name: /^Starts/})).toHaveFocus())
     await user.click(screen.getByRole('button', {name: 'Go to the end'}))
     await waitFor(() => expect(screen.getByRole('button', {name: 'Ends'})).toHaveFocus())
   })

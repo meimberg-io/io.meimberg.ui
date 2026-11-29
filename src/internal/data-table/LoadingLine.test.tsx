@@ -56,7 +56,7 @@ describe('the loading line of the content components', () => {
     const frame = container.querySelector<HTMLElement>('[data-slot="data-table"]')!
     expect(line()!.parentElement).toBe(frame)
     expect(frame).toHaveClass('relative')
-    expect(frame.querySelector('[role="region"]')).toHaveAttribute('aria-busy', 'true')
+    expect(frame.querySelector(':scope > [role="group"]')).toHaveAttribute('aria-busy', 'true')
     expect(frame.querySelector('[role="status"]')).toHaveTextContent('Loading')
     rerender(<Table />)
     expect(line()).toBeNull()

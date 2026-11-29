@@ -225,7 +225,7 @@ describe('CollectionList', () => {
         {rowActions: ticket => ({primary: {id: 'edit', label: `Edit ${ticket.id}`}}), onRowOpen: own},
         {page: {rowActions, onRowOpen: fromPage}},
       )
-      expect(within(entry('Move phone')).getByRole('button', {name: 'Edit D'})).toBeInTheDocument()
+      expect(within(entry('Move phone')).getByRole('button', {name: /^Edit D/})).toBeInTheDocument()
       expect(within(entry('Move phone')).queryByRole('button', {name: 'Open D'})).toBeNull()
       await user.click(screen.getByText('Move phone'))
       expect(own).toHaveBeenCalledTimes(1)
@@ -298,8 +298,8 @@ describe('CollectionList', () => {
       setup({renderRow: boundRow, rowForm: {save}, onRowOpen}, {options: {fields: editable}})
       const row = entry('Unlock account')
       expect(within(row).getByText('2:00')).toBeInTheDocument()
-      expect(within(row).queryByRole('button', {name: 'Edit Estimate'})).toBeNull()
-      await user.click(within(row).getByRole('button', {name: 'Edit Title'}))
+      expect(within(row).queryByRole('button', {name: /^Edit Estimate/})).toBeNull()
+      await user.click(within(row).getByRole('button', {name: /^Edit Title/}))
       const input = within(row).getByRole('textbox', {name: 'Title'})
       await user.clear(input)
       await user.type(input, 'Unlock account now{Enter}')
@@ -308,7 +308,7 @@ describe('CollectionList', () => {
       expect(savedRow.id).toBe('B')
       expect(change).toMatchObject({name: 'title', value: 'Unlock account now'})
       expect(onRowOpen).not.toHaveBeenCalled()
-      expect(within(entry('Renew licence')).getByRole('button', {name: 'Edit Title'})).toHaveTextContent('Renew licence')
+      expect(within(entry('Renew licence')).getByRole('button', {name: /^Edit Title/})).toHaveTextContent('Renew licence')
     })
 
     it('shows a failed save at the field of its row and keeps the attempted value', async () => {
@@ -316,7 +316,7 @@ describe('CollectionList', () => {
       const save = vi.fn((): FormSaveResult => ({ok: false, fieldErrors: {title: ['Name is taken']}}))
       setup({renderRow: boundRow, rowForm: {save}}, {options: {fields: editable}})
       const row = entry('Check backup')
-      await user.click(within(row).getByRole('button', {name: 'Edit Title'}))
+      await user.click(within(row).getByRole('button', {name: /^Edit Title/}))
       await user.type(within(row).getByRole('textbox', {name: 'Title'}), '!{Enter}')
       expect(await within(row).findByText('Name is taken')).toBeInTheDocument()
       expect(within(entry('Renew licence')).queryByText('Name is taken')).toBeNull()
@@ -327,7 +327,7 @@ describe('CollectionList', () => {
       const onRowOpen = vi.fn()
       const {collection} = setup({renderRow: boundRow, rowForm: {save: () => ({ok: true})}, onRowOpen, selectable: true}, {options: {fields: editable}})
       const row = entry('Move phone')
-      await user.click(within(row).getByRole('button', {name: 'Edit Title'}))
+      await user.click(within(row).getByRole('button', {name: /^Edit Title/}))
       await user.type(within(row).getByRole('textbox', {name: 'Title'}), ' x{Enter}')
       expect(onRowOpen).not.toHaveBeenCalled()
       expect(collection().selection).toEqual([])
@@ -337,8 +337,8 @@ describe('CollectionList', () => {
       const own = ticketFields.map(field => (field.id === 'estimate' ? {...field, editable: true} : field))
       setup({renderRow: boundRow, rowForm: {fields: own, save: () => ({ok: true})}}, {options: {fields: editable}})
       const row = entry('Unlock account')
-      expect(within(row).getByRole('button', {name: 'Edit Estimate'})).toBeInTheDocument()
-      expect(within(row).queryByRole('button', {name: 'Edit Title'})).toBeNull()
+      expect(within(row).getByRole('button', {name: /^Edit Estimate/})).toBeInTheDocument()
+      expect(within(row).queryByRole('button', {name: /^Edit Title/})).toBeNull()
     })
 
     it('holds forms only for the rows in view of a virtualised list', () => {

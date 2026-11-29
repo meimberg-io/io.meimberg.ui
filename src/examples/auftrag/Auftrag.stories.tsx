@@ -3,7 +3,7 @@
 // saves, J and K page through the order list, Escape goes back to it.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {expect, fireEvent, within} from 'storybook/test'
+import {expect, fireEvent, waitFor, within} from 'storybook/test'
 import {Auftrag} from './Auftrag'
 import {orderWithFaultyPositions} from './data'
 
@@ -29,6 +29,11 @@ export const FaultyPositions: Story = {
     const summary = await canvas.findByRole('alert', {}, {timeout: 3000})
     await expect(within(summary).getByRole('button', {name: /Umsetzung Händlerbereich und Bestellstrecke · Menge/})).toBeInTheDocument()
     await expect(within(summary).getByRole('button', {name: /Position 4 · Leistung/})).toBeInTheDocument()
+    // The form moves the focus to the first faulty position after the save; the story ends where it lands.
+    const grid = canvas.getByRole('grid', {name: 'Positionen'})
+    await waitFor(() => expect(grid.contains(document.activeElement)).toBe(true))
+    // Focus and the table's own scrolling settle in either order; the picture shows the positions in the middle.
+    grid.scrollIntoView({block: 'center'})
   },
 }
 

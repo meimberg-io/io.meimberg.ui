@@ -61,8 +61,8 @@ async function updateLoops(page: Page, run: () => Promise<void>): Promise<string
 /** The data rows, without header, group headers, spacers and footer. */
 const dataRows = (page: Page) => page.locator('tbody tr[data-key^="row:"]')
 const groupRows = (page: Page) => page.locator('tbody tr[data-key^="group:"]')
-/** The scroll area of the table; it has the region role. */
-const scrollArea = (page: Page) => page.getByRole('region', {name: 'Data table'})
+/** The scroll area of the table: a named group, not a landmark, so two tables on a page do not repeat a landmark. */
+const scrollArea = (page: Page) => page.getByRole('group', {name: 'Data table'})
 
 const MAX_RENDERED_ROWS = 80
 const TOTAL_ROWS = 10_000

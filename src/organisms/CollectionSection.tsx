@@ -61,7 +61,7 @@ export interface CollectionSectionProps<Row> {
   linkComponent?: ActionLinkComponent
   /** The collection of this section; its zones and its content read it from context. */
   collection: Collection<Row>
-  /** `true` or the props of the toolbar: shows toolbar and filter row. Default false. */
+  /** `true` or the props of the toolbar: shows toolbar and filter row. The section's heading names its search. Default false. */
   toolbar?: boolean | ToolbarProps
   /**
    * Count and sums under the content. Default: shown when a visible field has an aggregate and the content does
@@ -131,9 +131,10 @@ export function CollectionSection<Row>({
       )}
     </header>
   )
+  const toolbarProps = typeof toolbar === 'object' ? toolbar : {}
   const toolbarZone = toolbar !== false && (
     <div data-slot="toolbar-zone" className={cn('flex flex-col gap-2', framed && 'px-4 pb-3 md:px-5')}>
-      <Toolbar linkComponent={linkComponent} {...(toolbar === true ? {} : toolbar)} />
+      <Toolbar linkComponent={linkComponent} aria-labelledby={toolbarProps['aria-label'] === undefined ? headingId : undefined} {...toolbarProps} />
       <FilterRow />
     </div>
   )

@@ -77,7 +77,7 @@ export const FitsItsOwnWidth: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
       {[720, 560, 520, 420].map(width => (
-        <Bar key={width} width={width} toolbar={{actions: ACTIONS.slice(1)}} />
+        <Bar key={width} width={width} toolbar={{actions: ACTIONS.slice(1), 'aria-label': `Requests, ${width} px`}} />
       ))}
     </div>
   ),

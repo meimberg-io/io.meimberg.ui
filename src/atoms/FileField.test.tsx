@@ -182,6 +182,13 @@ describe('FileField', () => {
     expect(screen.getByRole('group', {name: 'Attachments'})).toHaveAttribute('aria-describedby', screen.getByRole('alert').id)
   })
 
+  it('announces the rejected files as a list inside the alert', async () => {
+    const {container, user} = renderWithUi(<Controlled initial={[]} upload={vi.fn()} maxSize={1024 * 1024} />)
+    await user.upload(fileInput(container), file('scan.pdf', 3 * 1024 * 1024))
+    const list = within(screen.getByRole('alert')).getByRole('list')
+    expect(within(list).getAllByRole('listitem').map(item => item.textContent)).toEqual(['scan.pdf is larger than 1 MB.'])
+  })
+
   it('rejects a file whose type is not accepted', () => {
     const upload = vi.fn()
     const {container} = renderWithUi(<Controlled initial={[]} upload={upload} accept="image/*" />)

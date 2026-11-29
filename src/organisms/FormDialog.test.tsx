@@ -373,7 +373,7 @@ describe('FormDialog with a form', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', {name: 'Edit task'})).not.toBeInTheDocument())
     expect(onOpenChange).toHaveBeenCalledWith(false)
 
-    await user.click(screen.getByRole('button', {name: 'Edit task'}))
+    await user.click(screen.getByRole('button', {name: /^Edit task/}))
     await waitFor(() => expect(titleInput()).toHaveValue('Order toner'))
   })
 
@@ -390,7 +390,7 @@ describe('FormDialog with a form', () => {
     const question = await screen.findByRole('alertdialog', {name: 'Änderungen verwerfen?'})
     expect(question).toHaveTextContent('Die Änderungen in diesem Dialog gehen verloren.')
     expect(within(question).getByRole('button', {name: 'Verwerfen'})).toBeInTheDocument()
-    expect(within(question).getByRole('button', {name: 'Weiter bearbeiten'})).toBeInTheDocument()
+    expect(within(question).getByRole('button', {name: /^Weiter bearbeiten/})).toBeInTheDocument()
   })
 
   it('asks on a click outside, on the close button and on cancel', async () => {
@@ -442,7 +442,7 @@ describe('FormDialog with a form', () => {
     const submit = vi.fn(() => ({ok: true}) as const)
     const onOpenChange = vi.fn()
     render(<TaskDialog submit={submit} onOpenChange={onOpenChange} initialOpen={false} />)
-    await user.click(screen.getByRole('button', {name: 'Edit task'}))
+    await user.click(screen.getByRole('button', {name: /^Edit task/}))
     await waitFor(() => expect(titleInput()).toHaveFocus())
     await user.type(titleInput(), '!')
     await user.click(within(taskDialog()).getByRole('button', {name: 'Save'}))
@@ -450,7 +450,7 @@ describe('FormDialog with a form', () => {
     expect(submit).toHaveBeenCalledWith({title: 'Order toner!', note: 'Floor 3'}, expect.anything())
     expect(onOpenChange).toHaveBeenLastCalledWith(false)
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    await waitFor(() => expect(screen.getByRole('button', {name: 'Edit task'})).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', {name: /^Edit task/})).toHaveFocus())
   })
 
   it('ignores Escape and disables cancel while it saves', async () => {

@@ -103,10 +103,42 @@ async function openStory(page: Page, story: StoryEntry, scheme: string, density 
   await page.goto(`/iframe.html?id=${story.id}&viewMode=story&globals=${globals}${args ? `&args=${args}` : ''}`)
   await page.waitForSelector('body.sb-show-main:not(.sb-show-preparing-story)')
   await expect(page.locator('body.sb-show-errordisplay')).toHaveCount(0)
+  // A play function moves focus and scrolls after the story renders; the picture is taken once it has run.
+  await page.waitForFunction(() => {
+    const phase = (window as unknown as {__STORYBOOK_PREVIEW__?: {currentRender?: {phase?: string}}}).__STORYBOOK_PREVIEW__?.currentRender?.phase
+    return phase === undefined || ['completed', 'finished', 'errored', 'aborted'].includes(phase)
+  })
   await page.evaluate(() => document.fonts.ready)
   // Text measured before a web font arrived is measured again once it has: two frames let that render land.
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
   await finiteAnimationsDone(page)
+  await scrollingSettled(page)
+}
+
+/**
+ * Resolves once no element has changed its scroll position for ten frames: focus and a component's own scrolling
+ * may land in either order after a play function, and the picture is taken where they end.
+ */
+async function scrollingSettled(page: Page, maxMs = 2000) {
+  await page.evaluate(async max => {
+    const positions = () =>
+      Array.from(document.querySelectorAll<HTMLElement>('*'))
+        .filter(element => element.scrollHeight > element.clientHeight || element.scrollWidth > element.clientWidth)
+        .map(element => `${element.scrollTop},${element.scrollLeft}`)
+        .join(';') + `;${window.scrollY}`
+    let expired = false
+    setTimeout(() => {
+      expired = true
+    }, max)
+    let last = positions()
+    let still = 0
+    while (still < 10 && !expired) {
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      const now = positions()
+      still = now === last ? still + 1 : 0
+      last = now
+    }
+  }, maxMs)
 }
 
 /**

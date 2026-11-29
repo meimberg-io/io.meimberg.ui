@@ -5,5 +5,6 @@ export const tagInput: TagInputLabels = {
   create: '„{label}“ anlegen',
   remove: '{label} entfernen',
   noSuggestions: 'Keine Vorschläge',
+  suggestions: 'Vorschläge',
   createFailed: '„{label}“ konnte nicht angelegt werden.',
 }

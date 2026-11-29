@@ -731,6 +731,8 @@ function ChipControl<Row>(props: ControlProps<Row>) {
   const text = empty ? '' : formatFieldText(field, value, {locale, timeZone})
   const chipName = empty ? name : `${name}: ${text}`
   const a11y = {id, 'aria-label': chipName, 'aria-describedby': ariaDescribedBy, 'aria-invalid': invalid || undefined}
+  // A picker puts the text it shows into its name itself, before the field's.
+  const pickerA11y = {...a11y, 'aria-label': name}
   const {clear, others} = splitChipActions(props)
   const choose = (next: unknown) => {
     change(next)
@@ -768,7 +770,7 @@ function ChipControl<Row>(props: ControlProps<Row>) {
     case 'date':
       return (
         <DatePicker
-          {...a11y}
+          {...pickerA11y}
           size="sm"
           className={CHIP_TRIGGER}
           value={asString(value)}
@@ -781,11 +783,11 @@ function ChipControl<Row>(props: ControlProps<Row>) {
         />
       )
     case 'month':
-      return <MonthPicker {...a11y} size="sm" className={CHIP_TRIGGER} value={asString(value)} referenceDate={today} placeholder={placeholder ?? field.label} disabled={disabled} footer={footer} onChange={choose} />
+      return <MonthPicker {...pickerA11y} size="sm" className={CHIP_TRIGGER} value={asString(value)} referenceDate={today} placeholder={placeholder ?? field.label} disabled={disabled} footer={footer} onChange={choose} />
     case 'datetime':
       return (
         <DateTimePicker
-          {...a11y}
+          {...pickerA11y}
           size="sm"
           value={asString(value)}
           timeZone={field.timeZone}
@@ -800,7 +802,7 @@ function ChipControl<Row>(props: ControlProps<Row>) {
     case 'dateRange':
       return (
         <DateRangePicker
-          {...a11y}
+          {...pickerA11y}
           size="sm"
           className={CHIP_TRIGGER}
           value={asRange(value)}

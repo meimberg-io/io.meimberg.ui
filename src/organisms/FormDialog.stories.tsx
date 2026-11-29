@@ -397,6 +397,7 @@ export const LeaveConfirmation: Story = {
     const dialog = await body.findByRole('dialog', {name: 'Edit task'})
     await waitFor(() => expect(within(dialog).getByRole('textbox', {name: 'Title'})).toHaveValue('Prepare the office move to floor 4'))
     await userEvent.keyboard('{Escape}')
-    await body.findByRole('alertdialog', {name: 'Discard unsaved changes?'})
+    const question = await body.findByRole('alertdialog', {name: 'Discard unsaved changes?'})
+    await waitFor(() => expect(question.contains(document.activeElement)).toBe(true))
   },
 }

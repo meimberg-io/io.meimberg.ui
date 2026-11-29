@@ -25,6 +25,11 @@ describe('MonthPicker', () => {
     expect(screen.getByTestId('picker')).toHaveTextContent('March 2026')
   })
 
+  it('names the trigger by its aria-label and then the month it shows', () => {
+    renderWithUi(<MonthPicker value="2026-03" onChange={() => {}} aria-label="Billing month" />)
+    expect(screen.getByRole('button', {name: 'Billing month March 2026'})).toHaveTextContent('March 2026')
+  })
+
   it('prefers the placeholder prop over labels', () => {
     renderWithUi(<MonthPicker value={null} onChange={() => {}} placeholder="Billing month" labels={{placeholder: 'Ignored'}} />)
     expect(trigger()).toHaveTextContent('Billing month')

@@ -330,7 +330,7 @@ export interface RecordFieldLabels {
   locked: string
   /** Hint at a cleared field; `{field}` is the label of the field whose change cleared it. */
   cleared: string
-  /** Name of the button that turns a quiet field into its input; `{field}` is its label. */
+  /** Name of the button that turns a quiet field into its input, before the value it shows; `{field}` is its label. */
   edit: string
   moreActions: string
   clear: string
@@ -497,6 +497,8 @@ export interface TagInputLabels {
   /** `{label}` is the tag's label. */
   remove: string
   noSuggestions: string
+  /** Accessible name of the popover with the suggestions. */
+  suggestions: string
   /** `{label}` is the typed text: `onCreate` failed. */
   createFailed: string
 }

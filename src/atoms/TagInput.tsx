@@ -29,6 +29,7 @@ const defaultLabels: TagInputLabels = {
   create: 'Create "{label}"',
   remove: 'Remove {label}',
   noSuggestions: 'No suggestions',
+  suggestions: 'Suggestions',
   createFailed: 'Could not create "{label}".',
 }
 
@@ -246,6 +247,7 @@ export function TagInput({
             align="start"
             sideOffset={6}
             data-slot="tag-input-content"
+            aria-label={l.suggestions}
             onOpenAutoFocus={event => event.preventDefault()}
             onCloseAutoFocus={event => event.preventDefault()}
             onInteractOutside={event => {

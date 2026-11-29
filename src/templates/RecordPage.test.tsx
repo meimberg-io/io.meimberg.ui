@@ -461,7 +461,7 @@ describe('RecordPage', () => {
       const user = userEvent.setup()
       const saveField = vi.fn((): FormSaveResult => ({ok: false, fieldErrors: {description: ['Too short']}}))
       const {container} = render(<Harness save={fieldSave(saveField)} />)
-      await user.click(screen.getByRole('button', {name: 'Edit Description'}))
+      await user.click(screen.getByRole('button', {name: /^Edit Description/}))
       await user.clear(screen.getByLabelText('Description'))
       await user.type(screen.getByLabelText('Description'), 'Jams{Enter}')
       await waitFor(() => expect(saveField).toHaveBeenCalledWith(expect.objectContaining({name: 'description', value: 'Jams'})))
@@ -479,8 +479,8 @@ describe('RecordPage', () => {
       }
       render(<Harness save={fieldSave()} sections={[section]} />)
       expect(screen.getByRole('textbox', {name: 'Description'})).toBeInTheDocument()
-      expect(screen.queryByRole('button', {name: 'Edit Description'})).toBeNull()
-      expect(screen.getByRole('button', {name: 'Edit Reference'})).toBeInTheDocument()
+      expect(screen.queryByRole('button', {name: /^Edit Description/})).toBeNull()
+      expect(screen.getByRole('button', {name: /^Edit Reference/})).toBeInTheDocument()
     })
 
     it('edits the title in place as its field', async () => {
@@ -795,7 +795,7 @@ describe('RecordPage', () => {
     const user = userEvent.setup()
     const onBack = vi.fn()
     render(<Harness save={fieldSave()} back={{onClick: onBack}} />)
-    await user.click(screen.getByRole('button', {name: 'Edit Description'}))
+    await user.click(screen.getByRole('button', {name: /^Edit Description/}))
     fireEvent.keyDown(screen.getByLabelText('Description'), {key: 'Escape'})
     await act(async () => {})
     expect(onBack).not.toHaveBeenCalled()

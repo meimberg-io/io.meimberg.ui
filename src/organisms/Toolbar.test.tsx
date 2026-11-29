@@ -37,6 +37,20 @@ describe('Toolbar', () => {
       expect(within(screen.getByRole('search')).getByRole('textbox', {name: 'Search…'})).toBeInTheDocument()
     })
 
+    it('names its search landmark by aria-label or aria-labelledby, wide and narrow', () => {
+      const {unmount} = renderZone(<Toolbar aria-label="Requests" />)
+      expect(screen.getByRole('search', {name: 'Requests'})).toBeInTheDocument()
+      unmount()
+      isMobile.value = true
+      renderZone(
+        <>
+          <h2 id="tickets">Tickets</h2>
+          <Toolbar aria-labelledby="tickets" aria-label="Ignored" />
+        </>,
+      )
+      expect(screen.getByRole('search', {name: 'Tickets'})).toBeInTheDocument()
+    })
+
     it('leaves out the search and the actions when there are none', () => {
       const {container} = renderZone(<Toolbar search={false} />)
       expect(slots(container)).toEqual(['filters', 'filter-menu', 'display'])

@@ -130,7 +130,7 @@ describe('CollectionTable', () => {
 
     it('lets its own props override the list page', () => {
       setup({rowActions: ticket => ({primary: {id: 'edit', label: `Edit ${ticket.id}`}})}, {page: {rowActions}})
-      expect(within(rowOf('Move phone')).getByRole('button', {name: 'Edit D'})).toBeInTheDocument()
+      expect(within(rowOf('Move phone')).getByRole('button', {name: /^Edit D/})).toBeInTheDocument()
       expect(within(rowOf('Move phone')).queryByRole('button', {name: 'Open D'})).toBeNull()
     })
   })
@@ -173,7 +173,7 @@ describe('CollectionTable', () => {
   describe('height', () => {
     /** jsdom lays nothing out; a filling table needs a document with a height to fill. */
     const withLayout = () => vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800)
-    const scrollArea = () => screen.getByRole('region')
+    const scrollArea = () => screen.getByRole('group', {name: 'Data table'})
 
     afterEach(() => {
       vi.restoreAllMocks()

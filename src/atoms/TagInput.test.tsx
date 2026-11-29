@@ -50,6 +50,12 @@ describe('TagInput', () => {
     expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', {name: 'Bug'}).id)
   })
 
+  it('names the popover of the suggestions', async () => {
+    const {user} = renderWithUi(<Controlled initial={[]} />)
+    await user.click(screen.getByRole('combobox', {name: 'Tags'}))
+    expect(within(await screen.findByRole('dialog', {name: 'Suggestions'})).getByRole('listbox')).toBeInTheDocument()
+  })
+
   it('adds the active suggestion with Enter and moves through them with the arrow keys', async () => {
     const onChange = vi.fn()
     const {user} = renderWithUi(<Controlled onChange={onChange} />)

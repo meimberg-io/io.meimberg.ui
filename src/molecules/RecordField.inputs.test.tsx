@@ -72,8 +72,7 @@ describe('RecordField suffix', () => {
         <RecordField name="effort" />
       </Harness>,
     )
-    const quiet = screen.getByRole('button', {name: 'Edit Effort'})
-    expect(quiet).toHaveAccessibleDescription('1:00 25%')
+    const quiet = screen.getByRole('button', {name: 'Edit Effort 1:00 25%'})
     await user.click(quiet)
     const input = await screen.findByRole('textbox')
     expect(slot('field-suffix')).toHaveTextContent('25%')
@@ -92,7 +91,7 @@ describe('RecordField presentation at the placement', () => {
       </Harness>,
     )
     expect(screen.getByRole('textbox', {name: 'Title'})).toBeInTheDocument()
-    const quiet = screen.getByRole('button', {name: 'Edit Description'})
+    const quiet = screen.getByRole('button', {name: /^Edit Description/})
     await user.click(quiet)
     expect(await screen.findByRole('textbox', {name: 'Description'})).toHaveValue('First line\nSecond line')
   })
@@ -103,7 +102,7 @@ describe('RecordField presentation at the placement', () => {
         <RecordFields fields={['title', {field: 'effort', presentation: 'control'}]} presentation="quiet" />
       </Harness>,
     )
-    expect(screen.getByRole('button', {name: 'Edit Title'})).toBeInTheDocument()
+    expect(screen.getByRole('button', {name: /^Edit Title/})).toBeInTheDocument()
     expect(screen.getByRole('textbox', {name: 'Effort'})).toBeInTheDocument()
   })
 })
@@ -146,13 +145,13 @@ describe('RecordField of a slider and a rating', () => {
       </Harness>,
     )
     expect(slot('percent-bar')).toHaveTextContent('40%')
-    await user.click(screen.getByRole('button', {name: 'Edit Progress'}))
+    await user.click(screen.getByRole('button', {name: /^Edit Progress/}))
     const slider = await screen.findByRole('slider', {name: 'Progress'})
     await waitFor(() => expect(slider).toHaveFocus())
     await user.keyboard('{ArrowRight}{Enter}')
     await waitFor(() => expect(saveField).toHaveBeenCalledTimes(1))
     expect(saveField.mock.calls[0]![0]).toMatchObject({name: 'progress', value: 0.41})
-    await waitFor(() => expect(screen.getByRole('button', {name: 'Edit Progress'})).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', {name: /^Edit Progress/})).toHaveFocus())
   })
 
   it('lets a rating stand open even in a quiet presentation and saves a click', async () => {
@@ -162,7 +161,7 @@ describe('RecordField of a slider and a rating', () => {
         <RecordField name="weight" />
       </Harness>,
     )
-    expect(screen.queryByRole('button', {name: 'Edit Weight'})).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', {name: /^Edit Weight/})).not.toBeInTheDocument()
     await user.click(screen.getByRole('radio', {name: '5 of 5'}))
     await waitFor(() => expect(saveField).toHaveBeenCalledTimes(1))
     expect(saveField.mock.calls[0]![0]).toMatchObject({name: 'weight', value: 5})

@@ -99,7 +99,7 @@ describe('FormPage', () => {
     expect(textbox('Customer')).toBeEnabled()
     expect(textbox('Reference')).toHaveValue('PO-1')
     expect(document.querySelector('[data-section="positions"]')).toHaveAccessibleName('Positions')
-    expect(document.querySelector('[data-section="positions"]')).toContainElement(screen.getByRole('region', {name: 'Order positions'}))
+    expect(document.querySelector('[data-section="positions"]')).toContainElement(screen.getByRole('group', {name: 'Order positions'}))
   })
 
   it('reads the fields of a section quietly with its presentation; a placement keeps its own', () => {
@@ -120,7 +120,7 @@ describe('FormPage', () => {
       )
     }
     render(<QuietPage />)
-    expect(screen.getByRole('button', {name: 'Edit Customer'})).toHaveTextContent('Northwind')
+    expect(screen.getByRole('button', {name: /^Edit Customer/})).toHaveTextContent('Northwind')
     expect(screen.queryByRole('textbox', {name: 'Customer'})).toBeNull()
     expect(textbox('Reference')).toHaveValue('PO-1')
   })

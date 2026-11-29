@@ -169,6 +169,7 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
   const contextId = useFormFieldId()
   const id = frameId ?? contextId
   const valueId = useId()
+  const editId = useId()
   const {name, value} = binding
   // Options the field created through `create` name its values in the text as well.
   const field = withCreatedOptions(definition, useCreatedOptions(form, name).options)
@@ -393,8 +394,8 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
             ref={setQuietRef}
             type="button"
             id={id}
-            aria-label={fillLabel(l.edit, {field: placement.label ?? field.label})}
-            aria-describedby={valueId}
+            // The name holds the value the button shows (WCAG 2.5.3, label in name).
+            aria-labelledby={`${editId} ${valueId}`}
             aria-invalid={binding.invalid || undefined}
             disabled={binding.disabled}
             className={cn(
@@ -416,6 +417,9 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
                 <QuietValue field={field} value={value} record={form.record} placement={placement} />
               </span>{' '}
               {suffix}
+            </span>
+            <span id={editId} hidden>
+              {fillLabel(l.edit, {field: placement.label ?? field.label})}
             </span>
           </button>
         ) : (

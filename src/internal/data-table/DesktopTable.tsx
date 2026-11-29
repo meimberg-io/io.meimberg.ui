@@ -337,10 +337,11 @@ export function DesktopTable<Row extends object>({model, props, format, onSumWid
       {/* Outside the scroll area, so it stays under the header row while the rows scroll. */}
       <LoadingLine active={loading && showRows} className="top-row-head" />
       <span ref={sumProbeRef} aria-hidden data-slot="sum-probe" className="pointer-events-none invisible absolute top-0 left-0 font-medium whitespace-nowrap tabular-nums" />
-      {/* `relative`: the visually hidden texts of cells are positioned against the scroll area and scroll with the rows. */}
+      {/* `relative`: the visually hidden texts of cells are positioned against the scroll area and scroll with the rows.
+          A group, not a region: a table inside a section of the same name would repeat that section's landmark. */}
       <div
         ref={scrollRef}
-        role="region"
+        role="group"
         {...name}
         aria-busy={loading || undefined}
         tabIndex={scroll.scrolls ? 0 : undefined}

@@ -112,10 +112,10 @@ describe('FieldInput finds the input of every field type', () => {
     ['budget', () => screen.getByRole('textbox', {name: 'Budget'})],
     ['share', () => screen.getByRole('textbox', {name: 'Share'})],
     ['effort', () => screen.getByRole('textbox', {name: 'Effort'})],
-    ['due', () => screen.getByRole('button', {name: 'Due'})],
+    ['due', () => screen.getByRole('button', {name: /^Due/})],
     ['start', () => screen.getByRole('textbox', {name: 'Start'})],
-    ['period', () => screen.getByRole('button', {name: 'Period'})],
-    ['span', () => screen.getByRole('button', {name: 'Span'})],
+    ['period', () => screen.getByRole('button', {name: /^Period/})],
+    ['span', () => screen.getByRole('button', {name: /^Span/})],
     ['status', () => screen.getByRole('combobox', {name: 'Status'})],
     ['labels', () => screen.getByRole('combobox', {name: 'Labels'})],
     ['tags', () => screen.getByRole('combobox', {name: 'Tags'})],
@@ -197,7 +197,7 @@ describe('FieldInput commits when the user is done', () => {
     const onCommit = vi.fn()
     const onChange = vi.fn()
     const {user} = renderWithUi(<Controlled field={fieldOf('due')} onCommit={onCommit} onChange={onChange} />)
-    await user.click(screen.getByRole('button', {name: 'Due'}))
+    await user.click(screen.getByRole('button', {name: /^Due/}))
     await user.click(await screen.findByRole('button', {name: /^Today(?!,)/}))
     expect(onChange).toHaveBeenCalledWith(expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
     expect(onCommit).toHaveBeenCalledTimes(1)
@@ -207,7 +207,7 @@ describe('FieldInput commits when the user is done', () => {
     const onCommit = vi.fn()
     const onChange = vi.fn()
     const {user} = renderWithUi(<Controlled field={fieldOf('span')} onCommit={onCommit} onChange={onChange} />)
-    await user.click(screen.getByRole('button', {name: 'Span'}))
+    await user.click(screen.getByRole('button', {name: /^Span/}))
     await user.click(within(await screen.findByRole('group', {name: 'Quick ranges'})).getByRole('button', {name: 'Last month'}))
     expect(onChange).toHaveBeenLastCalledWith({from: expect.any(String), to: expect.any(String)})
     expect(onCommit).toHaveBeenCalledTimes(1)
@@ -370,7 +370,7 @@ describe('FieldInput as a chip', () => {
 
   it('shows a date as a compact picker', () => {
     renderWithUi(<Controlled field={fieldOf('due')} appearance="chip" initial="2026-05-19" />)
-    expect(screen.getByRole('button', {name: /^Due: /})).toBeInTheDocument()
+    expect(screen.getByRole('button', {name: 'Due May 19, 2026'})).toBeInTheDocument()
   })
 })
 

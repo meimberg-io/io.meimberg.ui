@@ -313,13 +313,16 @@ export function FileField({
       )}
 
       {rejected.length > 0 && (
-        <ul id={messagesId} role="alert" className="flex flex-col gap-0.5">
-          {rejected.map(entry => (
-            <li key={entry.key} className="caption text-destructive-text">
-              {entry.message}
-            </li>
-          ))}
-        </ul>
+        // The alert wraps the list: a `ul` keeps its list role, or its items stand outside a list.
+        <div id={messagesId} role="alert">
+          <ul className="flex flex-col gap-0.5">
+            {rejected.map(entry => (
+              <li key={entry.key} className="caption text-destructive-text">
+                {entry.message}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {canAdd && (

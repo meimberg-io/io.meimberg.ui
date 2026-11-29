@@ -22,7 +22,7 @@ function Harness({initial = null, onChange, ...rest}: Partial<DateTimePickerProp
   )
 }
 
-const dayTrigger = () => screen.getByRole('button', {name: 'Starts'})
+const dayTrigger = () => screen.getByRole('button', {name: /^Starts/})
 const timeInput = () => screen.getByRole('textbox', {name: 'Starts, Time'}) as HTMLInputElement
 
 describe('DateTimePicker', () => {

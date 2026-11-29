@@ -82,6 +82,14 @@ describe('CollectionSection', () => {
     expect(document.querySelectorAll('tbody tr[data-key]')).toHaveLength(1)
   })
 
+  it('names the search of its toolbar by its heading, unless the toolbar props name it', () => {
+    const {unmount} = setup({toolbar: true})
+    expect(screen.getByRole('search', {name: 'Linked tickets'})).toBeInTheDocument()
+    unmount()
+    setup({toolbar: {'aria-label': 'Ticket search'}})
+    expect(screen.getByRole('search', {name: 'Ticket search'})).toBeInTheDocument()
+  })
+
   it('passes toolbar props through', () => {
     setup({toolbar: {search: false, actions: [{id: 'export', label: 'Export'}]}})
     expect(within(slot('toolbar')!).queryByRole('textbox')).toBeNull()

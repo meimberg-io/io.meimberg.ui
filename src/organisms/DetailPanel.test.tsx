@@ -117,7 +117,7 @@ describe('DetailPanel', () => {
       const saveField = vi.fn((): FormSaveResult => ({ok: true}))
       render(<FormPanel save={{mode: 'field', saveField}} />)
       const user = userEvent.setup()
-      await user.click(screen.getByRole('button', {name: 'Edit Title'}))
+      await user.click(screen.getByRole('button', {name: /^Edit Title/}))
       const input = screen.getByRole('textbox', {name: 'Title'})
       await user.clear(input)
       await user.type(input, 'Order toner{Enter}')

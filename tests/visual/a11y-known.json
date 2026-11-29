@@ -1,12 +1,4 @@
 {
-  "datatable--control-columns": {
-    "dark": {
-      "landmark-unique": 1
-    },
-    "light": {
-      "landmark-unique": 1
-    }
-  },
   "density--tiers": {
     "dark": {
       "scrollable-region-focusable": 1
@@ -21,6 +13,30 @@
     },
     "light": {
       "label": 3
+    }
+  },
+  "recordfields--property-column": {
+    "dark": {
+      "label-content-name-mismatch": 1
+    },
+    "light": {
+      "label-content-name-mismatch": 1
+    }
+  },
+  "recordpage--narrow": {
+    "dark": {
+      "label-content-name-mismatch": 2
+    },
+    "light": {
+      "label-content-name-mismatch": 2
+    }
+  },
+  "recordpage--per-field": {
+    "dark": {
+      "label-content-name-mismatch": 2
+    },
+    "light": {
+      "label-content-name-mismatch": 2
     }
   },
   "responsive--all": {

@@ -113,6 +113,17 @@ describe('RecordField with an open dependent select (R-27)', () => {
 })
 
 describe('RecordField saving per field', () => {
+  it('names the quiet button by its edit label and then the value it shows', () => {
+    render(
+      <Harness save={fieldSave()}>
+        <RecordField name="title" />
+      </Harness>,
+    )
+    const quiet = screen.getByRole('button', {name: 'Edit Title Printer jams'})
+    expect(quiet).toHaveTextContent('Printer jams')
+    expect(quiet).not.toHaveAttribute('aria-label')
+  })
+
   it('reads quietly as text and turns into its input on click', async () => {
     const user = userEvent.setup()
     render(
@@ -120,7 +131,7 @@ describe('RecordField saving per field', () => {
         <RecordField name="title" />
       </Harness>,
     )
-    const quiet = screen.getByRole('button', {name: 'Edit Title'})
+    const quiet = screen.getByRole('button', {name: /^Edit Title/})
     expect(quiet).toHaveTextContent('Printer jams')
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     await user.click(quiet)
@@ -137,14 +148,14 @@ describe('RecordField saving per field', () => {
         <RecordField name="title" />
       </Harness>,
     )
-    await user.click(screen.getByRole('button', {name: 'Edit Title'}))
+    await user.click(screen.getByRole('button', {name: /^Edit Title/}))
     const input = screen.getByRole('textbox', {name: 'Title'})
     await user.clear(input)
     await user.type(input, 'Printer offline{Enter}')
     await waitFor(() => expect(fieldStatus()).toHaveTextContent('Saved'))
     expect(saveField).toHaveBeenCalledTimes(1)
     expect(saveField).toHaveBeenCalledWith(expect.objectContaining({name: 'title', value: 'Printer offline', previous: 'Printer jams'}))
-    const quiet = screen.getByRole('button', {name: 'Edit Title'})
+    const quiet = screen.getByRole('button', {name: /^Edit Title/})
     expect(quiet).toHaveTextContent('Printer offline')
     expect(quiet).toHaveFocus()
   })
@@ -157,11 +168,11 @@ describe('RecordField saving per field', () => {
         <RecordField name="reference" mode="edit" />
       </Harness>,
     )
-    screen.getByRole('button', {name: 'Edit Title'}).focus()
+    screen.getByRole('button', {name: /^Edit Title/}).focus()
     await user.keyboard('{F2}')
     expect(screen.getByRole('textbox', {name: 'Title'})).toHaveFocus()
     await user.keyboard('{Escape}')
-    expect(screen.getByRole('button', {name: 'Edit Title'})).toHaveFocus()
+    expect(screen.getByRole('button', {name: /^Edit Title/})).toHaveFocus()
     await user.keyboard('{Enter}')
     expect(screen.getByRole('textbox', {name: 'Title'})).toHaveFocus()
   })
@@ -174,10 +185,10 @@ describe('RecordField saving per field', () => {
         <RecordField name="title" />
       </Harness>,
     )
-    await user.click(screen.getByRole('button', {name: 'Edit Title'}))
+    await user.click(screen.getByRole('button', {name: /^Edit Title/}))
     await user.type(screen.getByRole('textbox', {name: 'Title'}), ' again')
     await user.keyboard('{Escape}')
-    expect(screen.getByRole('button', {name: 'Edit Title'})).toHaveTextContent('Printer jams')
+    expect(screen.getByRole('button', {name: /^Edit Title/})).toHaveTextContent('Printer jams')
     await user.tab()
     expect(saveField).not.toHaveBeenCalled()
   })
@@ -191,11 +202,11 @@ describe('RecordField saving per field', () => {
         <button type="button">Elsewhere</button>
       </Harness>,
     )
-    await user.click(screen.getByRole('button', {name: 'Edit Title'}))
+    await user.click(screen.getByRole('button', {name: /^Edit Title/}))
     await user.type(screen.getByRole('textbox', {name: 'Title'}), '!')
     await user.click(screen.getByRole('button', {name: 'Elsewhere'}))
     await waitFor(() => expect(saveField).toHaveBeenCalledTimes(1))
-    expect(screen.getByRole('button', {name: 'Edit Title'})).toHaveTextContent('Printer jams!')
+    expect(screen.getByRole('button', {name: /^Edit Title/})).toHaveTextContent('Printer jams!')
     expect(screen.getByRole('button', {name: 'Elsewhere'})).toHaveFocus()
   })
 
@@ -207,12 +218,12 @@ describe('RecordField saving per field', () => {
         <RecordField name="title" />
       </Harness>,
     )
-    await user.click(screen.getByRole('button', {name: 'Edit Title'}))
+    await user.click(screen.getByRole('button', {name: /^Edit Title/}))
     const input = screen.getByRole('textbox', {name: 'Title'})
     await user.clear(input)
     await user.type(input, 'Duplicate{Enter}')
     expect(await screen.findByText('A ticket with this title exists')).toBeInTheDocument()
-    const quiet = screen.getByRole('button', {name: 'Edit Title'})
+    const quiet = screen.getByRole('button', {name: /^Edit Title/})
     expect(quiet).toHaveTextContent('Duplicate')
     expect(quiet).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByTestId('dirty')).toHaveTextContent('true')
@@ -226,7 +237,7 @@ describe('RecordField saving per field', () => {
         <RecordField name="title" />
       </Harness>,
     )
-    await user.click(screen.getByRole('button', {name: 'Edit Title'}))
+    await user.click(screen.getByRole('button', {name: /^Edit Title/}))
     await user.clear(screen.getByRole('textbox', {name: 'Title'}))
     await user.keyboard('{Enter}')
     expect(await screen.findByText('Enter a title')).toBeInTheDocument()
@@ -241,10 +252,10 @@ describe('RecordField saving per field', () => {
         <RecordField name="status" />
       </Harness>,
     )
-    await user.click(screen.getByRole('button', {name: 'Edit Status'}))
+    await user.click(screen.getByRole('button', {name: /^Edit Status/}))
     await user.click(await screen.findByRole('option', {name: 'Done'}))
     await waitFor(() => expect(saveField).toHaveBeenCalledWith(expect.objectContaining({name: 'status', value: 'done'})))
-    const quiet = await screen.findByRole('button', {name: 'Edit Status'})
+    const quiet = await screen.findByRole('button', {name: /^Edit Status/})
     expect(quiet).toHaveTextContent('Done')
     await waitFor(() => expect(quiet).toHaveFocus())
   })
@@ -258,18 +269,18 @@ describe('RecordField saving per field', () => {
         <RecordField name="list" />
       </Harness>,
     )
-    expect(screen.getByRole('button', {name: 'Edit List'})).toBeDisabled()
+    expect(screen.getByRole('button', {name: /^Edit List/})).toBeDisabled()
     expect(screen.getByText('Choose Area first')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', {name: 'Edit Area'}))
+    await user.click(screen.getByRole('button', {name: /^Edit Area/}))
     await user.click(await screen.findByRole('option', {name: 'IT'}))
-    await waitFor(() => expect(screen.getByRole('button', {name: 'Edit List'})).toBeEnabled())
-    await user.click(screen.getByRole('button', {name: 'Edit List'}))
+    await waitFor(() => expect(screen.getByRole('button', {name: /^Edit List/})).toBeEnabled())
+    await user.click(screen.getByRole('button', {name: /^Edit List/}))
     await user.click(await screen.findByRole('option', {name: 'Printers'}))
     await waitFor(() => expect(saveField).toHaveBeenCalledWith(expect.objectContaining({name: 'list', value: 'printers'})))
-    await user.click(screen.getByRole('button', {name: 'Edit Area'}))
+    await user.click(screen.getByRole('button', {name: /^Edit Area/}))
     await user.click(await screen.findByRole('option', {name: 'HR'}))
     expect(await screen.findByText('Cleared because Area changed')).toBeInTheDocument()
-    expect(screen.getByRole('button', {name: 'Edit List'})).toHaveTextContent('–')
+    expect(screen.getByRole('button', {name: /^Edit List/})).toHaveTextContent('–')
     await waitFor(() => expect(saveField).toHaveBeenCalledWith(expect.objectContaining({name: 'list', value: null})))
   })
 
@@ -307,7 +318,7 @@ describe('RecordField saving per field', () => {
       </Harness>,
     )
     expect(screen.getByText('R-77')).toBeInTheDocument()
-    expect(screen.queryByRole('button', {name: 'Edit Reference'})).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', {name: /^Edit Reference/})).not.toBeInTheDocument()
     expect(screen.queryByRole('button', {name: 'Clear'})).not.toBeInTheDocument()
   })
 
@@ -356,9 +367,9 @@ describe('RecordField saving explicitly', () => {
         <RecordField name="title" presentation="quiet" />
       </Harness>,
     )
-    await user.click(screen.getByRole('button', {name: 'Edit Title'}))
+    await user.click(screen.getByRole('button', {name: /^Edit Title/}))
     await user.type(screen.getByRole('textbox', {name: 'Title'}), '!{Enter}')
-    expect(screen.getByRole('button', {name: 'Edit Title'})).toHaveTextContent('Printer jams!')
+    expect(screen.getByRole('button', {name: /^Edit Title/})).toHaveTextContent('Printer jams!')
     expect(screen.getByTestId('dirty')).toHaveTextContent('true')
   })
 

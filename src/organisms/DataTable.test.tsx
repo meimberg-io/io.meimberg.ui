@@ -618,9 +618,10 @@ describe('columns, pinning and resizing', () => {
 })
 
 describe('accessible name and attributes', () => {
-  it('names the table and its scroll area with aria-label and passes data attributes to the frame', () => {
+  it('names the table and its scroll area, a group rather than a landmark, with aria-label and passes data attributes to the frame', () => {
     const {container} = render(<Table aria-label="Work orders" data-testid="orders" onCellCommit={() => {}} />)
-    expect(screen.getByRole('region', {name: 'Work orders'})).toBeInTheDocument()
+    expect(screen.getByRole('group', {name: 'Work orders'})).toBeInTheDocument()
+    expect(screen.queryByRole('region')).toBeNull()
     expect(screen.getByRole('grid', {name: 'Work orders'})).toBeInTheDocument()
     expect(container.querySelector('[data-slot="data-table"]')).toHaveAttribute('data-testid', 'orders')
   })
@@ -632,13 +633,13 @@ describe('accessible name and attributes', () => {
         <Table aria-labelledby="title" aria-label="Ignored" />
       </>,
     )
-    expect(screen.getByRole('region', {name: 'Open work orders'})).toBeInTheDocument()
+    expect(screen.getByRole('group', {name: 'Open work orders'})).toBeInTheDocument()
     expect(screen.getByRole('table', {name: 'Open work orders'})).toBeInTheDocument()
   })
 
   it('falls back to the region label', () => {
     render(<Table />)
-    expect(screen.getByRole('region', {name: 'Data table'})).toBeInTheDocument()
+    expect(screen.getByRole('group', {name: 'Data table'})).toBeInTheDocument()
     expect(screen.getByRole('table', {name: 'Data table'})).toBeInTheDocument()
   })
 
@@ -794,13 +795,13 @@ describe('keyboard', () => {
     const scrollHeight = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900)
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300)
     render(<Table />)
-    expect(screen.getByRole('region', {name: 'Data table'})).toHaveAttribute('tabindex', '0')
+    expect(screen.getByRole('group', {name: 'Data table'})).toHaveAttribute('tabindex', '0')
     scrollHeight.mockRestore()
   })
 
   it('leaves the scroll area out of the tab order when nothing scrolls', () => {
     render(<Table />)
-    expect(screen.getByRole('region', {name: 'Data table'})).not.toHaveAttribute('tabindex')
+    expect(screen.getByRole('group', {name: 'Data table'})).not.toHaveAttribute('tabindex')
   })
 })
 
@@ -816,7 +817,7 @@ describe('states', () => {
   it('keeps the rows at full contrast while more are loading', () => {
     const {container} = render(<Table loading />)
     expect(bodyRows()).toHaveLength(4)
-    expect(screen.getByRole('region')).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByRole('group', {name: 'Data table'})).toHaveAttribute('aria-busy', 'true')
     expect(container.querySelector('tbody')).toHaveClass('cursor-progress')
   })
 
@@ -860,7 +861,7 @@ describe('virtualisation', () => {
     expect(screen.getByRole('table')).toBeInTheDocument()
     expect(screen.getByText('2000 rows')).toBeInTheDocument()
     expect(document.querySelectorAll('tbody > tr[data-key]').length).toBeLessThan(100)
-    expect(screen.getByRole('region')).toHaveStyle({maxHeight: '300px'})
+    expect(screen.getByRole('group', {name: 'Data table'})).toHaveStyle({maxHeight: '300px'})
   })
 
   it('renders every row without maxHeight', () => {

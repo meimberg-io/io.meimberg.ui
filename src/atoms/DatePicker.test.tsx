@@ -197,4 +197,26 @@ describe('DatePicker', () => {
     render(<DatePicker value={null} onChange={() => {}} id="due-date" />)
     expect(screen.getByRole('button')).toHaveAttribute('id', 'due-date')
   })
+
+  it('names the trigger by its aria-label and then the text it shows, so the name holds what is shown', () => {
+    const {rerender} = render(<DatePicker value="2026-05-19" onChange={() => {}} aria-label="Due" />)
+    expect(screen.getByRole('button', {name: 'Due May 19, 2026'})).toHaveTextContent('May 19, 2026')
+    rerender(<DatePicker value={null} onChange={() => {}} aria-label="Due" />)
+    expect(screen.getByRole('button', {name: 'Due Pick a date…'})).toBeInTheDocument()
+  })
+
+  it('names the trigger once when its aria-label is the placeholder it shows', () => {
+    render(<DatePicker value={null} onChange={() => {}} aria-label="Due" placeholder="Due" />)
+    expect(screen.getByRole('button', {name: 'Due'})).toHaveTextContent('Due')
+  })
+
+  it('leaves an aria-labelledby as it is', () => {
+    render(
+      <>
+        <span id="due-name">Due date</span>
+        <DatePicker value="2026-05-19" onChange={() => {}} aria-labelledby="due-name" />
+      </>,
+    )
+    expect(screen.getByRole('button', {name: 'Due date'})).toHaveAttribute('aria-labelledby', 'due-name')
+  })
 })

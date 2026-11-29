@@ -20,6 +20,7 @@ import {cn} from '../lib/cn'
 import {useFormFieldId} from '../molecules/FormField'
 import {useDateLocale, useLabels} from '../i18n/context'
 import {pickerTriggerClass, type PickerSize} from './internal/pickerTrigger'
+import {usePickerTriggerName} from './internal/pickerTriggerName'
 
 export type MonthPickerSize = PickerSize
 
@@ -103,6 +104,8 @@ export function MonthPicker({
   labels,
   className,
   id: ownId,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
   ...rest
 }: MonthPickerProps) {
   const contextId = useFormFieldId()
@@ -160,6 +163,8 @@ export function MonthPicker({
   }
 
   const showClear = clearable && selected !== null && !disabled
+  const triggerText = selected ? monthName(selected, 'LLLL yyyy') : (placeholder ?? l.placeholder)
+  const name = usePickerTriggerName(ariaLabel, ariaLabelledBy, triggerText)
   const viewYear = cursor.year
   const minYear = parseYearMonth(minKey)?.year
   const maxYear = parseYearMonth(maxKey)?.year
@@ -170,16 +175,18 @@ export function MonthPicker({
       <div className={cn('relative', size === 'sm' ? 'inline-flex' : 'flex')}>
         <PopoverTrigger
           {...rest}
+          {...name.triggerProps}
           id={ownId ?? contextId}
           type="button"
           disabled={disabled}
           className={pickerTriggerClass(size, cn(showClear && 'pr-8', className))}
         >
           <CalendarDays width={14} height={14} className="text-muted-foreground shrink-0" aria-hidden="true" />
-          <span className={cn('flex-1 truncate', !selected && 'text-muted-foreground')}>
-            {selected ? monthName(selected, 'LLLL yyyy') : (placeholder ?? l.placeholder)}
+          <span id={name.textId} className={cn('flex-1 truncate', !selected && 'text-muted-foreground')}>
+            {triggerText}
           </span>
         </PopoverTrigger>
+        {name.labelElement}
         {showClear && (
           <button
             type="button"

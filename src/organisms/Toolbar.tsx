@@ -86,8 +86,20 @@ export interface ToolbarProps {
   maxActions?: number
   /** Renders `href` actions; default a plain anchor. */
   linkComponent?: ActionLinkComponent
+  /**
+   * Accessible name of the toolbar's search landmark, which tells it apart from the search of another collection on
+   * the page. `CollectionSection` names it by its heading.
+   */
+  'aria-label'?: string
+  /** Id of the element that names the search landmark; wins over `aria-label`. */
+  'aria-labelledby'?: string
   className?: string
   labels?: Partial<ToolbarLabels>
+}
+
+/** The name of the search landmark: `aria-labelledby`, else `aria-label`. */
+function searchName(ariaLabel: string | undefined, ariaLabelledBy: string | undefined) {
+  return {'aria-labelledby': ariaLabelledBy, 'aria-label': ariaLabelledBy === undefined ? ariaLabel : undefined}
 }
 
 /** How the wide toolbar shows its actions: with or without the labels of the buttons, and how many stay buttons. */
@@ -211,6 +223,8 @@ function WideToolbar({
   labels,
   fit,
   frameRef,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
 }: ToolbarProps & FrameProps & {fit: WideFit}) {
   const collection = useCollectionContext()
   const l = useLabels('toolbar', defaultToolbarLabels, labels)
@@ -284,7 +298,7 @@ function WideToolbar({
       {(search || shown.length > 0 || aside !== undefined) && (
         <div data-slot="end" className={cn(FIRST_ROW_CLASS, 'ml-auto', density === 'compact' ? 'gap-2' : 'gap-3')}>
           {search && (
-            <div role="search" data-slot="search">
+            <div role="search" {...searchName(ariaLabel, ariaLabelledBy)} data-slot="search">
               <SearchInput
                 size="xs"
                 value={collection.state.search}
@@ -314,7 +328,7 @@ function WideToolbar({
   )
 }
 
-function NarrowToolbar({actions, viewTypes, displayOptions, searchPlaceholder, search = true, linkComponent, className, labels, frameRef}: ToolbarProps & FrameProps) {
+function NarrowToolbar({actions, viewTypes, displayOptions, searchPlaceholder, search = true, linkComponent, className, labels, frameRef, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy}: ToolbarProps & FrameProps) {
   const collection = useCollectionContext()
   const l = useLabels('toolbar', defaultToolbarLabels, labels)
   const filterLabels = useLabels('filterMenu', defaultFilterMenuLabels)
@@ -329,7 +343,7 @@ function NarrowToolbar({actions, viewTypes, displayOptions, searchPlaceholder, s
   return (
     <div ref={frameRef} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-center', FRAME_DENSITY[density], className)}>
       {search && (
-        <div role="search" data-slot="search" className="min-w-0 flex-1">
+        <div role="search" {...searchName(ariaLabel, ariaLabelledBy)} data-slot="search" className="min-w-0 flex-1">
           <SearchInput
             size="xs"
             value={collection.state.search}

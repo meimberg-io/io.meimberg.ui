@@ -237,7 +237,7 @@ describe('CollectionTiles', () => {
     const fields = ticketFields.map(field => (field.id === 'title' ? {...field, editable: true} : field))
     setup({renderTile: () => <RecordField name="title" />, rowForm: {save}}, {options: {fields}})
     const card = tile('Move phone')
-    await user.click(within(card).getByRole('button', {name: 'Edit Title'}))
+    await user.click(within(card).getByRole('button', {name: /^Edit Title/}))
     await user.type(within(card).getByRole('textbox', {name: 'Title'}), ' line{Enter}')
     await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1))
     expect((save.mock.calls[0] as unknown as [Ticket, {value: unknown}])[0].id).toBe('D')

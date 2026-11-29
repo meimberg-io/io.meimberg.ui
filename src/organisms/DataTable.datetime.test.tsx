@@ -74,7 +74,7 @@ describe('DataTable with a datetime column', () => {
     render(<Harness onCommit={onCommit} />)
     cell(1, 'starts').focus()
     await user.keyboard('{Enter}')
-    const day = screen.getByRole('button', {name: 'Starts bearbeiten'})
+    const day = screen.getByRole('button', {name: /^Starts bearbeiten/})
     await waitFor(() => expect(day).toHaveFocus())
     await user.keyboard('{Tab}')
     const time = screen.getByRole('textbox', {name: 'Starts bearbeiten, Time'})
