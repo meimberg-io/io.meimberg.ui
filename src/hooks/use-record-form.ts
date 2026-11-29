@@ -370,7 +370,7 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
     const held = methods.getValues() as Record<string, unknown>
     const values =
       options.record === undefined
-        ? (startValues(latest.current.options, undefined, false) as Record<string, unknown>)
+        ? (startValues(latest.current.options, undefined, true) as Record<string, unknown>)
         : {...held, ...recordValues(latest.current.options.fields, options.record, Object.keys(held))}
     const same = Object.keys({...values, ...saved.current}).every(id => sameFieldValue(values[id], saved.current[id]))
     if (keyChanged || !same) startOver(values as DefaultValues<Values>, null)

@@ -74,6 +74,23 @@ describe('useRecordForm', () => {
     expect(result.current.record).toBe(other)
   })
 
+  it('starts over from the default values when the record key changes without a record', () => {
+    const options = (recordKey: string): UseRecordFormOptions<Order, OrderValues> => ({
+      fields,
+      recordKey,
+      defaultValues: {title: 'New order', budget: 500} as OrderValues,
+      save: {mode: 'explicit', submit: () => undefined},
+    })
+    const {result, rerender} = renderHook(({key}: {key: string}) => useRecordForm<Order, OrderValues>(options(key)), {
+      initialProps: {key: 'closed'},
+    })
+    act(() => result.current.setFieldValue('title', 'Draft'))
+    rerender({key: 'new'})
+    expect(result.current.methods.getValues('title')).toBe('New order')
+    expect(result.current.methods.getValues('budget')).toBe(500)
+    expect(result.current.dirty).toBe(false)
+  })
+
   it('settles with a record written inline, a new object on every render', () => {
     const {result, rerender} = renderHook(() =>
       useRecordForm<Order, OrderValues>({fields, record: {...order}, save: {mode: 'explicit', submit: () => undefined}}),
