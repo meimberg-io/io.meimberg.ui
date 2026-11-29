@@ -438,8 +438,9 @@ Nach `v4.0.0-next.3` haben sich noch die folgenden Teile geändert. Wer auf `nex
 | Kopfreihe | Chip-Familie, Editor im Popover, Rich Text lesend auf eigener Fläche. | Kopfreihe eines Datensatzes |
 | Dialog | `size`, `purpose`, `icon`, `iconTone`; `submitIcon` entfällt, `footerActions` nimmt `Action[]`. | Dialoge |
 | Busy | `Button` und `IconButton` zeigen bei `busy` den `Spinner` an Stelle des Icons. | – |
+| Überschriften | Seit `next.4`: Gruppen und Kacheln einer `ListPage` stehen als `h2` und `h3` unter der Seitenüberschrift statt als `h3` und `h4`; in einer `CollectionSection` folgen sie ihrem `headingLevel`. Tests einer Anwendung, die nach der Ebene fragen, ziehen nach. | Zeilen und Kacheln |
 
-Ohne Bruch kamen nach `next.3`: Command-Palette und feste Kürzel, `rowDraggable`, `removeRows` und `loadFromStart`, `alwaysGroups` je Feld, `filterScope: 'page'`, `titleField` an `Page` und `PageHeader`, `form.optionsOf`, `dependsOn` mit mehreren Feldern, `placeholder` an der Definition, `removable` und `avatarName` am Dateifeld, `MetaRow`, `Dashlet`, `TargetPicker`, `SingleCardPage`, `NotFoundState`, `NoAccessState`, `MarkdownRenderer format="html"`, `loading` und `collapsed` am Platz, und `useIsMobile` mit der Breite schon im ersten Render.
+Ohne Bruch kamen nach `next.3`: Command-Palette und feste Kürzel, `rowDraggable`, `removeRows` und `loadFromStart`, `alwaysGroups` je Feld, `filterScope: 'page'`, `titleField` an `Page` und `PageHeader`, `form.optionsOf`, `dependsOn` mit mehreren Feldern, `placeholder` an der Definition, `removable` und `avatarName` am Dateifeld, `MetaRow`, `Dashlet`, `TargetPicker`, `SingleCardPage`, `NotFoundState`, `NoAccessState`, `MarkdownRenderer format="html"`, `loading` und `collapsed` am Platz, und `useIsMobile` mit der Breite schon im ersten Render. Seit `next.4` ohne Bruch: Enter in Befehlspalette und Feldsuche wählt den ersten Treffer, `ScrollableContent label`, scrollende Rahmen per Tastatur erreichbar.
 
 ## Abdeckung je Maske in Pulse
 

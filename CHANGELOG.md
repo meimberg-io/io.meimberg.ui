@@ -1,5 +1,552 @@
 # @meimberg/ui
 
+## 4.0.0
+
+### Major Changes
+
+- 796d579: Chip-Familie der Kopfreihe eines Datensatzes und Feldformen (`S-07`, `E-08`): Die Reihe `RecordFields layout="chips"` gibt jedem Eintrag eine Höhe (26 px), einen Radius (`rounded-md`) und eine Schrift (`caption`, mittelfett), die der Pills der Werkzeugleiste.
+
+  - **Bearbeitbarer Chip.** Eine Auswahl ist ein Chip mit dem Icon oder Punkt der gewählten Option und einem Pfeil; er öffnet ein Menü mit einer Wahl, Icon je Option und Haken am gewählten Wert, auch per Tastatur (`menuitemradio`). `clear` steht als „Leeren" im Menü. Bruch: Der Chip einer Auswahl ist kein `combobox` mit `option`s mehr, sondern ein Knopf mit Menü; der Chip eines Felds ist 26 statt 32 px hoch. Eine Auswahl mit Suche, Person und Verweis bleiben eine Combobox in Chip-Form (`Combobox size="xs"`), Datum, Monat und Zeitraum ein Picker in Chip-Form (`size="xs"` an `DatePicker`, `MonthPicker`, `DateRangePicker`, neu). Ein Zeitpunkt ist ein Chip, dessen Popover Tag und Uhrzeit hält, statt zweier Eingaben nebeneinander.
+  - **Schalter.** Ja/Nein ist ein Schalt-Chip mit der Beschriftung des Feldes und einem Haken, solange er an ist.
+  - **Nur lesbarer Chip.** Ein Feld, das am Platz nicht bearbeitet wird (`readOnly` am Platz oder nicht `editable` in der Definition), steht in der Reihe als Chip derselben Form ohne Pfeil und ohne Druckfläche, eine Auswahl mit dem Punkt ihres Tons, ein Ja/Nein-Feld mit `labels` als Beschriftung seines Werts. Damit ersetzt ein Feld den freien `Badge` neben der Reihe, etwa für die Herkunft oder den Status eines Datensatzes. Bruch: Ein nur lesbares Feld in der Reihe war bisher eine Zeile in Feldhöhe. Die Kopfzeile von `RecordPage` liest das Formular, sodass `status` und `meta` eine solche Reihe tragen.
+  - **Eingabe der Anwendung.** `editor` am Platz rendert in der Reihe nicht mehr den Chip selbst: Der Chip bleibt der der Bibliothek und öffnet ein Popover mit dem Editor; `FieldEditorContext.appearance` (neu, `'field' | 'chip'`) sagt dem Editor, in welcher Form er steht, `onCommit` schließt das Popover. `display` ist, was der Chip liest. Neu an `FieldInput`: `editor` für die Chip-Form. Bruch: Ein Editor, der seinen eigenen Auslöser rendert, steht jetzt im Popover; der Auslöser entfällt.
+  - **Mehrere Werte.** Eine Mehrfachauswahl, mit `create` die Schlagwörter, zeigt ihre Werte als Chips mit Kreuz zum Entfernen und daneben einen Chip mit Plus, der die Eingabe (`TagInput` oder die Liste der Optionen mit Icon) im Popover öffnet; keine Eingabe in Feldhöhe in der Reihe. Neues Label `recordField.removeValue`.
+  - **Rich Text lesend.** `RichTextField` steht lesend (`mode="read"`, `readOnly`) auf einer eigenen Fläche mit dem Rahmen eines Felds, bearbeitbar auf der Kartenfläche mit „Bearbeiten" im Kopf der Fläche, nur lesbar gedämpft. Überschriften des Inhalts stehen in der Größe des Fließtexts (`body-sm`), nur fetter; ein langer Text steht in `maxHeight` (neu, Vorgabe 240 px, `false` ohne Grenze) mit „Mehr anzeigen", ein leerer zeigt seinen Leertext auf der Fläche. Neue Labels `richTextField.showMore` und `showLess`. Bruch: Die Fläche und die gedämpften Überschriften ändern das Bild jedes lesenden Rich-Text-Felds.
+  - **Feldformen in einer Reihe.** Unter offenen Eingaben (`control`) steht ein nur lesbarer Wert im Rahmen eines Felds, eine Auswahl darin mit Icon oder Punkt wie die Auswahl daneben statt als Badge; ruhig gelesen bleibt er Text. `clear` steht bei Eingaben mit eigenem Leeren (Datum, Zeitpunkt, Monat, Zeitraum, Auswahl, Person, Verweis) im Feld statt als Knopf daneben, solange die Eingabe offen steht; neu `hasOwnClear(field)`, `onClear` und `clearButtonLabel` an `Select`, `allowClear` reicht `FieldInput` an Datum und Zeitpunkt durch. Bruch: Der Knopf „Leeren" neben solchen Feldern entfällt.
+  - **Optional.** `optional` an Platz und `FormField` markiert ein Feld, das leer bleiben darf, in festen Worten (`recordField.optional`, „optional") statt eines freien `hint`.
+  - **Beispiele.** Die Aufgabe im Dialog zeigt die Chip-Familie mit der Liste als nur lesbarem Chip und dem Ziel, das im Feld leert; Ticket und Auftrag zeigen ihren Status als nur lesbaren Chip im Kopf, das Vorhaben-Detail Status, Kategorie, Fokus und Meilenstein als Reihe nur lesbarer Chips statt Badges.
+
+- 8777d37: Farb-Tokens sind vollständige Farbwerte. Bisher war ein Token ein HSL-Kanal-Tripel ohne Funktion (`--primary: 221 83% 53%`, verwendet als `hsl(var(--primary))`); jetzt ist es ein CSS-Farbwert in beliebiger Schreibweise (`--primary: hsl(221 83% 53%)`, verwendet als `var(--primary)`). Ein Theme kann damit auch Transparenz und andere Schreibweisen als HSL festlegen.
+
+  **Umstellung einer Anwendung:** `pnpm exec meimberg-ui-codemod-colors src` schreibt Token-Deklarationen und Verwendungen um; Transparenz wird zu `color-mix(in srgb, var(--token) 40%, transparent)`. Stellen, an denen `hsl()` aus einem Laufzeitwert zusammengesetzt wird, meldet das Skript.
+
+  **Geänderte Prop:** `FormDialog.heroTint` erwartet einen vollständigen Farbwert statt eines Kanal-Tripels.
+
+- 27289f6: `DataTable` ist auf TanStack Table neu umgesetzt und rendert Zeilen aus Felddefinitionen. Die bisherige Spalten-API (`DataTableColumn` mit `header`, `cell`, `cardLabel`, `hideOnCard`) entfällt.
+
+  **Neu:** Sortierung mit mehreren Spalten, Auswahl mit Bereich und je Gruppe, Gruppierung mit Summen, feste Spalten, Spaltenbreite, Virtualisierung, Server-Betrieb, Zustände für Laden, Fehler und Leer, Bedienung mit der Tastatur.
+
+  **Umstellung:** Die Spalten werden zu Feldern (`defineFields`), `columns={…}` zu `fields={…}`, `getRowKey` zu `getRowId`. Eine eigene Zelldarstellung wandert aus `cell` in die Prop `cells` unter der Kennung des Feldes.
+
+- 2e83323: Ebenen nach der Zusammensetzung (`E-07`): Tokens und Layout sind eigene Ebenen, dazu Particles, Atoms, Molecules, Organisms und Templates.
+
+  - **Tokens** liegen unter `src/tokens`: `brand.css` mit Farben, Radius, Schatten und Schriftfamilie (nur das setzt ein Theme), `system.css` mit Typo-Skala, benannten Abständen, Tailwind-Brücke und Utilities, dazu `density.css`, `motion.css` und `themes/demo.css`. `@meimberg/ui/tokens` zeigt auf `src/tokens/index.css`.
+  - **Layout** (`src/layout`): `Stack`, `Grid`, `Surface`, `PageContainer`, `ScrollableContent`, `TileGrid`, `FormRow`.
+  - **Particles** neu: `BadgeDot` (eigene Datei), `Spinner`, dazu `Kbd`, `Sparkline`, `PercentBar` und `FormHelpText`. `Button` und `IconButton` zeigen bei `busy` den `Spinner` an Stelle des Icons.
+  - **Atoms** neu: `ActionButton`, `ActionMenu`, `EditableInlineHeading`, `FieldValue`, `RecordValue`, `SelectableTile`, `MarkdownRenderer`.
+  - **Molecules** neu: `DateTimePicker`, `FileField`, `TagInput`, `InfoBanner`, `Breadcrumbs`, `UserMenu`, `ViewTabs`, `FilterMenu`, `FilterChips`, `FilterRow`, `ListFooter`, `TargetPicker`.
+  - **Organisms** neu: `Form`, `FormSection`, `RecordFields`, `RichTextField`, `IconPicker`, `MetaRow`, `PageHeader`.
+  - **Templates** neu: `NotFoundState`, `NoAccessState`, `RouteErrorState`.
+  - Storybook: „01 Tokens“, „02 Layout“, „03 Particles“, „04 Atoms“, „05 Molecules“, „06 Organisms“, „07 Templates“, „08 Beispiele“. `meimberg-ui-check-stories` prüft ohne `--layers` auch `layout/`.
+
+  **Brüche:**
+
+  - `@meimberg/ui/atoms/icons` entfällt ohne Weiterleitung, dafür `@meimberg/ui/icons`.
+  - `@meimberg/ui/molecules/rich-text-field` entfällt ohne Weiterleitung, dafür `@meimberg/ui/organisms/rich-text-field`.
+  - Entfallen: `ItemActionsMenu` (dafür `ActionMenu`, mit den Labels `itemActionsMenu`), `DetailField` (dafür `RecordField` mit `readOnly`), `DetailDialogWrapper` (dafür `DetailPanel` und `FormDialog`), `DashboardCard` (dafür `Dashlet` oder `Card` aus `@meimberg/ui/ui/card`).
+  - Ein Theme setzt keine Typo-Skala mehr; das Demo-Theme setzt nur noch Farben und Radius.
+  - `no-own-buttons-in-zones` prüft `meta` an den Seitenköpfen und `status` an `DetailPanel` nicht mehr; beide nehmen Einträge einer `MetaRow`.
+
+  Neue Unterpfade: `@meimberg/ui/atoms/markdown-renderer` und `@meimberg/ui/organisms/icon-picker`; `molecules/markdown-renderer` und `molecules/icon-picker` entfallen ohne Weiterleitung. Die Tabelle alt nach neu steht in `docs/migration-v4.md`.
+
+- 5734c5e: `ListPage` ist der Seitentyp `ST-01` mit festen Zonen und liest eine Sammlung. Die freien Slots `filters`, `view`, `search`, `filterActions`, `filterTint`, `filterBelow` und `children` entfallen, ebenso `FilterBar` mit `FilterBarProps`.
+
+  **Neu an `ListPage`:** `collection` (aus `useCollection`), `content` mit einem Inhalt-Baustein je Ansichtsart, `intro`, `toolbarActions`, `viewTypes`, `displayOptions`, `rowActions`, `onRowOpen`, `bulkActions`, `aside`, `asideTitle`, `pageSize`, `totals`, `searchPlaceholder`. Die Seite zeigt Ansichtenleiste, Werkzeugleiste, Filterzeile, Inhalt, Auswahlleiste, Fuß und Seitenleiste in fester Reihenfolge; eine Zone ohne Inhalt blendet sich aus.
+
+  **Neue Inhalt-Bausteine an der Sammlung:** `CollectionTable` (`DataTable`), `CollectionList` (Zeilenliste mit `renderRow`), `CollectionTiles` (Kartenraster mit `renderTile`). Sortierung, Gruppierung mit Summen, Auswahl, Zeilenaktionen, Dichte und die Zustände Laden, Leer und Fehler verhalten sich in allen drei gleich. `RowList` ist die Zeilenliste ohne Sammlung. `CollectionSection` ist eine Sammlung innerhalb einer anderen Seite, mit Werkzeugleiste nur auf Wunsch.
+
+  **Neu an `Page`:** `actions` nimmt neben `ReactNode` auch `Action[]` (erste Aktion als Hauptknopf, bis zu zwei weitere als Knöpfe, der Rest im Menü), dazu `linkComponent` für Aktionen mit `href` und der Slot `banner` unter dem Seitenkopf. Die bisherige Nutzung von `Page` bleibt gültig.
+
+  **Umstellung:** Die Felder der Liste einmal mit `defineFields` beschreiben, den Zustand mit `useCollection` halten und an `ListPage` geben. Filter, Sortierung, Suche und Ansichtsumschalter aus den alten Slots entfallen ersatzlos, sie entstehen aus Feldern und Sammlung. Die bisherigen `children` werden zu `content`: eine Tabelle zu `CollectionTable`, eigene Zeilen zu `CollectionList` mit `renderRow`, eigene Karten zu `CollectionTiles` mit `renderTile`. Eine `FilterBar` über einer Liste innerhalb einer Seite wird eine `CollectionSection` mit `toolbar`.
+
+- a9c941b: Fehlende Bausteine nach `E-08`: Meta-Reihe, Zeichen im Gruppenkopf, Kacheln als Verweis, Dashlet, Aktionen am Banner.
+
+  - **Meta-Reihe.** Neu `MetaRow` mit `MetaItem`: die Angaben eines Datensatzes als Beschreibungen, `text`, `value` (Wert eines Felds, formatiert und getönt wie in seiner Spalte), `badge`, `count`, `link` (über die Verweis-Komponente, `external`), `person`, `mark` und `field` (ein Feld des umgebenden Formulars als Chip, mit `presentation: 'control'` offen). Jeder Eintrag steht in der Höhe der Chip-Familie (26 px), mit einem Radius und einer Schrift; `width` und `align` geben einem Eintrag in der breiten Zeile einer Liste eine Spalte. Bruch: `meta` von `RowParts`, `TileParts` und `FlowEntryParts`, `meta` von `Page` und `PageHeader` und `status` von `RecordPage` und `DetailPanel` nehmen `MetaItem[]` statt eines freien Elements.
+  - **Zeichen im Gruppenkopf.** Tabelle, Zeilenliste und Kartenraster zeigen vor der Beschriftung einer Gruppe von selbst das Zeichen ihres Werts: das Icon einer Option in ihrem Ton, sonst den Punkt ihres Tons, das Bild einer Person oder eines Verweises mit Bild; auch neben einem eigenen `groupLabel`. Neu `RowListGroup.mark` und der Typ `GroupMark`. Bruch im Bild: Gruppenköpfe nach einem Feld mit Tönen oder Icons zeigen ein Zeichen mehr.
+  - **Kacheln als Verweis.** `KpiTile href` und `SelectableTile href` machen die ganze Kachel zu einem Verweis über die Verweis-Komponente der Provider, mit Zeiger, Hover und Fokusring einer Kachel der Liste; `SelectableTile` markiert die aktuelle Seite mit `aria-current="page"`. Eine `KpiTile` filtert oder verweist. Eine gebundene `KpiTile` und eine Kachel von `CollectionTiles` haben denselben Hover. Bruch: die Props von `SelectableTile` sind eine Vereinigung aus Schalter und Verweis.
+  - **Dashlet.** Neu `Dashlet`, die Karte einer Übersichtsseite: Kopf mit `title`, `count`, `description`, `meta`, `actions` als Daten und `allHref` („Alle anzeigen"), darunter der Inhalt, mit `loading`, `empty` und `flush`. Neue Labels `dashlet.showAll` und `dashlet.loading`.
+  - **Banner.** Bruch: `InfoBanner.actions` nimmt `Action[]` statt eines freien Elements, bis zu zwei als kleine Knöpfe mit Rahmen, der Rest im Menü; neu `linkComponent`.
+
+- 796d579: Schnellfilter der Werkzeugleiste (`S-07`, `E-08`): Ein angehefteter Filter bietet nie eine Wahl des Operators; die Operatoren stehen im Filter-Menü. Die Leiste gibt jedem angehefteten Filter Form und Platz vor.
+
+  - **Formen nach Feld.** `FilterControl` öffnet für ein Auswahl-, Personen- oder Verweisfeld mit `maxValues: 1` ein Menü mit „Alle", dem Icon jeder Option (`FieldOption.icon`), ihrer Zahl, wo die Sammlung sie kennt, und einem Haken am gewählten Wert; die Pill zeigt den gewählten Wert mit Icon, sonst die Beschriftung des Feldes. Mit mehreren Werten öffnet es eine Liste mit Kästchen, Icon und Zahl. Jedes andere Feld öffnet den Wert-Editor seines ersten Operators. Datumsfelder behalten ihre Chips (`filterChips`).
+  - **Andere Bedingungen.** Eine Bedingung, die der Schnellfilter nicht ausdrückt („ist keines von", zwei Bedingungen auf dem Feld), steht als Pill mit ihrer Beschreibung und öffnet das Filter-Menü an ihrem Feld (`FilterPanel initialField`).
+  - **Beschriftung.** Eine Pill heißt nach dem Feld, solange sie nichts trägt, und nach Feld und Werten, sobald sie etwas trägt, nie nach dem Operator („Fällig: Diese Woche").
+  - **Ja/Nein als Schalter.** Ein Ja/Nein-Feld ohne `filterAs` ist angeheftet ein Chip mit der Beschriftung des Feldes, gedrückt `is true` (`filterAs: 'toggle'`, neuer Typ `BooleanFilterPresentation`); `filterAs: 'chips'` zeigt einen Ja- und einen Nein-Chip. Ein Ja/Nein-Feld, das über `filterValues` einen Wert bietet, ist ein Chip mit der Beschriftung des Feldes und seiner Zahl. Bruch: `filterAs: 'menu'` gibt es an Ja/Nein-Feldern nicht mehr.
+  - **Eine Form.** Pills, Chips, Schalter und „Weitere Filter" einer Leiste haben eine Höhe, einen Radius und eine Schrift; ein Chip zeigt das Icon seiner Option. Bruch: Die Chips der Leiste sind nicht mehr rund, eine Pill mit Bedingung ist getönt wie ein gedrückter Chip.
+  - **Eine Zeile.** Die angehefteten Filter bleiben in einer Zeile; was nicht passt, rückt von hinten in das Menü „Weitere Filter" am Ende der Zeile, das die Bedingungen darin zählt. Bruch: keine zweite Zeile mehr, `FilterMenu` verliert `hiddenPinned`, das Sprachpaket `filterMenu.hiddenCount`; neu sind `toolbar.moreFilters` und `filterMenu.all`.
+  - **Vorgabe an der Sammlung.** `defaults.pinnedFilters` (neuer Typ `CollectionDefaults`) gilt für jede Ansicht ohne eigene `pinnedFilters`, Ansichten des Benutzers und eine Sammlung ohne Ansichten eingeschlossen; „Speichern als…" übernimmt die Liste der aktiven Ansicht. `useCollection`, `useUrlCollection`, `parseCollection` und `serializeCollection` nehmen dieselben `defaults`; die Liste gehört nicht zum Zustand und nicht in die Adresse. Neu: `collection.pinnedFilters`, `pinnedFiltersOf(view, defaults)`.
+  - **Grenze der Werte.** Eine Wahl eines Werts im Filter-Menü steht bei `maxValues: 1` als Liste mit Haken statt Kästchen. `filterWriter.toggle`, das auch `KpiTile filter` schreibt, hält sich an `maxValues`: bei 1 ersetzt der Wert den gewählten.
+  - **Beispiele.** Der Bereich der Beispiel-Anwendung ist ein Feld, einmal definiert (`contextField()`), mit Icon je Bereich und `maxValues: 1`; die Listen heften ihre Filter über `defaults.pinnedFilters` an, „Erledigt" ist ein Schalter.
+
+- 796d579: Aktionszonen, Zeilen und Kacheln (`S-07`, `E-08`): Leisten, Köpfe, Füße, Zeilen und Kacheln nehmen Aktionen und Teile als Daten und geben jedem Eintrag Größe, Form und Abstand.
+
+  **Kacheln:** `renderTile` gibt `TileParts` zurück (`title`, `leading`, `meta`, `body`, `footer`). Leading, Meta und das Zeilenmenü stehen in der ersten Zeile des Kopfs, der Titel darunter über die ganze Breite, höchstens zwei Zeilen, als Überschrift eine Ebene unter der Gruppe; ohne Leading und Meta steht er in der ersten Zeile. Ein langes Datum oder das Menü verdrängen den Titel nicht mehr. Im Fluss nimmt `renderTile` `title`, `leading` und `meta`. `minTileWidth` hat die Vorgabe `18rem`. Bruch.
+
+  **Zeilen:** `renderRow` an `CollectionList` und `RowList` gibt `RowParts` zurück (`title`, `leading`, `description`, `meta`). Die Zeile richtet sich nach ihrer eigenen Breite: ab 28rem Titel und Meta in einer Zeile, schmaler Meta unter dem Titel und der Titel in bis zu zwei Zeilen. Bruch.
+
+  **Aktionen an Zeile und Kachel:** Das Menü hält alle Aktionen, die direkte zuerst; ihr Knopf steht nur in einer breiten Zeile oder Kachel, eine schmale zeigt das Menü allein.
+
+  **Rückfrage:** `Action.confirm` (`true` oder `{title, description, confirmLabel}`) fragt vor `run`, mit demselben Dialog in Seitenkopf, Menüs, Kontextmenü, Auswahlleiste, Detail, Dialogen, auf der Taste und in der Palette. `UiProviders` stellt ihn, `ActionConfirmHostProvider` ist für eigene Provider-Bäume exportiert. Neue Labels `actionConfirm`.
+
+  **Seitenkopf:** `Page.actions` nimmt nur `Action[]`. `PageHeader` hat `actions` und `linkComponent` statt `children`, `actionLabel`, `actionIcon` und `onAction`. Bruch.
+
+  **Dialog:** `FormDialog.footerActions` nimmt `Action[]`, `footerInfo` Text. Statt freier Werte nimmt der Dialog Stufen: `size` (`sm`, `md`, `lg`, `xl`) statt `maxWidth`, `purpose` (`create`, `save`) für Beschriftung und Icon des Speichern-Knopfs, `icon` mit `iconTone`. `submitIcon` entfällt, `submitTone` kennt nur `destructive`, `submitLabel` ist Text. Neues Label `formDialog.create`. Bruch.
+
+  **Kopfleiste:** `AppShell` hat statt `headerEnd` die Zone `headerActions` (Icon-Knöpfe in der Größe der Leiste, in der Palette) und die Ausgänge `themeToggle` und `userMenu`. Neues Label `appShell.appActions`. `ThemeToggle` und `SegmentedControl` haben die Größe `sm`. Bruch.
+
+  **Weitere Zonen:** `SectionCardHeader` nimmt `actions: Action[]` statt `action`, `CardActions` nimmt `actions: RowActions` statt freier Kinder, `EmptyState` nimmt `action: Action` statt `actionLabel`, `onAction` und eines freien Elements und nennt eine Aktion, die nichts tut, während der Entwicklung in der Konsole. `Badge` gibt `leading` die Größe vor. Der Gruppenkopf gibt einem eigenen `groupLabel` eine Zeile und Icons in Schriftgröße. Bruch.
+
+  **Lint:** neue Regeln `meimberg/no-own-buttons-in-zones` (eigene Knöpfe in Zeilen, Kacheln und passiven Teilen von Köpfen) und `meimberg/no-badge-beside-chip-fields` (rohe Badges neben `RecordFields layout="chips"`), in `recommended` als `warn`, mit `zoneRules(files)` als `error`. `meimberg/no-server-icon-props` prüft nur noch `icon`.
+
+### Minor Changes
+
+- ac2425c: Bausteine, Felder und Abschnitte aus dem Abgleich der Beispiele mit ihren Vorlagen fertig (Lücken 47, 51, 52 mit 92, 54, 55, 56, 79, 81, 82, 88, 89, 90).
+
+  **Einklappbarer Abschnitt (Lücke 47):** Neues Molecule `CollapsibleSection`: ein Abschnitt mit Titel, der seinen Inhalt auf- und zuklappt, für den Banner-Platz und freie Seiten. Der Titel ist ein Knopf in der Überschrift mit `aria-expanded`; geschlossen bleibt der Inhalt eingehängt und behält seinen Zustand. `open` mit `onOpenChange` oder `defaultOpen`, dazu `description`, `meta`, `headingLevel` und `framed`.
+
+  **Runde Checkbox mit Ton (Lücke 51):** `Checkbox` nimmt `shape` (`square` | `round`) und `tone`. Rand und Füllung stehen im Ton, ungewählt mit einer leichten Tönung, etwa der Erledigt-Schalter einer Aufgabe in der Farbe ihrer Priorität.
+
+  **Fortschritt (Lücken 52 und 92):** `PercentBar` steht mit `label` oder `aria-label` allein als Fortschrittsanzeige (`role="progressbar"`, Wert von 0 bis 100); `label` steht sichtbar über dem Balken, der Wert am Ende der Zeile. `size="sm"` zeichnet eine Linie von 2 px. In Zelle, Feld und Kachel bleibt der Balken passiv. Apps brauchen `@meimberg/ui/ui/progress` dafür nicht mehr.
+
+  **Kachel „Alle" (Lücke 54):** `KpiTile filter={{field}}` ohne `value` ist gedrückt, solange das Feld keinen Filter trägt, und entfernt beim Klick jede Bedingung auf dem Feld. `KpiTileFilter.value` ist dafür optional.
+
+  **Fünf Spalten (Lücke 55):** `Grid columns` nimmt 1 bis 6 (und 12), auch je Breakpoint, etwa `{base: 2, md: 3, xl: 5}`.
+
+  **Zweite Zeile an der Kachel (Lücke 56):** `SelectableTile description` ist eine gedämpfte zweite Zeile unter der Beschriftung; `TileGrid` reicht sie je Kachel weiter.
+
+  **Unsichtbare Beschriftung (Lücke 79):** `labelHidden` am Platz eines Felds (`FieldPlacement`, `RecordField`) blendet die Beschriftung aus; sie bleibt der zugängliche Name der Eingabe.
+
+  **Aktionen bleiben oben rechts (Lücke 81):** Im schmalen Abschnitt von `CollectionSection` brechen nur Titel und Unterzeile um, die Aktionen bleiben stehen.
+
+  **Wertung als Chip (Lücke 82):** Eine Punkte-Wertung zeigt im Chip ihre Punkte klein statt der Zahl; der Chip heißt etwa „Gewichtung: 3 von 5". `WeightDots` nimmt `size` (`sm` | `md`).
+
+  **Eine Schriftstufe für Feld-Auslöser (Lücke 88):** `DatePicker`, `MonthPicker`, `DateRangePicker` und `DateTimePicker` stehen in der Schriftstufe von `Select` und `TextField` (`body-sm`), auch mit `size="lg"`.
+
+  **Ein Label fürs Leeren (Lücke 89):** Das X einer Auswahl an einem Feld heißt wie die Aktion `clear` (`recordField.clear`, „Leeren"), im Chip wie im Feld, an Datum, Zeitpunkt, Monat und Zeitraum. `DateTimePickerLabels` hat dafür `clear`.
+
+  **Begleitwert bricht mit (Lücke 90):** Lesend sind Wert und `suffix` eine Zeile Text und brechen gemeinsam um; neben einem Balken steht der Begleitwert weiter daneben.
+
+  **Umstellung:** Nichts ist Pflicht. Wer `ui/progress` nutzt, kann auf `PercentBar` mit `label` oder `size="sm"` umstellen. Tests, die das X eines Datums im Chip als „Datum löschen" suchen, suchen es als „Leeren". Wer `DateTimePickerLabels` vollständig setzt, ergänzt `clear`.
+
+- 61c4850: **Enter in Befehlspalette und Filtermenü:** Enter führt in der Befehlspalette den ersten verfügbaren Eintrag aus, auch im selben Moment, in dem die Treffer einer Suche eintreffen oder eine Unterseite aufgeht. In der Feldsuche des Filtermenüs öffnet Enter das Feld, wenn die Suche genau eines übrig lässt.
+
+  **Scrollbare Rahmen per Tastatur:** `ScrollableContent` und der Rahmen von `Table` sind fokussierbar und zeigen den Fokusring, solange ihr Inhalt überläuft; passt er, gibt es keinen Tab-Stopp. `ScrollableContent label` macht den Rahmen zur benannten Region.
+
+  **Überschriften folgen der Gliederung:** Gruppen und Kacheln einer Listenseite stehen eine und zwei Ebenen unter der Seitenüberschrift (h2, h3), in einer `CollectionSection` unter ihrem `headingLevel`. Aufgaben in Markdown tragen den Text ihres Punkts als Namen.
+
+- b71080d: Listen auf Sammlungen: Einträge lassen sich auf Ziele der Anwendung ziehen, Blättern mit Cursor lädt neu und nimmt Zeilen heraus, und Gruppen, Suche, Auswertung und Ansichten halten sich genauer an die Felder.
+
+  - **Ziehen auf Ziele der Anwendung.** `rowDraggable` an `CollectionList`, `CollectionTiles` und `RowList` macht Einträge ziehbar, unabhängig von der Gruppierung (`true` oder eine Funktion je Zeile). `onRowDragStart({row, id, dataTransfer})` und `onRowDragEnd({row, id, dropped})` melden Beginn und Ende, das Ende auch, wenn der Eintrag beim Ablegen aus der Liste verschwindet. Das Ziehen trägt die Kennung als `text/plain` und als `ROW_DRAG_TYPE`. Das Verschieben zwischen Gruppen bleibt, wie es war; eine Gruppe ist nur für Einträge ein Ziel, die ihre Gruppe wechseln können. Neue Typen: `RowDrag`, `RowDragStart`, `RowDragEnd`, `RowDragProps`.
+  - **`RowGroupChange`** ist aus dem Root-Barrel als Typ erreichbar; ein Test hält das fest.
+  - **Blättern mit Cursor.** `collection.removeRows(ids)` nimmt Zeilen heraus, ohne neu zu laden; die geladenen Cursor bleiben, die Zeilen bleiben draußen, bis die Anwendung neue `rows` übergibt. `collection.loadFromStart()` lädt nach einer Änderung der Daten ab dem ersten Cursor neu und lässt die gehaltenen Zeilen stehen, bis die Antwort da ist: während `loading` und solange die Zeilen die des vorigen Cursors sind.
+  - **Gruppenzähler bei Cursor.** Ohne `groups` der Antwort und solange ein Cursor folgt, zählt die Gruppe der letzten Zeile als Untergrenze („50+“, für Screenreader „Mindestens 50 Einträge“), in Liste, Kartenraster und Tabelle. Neue Beschriftungen `rowList.rowCountAtLeast` und `dataTable.rowCountAtLeast`, neue Eigenschaft `moreRows` an `DataTable`.
+  - **`alwaysGroups`** nimmt Schlüssel je Gruppierungsfeld, etwa `{focus: ['true']}`; die bisherigen Formen bleiben. Im Server-Betrieb ohne `groups` steht eine fehlende Gruppe jetzt an ihrem Platz in der Reihenfolge des Felds wie im Client-Betrieb, statt hinten angehängt zu werden; mit `groups` bleibt sie hinten. Das gilt auch für `DataTable` und `CollectionTable`.
+  - **Suche abschaltbar.** `ListPage` nimmt `search`. Ohne Angabe zeigt die Werkzeugleiste die Suche nur noch, solange ein Feld durchsuchbar ist (`searchable`); eine Liste ohne solches Feld verliert also ihr Suchfeld. Im Server-Betrieb markiert die Anwendung die Felder, in die der Server schaut, oder gibt `search` an.
+  - **`CollectionBreakdown`** schaltet einen Wert mit dem ersten Operator, den das Feld erlaubt, etwa `all`, statt immer mit `in`; ohne passenden Operator ist kein Wert ein Schalter. `filterValues` und `maxValues` gelten wie an den Chips.
+  - **`filterScope: 'page'`** am Feld: Die Bedingungen des Felds gehören der Seite, nicht der Ansicht. Sie machen die Ansicht nicht „geändert“, bleiben beim Zurücksetzen und beim Wechsel der Ansicht, zählen in den Zahlen der Ansichten mit und gehören nicht zu einer gespeicherten Ansicht. `isStateDirty` und `diffState` lassen sie mit `{fields}` aus.
+
+- 32ff829: Sammlung, Filter und Ansichten aus der Umstellung einer App auf die Bibliothek (Lücken 94 bis 99 und 105).
+
+  **Filter eines Felds einschränken (Lücke 94):** Eine Felddefinition nimmt `operators` (die Operatoren ihres Filters als Teilmenge der Operatoren ihres Typs, der erste ist die Vorgabe), `filterValues` (die Werte, die eine Bedingung nennen darf, an Auswahl-, Mehrfachauswahl-, Verweis-, Personen- und Ja/Nein-Feldern; `['true']` macht ein Ja/Nein-Feld, das nur „Ja" filtert) und `maxValues` (höchstens so viele Werte je Bedingung). Filter-Menü und Chips bieten nur das an; mit `maxValues: 1` ersetzt eine Wahl die vorige, mit mehr sind die übrigen Werte an der Grenze gesperrt. `isFilterValid`, `applyFilters` und `parseCollection` halten sich daran, eine Adresse kann also keine Bedingung einschleusen, die der Server ablehnt.
+
+  **Grundbedingungen einer Ansicht (Lücke 95):** `CollectionView.baseFilters` gelten, solange die Ansicht aktiv ist, stehen in keinem Chip, zählen nicht als Abweichung und bleiben bei „Alle entfernen". Das Filter-Menü listet sie unter den Feldern als Teil der Ansicht. Die Sammlung wendet sie im Client-Betrieb an (Zeilen, Zähler der Tabs und Chips, `rowsIgnoringFilter`), `collection.baseFilters` trägt sie; ein Server nimmt `appliedFilters(snapshot, views)`. „Speichern als…" übernimmt sie, eine eigene Ansicht trägt sie in der Adresse unter ihren Filtern.
+
+  **Standardansicht je Benutzer (Lücke 96):** `useCollection` nimmt `userDefaultView` und `onUserDefaultViewChange`; die Ansicht des Benutzers gewinnt gegen `defaultView`. `ViewTabs` bietet dann am aktiven Tab jeder Ansicht „Als Standard". `useUrlCollection`, `parseCollection` und `serializeCollection` nehmen `userDefaultView`: Eine Adresse ohne Parameter der Sammlung öffnet sie, die Standardansicht der Anwendung steht dann mit ihrer Kennung in der Adresse, damit ein Link bei jedem dieselbe Ansicht öffnet. Neu an der Sammlung: `defaultView`, `userDefaultView`, `setUserDefaultView`.
+
+  **Blättern mit Cursor (Lücke 97):** Im Server-Betrieb ohne Gesamtzahl nimmt `useCollection` `nextCursor`. Der Fuß bietet „Weitere laden" und „Von vorn zeigen", der Cursor steht als `snapshot.after` im Zustand und als `after=` in der Adresse. Die Sammlung behält die schon geladenen Zeilen und fügt die des nächsten Cursors an; Filter, Suche, Sortierung, Gruppierung und Ansicht beginnen wieder von vorn. Neu an der Sammlung: `nextCursor`, `startsAfter`, `loadMore`, `loadFromStart`.
+
+  **Gruppierung nach Alter (Lücke 98):** `groupBy: 'age'` an einem Datums- oder Zeitpunktfeld bildet die Gruppen Älter, Diese Woche, Gestern, Heute und Ohne Datum (`AGE_GROUP_KEYS`), gegen `today` der Sammlung und den Wochenanfang der Datums-Locale. Die Beschriftungen stehen unter `dataTable` (`ageToday`, `ageYesterday`, `ageThisWeek`, `ageOlder`).
+
+  **Filter nur bei passenden Zeilen (Lücke 99):** `filterWhen` am Feld entscheidet, ob sein angehefteter Filter in der Werkzeugleiste steht: `'matches'` nur, solange einer seiner Werte eine Zeile behält (im Server-Betrieb aus `filterCounts`), oder eine Funktion `({rows, filters}) => boolean`. Ein Chip ohne Treffer entfällt dann, statt „0" zu zeigen; ein Feld mit Bedingung zeigt seinen Filter immer.
+
+  **Enthält alle (Lücke 105):** Neuer Operator `all` („enthält alle von") für Mehrfachauswahlen, im Filter des Clients, in der Adresse (`f.tags=all:a,b`) und im Filter-Menü. `FilterOperatorLabels` hat dafür `all`.
+
+  **Dazu:** `collection.unfilteredTotal` ist die Zahl der Zeilen der Ansicht ohne Filter und Suche (im Server-Betrieb die Option `unfilteredTotal`), damit ein Inhalt „nichts da" von „nichts passt" unterscheidet.
+
+  **Umstellung:** Nichts ist Pflicht. Wer `FilterOperatorLabels`, `ViewTabsLabels`, `FilterMenuLabels`, `ListFooterLabels`, `DataTableLabels` oder `GroupRowsLabels` vollständig setzt, ergänzt die neuen Schlüssel. Eine Mehrfachauswahl bietet im Filter-Menü jetzt „enthält alle von"; wer das nicht beantworten kann, setzt `operators` am Feld.
+
+- 8f1f7d4: Die Sammlung: der eine Zustand einer Liste, den jede Zone liest und schreibt.
+
+  **Zustand und Ansichten:** `CollectionState` hält Filter, Suche, Sortierung, Gruppierung, sichtbare Spalten, Spaltenbreiten, Dichte, Ansichtsart und Anzeigeoptionen. `CollectionView` ist ein gespeicherter Zustand, mitgelieferte Ansichten sind `readonly`. `useCollection` hält den Zustand und liefert die Zeilen, die zu Filter und Suche passen (`collection.rows`); sortiert und gruppiert werden sie im Inhalt-Baustein. Mit `pageSize` ist `collection.rows` die aktuelle Seite, geschnitten aus den sortierten und gruppierten Zeilen. Im Server-Betrieb bleiben die Zeilen, wie die Anwendung sie übergibt. Eine Seite hinter der letzten wird zur letzten, im Snapshot und in der Adresse. `fields`, `rows`, `views`, `userViews`, `viewTypes` und `selection` sind `readonly`-Listen; `DEFAULT_COLLECTION_STATE` ist eingefroren. Eine gespeicherte Ansicht wird ohne Bedingungen auf Felder aufgelöst, die es nicht mehr gibt. `CollectionProvider` und `useCollectionContext` reichen die Sammlung an die Zonen, `useLocalStorageViews` speichert eigene Ansichten im Browser.
+
+  **Filter:** `FilterCondition` aus Feld, Operator und Werten; die Operatoren je Feldart stehen in `FILTER_OPERATORS`. Ein Datumswert darf ein Zeitraum-Kürzel sein (`@thisWeek`), ein Personen- oder Verweiswert `@me` für den angemeldeten Benutzer. Beide werden beim Anwenden aufgelöst, eine gespeicherte Ansicht bleibt also am nächsten Tag und für jeden Benutzer richtig. Ein Datums-Kürzel gilt nur, wenn es eine der Voreinstellungen ist (`DATE_RANGE_PRESET_IDS`). Der Wert eines Personen- oder Verweisfelds ist genau ein Datensatz; Filter, Suche, Sortierung und Gruppierung lesen ihn gleich. Ein Datum mit Zeitanteil zählt überall zu seinem Tag. `applyFilters`, `applySearch`, `sortRows`, `groupRows` und `pageRows` rechnen ohne React.
+
+  **Adresse:** `serializeCollection` und `parseCollection` schreiben und lesen den Zustand als Parameter (`view`, `q`, `f.<feld>`, `sort`, `group`, `cols`, `w.<feld>`, `density`, `as`, `d.<option>`, `page`). Von einer mitgelieferten Ansicht (`readonly: true`) steht nur die Abweichung in der Adresse. Eine Ansicht eines Benutzers steht mit ihrer Kennung und dem ganzen Zustand darin, damit ein Link auch bei jemandem dieselbe Liste öffnet, der die Ansicht nicht hat. `parseCollection` nimmt `viewTypes` und liest dann nur angebotene Ansichtsarten; `sort` und `group` nehmen nur sortierbare und gruppierbare Felder. `serializeCollection` nimmt `fields` und lässt dann eine Spaltenliste mit allen Feldern weg, wie die Sammlung sie nicht als Abweichung zählt. Die Präfixe `f`, `d` und `w` werden mit einem Fehler abgelehnt.
+
+  **Neue Einstiege:**
+
+  - `@meimberg/ui/collection`: Felder, Zustand, Adresse, Filter und Formate ohne React und ohne Client-Module. Eine Server-Komponente liest die Adresse mit demselben Code wie der Client.
+  - `@meimberg/ui/next`: `useUrlCollection` hält den Zustand einer Sammlung in der Adresse einer Next.js-App. Der einzige Einstieg, der `next/*` importiert.
+
+  **Suche:** `applySearch` und die Suche der Sammlung finden Zahlen und Daten auch so, wie die Tabelle sie in der Sprache zeigt (`06.05.2026`, `1.234,50`). Ein Feld sagt mit `searchable`, ob die Suche hineinschaut; die Vorgabe folgt `filterable`.
+
+  **Woche und Tag:** Die Sammlung liest den Wochenanfang aus der Datums-Locale, die reinen Funktionen beginnen ohne Angabe am Montag. `weekStartOf(dateLocale)` liefert den Wert für einen Server. Eine Anwendung, die auf dem Server rendert, übergibt `today`.
+
+  **Next.js:** `useUrlCollection` nimmt `userViews` als eigene Option. Beide Hooks lesen eine gemeinsame Konfiguration: `const config = {fields, views, userViews, defaults, defaultView, viewTypes}`, dann `useUrlCollection(config)` und `useCollection({...config, id, rows, getRowId, ...address})`. Zwei Sammlungen in einer Adresse bauen ihre Änderungen aufeinander auf, auch wenn eine Navigation noch unterwegs ist.
+
+  **Gesteuerter Zustand:** Übernimmt der Besitzer eines gesteuerten Snapshots eine Änderung nicht, baut die nächste Änderung auf seinem Snapshot auf und nicht auf der abgelehnten.
+
+  **Öffentliche Namen:** `@meimberg/ui` und `@meimberg/ui/collection` exportieren aus dem Zustand der Sammlung eine feste Liste von Namen. Für den Datensatz eines Verweises gibt es `getFieldReference(value)`.
+
+- 32ff829: Inhalt-Bausteine, Abschnitt und Ladezustand der Listenseite aus der Umstellung einer App auf die Bibliothek (Lücken 93, 100 bis 104 und 106).
+
+  **Ladezustand der Listenseite (Lücke 93):** Neues Template `ListPageSkeleton` für die Zeit, bevor es die Sammlung gibt, etwa als `loading.tsx` im App Router: Seitenkopf wie `Page`, darunter Ansichtenleiste (`views`), Werkzeugleiste (`filters`), Inhalt im Ladezustand der Ansichtsart (`viewType`: `table`, `list`, `tiles`, `flow`; `rows`, `columns`, `minTileWidth`) und Fuß (`footer`) als Platzhalter an den Stellen und in den Höhen von `ListPage`, dazu `density` und `layout`. Die Platzhalter sind für Hilfstechnik ausgeblendet, eine Statusmeldung sagt „Liste lädt" (neues Label `listPage.loading`). Ohne Zustand und Hook rendert die Komponente in einer Server-Komponente. Der Next-Starter zeigt sie unter `/requests`.
+
+  **Nichts da oder nichts passt (Lücke 100):** `CollectionTable`, `CollectionList` und `CollectionTiles` nehmen `emptyAll` für eine Sammlung ohne jede Zeile; `empty` gilt, wenn Filter oder Suche alle Zeilen ausschließen. Ohne `empty` zeigen sie dann „Keine Treffer" statt „Noch nichts da" (neue Labels `noMatchesTitle` und `noMatchesDescription` in `rowList` und `dataTable`). Im Server-Betrieb liest die Unterscheidung `unfilteredTotal` der Sammlung; ohne diese Zahl gilt eine leere Antwort ohne Filter und Suche als „nichts da".
+
+  **Zeile in eine andere Gruppe ziehen (Lücke 101):** `CollectionList` und `CollectionTiles` nehmen `onRowGroupChange({row, field, value, from, to})`. Solange die Sammlung nach einem Feld gruppiert ist, das für die Zeile `editable` ist und dessen Gruppen Werte sind (Auswahl, Ja/Nein, Verweis, Person, Text, Zahl, Datum je Tag), lässt sich ein Eintrag auf eine andere Gruppe ziehen; die Bibliothek hebt die Zielgruppe hervor. Ohne Maus führt „Verschieben nach" im Zeilen- und Kontextmenü zu denselben Gruppen, der Fokus geht mit. Ein Promise markiert den Eintrag als beschäftigt. Neues Label `rowList.moveToGroup`.
+
+  **`CollectionSection` mit Auswahlleiste und Inhalt je Ansichtsart (Lücke 102):** `bulkActions(rows)` bietet die Auswahl an und zeigt die Auswahlleiste unter den Zeilen, bei `framed` in der Karte. `content` nimmt wie an `ListPage` einen Inhalt-Baustein je Ansichtsart, `viewTypes` beschriftet sie im Anzeige-Menü; `children` ist damit optional.
+
+  **Hervorgehobene Karte (Lücke 103):** `tileEmphasis(row)` an `CollectionTiles` hebt eine Karte als Ganzes hervor: getönte Fläche und Rahmen in der Primärfarbe, unterscheidbar von der Auswahl. `tileTone` aus Lücke 53 bleibt für den Ton als Leiste.
+
+  **Fluss als Form des Kartenrasters (Lücke 104):** `CollectionTiles layout="flow"` stellt die Einträge umbrechend wie Wörter, etwa als Wolke von Schlagwörtern; `weight(row)` setzt die Schriftgröße in fünf Stufen vom leichtesten bis zum schwersten Eintrag. Tastatur, Auswahl, Aktionen, Verweise, Gruppen, Laden, Leer und Fehler gelten wie im Raster; hoch und runter führen zum nächsten Eintrag der Zeile darüber oder darunter.
+
+  **Gruppen ohne Zeilen (Lücke 106):** `alwaysGroups` (Schlüssel oder `true` für jede Gruppe, die das Feld ohne Zeilen bilden kann) an `DataTable`, `CollectionTable`, `CollectionList` und `CollectionTiles`, im Client- wie im Server-Betrieb; eine fehlende Gruppe steht an ihrem Platz in der Reihenfolge des Felds. `groupEmpty(context)` gibt einer aufgeklappten Gruppe ohne Zeile einen Hinweis unter ihrem Kopf, auch an `RowList` und in der Kartenliste schmaler Bildschirme; die Pfeiltasten gehen an ihm vorbei.
+
+  Das Beispiel „Vorhaben" zeigt die Gruppe im Fokus auch ohne Vorhaben mit Hinweis und hebt in jeder anderen Gruppierung die Vorhaben im Fokus hervor.
+
+- c058b34: Jede Schrift erreicht in beiden Themes, hell und dunkel, den Kontrast von WCAG AA (4,5 zu 1). axe meldet in keiner Story mehr einen Befund der Regel `color-contrast`.
+
+  **Neue Tokens:** `--primary-text`, `--success-text`, `--warning-text`, `--info-text` und `--destructive-text`, als Klassen `text-primary-text` bis `text-destructive-text`. Sie sind der Ton als Schrift oder Icon auf neutralen Flächen und auf der getönten Fläche desselben Tons (`bg-success/10 text-success-text`). `--<ton>` bleibt die Füllfarbe für Flächen, Tönungen, Rahmen, Punkte und Balken, `--<ton>-foreground` die Schrift auf der gefüllten Fläche. Die Komponenten setzen die Füllfarbe nicht mehr als Schrift.
+
+  **Geänderte Werte im neutralen Theme:** `--muted-foreground` ist dunkler (hell) beziehungsweise heller (dunkel). `--primary`, `--destructive` und `--success` sind in Hell dunkler, damit weiße Schrift auf der gefüllten Fläche auch im Hover hält; in Dunkel ist `--primary` heller und `--destructive` dunkler. `--info-foreground` ist in Hell dunkel statt weiß. Das Demo-Theme ist entsprechend angepasst.
+
+  **Was ein App-Theme festlegen muss:** Ein Theme, das die Füllfarbe eines Tons überschreibt, setzt `--<ton>-foreground` und `--<ton>-text` mit, in `:root` und in `.dark`. `--<ton>-text` braucht 4,5 zu 1 auf jeder neutralen Fläche und auf deren Tönung mit bis zu 20 % der Füllfarbe, `--<ton>-foreground` 4,5 zu 1 auf der Füllfarbe und auf `bg-<ton>/90`, `--muted-foreground` 4,5 zu 1 auf jeder neutralen Fläche. Ohne eigene Werte gelten die blauen, grünen, gelben und roten Vorgaben des neutralen Themes.
+
+  **Umstellung einer Anwendung:** `text-primary`, `text-success`, `text-warning`, `text-info` und `text-destructive` an Schrift und Icons durch `text-<ton>-text` ersetzen. Abgeschwächte Schrift über Deckkraft (`text-muted-foreground/60`, `opacity-60` an Text) entfällt; die Stufe unter `--foreground` ist `--muted-foreground`.
+
+  **Geändertes Aussehen:** Die Initialen-Fläche von `Avatar` mit `tone="auto"` ist bei gelben und grünen Farbtönen dunkler, damit die weiße Schrift lesbar bleibt. Hinweis und Beschreibung in `FormField`, der Zusatz in `FormSection`, Gruppen-Labels der Seitenleiste, Tastenkürzel in Menüs, der Zähler in `Chip` und der Griff von `DragHandle` stehen in `--muted-foreground` beziehungsweise in voller Deckkraft. Punkte, Icons und Sparklines in einem Ton nutzen `--<ton>-text` und sind damit in Hell dunkler als die Füllfarbe. Codeblöcke in `MarkdownRenderer` und `MarkdownEditor` stehen in `--foreground`; in Hell war die Schrift dort hellgrau auf hellem Grund.
+
+  **Laden mit vorhandenen Zeilen:** `DataTable`, `RowList` und die Kartenansichten blenden die Zeilen beim Nachladen nicht mehr auf 60 % ab, weil die Schrift darin unter AA fiel. Die Zeilen behalten den vollen Kontrast und zeigen den Warte-Mauszeiger; `aria-busy` und die Statusmeldung für Screenreader sind unverändert.
+
+- 38c6fc2: Datum mit Uhrzeit, relative Zeitangaben und ein leeres Dauerfeld, das sich von null unterscheidet.
+
+  **Feldtyp `datetime`:** Der Wert ist ein Zeitpunkt in ISO 8601 (`2026-05-20T14:30:00Z`, auch mit Versatz). Er steht in der Anzeigezone: `timeZone` am Feld, sonst die Zeitzone des Benutzers aus `UiProviders timeZone`, sonst die der Laufzeit. Zelle, Chip und Suche zeigen Datum und Uhrzeit der Sprache („20.05.2026, 16:30"). Gefiltert wird mit den Operatoren eines Datums, mit Tagen und Voreinstellungen wie `@today` als ganzem Tag in der Anzeigezone; die Adresse trägt diese Bedingungen wie bei einem Datum. Sortiert wird nach dem Zeitpunkt selbst, gruppiert nach Tag, Woche, Monat oder Fälligkeit in der Anzeigezone (`groupBy`). `tone` und die Aktion `now` (der Zeitpunkt der laufenden Minute) gelten auch hier. Die Aufschlüsselung (`CollectionBreakdown`) zählt nach Tagen.
+
+  **`DateTimePicker`:** neues Atom aus Tagesauswahl und Uhrzeit nebeneinander, mit `timeZone`, `referenceDate`, `allowClear`, `footer`, `defaultTime` und `size`. Ein neuer Tag behält die Uhrzeit, eine neue Uhrzeit den Tag; jede Änderung meldet den ganzen Zeitpunkt in UTC. `FieldInput` nutzt es als Feld und als Chip, die Tabelle als Editor der Zelle, in dem Tab vom Tag zur Uhrzeit wechselt.
+
+  **Zeitzone des Benutzers:** `UiProviders` und `UiI18nProvider` nehmen `timeZone`, `useUiTimeZone()` liest sie. Die reinen Funktionen (`applyFilters`, `applySearch`, `groupRows`, `orderRows`, `formatFieldText`) nehmen sie als Option `timeZone`. Neu sind dazu `formatDateTimeValue`, `zonedDayOf`, `zonedTimeOf`, `zonedInstantOf` und `dayStartInstant`, mit denen ein Server die Tage einer Bedingung in Zeitpunkte umrechnet.
+
+  **`formatRelativeTime(date, {locale, now})`:** schreibt eine Zeit relativ zu `now` („vor 12 Minuten", „in 3 Tagen") mit `Intl.RelativeTimeFormat` in der größten Einheit, die die Spanne ganz füllt. Unter einer Minute heißt es „jetzt", ab 30 Tagen zählen Monate, ab 365 Tagen Jahre. `RecordHistory` nutzt dieselbe Funktion; bis der Verlauf im Browser steht, zeigt er wie bisher Datum und Uhrzeit.
+
+  **Leeres Dauerfeld:** `DurationField` zeigt ohne Wert den Platzhalter „h:mm" (bisher „0:00") gedämpft und linksbündig wie andere Eingaben, `TimeField` ebenso „hh:mm". Ein leeres Feld und der Wert `0:00` sehen damit verschieden aus.
+
+- 5676e89: **Neue Lint-Regel `meimberg/no-raw-tone-text`:** Sie meldet die Füllfarbe eines Tons als Textfarbe (`text-primary`, `text-success`, `text-warning`, `text-info`, `text-destructive`, auch mit Varianten, Deckkraft und `!`) und stellt mit `eslint --fix` auf `text-<ton>-text` um. `recommended` setzt sie auf `warn`, der neue Block `colorRules(files, {ignores?})` auf `error`.
+
+  **`meimberg/no-own-buttons-in-zones` prüft mehr passive Teile:** `title` an `Page`, `PageHeader`, `ListPage`, `ListDetailPage`, `RecordPage`, `FormPage`, `FormDialog` und `DetailPanel`, `identifier` an `RecordPage`, `title` und `description` an `CollectionSection`. Bei `FormPage` verweist die Meldung auf `footerActions`, weil die Seite keine `actions` hat.
+
+  **`Select` als Pill ohne Wert** trägt den Platzhalter als zugänglichen Namen, wenn es kein `clearLabel` gibt. Ein Combobox-Knopf bekommt keinen Namen aus seinem Inhalt; bisher war eine leere Pill für Screenreader namenlos.
+
+  **`RadioGroupItem`** färbt seinen Punkt über `fill-primary` und `stroke-primary` statt über die Textfarbe; das Aussehen ist gleich.
+
+- 27289f6: Felddefinition, Formate und Aktionen als gemeinsame Verträge: `defineFields` mit den Feldtypen Text, Zahl, Währung, Prozent, Dauer, Datum, Uhrzeit, Monat, Zeitraum, Auswahl, Mehrfachauswahl, Verweis, Person und Ja/Nein; `formatNumber`, `formatCurrency`, `formatPercent`, `formatDuration`, `parseNumber`, `parseDuration`; `Action` und `RowActions` mit `ActionButton` und `ActionMenu`.
+
+  Neue Felder: `NumberField`, `CurrencyField`, `PercentField`, `DurationField`, `TimeField`, `MonthPicker`, `DateRangePicker` mit Voreinstellungen und `MultiSelect`. `Combobox` sucht mit `loadItems` gegen den Server, mit Zuständen für Laden, Leer und Fehler.
+
+- 0519812: Fünf Ebenen: `particles` und `templates` kommen zu `atoms`, `molecules` und `organisms` dazu. `Icon`, `IconByName`, `icons`, `PageContainer` und `ScrollableContent` liegen in `particles`, `EditableInlineHeading` und `EditableSection` in `molecules`, `AppShell`, `SubNavLayout`, `Page` und `ListPage` in `templates`. Die Tokens liegen unter `src/particles/tokens`.
+
+  Kein Import bricht: Das Root-Barrel exportiert alle Namen wie bisher, `@meimberg/ui/tokens` bleibt. Die Icons haben den neuen Pfad `@meimberg/ui/icons`; `@meimberg/ui/atoms/icons` bleibt als Alias. `meimberg-ui-check-stories` prüft ohne `--layers` jetzt alle fünf Ordner.
+
+- b71080d: Formulare und Felder schließen weitere Lücken aus der Umstellung einer Anwendung auf die Bibliothek (Lücken 141 bis 146).
+
+  **Titel als Feld im Seitenkopf (Lücke 141):** `PageHeader` und `Page` nehmen `titleField`: Der Titel ist dann dieses Feld des umgebenden `Form` und wird an Ort und Stelle bearbeitet wie an `RecordPage`, mit seinem Fehler unter dem Titel und seinem Speicherzustand daneben. Ob er bearbeitbar ist, sagt `editable` der Definition; außerhalb eines `Form` wirft der Kopf.
+
+  **Geladene Optionen (Lücke 142):** `loadOptionsFor` lädt sofort, solange das Feld einen Wert hält, den keine bekannte Option nennt; ein gespeicherter Wert liest so schon vor dem Öffnen mit seiner Beschriftung, auch in der ruhigen Darstellung und in `RecordValue`. Formular, Eingabe und Chip teilen sich eine Ladung je Kontext. `form.optionsOf(name)` gibt die Optionen eines Felds für die aktuellen Werte als `{options, status}` mit allen eigenen Eigenschaften der Anwendung, `form.loadOptions(name)` lädt sie ohne geöffnete Eingabe. Neue Typen `FieldOptionsState` und `FieldOptionsStatus`.
+
+  **Abhängigkeit von mehreren Feldern (Lücke 143):** `dependsOn` nimmt eine Liste von Feldern. Das Feld ist gesperrt, bis jedes einen Wert hat, und der Hinweis nennt die fehlenden („Zuerst Konto und Bereich wählen"). `optionsFor`, `loadOptionsFor`, `loadOptions` und `isValidFor` bekommen die Werte aller im Kontext, geladene Optionen gelten je Kombination, und ein Wechsel jedes dieser Felder prüft und leert den Wert. Im Filter wartet das Feld auf alle und entfällt, wenn sich eine ihrer Bedingungen ändert. Neu sind `dependencyIdsOf` und `lockingDependencies`.
+
+  **Leertext eines Felds (Lücke 144):** `placeholder` an der Felddefinition, fest oder aus dem Datensatz abgeleitet, ist Platzhalter der Eingabe und das, was ein leerer Wert im Formular liest; ein leerer bearbeitbarer Titel zeigt ihn statt der Feldbeschriftung. Der `placeholder` eines Platzes gewinnt.
+
+  **Grund gesperrter Chips (Lücke 145):** Ein gesperrter Chip zeigt seinen Grund als Tooltip, auch über die Tastatur. In einer Chip-Reihe steht jeder Grund einmal unter der Reihe, gleich wie viele Chips er sperrt, und beschreibt jeden dieser Chips (`aria-describedby`).
+
+  **Avatar am Dateifeld (Lücke 146):** `removable: false` am Dateifeld und an `FileField` bietet kein Entfernen. `avatarName` zeigt mit `preview: 'avatar'` die Initialen eines Namens, solange es kein Bild gibt. Mit `preview` gilt eine Datei mit Adresse und ohne Typ als Bild.
+
+- 32ff829: Formulare und Felder schließen die Lücken, die die Umstellung einer Anwendung auf die Bibliothek gezeigt hat.
+
+  **Optionen:** `FieldOption` hat `icon` (eine Komponente wie an `Action`) und `description`. Das Icon steht in Liste, Eingabe, Chip, Segment und im Badge der Zelle, die Beschreibung als zweite Zeile in der Liste. Eine Auswahl mit mehr als sieben Optionen ist eine durchsuchbare `Combobox`. `loadOptionsFor(context, {signal})` an `select` und `multiSelect` lädt die Optionen für den Wert des Felds aus `dependsOn`, mit Laden, leerer Antwort und Fehler mit „Erneut versuchen"; der Wert bleibt die Kennung der Option. `input: 'segmented'` zeigt eine Auswahl als Segmente, `SegmentedControl` nimmt dafür `value: null` ohne gewähltes Segment. `selectOnlyOption` wählt nach dem Leeren durch `dependsOn` die einzige verbleibende Option; `resolveDependentChange` meldet sie unter `chosen`.
+
+  **Neue Eingaben:** `secret` an einem Textfeld maskiert die Eingabe (`autoComplete="new-password"`, Knopf „Anzeigen"), liest überall als `SECRET_MASK` und wird nie durchsucht. Der Feldtyp `color` speichert `#rrggbb`, mit Farbfläche, Hex-Text (`parseHexColor`) und `fallback`, auf den „Standard verwenden" zurückführt. `multiline: {min, max}` lässt die Textfläche mitwachsen, `TextField` nimmt dafür `maxRows`. `showValue` an einer Wertung zeigt „3 / 5" neben den Punkten. `deferred` an einem Dateifeld hält gewählte Dateien als `File` im Wert, bis das Formular speichert; `preview: 'image'` zeigt Vorschaubilder, `'avatar'` ein rundes Bild mit „Ändern" (`fileField.change`).
+
+  **Plätze:** `disabled` sperrt ein Feld mit Grund unter dem Feld, `trailing` setzt ein Element ans Ende der Eingabe. `editor` und `display` gelten auch im Chip. `visibleWhen` an der Felddefinition zeigt ein Feld nur unter einer Bedingung; das Schema sieht verborgene Felder nicht, `submit` schickt sie nicht, `visibleFormValues` rechnet dasselbe auf dem Server. Der Hinweis eines gesperrten abhängigen Felds und die Fehlerübersicht nennen ein Feld mit dem `label` seines Platzes. `placeholder` ist auch der Leertext von `richText`, wo es nur liest. `RecordFields` nimmt `title` und `description`. `DetailField` steht in den Spalten eines `RecordField` mit `layout="inline"`.
+
+  **Speichern:** `saveField` bekommt `parsed`, den Wert, wie das Schema ihn zurückgibt. Ein nachgeladener `record` mit gleicher Kennung übernimmt die unberührten Felder, auch wenn andere schon geändert sind. `commitPending()` speichert je Feld alles noch nicht Gespeicherte; `discard()` setzt je Feld fehlgeschlagene Werte zurück. `Form` und `FormDialog` nehmen `submitShortcut` für Cmd+Eingabe oder Strg+Eingabe.
+
+  **Dialoge:** `FormDialog` mit einem Formular, das je Feld speichert, zeigt nur „Schließen" und speichert beim Schließen, was noch offen ist. Ein `{ok: false}` ohne Meldung hält den Dialog offen. `titleField` an `FormDialog` und `DetailDialogWrapper` bearbeitet den Titel als Feld, mit Fehler und Speicherzustand; `DetailDialogWrapper` nimmt dafür `form`. `headerActions` stehen im Kopf von `FormDialog`. `external` an `Action` öffnet einen Verweis in neuem Tab, auch über die Link-Komponente der Anwendung, und sagt es (`actionMenu.opensInNewTab`).
+
+- 8f1f7d4: Lücken aus den Beispielen: Rahmen, Banner und Formular-Atoms.
+
+  **Neu:** `Checkbox` und `Switch` im Root-Barrel (`checked` + `onChange(next)`, `label`, `description`, `invalid`, `indeterminate` bzw. `size`). `InfoBanner` mit `tone`, `icon`, `title`, `actions` und `onDismiss`. `UserMenu` mit `placement="header"` für die Kopfzeile. `KpiTile` mit `children` für eigenen Inhalt, `accentBar` und allen Tönen. `Grid` mit `columns` je Breakpoint. `DatePicker` mit `referenceDate`. `Breadcrumbs` zeigen unter `md` einen Zurück-Link und die aktuelle Seite. `SearchInput size="xs"` behält unter `md` eine Inhaltsbreite von 9rem.
+
+  **Geändertes Verhalten:**
+
+  - `UserMenu`: Der Auslöser hat kein `aria-label` mehr. Sein Name ist der sichtbare Text, gefolgt vom Label `trigger`, zum Beispiel „Ada Lovelace ada@example.com Benutzermenü". Tests, die den Knopf mit dem genauen Namen „Benutzermenü" suchen, suchen jetzt mit `/Benutzermenü$/`.
+  - `InfoBanner` hat die Rolle `status` und ist eine Client-Komponente.
+  - `DatePickerLabels` hat den neuen Schlüssel `dialog`, den Namen des Popovers.
+  - `Breadcrumbs` rendern ihre Einträge direkt in der Liste, ohne umschließendes `span`.
+
+- 38c6fc2: Neue Eingaben und Anzeigen an der Felddefinition.
+
+  **Schieberegler:** `input: 'slider'` an einem `number`- oder `percent`-Feld gibt einen Schieberegler zwischen `min` und `max` in Schritten von `step`, Vorgabe 0 bis 100 in Schritten von 1; ein Prozentfeld zählt dabei in Prozent, wie sie dastehen. Der Wert steht daneben und wird als `aria-valuetext` angesagt. Pfeiltasten, Bild auf und ab, Pos1 und Ende bewegen den Griff. Übernommen wird, wenn der Zeiger loslässt, nach Tasten mit Eingabe oder beim Verlassen; im Chip steht der Regler im Popover, in der Tabellenzelle ist er der Editor. Neuer Baustein `SliderField`. Das Zahlenfeld hält einen getippten Wert in gesetzten `min` und `max`.
+
+  **Punkte-Wertung:** `input: 'rating'` an einem `number`-Feld gibt Punkte von 1 bis `max` (Vorgabe 5). `WeightDots` ist dafür eine echte Optionsgruppe: ein Tab-Halt, Pfeiltasten wählen, Pos1 und Ende die Enden, ein Klick wählt und übernimmt. `onChange(value, via)` sagt, ob Zeiger oder Tastatur gewählt haben, und `value` darf `null` sein. Lesend ist `WeightDots` ein Bild mit dem Namen „3 von 5" statt einer Gruppe deaktivierter Optionen; das neue Label `weightDots.value` schreibt ihn. Ein Feld mit Wertung liest sich in Feld und Zelle als seine Punkte und steht auch in der ruhigen Darstellung offen.
+
+  **Eigene Option und eigener Wert:** `renderOption` und `renderValue` an einem `reference`- oder `person`-Feld setzen, wie eine Option in der Liste und der gewählte Datensatz in der Eingabe aussehen, etwa mit dem Statuspunkt. Sie bekommen den Datensatz mit allen Eigenschaften der Anwendung und gelten im Feld, im Chip und im Editor der Zelle. Der Editor der Zelle bietet dazu jetzt die `options` des Felds an und zeigt bei Personen den Avatar.
+
+  **Mehrzeiliger Text:** `multiline` an einem `text`-Feld gibt eine Textfläche, `true` mit drei Zeilen, eine Zahl mit so vielen. Eingabe bricht die Zeile um, Cmd+Eingabe oder Strg+Eingabe und das Verlassen übernehmen, im Feld, im Chip und in der Zelle. Der Wert behält seine Zeilenumbrüche, lesend am Datensatz und in einer Zelle mit `wrap`.
+
+  **Begleitwert:** `suffix: (value, row) => ReactNode` am Feld steht passiv hinter Wert und Eingabe eines `RecordField`, etwa der Anteil einer Dauer an der Summe, und folgt dem Entwurf.
+
+  **Darstellung je Feld:** `presentation` steht jetzt auch am Platz eines Felds (`FieldPlacement`, neuer Typ `FieldPresentation`) und geht der von `RecordFields` vor. So liest ein langer Text in einem ausdrücklichen Formular ruhig mit Stift.
+
+  **Prozent als Balken:** `display: 'bar'` an einem `percent`-Feld zeigt den Wert als Balken mit dem Wert daneben, im Ton des Werts, in Feld, Zelle und `KpiTile` mit `field`. Neuer Baustein `PercentBar`.
+
+  **Hilfsfunktionen:** `numericInputOf`, `numericBoundsOf`, `multilineRowsOf` und `percentDisplayOf` lesen die neuen Angaben ohne React.
+
+  **Barrierefreiheit:** Der Schieberegler aus `ui/slider` trägt Name, Beschreibung, `id` und `aria-invalid` am Griff mit der Rolle `slider` statt an der Wurzel; `getValueText` setzt `aria-valuetext`.
+
+- 13dcd9f: Tastatur und Command-Palette (`S-05`, `R-24`): Jeder Seitentyp bringt seine festen Kürzel mit, und `AppShell` bindet eine Command-Palette und eine Übersicht der Kürzel ein.
+
+  - **Command-Palette.** `CommandPalette` auf `cmdk` öffnet mit Cmd+K oder Strg+K. Sie zeigt zuletzt geöffnete Datensätze (`recent`), die Aktionen vor dem Fokus (offener Eintrag oder Eintrag unter dem Fokus, Auswahl, Liste, Seite), die Navigation der `AppSidebar` und die Datensätze, die die Suche der Anwendung findet (`search: (query, {signal}) => Promise<CommandRecord[]>`, verzögert und abbrechbar, mit Laden, keinem Treffer und Fehler). Unteraktionen öffnen als eigene Seite. `AppShell commandPalette={{search, recent}}` reicht die Suche durch; `commandPalette={false}` lässt Palette und Übersicht weg.
+  - **Feste Kürzel.** `/` fokussiert die Suche, `F` öffnet den Filter, `C` führt die Aktion im Seitenkopf mit dem neuen `Action.create` aus, `J` und `K` gehen zum nächsten und vorherigen Eintrag (mit offenem Detail öffnen sie ihn, auf der Datensatzseite blättern sie), `X` wählt aus, Escape schließt das Detail, `?` zeigt die Übersicht. Eingabe, Cmd+Eingabe, Escape auf der Datensatzseite und Cmd+S im Formular bleiben, wie sie waren, und laufen jetzt über dieselbe Ablage.
+  - **Eigene Aktionen.** Eine Aktion mit `shortcut` im Seitenkopf, in `toolbarActions`, in `bulkActions` (solange etwas ausgewählt ist), als Zeilenaktion des Eintrags unter dem Fokus oder des offenen, im `DetailPanel` und im `FormDialog` läuft auf ihre Taste, über ihren Knopf, wo einer steht. Deaktivierte und versteckte Aktionen laufen nicht.
+  - **Wann eine Taste gilt.** Eine Taste gehört der Seite vorne; ein Dialog oder Popover davor behält seine Tasten. Eine Taste ohne Cmd, Strg oder Alt gilt nicht, solange der Fokus in einem Textfeld, einer Auswahlliste oder einem Menü steht; ein eigenes Kürzel bestimmt das mit `whileTyping`.
+  - **Seitenleiste.** Cmd+B oder Strg+B schaltet die Seitenleiste nicht mehr, solange der Fokus in einem Textfeld oder im Editor steht; dort setzt die Taste fett. `SidebarProvider` nimmt dafür `keyboardShortcut`, `AppShell` setzt es auf `false` und meldet die Taste selbst an.
+  - **Neu exportiert:** `CommandPalette`, `ShortcutOverview`, `Kbd`, `useShortcuts`, `useActionShortcuts`, `matchesShortcut`, `parseShortcut`, `isPlainShortcut`, `isTypingTarget`, `shortcutKeys`, `formatShortcut`, `ariaKeyShortcuts`, `isMacPlatform` und die Typen dazu; Texte unter `commandPalette`, `shortcutOverview` und `shortcuts`, auf Deutsch im Sprachpaket.
+  - **Sichtbar geändert:** Die Kürzel neben den Aktionen des `DetailPanel` stehen als Tastenkappen (`Kbd`). `ActionButton` trägt `data-action-id`.
+  - **Neue Abhängigkeit:** `cmdk`.
+
+- c058b34: Die Bausteine der Liste schließen ihre Lücken aus den Beispielen.
+
+  **Zahlen an den Tabs:** `useCollection({viewCounts})` zählt im Client-Betrieb die Zeilen jeder Ansicht mit deren eigenen Filtern und deren eigener Suche; im Server-Betrieb übergibt die Anwendung die Zahlen als Objekt. `collection.viewCounts` trägt sie, `ViewTabs` zeigt sie am Tab und im Menü „Mehr"; die Zahl gehört zum zugänglichen Namen.
+
+  **Angeheftete Filter als Chips:** Ein Feld mit `filterAs: 'chips'` (Auswahl, Person, Verweis, Ja/Nein, Datum) steht in der Werkzeugleiste als Reihe von Schalt-Chips. Neu sind der Baustein `FilterChips`, `filterChips` am Datumsfeld, `options` am Personen- und Verweisfeld und `useCollection({filterCounts})` für die Zahl der Zeilen je Chip. Ein Chip schreibt eine gewöhnliche Bedingung; Zustand und Adresse bleiben, wie sie sind.
+
+  **Tabelle:** `wrap` am Textfeld lässt eine Zelle auf bis zu N Zeilen umbrechen; die virtualisierte Tabelle misst jede Zeile. `<FieldValue wrap />` macht dasselbe in einer eigenen Zelle. Die Auswahlspalte ist 40 statt 48 px breit, die Aktionsspalte 80 statt 104 px, bei grobem Zeiger 44 und 104 px; die ganze Zelle der Auswahlspalte schaltet. Die Kartenliste auf schmalen Bildschirmen hält ab 60 Karten nur die sichtbaren im DOM.
+
+  **Gruppenkopf:** `groupDescription` und `groupSummary` an `DataTable`, `CollectionTable`, `RowList`, `CollectionList` und `CollectionTiles`. `renderRow` und `renderTile` bekommen im Kontext die Gruppe des Eintrags (`group`). Im Kartenraster ist die Beschriftung einer Gruppe eine Überschrift.
+
+  **Behoben:** Die Beschriftung von Gruppenkopf und Summenzeile der Tabelle bleibt beim seitlichen Scrollen stehen; bisher scrollte sie mit den Spalten weg. Eine Werkzeugleiste, deren Zeile keinen Platz mehr hat, blendet alle angehefteten Filter aus, statt sie übereinander zu zeichnen.
+
+  **Dichte:** Ansichtenleiste, Werkzeugleiste, Filterzeile, Auswahlleiste, Fuß, Seitenleiste und die Abstände der `ListPage` folgen der Dichte der Sammlung, nicht nur der Inhalt.
+
+  **Werkzeugleiste auf dem Handy:** Der Knopf für Filter und Anzeige zeigt unter `sm` nur Icon und Zähler, die Suche behält ihre Breite. Der zugängliche Name des Knopfes trennt die Zahl der Filter jetzt mit einem Komma ab.
+
+  **Werkzeugleiste in zwei Zeilen:** Angeheftete Filter fließen in eine zweite Zeile, bevor einer hinter das Filter-Menü rückt; Anzeige, Suche und Aktionen bleiben in der ersten Zeile.
+
+  **Datumsfilter:** Datums-, Monats- und Zeitfelder haben die Operatoren `lte` („bis einschließlich") und `gte` („ab einschließlich"); mit einem Zeitraum-Kürzel meint `lte` das Ende und `gte` den Anfang des Zeitraums. Neu ist das Kürzel `@nextWeek` („Nächste Woche"), auch in `DateRangePicker`. Der Datums-Chip „Überfällig" lässt sich mit einem Zeitraum zusammen drücken, der heute enthält (`today`, `thisWeek`, `thisMonth`, `thisQuarter`, `thisYear`, `last30Days`), und schreibt dann `lte @<Zeitraum>`; „Heute und überfällig" ist damit eine gewöhnliche Bedingung. Mit jedem anderen Zeitraum schließen sich die beiden Chips aus.
+
+  **Chips und Ansicht:** Ein Chip, der eingeschaltet wird, nimmt „ist leer" und „ist nicht leer" vom selben Feld weg. Lässt ein Chip sein Feld ohne Wert zurück, fällt das Feld auf die Bedingung der aktiven Ansicht zurück, statt den Filter ganz zu entfernen. Bedingungen, die denen der Ansicht gleichen, schreibt jede Filter-Zone in der Reihenfolge der Ansicht; Zustand und Adresse weichen dann nicht ab.
+
+  **Neuladen:** Tabelle, Zeilenliste, Kartenraster und Kartenliste zeigen beim Neuladen mit vorhandenen Zeilen eine dünne laufende Linie.
+
+  **Umbruch:** Eine einzeilige Zeile einer Spalte mit `wrap` hat die Zeilenhöhe der Dichte, auch mit einem Titel, der die Zeile öffnet.
+
+  **Geändert:** Das Sprachpaket hat weitere neue Texte: `filterOperators.onOrBefore`, `filterOperators.onOrAfter` und `dateRangePicker.nextWeek`. `RowListItemContext` hat das neue Feld `group` und einen Typparameter für die Zeile (Vorgabe `unknown`). Das Sprachpaket hat neue Texte unter `viewTabs` (`rowCount`, `rowCountOne`) und `filterMenu` (`chipCount`, `chipCountOne`, `chipOverdue`, `chipNoDate`); ein eigenes vollständiges Sprachpaket ergänzt sie. Das Anzeige-Menü zählt ein Feld mit `column: false` nicht mehr als sichtbare Spalte, auch wenn eine gespeicherte Ansicht es nennt.
+
+- 9a92999: **Überlagerung im Inhalt der Listenseite (Lücke 131):** `ListPage overlay` stellt ein Element der Anwendung mittig über den unteren Rand des Inhalts, etwa eine Ablage während des Ziehens. Es scrollt nicht mit, nimmt keinen Platz und fängt nur selbst Zeiger ab. Der Inhalt steht dafür in einem neuen Rahmen (`data-slot="content-frame"`), damit Inhalt und Scrollstand erhalten bleiben, wenn die Überlagerung erscheint.
+
+  **Avatar neben einem Namen:** `Avatar decorative` ist für Hilfstechnik ausgeblendet und zeichnet seine Initialen, statt sie als Text zu schreiben. Personen in Zellen, Feldern und Auswahlen nutzen das; ihr Text ist damit nur noch der Name, und der Name eines Knopfs, der die Person zeigt, enthält seinen sichtbaren Text (WCAG 2.5.3).
+
+- b8e7051: Die Liste schließt die Befunde ihrer Durchsicht: Darstellung, Layout, Bedienung und Zugänglichkeit.
+
+  **Behoben, Absturz:** Die Auswahlleiste und jede andere Leiste, die Einträge hinter ein Menü schiebt, konnte bei bestimmten Breiten in eine Endlosschleife geraten („Maximum update depth exceeded"), etwa die `ListPage` mit Sammelaktionen bei 426 bis 432 px nach dem Ankreuzen einer Zeile. Der Abstand zwischen den Einträgen wird jetzt von einem Element gelesen, das immer da ist (`data-overflow-list`).
+
+  **Werkzeugleiste:** Eine Chip-Gruppe, die breiter als eine Zeile ist, bricht zwischen ihren Chips um und nimmt ganze Zeilen ein; die Einträge danach beginnen in der Zeile darunter und werden weiter gemessen. Bisher verschwanden dann alle angehefteten Filter. Der Knopf des Filter-Menüs steht mit Anzeige, Suche und Aktionen in der ersten Zeile. Der Schalter der Seitenleiste einer `ListPage` steht am Ende der Aktionen der Werkzeugleiste (Symbolknopf mit dem Titel als Namen und `aria-pressed`); die geschlossene Seitenleiste nimmt ab `md` keine eigene Spalte mehr ein.
+
+  **Ja/Nein als Chips:** Ein Ja/Nein-Feld mit `filterAs: 'chips'` zeigt zwei Chips, die einander ausschließen, beschriftet mit `labels.true`/`labels.false` des Feldes oder „Ja"/„Nein" der Sprache, mit der Beschriftung des Feldes davor und als Name der Gruppe. Eine Bedingung `is false` zeigt den Nein-Chip gedrückt; jeder Chip hat seine Zahl.
+
+  **Filterzeile:** Sie wiederholt keine Bedingung, die ein sichtbarer angehefteter Filter der Werkzeugleiste schon zeigt; was hinter den Filter-Knopf gerückt ist oder von Chips nicht dargestellt werden kann, bleibt. Die Sortierung erscheint nur, wenn sie von der der Ansicht abweicht, und ihr Kreuz führt zur Sortierung der Ansicht zurück.
+
+  **Höhe:** Der Inhalt einer füllenden `ListPage` ist mindestens 320 px hoch. In einem niedrigeren Fenster behält er diese Höhe, die Seite wächst und der Hauptbereich scrollt (`data-too-low`).
+
+  **Tabelle:** Die fokussierte Zeile bleibt im DOM, wenn das Mausrad sie aus dem Fenster scrollt, und behält den Fokus; ebenso der fokussierte Eintrag der Zeilenliste. Zahlen, Summen und Gruppensummen schneiden mit Auslassungspunkten ab statt mitten in der Zahl, und eine Spalte mit Summen ist nie schmaler als ihre breiteste Summe der Seite (gemessen in der Schrift der Summe). Der Fokusring einer Zeile läuft über angeheftete Spalten. Der Pfeil der Sortierung steht neben der Beschriftung im Innenabstand der Zelle, die Beschriftung behält ihre Breite. Eine Spalte, die nicht sortiert, aber eine Beschreibung oder Kurzbeschriftung hat, ist per Tastatur und Tippen erreichbar und zeigt ihren Tooltip. Bei grobem Zeiger klappt ein Tipp auf den ganzen Gruppenkopf die Gruppe auf und zu. Die Knöpfe der Zeilenaktionen folgen der Dichte (32 oder 26 px, neues Token `--density-row-control`); eine kompakte Zeile mit Aktionen ist 32 px hoch.
+
+  **Auswahlleiste:** `returnFocus` an `BulkActionBar` gibt den Fokus weiter, wenn die Leiste mit dem Fokus darin verschwindet; die `ListPage` gibt ihn der aktiven Zeile, sonst dem Inhalt.
+
+  **KPI-Kachel:** Die Beschriftung bricht in eine zweite Zeile um, bevor sie abschneidet; die Sparkline gibt zuerst Breite ab (bis 40 px) und entfällt in einer Kachel, deren Inhalt schmaler als 8rem ist.
+
+  **Geändert:** `ListAside` hat `open`, `onOpenChange` und `toggle` (`always` oder `narrow`). Der Inhaltsbereich der `ListPage` ist ein Fokusziel (`tabIndex={-1}`), kein Tab-Stopp. Ein Ja/Nein-Feld mit Chips zählt unter den Schlüsseln `true` und `false`.
+
+- 8f1f7d4: Listenseite und ihre Zonen: Lücken aus den Beispielen geschlossen.
+
+  **Höhe:** `ListPage` hat `layout` (`'fill'` als Vorgabe, `'flow'`). Mit `fill` nimmt die Seite die Höhe ihres Containers, der Inhalt nimmt den Rest und scrollt in sich; Tabelle und Zeilenliste virtualisieren gegen diese Höhe. `CollectionTable`, `CollectionList` und `RowList` nehmen dafür `maxHeight="fill"`. Der Rahmen von `AppShell` hat die Höhe des Viewports, es scrollt der Hauptbereich und nicht mehr das Dokument. Unter `md` fließt die Seite.
+
+  **Summen:** In der Tabelle stehen die Summen unter ihren Spalten in der Summenzeile, der Fuß der Seite zeigt dann nur Anzahl und Blättern. Bei Zeilenliste und Kartenraster zeigt der Fuß die Summen. `CollectionSection` zeigt unter einer Tabelle keinen eigenen Fuß mehr.
+
+  **Blättern:** Der Fuß blättert nach `pageSize` der Sammlung, die im Client-Betrieb auch die Zeilen schneidet. `pageSize` an `ListPage` und `ListFooter` gilt nur noch im Server-Betrieb für eine Sammlung ohne eigene Seitengröße.
+
+  **Aktionen:** `Action` hat `children` für Unteraktionen (Untermenü im Menü und Kontextmenü, Menü am Knopf) und `primary` für die eine Aktion, die im Gruppenkopf als Knopf steht.
+
+  **Gruppenkopf:** `RowList`, `CollectionList` und `CollectionTiles` nehmen `groupLabel` und `groupActions`.
+
+  **Filter und Anzeige:** Der Filter-Knopf zählt angeheftete Filter, die keinen Platz haben. Der Editor eines Personenfelds bietet „Ich" und schreibt `@me`, sobald die Sammlung den Benutzer kennt. Chips und angeheftete Filter fragen `collection.referenceLabel`. Das Anzeige-Menü zeigt „Spalten" nur bei Ansichtsarten mit Spalten (`columns` an `DisplayViewType`) und bietet „Zeitformat" von selbst, sobald ein sichtbares Feld eine Dauer ist.
+
+  **Ansichten und Auswertung:** Das Löschen einer Ansicht fragt nach. `CollectionBreakdown` zählt ohne den Filter auf dem eigenen Feld und nimmt im Server-Betrieb `counts`; ein Filterwert `@me` markiert die Zeile des angemeldeten Benutzers, ein Datums-Kürzel für einen Tag diesen Tag. Der Text-Filter schreibt auch, wenn das Feld den Fokus verliert oder der Editor schließt. `CollectionTable` schreibt Spaltenbreiten in den Zustand der Sammlung.
+
+- ac2425c: Tabelle, Kartenraster, Werkzeugleiste und Liste mit Detail schließen die offenen Lücken aus dem Abgleich mit den Vorlagen.
+
+  **Gruppenkopf:** `groupActions` gibt es jetzt auch an `DataTable` und `CollectionTable`. Die Aktionen stehen in der Aktionsspalte des Gruppenkopfs, die erste mit `primary: true` als Symbolknopf, der Rest im Menü; eine gruppierte Tabelle mit ihnen hat die Aktionsspalte auch ohne Zeilenaktionen. `groupLabel`, `groupDescription`, `groupSummary` und `groupActions` bekommen an Tabelle, Zeilenliste und Kartenraster zusätzlich `label`, die Standardbeschriftung der Gruppe; eine eigene Beschriftung setzt damit einen Wochentag oder ein Icon davor, ohne den Wert neu zu formatieren. `DataTableGroupLabelContext` und `RowListGroupLabelContext` haben dafür das neue Pflichtfeld `label`: Wer einen solchen Kontext selbst baut, etwa in einem Test, ergänzt es.
+
+  **Neue Optionen am Feld:** `opensRow` macht jede Zelle zum Verweis auf ihre Zeile, wie den Titel, auch um eine eigene Zelle herum. `emphasis` hebt eine Spalte als getönte Spalte hervor, mit Kopf und Summen. `hideZero` an Zahlen-, Währungs-, Prozent- und Dauerfeldern zeigt eine 0 als leere Zelle, Summen behalten sie. `noValueGroup: 'first'` stellt die Gruppe ohne Wert an den Anfang, in Tabelle, Liste, Kartenraster und in `groupRows` und `orderRows`. `hideBesideDetail` lässt eine Spalte zurücktreten, solange in einer `ListDetailPage` ein Eintrag neben der Liste offen ist; ein Titelfeld bleibt.
+
+  **Kartenraster:** `tileTone` gibt einer Karte einen Ton als Leiste an ihrer Vorderkante, `groupTileWidth` den Karten einer Gruppe eine eigene Mindestbreite.
+
+  **Anzeige-Menü:** Ab zehn Feldern hat die Spaltenwahl eine Suche.
+
+  **Werkzeugleiste und Fuß:** Wird die Werkzeugleiste schmal, weichen zuerst die Beschriftungen der Aktionen; erst dann rücken angeheftete Filter hinter den Filter-Knopf. `showCount` an `Toolbar` und `countIn="toolbar"` an `ListPage` stellen die Trefferzahl vor die Suche, der Fuß lässt sie dann weg. `ListFooter` hat dafür `showCount` und entfällt, wenn ihm nichts zu zeigen bleibt.
+
+  **Liste mit Detail:** Ohne offenen Eintrag hat `ListDetailPage` keine Detailfläche mehr; die Liste nimmt die ganze Breite, der Hinweis „Einen Eintrag wählen" entfällt, und mit ihm das Label `nothingOpen` in `ListDetailPageLabels`.
+
+- a9c941b: Fehlende Bausteine aus dem Abgleich mit der ersten Anwendung, Teil B (Lücken 147 bis 151 im Konzept): Zielauswahl in Gruppen, Zustände einer Route mit einzelner Karte, HTML in der Typografie des Renderers, Felder, die warten oder erst auf Wunsch erscheinen.
+
+  **Zielauswahl in Gruppen (Lücke 147).** Ein `reference`-Feld nimmt `groups` (`FieldReferenceGroup`: `id`, `label`, `icon`); ein Kandidat (`FieldReference`) nennt seine Gruppe in `group` und eine zweite Zeile in `description`, die zur Suche gehört. Die Eingabe listet die Kandidaten unter den Köpfen ihrer Gruppen. Dafür nimmt `Combobox` `groups` (`ComboboxGroup`) und am Eintrag `group` und `icon`: Gruppen stehen als `role="group"` mit Kopf, die Pfeiltasten laufen über sie hinweg, eine Suche blendet Gruppen ohne Treffer aus. Neuer Organism `TargetPicker` zeigt dieselben Daten als Fläche: Suche (ab sieben Zielen), je Gruppe ein Kopf mit Icon und Zahl, jedes Ziel eine `SelectableTile` mit dem Icon seiner Gruppe, gesperrt mit Grund als zweiter Zeile. `selection="single"` führt `onChoose` beim Wählen aus und hält die Kachel beschäftigt, solange es läuft; `selection="multiple"` meldet die Kennungen über `onValueChange`. Eine Kachel steht in der Tab-Reihenfolge, die Pfeiltasten wandern nach Reihen, `loading` zeigt Platzhalter, `actions` stehen darunter. Neue Labels `targetPicker.*`.
+
+  **Zustände einer Route und einzelne Karte (Lücke 148).** Neues Template `SingleCardPage`: eine Karte mitten im Fenster außerhalb des Rahmens für Anmelden, Kein Zugriff und Bestätigungen, mit Logo oder Icon eines Zustands, Titel, Beschreibung, Hinweis als `InfoBanner` (`notice`), eigenem Inhalt und Aktionen untereinander in der Breite der Karte; ohne Hook, rendert in einer Server-Komponente. Neue Organisms `NotFoundState` und `NoAccessState` in der Form von `RouteErrorState`, mit dem Weg zur Startseite (`homeHref`) oder eigenen `actions`, im Inhaltsbereich des Rahmens oder mit `standalone` als einzelne Karte; ihre Props gehen vom Server zum Client, sodass `not-found.tsx` sie direkt rendert. `RouteErrorState` nimmt `standalone` ebenso. Neue Labels `notFoundState.*` und `noAccessState.*`. Der Starter zeigt eine unbekannte Adresse mit 404 im Rahmen der App (`app/(app)/not-found.tsx` mit einer Sammelroute), `check:record` prüft es.
+
+  **HTML in der Typografie des Renderers (Lücke 149).** `MarkdownRenderer` nimmt `format="html"`, etwa für den Inhalt einer Mail: Der Browser liest das HTML in ein inertes Dokument, danach bereinigt dasselbe Schema wie bei Markdown (keine Skripte, Styles, Ereignis-Attribute, Formulare, unsicheren Adressen), und es gilt die Typografie der Bibliothek statt der eigenen Styles. Auf dem Server und bis zur Hydration steht ein leerer Block. `typography` wählt `document` (Vorgabe, wie bisher) oder `damped`, die gedämpfte Typografie des lesenden Rich Texts. `RichTextField format="html"` liest HTML auf seiner Fläche und bearbeitet es nie.
+
+  **Felder, die warten oder auf Wunsch erscheinen (Lücke 150).** Am Platz eines Felds (`FieldPlacement`, `RecordField`): `loading` lässt das Feld mit seiner Beschriftung als Platzhalter in der Form seiner Eingabe warten, im Chip als Platzhalter-Chip, mit `aria-busy` und Meldung; `collapsed` zeigt an seiner Stelle einen Knopf in Link-Form mit dem Text des Platzes (`true`: „{field} hinzufügen“), der das Feld zeigt und den Fokus hineinsetzt; ein Wert, ein Fehler oder `focusField` zeigen es ebenso. Neue Labels `recordField.reveal` und `recordField.loading`.
+
+  **Kontext-Navigation (Lücke 151).** Kein neuer Baustein: Die Seitenleiste trägt die Navigation; ein doppelter Umschalter ist Sache der Anwendung, eine Kachelreihe als Navigation nimmt die Link-Kachel.
+
+  **Umstellung:** Nichts ist Pflicht. Wer `RecordFieldLabels` oder ein eigenes vollständiges Sprachpaket setzt, ergänzt `recordField.reveal`, `recordField.loading`, `targetPicker`, `notFoundState` und `noAccessState`. Ein Kandidat eines `reference`-Felds, der schon eine eigene Eigenschaft `description` trägt, zeigt sie jetzt als zweite Zeile in der Liste der Eingabe.
+
+- a36b7cc: Tokens für Bewegung und Dichte.
+
+  **Bewegung:** vier Dauern (`--motion-duration-instant`, `-fast`, `-base`, `-slow`) und drei Kurven (`--motion-ease-out`, `-in`, `-in-out`), dazu die Rollen `motion-feedback`, `motion-overlay`, `motion-panel`, `motion-layout` und `motion-move` als Utilities. Die einfachen `transition-*`-Klassen folgen der Rolle für Rückmeldung.
+
+  **Dichte:** zwei Stufen, bequem und dicht, gesetzt mit `data-density="compact"` an einem beliebigen Element. Feldhöhe, Zeilenhöhe, Kopfhöhe und Zellabstand folgen der Stufe; `field-shell` und die Tabellenzellen lesen sie. Bequem entspricht den bisherigen Maßen.
+
+- ac2425c: Seiten, Verweise und Datensatz aus dem Abgleich der Beispiele mit ihren Vorlagen fertig (Lücken 58, 60, 80, 84, 85, 87).
+
+  **Eine Verweis-Komponente für die App (Lücke 60):** `UiProviders linkComponent` setzt einmal, womit die Bibliothek Verweise rendert, etwa `next/link`. Es lesen sie `AppSidebar`, `SubNavLayout`, `Breadcrumbs`, `UserMenu`, `ActionButton` und `ActionMenu` (und damit die Aktionen mit `href` in Seitenkopf, Abschnitten, Werkzeugleiste, Auswahlleiste und Detail), Zurück und Blättern von `RecordPage`, Abbrechen von `FormPage` und Zeilen mit `rowHref` in `DataTable`, `CollectionTable`, `RowList`, `CollectionList` und `CollectionTiles`. `linkComponent` am einzelnen Baustein bleibt und geht vor. Neu: `UiLinkProvider`, `useLinkComponent` und der Typ `LinkComponent`; `ActionLinkComponent` ist derselbe Typ.
+
+  **Zone über dem Seitenkopf (Lücke 58):** `Page` nimmt `aboveHeader`, etwa für einen Umschalter des Kontexts. Die Zone gehört zur Seite und steht über dem Kopf, auch über einem gerahmten. `RecordPage`, `FormPage` und `ListPage` reichen sie weiter.
+
+  **Gerahmter Seitenkopf (Lücke 80):** `Page framedHeader` und `PageHeader framed` setzen Titel, Beschreibung, Meta und Aktionen in eine Karte.
+
+  **Wert am passiven Platz (Lücke 84):** `RecordValue name="…"` zeigt den Wert eines Felds nur lesend und folgt dem Entwurf, mit `display` und `placeholder`; ohne umgebendes `Form` nimmt er `form`. `FormDialog` mit `form` stellt das Formular auch in `headerEnd` bereit, so folgt der Kopf eines Dialogs einem Feld.
+
+  **Darstellung am Platz (Lücke 85):** `FieldPlacement` nimmt `renderOption`, `renderValue` und `suffix`; sie gewinnen am Platz gegen die der Definition. Die Felddefinitionen bleiben so ein Datenmodul, das auch der Server importiert. `extendFields(fields, {id: {renderOption, renderValue, suffix}})` erweitert die Definitionen einmal in einem Client-Modul, `fieldAtPlacement` liefert ein Feld, wie es an einem Platz steht. `resolveFieldEntries` gibt jedem Eintrag dieses Feld mit. Neuer Typ `FieldRendering`.
+
+  **Kompakter Verlauf (Lücke 87):** `RecordHistory` nimmt `limit` (die neuesten Einträge), `filter` (`all`, `messages`, `changes`; die volle Form beginnt damit) und `variant: 'compact'`: nur die Einträge, ohne Filter, Tage, Eingabe und Nachladen, etwa die letzte Mitteilung in einem Abschnitt; mit `title` unter einer kleinen eigenen Überschrift. Neuer Typ `RecordHistoryFilter`.
+
+  **Umstellung:** Nichts ist Pflicht. Wer `linkComponent` an jeden Baustein gibt, kann es einmal an `UiProviders` setzen und an den Bausteinen streichen. Ein Feld, das seine Darstellung mit JSX an der Definition trägt, kann sie an den Platz oder in `extendFields` ziehen.
+
+- 38c6fc2: Feinschliff an Seiten, Abschnitten und Aktionen aus dem Abgleich der Beispiele mit ihren Vorlagen (Lücken 57, 63, 64, 65, 67, 68, 73, 74, 77).
+
+  **Felder in der eigenen Zeile:** `CollectionList`, `CollectionTiles` und `RowList` nehmen `rowForm={{fields?, schema?, save: (row, change) => FormSaveResult}}`. Jede gerenderte Zeile bekommt ein eigenes Formular, das je Feld speichert; ein `RecordField` in `renderRow` oder `renderTile` zeigt und speichert das Feld dieser Zeile. `fields` ist an den Bausteinen der Sammlung deren Felder, an `RowList` Pflicht. Neuer Typ `RowFormSpec`.
+
+  **`RecordPage`:** `form` ist optional. Ohne Formular liest die Seite aus `fields` und `record`, kein Feld wird bearbeitet, es gibt keine Speicherleiste und keine Fehlerübersicht; Aktionen arbeiten weiter. `width` eines Abschnitts kennt `twoThirds` und `threeQuarters` (auch an `FormPage`). Eine gerahmte `CollectionSection`, direkt als Inhalt eines Abschnitts gesetzt, ist dessen Rahmen. Neuer Typ `RecordPageBaseProps`.
+
+  **`CollectionSection`:** `framed` setzt Kopf mit Unterzeile und Aktionen, Werkzeugleiste, Zeilen und Fuß in eine Karte; Zeilenliste und Tabelle reichen bis an deren Kanten.
+
+  **`Action`:** `pressed` macht eine Aktion zum Umschalter (`aria-pressed` am Knopf, Eintrag mit Häkchen im Menü), `count` zeigt eine Zahl hinter Beschriftung oder Icon. `iconOnly` und `link` geben die Form als Daten vor: Symbolknopf mit der Beschriftung als Name und Tooltip, Textverweis für eine Aktion mit `href`.
+
+  **Kürzel:** `arrowup`, `arrowdown`, `arrowleft` und `arrowright` stehen als ↑ ↓ ← → im Menü und als `ArrowUp` … in `aria-keyshortcuts`. Die Verschiebe-Aktionen von `RecordRows` nennen Alt+↑ und Alt+↓. Im Menü ist das gedruckte Kürzel nicht mehr Teil des Namens eines Eintrags; `aria-keyshortcuts` nennt es.
+
+  **`ListDetailPage`:** `minListWidth` (Vorgabe 480 px) hält die Liste neben dem Detail mindestens so breit. Reicht die Breite der Seite für beides nicht, öffnet das Detail auch ab `lg` als Blatt.
+
+  **Sammlung:** `CollectionStart.view` nimmt wie `CollectionSnapshot.view` auch `null`, so geht ein Snapshot aus `onSnapshotChange` als `defaultSnapshot` zurück.
+
+  **Umstellung:** Wer `RecordPageProps` mit `extends` erweitert, nimmt `RecordPageBaseProps`; `RecordPageProps` ist jetzt ein Typ mit Formular oder ohne. Tests, die einen Menüeintrag mit Kürzel über seinen Namen samt Kürzel suchen, suchen nur noch die Beschriftung. Ein `Record<RecordSectionWidth, …>` der Anwendung ergänzt die zwei neuen Breiten.
+
+  **`presentation` am Abschnitt (Lücke 75):** Ein Felder-Abschnitt von `RecordPage` und `FormPage` nimmt `presentation` (`quiet` oder `control`) für alle seine Felder; die eigene `presentation` am Platz eines Felds geht vor.
+
+  **`Toolbar` nach eigener Breite:** Die Werkzeugleiste misst ihre eigene Breite statt der des Fensters. Passt die erste Zeile nicht, etwa neben einem offenen Detail, zeigen die Aktionsknöpfe zuerst nur ihr Icon mit der Beschriftung als Name und Tooltip, dann wandern sie von hinten ins Menü der Aktionen, zuletzt nimmt die Leiste die schmale Form mit Suche und Blatt an. Nichts ragt mehr über ihren Rand. Unter `md` bleibt es bei der schmalen Form.
+
+  **Fokus eines Zeitpunkts:** Bekommt ein `datetime`-Feld den Fokus (über seine Referenz, `focusField` oder beim Öffnen eines ruhigen Felds), landet er auf dem Tag, nicht auf der Uhrzeit.
+
+  **`IconUploadCropDialog`:** Der Zoom-Regler trägt die sichtbare Beschriftung als zugänglichen Namen.
+
+- 59f6c57: Neue Particles `Text`, `Heading`, `Surface`, `Stack`, `Grid` und `Logo`: Grundelemente ohne Bedienung, die frei gesetzte Typografie-, Flächen- und Layoutklassen ersetzen. `Logo` nimmt die Marke der Anwendung auf und bringt keine eigene mit.
+
+  `@meimberg/ui/themes/demo` ist ein erfundenes zweites Theme unter `.theme-demo` und dient als Vorlage für ein eigenes Theme.
+
+  Die bestehenden Komponenten nutzen die Bewegungsrollen statt roher Zeiten. Die neue Lint-Regel `meimberg/no-raw-motion` meldet `duration-*`, `ease-*` und `transition-all`; `recommended` schaltet sie als Warnung.
+
+- 2f19aa1: Datensatz und Formular: ein Formularzustand für beide Speicherweisen, Eingaben aus Felddefinitionen und die Seitentypen Datensatzseite, Formularseite und Liste mit Detail.
+
+  **Formularzustand:** `useRecordForm` bindet react-hook-form an Felder, ein Standard Schema (zod 3.25 und zod 4) und eine Speicherweise: je Feld (`{mode: 'field', saveField, saveRow?}`) oder ausdrücklich (`{mode: 'explicit', submit}`). Speichern antwortet mit Daten (`FormSaveResult`: `{ok: true, record?}` oder `{ok: false, message?, formErrors?, fieldErrors?}`), damit eine Server-Aktion von Next ihre Meldungen auch im Produktivbetrieb liefert. Dazu die Typen `RecordForm`, `RecordSave`, `FieldSave`, `ExplicitSave`, `ExplicitSaveContext`, `FieldChange`, `FieldSaveStatus`, `RecordRowChange`, `RecordSaveMode`, `UseRecordFormOptions`, `UseRecordForm`.
+
+  **Formular:** `Form` (das `<form>` mit Kontext, Abfrage beim Verlassen und Cmd+S), `FormField` mit `name` (Fehler aus Schema und Server, eine Funktion als Kind bekommt die Bindung `FormFieldBinding`), `FormErrorSummary`, `SaveBar`, `useLeaveGuard` und `requestLeave`.
+
+  **Eingaben:** `FieldInput` wählt die Eingabe nach Feldtyp, auch als Chip (`appearance="chip"`); `FieldActions` rendert die Aktionen am Feldrand. Neu sind `FileField`, `TagInput` und `RichTextField`; `RichTextField` lädt TipTap und steht deshalb nur unter `@meimberg/ui/molecules/rich-text-field`, `FieldInput` lädt es nach. `markdown-editor` nimmt dafür `toolbar` (`full` oder `basic`), `minRows`, `autoFocus`, `id`, `aria-label`, `aria-labelledby`, `aria-describedby` und `invalid`.
+
+  **Felder:** neue Feldtypen `richText` (Markdown) und `files` (`FieldFile[]`, Hochladen über `upload` an der Definition, dazu `accept`, `maxSize`, `multiple`). `multiSelect` nimmt `create` für neue Werte und `input: 'tags' | 'list'`. Abhängige Felder: `optionsFor(context)` an Auswahlen, `isValidFor` an jedem Feld, `loadOptions` bekommt den Wert des anderen Felds. In der Tabelle steht `richText` als Klartext, `files` als Anzahl und Name.
+
+  **Felder am Datensatz:** `RecordField`, `RecordFields` (untereinander, Beschriftung daneben oder als Eigenschaftenzeile aus Chips), `RecordFieldScope`, die Platzierung `FieldPlacement` mit `actions` (höchstens zwei, mitgeliefert `'clear'` und `'now'`) und `menuActions`, `FieldAction`, `FieldEntry`.
+
+  **Kind-Zeilen, Aktionen mit Eingabe, Verlauf:** `RecordRows` (Zeilen am Feld des Formulars mit Summen, in beiden Speicherweisen). `Action.input` mit `actionInput`; `ActionInputDialog`, `ActionInputForm` und `ActionInputHostProvider`, `Page` stellt den Ort für alle Aktionen darin. `RecordHistory` mit Tagen, Filter, Eingabe einer Mitteilung und Nachladen.
+
+  **Seitentypen:** `RecordPage` (`ST-03`) mit allen Zonen, Tabs ab acht Abschnitten, Blättern mit J und K und beiden Speicherweisen. `FormPage` (`ST-04`). `FormDialog` nimmt `form` und `secondaryActions`. `ListDetailPage` (`ST-02`) mit `DetailPanel`, `useListDetail` und `ListDetailProvider`.
+
+  **Reine Funktionen**, auch unter `@meimberg/ui/collection` für Server-Aktionen: `validateSchema`, `formErrorsFromIssues`, `formErrorsFor`, `nestFieldErrors`, `normalizeSaveResult`, `saveFailure`, `orderFormErrors`, `formValuesOf`, `emptyFieldValue`, `resolveDependentChange`, `isFieldLocked`, `fieldOptionsFor`, `fieldActionPresetValue`, `resolveFieldEntries`, `actionInput`, `recordSectionLayout`, `sectionOfField`, `recordPaging`, `idAfter`, `historyDays`, mit den Typen `StandardSchema`, `FormErrors`, `FormSaveResult`, `RecordSection`, `RecordPaging`, `RecordBack`, `RecordHistoryEntry` und weiteren.
+
+  **Next.js:** `@meimberg/ui/next` exportiert `useGuardedRouter` (fragt vor `push`, `replace`, `back` und `forward`) und `useUrlDetail` (der geöffnete Eintrag einer `ListDetailPage` als `?open=`).
+
+  **Geändertes Verhalten:**
+
+  - `Button` hat ohne Angabe `type="button"` und sendet kein umgebendes Formular mehr ab. Ein `Button`, der ein Formular absendet, braucht `type="submit"`.
+  - `FormDialog` gibt den Fokus beim Schließen dem Element zurück, das ihn beim Öffnen hatte, auch ohne Radix-Auslöser.
+  - `ActionInputDialog` fragt beim Schließen nach, wenn er Eingaben hält.
+  - Der Rahmen von `markdown-editor` zeigt einen Fokusring, solange der Schreibbereich den Fokus hat, und mit `invalid` den Fehlerzustand.
+  - Jede Eingabe mit `invalid` zeigt Rahmen und Fokusring in der Fehlerfarbe.
+  - Beim Verlassen ungespeicherter Änderungen fragen `beforeunload`, Klicks auf Verweise derselben Herkunft und `useGuardedRouter`. Die Zurück-Taste des Browsers innerhalb der Anwendung fragt nicht.
+
+- 60bbcf2: Feinschliff an Datensatzseite, Kind-Zeilen und Kennzahlen, aus der Beispielseite „Auftrag".
+
+  **`KpiTile`:** Mit `field` (und `row` oder `value`) kommen Beschriftung, Format (Dauer, Währung, Prozent, Zahl und jeder andere Typ, wie `formatFieldText` ihn schreibt) und Ton (`getFieldTone`) aus der Felddefinition; eine App braucht keinen eigenen Schalter mehr. `label` und `tone` überschreiben die Definition. Ein Ton färbt jetzt auch den Wert in der lesbaren Textfarbe (`text-<tone>-text`), nicht nur Chip und Leiste. Ein `sublabel`, das nicht neben den Wert passt, bricht unter ihn um, statt abgeschnitten zu werden.
+
+  **`Grid`:** `fill` (`auto-fill`, Vorgabe, oder `auto-fit`) neben `minItemWidth`; mit `auto-fit` füllen wenige Elemente die Zeile, etwa fünf Kennzahlen.
+
+  **`RecordRows`:** `numbered` setzt eine erste Spalte „Pos." mit der Stelle jeder Zeile. `reorderable` verschiebt Zeilen über „Nach oben" und „Nach unten" im Zeilenmenü und mit Alt+Pfeil hoch/runter; je Feld speichert eine Verschiebung als neue Änderung `{action: 'move', name, from, index, row}` an `saveRow` (`RecordRowChange`). Eine nummerierte oder verschiebbare Tabelle sortiert nicht über ihre Spaltenköpfe. Die Anzahl im Summenfuß schreiben die neuen Labels `rowCount` und `rowCountOne`, etwa „4 Positionen".
+
+  **`RecordPage`:** Ein Abschnitt mit `placement: 'below'` steht unter Hauptbereich und Eigenschaftenspalte über die ganze Breite der Seite, damit eine breite Kind-Tabelle nicht neben der Eigenschaftenspalte gestaucht wird.
+
+  **`FormDialog`:** `headerEnd` nimmt passiven Inhalt am Ende der Titelzeile vor dem Schließen-Knopf auf, etwa den Kontext mit Icon; im schmalen Dialog steht er unter dem Titel.
+
+  **Umstellung:** Wer `RecordRowChange` vollständig unterscheidet, behandelt zusätzlich `move`. Eigene deutsche Label-Pakete für `recordRows` ergänzen `position`, `moveUp`, `moveDown`, `rowCount` und `rowCountOne`. Kacheln mit `tone` zeigen ihren Wert jetzt farbig.
+
+- 60bbcf2: Datensatz und Formular auf dem Server und im Browser, aus dem Next-Starter heraus nachgeschärft.
+
+  **Verlauf ohne Hydration-Fehler:** `RecordHistory` rendert auf dem Server und beim ersten Render im Browser, was beide gleich rechnen: Datum und Uhrzeit statt relativer Zeiten, Tage und Zeiten in UTC, wenn `timeZone` fehlt, „Heute" und „Gestern" nur mit `now`. Steht der Verlauf, folgen relative Zeiten und die Zeitzone des Browsers. `now` und `timeZone` bleiben Vorgaben; mit beiden rendert schon der Server relativ.
+
+  **Antworten einer Server-Aktion:** `saveFailure(error, fallback)` gibt die Antwort zurück, die eine Server-Aktion so zurückgibt (`{ok: false, message}`, Typ `FormSaveFailure`), nicht mehr die normalisierte Form des Formulars. Der Typ `NormalizedSaveResult` ist nicht mehr öffentlich.
+
+  **Reihenfolge auf dem Server:** `orderRows(rows, fields, state, {locale, today, weekStartsOn, me})` unter `@meimberg/ui/collection` gibt die Zeilen in der Reihenfolge, die die Liste zeigt: Filter mit `@me` und Datums-Kürzeln, Suche, Sortierung, Gruppe nach Gruppe in der Richtung der Sortierung, die Gruppe ohne Wert zuletzt. `useCollection` und `ListDetailPage` ordnen mit denselben Funktionen. Zusammen mit `recordPaging` blättert die Datensatzseite durch die Liste, aus der sie geöffnet wurde.
+
+  **Zeilen als Verweise:** `rowHref` an `DataTable`, `CollectionTable`, `RowList`, `CollectionList`, `CollectionTiles`, `ListPage` und `ListDetailPage` macht die Hauptzelle einer Tabellenzeile oder den ganzen Eintrag einer Liste oder Kachel zu einem echten `<a>` über `linkComponent`. Ein Klick und Eingabe folgen dem Verweis, Cmd- oder Strg-Klick, Umschalt-Klick und die mittlere Taste öffnen ihn wie jeden Verweis. Ist zusätzlich `onRowOpen` gesetzt, nimmt es den einfachen Klick und Eingabe; so öffnet eine Liste mit Detail das Detail und ein neuer Tab den Datensatz.
+
+  **Startwerte:** `formValuesOf` ist nach den Feldern typisiert (`FormValues<Row>`), `emptyFieldValue` nach dem Feldtyp (`EmptyFieldValue`); die Werte passen ohne Umwandlung zu den Werten eines Schemas. Mit `record` übernimmt `useRecordForm` auch beim Start jeden Namen aus `defaultValues` ohne Felddefinition aus dem Datensatz, etwa Kind-Zeilen mit `defaultValues: {positions: []}`, wie nach einem Speichern.
+
+  **Heute im Formular:** `useRecordForm({today})` setzt den Tag, den Datums-, Monats- und Zeitraumauswahl als heute lesen und den `now` an einem Datum oder Monat setzt. `RecordField`, `FieldInput` (`today`), Datensatzseite, Formularseite, Dialog und Detail lesen ihn aus dem Formular.
+
+  **Felder:**
+
+  - Eine Auswahl mit abhängigem Feld meldet nach dem Leeren keinen Wert `''` mehr als Wahl des Benutzers: Der Hinweis „Geleert, weil …" erscheint, und das Formular hält `null`, im ausdrücklichen Formular, im Dialog und je Feld.
+  - `layout: 'inline'` stellt die Beschriftung unter 28rem Feldbreite über die Eingabe (Container Query, `R-26`).
+  - Eine leere Auswahl in `FieldInput` zeigt „Wählen…" (`recordField.choose`, englisch „Choose…"); eine Option mit `tone` einen Punkt in diesem Ton.
+  - Mit `create` angelegte Schlagwörter behält das Formular je Feld; eine neu erscheinende Eingabe und der Wert als Text nennen sie weiter.
+  - Im Chip-Format werden die Aktionen am Rand nicht mehr verworfen: `clear` ist das Leeren der Auswahl selbst (Datum, Monat, Zeitraum, Auswahl, Person, Verweis), die übrigen stehen im Fuß des Popovers, bei Auswahl und Schalter neben dem Chip. `DatePicker`, `MonthPicker`, `DateRangePicker` und `Combobox` nehmen dafür `footer`, `Combobox` dazu `onClear`.
+  - `DatePicker`, `MonthPicker` und `DateRangePicker` haben als Feld die Fläche von `Select` und `TextField`; der gewählte Wert einer `Combobox` füllt den Auslöser, der Pfeil steht am rechten Rand. Ein `placeholder` an `Select` geht `clearLabel` vor.
+
+  **Getting Started und CI:** Der Abschnitt Dependencies nennt `react-hook-form` als Pflicht-Peer und `zod` und `@hookform/resolvers` als optionale. CI prüft im Next-Starter nach `check:hydration` auch `check:record`.
+
+### Patch Changes
+
+- 13a411a: `AppShell` und `SubNavLayout` hydrieren auch dann, wenn der Inhalt aus einem Server-Layout während der Hydration nachkommt.
+
+  Ist die RSC-Zeile eines Rahmens größer als etwa 3 KB (etwa durch Navigationsdaten oder Meldungen in seinen Props), schickt React die Seite darunter als eigene Zeile. Kam sie an, während React den Rahmen hydrierte, schlug die Hydration am `<main>` fehl („Hydration failed …", danach `Cannot read properties of null (reading 'parentNode') at $RS`), und React baute die ganze Seite auf dem Client neu. Die Slots (`sidebar`, `headerStart`, `headerEnd`, `children`) stehen jetzt nicht mehr direkt in einem HTML-Element der Bibliothek.
+
+- 4b6c7a0: Tabelle und Werkzeugleiste stehen auf schmalen Bildschirmen gleich in ihrer schmalen Form, und nach einem gescheiterten Speichern liegt der Fokus auf der fehlerhaften Zelle von `RecordRows`.
+
+  - `useIsMobile` kennt die Breite schon beim ersten Render im Client und fragt sie über dieselbe Media Query ab wie Tailwinds `max-md:` (`(width < 48rem)`). Auf dem Server und während der Hydration ist es `false`, danach hat es die Breite. Bisher renderte jede Komponente auf einem Telefon zuerst ihre breite Form und schaltete nach dem ersten Effekt um.
+  - `DataTable` und `Toolbar` rendern auf dem Server beide Formen; CSS zeigt die, die zur Breite passt. Nach der Hydration bleibt nur die gezeigte Form stehen, sie wird nicht neu montiert. Das HTML des Servers zeigt auf einem Telefon also gleich die Karten und die schmale Leiste.
+  - Fokussiert das Formular ein Feld in `RecordRows` (`positions.1.price`), etwa nach einem gescheiterten Speichern oder aus der Fehlerübersicht, gibt `RecordRows` den Fokus an die Zelle weiter, sonst an die Zeile. Bisher blieb er auf dem Rahmen der Tabelle. In der Kartenform schmaler Bildschirme bleibt er auf dem Rahmen.
+
 ## 4.0.0-next.4
 
 ### Major Changes
