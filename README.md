@@ -903,6 +903,7 @@ Eigene Skalen haben nur Anzeige-Elemente: `Icon` (`xs`–`lg`, 12–20 px), `Ava
 | Werkzeugleiste | `Toolbar` | `toolbarActions`, `viewTypes`, `displayOptions`, `searchPlaceholder`, `countIn` | sichtbar |
 | Filterzeile | `FilterRow` | keine | ausgeblendet, solange nichts zu zeigen bleibt: keine Bedingung außerhalb der Werkzeugleiste, keine abweichende Sortierung, keine Suche |
 | Inhalt | `CollectionTable`, `CollectionList`, `CollectionTiles` | `content`, `rowActions`, `onRowOpen`, `layout` | sichtbar |
+| Überlagerung | Inhalt der Anwendung | `overlay` | nur wenn gesetzt |
 | Auswahlleiste | `BulkActionBar` | `bulkActions` | nur bei Auswahl |
 | Fuß | `ListFooter` | `totals`, `pageSize` (nur Server-Betrieb) | sichtbar, solange er etwas zeigt |
 | Seitenleiste | `ListAside` | `aside`, `asideTitle` | eingeklappt und ab `md` ohne eigene Spalte; ihr Schalter steht in der Werkzeugleiste am Ende der Aktionen (Symbolknopf mit dem Titel als Namen und `aria-pressed`), geöffnet steht sie neben dem Inhalt; unter `md` steht sie unter der Liste mit eigenem Schalter |
@@ -924,6 +925,7 @@ export default function Loading() {
 }
 ```
 
+- **Überlagerung.** `overlay` stellt ein Element der Anwendung mittig über den unteren Rand des Inhalts, etwa eine Ablage, solange eine Zeile gezogen wird. Es bleibt dort, während der Inhalt darunter scrollt, in beiden Layouts und unter `md`, nimmt keinen Platz und fängt nur selbst Zeiger ab; der Streifen daneben bleibt bedienbar. Erscheint oder verschwindet es, bleiben Inhalt und Scrollstand erhalten. `null` zeigt nichts. Über Auswahlleiste und Fuß liegt es nicht.
 - **Trefferzahl.** `countIn="toolbar"` stellt die Zahl der Treffer vor die Suche der Werkzeugleiste („12 Treffer", „8 von 12", solange Filter oder Suche die Zeilen verringern), auch in ihrer schmalen Form; der Fuß lässt sie dann weg und entfällt, wenn ihm weder Summen noch Blättern bleiben. Vorgabe ist `footer`. Die Zahl ist eine Statusmeldung, Hilfstechnik hört die neue Zahl nach einem Filter.
 
 **Inhalt-Bausteine an der Sammlung.** Sie lesen Zeilen, Sortierung, Gruppierung, Auswahl, Dichte und die Zustände Laden, Leer und Fehler (`R-25`) aus der Sammlung. Als Props bleibt, was nur diese Darstellung betrifft.

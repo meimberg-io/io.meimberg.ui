@@ -259,8 +259,8 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, href,
       const person = value as FieldReference
       return (
         <span className="inline-flex max-w-full items-center gap-2">
-          <span aria-hidden className="inline-flex shrink-0">
-            <Avatar size="xs" src={person.imageUrl} initials={initialsOf(person.label)} colorSeed={person.id} showTitle={false} />
+          <span className="inline-flex shrink-0">
+            <Avatar size="xs" src={person.imageUrl} initials={initialsOf(person.label)} colorSeed={person.id} decorative />
           </span>
           <span className="truncate">{person.label}</span>
         </span>

@@ -1,12 +1,11 @@
 'use client'
 
-// Avatar — Bild-oder-Initialen-Avatar. Baut auf `ui/avatar` (Radix): das Bild
-// erscheint erst, wenn es geladen ist; bis dahin und bei Ladefehlern stehen
-// die Initialen. `tone="auto"` färbt den Initialen-Hintergrund deterministisch
-// aus `colorSeed` (Fallback `initials`), `primary`/`neutral` nutzen Tokens.
-// Domain-Wrapper leiten die Initialen z. B. aus einem Org- oder User-Namen ab.
+// Avatar: an image or initials. Built on `ui/avatar` (Radix): the image shows
+// once it has loaded; until then and when it fails the initials stand.
+// `tone="auto"` colours the initials deterministically from `colorSeed`
+// (falling back to `initials`), `primary` and `neutral` use tokens.
 //
-// Eigene Größen-Skala (dokumentierte Ausnahme zur Control-Skala):
+// Own size scale (a documented exception to the control scale):
 // xs 20 · sm 24 · md 32 · lg 40 · xl 56 · 2xl 80 px.
 
 import {Avatar as AvatarRoot, AvatarFallback, AvatarImage} from '../ui/avatar'
@@ -37,22 +36,28 @@ const TONE_CLASS: Record<AvatarTone, string> = {
 }
 
 export interface AvatarProps {
-  /** Bild-URL. Solange es lädt oder wenn es fehlschlägt: Initialen. */
+  /** Image URL. While it loads or when it fails, the initials stand. */
   src?: string | null
-  /** Initialen (1–2 Zeichen). Default `?`. */
+  /** Initials (one or two characters). Default `?`. */
   initials?: string
-  /** Stabiler Hash-Input für die Hintergrundfarbe bei `tone="auto"`. Fallback `initials`. */
+  /** Stable hash input for the background with `tone="auto"`. Falls back to `initials`. */
   colorSeed?: string | null
-  /** Accessible Name (`role="img"`) und optionaler Tooltip. */
+  /** Accessible name (`role="img"`) and optional tooltip. */
   label?: string
   /** Default `md` (32 px). */
   size?: AvatarSize
   /** Default `rounded`. */
   shape?: AvatarShape
-  /** Farbe der Initialen-Fläche. Default `auto` (Hash-Farbe). */
+  /** Colour of the initials. Default `auto` (hash colour). */
   tone?: AvatarTone
-  /** `label` als `title`-Tooltip. Default `true`. */
+  /** `label` as `title` tooltip. Default `true`. */
   showTitle?: boolean
+  /**
+   * The avatar stands beside the name it stands for: hidden from assistive technology, and the initials are drawn
+   * rather than written, so they are no visible text of a control the avatar sits in (WCAG 2.5.3, label in name).
+   * Ignores `label`.
+   */
+  decorative?: boolean
   className?: string
 }
 
@@ -105,13 +110,16 @@ export function Avatar({
   shape = 'rounded',
   tone = 'auto',
   showTitle = true,
+  decorative = false,
   className,
 }: AvatarProps) {
+  const name = decorative ? undefined : label
   return (
     <AvatarRoot
-      role={label ? 'img' : undefined}
-      aria-label={label}
-      title={showTitle ? label : undefined}
+      role={name ? 'img' : undefined}
+      aria-label={name}
+      aria-hidden={decorative || undefined}
+      title={showTitle ? name : undefined}
       data-tone={tone}
       className={cn(
         'inline-flex items-center justify-center font-semibold select-none',
@@ -125,7 +133,7 @@ export function Avatar({
         className={cn(SHAPE_CLASS[shape], TONE_CLASS[tone])}
         style={tone === 'auto' ? hashColors(colorSeed || initials) : undefined}
       >
-        {initials}
+        {decorative ? <span data-initials={initials} className="before:content-[attr(data-initials)]" /> : initials}
       </AvatarFallback>
     </AvatarRoot>
   )

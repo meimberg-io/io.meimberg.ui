@@ -15,30 +15,6 @@
       "label": 3
     }
   },
-  "recordfields--property-column": {
-    "dark": {
-      "label-content-name-mismatch": 1
-    },
-    "light": {
-      "label-content-name-mismatch": 1
-    }
-  },
-  "recordpage--narrow": {
-    "dark": {
-      "label-content-name-mismatch": 2
-    },
-    "light": {
-      "label-content-name-mismatch": 2
-    }
-  },
-  "recordpage--per-field": {
-    "dark": {
-      "label-content-name-mismatch": 2
-    },
-    "light": {
-      "label-content-name-mismatch": 2
-    }
-  },
   "responsive--all": {
     "dark": {
       "heading-order": 1

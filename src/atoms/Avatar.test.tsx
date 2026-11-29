@@ -93,4 +93,17 @@ describe('Avatar', () => {
     expect(root).not.toHaveAttribute('title')
     expect(root).toHaveClass('ring-2')
   })
+
+  it('draws its initials without writing them when it stands beside a name', () => {
+    const {container} = render(
+      <button type="button">
+        <Avatar initials="AE" label="Ignored" decorative />
+        Ada Example
+      </button>,
+    )
+    expect(screen.queryByRole('img')).toBeNull()
+    expect(screen.getByRole('button')).toHaveTextContent(/^Ada Example$/)
+    expect(container.querySelector('[data-initials="AE"]')).not.toBeNull()
+    expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull()
+  })
 })

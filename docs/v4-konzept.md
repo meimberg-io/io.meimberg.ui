@@ -667,6 +667,7 @@ Die Beispiele werden Zone für Zone mit Bildschirmfotos der Masken abgeglichen, 
 | 128 | Eine Auswahl lässt sich nicht als Segmente zeigen; ohne Wert steht der Thumb auf der ersten Option (Pulse L-F22). | Eingabe als Segmente, leerer Zustand ohne Thumb. | geschlossen |
 | 129 | In einer Eingabe kann kein Element stehen, etwa ein Prüf-Icon mit Tooltip (Pulse L-F23). | Element am Ende der Eingabe am Platz. | geschlossen |
 | 130 | Der Hinweis am gesperrten abhängigen Feld nimmt das Label der Definition statt des Platzes (Pulse L-F24). | Label des Platzes im Hinweis; `RecordFields` auch ohne Titel nutzbar. | geschlossen |
+| 131 | Ein schwebendes Element der Anwendung, etwa eine Ablage während des Ziehens, kann nicht am unteren Rand des Inhalts stehen, weil der Inhalt in einem Container der Bibliothek scrollt (Pulse L-S2). | Zone am unteren Rand des Inhalts von `ListPage`, die mit der Liste nicht scrollt. | geschlossen |
 
 ## Was nicht dazugehört
 

@@ -334,3 +334,18 @@ export const FlowInAppFrame: Story = {
 export const WithPaging: Story = {
   render: () => <RequestsPage start={{rows: serviceRequests, pageSize: 10, initialPage: 2, initialState: {grouping: 'status'}}} />,
 }
+
+// An element of the app stands over the lower edge of the content while the table scrolls beneath it, e.g. a drop
+// target while a row is dragged.
+export const WithOverlay: Story = {
+  render: () => (
+    <RequestsPage
+      overlay={
+        <div className="flex items-center gap-2 rounded-lg border bg-popover px-3 py-2 shadow-lg body-sm">
+          <Inbox className="size-4 text-muted-foreground" aria-hidden />
+          Drop here to move to the inbox
+        </div>
+      }
+    />
+  ),
+}

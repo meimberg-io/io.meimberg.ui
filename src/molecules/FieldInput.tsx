@@ -988,7 +988,7 @@ function ReferenceInput<Row>({
   const avatar = (reference: FieldReference | undefined, label: ReactNode) =>
     person ? (
       <span className="flex min-w-0 items-center gap-2">
-        <Avatar size="xs" src={reference?.imageUrl} initials={initialsOf(String(reference?.label ?? label))} colorSeed={reference?.id} />
+        <Avatar size="xs" src={reference?.imageUrl} initials={initialsOf(String(reference?.label ?? label))} colorSeed={reference?.id} decorative />
         <span className="truncate">{label}</span>
       </span>
     ) : (

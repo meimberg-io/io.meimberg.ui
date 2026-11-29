@@ -113,7 +113,8 @@ describe('ListPage', () => {
       expect(zones).toEqual(['toolbar-zone', 'body'])
       expect(Array.from(slot('toolbar-zone')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['toolbar'])
       expect(Array.from(slot('body')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['main'])
-      expect(Array.from(slot('main')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['content', 'list-footer'])
+      expect(Array.from(slot('main')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['content-frame', 'list-footer'])
+      expect(Array.from(slot('content-frame')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['content'])
     })
 
     it('shows the view tabs from the second view on, or as soon as the state deviates', () => {
@@ -579,6 +580,24 @@ describe('ListPage', () => {
         expect(slot(`collection-${viewType}`)).toHaveAttribute('data-density', 'compact')
       }
     })
+  })
+})
+
+describe('ListPage overlay', () => {
+  it('floats an element of the app over the lower edge of the content and keeps the content when it appears', () => {
+    withLayout()
+    const {rerender} = render(<TicketsPage />)
+    const contentBefore = slot('content')
+    expect(slot('content-overlay')).toBeNull()
+
+    rerender(<TicketsPage overlay={<button type="button">Drop here</button>} />)
+    const overlay = slot('content-overlay')!
+    expect(slot('content')).toBe(contentBefore)
+    expect(within(overlay).getByRole('button', {name: 'Drop here'})).toBeInTheDocument()
+    expect(overlay).toHaveClass('sticky', 'bottom-0', 'h-0', 'pointer-events-none')
+    expect(overlay.parentElement).toBe(slot('content-frame'))
+    expect(follows(slot('content')!, overlay)).toBe(true)
+    expect(follows(overlay, slot('list-footer') ?? document.body)).toBe(slot('list-footer') !== null)
   })
 })
 

@@ -105,7 +105,7 @@ describe('cells by field type', () => {
       'Okay',
       'AlphaBeta',
       'Project X',
-      'AEAda Example',
+      'Ada Example',
       'Yes',
       '–',
     ])
@@ -125,7 +125,7 @@ describe('cells by field type', () => {
       'Okay',
       'AlphaBeta',
       'Project X',
-      'AEAda Example',
+      'Ada Example',
       'Ja',
       '–',
     ])

@@ -26,6 +26,10 @@
 // height, the page grows below it and the container scrolls. With
 // `layout="flow"`, and below `md` in either layout, the page grows and its
 // container scrolls.
+//
+// Overlay: an element of the app floats over the lower edge of the content
+// and stays there while the content scrolls, in either layout. It takes no
+// space and only it, not the strip it stands in, takes the pointer.
 
 import {useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from 'react'
 import {CollectionProvider} from '../hooks/collection-context'
@@ -82,6 +86,11 @@ export interface ListPageProps<Row> extends Omit<PageProps, 'children' | 'conten
   aside?: ReactNode
   asideTitle?: string
   /**
+   * An element of the app over the lower edge of the content, centred, that does not scroll with the content, e.g.
+   * a drop target shown while a row is dragged. Takes no space; `null` shows nothing.
+   */
+  overlay?: ReactNode
+  /**
    * `fill` (default): the page takes the height of its container and the content scrolls inside; table and row
    * list virtualise against that height. `flow`: the page grows with its content. Below `md` the page always flows.
    */
@@ -115,6 +124,7 @@ export function ListPage<Row>({
   bulkActions,
   aside,
   asideTitle,
+  overlay,
   layout = 'fill',
   pageSize,
   totals,
@@ -204,22 +214,32 @@ export function ListPage<Row>({
       </div>
       <div data-slot="body" className={cn('flex flex-col md:flex-row', compact ? 'gap-3' : 'gap-4', fill ? 'md:min-h-0 md:flex-1' : 'md:items-start')}>
         <div data-slot="main" className={cn('flex min-w-0 flex-1 flex-col', compact ? 'gap-2' : 'gap-3', fill && 'md:min-h-0')}>
-          {/*
-            A table or row list shrinks to this height and scrolls itself; any other content scrolls here. The
-            area is positioned, so what is positioned inside the content scrolls with it.
-          */}
-          <div
-            ref={setContentRef}
-            data-slot="content"
-            data-view-type={activeKey}
-            // A target for the focus, not a stop of the Tab key.
-            tabIndex={-1}
-            onClick={detail?.onContentClick}
-            onKeyDown={detail?.onContentKeyDown}
-            onKeyDownCapture={detail?.onContentKeyDownCapture}
-            className={cn('outline-none', fill && 'md:relative md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto', fill && tooLow && MIN_CONTENT_CLASS)}
-          >
-            {activeKey !== undefined ? content[activeKey] : null}
+          {/* Always there, so that showing the overlay keeps the content and its scroll position. */}
+          <div data-slot="content-frame" className={cn('flex min-w-0 flex-col', fill && 'md:min-h-0 md:flex-1')}>
+            {/*
+              A table or row list shrinks to this height and scrolls itself; any other content scrolls here. The
+              area is positioned, so what is positioned inside the content scrolls with it.
+            */}
+            <div
+              ref={setContentRef}
+              data-slot="content"
+              data-view-type={activeKey}
+              // A target for the focus, not a stop of the Tab key.
+              tabIndex={-1}
+              onClick={detail?.onContentClick}
+              onKeyDown={detail?.onContentKeyDown}
+              onKeyDownCapture={detail?.onContentKeyDownCapture}
+              className={cn('outline-none', fill && 'md:relative md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto', fill && tooLow && MIN_CONTENT_CLASS)}
+            >
+              {activeKey !== undefined ? content[activeKey] : null}
+            </div>
+            {overlay != null && overlay !== false && (
+              <div data-slot="content-overlay" className="pointer-events-none sticky bottom-0 z-20 h-0">
+                <div className="absolute inset-x-0 bottom-3 flex justify-center px-3">
+                  <div className="pointer-events-auto max-w-full">{overlay}</div>
+                </div>
+              </div>
+            )}
           </div>
           {bulkActions && <BulkActionBar actions={bulkActions} linkComponent={linkComponent} returnFocus={returnFocus} />}
           <ListFooter pageSize={pageSize} totals={totals} showCount={countIn === 'footer'} />

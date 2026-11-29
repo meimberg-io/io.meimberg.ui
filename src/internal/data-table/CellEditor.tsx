@@ -82,7 +82,7 @@ function ReferenceEditor<Row>({field, value, label, onChoose}: ReferenceEditorPr
     known.get(id) ?? options.find(reference => reference.id === id) ?? (value?.id === id ? value : {id, label: String(item.label)})
   const person = (reference: FieldReference) => (
     <span className="flex min-w-0 items-center gap-2">
-      <Avatar size="xs" src={reference.imageUrl} initials={initialsOf(reference.label)} colorSeed={reference.id} />
+      <Avatar size="xs" src={reference.imageUrl} initials={initialsOf(reference.label)} colorSeed={reference.id} decorative />
       <span className="truncate">{reference.label}</span>
     </span>
   )

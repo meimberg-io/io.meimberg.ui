@@ -64,3 +64,13 @@ export const Image: Story = {
 export const BrokenImageFallback: Story = {
   args: {src: 'https://example.invalid/missing.png', label: 'Missing image', initials: 'MI', size: 'xl'},
 }
+
+export const BesideAName: Story = {
+  name: 'Beside a name',
+  render: () => (
+    <span className="inline-flex items-center gap-2 body-sm">
+      <Avatar size="xs" initials="AE" colorSeed="ada" decorative />
+      Ada Example
+    </span>
+  ),
+}
