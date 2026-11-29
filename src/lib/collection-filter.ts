@@ -140,7 +140,8 @@ function valueTest(type: FieldType, condition: FilterCondition, options: ApplyFi
   if (operator === 'empty') return isEmptyValue
   if (operator === 'notEmpty') return value => !isEmptyValue(value)
   switch (type) {
-    case 'text': {
+    case 'text':
+    case 'richText': {
       const needle = values[0].toLowerCase()
       const text = (value: unknown) => (value == null ? '' : String(value)).toLowerCase()
       if (operator === 'contains') return value => text(value).includes(needle)
@@ -170,6 +171,7 @@ function valueTest(type: FieldType, condition: FilterCondition, options: ApplyFi
       return value => (value === true) === wanted
     }
     case 'dateRange':
+    case 'files':
       return null
   }
 }
@@ -263,6 +265,7 @@ export function resolveFilterTokens(filters: readonly FilterCondition[], options
 function plainTexts<Row>(field: FieldDefinition<Row>, value: unknown): string[] {
   switch (field.type) {
     case 'text':
+    case 'richText':
     case 'date':
     case 'month':
     case 'time':
@@ -286,6 +289,8 @@ function plainTexts<Row>(field: FieldDefinition<Row>, value: unknown): string[] 
     }
     case 'boolean':
       return []
+    case 'files':
+      return Array.isArray(value) ? value.flatMap(file => (isRecord(file) && typeof file.name === 'string' ? [file.name] : [])) : []
   }
 }
 

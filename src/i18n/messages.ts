@@ -8,5 +8,6 @@ import type {SelectsMessages} from './areas/selects'
 import type {BadgesMessages} from './areas/badges'
 import type {FormsMessages} from './areas/forms'
 import type {LayoutMessages} from './areas/layout'
+import type {RecordsMessages} from './areas/records'
 
-export interface UiMessages extends CoreMessages, SelectsMessages, BadgesMessages, FormsMessages, LayoutMessages {}
+export interface UiMessages extends CoreMessages, SelectsMessages, BadgesMessages, FormsMessages, LayoutMessages, RecordsMessages {}

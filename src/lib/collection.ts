@@ -115,6 +115,7 @@ export const DEFAULT_COLLECTION_STATE: CollectionState = Object.freeze({
 /** The operators a field type offers, in the order the filter menu shows them. The first is the default. */
 export const FILTER_OPERATORS: Record<FieldType, readonly FilterOperator[]> = {
   text: ['contains', 'notContains', 'eq', 'empty', 'notEmpty'],
+  richText: ['contains', 'notContains', 'empty', 'notEmpty'],
   number: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'empty', 'notEmpty'],
   currency: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'empty', 'notEmpty'],
   percent: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'empty', 'notEmpty'],
@@ -128,6 +129,7 @@ export const FILTER_OPERATORS: Record<FieldType, readonly FilterOperator[]> = {
   reference: ['in', 'notIn', 'empty', 'notEmpty'],
   person: ['in', 'notIn', 'empty', 'notEmpty'],
   boolean: ['is'],
+  files: ['empty', 'notEmpty'],
 }
 
 /** The operators of one field; empty when the field is not filterable. */

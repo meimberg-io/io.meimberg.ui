@@ -1,6 +1,7 @@
 // An action is data. Page header, row menu, context menu, bulk bar and command
 // palette render the same actions from the same source.
 
+import type {ActionInput} from './form'
 import type {IconComponent, Tone} from './variants'
 
 export interface Action {
@@ -23,6 +24,11 @@ export interface Action {
   run?: () => void | Promise<void>
   /** Navigates instead of running; rendered through the app's `linkComponent`. */
   href?: string
+  /**
+   * Opens a small form first (R-18), built with `actionInput`. Its submit is what the action does; `run` and
+   * `href` are not used. Every place that shows actions opens it: page header, menus, bulk bar, detail panel.
+   */
+  input?: ActionInput
   /**
    * Sub-actions, e.g. one per target status of "Set status". The action then
    * opens them (a submenu in a menu, a menu on a button) and neither runs nor

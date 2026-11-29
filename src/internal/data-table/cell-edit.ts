@@ -35,6 +35,8 @@ export function editorKindOf<Row>(field: FieldDefinition<Row>): EditorKind | nul
     case 'boolean':
       return 'toggle'
     case 'dateRange':
+    case 'richText':
+    case 'files':
       return null
   }
 }

@@ -1,0 +1,720 @@
+// The contract of slice S-04 "record and form": the hooks and components that
+// bind a form to field definitions and carry the page types ST-02, ST-03 and
+// ST-04, as types. Each component file re-exports its props from here
+// (`export type {RecordPageProps} from '../lib/record-components'`), so the
+// contract stays one place that the work packages implement against.
+//
+// Types only. The data and pure functions they build on live in `form.ts`,
+// `record.ts` and `leave-guard.ts`.
+
+import type {FormHTMLAttributes, ReactNode, RefCallback} from 'react'
+import type {DefaultValues, FieldValues, Resolver, UseFormReturn} from 'react-hook-form'
+import type {CollectionError} from '../hooks/use-collection'
+import type {ActionLinkComponent} from '../molecules/ActionButton'
+import type {ListPageLabels, ListPageProps} from '../templates/ListPage'
+import type {PageProps} from '../templates/Page'
+import type {Action} from './actions'
+import type {FieldDefinition, FieldFile, FieldOption} from './fields'
+import type {DurationDisplay} from './format'
+import type {
+  FieldAppearance,
+  FieldEntry,
+  FieldPlacement,
+  FormErrorEntry,
+  FormSaveResult,
+  StandardSchema,
+} from './form'
+import type {RecordBack, RecordFieldsLayout, RecordHistoryEntry, RecordPaging, RecordSection} from './record'
+import type {ControlSize} from './variants'
+
+// --- Saving (R-17) -----------------------------------------------------------
+
+/** `field`: each field saves on its own when the user is done with it. `explicit`: the form saves as a whole. */
+export type RecordSaveMode = 'field' | 'explicit'
+
+/** The state of one field in a field-wise save; `saved` lasts a moment after a success. */
+export type FieldSaveStatus = 'idle' | 'saving' | 'saved' | 'error'
+
+/** One field to save field-wise: its name, the new value, every value of the form and the value before. */
+export interface FieldChange<Values> {
+  name: string
+  value: unknown
+  previous: unknown
+  values: Values
+}
+
+/** One change to a child row of a field-wise save (`RecordRows`); `name` is the form field that holds the rows. */
+export type RecordRowChange =
+  | {action: 'create'; name: string; index: number; row: Record<string, unknown>}
+  | {action: 'update'; name: string; index: number; row: Record<string, unknown>; field: string; value: unknown}
+  | {action: 'delete'; name: string; index: number; row: Record<string, unknown>}
+
+export interface FieldSave<Values> {
+  mode: 'field'
+  /**
+   * Saves one field, e.g. through a server action. The form checks the field against the schema first and calls
+   * this only for a valid value. A failed result shows its messages at the field and keeps the attempted value.
+   */
+  saveField(change: FieldChange<Values>): FormSaveResult | Promise<FormSaveResult>
+  /** Saves one change to a child row at once. Without it `RecordRows` of this form is read only. */
+  saveRow?(change: RecordRowChange): FormSaveResult | Promise<FormSaveResult>
+}
+
+export interface ExplicitSaveContext<Values> {
+  /** Names of the fields that differ from the values the form started with. */
+  dirtyNames: string[]
+  /** The values the form started with. */
+  previous: Values
+}
+
+export interface ExplicitSave<Values, Output> {
+  mode: 'explicit'
+  /**
+   * Saves the record, called with the values the schema returned. A failed result shows its field errors at the
+   * fields and every message in the error overview; the changes stay.
+   */
+  submit(values: Output, context: ExplicitSaveContext<Values>): FormSaveResult | Promise<FormSaveResult>
+}
+
+export type RecordSave<Values, Output> = FieldSave<Values> | ExplicitSave<Values, Output>
+
+// --- Form state --------------------------------------------------------------
+
+export interface UseRecordFormOptions<Row, Values extends FieldValues, Output = Values> {
+  /** The fields of the record; their ids are the names of the form's values. */
+  fields: readonly FieldDefinition<Row>[]
+  /** The record as stored; read-only fields show its values. Without it the form creates a record. */
+  record?: Row
+  /**
+   * Identity of the record. When it changes, the form starts over from `record` and drops what it holds. Default:
+   * the form starts over when `record` is another object and the form holds no changes.
+   */
+  recordKey?: string
+  /** The values the form starts with. Default: `formValuesOf(fields, record)`. */
+  defaultValues?: DefaultValues<Values>
+  /** Validates on the client; the server checks again on save. */
+  schema?: StandardSchema<Values, Output>
+  /** A resolver of react-hook-form instead of `schema`, e.g. `zodResolver` with options of its own. */
+  resolver?: Resolver<Values, unknown, Output>
+  save: RecordSave<Values, Output>
+  /** Asks before leaving unsaved changes (R-17). Default true. */
+  leaveGuard?: boolean
+}
+
+/**
+ * A form bound to field definitions, from `useRecordForm`. Every component of this slice reads it, from its prop or
+ * from the surrounding `Form`.
+ */
+export interface RecordForm<Row, Values extends FieldValues = FieldValues, Output = Values> {
+  /** react-hook-form's own API, for what the binding does not cover. */
+  methods: UseFormReturn<Values, unknown, Output>
+  fields: readonly FieldDefinition<Row>[]
+  record: Row | undefined
+  saveMode: RecordSaveMode
+  /**
+   * `explicit`: a value differs from where the form started. `field`: a field holds a value that is not saved yet,
+   * because it is saving or its save failed. The leave guard and the save bar read it.
+   */
+  dirty: boolean
+  /** A save runs: the whole record, or in field mode any field or row. */
+  saving: boolean
+  /** Field mode: the state of one field. */
+  fieldStatus: (name: string) => FieldSaveStatus
+  /** Every current error for the overview, in the order the page shows its fields (see `orderFormErrors`). */
+  errors: FormErrorEntry[]
+  /**
+   * Explicit mode: validates, saves and maps what the server answered. Resolves `true` on success; the form then
+   * starts over from the stored record, or from the submitted values when the answer holds no record.
+   */
+  submit: () => Promise<boolean>
+  /** Explicit mode: returns every field to where the form started and clears server errors. */
+  discard: () => void
+  /** Field mode: checks one field and saves it when its value changed. Resolves `true` when it is saved or unchanged. */
+  commitField: (name: string) => Promise<boolean>
+  /** Sets a value as an input does; checks the fields that depend on it (R-27) and clears what no longer holds. */
+  setFieldValue: (name: string, value: unknown) => void
+  /** Moves the focus to a field: a page first opens the tab and section that hold it (`registerReveal`). */
+  focusField: (name: string) => void
+  /** Lets a page open what hides a field, e.g. a tab, before `focusField` moves the focus; returns the unregister. */
+  registerReveal: (reveal: (name: string) => void) => () => void
+  /** The field waits for the field it depends on (R-27). */
+  isLocked: (name: string) => boolean
+  /** The field was cleared because the field it depends on changed, by the id of that field; `null` otherwise. */
+  clearedBy: (name: string) => string | null
+}
+
+/** The hook `useRecordForm` in `src/hooks/use-record-form.ts`. */
+export type UseRecordForm = <Row, Values extends FieldValues, Output = Values>(
+  options: UseRecordFormOptions<Row, Values, Output>,
+) => RecordForm<Row, Values, Output>
+
+export interface FormLabels {
+  /** Title of the question before leaving unsaved changes. */
+  leaveTitle: string
+  leaveDescription: string
+  /** Leaves and drops the changes. */
+  leaveConfirm: string
+  /** Stays on the page. */
+  leaveCancel: string
+  /** The message of a save that failed without saying why. */
+  saveFailed: string
+}
+
+export interface FormProps<Row, Values extends FieldValues, Output> extends Omit<FormHTMLAttributes<HTMLFormElement>, 'onSubmit' | 'children'> {
+  form: RecordForm<Row, Values, Output>
+  /** Cmd+S or Ctrl+S submits in explicit mode. Default true. */
+  saveShortcut?: boolean
+  children: ReactNode
+  labels?: Partial<FormLabels>
+}
+
+/** What a bound `FormField` hands its render function. */
+export interface FormFieldBinding {
+  name: string
+  value: unknown
+  onChange: (value: unknown) => void
+  onBlur: () => void
+  ref: RefCallback<HTMLElement>
+  invalid: boolean
+  disabled: boolean
+}
+
+/**
+ * What `FormField` gains: with `name` inside a `Form` it shows that field's error from the schema and the server,
+ * and a function as `children` receives the binding. The controlled use without `name` stays as it is.
+ */
+export interface FormFieldBindingProps {
+  name?: string
+  children: ReactNode | ((binding: FormFieldBinding) => ReactNode)
+}
+
+/** The hook `useLeaveGuard` in `src/hooks/use-leave-guard.ts`; `Form` calls it with the form's `dirty`. */
+export interface UseLeaveGuardOptions {
+  /** Asks only while this is true. */
+  when: boolean
+  labels?: Partial<FormLabels>
+}
+
+export interface LeaveGuardHandle {
+  /** Asks when `when` holds; resolves `true` to leave. For a cancel button and the app's own navigation. */
+  confirm: () => Promise<boolean>
+  /** The question as an alert dialog; the caller renders it. */
+  dialog: ReactNode
+}
+
+export type UseLeaveGuard = (options: UseLeaveGuardOptions) => LeaveGuardHandle
+
+export interface FormErrorSummaryLabels {
+  /** Heading; `{count}` is the number of entries. */
+  title: string
+  titleOne: string
+}
+
+/** The error overview: every message, a field's message as a link that jumps to the field. Renders nothing without errors. */
+export interface FormErrorSummaryProps<Row = unknown, Values extends FieldValues = FieldValues, Output = Values> {
+  /** Default: the form of the surrounding `Form`. */
+  form?: RecordForm<Row, Values, Output>
+  className?: string
+  labels?: Partial<FormErrorSummaryLabels>
+}
+
+export interface SaveBarLabels {
+  changed: string
+  save: string
+  discard: string
+  saving: string
+  /** `{count}` is the number of errors; jumps to the overview. */
+  errors: string
+  errorsOne: string
+}
+
+/** The bar of explicit saving: shows that something changed, offers save and discard. Hidden without changes. */
+export interface SaveBarProps<Row = unknown, Values extends FieldValues = FieldValues, Output = Values> {
+  /** Default: the form of the surrounding `Form`. */
+  form?: RecordForm<Row, Values, Output>
+  /** `sticky` (default) stands at the bottom of the scrolling area, `static` where it is placed. */
+  position?: 'sticky' | 'static'
+  className?: string
+  labels?: Partial<SaveBarLabels>
+}
+
+// --- Fields from definitions -------------------------------------------------
+
+/**
+ * The input of one field, chosen by its type: `TextField`, `RichTextField`, `NumberField`, `CurrencyField`,
+ * `PercentField`, `DurationField`, `DatePicker`, `TimeField`, `MonthPicker`, `DateRangePicker`, `Select`,
+ * `MultiSelect` or `TagInput`, `Combobox` for references and persons, `Switch`, `FileField`. Controlled, without
+ * label and form; `RecordField` puts it in place.
+ */
+export interface FieldInputProps<Row> {
+  field: FieldDefinition<Row>
+  value: unknown
+  onChange: (value: unknown) => void
+  /** The user is done: a picker chose, an input lost the focus or got Enter, a list closed, a file is uploaded. */
+  onCommit?: () => void
+  onBlur?: () => void
+  /** The value of the field this one depends on by its id: `optionsFor`, `loadOptions` and `isValidFor` read it. */
+  context?: Record<string, unknown>
+  /** Default `field`: an input of the form's size. `chip`: a compact chip that opens the picker. */
+  appearance?: FieldAppearance
+  size?: ControlSize
+  disabled?: boolean
+  invalid?: boolean
+  placeholder?: string
+  /** Overrides the display of a duration field. */
+  durationDisplay?: DurationDisplay
+  /** Default: the id of the surrounding `FormField`. */
+  id?: string
+  'aria-label'?: string
+  'aria-describedby'?: string
+  className?: string
+}
+
+export interface RecordFieldLabels {
+  saving: string
+  saved: string
+  /** Hint at a locked field; `{field}` is the label of the field it depends on. */
+  locked: string
+  /** Hint at a cleared field; `{field}` is the label of the field whose change cleared it. */
+  cleared: string
+  /** Name of the button that turns a quiet field into its input; `{field}` is its label. */
+  edit: string
+  moreActions: string
+  clear: string
+  /** `now` on a `date` field. */
+  today: string
+  /** `now` on a `month` field. */
+  thisMonth: string
+  /** `now` on a `time` field. */
+  now: string
+}
+
+/**
+ * One field from its definition with label, value or input, error, saving state and the actions at its edge, bound
+ * by name to the surrounding `Form`. The placement props say what differs at this place.
+ */
+export interface RecordFieldProps extends Omit<FieldPlacement, 'field'> {
+  /** Id of the field in the form's definitions. */
+  name: string
+  /**
+   * `auto` (default): an input where the field may be edited (see `FieldPlacement.readOnly`), else the value.
+   * `read` always shows the value, `edit` always the input.
+   */
+  mode?: 'auto' | 'read' | 'edit'
+  /** `stacked` (default): label above. `inline`: label in a column beside, as in a property column. */
+  layout?: 'stacked' | 'inline'
+  /**
+   * `control`: the input stands open. `quiet`: the value reads as text and becomes the input on click, Enter or F2.
+   * Default: `quiet` in field mode, `control` in explicit mode.
+   */
+  presentation?: 'control' | 'quiet'
+  className?: string
+  labels?: Partial<RecordFieldLabels>
+}
+
+/** Several fields of the surrounding `Form` in one layout: a section's fields, a panel's, a form page's. */
+export interface RecordFieldsProps {
+  fields: readonly FieldEntry[]
+  /** Default `stacked`. `chips` is the property row of a dialog. */
+  layout?: RecordFieldsLayout
+  /** Grid columns from `md` on; ignored by `chips`. Default 1. */
+  columns?: 1 | 2 | 3 | 4
+  mode?: RecordFieldProps['mode']
+  presentation?: RecordFieldProps['presentation']
+  className?: string
+}
+
+// --- New inputs (gaps 37 to 39) ----------------------------------------------
+
+export interface RichTextFieldLabels {
+  edit: string
+  done: string
+  empty: string
+}
+
+/**
+ * Formatted text as one field (gap 37): reads as rendered Markdown and edits in the Markdown editor. Heavy (TipTap),
+ * so it lives on the subpath `@meimberg/ui/molecules/rich-text-field`; `FieldInput` loads it lazily.
+ */
+export interface RichTextFieldProps {
+  /** Markdown. */
+  value: string
+  onChange: (value: string) => void
+  onCommit?: () => void
+  /** `edit` (default) shows the editor; `read` the text with a button that switches to the editor, as a quiet field does. */
+  mode?: 'edit' | 'read'
+  /** Lines the editor is high at least. Default 4. */
+  minRows?: number
+  /** Default `full`; `basic` keeps marks, lists and links. */
+  toolbar?: 'full' | 'basic'
+  disabled?: boolean
+  invalid?: boolean
+  placeholder?: string
+  id?: string
+  'aria-label'?: string
+  className?: string
+  labels?: Partial<RichTextFieldLabels>
+}
+
+export interface FileFieldLabels {
+  add: string
+  drop: string
+  /** `{name}` is the file's name. */
+  remove: string
+  uploading: string
+  /** `{name}` and `{size}`, the largest size allowed. */
+  tooLarge: string
+  empty: string
+}
+
+/**
+ * Files of a record (gap 38): a list with name, size and remove, a button and a drop area to add. The upload is the
+ * app's; the field shows its progress per batch and its error at the field.
+ */
+export interface FileFieldProps {
+  value: readonly FieldFile[]
+  onChange: (files: FieldFile[]) => void
+  /** Stores the chosen files and returns them; without it nothing can be added. */
+  upload?: (files: File[]) => Promise<FieldFile[]>
+  accept?: string
+  /** Default true. */
+  multiple?: boolean
+  maxSize?: number
+  disabled?: boolean
+  invalid?: boolean
+  /** Renders a file's link, e.g. through the app's link component; default a plain anchor to `url`. */
+  linkComponent?: ActionLinkComponent
+  id?: string
+  'aria-label'?: string
+  className?: string
+  labels?: Partial<FileFieldLabels>
+}
+
+export interface TagInputLabels {
+  placeholder: string
+  /** `{label}` is the typed text. */
+  create: string
+  /** `{label}` is the tag's label. */
+  remove: string
+  noSuggestions: string
+}
+
+/**
+ * Free tags with suggestions (gap 39): a text input that adds a chip per value; suggestions are the options,
+ * Enter on text that matches none creates a value through `onCreate`.
+ */
+export interface TagInputProps {
+  /** Option values in the order they were added. */
+  value: string[]
+  onChange: (value: string[]) => void
+  options: readonly FieldOption[]
+  /** Turns new values on; resolves the option the text stands for. */
+  onCreate?: (label: string) => FieldOption | Promise<FieldOption>
+  disabled?: boolean
+  invalid?: boolean
+  placeholder?: string
+  id?: string
+  'aria-label'?: string
+  className?: string
+  labels?: Partial<TagInputLabels>
+}
+
+// --- Actions with input (R-18) -----------------------------------------------
+
+/**
+ * Opens the small form of an action with `input`. `Page` provides the host for everything it renders, so page
+ * header, row menus, bulk bar and detail panel open input actions the same way; `ActionButton` and `ActionMenu`
+ * read it from `src/hooks/action-input-context.tsx`.
+ */
+export interface ActionInputHost {
+  /** Opens the action's form; `onDone` runs after a successful submit, e.g. the jump to the next entry. */
+  open: (action: Action, onDone?: () => void) => void
+}
+
+/** The dialog of an action with input: `FormDialog` with the action's fields, saving on its own. */
+export interface ActionInputDialogProps {
+  /** An action with `input`. */
+  action: Action
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onDone?: () => void
+}
+
+/** The form of an action with input standing open, e.g. as a pinned section: fields and a submit button. */
+export interface ActionInputFormProps {
+  /** An action with `input`. */
+  action: Action
+  onDone?: () => void
+  className?: string
+}
+
+// --- Child rows (R-20) -------------------------------------------------------
+
+export interface RecordRowsLabels {
+  add: string
+  delete: string
+  empty: string
+}
+
+/**
+ * Rows that belong to the record itself, e.g. the positions of an order, as an editable table bound to the array
+ * field `name` of the surrounding `Form`: add, edit in the cell, delete, sums in the footer. In explicit mode the
+ * rows save with the record; in field mode each change saves at once through `FieldSave.saveRow`.
+ */
+export interface RecordRowsProps<Child> {
+  /** The form field that holds the rows. */
+  name: string
+  fields: readonly FieldDefinition<Child>[]
+  /** A new row; adding is offered with it. */
+  createRow?: () => Child
+  /** Default true with `createRow`. */
+  deletable?: boolean | ((row: Child) => boolean)
+  /** Default: the index as long as the row has no id of its own. */
+  getRowId?: (row: Child, index: number) => string
+  columns?: string[]
+  pinned?: string[]
+  /** Row actions besides delete. */
+  rowActions?: (row: Child, index: number) => Action[]
+  empty?: ReactNode
+  'aria-label'?: string
+  labels?: Partial<RecordRowsLabels>
+}
+
+// --- History -----------------------------------------------------------------
+
+export interface RecordHistoryLabels {
+  title: string
+  all: string
+  messages: string
+  changes: string
+  composePlaceholder: string
+  send: string
+  loadMore: string
+  empty: string
+  /** `{field}`, `{from}`, `{to}`. */
+  changed: string
+  /** `{field}`, `{to}`: a value was set where there was none. */
+  set: string
+  /** `{field}`. */
+  cleared: string
+}
+
+export interface RecordHistoryCompose {
+  placeholder?: string
+  /** Default false: a plain text area; true: the rich text editor. */
+  richText?: boolean
+  submit(text: string): FormSaveResult | Promise<FormSaveResult>
+}
+
+/** The history of a record: messages and changes in time, by day, with a filter and an optional composer. */
+export interface RecordHistoryProps<Row> {
+  entries: readonly RecordHistoryEntry[]
+  /** Formats the values of changes; default the fields of the record page's form. */
+  fields?: readonly FieldDefinition<Row>[]
+  compose?: RecordHistoryCompose
+  /** Default `newest`. */
+  order?: 'newest' | 'oldest'
+  /** IANA time zone the days are formed in. */
+  timeZone?: string
+  hasMore?: boolean
+  onLoadMore?: () => void
+  loading?: boolean
+  title?: string
+  className?: string
+  labels?: Partial<RecordHistoryLabels>
+}
+
+// --- ST-03 Record page -------------------------------------------------------
+
+export interface RecordPageLabels {
+  back: string
+  previous: string
+  next: string
+  /** `{position}` and `{total}`, e.g. "6 / 49". */
+  position: string
+  properties: string
+  sections: string
+}
+
+/** The property column: short fields that place the record (R-16); under the main area on narrow screens. */
+export interface RecordProperties {
+  /** Default: the label of the page type. */
+  title?: string
+  fields: readonly FieldEntry[]
+  /** Domain content below the fields. */
+  content?: ReactNode
+}
+
+/**
+ * The page type ST-03. Zones from top to bottom: back link and paging, record header (identifier, title, status,
+ * meta, actions), banner, KPI tiles, then the main area in sections (tabs from the eighth, R-16) beside the property
+ * column, then the history. Explicit mode adds the error overview above the sections and the save bar. Slots only.
+ */
+export interface RecordPageProps<Row, Values extends FieldValues, Output>
+  extends Omit<PageProps, 'children' | 'title' | 'actions'> {
+  form: RecordForm<Row, Values, Output>
+  title: ReactNode
+  /** The field the title shows; with it the title is edited in place as that field. */
+  titleField?: string
+  /** The record's number, before the title. */
+  identifier?: ReactNode
+  /** The status as a display, e.g. a badge; it is changed through an action. */
+  status?: ReactNode
+  /** As data: the first is primary, up to two more are buttons, the rest a menu. Actions with `input` open their form. */
+  actions?: Action[]
+  /** R-15; absent outside a list context. */
+  paging?: RecordPaging | null
+  back?: RecordBack
+  /** KPI tiles, only for a record that sums something up itself. */
+  kpis?: ReactNode
+  sections: readonly RecordSection[]
+  properties?: RecordProperties
+  history?: RecordHistoryProps<Row>
+  /** The open tab once the page shows tabs; controlled with `onTabChange`, e.g. from the address. */
+  tab?: string
+  onTabChange?: (tab: string) => void
+  labels?: Partial<RecordPageLabels>
+}
+
+// --- ST-04 Form page and dialog ----------------------------------------------
+
+/** The sections of a form page: fields and content, no pinned actions. */
+export type FormPageSection = Exclude<RecordSection, {action: Action}>
+
+export interface FormPageLabels {
+  save: string
+  cancel: string
+}
+
+/**
+ * The page type ST-04 as a page: header, banner, error overview, sections, a footer with save and cancel that stays
+ * in view. It always saves explicitly; leaving with changes asks.
+ */
+export interface FormPageProps<Row, Values extends FieldValues, Output> extends Omit<PageProps, 'children' | 'actions'> {
+  /** A form with `save.mode: 'explicit'`. */
+  form: RecordForm<Row, Values, Output>
+  sections: readonly FormPageSection[]
+  /** Default `labels.save`. */
+  submitLabel?: string
+  /** Where cancel leads; it asks first when the form holds changes. */
+  cancel?: RecordBack
+  /** Side actions in the footer, left of cancel and save. */
+  footerActions?: Action[]
+  labels?: Partial<FormPageLabels>
+}
+
+/**
+ * What `FormDialog` gains (ST-04 as a dialog). With `form` the body stands inside `Form`, submit runs
+ * `form.submit` and shows its busy state, the error overview opens the body, and cancel, Escape and a click
+ * outside ask while the form holds changes. Without `form` the dialog stays as it is.
+ */
+export interface FormDialogFormProps<Row, Values extends FieldValues, Output> {
+  form?: RecordForm<Row, Values, Output>
+  /** Side actions in the footer, left of cancel and submit, e.g. "delete". */
+  secondaryActions?: Action[]
+}
+
+// --- ST-02 List with detail --------------------------------------------------
+
+export interface DetailPanelLabels {
+  openFull: string
+  close: string
+  /** Accessible name of the panel's region. */
+  region: string
+}
+
+interface DetailPanelBaseProps {
+  title: ReactNode
+  identifier?: ReactNode
+  status?: ReactNode
+  /** The fields the panel shows; default every field of the form's or of `fields`. */
+  entries?: readonly FieldEntry[]
+  /** Default `inline`: label beside the value. */
+  layout?: Exclude<RecordFieldsLayout, 'chips'>
+  /** Actions of the record. In the work-through variant each one moves to the next entry once it is done. */
+  actions?: Action[]
+  /** Domain content below the fields. */
+  content?: ReactNode
+  /** "Open fully" as a link; default from `ListDetailPage fullHref`. */
+  fullHref?: string
+  onOpenFull?: () => void
+  /** Default: closes the panel of the surrounding `ListDetailPage`. */
+  onClose?: () => void
+  loading?: boolean
+  error?: CollectionError | null
+  linkComponent?: ActionLinkComponent
+  labels?: Partial<DetailPanelLabels>
+}
+
+/**
+ * The detail of ST-02: one record beside the list. With `form` it edits and saves as the record page of the same
+ * record would (R-17); with `fields` and `record` it only shows.
+ */
+export type DetailPanelProps<Row, Values extends FieldValues, Output> = DetailPanelBaseProps &
+  (
+    | {form: RecordForm<Row, Values, Output>; fields?: never; record?: never}
+    | {form?: never; fields: readonly FieldDefinition<Row>[]; record: Row}
+  )
+
+export interface ListDetailPageLabels {
+  /** `{count}` selected entries. */
+  selected: string
+  selectedHint: string
+  /** Shown while no entry is open, from `lg` on where the panel stands beside the list. */
+  nothingOpen: string
+}
+
+/**
+ * The page type ST-02: every zone of `ListPage`, and beside the content a panel with the open entry; below `lg` the
+ * panel is a sheet. Clicking a row or Enter opens it, Escape closes it. With several entries selected the panel
+ * shows a hint and no fields.
+ */
+export interface ListDetailPageProps<Row> extends Omit<ListPageProps<Row>, 'onRowOpen' | 'labels'> {
+  /** The panel for the open entry, usually a `DetailPanel`. */
+  detail: (row: Row) => ReactNode
+  /** Id of the open entry; controlled with `onOpenIdChange`, e.g. from the address (`useUrlDetail`). */
+  openId?: string | null
+  defaultOpenId?: string | null
+  onOpenIdChange?: (id: string | null) => void
+  /** Where an entry opens fully (ST-03); the panel's "open fully" and Cmd+Enter in the list use it. */
+  fullHref?: (row: Row) => string
+  /** The work-through variant: after an action in the panel the next entry opens (`idAfter`). */
+  workThrough?: boolean
+  /** Width of the panel in px from `lg` on. Default 420. */
+  panelWidth?: number
+  labels?: Partial<ListPageLabels & ListDetailPageLabels>
+}
+
+/** What `useListDetail()` gives the panel and its content inside a `ListDetailPage`. */
+export interface ListDetailContextValue {
+  openId: string | null
+  open: (id: string) => void
+  close: () => void
+  /** Opens the entry after the open one, as the work-through variant does after an action. */
+  advance: () => void
+  workThrough: boolean
+  fullHref: string | undefined
+}
+
+// --- Next adapter (`@meimberg/ui/next`) --------------------------------------
+
+/** `useGuardedRouter()`: Next's `useRouter()` whose `push`, `replace`, `back` and `forward` ask the leave guards first. */
+export interface GuardedRouter {
+  push: (href: string, options?: {scroll?: boolean}) => Promise<boolean>
+  replace: (href: string, options?: {scroll?: boolean}) => Promise<boolean>
+  back: () => Promise<boolean>
+  forward: () => Promise<boolean>
+}
+
+export interface UseUrlDetailOptions {
+  /** Name of the parameter. Default `open`. */
+  param?: string
+  /** Default `replace`. */
+  history?: 'replace' | 'push'
+}
+
+/** `useUrlDetail()`: the open entry of a `ListDetailPage` in the address, e.g. `?open=T-1042`. */
+export interface UrlDetail {
+  openId: string | null
+  onOpenIdChange: (id: string | null) => void
+}

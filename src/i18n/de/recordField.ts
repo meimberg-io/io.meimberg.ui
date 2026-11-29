@@ -1,0 +1,14 @@
+import type {RecordFieldLabels} from '../../lib/record-components'
+
+export const recordField: RecordFieldLabels = {
+  saving: 'Speichert…',
+  saved: 'Gespeichert',
+  locked: 'Zuerst {field} wählen',
+  cleared: 'Geleert, weil sich {field} geändert hat',
+  edit: '{field} bearbeiten',
+  moreActions: 'Weitere Aktionen',
+  clear: 'Leeren',
+  today: 'Heute',
+  thisMonth: 'Dieser Monat',
+  now: 'Jetzt',
+}

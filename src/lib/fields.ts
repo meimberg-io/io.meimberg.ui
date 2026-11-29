@@ -12,6 +12,7 @@ import type {Tone} from './variants'
 
 export type FieldType =
   | 'text'
+  | 'richText'
   | 'number'
   | 'currency'
   | 'percent'
@@ -25,6 +26,7 @@ export type FieldType =
   | 'reference'
   | 'person'
   | 'boolean'
+  | 'files'
 
 export interface FieldOption {
   value: string
@@ -42,6 +44,21 @@ export interface FieldReference {
   label: string
   /** Image of a person; initials are derived from `label` without it. */
   imageUrl?: string
+}
+
+/**
+ * One file of a `files` field. The app stores the file and names it here; the
+ * library lists it and never reads its content.
+ */
+export interface FieldFile {
+  id: string
+  name: string
+  /** Size in bytes. */
+  size?: number
+  /** Media type, e.g. `application/pdf`. */
+  type?: string
+  /** Where the file opens or downloads. */
+  url?: string
 }
 
 /** The value of a `dateRange` field, ISO dates (`YYYY-MM-DD`). */
@@ -120,8 +137,17 @@ interface FieldBase<Row> {
   groupable?: boolean
   /** Whether the value may be changed in place. Default false. */
   editable?: boolean | ((row: Row) => boolean)
-  /** Id of the field this one depends on: locked until that field has a value. */
+  /**
+   * Id of the field this one depends on: locked until that field has a value. In a form, a change of that field
+   * checks this field's value with `isValidFor` and clears it when it no longer holds (R-27).
+   */
   dependsOn?: string
+  /**
+   * Whether a value of this field still holds once the field it depends on has changed. `context` holds the value
+   * of that field by its id. Default: a `select` or `multiSelect` keeps what is among `optionsFor(context)`; every
+   * other field is cleared on such a change. An empty value always holds.
+   */
+  isValidFor?: (value: unknown, context: Record<string, unknown>) => boolean
   /** Column width in px. */
   width?: number
   minWidth?: number
@@ -138,6 +164,16 @@ export interface TextFieldDefinition<Row> extends FieldBase<Row> {
    * number that many. The rest is cut off with an ellipsis. Rows then differ in height. The card of a narrow
    * screen shows the whole text.
    */
+  wrap?: boolean | number
+}
+
+/**
+ * Formatted text, stored as Markdown. A table cell shows it as plain text, a
+ * record page renders it and edits it in a rich text editor.
+ */
+export interface RichTextFieldDefinition<Row> extends FieldBase<Row> {
+  type: 'richText'
+  /** Lines of plain text a table cell shows; as `wrap` of a text field. Default 1. */
   wrap?: boolean | number
 }
 
@@ -202,13 +238,31 @@ export interface DateFieldDefinition<Row> extends FieldBase<Row> {
 export interface SelectFieldDefinition<Row> extends FieldBase<Row> {
   type: 'select' | 'multiSelect'
   options: FieldOption[]
+  /**
+   * The options while the field this one depends on (`dependsOn`) holds `context`, e.g. the lists of one area.
+   * In a form `context` holds that field's value, in a filter the values of its condition. Default `options`.
+   */
+  optionsFor?: (context: Record<string, unknown>) => FieldOption[]
   /** `chips` shows a pinned filter as one toggle per option; fitting for a handful of options. */
   filterAs?: FieldFilterPresentation
+  /**
+   * `multiSelect`: lets the user add a value that is not among the options, e.g. a new tag. Receives the typed
+   * text and returns the option it stands for; the editor shows that option until `options` hold it.
+   */
+  create?: (label: string) => FieldOption | Promise<FieldOption>
+  /**
+   * `multiSelect`: how a form edits the value. `list` opens the options with a check box each, `tags` is a text
+   * input with suggestions that adds a chip per value. Default `tags` with `create`, `list` without.
+   */
+  input?: 'list' | 'tags'
 }
 
 export interface ReferenceFieldDefinition<Row> extends FieldBase<Row> {
   type: 'reference' | 'person'
-  /** Searches the candidates on the server. `context` holds the values of the fields this one depends on. */
+  /**
+   * Searches the candidates on the server. `context` holds the field this one depends on by its id: in a form its
+   * value, in a filter the values of its condition.
+   */
   loadOptions?: (query: string, context: Record<string, unknown>) => Promise<FieldReference[]>
   /** The candidates when they are few and known up front, e.g. the members of a team. A filter shown as chips offers them. */
   options?: FieldReference[]
@@ -227,8 +281,25 @@ export interface BooleanFieldDefinition<Row> extends FieldBase<Row> {
   filterAs?: FieldFilterPresentation
 }
 
+/** The value is a list of `FieldFile`. The app uploads and stores the files; the field lists and removes them. */
+export interface FilesFieldDefinition<Row> extends FieldBase<Row> {
+  type: 'files'
+  /**
+   * Uploads the files the user chose and returns them as stored. Without it the field lists and removes files but
+   * offers none to add. A rejection with an `Error` shows its message at the field.
+   */
+  upload?: (files: File[]) => Promise<FieldFile[]>
+  /** Accepted types as for `<input accept>`, e.g. `image/*,.pdf`. */
+  accept?: string
+  /** Default true. */
+  multiple?: boolean
+  /** Largest file in bytes; a larger one is refused before the upload. */
+  maxSize?: number
+}
+
 export type FieldDefinition<Row> =
   | TextFieldDefinition<Row>
+  | RichTextFieldDefinition<Row>
   | NumberFieldDefinition<Row>
   | CurrencyFieldDefinition<Row>
   | PercentFieldDefinition<Row>
@@ -237,6 +308,7 @@ export type FieldDefinition<Row> =
   | SelectFieldDefinition<Row>
   | ReferenceFieldDefinition<Row>
   | BooleanFieldDefinition<Row>
+  | FilesFieldDefinition<Row>
 
 export type NumericFieldDefinition<Row> =
   | NumberFieldDefinition<Row>

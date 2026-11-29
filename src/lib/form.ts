@@ -1,0 +1,496 @@
+// Form data: what a form validates against, what a save answers, how errors
+// reach a field and the error overview, where a field stands in a form and
+// which actions it carries, and which values give way when a field they
+// depend on changes (R-27).
+//
+// Pure types and functions, no runtime React and no form library: a server
+// action validates and answers with the same types and functions the client
+// reads. A schema is anything that implements Standard Schema
+// (https://standardschema.dev), which zod 3.25 and zod 4 both do, so the
+// library validates without importing zod.
+
+import type {ReactNode} from 'react'
+import type {Action} from './actions'
+import {isoDay} from './date-presets'
+import {isMissingFieldValue} from './field-format'
+import {getFieldValue, type FieldDefinition, type FieldOption} from './fields'
+
+// --- Standard Schema ---------------------------------------------------------
+
+/** One segment of an issue's path: a key, or a key wrapped in an object. */
+export type StandardSchemaPathSegment = PropertyKey | {readonly key: PropertyKey}
+
+export interface StandardSchemaIssue {
+  readonly message: string
+  readonly path?: ReadonlyArray<StandardSchemaPathSegment> | undefined
+}
+
+export type StandardSchemaResult<Output> =
+  | {readonly value: Output; readonly issues?: undefined}
+  | {readonly issues: ReadonlyArray<StandardSchemaIssue>}
+
+export interface StandardSchemaProps<Input, Output> {
+  readonly version: 1
+  readonly vendor: string
+  readonly validate: (value: unknown) => StandardSchemaResult<Output> | Promise<StandardSchemaResult<Output>>
+  readonly types?: {readonly input: Input; readonly output: Output} | undefined
+}
+
+/** A schema of version 1 of Standard Schema, e.g. a zod 3.25 or zod 4 schema. */
+export interface StandardSchema<Input = unknown, Output = Input> {
+  readonly '~standard': StandardSchemaProps<Input, Output>
+}
+
+/** The values a schema reads, e.g. the values of a form. */
+export type SchemaInput<Schema> = Schema extends StandardSchema<infer Input, unknown> ? Input : never
+
+/** The values a schema returns once they are valid, e.g. what a form submits. */
+export type SchemaOutput<Schema> = Schema extends StandardSchema<unknown, infer Output> ? Output : never
+
+// --- Issues and errors -------------------------------------------------------
+
+/** One problem with the values: the dotted name of the field (`''` for the values as a whole) and the message. */
+export interface FormIssue {
+  name: string
+  message: string
+}
+
+/**
+ * The name of the field an issue's path points to: segments joined with dots,
+ * as react-hook-form names fields (`positions.2.amount`); `''` without a path.
+ */
+export function issueName(path: StandardSchemaIssue['path']): string {
+  if (path === undefined) return ''
+  return path.map(segment => String(typeof segment === 'object' && segment !== null ? segment.key : segment)).join('.')
+}
+
+export type SchemaValidation<Output> = {ok: true; value: Output} | {ok: false; issues: FormIssue[]}
+
+/** Validates `values` against a Standard Schema; synchronous and asynchronous schemas alike. */
+export async function validateSchema<Input, Output>(schema: StandardSchema<Input, Output>, values: unknown): Promise<SchemaValidation<Output>> {
+  const result = await schema['~standard'].validate(values)
+  if (result.issues === undefined) return {ok: true, value: result.value}
+  return {ok: false, issues: result.issues.map(issue => ({name: issueName(issue.path), message: issue.message}))}
+}
+
+/**
+ * What is wrong with the values, in the shape zod's `flatten` produces: messages about the values as a whole, and
+ * messages per field by dotted name. A server action returns it inside a failed `FormSaveResult`.
+ */
+export interface FormErrors {
+  formErrors: string[]
+  fieldErrors: Record<string, string[]>
+}
+
+/**
+ * The issues of a schema as `FormErrors`, e.g. on the server:
+ * `formErrorsFromIssues(schema.safeParse(input).error.issues)`. Each message is kept once per name.
+ */
+export function formErrorsFromIssues(issues: ReadonlyArray<StandardSchemaIssue | FormIssue>): FormErrors {
+  const formErrors: string[] = []
+  const fieldErrors: Record<string, string[]> = {}
+  for (const issue of issues) {
+    const name = 'name' in issue ? issue.name : issueName(issue.path)
+    const list = name === '' ? formErrors : (fieldErrors[name] ??= [])
+    if (!list.includes(issue.message)) list.push(issue.message)
+  }
+  return {formErrors, fieldErrors}
+}
+
+/** The errors of `errors` that concern `name` or a field inside it, e.g. the one field a field-wise save checked. */
+export function formErrorsFor(errors: FormErrors, name: string): FormErrors {
+  const fieldErrors = Object.fromEntries(Object.entries(errors.fieldErrors).filter(([key]) => isWithin(key, name)))
+  return {formErrors: [], fieldErrors}
+}
+
+/** Whether `name` is `scope` or a field inside it (`positions.2.amount` is inside `positions`). */
+export function isWithin(name: string, scope: string): boolean {
+  return name === scope || name.startsWith(`${scope}.`)
+}
+
+/** A nested error as react-hook-form keeps it: `{message, type}` at the field's place in the values. */
+export interface NestedFieldError {
+  message: string
+  type: string
+}
+
+/**
+ * The field errors as one nested object in the shape of the values, as react-hook-form's resolver and `setError`
+ * expect it: `{positions: [, , {amount: {message, type}}]}`. A numeric segment makes an array. The first message
+ * of a name wins; a name inside a field that already carries an error is dropped.
+ */
+export function nestFieldErrors(fieldErrors: Record<string, string[]>, type = 'validate'): Record<string, unknown> {
+  const root: Record<string, unknown> = {}
+  for (const [name, messages] of Object.entries(fieldErrors)) {
+    const message = messages[0]
+    if (name === '' || message === undefined) continue
+    const segments = name.split('.')
+    let node: Record<string, unknown> | unknown[] = root
+    let blocked = false
+    for (let index = 0; index < segments.length - 1; index++) {
+      const key = segments[index]
+      const container = node as Record<string, unknown>
+      const existing = container[key]
+      if (isNestedError(existing)) {
+        blocked = true
+        break
+      }
+      if (typeof existing !== 'object' || existing === null) container[key] = /^\d+$/.test(segments[index + 1]) ? [] : {}
+      node = container[key] as Record<string, unknown> | unknown[]
+    }
+    const last = segments[segments.length - 1]
+    const container = node as Record<string, unknown>
+    if (!blocked && container[last] === undefined) container[last] = {message, type} satisfies NestedFieldError
+  }
+  return root
+}
+
+function isNestedError(value: unknown): value is NestedFieldError {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) && typeof (value as {message?: unknown}).message === 'string'
+}
+
+/**
+ * What a save answers. `void` or `{ok: true}` is a success; `record` is the record as stored, and the form takes
+ * its values from it. `{ok: false}` carries what the server found: `formErrors` and `fieldErrors` as `FormErrors`,
+ * `message` as one more message about the values as a whole. A save that throws counts as a failure whose message
+ * stands for the form.
+ *
+ * Plain data only, so a Next server action returns it as it is: an error thrown in a server action reaches the
+ * client without its message in production.
+ */
+export type FormSaveResult =
+  | void
+  | undefined
+  | {ok: true; record?: unknown}
+  | ({ok: false; message?: string} & Partial<FormErrors>)
+
+export type NormalizedSaveResult = {ok: true; record?: unknown} | {ok: false; errors: FormErrors}
+
+/** A `FormSaveResult` in one shape: success with the stored record, or failure with every message. */
+export function normalizeSaveResult(result: FormSaveResult): NormalizedSaveResult {
+  if (result === undefined || result === null || result.ok) return {ok: true, record: result?.record}
+  const formErrors = [...(result.formErrors ?? [])]
+  if (result.message !== undefined && result.message !== '' && !formErrors.includes(result.message)) formErrors.push(result.message)
+  return {ok: false, errors: {formErrors, fieldErrors: {...result.fieldErrors}}}
+}
+
+/** A save that threw, as a failed result: the error's message about the form, else `fallback`. */
+export function saveFailure(error: unknown, fallback: string): NormalizedSaveResult {
+  const message = error instanceof Error && error.message !== '' ? error.message : fallback
+  return {ok: false, errors: {formErrors: [message], fieldErrors: {}}}
+}
+
+/** One line of the error overview: `name` is `null` for a message about the values as a whole. */
+export interface FormErrorEntry {
+  name: string | null
+  label: string
+  message: string
+}
+
+/**
+ * The lines of the error overview: messages about the form first, then one line per field in the order the form
+ * shows its fields (`order`: field names; a name inside a listed one, e.g. a column of a child row, takes its
+ * place), names the order does not know last. A field shows its first message. `labelOf` names a field.
+ */
+export function orderFormErrors(errors: FormErrors, order: readonly string[], labelOf: (name: string) => string): FormErrorEntry[] {
+  const position = (name: string) => {
+    const index = order.findIndex(entry => isWithin(name, entry))
+    return index < 0 ? order.length : index
+  }
+  const fieldEntries = Object.entries(errors.fieldErrors)
+    .filter(([name, messages]) => name !== '' && messages.length > 0)
+    .map(([name, messages], index) => ({name, message: messages[0], rank: position(name), index}))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({name, message}) => ({name, label: labelOf(name), message}))
+  return [...errors.formErrors.map(message => ({name: null, label: '', message})), ...fieldEntries]
+}
+
+// --- Values ------------------------------------------------------------------
+
+/**
+ * The form values of a record: each field's value by its id, read as the table reads it (`value` of the field,
+ * else `row[id]`). `names` limits it to those fields; a missing value becomes the field's empty value, so every
+ * input starts controlled.
+ */
+export function formValuesOf<Row>(fields: readonly FieldDefinition<Row>[], record: Row | undefined, names?: readonly string[]): Record<string, unknown> {
+  const wanted = names === undefined ? null : new Set(names)
+  const values: Record<string, unknown> = {}
+  for (const field of fields) {
+    if (wanted !== null && !wanted.has(field.id)) continue
+    const value = record === undefined ? undefined : getFieldValue(field, record)
+    values[field.id] = value === undefined ? emptyFieldValue(field) : value
+  }
+  return values
+}
+
+/**
+ * The value of a field that holds nothing: `''` for text, `[]` for lists, `false` for a boolean, a range without
+ * ends for `dateRange`, `null` for every other type. "Clear" sets it.
+ */
+export function emptyFieldValue<Row>(field: FieldDefinition<Row>): unknown {
+  switch (field.type) {
+    case 'text':
+    case 'richText':
+      return ''
+    case 'multiSelect':
+    case 'files':
+      return []
+    case 'boolean':
+      return false
+    case 'dateRange':
+      return {from: null, to: null}
+    default:
+      return null
+  }
+}
+
+// --- Dependent fields (R-27) -------------------------------------------------
+
+/** The value of the field `field` depends on, by that field's id; `{}` for a field without `dependsOn`. */
+export function dependencyContextOf<Row>(field: FieldDefinition<Row>, values: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  return field.dependsOn === undefined ? {} : {[field.dependsOn]: values[field.dependsOn]}
+}
+
+/** Whether the field waits for the field it depends on: that field holds no value yet. */
+export function isFieldLocked<Row>(field: FieldDefinition<Row>, values: Readonly<Record<string, unknown>>): boolean {
+  return field.dependsOn !== undefined && isMissingFieldValue(values[field.dependsOn])
+}
+
+/** The options of a `select` or `multiSelect` field while the values are `values`: `optionsFor` if given, else `options`. */
+export function fieldOptionsFor<Row>(field: FieldDefinition<Row>, values: Readonly<Record<string, unknown>>): FieldOption[] {
+  if (field.type !== 'select' && field.type !== 'multiSelect') return []
+  return field.optionsFor ? field.optionsFor(dependencyContextOf(field, values)) : field.options
+}
+
+/**
+ * Whether `value` still holds for the field once the field it depends on holds `context`. An empty value holds;
+ * otherwise `isValidFor` of the field decides, else a select keeps an option of `optionsFor(context)` and a multi
+ * select keeps only such options, and every other value gives way.
+ */
+export function isDependentValueValid<Row>(field: FieldDefinition<Row>, value: unknown, context: Record<string, unknown>): boolean {
+  if (isMissingFieldValue(value)) return true
+  if (field.isValidFor) return field.isValidFor(value, context)
+  if (field.type === 'select' || field.type === 'multiSelect') {
+    const options = new Set((field.optionsFor ? field.optionsFor(context) : field.options).map(option => option.value))
+    return Array.isArray(value) ? value.every(entry => options.has(String(entry))) : options.has(String(value))
+  }
+  return false
+}
+
+/** A field a change cleared: `name` lost its value because `cause`, the field it depends on, changed. */
+export interface DependentReset {
+  name: string
+  cause: string
+}
+
+/**
+ * What a change of `changed` does to the fields that depend on it, directly or through others: each dependent value
+ * that no longer holds becomes its field's empty value, which in turn checks the fields depending on that one.
+ * Returns the new values (the same object when nothing gave way) and the fields that were cleared, in the order
+ * they were cleared. A multi select keeps the entries that still hold.
+ */
+export function resolveDependentChange<Row>(
+  fields: readonly FieldDefinition<Row>[],
+  values: Readonly<Record<string, unknown>>,
+  changed: string,
+): {values: Record<string, unknown>; cleared: DependentReset[]} {
+  let next = values as Record<string, unknown>
+  const cleared: DependentReset[] = []
+  const queue = [changed]
+  const visited = new Set<string>()
+  while (queue.length > 0) {
+    const cause = queue.shift() as string
+    if (visited.has(cause)) continue
+    visited.add(cause)
+    for (const field of fields) {
+      if (field.dependsOn !== cause) continue
+      const value = next[field.id]
+      const context = dependencyContextOf(field, next)
+      if (isDependentValueValid(field, value, context)) continue
+      const kept = field.type === 'multiSelect' && Array.isArray(value) && !field.isValidFor ? keptOptions(field, value, context) : null
+      if (next === values) next = {...values}
+      next[field.id] = kept !== null && kept.length > 0 ? kept : emptyFieldValue(field)
+      cleared.push({name: field.id, cause})
+      queue.push(field.id)
+    }
+  }
+  return {values: next, cleared}
+}
+
+function keptOptions<Row>(field: FieldDefinition<Row>, value: unknown[], context: Record<string, unknown>): unknown[] {
+  const options = new Set(fieldOptionsFor(field, context).map(option => option.value))
+  return value.filter(entry => options.has(String(entry)))
+}
+
+// --- Field actions (R-19) ----------------------------------------------------
+
+/**
+ * Actions the library brings: `clear` empties the field; `now` sets today on a `date`, this month on a `month`
+ * and the current time on a `time` field. Labels and icons come from the field renderer.
+ */
+export type FieldActionPreset = 'clear' | 'now'
+
+export interface FieldActionContext {
+  /** Name of the field in the form. */
+  name: string
+  value: unknown
+  values: Readonly<Record<string, unknown>>
+  /** Sets the field's value as an input would: the form marks it changed, a field-wise save saves it. */
+  setValue: (value: unknown) => void
+}
+
+/** An action of the app at a field, e.g. "create" beside a reference that opens the app's own dialog. */
+export interface FieldAction extends Pick<Action, 'id' | 'label' | 'icon' | 'shortcut' | 'tone' | 'disabled' | 'hidden'> {
+  run: (context: FieldActionContext) => void | Promise<void>
+}
+
+export type FieldActionEntry = FieldActionPreset | FieldAction
+
+/** The actions at the right edge of a field: at most two (R-19); more go into `menuActions`. */
+export type FieldEdgeActions = readonly [] | readonly [FieldActionEntry] | readonly [FieldActionEntry, FieldActionEntry]
+
+export const MAX_FIELD_EDGE_ACTIONS = 2
+
+/** Whether a preset applies to the field: `clear` to every field, `now` to `date`, `month` and `time`. */
+export function isFieldActionPresetAvailable<Row>(preset: FieldActionPreset, field: FieldDefinition<Row>): boolean {
+  return preset === 'clear' || field.type === 'date' || field.type === 'month' || field.type === 'time'
+}
+
+/** The value a preset sets, relative to `now`; `undefined` when the preset does not apply to the field. */
+export function fieldActionPresetValue<Row>(preset: FieldActionPreset, field: FieldDefinition<Row>, now: Date): unknown {
+  if (preset === 'clear') return emptyFieldValue(field)
+  switch (field.type) {
+    case 'date':
+      return isoDay(now)
+    case 'month':
+      return isoDay(now).slice(0, 7)
+    case 'time':
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+    default:
+      return undefined
+  }
+}
+
+// --- Fields in a form --------------------------------------------------------
+
+/** How a field stands: `field` as an input with its label, `chip` as a compact chip that opens a picker (a property row). */
+export type FieldAppearance = 'field' | 'chip'
+
+/** What a display override of a field receives. */
+export interface FieldDisplayContext<Row = unknown> {
+  field: FieldDefinition<Row>
+  value: unknown
+  /** The record the value belongs to; absent in a form that creates one. */
+  record: Row | undefined
+}
+
+/** What an editor override of a field receives; the same contract the field's own input keeps. */
+export interface FieldEditorContext<Row = unknown> {
+  field: FieldDefinition<Row>
+  name: string
+  value: unknown
+  /** Sets the draft value. */
+  onChange: (value: unknown) => void
+  /** The user is done: a field-wise save saves now. A picker calls it on choosing, an input on blur or Enter. */
+  onCommit: () => void
+  onBlur: () => void
+  /** The value of the field this one depends on, by its id. */
+  context: Record<string, unknown>
+  invalid: boolean
+  disabled: boolean
+  /** Id the label points to. */
+  id: string
+}
+
+/**
+ * Where and how one field stands in a form, a section or a panel. The field itself comes from its definition;
+ * this says what differs at this place.
+ */
+export interface FieldPlacement {
+  /** Id of the field in the definitions of the form; also its name in the form's values. */
+  field: string
+  /** Replaces the field's label at this place. */
+  label?: string
+  description?: string
+  /** Small text beside the label, e.g. "optional" or a unit. */
+  hint?: string
+  placeholder?: string
+  /** Marks the label as required. Whether a value is required is the schema's decision. */
+  required?: boolean
+  /**
+   * Shows the value without an input. Default: a record page and a detail panel edit what the definition marks
+   * `editable`, a form edits every field it places.
+   */
+  readOnly?: boolean
+  /** Grid columns the field spans in a section with `columns`; `full` spans the row. Default 1. */
+  span?: 1 | 2 | 3 | 'full'
+  /** Default `field`; a section with `layout: 'chips'` shows every field as `chip`. */
+  appearance?: FieldAppearance
+  /** At most two actions at the field's right edge (R-19). */
+  actions?: FieldEdgeActions
+  /** Further actions in a menu at the edge. */
+  menuActions?: readonly FieldActionEntry[]
+  /** Replaces how the value reads (R-30); the library keeps label, error and saving state around it. */
+  display?: (context: FieldDisplayContext) => ReactNode
+  /** Replaces the input. It calls `onChange` for the draft and `onCommit` when the user is done. */
+  editor?: (context: FieldEditorContext) => ReactNode
+}
+
+/** A field at its place: its id alone, or a placement. */
+export type FieldEntry = string | FieldPlacement
+
+export function fieldPlacementOf(entry: FieldEntry): FieldPlacement {
+  return typeof entry === 'string' ? {field: entry} : entry
+}
+
+export interface ResolvedFieldEntry<Row> {
+  field: FieldDefinition<Row>
+  placement: FieldPlacement
+}
+
+/**
+ * The entries with their definitions, in order. Without `entries` every field in definition order. An entry
+ * naming no field of `fields` is a mistake of the page and throws.
+ */
+export function resolveFieldEntries<Row>(fields: readonly FieldDefinition<Row>[], entries?: readonly FieldEntry[]): ResolvedFieldEntry<Row>[] {
+  if (entries === undefined) return fields.map(field => ({field, placement: {field: field.id}}))
+  return entries.map(entry => {
+    const placement = fieldPlacementOf(entry)
+    const field = fields.find(candidate => candidate.id === placement.field)
+    if (field === undefined) throw new Error(`No field "${placement.field}" among the fields of the form.`)
+    return {field, placement}
+  })
+}
+
+// --- Actions with input (R-18) -----------------------------------------------
+
+/**
+ * The small form an action opens before it runs, e.g. "set status" with a comment. It saves on its own, whichever
+ * way the record saves, and the page refreshes what it shows from the app's data.
+ */
+export interface ActionInputSpec<Values, Output = Values> {
+  /** Title of the dialog. Default: the action's label. */
+  title?: string
+  description?: string
+  /** Default: the action's label. */
+  submitLabel?: string
+  /** The fields of the small form; their ids are the names of its values. */
+  fields: readonly FieldDefinition<Values>[]
+  /** Order and placement of the fields. Default: every field in order. */
+  entries?: readonly FieldEntry[]
+  schema?: StandardSchema<Values, Output>
+  /** The values the form opens with; asked each time it opens. Default: every field empty. */
+  defaultValues?: () => Partial<Values>
+  submit(values: Output): FormSaveResult | Promise<FormSaveResult>
+}
+
+/** An `ActionInputSpec` whose value types are fixed by `actionInput`, so actions of any input share one list. */
+export interface ActionInput extends ActionInputSpec<Record<string, unknown>, Record<string, unknown>> {
+  readonly kind: 'actionInput'
+}
+
+/** Fixes the value types of an action's input and checks that `entries` name its fields. */
+export function actionInput<Values, Output = Values>(spec: ActionInputSpec<Values, Output>): ActionInput {
+  resolveFieldEntries(spec.fields, spec.entries)
+  return {...(spec as unknown as ActionInputSpec<Record<string, unknown>, Record<string, unknown>>), kind: 'actionInput'}
+}

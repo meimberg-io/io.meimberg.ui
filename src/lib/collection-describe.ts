@@ -159,7 +159,9 @@ function valueText<Row>(value: string, field: FieldDefinition<Row>, options: Des
     case 'person':
       return value === ME_TOKEN ? options.labels.me : (options.valueLabel?.(value) ?? value)
     case 'text':
+    case 'richText':
     case 'dateRange':
+    case 'files':
       return value
   }
 }

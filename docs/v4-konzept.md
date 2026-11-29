@@ -100,7 +100,7 @@ Diese Punkte stehen seit dem 27.11.2026 fest und werden hier nicht neu gestellt.
 Technische Festlegungen, die aus den Entscheidungen folgen. Sie werden mit dem Konzept freigegeben.
 
 - **Abhängigkeiten.** Neu als Abhängigkeit: `@tanstack/react-table`, `@tanstack/react-virtual`, `cmdk`, `@radix-ui/react-tabs`, `@radix-ui/react-context-menu`.
-- **Peers.** `react-hook-form`, `zod` und `@hookform/resolvers` werden Peers, weil Anwendung und Bibliothek dieselbe Instanz brauchen. Die Bereiche schließen Pulses heutige Versionen ein: `react-hook-form ^7.61`, `zod ^3.25` oder `^4`, `@hookform/resolvers ^3.10` oder `^5`. `S-04` prüft beide zod-Hauptversionen. Hält das nicht, steht der Bruch im Migrationsdokument.
+- **Peers.** `react-hook-form`, `zod` und `@hookform/resolvers` werden Peers. Die Bereiche schließen Pulses heutige Versionen ein: `react-hook-form ^7.61`, `zod ^3.25` oder `^4`, `@hookform/resolvers ^3.10` oder `^5`. `react-hook-form` ist Pflicht, weil Anwendung und Bibliothek dieselbe Instanz brauchen. `zod` und `@hookform/resolvers` sind optional: Die Bibliothek prüft über Standard Schema und importiert keines von beiden, siehe „S-04 Vertrag". `S-04` prüft beide zod-Hauptversionen, in den Tests über `zod` und `zod/v3`.
 - **Daten bleiben Sache der Anwendung.** Die Bibliothek hält den Zustand einer Liste und zeigt ihn an. Sie kennt zwei Betriebsarten. Client: Die Anwendung übergibt alle Zeilen, die Bibliothek filtert, sortiert und gruppiert. Server: Die Anwendung liest den Zustand und liefert die passende Seite samt Summen.
 - **Der Zustand ist auf dem Server lesbar.** Lesen und Schreiben der Adresse sind reine Funktionen ohne Hook. Eine Felddefinition hat einen Datenteil, den Server und Client importieren, und einen Darstellungsteil für den Client. Pulse filtert heute auf dem Server; das bleibt möglich.
 - **Ansichten speichert die Anwendung.** Die Bibliothek definiert die Schnittstelle. Im Client-Betrieb genügt die mitgelieferte Ablage im Browser. Im Server-Betrieb liest der Server die Ablage der Anwendung, etwa eine Tabelle je Benutzer.
@@ -148,7 +148,7 @@ Was hier nicht steht, bleibt in seiner Ebene. Das gilt auch für `FormDialog`: E
 
 Drei Bausteine tragen alle Seitentypen. Sie sind der Grund, warum eine Maske ohne eigene Mechanik auskommt.
 
-**Felddefinition.** Eine Sammlung beschreibt ihre Felder einmal: Kennung, Beschriftung, Typ, Werte, Format. Aus derselben Definition entstehen der Filter mit seinen Operatoren, die Tabellenspalte mit Ausrichtung und Editor, das Feld in der Eigenschaftenspalte und das Formularfeld. Feldtypen sind Text, Zahl, Währung, Prozent, Dauer, Datum, Zeitraum, Auswahl, Mehrfachauswahl, Verweis, Person, Ja/Nein. Jede Stelle darf die Darstellung überschreiben; das ist Fachinhalt nach `R-30`.
+**Felddefinition.** Eine Sammlung beschreibt ihre Felder einmal: Kennung, Beschriftung, Typ, Werte, Format. Aus derselben Definition entstehen der Filter mit seinen Operatoren, die Tabellenspalte mit Ausrichtung und Editor, das Feld in der Eigenschaftenspalte und das Formularfeld. Feldtypen sind Text, formatierter Text, Zahl, Währung, Prozent, Dauer, Datum, Uhrzeit, Monat, Zeitraum, Auswahl, Mehrfachauswahl, Verweis, Person, Ja/Nein, Dateien. Jede Stelle darf die Darstellung überschreiben; das ist Fachinhalt nach `R-30`.
 
 **Sammlung.** Ein Hook hält den Zustand einer Liste: aktive Ansicht, Filter, Suche, Sortierung, Gruppierung, sichtbare Spalten, Dichte, Ansichtsart, Auswahl. Alle Zonen lesen und schreiben nur diesen Zustand. So kann es keinen zweiten Filterort geben.
 
@@ -259,6 +259,130 @@ Die ausdrückliche Art nutzt denselben Formularzustand wie `FormPage`. Vorgänge
 - **Formate.** Eingabe und Anzeige nutzen dieselben Funktionen wie die Tabelle und folgen der Sprache aus `UiProviders`.
 
 Die neuen Felder entstehen mit der Tabelle in `S-02`, weil Zellbearbeitung und Filter sie brauchen. `S-04` bringt den Formularzustand und die Bindung.
+
+### S-04 Vertrag
+
+Der Vertrag für Datensatz und Formular steht als Code fest, bevor die Bausteine entstehen. Die Arbeitspakete setzen ihn um und ändern ihn nicht nebenbei; braucht ein Paket eine Änderung, wird sie als eigene Änderung am Vertrag gemacht.
+
+| Datei | Inhalt |
+| --- | --- |
+| `src/lib/form.ts` | Reine Funktionen und Daten des Formulars: Standard Schema, Prüfung, Fehler, Antwort eines Speicherns, Werte aus dem Datensatz, abhängige Felder, Aktionen am Feld, Platz eines Felds, Aktion mit Eingabe |
+| `src/lib/record.ts` | Reine Funktionen und Daten der Datensatzseite: Abschnitte und Tabs, Blättern, nächster Eintrag beim Abarbeiten, Verlauf |
+| `src/lib/leave-guard.ts` | Ablage der Abfragen beim Verlassen und die Regel, welcher Klick eine Seite verlässt |
+| `src/lib/record-components.ts` | Nur Typen: Signaturen der Hooks und Props aller geplanten Bausteine. Jede Komponente exportiert ihre Props von dort weiter. |
+| `src/lib/fields.ts`, `src/lib/actions.ts` | Neue Feldtypen und Optionen, `Action.input` |
+| `src/i18n/areas/records.ts`, `src/i18n/de/` | Alle Label-Schlüssel der Scheibe mit deutschen Texten, damit kein Paket die Bereichsdateien anfasst |
+
+Stubs der Komponenten gibt es nicht: Der Story-Check verlangt zu jeder `.tsx` in den Ebenen eine Story, und eine Story, die beim Rendern wirft, bräche Storybook und den Vergleichslauf. Die Barrels bleiben bis Paket `J` unverändert.
+
+#### Öffentliche Namen
+
+| Name | Art | Zweck |
+| --- | --- | --- |
+| `useRecordForm` | Hook | Bindet react-hook-form an Felddefinitionen, Schema und eine Speicherweise; liefert `RecordForm`. |
+| `RecordForm` | Typ | Formular samt `fields`, `record`, `saveMode`, `dirty`, `saving`, `errors`, `submit`, `discard`, `commitField`, `setFieldValue`, `focusField`, `isLocked`, `clearedBy`, `methods`. |
+| `RecordSave` | Typ | `{mode: 'field', saveField, saveRow?}` oder `{mode: 'explicit', submit}`. |
+| `FormSaveResult` | Typ | Antwort eines Speicherns als Daten: `void`, `{ok: true, record?}` oder `{ok: false, message?, formErrors?, fieldErrors?}`. |
+| `Form` | Molecule | `<form>` mit Kontext, Abfrage beim Verlassen und Cmd+S. |
+| `FormField` mit `name` | Molecule, erweitert | Zeigt den Fehler des Felds aus Schema und Server; eine Funktion als Kind bekommt die Bindung. |
+| `FormErrorSummary` | Molecule | Fehlerübersicht; jede Meldung zu einem Feld springt dorthin, auch in einen anderen Tab. |
+| `SaveBar` | Molecule | Speicherleiste des ausdrücklichen Speicherns: geändert, Fehlerzahl, Verwerfen, Speichern. |
+| `useLeaveGuard` | Hook | Fragt bei `beforeunload` und bei Klicks auf Verweise der eigenen Anwendung. |
+| `FieldInput` | Molecule | Eingabe eines Felds nach Typ, gesteuert, ohne Beschriftung; Form `field` oder `chip`. |
+| `RichTextField` | Molecule, Unterpfad `@meimberg/ui/molecules/rich-text-field` | Formatierter Text mit Lese- und Bearbeitungszustand (Lücke 37). |
+| `FileField` | Atom | Dateien mit Liste, Entfernen, Hinzufügen und Ablegen; Hochladen über die Anwendung (Lücke 38). |
+| `TagInput` | Atom | Schlagwörter mit Vorschlägen und neuen Werten (Lücke 39). |
+| `RecordField` | Molecule | Ein Feld aus seiner Definition mit Beschriftung, Wert oder Eingabe, Fehler, Speicherzustand und Aktionen am Rand. |
+| `RecordFields` | Molecule | Mehrere Felder in einer Anordnung: untereinander, Beschriftung daneben oder als Eigenschaftenzeile aus Chips (Lücke 41). |
+| `RecordRows` | Organism | Bearbeitbare Kind-Zeilen an einem Feld des Formulars, mit Summen im Fuß. |
+| `actionInput` | Funktion | Macht aus Feldern, Schema und `submit` die Eingabe einer Aktion (`R-18`). |
+| `ActionInputDialog`, `ActionInputForm` | Organisms | Die Eingabe einer Aktion als Dialog und angeheftet als Abschnitt. |
+| `RecordHistory` | Organism | Verlauf nach Tagen, Filter Alles, Mitteilungen, Änderungen, optional mit Eingabe einer Mitteilung. |
+| `RecordPage` | Template | `ST-03` mit allen Zonen und beiden Speicherweisen. |
+| `FormPage` | Template | `ST-04` als Seite. |
+| `FormDialog` mit `form` | Organism, erweitert | `ST-04` als Dialog mit Formularzustand. |
+| `ListDetailPage` | Template | `ST-02`: alle Zonen der Liste und das Detail daneben, schmal als Blatt. |
+| `DetailPanel` | Organism | Ein Datensatz im Detailbereich, bearbeitbar über ein `RecordForm` oder nur lesend. |
+| `useGuardedRouter`, `useUrlDetail` | Hooks in `@meimberg/ui/next` | Router, der vor dem Verlassen fragt; geöffneter Eintrag der Liste mit Detail in der Adresse. |
+
+Die reinen Funktionen tragen ihren Zweck im Namen: `validateSchema`, `formErrorsFromIssues`, `formErrorsFor`, `nestFieldErrors`, `normalizeSaveResult`, `orderFormErrors`, `formValuesOf`, `emptyFieldValue`, `resolveDependentChange`, `isFieldLocked`, `fieldOptionsFor`, `fieldActionPresetValue`, `resolveFieldEntries`, `recordSectionLayout`, `sectionOfField`, `recordPaging`, `idAfter`, `historyDays`, `requestLeave`.
+
+#### Entscheidungen
+
+| Entscheidung | Grund |
+| --- | --- |
+| Geprüft wird über Standard Schema, nicht über `zodResolver`. `schema` nimmt jedes Schema dieser Schnittstelle; `resolver` bleibt als Ausweg. `zod` und `@hookform/resolvers` sind deshalb optionale Peers. | zod 3.25 und zod 4 erfüllen dieselbe Schnittstelle, `zodResolver` in 3.10 dagegen nur zod 3. So gilt jede Kombination der beschlossenen Bereiche, und Eingabe- und Ausgabetyp leiten sich aus dem Schema ab; ein Typtest prüft beide Versionen. |
+| Ein Hook für beide Speicherweisen; `save.mode` wählt. `FormPage` und `FormDialog` nutzen denselben Hook mit `explicit`. | `R-17`: Die Art gehört zum Datensatz, und die ausdrückliche Art nutzt denselben Zustand wie das Formular. |
+| Speichern antwortet mit Daten (`FormSaveResult`) in der Form von zods `flatten`; Werfen gilt als Fehler des ganzen Formulars. | Eine Server-Aktion von Next verliert die Meldung eines Fehlers im Produktivbetrieb. Daten kommen vollständig an. |
+| Je Feld: Prüfung mit dem ganzen Schema, gemeldet wird nur, was das Feld betrifft; gespeichert wird nur ein geänderter gültiger Wert. Nach einem Fehler bleibt der versuchte Wert stehen. | Dasselbe Verhalten wie beim Bearbeiten in der Zelle; der Benutzer verliert keine Eingabe. |
+| Je Feld liest sich ein Feld als Text und wird auf Klick, Eingabe oder F2 zur Eingabe; ausdrücklich steht die Eingabe offen. `presentation` überschreibt. | Je Feld gibt es keinen Speichern-Knopf; offene Eingaben würden Änderungen versprechen, die erst beim Verlassen gelten. |
+| Datensatzseite und Detail bearbeiten, was die Definition `editable` nennt; ein Formular bearbeitet jedes Feld, das es platziert. `readOnly` am Platz überschreibt beides. | `editable` gilt schon für die Zelle; ein Formular zum Anlegen zeigt nur Felder, die einzugeben sind. |
+| Lücke 37: neuer Feldtyp `richText`, Wert Markdown. | Anderer Wert, andere Anzeige, anderer Editor und anderer Filter als Text. Als Option von `text` müsste jede Stelle, die nach Typ unterscheidet, zusätzlich die Option prüfen. |
+| Lücke 38: neuer Feldtyp `files`, Wert `FieldFile[]`, Hochladen über `upload` an der Definition. | Eine Liste von Dateien ist kein Wert eines anderen Typs. `upload` steht an der Definition wie `loadOptions`, weil es zum Feld und nicht zum Platz gehört. |
+| Lücke 39: kein neuer Typ, sondern `multiSelect` mit `create` und `input: 'tags'`. | Schlagwörter sind Werte einer Mehrfachauswahl; Filter, Gruppierung und Anzeige gelten unverändert. Nur die Eingabe ist anders. |
+| Lücke 40: Aktionen am Platz des Felds (`FieldPlacement.actions`), nicht an der Definition. Der Typ erlaubt höchstens zwei, weitere stehen in `menuActions`. Mitgeliefert sind `clear` und `now`. | Welche Aktion ein Feld anbietet, hängt vom Ort ab. Der Typ setzt `R-19` durch, wie `RowActions` `R-12`. |
+| Lücke 41: kein Typ, sondern die Form `chip` eines Felds und die Anordnung `chips` mehrerer Felder. | Ein Chip zeigt dasselbe Feld mit derselben Auswahl, nur kompakt. |
+| Eine Aktion mit Eingabe ist eine `Action` mit `input`, gebaut mit `actionInput`. `Page` stellt den Ort bereit, der den Dialog öffnet; `ActionButton` und `ActionMenu` lesen ihn. | Jede Stelle, die Aktionen zeigt, zeigt auch diese, ohne eigenen Typ: Seitenkopf, Zeilenmenü, Auswahlleiste, Detail. `actionInput` legt die Werttypen fest, damit Aktionen verschiedener Eingaben in einer Liste stehen. |
+| Abschnitte sind Daten mit genau einem Inhalt: Felder, eigener Inhalt oder eine angeheftete Aktion. Tabs ab acht Abschnitten; Abschnitte mit gleichem `tab` teilen einen Tab. Eine `CollectionSection` steht mit `framed: false`. | `R-16` als Funktion prüfbar; die Fehlerübersicht findet über `sectionOfField` den Tab eines Felds. Eine Kind-Sammlung bringt ihren Kopf selbst mit. |
+| Kind-Zeilen sind ein Feld des Formulars (`RecordRows name`). Ausdrücklich speichern sie mit dem Datensatz, je Feld jede Änderung sofort über `saveRow`. | `R-20`: Sie speichern wie ihr Datensatz; Prüfung und Fehler einer Zeile laufen über dasselbe Schema (`positions.2.amount`). |
+| Abhängige Felder: `optionsFor` gibt die Werte zum Wert des anderen Felds, `isValidFor` prüft einen Wert; ohne beides wird eine Auswahl auf ihre Werte geprüft und jedes andere Feld bei einer Änderung geleert. Das Leeren setzt sich fort und zeigt einen Hinweis am Feld. | `R-27`. Ein Verweis, dessen Kandidaten vom Server kommen, lässt sich nicht ohne Abfrage prüfen; leeren ist dann die sichere Vorgabe. |
+| Der geöffnete Eintrag der Liste mit Detail gehört nicht zum Zustand der Sammlung, sondern ist ein eigener Parameter (`?open=`). | Eine Ansicht speichert Filter und Anzeige, nicht den gerade offenen Datensatz. |
+| Beim Verlassen fragen `beforeunload`, Klicks auf Verweise derselben Herkunft und `useGuardedRouter`. Die Zurück-Taste des Browsers innerhalb der Anwendung fragt nicht. | Der App Router von Next kennt kein Ereignis vor einem Wechsel; die Zurück-Taste ließe sich nur über manipulierte Einträge im Verlauf abfangen. |
+
+#### Arbeitspakete
+
+Pakete derselben Welle laufen parallel und berühren keine gemeinsame Datei. Jedes Paket bringt Tests, Stories und die englischen Vorgabe-Labels seiner Bausteine mit; die deutschen Labels stehen schon. Ein Paket nutzt die Bausteine früherer Wellen über ihre Dateien, nicht über die Barrels.
+
+| Paket | Welle | Braucht | Dateien | Prüfung |
+| --- | --- | --- | --- | --- |
+| `A` Formularkern | 1 | – | `src/hooks/use-record-form.ts`, `src/hooks/form-context.tsx`, `src/hooks/use-leave-guard.tsx`, `src/molecules/Form.tsx`, `FormField.tsx`, `FormErrorSummary.tsx`, `SaveBar.tsx`, `src/next/index.ts` | Je Feld mit Erfolg und Fehler, ausdrücklich mit Fehlern vom Server und Übersicht, Verwerfen, Abfrage beim Verlassen, Cmd+S, abhängige Felder mit Hinweis, zod 3 und zod 4; `useGuardedRouter` und `useUrlDetail` gegen einen nachgestellten Router |
+| `B` Eingaben | 1 | – | `src/molecules/FieldInput.tsx`, `RichTextField.tsx`, `src/atoms/FileField.tsx`, `TagInput.tsx`, Unterpfad in `package.json` | Jeder Feldtyp findet seine Eingabe; `onCommit` an den richtigen Stellen; Form `chip`; `optionsFor`; zu große Datei; neues Schlagwort; Tastatur |
+| `C` Neue Feldtypen in der Liste | 1 | – | `src/lib/field-format.ts`, `collection-filter.ts`, `collection-describe.ts`, `collection-rows.ts`, `collection-state.ts`, `src/internal/data-table/cells.tsx`, `cell-format.ts`, `src/internal/collection/FilterEditor.tsx` | `richText` als Klartext in Zelle, Suche und Filter; `files` als Anzahl und Name, Filter leer und nicht leer; `optionsFor` im abhängigen Filter (`R-04`) |
+| `D` Felder am Datensatz und Vorgänge | 2 | A, B | `src/molecules/RecordField.tsx`, `RecordFields.tsx`, `src/organisms/RecordRows.tsx`, `ActionInputDialog.tsx`, `ActionInputForm.tsx`, `src/hooks/action-input-context.tsx`, `src/molecules/ActionButton.tsx`, `ActionMenu.tsx`, `src/templates/Page.tsx` | Ruhige und offene Form, Aktionen am Rand, gesperrtes und geleertes Feld, Kind-Zeilen anlegen, ändern, löschen mit Summen in beiden Speicherweisen, Aktion mit Eingabe aus Kopf und Menü |
+| `H` Verlauf | 2 | B | `src/organisms/RecordHistory.tsx` | Tage in einer Zeitzone, Filter, Änderung mit formatierten Werten, Mitteilung senden mit Fehler, Nachladen |
+| `F` Datensatzseite | 3 | D, H | `src/templates/RecordPage.tsx` | Alle Zonen, schmal; Tabs ab dem achten Abschnitt; Sprung aus der Übersicht in einen Tab; Blättern; beide Speicherweisen; Story mit Tabs |
+| `G` Formularseite und Dialog | 3 | D | `src/templates/FormPage.tsx`, `src/organisms/FormDialog.tsx` | Fehlerübersicht, Abbrechen mit Abfrage, Escape und Klick daneben mit Abfrage, Fuß bleibt sichtbar |
+| `I` Liste mit Detail | 3 | D | `src/templates/ListDetailPage.tsx`, `ListPage.tsx`, `src/organisms/DetailPanel.tsx`, `src/hooks/list-detail-context.tsx` | Öffnen, Schließen, Blatt schmal, Hinweis bei Mehrfachauswahl, vollständig öffnen, Abarbeiten mit Sprung |
+| `J` Freigabe | 4 | alle | `src/exports/*.ts`, `src/index.ts`, `src/collection.ts`, `README.md` | Barrel-Test; `@meimberg/ui/collection` exportiert `form.ts` und `record.ts` für Server-Aktionen |
+| `K1` Ticket und Vorschau | 5 | J | `src/examples/ticket/`, `src/examples/ticketliste/` | Sieben Abschnitte, Eigenschaftenspalte, Verlauf, Blättern, Speicherleiste mit Fehlern vom Server, zwei Vorgänge mit Eingabe, Arbeitszeiten als Kind-Sammlung; Ticketliste als `ListDetailPage` |
+| `K2` Auftrag | 5 | J | `src/examples/auftrag/` | Positionen als Kind-Zeilen mit Summen, ausdrücklich |
+| `K3` Ticket anlegen | 5 | J | `src/examples/ticket-anlegen/` | `FormPage` mit allen neuen Feldern und Abfrage beim Verlassen |
+| `K4` Aufgabe bearbeiten | 5 | J | `src/examples/aufgabenliste/` | `TaskDialog` auf Formularzustand: zwei Felder formatierter Text, abhängige Auswahlen, Eigenschaftenzeile, Nebenaktion |
+| `K5` Vorhaben, Detail | 5 | J | `src/examples/vorhaben/` | `RecordPage` je Feld mit Kennzahlen und zwei Kind-Sammlungen |
+| `L` Starter | 5 | J | `examples/next-starter/` | Datensatzseite je Feld und Formularseite; Build |
+| `M` Abschluss | 6 | alle | `docs/patterns/katalog.md`, `docs/migration-v4.md`, `.changeset/`, dieses Konzept, Vergleichsbilder | Stand in Katalog und Lücken 37 bis 41, `make visual` mit neuen Bildern, Changeset, Tag `v4.0.0-next.1` |
+
+#### Datensatzseite im Starter, je Feld
+
+Der Server lädt den Datensatz und seine Lage in der Liste; der Client bindet das Formular an eine Server-Aktion je Feld.
+
+```tsx
+// actions.ts
+'use server'
+export async function saveRequestField(id: string, name: string, value: unknown): Promise<FormSaveResult> {
+  const current = await loadRequest(id)
+  const parsed = requestSchema.safeParse({...formValuesOf(requestFields, current), [name]: value})
+  if (!parsed.success) return {ok: false, ...formErrorsFor(formErrorsFromIssues(parsed.error.issues), name)}
+  return {ok: true, record: await updateRequest(id, {[name]: value})}
+}
+
+// page.tsx, Server-Komponente: der Verweis aus der Liste trägt deren Adresse in `from`
+const snapshot = parseCollection(new URLSearchParams(from), {fields: requestFields, views})
+const paging = recordPaging(await requestIds(snapshot), id, {href: other => `/requests/${other}?from=${encodeURIComponent(from)}`})
+return <RequestRecord request={await loadRequest(id)} paging={paging} back={{href: `/requests?${from}`}} />
+
+// request-record.tsx, Client
+const form = useRecordForm({
+  fields: requestFields,
+  record: request,
+  recordKey: request.id,
+  schema: requestSchema,
+  save: {mode: 'field', saveField: ({name, value}) => saveRequestField(request.id, name, value)},
+})
+<RecordPage form={form} identifier={request.number} title={request.title} titleField="title" paging={paging} back={back}
+  sections={[{id: 'details', title: 'Details', fields: ['title', 'description', {field: 'due', actions: ['now', 'clear']}]}]}
+  properties={{fields: ['status', 'owner', 'priority']}} history={{entries: request.history}} />
+```
 
 ### Command-Palette und Tastatur
 

@@ -14,6 +14,7 @@ import {selectsMessages} from './areas/selects'
 import {badgesMessages} from './areas/badges'
 import {formsMessages} from './areas/forms'
 import {layoutMessages} from './areas/layout'
+import {recordsMessages} from './areas/records'
 
 export const deMessages: UiMessages = {
   ...coreMessages,
@@ -21,6 +22,7 @@ export const deMessages: UiMessages = {
   ...badgesMessages,
   ...formsMessages,
   ...layoutMessages,
+  ...recordsMessages,
 }
 
 export const de = {
