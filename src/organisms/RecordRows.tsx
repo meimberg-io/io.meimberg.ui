@@ -17,7 +17,7 @@
 // A table that numbers or moves its rows shows them in their own order: its
 // columns do not sort.
 
-import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode} from 'react'
 import {useFormState, useWatch} from 'react-hook-form'
 import {Button} from '../atoms/Button'
 import {recordFormShared, registerFormLabel, useResolvedRecordForm} from '../hooks/form-context'
@@ -248,6 +248,32 @@ export function RecordRows<Child extends object>({
     ;((cell as HTMLElement | undefined) ?? rowElement).focus()
   })
 
+  // The form focuses a field inside the rows by its dotted name (`positions.1.price`): it reveals the name, then
+  // focuses this wrapper, which hands the focus on to the cell, else to the row. The cards of a narrow screen keep it.
+  const focusTarget = useRef<{index: number; column: string | undefined} | null>(null)
+  const {registerReveal} = form
+  useEffect(
+    () =>
+      registerReveal(target => {
+        const [index, column] = target.startsWith(`${name}.`) ? target.slice(name.length + 1).split('.') : []
+        const position = Number(index)
+        focusTarget.current = index !== undefined && Number.isInteger(position) ? {index: position, column} : null
+      }),
+    [registerReveal, name],
+  )
+  const handFocusOn = (event: FocusEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return
+    const target = focusTarget.current
+    focusTarget.current = null
+    const row = target === null ? undefined : currentRows()[target.index]
+    if (target === null || row === undefined) return
+    const key = rowItemKey(rowIdAt(row, target.index))
+    const rowElement = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('tr[data-key]')).find(element => element.dataset.key === key)
+    if (rowElement === undefined) return
+    const cell = Array.from(rowElement.children).find(child => child instanceof HTMLElement && child.dataset.column === target.column)
+    ;((cell as HTMLElement | undefined) ?? rowElement).focus()
+  }
+
   const moveByKey = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!canMove || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
@@ -312,7 +338,7 @@ export function RecordRows<Child extends object>({
   const tableLabels = useMemo(() => ({rowCount: l.rowCount, rowCountOne: l.rowCountOne}), [l.rowCount, l.rowCountOne])
 
   return (
-    <div ref={register} tabIndex={-1} data-slot="record-rows" className="flex min-w-0 flex-col gap-2 outline-none" onKeyDownCapture={moveByKey}>
+    <div ref={register} tabIndex={-1} data-slot="record-rows" className="flex min-w-0 flex-col gap-2 outline-none" onKeyDownCapture={moveByKey} onFocus={handFocusOn}>
       <DataTable<Child>
         aria-label={ariaLabel}
         fields={tableFields}

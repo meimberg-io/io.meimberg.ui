@@ -16,14 +16,19 @@ const groups: SidebarNavGroup[] = [
   {items: [{label: 'Settings', href: '/settings'}]},
 ]
 
-const DESKTOP_WIDTH = 1024
 const MOBILE_WIDTH = 500
 
+/** The window width as `useIsMobile` reads it: through the media query of Tailwind's `max-md` (below 768 px). */
 function setViewport(width: number) {
-  Object.defineProperty(window, 'innerWidth', {configurable: true, writable: true, value: width})
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    query =>
+      ({media: query, matches: width < 768, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}}) as unknown as MediaQueryList,
+  )
 }
 
-afterEach(() => setViewport(DESKTOP_WIDTH))
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe('AppSidebar', () => {
   it('renders group labels, items, icons and badges', () => {

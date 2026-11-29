@@ -47,7 +47,9 @@ export const WithServerErrors: Story = {
   args: {ticketId: MY_OPEN.find(inClosedRelease)!},
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement)
-    // `userEvent.type` does not reach a controlled input in the browser of Storybook; the value comes as an input event.
+    // `userEvent.type` loses its text when the browser window has no system focus: Chrome then fires no focus event,
+    // user-event never wraps the field's value setter, and React's value tracker swallows the input event. The value
+    // comes as an input event instead.
     fireEvent.input(await canvas.findByLabelText('Kundenreferenz'), {target: {value: 'ALT-20417'}})
     await userEvent.click(await canvas.findByRole('button', {name: 'Speichern'}))
     const summary = await canvas.findByRole('alert', {}, {timeout: 3000})

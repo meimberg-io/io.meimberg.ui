@@ -188,6 +188,9 @@ export const SendingError: Story = {
   },
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement)
+    // `userEvent.type` loses its text when the browser window has no system focus: Chrome then fires no focus event,
+    // user-event never wraps the field's value setter, and React's value tracker swallows the input event. The value
+    // comes as an input event instead.
     fireEvent.input(canvas.getByRole('textbox'), {target: {value: 'Can we move the date to Wednesday?'}})
     await userEvent.click(canvas.getByRole('button', {name: /send|senden/i}))
   },

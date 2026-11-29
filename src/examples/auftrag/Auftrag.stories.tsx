@@ -24,16 +24,16 @@ export const FaultyPositions: Story = {
   args: {record: orderWithFaultyPositions},
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('grid', {name: 'Positionen'})
+    const positions = await canvas.findByRole('region', {name: 'Positionen'})
     fireEvent.keyDown(window, {key: 's', metaKey: true})
     const summary = await canvas.findByRole('alert', {}, {timeout: 3000})
     await expect(within(summary).getByRole('button', {name: /Umsetzung Händlerbereich und Bestellstrecke · Menge/})).toBeInTheDocument()
     await expect(within(summary).getByRole('button', {name: /Position 4 · Leistung/})).toBeInTheDocument()
-    // The form moves the focus to the first faulty position after the save; the story ends where it lands.
-    const grid = canvas.getByRole('grid', {name: 'Positionen'})
-    await waitFor(() => expect(grid.contains(document.activeElement)).toBe(true))
-    // Focus and the table's own scrolling settle in either order; the picture shows the positions in the middle.
-    grid.scrollIntoView({block: 'center'})
+    // The form moves the focus to the first faulty position: to its cell in the table, to the positions as cards.
+    const shown = within(positions).queryByRole('grid', {name: 'Positionen'}) ?? positions
+    await waitFor(() => expect(shown.contains(document.activeElement)).toBe(true))
+    // The picture shows the positions in the middle.
+    shown.scrollIntoView({block: 'center'})
   },
 }
 

@@ -37,7 +37,8 @@
 // button shows its icon and the number of filters; its label appears from
 // `sm`, so the search keeps its width on a phone. The pinned filters that are
 // chips stand at the top of the sheet. A toolbar narrower than its first row
-// takes the same form at any window width.
+// takes the same form at any window width. The server does not know the width:
+// it renders both forms and CSS shows the one that fits (`useScreenForm`).
 //
 // Padding and gaps follow the density of the collection's state; the controls
 // keep their size.
@@ -50,7 +51,6 @@ import {SearchInput} from '../atoms/SearchInput'
 import {useCollectionContext} from '../hooks/collection-context'
 import type {Collection} from '../hooks/use-collection'
 import {useListPageContext} from '../hooks/list-page-context'
-import {useIsMobile} from '../hooks/use-mobile'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {DisplayPanel} from '../internal/collection/DisplayPanel'
 import {FilterPanel} from '../internal/collection/FilterPanel'
@@ -59,6 +59,7 @@ import {filterableFields} from '../internal/collection/filters'
 import {defaultFilterMenuLabels, defaultToolbarLabels, fillLabel, type ToolbarLabels} from '../internal/collection/labels'
 import {useReportShownFilterFields} from '../internal/collection/shown-filters'
 import {useOverflow} from '../internal/collection/use-overflow'
+import {NARROW_FORM_CLASS, WIDE_FORM_CLASS, useScreenForm} from '../internal/screen-form'
 import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
 import type {CollectionDensity} from '../lib/collection'
@@ -211,7 +212,7 @@ function useToolbarFit(forms: number, labelledForms: number, signature: string) 
 }
 
 export function Toolbar(props: ToolbarProps) {
-  const isMobile = useIsMobile()
+  const screenForm = useScreenForm()
   const collection = useCollectionContext()
   const {aside} = useListPageContext()
   const shown = visibleActions(props.actions)
@@ -234,10 +235,21 @@ export function Toolbar(props: ToolbarProps) {
   // Only labels give way to the filters: the form with labels counts when the next one shows the same buttons as icons.
   const labelledForms = fits[1]?.iconOnly === true && fits[1].buttons === fits[0]!.buttons ? 1 : 0
   const fit = useToolbarFit(fits.length, labelledForms, signature)
-  // On a phone the narrow form stands whatever the width; its frame takes no part in the measurement.
-  if (isMobile) return <NarrowToolbar {...props} frameRef={noFrame} />
-  if (fit.form === fits.length) return <NarrowToolbar {...props} frameRef={fit.ref} />
-  return <WideToolbar {...props} fit={fits[fit.form]!} frameRef={fit.ref} onHiddenFilters={fit.reportHiddenFilters} />
+  // While both forms stand (server, hydration), CSS shows the one for the width.
+  const both = screenForm === 'both'
+  const wideProps = both ? {...props, className: cn(props.className, WIDE_FORM_CLASS)} : props
+  return (
+    <>
+      {/* On a phone the narrow form stands whatever the width; its frame takes no part in the measurement. */}
+      {screenForm !== 'wide' && <NarrowToolbar {...props} className={both ? cn(props.className, NARROW_FORM_CLASS) : props.className} frameRef={noFrame} />}
+      {screenForm !== 'narrow' &&
+        (fit.form === fits.length ? (
+          <NarrowToolbar {...wideProps} frameRef={fit.ref} />
+        ) : (
+          <WideToolbar {...wideProps} fit={fits[fit.form]!} frameRef={fit.ref} onHiddenFilters={fit.reportHiddenFilters} />
+        ))}
+    </>
+  )
 }
 
 /** The pinned fields the toolbar shows: filterable, and offered by their `filterWhen`. */

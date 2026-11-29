@@ -65,7 +65,9 @@ export const DialogWithErrors: Story = {
   render: startedWith('dialog-errors', {}, {kind: 'edit', id: 'task-33'}),
   play: async () => {
     const dialog = within(await within(document.body).findByRole('dialog', {name: edited.title}))
-    // `userEvent.type` does not reach a controlled input in the browser of Storybook; the value comes as an input event.
+    // `userEvent.type` loses its text when the browser window has no system focus: Chrome then fires no focus event,
+    // user-event never wraps the field's value setter, and React's value tracker swallows the input event. The value
+    // comes as an input event instead.
     fireEvent.input(dialog.getByRole('textbox', {name: 'Titel'}), {target: {value: sibling.title}})
     await userEvent.click(dialog.getByRole('button', {name: 'Speichern'}))
     const message = 'In dieser Liste gibt es schon eine Aufgabe mit diesem Titel.'

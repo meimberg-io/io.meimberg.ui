@@ -27,7 +27,16 @@ const withProviders: Decorator = (Story, context) => {
   return context.globals.locale === 'de' ? <UiI18nProvider {...de}>{story}</UiI18nProvider> : story
 }
 
+// A play function focuses and scrolls while the story renders. Text set in a fallback font grows once the web font
+// arrives, and the browser's scroll anchoring then lands the story at a position that depends on the frame the font
+// came in. The font (Latin and Latin Extended) is loaded before any story renders.
+const loadFont = async () => {
+  await document.fonts.load('1em "Inter Variable"', 'Aa\u0100')
+  return {}
+}
+
 const preview: Preview = {
+  loaders: [loadFont],
   parameters: {
     controls: {
       matchers: {

@@ -480,7 +480,9 @@ export const ExplicitWithServerErrors: Story = {
   render: () => <RequestPage save={{mode: 'explicit', submit: submitOnServer}} />,
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement)
-    // `userEvent.type` does not reach a controlled input in the browser of Storybook; the values come as input events.
+    // `userEvent.type` loses its text when the browser window has no system focus: Chrome then fires no focus event,
+    // user-event never wraps the field's value setter, and React's value tracker swallows the input event. The values
+    // come as input events instead.
     fireEvent.input(await canvas.findByLabelText('Cost centre'), {target: {value: 'CC-4999'}})
     fireEvent.input(canvas.getByLabelText('Supplier'), {target: {value: ''}})
     await userEvent.click(await canvas.findByRole('button', {name: 'Save'}))

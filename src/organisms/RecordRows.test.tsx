@@ -7,6 +7,7 @@ import {defineFields} from '../lib/fields'
 import type {FormSaveResult} from '../lib/form'
 import type {RecordRowChange, RecordRowsProps, RecordSave} from '../lib/record-components'
 import {Form} from '../molecules/Form'
+import {FormErrorSummary} from '../molecules/FormErrorSummary'
 import {SaveBar} from '../molecules/SaveBar'
 import {RecordRows} from './RecordRows'
 
@@ -164,15 +165,42 @@ describe('RecordRows saving explicitly', () => {
     await waitFor(() => expect(rowErrors()).toBeNull())
   })
 
-  it('shows errors of the server at the row they name, by the row label', async () => {
+  it('moves the focus to the faulty cell after a failed save, and there from the error overview', async () => {
     const user = userEvent.setup()
-    const submit = vi.fn(() => ({ok: false as const, fieldErrors: {'positions.0.amount': ['Exceeds the budget']}}))
-    render(<Harness save={explicit(submit)} rowLabel={row => row.description} />)
-    await editCell(user, 0, 'amount', 'Amount', '900')
+    const positions = [order.positions[0]!, {description: 'Truck', quantity: 1, amount: -5}]
+    function WithSummary() {
+      const form = useRecordForm<Order, OrderValues>({
+        fields: orderFields,
+        record: {...order, positions},
+        defaultValues: {title: order.title, positions},
+        schema,
+        save: explicit(),
+      })
+      return (
+        <Form form={form} aria-label="Order">
+          <FormErrorSummary />
+          <RecordRows<Position> name="positions" fields={positionFields} aria-label="Positions" />
+          <button type="button" onClick={() => void form.submit()}>
+            Save
+          </button>
+        </Form>
+      )
+    }
+    render(<WithSummary />)
     await user.click(screen.getByRole('button', {name: 'Save'}))
-    expect(await screen.findByText('Boxes · Amount: Exceeds the budget')).toBeInTheDocument()
-    expect(cell(0, 'amount').querySelector('[data-invalid]')).toHaveAttribute('title', 'Exceeds the budget')
-    expect(cell(0, 'amount')).toHaveTextContent('900')
+    await waitFor(() => expect(document.activeElement).toBe(cell(1, 'amount')))
+    const summary = await screen.findByRole('alert')
+    await user.click(within(summary).getByRole('button', {name: /Row 2 · Amount/}))
+    await waitFor(() => expect(document.activeElement).toBe(cell(1, 'amount')))
+  })
+
+  it('moves the focus to the faulty row when the error names no column of the table', async () => {
+    const user = userEvent.setup()
+    const submit = vi.fn(() => ({ok: false as const, fieldErrors: {'positions.1.notes': ['Not allowed']}}))
+    render(<Harness save={explicit(submit)} />)
+    await editCell(user, 0, 'amount', 'Amount', '120')
+    await user.click(screen.getByRole('button', {name: 'Save'}))
+    await waitFor(() => expect(document.activeElement).toBe(bodyRows()[1]))
   })
 })
 
