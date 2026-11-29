@@ -23,7 +23,7 @@ export const Short: Story = {
 export const Overflowing: Story = {
   name: 'Overflowing (scrolls at max-h-96)',
   render: () => (
-    <ScrollableContent>
+    <ScrollableContent label="Long content">
       <div className="space-y-3 body text-foreground">
         {Array.from({length: 24}, (_, i) => (
           <p key={i}>

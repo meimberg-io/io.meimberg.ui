@@ -34,6 +34,11 @@ export interface ListPageContextValue<Row> {
   aside?: ListPageAside
   /** The entry open beside the content, as in a list with detail (ST-02): the content marks it and keeps it in view. */
   openRowId?: string | null
+  /**
+   * The level of the heading the content stands under: the page title (1) or the section heading. The headings of
+   * the content (group labels, tile titles) take the levels below it. Default 2.
+   */
+  headingLevel?: number
 }
 
 export interface ListPageAside {

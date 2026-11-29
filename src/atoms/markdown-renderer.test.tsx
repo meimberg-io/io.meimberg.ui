@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {render, screen} from '@testing-library/react'
 import {renderToString} from 'react-dom/server'
+import {axeFindings} from '../internal/axe'
 import {MarkdownRenderer} from './markdown-renderer'
 
 describe('MarkdownRenderer', () => {
@@ -45,6 +46,20 @@ describe('MarkdownRenderer', () => {
     expect(checkboxes.length).toBe(2)
     expect(checkboxes[0]).not.toBeChecked()
     expect(checkboxes[1]).toBeChecked()
+  })
+
+  it('names each task checkbox after the text of its item and keeps it read-only', async () => {
+    const {container} = render(<MarkdownRenderer value={'- [x] Collect *sample* data\n- [ ] Get a review\n  - [ ] Nested step'} />)
+    expect(screen.getByRole('checkbox', {name: 'Collect sample data'})).toBeDisabled()
+    expect(screen.getByRole('checkbox', {name: 'Get a review'})).toBeDisabled()
+    expect(screen.getByRole('checkbox', {name: 'Nested step'})).toBeDisabled()
+    expect((await axeFindings(container)).map(finding => finding.id)).toEqual([])
+  })
+
+  it('names the task checkbox of a loose list item, whose text stands in a paragraph', () => {
+    render(<MarkdownRenderer value={'- [ ] First\n\n- [x] Second'} />)
+    expect(screen.getByRole('checkbox', {name: 'First'})).not.toBeChecked()
+    expect(screen.getByRole('checkbox', {name: 'Second'})).toBeChecked()
   })
 
   it('keeps relative URLs', () => {

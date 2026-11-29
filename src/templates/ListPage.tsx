@@ -158,7 +158,8 @@ export function ListPage<Row>({
   const asideState = useMemo(() => (hasAside ? {title, open: asideOpen, setOpen: setAsideOpen} : undefined), [hasAside, title, asideOpen])
   const {linkComponent} = page
   const context = useMemo<ListPageContextValue<Row>>(
-    () => ({rowActions, onRowOpen, rowHref, linkComponent, bulkActions, totals, fill: contentFills, sumsInContent, claimSums, aside: asideState, openRowId}),
+    // The content stands under the page title, an `h1`.
+    () => ({rowActions, onRowOpen, rowHref, linkComponent, bulkActions, totals, fill: contentFills, sumsInContent, claimSums, aside: asideState, openRowId, headingLevel: 1}),
     [rowActions, onRowOpen, rowHref, linkComponent, bulkActions, totals, contentFills, sumsInContent, claimSums, asideState, openRowId],
   )
   const {viewType, density} = collection.state

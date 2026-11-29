@@ -72,7 +72,7 @@ export function listEntries(root: ParentNode = document): HTMLElement[] {
 /** The labels of the group headers of a row list or a grid of tiles, in order, on the page or inside `root`. */
 export function listGroupLabels(root: ParentNode = document): string[] {
   return Array.from(root.querySelectorAll<HTMLElement>('[data-slot="group-header"]')).map(
-    header => header.querySelector('span[id], h3[id]')?.textContent ?? '',
+    header => header.querySelector('[data-slot="group-label"]')?.textContent ?? '',
   )
 }
 

@@ -321,6 +321,14 @@ describe('CollectionTiles', () => {
       expect(screen.getByRole('heading', {level: 4, name: 'Check backup'})).toBeInTheDocument()
     })
 
+    it('takes its heading levels from the outline around it: under the h1 of a list page, groups are h2 and tiles h3', () => {
+      const {collection} = setup({renderTile: parts}, {page: {headingLevel: 1}})
+      expect(screen.getByRole('heading', {level: 2, name: 'Check backup'})).toHaveAttribute('data-slot', 'tile-title')
+      act(() => collection().setGrouping('status'))
+      expect(screen.getByRole('heading', {level: 2, name: 'Done'})).toHaveAttribute('data-slot', 'group-label')
+      expect(screen.getByRole('heading', {level: 3, name: 'Check backup'})).toBeInTheDocument()
+    })
+
     it('names the link of a tile by its title', () => {
       setup({renderTile: parts, rowHref: ticket => `/tickets/${ticket.id}`})
       expect(within(tile('Check backup')).getByRole('link', {hidden: true})).toHaveAccessibleName('Check backup')

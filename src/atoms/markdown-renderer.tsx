@@ -81,7 +81,9 @@ export function MarkdownRenderer({value, format = 'markdown', typography = 'docu
   const client = useSyncExternalStore(subscribeNever, onClient, onServer)
   const html = format === 'html'
   const nodes = useMemo(() => (html && client ? hastOfHtml(value) : null), [html, client, value])
-  const rehypePlugins: Plugins = nodes === null ? [[rehypeSanitize, sanitizeSchema]] : [[rehypeReplaceTree, nodes], [rehypeSanitize, sanitizeSchema]]
+  const rehypePlugins: Plugins = nodes === null
+    ? [[rehypeSanitize, sanitizeSchema], rehypeTaskLabels]
+    : [[rehypeReplaceTree, nodes], [rehypeSanitize, sanitizeSchema], rehypeTaskLabels]
   return (
     <div data-slot="markdown" data-format={format} data-typography={typography} className={cn(DOCUMENT_TEXT, typography === 'damped' && DAMPED_TEXT, className)}>
       {html && nodes === null ? null : (
@@ -182,6 +184,50 @@ function hastOf(node: Node): HastNode | null {
     properties[property] = property === 'className' ? value.split(/\s+/).filter(Boolean) : BOOLEAN_PROPERTIES.has(property) ? true : value
   }
   return {type: 'element', tagName, properties, children: childrenOf(element)}
+}
+
+// --- Names of task checkboxes ---------------------------------------------------
+
+/**
+ * A rehype plugin that names the checkbox of each task list item after the item's own text, nested lists left out:
+ * the checkbox stands before the text, not in a label, and would otherwise have no accessible name. It runs after
+ * the sanitizer, so the name is never taken from markup the sanitizer drops.
+ */
+function rehypeTaskLabels() {
+  return (tree: {children: unknown[]}) => {
+    for (const node of tree.children) labelTasksIn(node as HastNode)
+  }
+}
+
+function labelTasksIn(node: HastNode) {
+  if (node.type !== 'element') return
+  if (node.tagName === 'li') {
+    const checkbox = taskCheckboxOf(node)
+    if (checkbox !== null) {
+      const name = ownTextOf(node).replace(/\s+/g, ' ').trim()
+      if (name !== '') checkbox.properties.ariaLabel = name
+    }
+  }
+  for (const child of node.children) labelTasksIn(child)
+}
+
+const isList = (node: HastNode) => node.type === 'element' && (node.tagName === 'ul' || node.tagName === 'ol')
+
+/** The checkbox of a list item: a direct child, or in the first paragraph of a loose list. */
+function taskCheckboxOf(item: HastElement): HastElement | null {
+  for (const child of item.children) {
+    if (child.type !== 'element' || isList(child)) continue
+    if (child.tagName === 'input') return child.properties.type === 'checkbox' ? child : null
+    if (child.tagName === 'p') return taskCheckboxOf(child)
+  }
+  return null
+}
+
+/** The text of a node without the text of nested lists. */
+function ownTextOf(node: HastNode): string {
+  if (node.type === 'text') return node.value
+  if (isList(node)) return ''
+  return node.children.map(ownTextOf).join('')
 }
 
 /** A rehype plugin that puts `nodes` in place of the (empty) tree the Markdown of an HTML value produced. */

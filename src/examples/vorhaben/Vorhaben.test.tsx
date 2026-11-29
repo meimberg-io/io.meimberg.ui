@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import {axeFindings} from '../../internal/axe'
 import {expectDataOnly, expectNoOwnMechanics, footerCount, listEntries, listGroupLabels, toolbar, toolbarCount} from '../test-support'
 import {undertakings} from './data'
 import {openTasks} from './fields'
@@ -42,6 +43,12 @@ describe('Vorhaben', () => {
     for (const undertaking of inFocus) expect(groups()[0]).toHaveTextContent(undertaking.title)
   })
 
+  it('keeps the outline of its headings without a skipped level', async () => {
+    render(<Vorhaben />)
+    expect(screen.getAllByRole('heading', {level: 2}).map(heading => heading.textContent)).toEqual(['Im Fokus', 'Weitere Vorhaben'])
+    expect((await axeFindings(document.body)).filter(finding => finding.id === 'heading-order')).toEqual([])
+  })
+
   it('marks the group in focus with a star before the label of the field and gives it wider tiles', () => {
     render(<Vorhaben />)
     const [focus, further] = groups()
@@ -71,8 +78,8 @@ describe('Vorhaben', () => {
   it('shows what a tile is made of', () => {
     render(<Vorhaben />)
     const first = listEntries().find(entry => entry.textContent?.includes(inFocus[0]!.title))!
-    // The group is an `h3`, so the title of a tile under it is an `h4`.
-    expect(within(first).getByRole('heading', {level: 4, name: inFocus[0]!.title})).toBeInTheDocument()
+    // Under the page's `h1` the group is an `h2`, so the title of a tile under it is an `h3`.
+    expect(within(first).getByRole('heading', {level: 3, name: inFocus[0]!.title})).toBeInTheDocument()
     expect(first).toHaveTextContent(inFocus[0]!.description)
     expect(first).toHaveTextContent('Läuft')
     expect(first).toHaveTextContent('Qualität')

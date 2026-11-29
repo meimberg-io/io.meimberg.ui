@@ -38,7 +38,7 @@ export const All: Story = {
         lead="Tailwind default breakpoints, one flow from 360 px to desktop — no separate tablet tier. Mobile is the base (no prefix), the desktop layout starts at md:. Components follow the same patterns: drawer navigation, tables → cards (DataTable), dialogs → bottom sheets (FormDialog), wrapping toolbars, collapsing grids."
       />
 
-      <h3 style={{fontSize: 13, fontWeight: 600, margin: '8px 0 12px'}}>Breakpoints</h3>
+      <h2 style={{fontSize: 13, fontWeight: 600, margin: '8px 0 12px'}}>Breakpoints</h2>
       <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
         {BREAKPOINTS.map(b => (
           <div key={b.prefix} style={{display: 'flex', alignItems: 'center', gap: 24}}>
@@ -61,7 +61,7 @@ export const All: Story = {
         ))}
       </div>
 
-      <h3 style={{fontSize: 13, fontWeight: 600, margin: '32px 0 12px'}}>Tap target</h3>
+      <h2 style={{fontSize: 13, fontWeight: 600, margin: '32px 0 12px'}}>Tap target</h2>
       <div style={{display: 'flex', alignItems: 'center', gap: 24}}>
         <div
           style={{

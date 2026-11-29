@@ -126,7 +126,7 @@ export function CollectionSection<Row>({
   )
   const {sumsInContent, claimSums} = useSumsClaim()
   const showFooter = footer ?? (hasAggregate && !sumsInContent)
-  const context = useMemo<ListPageContextValue<Row>>(() => ({sumsInContent, claimSums, bulkActions}), [sumsInContent, claimSums, bulkActions])
+  const context = useMemo<ListPageContextValue<Row>>(() => ({sumsInContent, claimSums, bulkActions, headingLevel}), [sumsInContent, claimSums, bulkActions, headingLevel])
   const activeKey = content === undefined ? undefined : Object.hasOwn(content, state.viewType) ? state.viewType : Object.keys(content)[0]
   const body = content === undefined ? children : activeKey === undefined ? null : content[activeKey]
   const sectionRef = useRef<HTMLElement>(null)

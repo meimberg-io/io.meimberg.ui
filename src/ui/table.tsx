@@ -2,14 +2,20 @@
 
 import * as React from "react";
 
+import { SCROLL_FOCUS, useScrolls } from "../internal/use-scrolls";
 import { cn } from "../lib/cn";
 
+// The frame scrolls a table wider than itself; while it does, the keyboard reaches it.
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
-  ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto">
-      <table ref={ref} className={cn("w-full caption-bottom body", className)} {...props} />
-    </div>
-  ),
+  ({ className, ...props }, ref) => {
+    const frameRef = React.useRef<HTMLDivElement>(null);
+    const scrolls = useScrolls(frameRef);
+    return (
+      <div ref={frameRef} tabIndex={scrolls ? 0 : undefined} className={cn("relative w-full overflow-auto", SCROLL_FOCUS)}>
+        <table ref={ref} className={cn("w-full caption-bottom body", className)} {...props} />
+      </div>
+    );
+  },
 );
 Table.displayName = "Table";
 

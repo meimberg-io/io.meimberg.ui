@@ -32,11 +32,11 @@ export const Default: Story = {
 }
 
 export const Filled: Story = {
-  args: {defaultValue: 'Product roadmap'},
+  args: {defaultValue: 'Product roadmap', 'aria-label': 'Project name'},
 }
 
 export const Disabled: Story = {
-  args: {defaultValue: 'Read-only', disabled: true},
+  args: {defaultValue: 'Read-only', disabled: true, 'aria-label': 'Project name'},
 }
 
 export const WithLeading: Story = {
@@ -49,6 +49,7 @@ export const WithLeading: Story = {
 export const WithTrailing: Story = {
   args: {
     defaultValue: 'Checking',
+    'aria-label': 'Workspace address',
     trailing: <Loader2 width={14} height={14} className="animate-spin" />,
   },
 }
@@ -73,6 +74,7 @@ export const TextareaFilled: Story = {
   args: {
     as: 'textarea',
     rows: 4,
+    'aria-label': 'Description',
     defaultValue:
       'A shared workspace for the team to collect tasks, documents and ideas from all the tools we use every day.',
   },

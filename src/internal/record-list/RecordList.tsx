@@ -33,6 +33,7 @@ import {ChevronRight, FolderInput} from '../../particles/icons'
 import {Card} from '../../ui/card'
 import {ContextMenu, ContextMenuContent, ContextMenuTrigger} from '../../ui/context-menu'
 import {Skeleton} from '../../ui/skeleton'
+import {useListPageContext} from '../../hooks/list-page-context'
 import {useHasLayout} from '../collection/use-has-layout'
 import {contextMenuActions} from '../data-table/BodyRows'
 import {isNavigationKey, nextIndex} from '../data-table/keyboard'
@@ -71,6 +72,10 @@ const FALLBACK_AREA_HEIGHT = 480
 const DEFAULT_MIN_TILE_WIDTH = '18rem'
 
 const ITEM_FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+
+/** The element of a heading by its level; below `h6` the outline has no deeper level. */
+const HEADING_TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const
+const headingIndexOf = (level: number) => Math.min(Math.max(level, 1), HEADING_TAGS.length) - 1
 
 const TONE_TEXT: Record<Tone, string> = {
   neutral: 'text-foreground',
@@ -242,6 +247,8 @@ interface EntryShared<Row> {
   onActivate: (key: string) => void
   /** The type step of an entry of a flow. */
   weightStep: (row: Row) => number
+  /** The level of the heading the list stands under; group labels and tile titles take the levels below it. */
+  headingLevel: number
   /** Ids of the rows whose move into another group has not settled yet. */
   moving: ReadonlySet<string>
   /** The row being dragged. */
@@ -299,6 +306,7 @@ function Entry<Row>({
   measureRef,
   onActivate,
   weightStep,
+  headingLevel,
   moving,
   draggedRow,
   drag,
@@ -433,8 +441,8 @@ function Entry<Row>({
         </>
       )
     } else {
-      // The tile's title is a heading below the group's heading, which is an `h3`.
-      const Title = group === null ? 'h3' : 'h4'
+      // The tile's title is a heading one level below the group's heading, or below the list's own heading.
+      const Title = HEADING_TAGS[headingIndexOf(headingLevel + (group === null ? 1 : 2))]
       const hasLeading = has(parts.leading)
       const hasMeta = meta.length > 0
       // Leading and meta share the first line of the head with checkbox and actions; the title then has a line of its
@@ -640,7 +648,7 @@ function groupLabelContext<Row>(item: GroupItem<Row>, group: RowListGroup<Row> |
   return {key: item.groupKey, rows: item.group.rows, label: group?.label ?? item.groupKey}
 }
 
-function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, gapBefore, layout, labels, selectable, selection, measureRef, onActivate, onToggle, props}: GroupHeaderProps<Row>) {
+function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, gapBefore, layout, labels, headingLevel, selectable, selection, measureRef, onActivate, onToggle, props}: GroupHeaderProps<Row>) {
   const {collapsed, groupKey} = item
   const ids = item.group.rows.map(props.getRowId)
   const context = groupLabelContext(item, group)
@@ -649,7 +657,7 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
   const summary = props.groupSummary?.(context)
   const hasSummary = summary != null && summary !== false
   // In a grid of tiles and in a flow a group is a section of the page: its label is a heading.
-  const Label = layout === 'rows' ? 'span' : 'h3'
+  const Label = layout === 'rows' ? 'span' : HEADING_TAGS[headingIndexOf(headingLevel + 1)]
   const actions = group && props.groupActions ? visibleActions(props.groupActions(group)) : []
   const direct = actions.find(action => action.primary)
   const inMenu = actions.filter(action => action !== direct)
@@ -767,6 +775,7 @@ function SkeletonEntries({layout, minTileWidth}: {layout: 'rows' | 'tiles' | 'fl
 
 export function RecordList<Row>(props: RecordListProps<Row>) {
   const {layout, labels, rows, getRowId, groups, maxHeight, loading = false, error = null, empty, className, slot} = props
+  const headingLevel = useListPageContext().headingLevel ?? 2
   const minTileWidth = props.minTileWidth ?? DEFAULT_MIN_TILE_WIDTH
   const scrollRef = useRef<HTMLDivElement>(null)
   const idPrefix = useId()
@@ -1088,6 +1097,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
     measureRef: virtualised ? virtual.virtualizer.measureElement : undefined,
     onActivate: setActiveKey,
     weightStep,
+    headingLevel,
     moving,
     draggedRow,
     drag,

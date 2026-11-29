@@ -1,7 +1,12 @@
 import {describe, expect, it, vi} from 'vitest'
 import {render, screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import {composeStories} from '@storybook/react-vite'
+import {axeFindings} from '../internal/axe'
 import {TextField} from './TextField'
+import * as stories from './TextField.stories'
+
+const {Default, Filled, Disabled, WithLeading, WithTrailing, WithLeadingAndTrailing, Textarea, TextareaFilled, Invalid} = composeStories(stories)
 
 describe('TextField', () => {
   it('renders as <input> by default with field-shell class', () => {
@@ -51,5 +56,14 @@ describe('TextField', () => {
   it('renders the bare input without slots', () => {
     const {container} = render(<TextField placeholder="x" />)
     expect(container.firstElementChild?.tagName).toBe('INPUT')
+  })
+})
+
+describe('TextField stories', () => {
+  // The single-field stories render a field without a FormField around it, so the story names it itself.
+  const single = {Default, Filled, Disabled, WithLeading, WithTrailing, WithLeadingAndTrailing, Textarea, TextareaFilled, Invalid}
+  it.each(Object.entries(single))('%s renders a field with an accessible name', async (_, Story) => {
+    const {container} = render(<Story />)
+    expect((await axeFindings(container)).map(finding => finding.id)).toEqual([])
   })
 })
