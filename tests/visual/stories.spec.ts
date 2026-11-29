@@ -106,6 +106,31 @@ async function openStory(page: Page, story: StoryEntry, scheme: string, density 
   await page.evaluate(() => document.fonts.ready)
   // Text measured before a web font arrived is measured again once it has: two frames let that render land.
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+  await finiteAnimationsDone(page)
+}
+
+/**
+ * Resolves once every finite CSS animation and transition has ended, such as
+ * the fade of a page or the colours of a theme that was just set. Screenshots
+ * and axe otherwise catch a frame in between. Endless animations (a spinner,
+ * a loading line) are left running.
+ */
+async function finiteAnimationsDone(page: Page, maxMs = 3000) {
+  // The page clock is fixed (`Date.now()` does not move), so the limit is one timer, not a comparison of times.
+  await page.evaluate(async max => {
+    const finite = () =>
+      document.getAnimations().filter(animation => animation.playState === 'running' && animation.effect?.getComputedTiming().endTime !== Infinity)
+    let expired = false
+    const limit = new Promise<void>(resolve =>
+      setTimeout(() => {
+        expired = true
+        resolve()
+      }, max),
+    )
+    for (let running = finite(); running.length > 0 && !expired; running = finite()) {
+      await Promise.race([Promise.all(running.map(animation => animation.finished.catch(() => undefined))), limit])
+    }
+  }, maxMs)
 }
 
 /**
