@@ -391,3 +391,69 @@ describe('applySearch', () => {
     expect(applySearch(data, names, 'ıstanbul', {locale: 'tr-TR'})).toHaveLength(1)
   })
 })
+
+describe('the types of S-04', () => {
+  interface Report {
+    id: string
+    notes: string | null
+    files: unknown
+    tags: string[]
+  }
+  const reportFields = defineFields<Report>([
+    {id: 'notes', label: 'Notes', type: 'richText'},
+    {id: 'files', label: 'Files', type: 'files'},
+    {
+      id: 'tags',
+      label: 'Tags',
+      type: 'multiSelect',
+      options: [{value: 'urgent', label: 'Urgent'}],
+      create: label => ({value: label, label}),
+      input: 'tags',
+    },
+  ])
+  const offer = {id: 'f1', name: 'Offer-2026.pdf'}
+  const photo = {id: 'f2', name: 'Pump photo.jpg'}
+  const reports: Report[] = [
+    {id: 'a', notes: 'The **pump** leaks at [the valve](https://example.com/valve).', files: [offer, photo], tags: ['urgent', 'night shift']},
+    {id: 'b', notes: '# Checked\n\nNothing *found*', files: [], tags: ['night shift']},
+    {id: 'c', notes: '---', files: null, tags: []},
+    {id: 'd', notes: null, files: [{id: 'x'}], tags: ['urgent']},
+  ]
+  const matching = (...filters: FilterCondition[]) => applyFilters(reports, reportFields, filters).map(row => row.id)
+  const found = (search: string) => applySearch(reports, reportFields, search, {locale: 'en-US'}).map(row => row.id)
+
+  it('filters rich text by its plain text, not by its Markdown', () => {
+    expect(matching(condition('notes', 'contains', 'pump leaks'))).toEqual(['a'])
+    expect(matching(condition('notes', 'contains', 'the valve'))).toEqual(['a'])
+    expect(matching(condition('notes', 'contains', '**'))).toEqual([])
+    expect(matching(condition('notes', 'contains', 'example.com'))).toEqual([])
+    expect(matching(condition('notes', 'notContains', 'nothing'))).toEqual(['a', 'c', 'd'])
+  })
+
+  it('counts rich text without plain text as empty', () => {
+    expect(matching(condition('notes', 'empty'))).toEqual(['c', 'd'])
+    expect(matching(condition('notes', 'notEmpty'))).toEqual(['a', 'b'])
+  })
+
+  it('filters files by whether there are any, and only so', () => {
+    expect(matching(condition('files', 'empty'))).toEqual(['b', 'c', 'd'])
+    expect(matching(condition('files', 'notEmpty'))).toEqual(['a'])
+    expect(isFilterValid(condition('files', 'contains', 'offer'), reportFields[1]!)).toBe(false)
+    expect(isFilterValid(condition('files', 'in', 'f1'), reportFields[1]!)).toBe(false)
+  })
+
+  it('filters a multi-select with `create` by its values, also by one that is no option', () => {
+    expect(matching(condition('tags', 'in', 'night shift'))).toEqual(['a', 'b'])
+    expect(matching(condition('tags', 'notIn', 'urgent'))).toEqual(['b', 'c'])
+  })
+
+  it('searches the plain text of rich text and the names of files', () => {
+    expect(found('pump valve')).toEqual(['a'])
+    expect(found('checked')).toEqual(['b'])
+    expect(found('**')).toEqual([])
+    expect(found('https')).toEqual([])
+    expect(found('offer-2026')).toEqual(['a'])
+    expect(found('photo.jpg')).toEqual(['a'])
+    expect(found('night')).toEqual(['a', 'b'])
+  })
+})

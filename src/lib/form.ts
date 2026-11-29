@@ -13,7 +13,7 @@ import type {ReactNode} from 'react'
 import type {Action} from './actions'
 import {isoDay} from './date-presets'
 import {isMissingFieldValue} from './field-format'
-import {getFieldValue, type FieldDefinition, type FieldOption} from './fields'
+import {getFieldValue, optionsForContext, type FieldDefinition, type FieldOption} from './fields'
 
 // --- Standard Schema ---------------------------------------------------------
 
@@ -258,8 +258,7 @@ export function isFieldLocked<Row>(field: FieldDefinition<Row>, values: Readonly
 
 /** The options of a `select` or `multiSelect` field while the values are `values`: `optionsFor` if given, else `options`. */
 export function fieldOptionsFor<Row>(field: FieldDefinition<Row>, values: Readonly<Record<string, unknown>>): FieldOption[] {
-  if (field.type !== 'select' && field.type !== 'multiSelect') return []
-  return field.optionsFor ? field.optionsFor(dependencyContextOf(field, values)) : field.options
+  return optionsForContext(field, dependencyContextOf(field, values))
 }
 
 /**
@@ -271,7 +270,7 @@ export function isDependentValueValid<Row>(field: FieldDefinition<Row>, value: u
   if (isMissingFieldValue(value)) return true
   if (field.isValidFor) return field.isValidFor(value, context)
   if (field.type === 'select' || field.type === 'multiSelect') {
-    const options = new Set((field.optionsFor ? field.optionsFor(context) : field.options).map(option => option.value))
+    const options = new Set(optionsForContext(field, context).map(option => option.value))
     return Array.isArray(value) ? value.every(entry => options.has(String(entry))) : options.has(String(value))
   }
   return false

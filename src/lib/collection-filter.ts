@@ -5,7 +5,7 @@ import {ME_TOKEN} from './collection'
 import type {FilterCondition} from './collection'
 import {datePresetId, isFilterValid} from './collection-state'
 import {resolveDateRangePreset, type WeekStart} from './date-presets'
-import {formatFieldText} from './field-format'
+import {fieldFilesOf, formatFieldText, richTextValueText} from './field-format'
 import {getFieldReference, getFieldValue, isSearchableField} from './fields'
 import type {FieldDefinition, FieldType} from './fields'
 
@@ -31,6 +31,12 @@ function isEmptyValue(value: unknown): boolean {
   if (Array.isArray(value)) return value.length === 0
   if (isRecord(value) && 'from' in value && 'to' in value) return value.from == null && value.to == null
   return false
+}
+
+/** Where a type reads emptiness from what it shows: rich text without plain text, a list without a file. */
+const EMPTY_TESTS: Partial<Record<FieldType, ValueTest>> = {
+  richText: value => richTextValueText(value) === '',
+  files: value => fieldFilesOf(value).length === 0,
 }
 
 /** `values` with `ME_TOKEN` replaced by the id of the current user; without a user the token is left out. */
@@ -137,13 +143,15 @@ function membershipTest(type: FieldType, condition: FilterCondition, options: Ap
 /** The test one condition puts on a field's value, or `null` when it cannot be evaluated. */
 function valueTest(type: FieldType, condition: FilterCondition, options: ApplyFiltersOptions): ValueTest | null {
   const {operator, values} = condition
-  if (operator === 'empty') return isEmptyValue
-  if (operator === 'notEmpty') return value => !isEmptyValue(value)
+  const empty = EMPTY_TESTS[type] ?? isEmptyValue
+  if (operator === 'empty') return empty
+  if (operator === 'notEmpty') return value => !empty(value)
   switch (type) {
     case 'text':
     case 'richText': {
       const needle = values[0].toLowerCase()
-      const text = (value: unknown) => (value == null ? '' : String(value)).toLowerCase()
+      const plain = type === 'richText' ? richTextValueText : (value: unknown) => (value == null ? '' : String(value))
+      const text = (value: unknown) => plain(value).toLowerCase()
       if (operator === 'contains') return value => text(value).includes(needle)
       if (operator === 'notContains') return value => !text(value).includes(needle)
       return value => text(value) === needle
@@ -179,7 +187,8 @@ function valueTest(type: FieldType, condition: FilterCondition, options: ApplyFi
 /**
  * The rows that meet every condition. Per field type:
  *
- * - `text`: `contains`, `notContains` and `eq` ignore case.
+ * - `text`: `contains`, `notContains` and `eq` ignore case. `richText`: the
+ *   same on its plain text (`richTextPlainText`), not on the Markdown.
  * - numeric types compare numbers; `between` includes both bounds. A row
  *   without a number meets `neq` only.
  * - `date`, `month`, `time` compare the ISO strings; `between` includes both
@@ -194,7 +203,8 @@ function valueTest(type: FieldType, condition: FilterCondition, options: ApplyFi
  *   stands for the id in the option `me`; without that option it names nobody.
  * - `boolean`: `is` with `true` or `false`; a missing value counts as false.
  * - `empty`, `notEmpty`: `null`, `undefined`, `''`, an empty array, a date
- *   range with neither end.
+ *   range with neither end; rich text without plain text, a `files` value
+ *   without a file.
  *
  * A condition that `isFilterValid` rejects is ignored. Without a condition
  * that applies, the result is the list as given.
@@ -265,11 +275,14 @@ export function resolveFilterTokens(filters: readonly FilterCondition[], options
 function plainTexts<Row>(field: FieldDefinition<Row>, value: unknown): string[] {
   switch (field.type) {
     case 'text':
-    case 'richText':
     case 'date':
     case 'month':
     case 'time':
       return [String(value)]
+    case 'richText': {
+      const text = richTextValueText(value)
+      return text === '' ? [] : [text]
+    }
     case 'number':
     case 'currency':
     case 'percent':
@@ -290,7 +303,7 @@ function plainTexts<Row>(field: FieldDefinition<Row>, value: unknown): string[] 
     case 'boolean':
       return []
     case 'files':
-      return Array.isArray(value) ? value.flatMap(file => (isRecord(file) && typeof file.name === 'string' ? [file.name] : [])) : []
+      return fieldFilesOf(value).map(file => file.name)
   }
 }
 
@@ -317,8 +330,9 @@ export interface ApplySearchOptions {
 /**
  * The rows in which every whitespace-separated term of `search` occurs,
  * ignoring case, in the text of at least one searchable field: the label of
- * an option or a record, text as it is, a number or a date in its plain form
- * and as the table shows it in `locale`. A field is searchable when
+ * an option or a record, text as it is, the plain text of rich text, the names
+ * of files, a number or a date in its plain form and as the table shows it in
+ * `locale`. A field is searchable when
  * `isSearchableField` says so; boolean fields have no text. For an empty
  * search the result is the list as given.
  */

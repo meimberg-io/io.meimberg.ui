@@ -1,19 +1,30 @@
 'use client'
 
-// FormField — Label/Hint/Beschreibung/Slot/Fehler in einheitlichem Spacing.
-// Konsumenten liefern das eigentliche Control als `children`.
+// FormField — label, hint, description, control and error in one spacing.
+// The caller passes the control as `children`.
 //
-// Label ↔ Control: Die Field-ID läuft auf zwei Wegen zum Control —
-//   1. per Context (`useFormFieldId`), den die DS-Controls (TextField,
-//      DatePicker, Select, …) lesen,
-//   2. per `cloneElement`, wenn das einzige Kind ein Element ohne eigene `id`
-//      ist und kein `htmlFor` gesetzt ist — damit funktionieren auch rohe
-//      `<input>`/`<textarea>`/`ui/input`.
-// Bringt das Kind eine eigene `id` mit, zeigt das Label darauf.
+// Label and control: the field id reaches the control in two ways —
+//   1. through context (`useFormFieldId`), which the library's controls
+//      (TextField, DatePicker, Select, …) read,
+//   2. through `cloneElement`, when the only child is an element without an
+//      `id` of its own and no `htmlFor` is set, so raw `<input>`, `<textarea>`
+//      and `ui/input` work as well.
+// A child with an `id` of its own is what the label points to.
+//
+// With `name` inside a `Form` the field binds to the form: it shows the
+// field's error from the schema and the server, the hint of a dependent field
+// (R-27), and a function as `children` receives the binding.
 
-import {Children, Fragment, cloneElement, createContext, isValidElement, useContext, useId} from 'react'
+import {Children, Fragment, cloneElement, createContext, isValidElement, useCallback, useContext, useId} from 'react'
 import type {ReactElement, ReactNode} from 'react'
+import {useController} from 'react-hook-form'
+import {recordFormShared, useRecordFormContext, type AnyRecordForm} from '../hooks/form-context'
+import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
+import {fillLabel} from '../internal/collection/labels'
+import type {FormFieldBinding, FormFieldBindingProps, RecordFieldLabels} from '../lib/record-components'
+
+export type {FormFieldBinding, FormFieldBindingProps} from '../lib/record-components'
 
 interface FormFieldContextValue {
   id: string
@@ -21,77 +32,130 @@ interface FormFieldContextValue {
 }
 const FormFieldContext = createContext<FormFieldContextValue | null>(null)
 
-/** Field-ID des umgebenden `<FormField>` — Controls setzen sie als `id`, wenn sie keine eigene haben. */
+/** Field id of the surrounding `<FormField>`; controls set it as their `id` when they have none of their own. */
 export function useFormFieldId(): string | undefined {
   return useContext(FormFieldContext)?.id
 }
 
 /**
- * Id des Labels im umgebenden `<FormField>` — für Controls, die kein beschriftbares Element sind
- * (z. B. `div role="combobox"`) und den Namen per `aria-labelledby` beziehen.
+ * Id of the label of the surrounding `<FormField>`, for controls that are not a labelable element (such as
+ * `div role="combobox"`) and take their name through `aria-labelledby`.
  */
 export function useFormFieldLabelId(): string | undefined {
   return useContext(FormFieldContext)?.labelId
 }
 
-/** Elemente, die ein `<label for>` selbst aktiviert; auf alles andere setzt das Label den Fokus. */
+/** Elements a `<label for>` activates itself; the label moves the focus to anything else. */
 const LABELABLE = 'input, select, textarea, button, meter, output, progress'
 
-export interface FormFieldProps {
-  /** Label-Text oder -Node. */
+/** The hints of a bound dependent field; app-wide they come from `recordField`. */
+export type FormFieldLabels = Pick<RecordFieldLabels, 'locked' | 'cleared'>
+
+const defaultLabels: FormFieldLabels = {
+  locked: 'Choose {field} first',
+  cleared: 'Cleared because {field} changed',
+}
+
+export interface FormFieldProps extends FormFieldBindingProps {
+  /** Label text or node. */
   label: ReactNode
-  /** Kleiner Hint rechts vom Label (z. B. „(optional)"). */
+  /** Small hint beside the label, e.g. "(optional)". */
   hint?: ReactNode
-  /** Roter Stern hinter dem Label (per CSS, nicht im Accessible Name). */
+  /** Red asterisk after the label (through CSS, not part of the accessible name). */
   required?: boolean
-  /** Fehlertext unter dem Control. */
+  /** Error text below the control; wins over the error of a bound field. */
   error?: ReactNode
-  /** Beschreibung unter dem Label, über dem Control. */
+  /** Description below the label, above the control. */
   description?: ReactNode
-  /** Das Control — i. d. R. ein DS-Control oder ein einzelnes `<input>`/`<textarea>`. */
-  children: ReactNode
   className?: string
-  /** Explizite Control-ID (wenn das Control tiefer verschachtelt ist). Sonst Kind-`id` oder `useId()`. */
+  /** Explicit control id, when the control sits deeper. Default: the child's `id`, else `useId()`. */
   htmlFor?: string
+  labels?: Partial<FormFieldLabels>
 }
 
 type IdProps = {id?: string}
 
-/** Das einzige Kind, wenn es ein echtes Element ist (kein Fragment, kein Text, keine Liste). */
+/** The only child when it is a real element (no fragment, no text, no list). */
 function singleElement(children: ReactNode): ReactElement<IdProps> | null {
   if (Children.count(children) !== 1 || !isValidElement<IdProps>(children)) return null
   return children.type === Fragment ? null : children
 }
 
-export function FormField({
-  label,
-  hint,
-  required,
-  error,
-  description,
-  children,
-  className,
-  htmlFor,
-}: FormFieldProps) {
+export function FormField(props: FormFieldProps) {
+  const form = useRecordFormContext()
+  if (props.name !== undefined && form !== null) return <BoundFormField {...props} name={props.name} form={form} />
+  if (typeof props.children === 'function') {
+    throw new Error('FormField with a function as children needs `name` inside a <Form>.')
+  }
+  return <FormFieldFrame {...props} content={props.children} />
+}
+
+function BoundFormField({form, name, children, error, labels, ...rest}: FormFieldProps & {name: string; form: AnyRecordForm}) {
+  const l = useLabels('recordField', defaultLabels, labels)
+  const {field, fieldState} = useController({name, control: form.methods.control})
+  const {setFieldValue, commitField, saveMode, isLocked, clearedBy, fields} = form
+  const locked = isLocked(name)
+  const definition = fields.find(candidate => candidate.id === name)
+  const dependsOnLabel = fields.find(candidate => candidate.id === definition?.dependsOn)?.label ?? ''
+  const cause = clearedBy(name)
+  const causeLabel = fields.find(candidate => candidate.id === cause)?.label ?? cause ?? ''
+  const fieldRef = field.ref
+  const ref = useCallback(
+    (element: HTMLElement | null) => {
+      fieldRef(element)
+      const elements = recordFormShared(form).elements
+      if (element === null) elements.delete(name)
+      else elements.set(name, element)
+    },
+    [fieldRef, form, name],
+  )
+  const fieldOnBlur = field.onBlur
+  const binding: FormFieldBinding = {
+    name,
+    value: field.value,
+    onChange: value => setFieldValue(name, value),
+    onBlur: () => {
+      fieldOnBlur()
+      if (saveMode === 'field') void commitField(name)
+    },
+    ref,
+    invalid: fieldState.error !== undefined,
+    disabled: locked,
+  }
+  const content = typeof children === 'function' ? children(binding) : children
+  const message = error ?? fieldState.error?.message
+  const note = locked
+    ? fillLabel(l.locked, {field: dependsOnLabel})
+    : cause !== null
+      ? fillLabel(l.cleared, {field: causeLabel})
+      : undefined
+  return <FormFieldFrame {...rest} error={message} note={note} content={content} />
+}
+
+interface FormFieldFrameProps extends Omit<FormFieldProps, 'children' | 'name' | 'labels'> {
+  content: ReactNode
+  /** A hint below the control while there is no error, e.g. why a dependent field is locked or was cleared. */
+  note?: string
+}
+
+function FormFieldFrame({label, hint, required, error, description, content: children, className, htmlFor, note}: FormFieldFrameProps) {
   const autoId = useId()
   const child = singleElement(children)
   const childId = child?.props.id
   const id = htmlFor ?? childId ?? autoId
   const labelId = `${autoId}-label`
-  // Mit explizitem `htmlFor` setzt der Caller die ID selbst (verschachteltes Control).
+  // With an explicit `htmlFor` the caller sets the id itself (a nested control).
   const content = child && childId == null && htmlFor == null ? cloneElement(child, {id}) : children
   return (
     <FormFieldContext.Provider value={{id, labelId}}>
       <div className={cn('min-w-0', className)}>
-        {/* Label-Text steht direkt als Kind — `getByLabelText('Title')`
-         *  matcht gegen den textContent. Der Required-Stern läuft per
-         *  CSS-`::after` (`form-field-required`), damit er nicht im
-         *  Accessible Name landet. */}
+        {/* The label text is a direct child, so `getByLabelText('Title')` matches its text content. The required
+         *  asterisk comes from CSS `::after` (`form-field-required`) and stays out of the accessible name. */}
         <label
           id={labelId}
           htmlFor={id}
           onClick={event => {
-            // Ein Control ohne beschriftbares Element (`div role="combobox"`) bekommt den Fokus vom Label.
+            // A control without a labelable element (`div role="combobox"`) gets the focus from the label.
             const target = document.getElementById(id)
             if (target && !target.matches(LABELABLE) && !event.defaultPrevented) target.focus()
           }}
@@ -104,7 +168,11 @@ export function FormField({
           <p className="caption text-muted-foreground mb-1.5 leading-relaxed">{description}</p>
         )}
         {content}
-        {error && <p className="caption text-destructive-text mt-1.5">{error}</p>}
+        {error ? (
+          <p className="caption text-destructive-text mt-1.5">{error}</p>
+        ) : (
+          note !== undefined && <p className="caption text-muted-foreground mt-1.5">{note}</p>
+        )}
       </div>
     </FormFieldContext.Provider>
   )

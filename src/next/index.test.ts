@@ -5,10 +5,11 @@ import type {CollectionSnapshot, CollectionState, CollectionView} from '../lib/c
 import {defineFields} from '../lib/fields'
 import {useCollection} from '../hooks/use-collection'
 import {localStorageViewsKey, useLocalStorageViews} from '../hooks/use-local-storage-views'
-import {useUrlCollection, type UseUrlCollectionOptions} from './index'
+import {registerLeaveGuard} from '../lib/leave-guard'
+import {useGuardedRouter, useUrlCollection, useUrlDetail, type UseUrlCollectionOptions} from './index'
 
 const navigation = vi.hoisted(() => {
-  const router = {replace: vi.fn(), push: vi.fn()}
+  const router = {replace: vi.fn(), push: vi.fn(), back: vi.fn(), forward: vi.fn()}
   return {router, pathname: '/tasks', query: ''}
 })
 
@@ -64,6 +65,8 @@ function arrive(href: string, rerender: () => void) {
 beforeEach(() => {
   navigation.router.replace.mockClear()
   navigation.router.push.mockClear()
+  navigation.router.back.mockClear()
+  navigation.router.forward.mockClear()
   navigation.pathname = '/tasks'
   navigation.query = ''
   window.location.hash = ''
@@ -436,3 +439,86 @@ describe('useUrlCollection', () => {
     expect(result.current.snapshot).toEqual(snapshot('all'))
   })
 })
+
+describe('useGuardedRouter', () => {
+  it('navigates at once without unsaved changes', async () => {
+    const {result} = renderHook(() => useGuardedRouter())
+    await expect(result.current.push('/tickets/2', {scroll: false})).resolves.toBe(true)
+    expect(navigation.router.push).toHaveBeenCalledWith('/tickets/2', {scroll: false})
+    await expect(result.current.back()).resolves.toBe(true)
+    expect(navigation.router.back).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks the leave guards first and stays when the user does', async () => {
+    let answer = false
+    const confirm = vi.fn(async () => answer)
+    const unregister = registerLeaveGuard({active: () => true, confirm})
+    const {result} = renderHook(() => useGuardedRouter())
+    await expect(result.current.replace('/tickets')).resolves.toBe(false)
+    await expect(result.current.forward()).resolves.toBe(false)
+    expect(navigation.router.replace).not.toHaveBeenCalled()
+    expect(navigation.router.forward).not.toHaveBeenCalled()
+
+    answer = true
+    await expect(result.current.replace('/tickets')).resolves.toBe(true)
+    expect(navigation.router.replace).toHaveBeenCalledWith('/tickets', undefined)
+    expect(confirm).toHaveBeenCalledTimes(3)
+    unregister()
+  })
+
+  it('keeps its result while the router stays', () => {
+    const {result, rerender} = renderHook(() => useGuardedRouter())
+    const first = result.current
+    rerender()
+    expect(result.current).toBe(first)
+  })
+})
+
+describe('useUrlDetail', () => {
+  it('reads the open entry from the address', () => {
+    navigation.query = 'view=open&open=T-1042'
+    const {result} = renderHook(() => useUrlDetail())
+    expect(result.current.openId).toBe('T-1042')
+  })
+
+  it('opens and closes an entry with router.replace, keeping every other parameter and the fragment', () => {
+    navigation.query = 'view=open'
+    window.location.hash = '#list'
+    const {result, rerender} = renderHook(() => useUrlDetail())
+    expect(result.current.openId).toBeNull()
+    act(() => result.current.onOpenIdChange('T-7'))
+    expect(lastHref()).toBe('/tasks?view=open&open=T-7#list')
+    expect(navigation.router.replace.mock.lastCall![1]).toEqual({scroll: false})
+    arrive(lastHref(), rerender)
+    expect(result.current.openId).toBe('T-7')
+
+    act(() => result.current.onOpenIdChange(null))
+    expect(lastHref()).toBe('/tasks?view=open#list')
+  })
+
+  it('writes with router.push and its own parameter when asked to', () => {
+    const {result} = renderHook(() => useUrlDetail({param: 'detail', history: 'push'}))
+    act(() => result.current.onOpenIdChange('T-7'))
+    expect(lastHref('push')).toBe('/tasks?detail=T-7')
+    expect(navigation.router.replace).not.toHaveBeenCalled()
+  })
+
+  it('does not navigate when the address already says it', () => {
+    navigation.query = 'open=T-7'
+    const {result} = renderHook(() => useUrlDetail())
+    act(() => result.current.onOpenIdChange('T-7'))
+    expect(navigation.router.replace).not.toHaveBeenCalled()
+  })
+
+  it('builds on a change of a collection on the page that is still on its way, and the other way round', () => {
+    const {result} = renderHook(() => ({collection: useUrlCollection(base), detail: useUrlDetail()}))
+    const params = () => Object.fromEntries(new URLSearchParams(lastHref().split('?')[1]))
+    act(() => result.current.collection.onSnapshotChange(snapshot('all', {search: 'router'})))
+    expect(params()).toEqual({q: 'router'})
+    act(() => result.current.detail.onOpenIdChange('2'))
+    expect(params()).toEqual({q: 'router', open: '2'})
+    act(() => result.current.collection.onSnapshotChange(snapshot('all', {search: 'printer'})))
+    expect(params()).toEqual({q: 'printer', open: '2'})
+  })
+})
+

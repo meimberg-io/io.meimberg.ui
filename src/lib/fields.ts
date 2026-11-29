@@ -133,7 +133,7 @@ interface FieldBase<Row> {
    * of the search. A `boolean` field has no text and is never searched.
    */
   searchable?: boolean
-  /** Default: true for `select`, `reference`, `person`, `boolean`, `date`, `month`; false otherwise. */
+  /** Default: true for `select`, `reference`, `person`, `boolean`, `date`, `month`; false otherwise. A `files` field is never groupable. */
   groupable?: boolean
   /** Whether the value may be changed in place. Default false. */
   editable?: boolean | ((row: Row) => boolean)
@@ -240,16 +240,22 @@ export interface SelectFieldDefinition<Row> extends FieldBase<Row> {
   options: FieldOption[]
   /**
    * The options while the field this one depends on (`dependsOn`) holds `context`, e.g. the lists of one area.
-   * In a form `context` holds that field's value, in a filter the values of its condition. Default `options`.
+   * In a form `context` holds that field's value, in a filter the values its conditions select (`in`, `eq`, `is`).
+   * Default `options`.
+   *
+   * `options` holds every value the field can take, and `optionsFor` returns a subset of it: a cell, a chip, a
+   * group header and the description of a filter name a value through `options`, without a context. Outside
+   * production a value that is not among `options` is reported once on the console.
    */
   optionsFor?: (context: Record<string, unknown>) => FieldOption[]
   /** `chips` shows a pinned filter as one toggle per option; fitting for a handful of options. */
   filterAs?: FieldFilterPresentation
   /**
    * `multiSelect`: lets the user add a value that is not among the options, e.g. a new tag. Receives the typed
-   * text and returns the option it stands for; the editor shows that option until `options` hold it.
+   * text and returns the option it stands for; the editor shows that option until `options` hold it. `null` or a
+   * rejection means it could not be created: the editor says so and keeps the text.
    */
-  create?: (label: string) => FieldOption | Promise<FieldOption>
+  create?: (label: string) => FieldOption | null | Promise<FieldOption | null>
   /**
    * `multiSelect`: how a form edits the value. `list` opens the options with a check box each, `tags` is a text
    * input with suggestions that adds a chip per value. Default `tags` with `create`, `list` without.
@@ -281,14 +287,29 @@ export interface BooleanFieldDefinition<Row> extends FieldBase<Row> {
   filterAs?: FieldFilterPresentation
 }
 
+/** What an upload receives besides the files: where it reports progress and the signal that cancels it. */
+export interface FieldUploadOptions {
+  /** Reports how much of the upload is done, from 0 to 1. */
+  onProgress: (fraction: number) => void
+  /** Aborted when the user cancels the upload; the field then drops the file whatever the upload answers. */
+  signal: AbortSignal
+}
+
+/**
+ * Uploads files and returns them as stored. An upload that takes one argument works too; it shows no progress and
+ * cannot be cancelled on the server.
+ */
+export type FieldUpload = (files: File[], options: FieldUploadOptions) => Promise<FieldFile[]>
+
 /** The value is a list of `FieldFile`. The app uploads and stores the files; the field lists and removes them. */
 export interface FilesFieldDefinition<Row> extends FieldBase<Row> {
   type: 'files'
   /**
-   * Uploads the files the user chose and returns them as stored. Without it the field lists and removes files but
-   * offers none to add. A rejection with an `Error` shows its message at the field.
+   * Uploads the files the user chose and returns them as stored. The input calls it once per file, so each file shows
+   * its own progress and error. Without it the field lists and removes files but offers none to add. A rejection with
+   * an `Error` shows its message at the file.
    */
-  upload?: (files: File[]) => Promise<FieldFile[]>
+  upload?: FieldUpload
   /** Accepted types as for `<input accept>`, e.g. `image/*,.pdf`. */
   accept?: string
   /** Default true. */
@@ -333,8 +354,9 @@ export function isNumericField<Row>(field: FieldDefinition<Row>): field is Numer
   return NUMERIC_TYPES.has(field.type)
 }
 
+/** Whether rows may be grouped by the field: `groupable` when set, else by type; never a `files` field. */
 export function isGroupableField<Row>(field: FieldDefinition<Row>): boolean {
-  return field.groupable ?? GROUPABLE_TYPES.has(field.type)
+  return field.type !== 'files' && (field.groupable ?? GROUPABLE_TYPES.has(field.type))
 }
 
 const DEFAULT_WRAP_LINES = 2
@@ -342,7 +364,7 @@ const MAX_WRAP_LINES = 10
 
 /** The number of lines a table cell of the field shows; 1 for a field that does not wrap. */
 export function wrapLinesOf<Row>(field: FieldDefinition<Row>): number {
-  if (field.type !== 'text' || field.wrap === undefined || field.wrap === false) return 1
+  if ((field.type !== 'text' && field.type !== 'richText') || field.wrap === undefined || field.wrap === false) return 1
   if (field.wrap === true) return DEFAULT_WRAP_LINES
   return Number.isFinite(field.wrap) ? Math.min(MAX_WRAP_LINES, Math.max(1, Math.floor(field.wrap))) : 1
 }
@@ -363,6 +385,32 @@ export function filterPresentationOf<Row>(field: FieldDefinition<Row>): FieldFil
     default:
       return 'menu'
   }
+}
+
+const reportedOptions = new Set<string>()
+
+/**
+ * The options of a `select` or `multiSelect` field while the field it depends on holds `context`: what `optionsFor`
+ * returns, else `options`; empty for any other field. Outside production an option that is not among `options`
+ * is reported once per field and value.
+ */
+export function optionsForContext<Row>(field: FieldDefinition<Row>, context: Record<string, unknown>): FieldOption[] {
+  if (field.type !== 'select' && field.type !== 'multiSelect') return []
+  if (field.optionsFor === undefined) return field.options
+  const options = field.optionsFor(context)
+  if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') {
+    const known = new Set(field.options.map(option => option.value))
+    for (const option of options) {
+      const key = JSON.stringify([field.id, option.value])
+      if (known.has(option.value) || reportedOptions.has(key)) continue
+      reportedOptions.add(key)
+      console.warn(
+        `[@meimberg/ui] optionsFor of field "${field.id}" returned the value "${option.value}", which is not among its options. ` +
+          'Add it to `options`: cells, chips and filter descriptions name a value through `options`.',
+      )
+    }
+  }
+  return options
 }
 
 /** Whether the field may be a column; `false` only with `column: false`. */

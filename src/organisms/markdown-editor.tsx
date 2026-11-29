@@ -86,9 +86,33 @@ interface Props {
   onChange: (markdown: string) => void
   placeholder?: string
   disabled?: boolean
+  /** Default `full`; `basic` keeps marks, lists, links, undo and redo. */
+  toolbar?: 'full' | 'basic'
+  /** Lines the writing area is high at least. Default: 8rem. */
+  minRows?: number
+  /** Puts the cursor at the end of the text once the editor is ready. */
+  autoFocus?: boolean
+  /** Id of the writing area, for a `<label for>`. */
+  id?: string
+  'aria-label'?: string
+  'aria-labelledby'?: string
+  'aria-describedby'?: string
+  invalid?: boolean
   className?: string
   labels?: Partial<MarkdownEditorLabels>
 }
+
+const AREA_CLASS = cn(
+  'prose prose-sm dark:prose-invert max-w-none',
+  'min-h-[8rem] px-3 py-2 outline-none',
+  'prose-headings:font-semibold prose-p:my-2',
+  'prose-code:bg-surface-2 prose-code:px-1 prose-code:py-0.5 prose-code:rounded',
+  'prose-pre:bg-surface-2 prose-pre:text-foreground prose-img:rounded-lg',
+)
+
+// One line of `prose-sm` plus the area's vertical padding.
+const ROW_HEIGHT_REM = 1.75
+const AREA_PADDING_REM = 1
 
 function getMarkdown(editor: Editor): string {
   const storage = editor.storage as unknown as { markdown?: MarkdownStorage }
@@ -148,11 +172,27 @@ const TableRowMd = TableRow.extend({ addStorage() { return { ...this.parent?.(),
 const TableHeaderMd = TableHeader.extend({ addStorage() { return { ...this.parent?.(), markdown: noopSerializer } } })
 const TableCellMd = TableCell.extend({ addStorage() { return { ...this.parent?.(), markdown: noopSerializer } } })
 
-export function MarkdownEditor({ value, onChange, placeholder, disabled, className, labels }: Props) {
+export function MarkdownEditor({
+  value,
+  onChange,
+  placeholder,
+  disabled,
+  toolbar = 'full',
+  minRows,
+  autoFocus = false,
+  id,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
+  invalid = false,
+  className,
+  labels,
+}: Props) {
   const l = useLabels('markdownEditor', defaultLabels, labels)
   const editor = useEditor({
     immediatelyRender: false,
     editable: !disabled,
+    autofocus: autoFocus ? 'end' : false,
     extensions: [
       StarterKit.configure({ link: false }),
       Link.configure({
@@ -181,15 +221,7 @@ export function MarkdownEditor({ value, onChange, placeholder, disabled, classNa
       onChange(getMarkdown(editor))
     },
     editorProps: {
-      attributes: {
-        class: cn(
-          'prose prose-sm dark:prose-invert max-w-none',
-          'min-h-[8rem] px-3 py-2 outline-none',
-          'prose-headings:font-semibold prose-p:my-2',
-          'prose-code:bg-surface-2 prose-code:px-1 prose-code:py-0.5 prose-code:rounded',
-          'prose-pre:bg-surface-2 prose-pre:text-foreground prose-img:rounded-lg',
-        ),
-      },
+      attributes: { class: AREA_CLASS },
     },
   })
 
@@ -200,9 +232,26 @@ export function MarkdownEditor({ value, onChange, placeholder, disabled, classNa
     }
   }, [value, editor])
 
+  useEffect(() => {
+    if (editor && !editor.isDestroyed && editor.isEditable === Boolean(disabled)) editor.setEditable(!disabled)
+  }, [editor, disabled])
+
+  // The writing area is a multi-line text box named by the field around it.
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return
+    const named: Record<string, string> = { class: AREA_CLASS, role: 'textbox', 'aria-multiline': 'true' }
+    if (id !== undefined) named.id = id
+    if (ariaLabel !== undefined) named['aria-label'] = ariaLabel
+    if (ariaLabelledBy !== undefined) named['aria-labelledby'] = ariaLabelledBy
+    if (ariaDescribedBy !== undefined) named['aria-describedby'] = ariaDescribedBy
+    if (invalid) named['aria-invalid'] = 'true'
+    if (minRows !== undefined) named.style = `min-height: ${minRows * ROW_HEIGHT_REM + AREA_PADDING_REM}rem`
+    editor.setOptions({ editorProps: { ...editor.options.editorProps, attributes: named } })
+  }, [editor, id, ariaLabel, ariaLabelledBy, ariaDescribedBy, invalid, minRows])
+
   return (
-    <div className={cn('rounded-md border border-input bg-background', className)}>
-      <Toolbar editor={editor} disabled={disabled} labels={l} />
+    <div className={cn('rounded-md border border-input bg-background', invalid && 'border-destructive', className)}>
+      <Toolbar editor={editor} disabled={disabled} basic={toolbar === 'basic'} labels={l} />
       <div className='border-t border-border/40'>
         <EditorContent editor={editor} placeholder={placeholder} />
       </div>
@@ -219,7 +268,7 @@ interface UrlPrompt {
   hasExisting: boolean
 }
 
-function Toolbar({ editor, disabled, labels: l }: { editor: Editor | null; disabled?: boolean; labels: MarkdownEditorLabels }) {
+function Toolbar({ editor, disabled, basic = false, labels: l }: { editor: Editor | null; disabled?: boolean; basic?: boolean; labels: MarkdownEditorLabels }) {
   const [prompt, setPrompt] = useState<UrlPrompt | null>(null)
   if (!editor) {
     return <div className='h-10 border-b border-border/40' />
@@ -261,21 +310,33 @@ function Toolbar({ editor, disabled, labels: l }: { editor: Editor | null; disab
           <ToolbarButton onClick={() => editor.chain().focus().toggleBold().run()}        active={editor.isActive('bold')}        disabled={!can} title={l.bold}><Bold className='size-4' /></ToolbarButton>
           <ToolbarButton onClick={() => editor.chain().focus().toggleItalic().run()}      active={editor.isActive('italic')}      disabled={!can} title={l.italic}><Italic className='size-4' /></ToolbarButton>
           <ToolbarButton onClick={() => editor.chain().focus().toggleCode().run()}        active={editor.isActive('code')}        disabled={!can} title={l.inlineCode}><Code className='size-4' /></ToolbarButton>
-          <Divider />
-          <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} active={editor.isActive('heading', { level: 1 })} disabled={!can} title={l.heading1}><Heading1 className='size-4' /></ToolbarButton>
-          <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} active={editor.isActive('heading', { level: 2 })} disabled={!can} title={l.heading2}><Heading2 className='size-4' /></ToolbarButton>
-          <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} active={editor.isActive('heading', { level: 3 })} disabled={!can} title={l.heading3}><Heading3 className='size-4' /></ToolbarButton>
+          {!basic && (
+            <>
+              <Divider />
+              <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} active={editor.isActive('heading', { level: 1 })} disabled={!can} title={l.heading1}><Heading1 className='size-4' /></ToolbarButton>
+              <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} active={editor.isActive('heading', { level: 2 })} disabled={!can} title={l.heading2}><Heading2 className='size-4' /></ToolbarButton>
+              <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} active={editor.isActive('heading', { level: 3 })} disabled={!can} title={l.heading3}><Heading3 className='size-4' /></ToolbarButton>
+            </>
+          )}
           <Divider />
           <ToolbarButton onClick={() => editor.chain().focus().toggleBulletList().run()}  active={editor.isActive('bulletList')}  disabled={!can} title={l.bulletList}><List className='size-4' /></ToolbarButton>
           <ToolbarButton onClick={() => editor.chain().focus().toggleOrderedList().run()} active={editor.isActive('orderedList')} disabled={!can} title={l.orderedList}><ListOrdered className='size-4' /></ToolbarButton>
           <ToolbarButton onClick={() => editor.chain().focus().toggleTaskList().run()}    active={editor.isActive('taskList')}    disabled={!can} title={l.taskList}><ListChecks className='size-4' /></ToolbarButton>
-          <ToolbarButton onClick={() => editor.chain().focus().toggleBlockquote().run()}  active={editor.isActive('blockquote')}  disabled={!can} title={l.blockquote}><Quote className='size-4' /></ToolbarButton>
-          <ToolbarButton onClick={() => editor.chain().focus().toggleCodeBlock().run()}   active={editor.isActive('codeBlock')}   disabled={!can} title={l.codeBlock}><Code2 className='size-4' /></ToolbarButton>
+          {!basic && (
+            <>
+              <ToolbarButton onClick={() => editor.chain().focus().toggleBlockquote().run()}  active={editor.isActive('blockquote')}  disabled={!can} title={l.blockquote}><Quote className='size-4' /></ToolbarButton>
+              <ToolbarButton onClick={() => editor.chain().focus().toggleCodeBlock().run()}   active={editor.isActive('codeBlock')}   disabled={!can} title={l.codeBlock}><Code2 className='size-4' /></ToolbarButton>
+            </>
+          )}
           <Divider />
           <ToolbarButton onClick={openLinkPrompt} active={editor.isActive('link')} disabled={!can} title={l.link}><LinkIcon className='size-4' /></ToolbarButton>
-          <ToolbarButton onClick={() => setPrompt({ kind: 'image', initial: 'https://', hasExisting: false })} disabled={!can} title={l.image}><ImageIcon className='size-4' /></ToolbarButton>
-          <ToolbarButton onClick={insertTable}  disabled={!can} title={l.table}><TableIcon className='size-4' /></ToolbarButton>
-          <ToolbarButton onClick={() => editor.chain().focus().setHorizontalRule().run()} disabled={!can} title={l.horizontalRule}><Minus className='size-4' /></ToolbarButton>
+          {!basic && (
+            <>
+              <ToolbarButton onClick={() => setPrompt({ kind: 'image', initial: 'https://', hasExisting: false })} disabled={!can} title={l.image}><ImageIcon className='size-4' /></ToolbarButton>
+              <ToolbarButton onClick={insertTable}  disabled={!can} title={l.table}><TableIcon className='size-4' /></ToolbarButton>
+              <ToolbarButton onClick={() => editor.chain().focus().setHorizontalRule().run()} disabled={!can} title={l.horizontalRule}><Minus className='size-4' /></ToolbarButton>
+            </>
+          )}
           <Divider />
           <ToolbarButton onClick={() => editor.chain().focus().undo().run()} disabled={!can || !editor.can().undo()} title={l.undo}><Undo className='size-4' /></ToolbarButton>
           <ToolbarButton onClick={() => editor.chain().focus().redo().run()} disabled={!can || !editor.can().redo()} title={l.redo}><Redo className='size-4' /></ToolbarButton>

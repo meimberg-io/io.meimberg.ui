@@ -11,8 +11,8 @@ import {cn} from '../../lib/cn'
 import {getFieldTone, isNumericField, type FieldDefinition, type FieldReference} from '../../lib/fields'
 import {EMPTY_VALUE} from '../../lib/format'
 import type {Tone} from '../../lib/variants'
-import {Check} from '../../particles/icons'
-import {findOption, formatFieldText, initialsOf, isMissingValue, type CellFormatOptions} from './cell-format'
+import {Check, Paperclip} from '../../particles/icons'
+import {fieldFilesOf, findOption, formatFieldText, initialsOf, isMissingValue, richTextValueText, type CellFormatOptions} from './cell-format'
 import {lineClampStyle} from './table-styles'
 import type {DataTableCellContext} from './types'
 
@@ -116,6 +116,18 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, tabba
         </button>
       )
     }
+    case 'richText': {
+      const text = richTextValueText(value)
+      if (text === '') return <MissingValue />
+      const wraps = lines === 'all' || (lines !== undefined && lines > 1)
+      return (
+        <span data-lines={wraps ? lines : undefined} className={cn(wraps && 'break-words')} style={typeof lines === 'number' && lines > 1 ? lineClampStyle(lines) : undefined}>
+          {text}
+        </span>
+      )
+    }
+    case 'files':
+      return <FilesValue value={value} />
     case 'select': {
       const option = findOption(field, value)
       return <Badge tone={option?.tone ?? 'neutral'}>{option?.label ?? String(value)}</Badge>
@@ -155,4 +167,29 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, tabba
     default:
       return <span className={tone && TONE_TEXT[tone]}>{formatFieldText(field, value, format)}</span>
   }
+}
+
+/**
+ * The first file by name and the number of the others. The visible text is a summary; assistive technology reads
+ * the full list, and the pointer shows it as a tooltip.
+ */
+function FilesValue({value}: {value: unknown}) {
+  const files = fieldFilesOf(value)
+  const first = files[0]
+  if (first === undefined) return <MissingValue />
+  const names = files.map(file => file.name)
+  return (
+    <span data-slot="files-value" className="inline-flex max-w-full items-center" title={names.join('\n')}>
+      <span aria-hidden className="inline-flex min-w-0 items-center gap-1.5">
+        <Paperclip className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className="truncate">{first.name}</span>
+        {files.length > 1 && <span className="shrink-0 text-muted-foreground tabular-nums">+{files.length - 1}</span>}
+      </span>
+      <ul className="sr-only">
+        {names.map((name, index) => (
+          <li key={index}>{name}</li>
+        ))}
+      </ul>
+    </span>
+  )
 }

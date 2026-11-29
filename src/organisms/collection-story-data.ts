@@ -136,6 +136,49 @@ export const serviceRequestFields = makeFields(false)
 /** The same fields with the owner depending on the team (R-04). */
 export const dependentServiceRequestFields = makeFields(true)
 
+/** The categories of a request by team; a category field depends on the team and offers only these (R-04). */
+export const CATEGORY_OPTIONS_BY_TEAM: Record<string, FieldOption[]> = {
+  'service-desk': [{value: 'accounts', label: 'Accounts'}, {value: 'phones', label: 'Phones'}],
+  infrastructure: [{value: 'network', label: 'Network'}, {value: 'servers', label: 'Servers'}],
+  workplace: [{value: 'desks', label: 'Desks'}, {value: 'printers', label: 'Printers'}],
+  applications: [{value: 'erp', label: 'ERP'}, {value: 'crm', label: 'CRM'}],
+}
+
+const ALL_CATEGORIES = Object.values(CATEGORY_OPTIONS_BY_TEAM).flat()
+
+/**
+ * Title and team with the field types of a record: notes as Markdown, the files of a request, and a category that
+ * depends on the team and shows a pinned filter as chips. Billable requests carry an offer, every fifth a photo as well.
+ */
+export const recordServiceRequestFields: FieldDefinition<ServiceRequest>[] = defineFields<ServiceRequest>([
+  ...serviceRequestFields.filter(field => field.id === 'title' || field.id === 'team'),
+  {
+    id: 'notes',
+    label: 'Notes',
+    type: 'richText',
+    value: row => `**Visit** for [${row.title}](https://example.com/requests/${row.id})${row.billable ? '\n\n- Bill the *hours*' : ''}`,
+  },
+  {
+    id: 'files',
+    label: 'Files',
+    type: 'files',
+    value: row => [
+      ...(row.billable ? [{id: `${row.id}-offer`, name: `Offer ${row.id}.pdf`}] : []),
+      ...(Number(row.id.slice(3)) % 5 === 0 ? [{id: `${row.id}-photo`, name: `Photo ${row.id}.jpg`}] : []),
+    ],
+  },
+  {
+    id: 'category',
+    label: 'Category',
+    type: 'select',
+    dependsOn: 'team',
+    filterAs: 'chips',
+    options: ALL_CATEGORIES,
+    optionsFor: context => (Array.isArray(context.team) ? (context.team as string[]).flatMap(team => CATEGORY_OPTIONS_BY_TEAM[team] ?? []) : ALL_CATEGORIES),
+    value: row => CATEGORY_OPTIONS_BY_TEAM[row.team]?.[row.billable ? 0 : 1]?.value ?? null,
+  },
+])
+
 /**
  * The same fields with the filters of status, priority, owner, due date and billable shown as chips, a due date
  * that groups by how far it is from today, and titles that break into two lines.

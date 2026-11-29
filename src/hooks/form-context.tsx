@@ -1,0 +1,101 @@
+'use client'
+
+// The form of the surrounding `Form`, for the components that bind to it by
+// name (`FormField`, `FormErrorSummary`, `SaveBar` and the record components),
+// and what those components share about one form without being part of its
+// public type.
+
+import {createContext, useContext, useLayoutEffect, type ReactNode} from 'react'
+import type {FieldValues} from 'react-hook-form'
+import {recordSectionLayout, type RecordSection, type RecordSectionLayout} from '../lib/record'
+import type {FormLabels, RecordForm} from '../lib/record-components'
+
+/** A form whose value types are unknown to the reader. */
+export type AnyRecordForm = RecordForm<unknown, FieldValues, unknown>
+
+const RecordFormContext = createContext<AnyRecordForm | null>(null)
+
+export function RecordFormProvider<Row, Values extends FieldValues, Output>({
+  form,
+  children,
+}: {
+  form: RecordForm<Row, Values, Output>
+  children: ReactNode
+}) {
+  return <RecordFormContext.Provider value={form as unknown as AnyRecordForm}>{children}</RecordFormContext.Provider>
+}
+
+/** The form of the surrounding `Form`; `null` outside one. */
+export function useRecordFormContext(): AnyRecordForm | null {
+  return useContext(RecordFormContext)
+}
+
+/** `form` when given, else the form of the surrounding `Form`; throws naming `component` when there is neither. */
+export function useResolvedRecordForm<Row, Values extends FieldValues, Output>(
+  form: RecordForm<Row, Values, Output> | undefined,
+  component: string,
+): AnyRecordForm {
+  const surrounding = useRecordFormContext()
+  const resolved = (form as unknown as AnyRecordForm | undefined) ?? surrounding
+  if (resolved === null) throw new Error(`${component} needs a \`form\` prop or a surrounding <Form>.`)
+  return resolved
+}
+
+/** What the components of one form share beyond `RecordForm`, keyed by the form's stable `methods.control`. */
+export interface RecordFormShared {
+  /** `Form labels.saveFailed`, so the hook names a save that failed without a message as the page does. */
+  saveFailedLabel?: string
+  /** The rendered error overview; the save bar's error count jumps to it. */
+  summary: HTMLElement | null
+  /** The element of each bound field by name, where `focusField` moves the focus. */
+  elements: Map<string, HTMLElement>
+  /** The sections of the page that shows the form, so a field without an element still takes its place in the order. */
+  sections: RecordFormSections | null
+}
+
+export interface RecordFormSections {
+  sections: readonly RecordSection[]
+  layout: RecordSectionLayout
+}
+
+const shared = new WeakMap<object, RecordFormShared>()
+
+export function recordFormShared(form: {readonly methods: {readonly control: object}}): RecordFormShared {
+  const key = form.methods.control
+  let entry = shared.get(key)
+  if (entry === undefined) {
+    entry = {summary: null, elements: new Map(), sections: null}
+    shared.set(key, entry)
+  }
+  return entry
+}
+
+export const DEFAULT_FORM_LABELS: FormLabels = {
+  leaveTitle: 'Discard unsaved changes?',
+  leaveDescription: 'The changes on this page are not saved yet and are lost when you leave.',
+  leaveConfirm: 'Discard and leave',
+  leaveCancel: 'Keep editing',
+  saveFailed: 'Saving failed.',
+}
+
+/**
+ * Tells the form the sections a page shows it in, while the calling component is mounted. The error overview then
+ * places a field that has no element, e.g. in a closed tab, by tab, section and its place in the section.
+ * `layout`: default `recordSectionLayout(sections)`.
+ */
+export function useRecordFormSections(
+  form: {readonly methods: {readonly control: object}},
+  sections: readonly RecordSection[],
+  layout?: RecordSectionLayout,
+): void {
+  const control = form.methods.control
+  useLayoutEffect(() => {
+    const entry = recordFormShared({methods: {control}})
+    const own: RecordFormSections = {sections, layout: layout ?? recordSectionLayout(sections)}
+    entry.sections = own
+    return () => {
+      if (entry.sections === own) entry.sections = null
+    }
+  }, [control, sections, layout])
+}
+

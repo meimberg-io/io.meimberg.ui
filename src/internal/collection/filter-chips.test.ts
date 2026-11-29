@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from 'vitest'
 import type {FilterCondition} from '../../lib/collection'
 import {defineFields, type FieldDefinition} from '../../lib/fields'
-import {filterChipSet, isChipActive, toggleChip, type FilterChipContext, type FilterChipModel} from './filter-chips'
+import {filterChipSet, filterOptionsOf, isChipActive, toggleChip, type FilterChipContext, type FilterChipModel} from './filter-chips'
 import {filterWriter} from './filters'
 
 interface Task {
@@ -384,5 +384,54 @@ describe('toggleChip', () => {
       toggleChip(doneSet, doneSet.chips[0]!, {filters: collection.state.filters, viewFilters: [{field: 'status', operator: 'in', values: ['open']}]}, filterWriter(collection))
       expect(collection.state.filters).toEqual([])
     })
+  })
+})
+
+describe('the chips of a dependent choice (R-04)', () => {
+  const BY_AREA: Record<string, {value: string; label: string}[]> = {
+    north: [{value: 'n1', label: 'North 1'}, {value: 'n2', label: 'North 2'}],
+    south: [{value: 's1', label: 'South 1'}],
+  }
+  const ALL = Object.values(BY_AREA).flat()
+  const list = field({
+    id: 'list',
+    label: 'List',
+    type: 'select',
+    dependsOn: 'area',
+    options: ALL,
+    optionsFor: ({area}) => (area as string[]).flatMap(entry => BY_AREA[entry] ?? []),
+    filterAs: 'chips',
+  })
+  const keys = (filters: FilterCondition[]) => filterChipSet(list, {...context, filters})?.chips.map(chip => chip.key)
+
+  it('offers the options for what the other field selects', () => {
+    expect(keys([{field: 'area', operator: 'in', values: ['north']}])).toEqual(['n1', 'n2'])
+    expect(keys([{field: 'area', operator: 'in', values: ['north', 'south']}])).toEqual(['n1', 'n2', 's1'])
+    expect(keys([{field: 'area', operator: 'eq', values: ['south']}])).toEqual(['s1'])
+  })
+
+  it('offers every option while the other field selects nothing', () => {
+    expect(keys([])).toEqual(['n1', 'n2', 's1'])
+    expect(keys([{field: 'area', operator: 'notIn', values: ['north']}])).toEqual(['n1', 'n2', 's1'])
+    expect(keys([{field: 'area', operator: 'empty', values: []}])).toEqual(['n1', 'n2', 's1'])
+    expect(keys([{field: 'area', operator: 'notEmpty', values: []}])).toEqual(['n1', 'n2', 's1'])
+  })
+
+  it('keeps a chip that is switched on and no longer offered at the end, so it can be switched off', () => {
+    const filters: FilterCondition[] = [
+      {field: 'area', operator: 'in', values: ['south']},
+      {field: 'list', operator: 'in', values: ['n2']},
+    ]
+    const set = filterChipSet(list, {...context, filters})!
+    expect(set.chips.map(chip => chip.label)).toEqual(['South 1', 'North 2'])
+    expect(isChipActive(set, set.chips[1]!, filters)).toBe(true)
+  })
+
+  it('is the same list the filter editor offers', () => {
+    expect(filterOptionsOf(list as Extract<typeof list, {type: 'select'}>, [{field: 'area', operator: 'in', values: ['north']}], ['s1']).map(option => option.value)).toEqual([
+      'n1',
+      'n2',
+      's1',
+    ])
   })
 })

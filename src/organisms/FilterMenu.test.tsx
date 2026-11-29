@@ -4,7 +4,8 @@ import {screen, waitFor, within} from '@testing-library/react'
 import {CollectionProvider, useCollectionContext} from '../hooks/collection-context'
 import {renderZone, type ZoneOptions} from '../internal/collection/test-harness'
 import {defineFields} from '../lib/fields'
-import {dependentServiceRequestFields, serviceRequestFields, serviceRequests, type ServiceRequest} from './collection-story-data'
+import {dependentServiceRequestFields, recordServiceRequestFields, serviceRequestFields, serviceRequests, type ServiceRequest} from './collection-story-data'
+import {FilterChips} from './FilterChips'
 import {FilterControl, FilterMenu} from './FilterMenu'
 import {FilterRow} from './FilterRow'
 
@@ -443,6 +444,146 @@ describe('FilterMenu', () => {
         {field: 'status', operator: 'in', values: ['new']},
       ])
     })
+  })
+})
+
+describe('the field types of S-04', () => {
+  const fields = recordServiceRequestFields
+  const listed = (dialog: HTMLElement) => within(dialog).getAllByRole('checkbox').map(box => box.closest('label')?.textContent)
+
+  it('rich text: filters by the text it reads, not by its Markdown', async () => {
+    const {user, dialog, collection} = await openMenu({fields, views: []}, 'Notes')
+    expect(within(dialog).getByRole('combobox', {name: 'Condition'})).toHaveTextContent('contains')
+    await user.type(within(dialog).getByRole('textbox', {name: 'Notes'}), 'visit for{Enter}')
+    expect(collection().state.filters).toEqual([{field: 'notes', operator: 'contains', values: ['visit for']}])
+    expect(collection().rows).toHaveLength(serviceRequests.length)
+    await user.clear(within(dialog).getByRole('textbox', {name: 'Notes'}))
+    await user.type(within(dialog).getByRole('textbox', {name: 'Notes'}), 'example.com{Enter}')
+    expect(collection().rows).toHaveLength(0)
+  })
+
+  it('files: offers whether there are any as the choice itself, with nothing to fill in', async () => {
+    const {user, dialog, collection} = await openMenu({fields, views: []}, 'Files')
+    const choice = within(dialog).getByRole('radiogroup', {name: 'Condition'})
+    expect(within(choice).getAllByRole('radio').map(radio => radio.closest('div')?.textContent)).toEqual(['is empty', 'is not empty'])
+    expect(within(choice).getAllByRole('radio').map(radio => radio.getAttribute('aria-checked'))).toEqual(['false', 'false'])
+    expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(collection().state.filters).toEqual([])
+
+    await user.click(within(choice).getByRole('radio', {name: 'is empty'}))
+    const withFiles = (row: ServiceRequest) => row.billable || Number(row.id.slice(3)) % 5 === 0
+    expect(collection().state.filters).toEqual([{field: 'files', operator: 'empty', values: []}])
+    expect(collection().rows.length).toBeGreaterThan(0)
+    expect(collection().rows.some(withFiles)).toBe(false)
+    await user.click(within(choice).getByRole('radio', {name: 'is not empty'}))
+    expect(collection().state.filters).toEqual([{field: 'files', operator: 'notEmpty', values: []}])
+    expect(collection().rows.every(withFiles)).toBe(true)
+    await user.click(within(dialog).getByRole('button', {name: 'Clear filter'}))
+    expect(collection().state.filters).toEqual([])
+  })
+
+  it('files: opens with the condition the field carries', async () => {
+    const {dialog} = await openMenu({fields, views: [], initialState: {filters: [{field: 'files', operator: 'notEmpty', values: []}]}}, 'Files')
+    expect(within(dialog).getByRole('radio', {name: 'is not empty'})).toBeChecked()
+  })
+
+  it('a dependent choice is locked until the field it depends on carries a filter', async () => {
+    const {dialog} = await openMenu({fields, views: []})
+    const category = within(dialog).getByRole('button', {name: /^Category/})
+    expect(category).toHaveAttribute('aria-disabled', 'true')
+    expect(category).toHaveTextContent('Set Team first')
+  })
+
+  it('a dependent choice lists only the options for the values of the filter it depends on', async () => {
+    const {user, dialog, collection} = await openMenu(
+      {fields, views: [], initialState: {filters: [{field: 'team', operator: 'in', values: ['workplace']}]}},
+      'Category',
+    )
+    expect(listed(dialog)).toEqual(['Desks', 'Printers'])
+    await user.click(within(dialog).getByRole('checkbox', {name: 'Desks'}))
+    expect(collection().state.filters).toEqual([
+      {field: 'team', operator: 'in', values: ['workplace']},
+      {field: 'category', operator: 'in', values: ['desks']},
+    ])
+    expect(collection().rows.length).toBeGreaterThan(0)
+    expect(collection().rows.every(row => row.team === 'workplace')).toBe(true)
+  })
+
+  it('a dependent choice offers the options of every value of the filter it depends on', async () => {
+    const {dialog} = await openMenu(
+      {fields, views: [], initialState: {filters: [{field: 'team', operator: 'in', values: ['infrastructure', 'workplace']}]}},
+      'Category',
+    )
+    expect(listed(dialog)).toEqual(['Network', 'Servers', 'Desks', 'Printers'])
+  })
+
+  it('a dependent choice keeps a value that is set and no longer offered, so it can be cleared', async () => {
+    const {user, dialog, collection} = await openMenu(
+      {
+        fields,
+        views: [],
+        initialState: {
+          filters: [
+            {field: 'team', operator: 'in', values: ['workplace']},
+            {field: 'category', operator: 'in', values: ['network']},
+          ],
+        },
+      },
+      'Category',
+    )
+    expect(listed(dialog)).toEqual(['Desks', 'Printers', 'Network'])
+    expect(within(dialog).getByRole('checkbox', {name: 'Network'})).toBeChecked()
+    await user.click(within(dialog).getByRole('checkbox', {name: 'Network'}))
+    expect(collection().state.filters).toEqual([{field: 'team', operator: 'in', values: ['workplace']}])
+  })
+
+  it('a dependent choice is unlocked and unrestricted while the other field selects nothing', async () => {
+    for (const condition of [
+      {field: 'team', operator: 'notIn', values: ['workplace']},
+      {field: 'team', operator: 'empty', values: []},
+      {field: 'team', operator: 'notEmpty', values: []},
+    ] as const) {
+      const {dialog, unmount} = await openMenu({fields, views: [], initialState: {filters: [{...condition, values: [...condition.values]}]}}, 'Category')
+      expect(listed(dialog)).toEqual(['Accounts', 'Phones', 'Network', 'Servers', 'Desks', 'Printers', 'ERP', 'CRM'])
+      unmount()
+    }
+  })
+
+  it('pinned chips of a dependent choice are locked until the other field carries a filter, then narrowed by it', async () => {
+    const {collection} = renderZone(<FilterChips field="category" />, {fields, views: []})
+    const control = screen.getByRole('button', {name: 'Category'})
+    expect(control).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.queryByRole('group', {name: 'Category'})).not.toBeInTheDocument()
+
+    collection().setFilters([{field: 'team', operator: 'in', values: ['workplace']}])
+    const chips = await screen.findByRole('group', {name: 'Category'})
+    expect(within(chips).getAllByRole('button').map(chip => chip.textContent)).toEqual(['Desks', 'Printers'])
+
+    collection().setFilters([{field: 'team', operator: 'notIn', values: ['workplace']}])
+    await waitFor(() => expect(within(screen.getByRole('group', {name: 'Category'})).getAllByRole('button')).toHaveLength(8))
+  })
+
+  it('pinned chips keep a value that is set and no longer offered, and write like the editor', async () => {
+    const {user, collection} = renderZone(<FilterChips field="category" />, {
+      fields,
+      views: [],
+      initialState: {filters: [{field: 'team', operator: 'in', values: ['workplace']}, {field: 'category', operator: 'in', values: ['network']}]},
+    })
+    const chips = screen.getByRole('group', {name: 'Category'})
+    expect(within(chips).getAllByRole('button').map(chip => chip.textContent)).toEqual(['Desks', 'Printers', 'Network'])
+    await user.click(within(chips).getByRole('button', {name: 'Network'}))
+    expect(collection().state.filters).toEqual([{field: 'team', operator: 'in', values: ['workplace']}])
+    await user.click(within(screen.getByRole('group', {name: 'Category'})).getByRole('button', {name: 'Printers'}))
+    expect(collection().state.filters).toEqual([
+      {field: 'team', operator: 'in', values: ['workplace']},
+      {field: 'category', operator: 'in', values: ['printers']},
+    ])
+  })
+
+  it('a choice without `optionsFor` lists all its options', async () => {
+    const {dialog} = await openMenu({fields, views: []}, 'Team')
+    expect(listed(dialog)).toEqual(['Service desk', 'Infrastructure', 'Workplace', 'Applications'])
   })
 })
 

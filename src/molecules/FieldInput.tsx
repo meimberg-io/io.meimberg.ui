@@ -1,0 +1,777 @@
+'use client'
+
+// FieldInput — the input of one field, chosen by its type; controlled, without
+// label and form. `RecordField` puts it in place, a custom form uses it
+// directly. `FieldActions` renders the actions at a field's edge (R-19).
+//
+// `onCommit` says the user is done, at the moment that fits the input: a text
+// or number on Enter and when the focus leaves the field, a picker on choosing,
+// a multi select and tags when the focus leaves the field with its list, a
+// switch on toggling, files after each upload and removal, formatted text when
+// the focus leaves the editor. In the form `chip` every field is a compact
+// trigger whose popover holds the input; closing it commits, Escape restores
+// the value the popover opened with.
+
+import {lazy, Suspense, useMemo, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
+import {Avatar} from '../atoms/Avatar'
+import {Button} from '../atoms/Button'
+import {Checkbox} from '../atoms/Checkbox'
+import {Chip} from '../atoms/Chip'
+import {Combobox, type ComboboxItem} from '../atoms/Combobox'
+import {CurrencyField} from '../atoms/CurrencyField'
+import {DatePicker} from '../atoms/DatePicker'
+import {DateRangePicker} from '../atoms/DateRangePicker'
+import {DurationField} from '../atoms/DurationField'
+import {FileField} from '../atoms/FileField'
+import {IconButton} from '../atoms/IconButton'
+import {pickerTriggerClass} from '../atoms/internal/pickerTrigger'
+import {MonthPicker} from '../atoms/MonthPicker'
+import {MultiSelect} from '../atoms/MultiSelect'
+import {NumberField} from '../atoms/NumberField'
+import {PercentField} from '../atoms/PercentField'
+import {Select} from '../atoms/Select'
+import {Switch} from '../atoms/Switch'
+import {TagInput} from '../atoms/TagInput'
+import {TextField} from '../atoms/TextField'
+import {TimeField} from '../atoms/TimeField'
+import {useLabels, useUiLocale} from '../i18n/context'
+import {editorKindOf} from '../internal/data-table/cell-edit'
+import {useFocusLeave} from '../internal/focus-leave'
+import type {Action} from '../lib/actions'
+import {cn} from '../lib/cn'
+import {formatFieldText, isMissingFieldValue} from '../lib/field-format'
+import {
+  type FieldDateRange,
+  type FieldDefinition,
+  type FieldFile,
+  type FieldOption,
+  type FieldReference,
+  getFieldReference,
+} from '../lib/fields'
+import {
+  fieldActionPresetValue,
+  fieldOptionsFor,
+  isFieldActionPresetAvailable,
+  MAX_FIELD_EDGE_ACTIONS,
+  type FieldAction,
+  type FieldActionContext,
+  type FieldActionEntry,
+  type FieldActionPreset,
+} from '../lib/form'
+import type {FieldActionsLabels, FieldActionsProps, FieldInputProps} from '../lib/record-components'
+import {CONTROL_SIZE, type ControlSize, type IconComponent} from '../lib/variants'
+import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
+import {Skeleton} from '../ui/skeleton'
+import {CalendarCheck, CalendarDays, Clock, CloseIcon} from '../particles/icons'
+import {ActionMenu} from './ActionMenu'
+import {useFormFieldId} from './FormField'
+
+export type {FieldActionsLabels, FieldActionsProps, FieldInputProps} from '../lib/record-components'
+
+const RichTextField = lazy(() => import('./RichTextField').then(module => ({default: module.RichTextField})))
+
+// --- When an input commits -----------------------------------------------------
+
+/**
+ * - `enter`: free text; Enter and leaving the field commit.
+ * - `choice`: choosing commits (a picker, a switch, a finished range, an upload).
+ * - `leave`: several changes in a row; leaving the field commits.
+ * - `self`: the input commits on its own (formatted text).
+ */
+type CommitMoment = 'enter' | 'choice' | 'leave' | 'self'
+
+function commitMomentOf<Row>(field: FieldDefinition<Row>): CommitMoment {
+  switch (editorKindOf(field)) {
+    case 'input':
+      return 'enter'
+    case 'picker':
+    case 'toggle':
+      return 'choice'
+    case 'multi':
+      return 'leave'
+    default:
+      return field.type === 'richText' ? 'self' : 'choice'
+  }
+}
+
+/** How a `multiSelect` field is edited: `input` of the definition, else tags with `create` and a list without. */
+export function multiSelectInputOf<Row>(field: FieldDefinition<Row>): 'list' | 'tags' {
+  if (field.type !== 'multiSelect') return 'list'
+  return field.input ?? (field.create ? 'tags' : 'list')
+}
+
+function isCompleteRange(range: FieldDateRange): boolean {
+  return (range.from === null) === (range.to === null)
+}
+
+function asString(value: unknown): string | null {
+  return typeof value === 'string' && value !== '' ? value : null
+}
+
+function asNumber(value: unknown): number | null {
+  return typeof value === 'number' && !Number.isNaN(value) ? value : null
+}
+
+function asStrings(value: unknown): string[] {
+  return Array.isArray(value) ? value.map(String) : []
+}
+
+function asRange(value: unknown): FieldDateRange {
+  if (typeof value !== 'object' || value === null) return {from: null, to: null}
+  const range = value as Partial<FieldDateRange>
+  return {from: range.from ?? null, to: range.to ?? null}
+}
+
+function asFiles(value: unknown): FieldFile[] {
+  return Array.isArray(value) ? (value as FieldFile[]) : []
+}
+
+/** Height of a free input at `size`; without it the input follows the density tier. */
+function inputHeight(size: ControlSize | undefined): string | undefined {
+  return size === undefined ? undefined : CONTROL_SIZE[size].height
+}
+
+function pickerSize(size: ControlSize | undefined): 'sm' | 'lg' | undefined {
+  if (size === undefined) return undefined
+  return size === 'xs' || size === 'sm' ? 'sm' : 'lg'
+}
+
+// --- FieldInput ----------------------------------------------------------------
+
+// The control a field's `focus()` reaches: an input first, so tags and files skip their chips' and rows' buttons.
+const CONTROLS = [
+  'input:not([type="file"]):not([type="hidden"]), textarea, [contenteditable="true"]',
+  '[role="combobox"], [role="switch"], [data-slot="field-chip"]',
+  'button:not([disabled]), a[href], [tabindex="0"]',
+]
+
+function focusControl(root: HTMLElement) {
+  for (const selector of CONTROLS) {
+    const control = root.querySelector<HTMLElement>(selector)
+    if (control) {
+      control.focus()
+      return
+    }
+  }
+}
+
+export function FieldInput<Row>({
+  field,
+  value,
+  onChange,
+  onCommit,
+  onBlur,
+  context,
+  appearance = 'field',
+  size,
+  disabled = false,
+  invalid = false,
+  placeholder,
+  durationDisplay,
+  id,
+  'aria-label': ariaLabel,
+  'aria-describedby': ariaDescribedBy,
+  className,
+  ref,
+}: FieldInputProps<Row>) {
+  const contextId = useFormFieldId()
+  const moment = commitMomentOf(field)
+  // An Enter committed and nothing changed since: leaving the field does not commit again.
+  const enterCommitted = useRef(false)
+
+  const change = (next: unknown) => {
+    enterCommitted.current = false
+    onChange(next)
+  }
+  const commit = () => {
+    onCommit?.()
+  }
+
+  const leave = useFocusLeave(() => {
+    if (appearance === 'field' && (moment === 'enter' || moment === 'leave') && !enterCommitted.current) commit()
+    enterCommitted.current = false
+    onBlur?.()
+  })
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (appearance !== 'field' || moment !== 'enter' || event.key !== 'Enter' || event.defaultPrevented) return
+    const target = event.target
+    if (!(target instanceof HTMLInputElement)) return
+    // The input parses its text on this key; text it cannot read stays without a commit.
+    queueMicrotask(() => {
+      if (!invalid && target.getAttribute('aria-invalid') === 'true') return
+      enterCommitted.current = true
+      commit()
+    })
+  }
+
+  const common: ControlProps<Row> = {
+    field,
+    value,
+    change,
+    commit,
+    context: context ?? {},
+    size,
+    disabled,
+    invalid,
+    placeholder,
+    durationDisplay,
+    id: id ?? contextId,
+    ariaLabel,
+    ariaDescribedBy,
+  }
+
+  return (
+    <div
+      data-slot="field-input"
+      data-type={field.type}
+      data-appearance={appearance}
+      ref={ref}
+      // Focusable by script only: `focus()` on the field hands the focus to its input.
+      tabIndex={-1}
+      className={cn('min-w-0 outline-none', appearance === 'chip' ? 'inline-flex max-w-full' : 'w-full', className)}
+      onFocus={event => {
+        leave.onFocus(event)
+        if (event.target === event.currentTarget) focusControl(event.currentTarget)
+      }}
+      onBlur={leave.onBlur}
+      onKeyDown={handleKeyDown}
+    >
+      {appearance === 'chip' ? <ChipControl {...common} /> : <FieldControl {...common} />}
+    </div>
+  )
+}
+
+interface ControlProps<Row> {
+  field: FieldDefinition<Row>
+  value: unknown
+  change: (value: unknown) => void
+  commit: () => void
+  context: Record<string, unknown>
+  size: ControlSize | undefined
+  disabled: boolean
+  invalid: boolean
+  placeholder: string | undefined
+  durationDisplay: FieldInputProps<Row>['durationDisplay']
+  id: string | undefined
+  ariaLabel: string | undefined
+  ariaDescribedBy: string | undefined
+}
+
+function FieldControl<Row>(props: ControlProps<Row>) {
+  const {field, value, change, commit, context, size, disabled, invalid, placeholder, durationDisplay, id, ariaLabel, ariaDescribedBy} = props
+  const a11y = {id, 'aria-label': ariaLabel, 'aria-describedby': ariaDescribedBy}
+  const choose = (next: unknown) => {
+    change(next)
+    commit()
+  }
+
+  switch (field.type) {
+    case 'text':
+      return (
+        <TextField
+          {...a11y}
+          className={inputHeight(size)}
+          value={typeof value === 'string' ? value : ''}
+          placeholder={placeholder}
+          disabled={disabled}
+          aria-invalid={invalid || undefined}
+          onChange={event => change(event.target.value)}
+        />
+      )
+    case 'number':
+      return <NumberField {...a11y} className={inputHeight(size)} value={asNumber(value)} decimals={field.decimals} unit={field.unit} placeholder={placeholder} disabled={disabled} invalid={invalid} onChange={change} />
+    case 'currency':
+      return <CurrencyField {...a11y} className={inputHeight(size)} value={asNumber(value)} currency={field.currency} decimals={field.decimals} placeholder={placeholder} disabled={disabled} invalid={invalid} onChange={change} />
+    case 'percent':
+      return <PercentField {...a11y} className={inputHeight(size)} value={asNumber(value)} basis={field.basis} decimals={field.decimals} placeholder={placeholder} disabled={disabled} invalid={invalid} onChange={change} />
+    case 'duration':
+      return <DurationField {...a11y} className={inputHeight(size)} value={asNumber(value)} display={durationDisplay ?? field.display} placeholder={placeholder} disabled={disabled} invalid={invalid} onChange={change} />
+    case 'time':
+      return <TimeField {...a11y} className={inputHeight(size)} value={asString(value)} placeholder={placeholder} disabled={disabled} invalid={invalid} onChange={change} />
+    case 'date':
+      return <DatePicker {...a11y} size={pickerSize(size)} value={asString(value)} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} onChange={choose} />
+    case 'month':
+      return <MonthPicker {...a11y} size={pickerSize(size)} value={asString(value)} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} onChange={choose} />
+    case 'dateRange':
+      return (
+        <DateRangePicker
+          {...a11y}
+          size={pickerSize(size)}
+          value={asRange(value)}
+          placeholder={placeholder}
+          disabled={disabled}
+          aria-invalid={invalid || undefined}
+          onChange={range => {
+            change(range)
+            if (isCompleteRange(range)) commit()
+          }}
+        />
+      )
+    case 'select':
+      return (
+        <Select
+          {...a11y}
+          size={size}
+          value={asString(value)}
+          options={fieldOptionsFor(field, context).map(option => ({value: option.value, label: option.label}))}
+          placeholder={placeholder}
+          disabled={disabled}
+          aria-invalid={invalid || undefined}
+          onChange={choose}
+        />
+      )
+    case 'multiSelect':
+      return multiSelectInputOf(field) === 'tags' ? (
+        <TagInput
+          {...a11y}
+          className={size === undefined ? undefined : 'min-h-8'}
+          value={asStrings(value)}
+          options={fieldOptionsFor(field, context)}
+          onCreate={field.create}
+          placeholder={placeholder}
+          disabled={disabled}
+          invalid={invalid}
+          onChange={change}
+        />
+      ) : (
+        <MultiSelect
+          {...a11y}
+          className={inputHeight(size)}
+          items={fieldOptionsFor(field, context).map(option => ({id: option.value, label: option.label}))}
+          value={asStrings(value)}
+          placeholder={placeholder}
+          disabled={disabled}
+          aria-invalid={invalid || undefined}
+          onChange={change}
+        />
+      )
+    case 'reference':
+    case 'person':
+      return <ReferenceInput {...props} className={inputHeight(size)} onChoose={choose} />
+    case 'boolean':
+      return (
+        <Switch
+          {...a11y}
+          size={size === 'xs' || size === 'sm' ? 'sm' : 'md'}
+          checked={value === true}
+          disabled={disabled}
+          invalid={invalid}
+          onChange={choose}
+        />
+      )
+    case 'richText':
+      return (
+        <Suspense fallback={<Skeleton className="h-36 w-full rounded-md" />}>
+          <RichTextField
+            {...a11y}
+            value={typeof value === 'string' ? value : ''}
+            placeholder={placeholder}
+            disabled={disabled}
+            invalid={invalid}
+            onChange={change}
+            onCommit={commit}
+          />
+        </Suspense>
+      )
+    case 'files':
+      return (
+        <FileField
+          {...a11y}
+          value={asFiles(value)}
+          upload={field.upload}
+          accept={field.accept}
+          multiple={field.multiple}
+          maxSize={field.maxSize}
+          disabled={disabled}
+          invalid={invalid}
+          onChange={choose}
+        />
+      )
+  }
+}
+
+// --- References and persons ------------------------------------------------------
+
+function toItem(reference: FieldReference): ComboboxItem {
+  return {id: reference.id, label: reference.label}
+}
+
+const MANY_OPTIONS = 7
+
+function ReferenceInput<Row>({
+  field,
+  value,
+  context,
+  disabled,
+  invalid,
+  placeholder,
+  id,
+  ariaLabel,
+  ariaDescribedBy,
+  className,
+  onChoose,
+}: ControlProps<Row> & {className?: string; onChoose: (value: FieldReference) => void}) {
+  // Records a search returned: they resolve the choice and the avatar of a loaded entry.
+  const [loaded, setLoaded] = useState<ReadonlyMap<string, FieldReference>>(() => new Map())
+  const selected = getFieldReference(value)
+  if (field.type !== 'reference' && field.type !== 'person') return null
+  const {loadOptions, options = []} = field
+  const loadItems = loadOptions
+    ? async (query: string) => {
+        const references = await loadOptions(query, context)
+        setLoaded(previous => new Map([...previous, ...references.map(reference => [reference.id, reference] as const)]))
+        return references.map(toItem)
+      }
+    : undefined
+  const items = options.length > 0 ? options.map(toItem) : selected ? [toItem(selected)] : []
+  const person = field.type === 'person'
+  const byId = (itemId: string) =>
+    loaded.get(itemId) ?? options.find(reference => reference.id === itemId) ?? (selected?.id === itemId ? selected : undefined)
+  const avatar = (reference: FieldReference | undefined, label: ReactNode) =>
+    person ? (
+      <span className="flex min-w-0 items-center gap-2">
+        <Avatar size="xs" src={reference?.imageUrl} initials={initialsOf(String(reference?.label ?? label))} colorSeed={reference?.id} />
+        <span className="truncate">{label}</span>
+      </span>
+    ) : (
+      label
+    )
+  return (
+    <Combobox
+      id={id}
+      aria-label={ariaLabel}
+      aria-describedby={ariaDescribedBy}
+      aria-invalid={invalid || undefined}
+      className={className}
+      items={items}
+      value={selected?.id ?? null}
+      selectedItem={selected ? toItem(selected) : null}
+      searchable={loadOptions !== undefined || options.length > MANY_OPTIONS}
+      loadItems={loadItems}
+      placeholder={placeholder}
+      disabled={disabled}
+      renderSelected={person ? item => avatar(byId(item.id), item.label) : undefined}
+      renderItem={person ? item => avatar(byId(item.id), item.label) : undefined}
+      onChange={(itemId, item) => onChoose(byId(itemId) ?? {id: itemId, label: String(item.label)})}
+    />
+  )
+}
+
+function initialsOf(label: string): string {
+  const words = label.trim().split(/\s+/).filter(Boolean)
+  return words.length === 0 ? '?' : words.slice(0, 2).map(word => word[0]?.toUpperCase() ?? '').join('')
+}
+
+// --- The form `chip` -------------------------------------------------------------
+
+const CHIP_TRIGGER = 'max-w-64'
+
+function ChipControl<Row>(props: ControlProps<Row>) {
+  const {field, value, change, commit, context, disabled, invalid, placeholder, id, ariaLabel, ariaDescribedBy} = props
+  const locale = useUiLocale()
+  const name = ariaLabel ?? field.label
+  const empty = isMissingFieldValue(value) || (field.type === 'dateRange' && asRange(value).from === null)
+  const text = empty ? '' : formatFieldText(field, value, {locale})
+  const chipName = empty ? name : `${name}: ${text}`
+  const a11y = {id, 'aria-label': chipName, 'aria-describedby': ariaDescribedBy, 'aria-invalid': invalid || undefined}
+  const choose = (next: unknown) => {
+    change(next)
+    commit()
+  }
+
+  switch (field.type) {
+    case 'select':
+      return (
+        <Select
+          {...a11y}
+          variant="pill"
+          size="sm"
+          className={CHIP_TRIGGER}
+          value={asString(value)}
+          options={fieldOptionsFor(field, context).map(option => ({value: option.value, label: option.label}))}
+          placeholder={placeholder ?? field.label}
+          disabled={disabled}
+          onChange={choose}
+        />
+      )
+    case 'date':
+      return <DatePicker {...a11y} size="sm" className={CHIP_TRIGGER} value={asString(value)} placeholder={placeholder ?? field.label} disabled={disabled} onChange={choose} />
+    case 'month':
+      return <MonthPicker {...a11y} size="sm" className={CHIP_TRIGGER} value={asString(value)} placeholder={placeholder ?? field.label} disabled={disabled} onChange={choose} />
+    case 'dateRange':
+      return (
+        <DateRangePicker
+          {...a11y}
+          size="sm"
+          className={CHIP_TRIGGER}
+          value={asRange(value)}
+          placeholder={placeholder ?? field.label}
+          disabled={disabled}
+          onChange={range => {
+            change(range)
+            if (isCompleteRange(range)) commit()
+          }}
+        />
+      )
+    case 'reference':
+    case 'person':
+      return (
+        <ReferenceInput
+          {...props}
+          ariaLabel={chipName}
+          placeholder={placeholder ?? field.label}
+          className={cn(CONTROL_SIZE.sm.height, 'w-auto px-2.5', CHIP_TRIGGER)}
+          onChoose={choose}
+        />
+      )
+    case 'boolean':
+      return (
+        <Chip
+          id={id}
+          size="sm"
+          tone="primary"
+          active={value === true}
+          disabled={disabled}
+          aria-describedby={ariaDescribedBy}
+          aria-label={ariaLabel}
+          onClick={() => choose(value !== true)}
+        >
+          {field.label}
+        </Chip>
+      )
+    default:
+      return <ChipPopover {...props} name={name} text={text} chipName={chipName} />
+  }
+}
+
+/** A chip that opens a popover with the field's input: for text, numbers, lists, files and formatted text. */
+function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string; chipName: string}) {
+  const {field, value, change, commit, context, disabled, invalid, placeholder, id, ariaDescribedBy, name, text, chipName} = props
+  const [open, setOpen] = useState(false)
+  const opened = useRef<unknown>(value)
+  const cancelled = useRef(false)
+
+  const close = (keep: boolean) => {
+    setOpen(false)
+    if (keep) commit()
+  }
+
+  const handleOpenChange = (next: boolean) => {
+    if (next) {
+      opened.current = value
+      cancelled.current = false
+      setOpen(true)
+      return
+    }
+    close(!cancelled.current)
+    cancelled.current = false
+  }
+
+  const inner: ControlProps<Row> = {
+    ...props,
+    size: undefined,
+    id: undefined,
+    ariaLabel: name,
+    ariaDescribedBy: undefined,
+    // Files stay open for more uploads; formatted text commits once the popover closes.
+    commit: field.type === 'files' ? commit : field.type === 'richText' ? () => {} : () => close(true),
+  }
+
+  return (
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          id={id}
+          disabled={disabled}
+          aria-label={chipName}
+          aria-describedby={ariaDescribedBy}
+          aria-invalid={invalid || undefined}
+          data-slot="field-chip"
+          data-empty={text === '' || undefined}
+          className={pickerTriggerClass('sm', cn(CHIP_TRIGGER, 'data-empty:text-muted-foreground aria-invalid:border-destructive'))}
+        >
+          <span className="truncate">{text === '' ? (placeholder ?? field.label) : text}</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        aria-label={name}
+        // `z-60` sits above dialog overlay and content (both z-50).
+        className={cn('z-60 p-2', field.type === 'richText' ? 'w-[min(36rem,calc(100vw-2rem))]' : 'w-72')}
+        onEscapeKeyDown={() => {
+          cancelled.current = true
+          change(opened.current)
+        }}
+        onKeyDown={event => {
+          // Enter in a free input finishes; a list or the formatted text keeps Enter for itself.
+          if (event.key !== 'Enter' || event.defaultPrevented || commitMomentOf(field) !== 'enter') return
+          if (!(event.target instanceof HTMLInputElement)) return
+          const target = event.target
+          queueMicrotask(() => {
+            if (!invalid && target.getAttribute('aria-invalid') === 'true') return
+            close(true)
+          })
+        }}
+      >
+        {field.type === 'multiSelect' && multiSelectInputOf(field) === 'list' ? (
+          <OptionChecklist label={name} options={fieldOptionsFor(field, context)} value={asStrings(value)} onChange={change} />
+        ) : (
+          <FieldControl {...inner} />
+        )}
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+function OptionChecklist({label, options, value, onChange}: {label: string; options: readonly FieldOption[]; value: string[]; onChange: (value: string[]) => void}) {
+  return (
+    <div role="group" aria-label={label} className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
+      {options.map(option => (
+        <label key={option.value} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent/50">
+          <Checkbox
+            checked={value.includes(option.value)}
+            onChange={checked => onChange(checked ? [...value, option.value] : value.filter(entry => entry !== option.value))}
+            aria-label={option.label}
+          />
+          <span className="body-sm truncate">{option.label}</span>
+        </label>
+      ))}
+    </div>
+  )
+}
+
+// --- Actions at the edge (R-19) ----------------------------------------------------
+
+const defaultActionLabels: FieldActionsLabels = {
+  clear: 'Clear',
+  today: 'Today',
+  thisMonth: 'This month',
+  now: 'Now',
+  moreActions: 'More actions',
+}
+
+interface ResolvedFieldAction {
+  id: string
+  label: string
+  icon?: IconComponent
+  tone?: FieldAction['tone']
+  disabled: boolean
+  reason?: string
+  hidden: boolean
+  run: () => void
+}
+
+function presetLabel<Row>(preset: FieldActionPreset, field: FieldDefinition<Row>, labels: FieldActionsLabels): string {
+  if (preset === 'clear') return labels.clear
+  if (field.type === 'date') return labels.today
+  if (field.type === 'month') return labels.thisMonth
+  return labels.now
+}
+
+function presetIcon<Row>(preset: FieldActionPreset, field: FieldDefinition<Row>): IconComponent {
+  if (preset === 'clear') return CloseIcon
+  if (field.type === 'time') return Clock
+  return field.type === 'month' ? CalendarDays : CalendarCheck
+}
+
+/**
+ * The actions at a field's right edge (R-19): up to two buttons, the rest in a menu. `clear` empties the field,
+ * `now` sets today, this month or the current time; an app's action receives the field's name and values and a
+ * `setValue` that changes and commits the field.
+ */
+export function FieldActions<Row>({
+  field,
+  name,
+  value,
+  values,
+  onChange,
+  onCommit,
+  actions = [],
+  menuActions = [],
+  disabled = false,
+  now = () => new Date(),
+  size = 'sm',
+  className,
+  labels,
+}: FieldActionsProps<Row>) {
+  const l = useLabels('recordField', defaultActionLabels, labels)
+  const fieldName = name ?? field.id
+  const formValues = useMemo(() => values ?? {[fieldName]: value}, [values, fieldName, value])
+
+  const setValue = (next: unknown) => {
+    onChange(next)
+    onCommit?.()
+  }
+
+  const resolve = (entry: FieldActionEntry): ResolvedFieldAction | null => {
+    if (typeof entry === 'string') {
+      if (!isFieldActionPresetAvailable(entry, field)) return null
+      const empty = entry === 'clear' && isMissingFieldValue(value)
+      return {
+        id: entry,
+        label: presetLabel(entry, field, l),
+        icon: presetIcon(entry, field),
+        disabled: disabled || empty,
+        hidden: false,
+        run: () => setValue(fieldActionPresetValue(entry, field, now())),
+      }
+    }
+    const context: FieldActionContext = {name: fieldName, value, values: formValues, setValue}
+    return {
+      id: entry.id,
+      label: entry.label,
+      icon: entry.icon,
+      tone: entry.tone,
+      disabled: disabled || Boolean(entry.disabled),
+      reason: typeof entry.disabled === 'string' ? entry.disabled : undefined,
+      hidden: entry.hidden === true,
+      run: () => void entry.run(context),
+    }
+  }
+
+  const edge = actions
+    .slice(0, MAX_FIELD_EDGE_ACTIONS)
+    .map(resolve)
+    .filter((entry): entry is ResolvedFieldAction => entry !== null && !entry.hidden)
+  const menu: Action[] = menuActions
+    .map(resolve)
+    .filter((entry): entry is ResolvedFieldAction => entry !== null && !entry.hidden)
+    .map(entry => ({
+      id: entry.id,
+      label: entry.label,
+      icon: entry.icon,
+      tone: entry.tone,
+      disabled: entry.reason ?? entry.disabled,
+      run: entry.run,
+    }))
+
+  if (edge.length === 0 && menu.length === 0) return null
+
+  return (
+    <div data-slot="field-actions" className={cn('flex shrink-0 items-center gap-0.5', className)}>
+      {edge.map(entry => {
+        const title = entry.reason ? `${entry.label} – ${entry.reason}` : entry.label
+        return entry.icon ? (
+          <IconButton
+            key={entry.id}
+            size={size}
+            tone={entry.tone === 'destructive' ? 'destructive' : 'neutral'}
+            aria-label={entry.label}
+            title={title}
+            disabled={entry.disabled}
+            onClick={entry.run}
+          >
+            <entry.icon />
+          </IconButton>
+        ) : (
+          <Button key={entry.id} type="button" variant="ghost" size={size} title={title} disabled={entry.disabled} onClick={entry.run}>
+            {entry.label}
+          </Button>
+        )
+      })}
+      {menu.length > 0 && <ActionMenu actions={menu} size={size} label={l.moreActions} />}
+    </div>
+  )
+}

@@ -3,7 +3,8 @@
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {userEvent, within} from 'storybook/test'
-import {dependentServiceRequestFields, StoryCollection, type StoryCollectionOptions} from './collection-story-data'
+import {dependentServiceRequestFields, recordServiceRequestFields, StoryCollection, type StoryCollectionOptions} from './collection-story-data'
+import {FilterChips} from './FilterChips'
 import {FilterControl, FilterMenu} from './FilterMenu'
 
 const meta: Meta<typeof FilterMenu> = {
@@ -94,6 +95,56 @@ export const DependentField: Story = {
   play: async ({canvasElement}) => {
     await openMenu(canvasElement)
   },
+}
+
+/** Rich text is filtered by the text it reads: "contains" never matches the Markdown around it. */
+export const RichTextEditor: Story = {
+  render: () => <Menu fields={recordServiceRequestFields} views={[]} initialState={{filters: [{field: 'notes', operator: 'contains', values: ['bill the hours']}]}} />,
+  play: async ({canvasElement}) => {
+    const body = await openMenu(canvasElement)
+    await userEvent.click(await body.findByRole('button', {name: /^Notes/}))
+  },
+}
+
+/** Files are filtered by whether there are any: the two conditions are the choice itself. */
+export const FilesEditor: Story = {
+  render: () => <Menu fields={recordServiceRequestFields} views={[]} />,
+  play: async ({canvasElement}) => {
+    const body = await openMenu(canvasElement)
+    await userEvent.click(await body.findByRole('button', {name: /^Files/}))
+  },
+}
+
+/** The category depends on the team: once a team is set it lists only that team's categories (R-04). */
+export const DependentChoice: Story = {
+  render: () => <Menu fields={recordServiceRequestFields} views={[]} initialState={{filters: [{field: 'team', operator: 'in', values: ['workplace']}]}} />,
+  play: async ({canvasElement}) => {
+    const body = await openMenu(canvasElement)
+    await userEvent.click(await body.findByRole('button', {name: /^Category/}))
+  },
+}
+
+/**
+ * The category shown as pinned chips depends on the team: locked while no team is set, then narrowed to that
+ * team's categories; a team excluded with "is none of" selects nothing and leaves every category (R-04).
+ */
+export const DependentChips: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      {[
+        {label: 'No team set', filters: []},
+        {label: 'Team is Workplace', filters: [{field: 'team', operator: 'in' as const, values: ['workplace']}]},
+        {label: 'Team is none of Workplace', filters: [{field: 'team', operator: 'notIn' as const, values: ['workplace']}]},
+      ].map(({label, filters}) => (
+        <div key={label} className="flex flex-col gap-1.5">
+          <span className="caption text-muted-foreground">{label}</span>
+          <StoryCollection fields={recordServiceRequestFields} views={[]} initialState={{filters}}>
+            <FilterChips field="category" wrap />
+          </StoryCollection>
+        </div>
+      ))}
+    </div>
+  ),
 }
 
 function Controls(options: StoryCollectionOptions) {

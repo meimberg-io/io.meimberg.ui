@@ -67,6 +67,7 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
   const {fields, allRows, rowsIgnoringFilter, today, weekStartsOn, referenceLabel} = collection
   const me = collection.currentUser?.id
   const field = fields.find(candidate => candidate.id === fieldId)
+  const {filters} = collection.state
 
   const fromCollection = collection.filterCounts === true ? true : collection.filterCounts?.[fieldId]
   const wanted = givenCounts ?? fromCollection ?? false
@@ -75,13 +76,14 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
   const set = useMemo(() => {
     if (field === undefined) return null
     return filterChipSet(field, {
+      filters,
       rows: allRows,
       locale,
       labels: {overdue: l.chipOverdue, noDate: l.chipNoDate, yes: operatorLabels.true, no: operatorLabels.false, presets: {...presetLabels}},
       countedIds: given === undefined ? undefined : Object.keys(given),
       referenceLabel: id => referenceLabel(fieldId, id),
     })
-  }, [field, allRows, locale, l.chipOverdue, l.chipNoDate, operatorLabels.true, operatorLabels.false, presetLabels, given, referenceLabel, fieldId])
+  }, [field, filters, allRows, locale, l.chipOverdue, l.chipNoDate, operatorLabels.true, operatorLabels.false, presetLabels, given, referenceLabel, fieldId])
 
   const counts = useMemo<Record<string, number> | undefined>(() => {
     if (given !== undefined) return given
@@ -91,11 +93,10 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
   }, [given, wanted, set, collection.mode, rowsIgnoringFilter, fieldId, fields, today, weekStartsOn, me])
 
   if (field === undefined) return null
-  if (set === null || lockingField(field, fields, collection.state.filters) !== null) {
+  if (set === null || lockingField(field, fields, filters) !== null) {
     return <FilterControl field={fieldId} className={className} labels={labels} />
   }
 
-  const {filters} = collection.state
   const writer = filterWriter(collection)
   const chips = set.chips.map(chip => {
     const count = counts?.[chip.key]

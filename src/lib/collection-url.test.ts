@@ -41,6 +41,9 @@ const fields = defineFields<Task>([
   {id: 'share', label: 'Share', type: 'percent'},
   {id: 'count', label: 'Count', type: 'number'},
   {id: 'billable', label: 'Billable', type: 'boolean'},
+  {id: 'notes', label: 'Notes', type: 'richText'},
+  {id: 'files', label: 'Files', type: 'files'},
+  {id: 'labels', label: 'Labels', type: 'multiSelect', options: [{value: 'urgent', label: 'Urgent'}], create: label => ({value: label, label}), input: 'tags'},
   {id: '-odd,id', label: 'Odd', type: 'text'},
   {id: '*', label: 'Star', type: 'text'},
   {id: '-', label: 'Dash', type: 'text'},
@@ -147,6 +150,19 @@ describe('serializeCollection', () => {
     expect(query(snapshot('all', {filters: [mine]}))).toBe('f.owner=in:@me')
     expect(parse('f.owner=in:@me').state.filters).toEqual([mine])
     expect(parse('f.project=notIn:@me,p1').state.filters).toEqual([{field: 'project', operator: 'notIn', values: ['@me', 'p1']}])
+  })
+
+  it('writes and reads conditions on rich text, files and tags', () => {
+    const filters: FilterCondition[] = [
+      {field: 'notes', operator: 'contains', values: ['pump, valve']},
+      {field: 'files', operator: 'notEmpty', values: []},
+      {field: 'labels', operator: 'in', values: ['urgent', 'night shift']},
+    ]
+    const text = query(snapshot('all', {filters}))
+    expect(parse(text).state.filters).toEqual(filters)
+    expect(parse('f.files=empty').state.filters).toEqual([{field: 'files', operator: 'empty', values: []}])
+    expect(parse('f.files=contains:offer').state.filters).toEqual([])
+    expect(parse('f.notes=eq:pump').state.filters).toEqual([])
   })
 
   it('puts every name behind the prefix', () => {
@@ -291,6 +307,8 @@ describe('parseCollection', () => {
 
   it('drops a grouping by a field that is not groupable', () => {
     expect(parse('view=open&group=title').state.grouping).toBe('status')
+    expect(parse('group=files').state.grouping).toBeNull()
+    expect(parseCollection(new URLSearchParams('group=files'), {views, fields: fields.map(field => ({...field, groupable: true}))}).state.grouping).toBeNull()
     expect(parse('group=estimate').state.grouping).toBeNull()
     const grouped = [...fields, {id: 'code', label: 'Code', type: 'text' as const, groupable: true}]
     expect(parseCollection(new URLSearchParams('group=code'), {views, fields: grouped}).state.grouping).toBe('code')

@@ -15,7 +15,7 @@ import {
   toggleFilterValue,
 } from './collection'
 import type {CollectionState, CollectionView, FilterCondition} from './collection'
-import {filterOperatorGroup} from './collection-state'
+import {filterDependencyContext, filterOperatorGroup} from './collection-state'
 import {defineFields} from './fields'
 
 interface Task {
@@ -228,6 +228,31 @@ describe('isFilterValid', () => {
   it('rejects a condition that names another field', () => {
     expect(isFilterValid(open, field('title'))).toBe(false)
   })
+
+  describe('the types of S-04', () => {
+    const recordFields = defineFields<Task>([
+      {id: 'notes', label: 'Notes', type: 'richText'},
+      {id: 'files', label: 'Files', type: 'files'},
+      {id: 'tags', label: 'Tags', type: 'multiSelect', options: [], create: label => ({value: label, label})},
+    ])
+    const recordField = (id: string) => recordFields.find(entry => entry.id === id)!
+    it.each<[string, FilterCondition['operator'], string[], boolean]>([
+      ['notes', 'contains', ['pump'], true],
+      ['notes', 'notContains', ['pump'], true],
+      ['notes', 'empty', [], true],
+      ['notes', 'eq', ['pump'], false],
+      ['notes', 'contains', [], false],
+      ['files', 'empty', [], true],
+      ['files', 'notEmpty', [], true],
+      ['files', 'notEmpty', ['x'], false],
+      ['files', 'contains', ['offer'], false],
+      ['files', 'in', ['f1'], false],
+      ['tags', 'in', ['night shift'], true],
+      ['tags', 'notIn', ['night shift', 'urgent'], true],
+    ])('%s %s %j is valid: %s', (id, operator, values, expected) => {
+      expect(isFilterValid({field: id, operator, values}, recordField(id))).toBe(expected)
+    })
+  })
 })
 
 describe('filter edits', () => {
@@ -365,5 +390,35 @@ describe('sanitizeCollectionViews', () => {
 
   it.each([null, undefined, {}, 'text', 3])('returns no views for %j', value => {
     expect(sanitizeCollectionViews(value)).toEqual([])
+  })
+})
+
+describe('filterDependencyContext', () => {
+  it('collects what the other field selects with `in`, `eq` and `is`', () => {
+    expect(
+      filterDependencyContext('team', [
+        {field: 'team', operator: 'in', values: ['a', 'b']},
+        {field: 'team', operator: 'eq', values: ['b']},
+        {field: 'status', operator: 'in', values: ['open']},
+      ]),
+    ).toEqual({team: ['a', 'b']})
+    expect(filterDependencyContext('done', [{field: 'done', operator: 'is', values: ['true']}])).toEqual({done: ['true']})
+  })
+
+  it('is null while the other field selects nothing, and for a field that depends on none', () => {
+    expect(filterDependencyContext('team', [])).toBeNull()
+    expect(filterDependencyContext('team', [{field: 'team', operator: 'notIn', values: ['a']}])).toBeNull()
+    expect(filterDependencyContext('team', [{field: 'team', operator: 'empty', values: []}])).toBeNull()
+    expect(filterDependencyContext('team', [{field: 'team', operator: 'notEmpty', values: []}])).toBeNull()
+    expect(filterDependencyContext(undefined, [{field: 'team', operator: 'in', values: ['a']}])).toBeNull()
+  })
+
+  it('reads only the selecting conditions when others stand beside them', () => {
+    expect(
+      filterDependencyContext('team', [
+        {field: 'team', operator: 'in', values: ['a']},
+        {field: 'team', operator: 'notEmpty', values: []},
+      ]),
+    ).toEqual({team: ['a']})
   })
 })

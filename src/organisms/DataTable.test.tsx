@@ -1191,3 +1191,84 @@ describe('narrow screens', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading')
   })
 })
+
+describe('rich text, files and tags', () => {
+  interface Report {
+    id: string
+    title: string
+    notes: string | null
+    files: {id: string; name: string}[]
+    tags: string[]
+  }
+  const reportFields = defineFields<Report>([
+    {id: 'title', label: 'Title', type: 'text', primary: true},
+    {id: 'notes', label: 'Notes', type: 'richText'},
+    {id: 'files', label: 'Files', type: 'files'},
+    {id: 'tags', label: 'Tags', type: 'multiSelect', options: [{value: 'urgent', label: 'Urgent', tone: 'warning'}], create: label => ({value: label, label})},
+  ])
+  const reports: Report[] = [
+    {
+      id: 'r1',
+      title: 'Pump',
+      notes: '# Leak\n\nThe **pump** leaks at [the valve](https://example.com).\n\n- Order seals',
+      files: [{id: 'f1', name: 'Offer.pdf'}, {id: 'f2', name: 'Photo.jpg'}, {id: 'f3', name: 'Plan.png'}],
+      tags: ['urgent', 'night shift'],
+    },
+    {id: 'r2', title: 'Valve', notes: '---', files: [{id: 'f4', name: 'Report.pdf'}], tags: []},
+    {id: 'r3', title: 'Seal', notes: null, files: [], tags: ['night shift']},
+  ]
+  const withWrap = (wrap: boolean | number) => reportFields.map(field => (field.type === 'richText' ? {...field, wrap} : field))
+  const cellOf = (row: number, column: number) => within(bodyRows()[row]!).getAllByRole('cell')[column]!
+
+  it('shows rich text as its plain text in one line, cut off', () => {
+    render(<DataTable fields={reportFields} rows={reports} getRowId={row => row.id} />)
+    expect(cellOf(0, 1)).toHaveTextContent(/^Leak The pump leaks at the valve\. Order seals$/)
+    expect(cellOf(0, 1).className).toContain('truncate')
+    expect(cellOf(0, 1).querySelector('[data-lines]')).toBeNull()
+    expect(cellOf(1, 1)).toHaveTextContent(/^–$/)
+    expect(cellOf(2, 1)).toHaveTextContent(/^–$/)
+  })
+
+  it('lets rich text wrap into the lines `wrap` names', () => {
+    render(<DataTable fields={withWrap(3)} rows={reports} getRowId={row => row.id} />)
+    const text = cellOf(0, 1).querySelector<HTMLElement>('[data-lines]')!
+    expect(text).toHaveAttribute('data-lines', '3')
+    expect(text.style.webkitLineClamp).toBe('3')
+  })
+
+  it('shows the first file and the number of the others, and gives the full list to assistive technology', () => {
+    render(<DataTable fields={reportFields} rows={reports} getRowId={row => row.id} />)
+    const files = cellOf(0, 2)
+    const summary = files.querySelector<HTMLElement>('[aria-hidden]')!
+    expect(summary).toHaveTextContent(/^Offer\.pdf\+2$/)
+    const list = within(files).getByRole('list')
+    expect(list).toHaveClass('sr-only')
+    expect(within(list).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Offer.pdf', 'Photo.jpg', 'Plan.png'])
+    expect(files.querySelector('[data-slot="files-value"]')).toHaveAttribute('title', 'Offer.pdf\nPhoto.jpg\nPlan.png')
+    expect(cellOf(1, 2).querySelector('[aria-hidden]')).toHaveTextContent(/^Report\.pdf$/)
+    expect(cellOf(2, 2)).toHaveTextContent(/^–$/)
+  })
+
+  it('sorts files by their number and rich text by its plain text', async () => {
+    const user = userEvent.setup()
+    render(<DataTable fields={reportFields} rows={reports} getRowId={row => row.id} />)
+    const titles = () => bodyRows().map(row => within(row).getAllByRole('cell')[0]!.textContent)
+    await user.click(within(header('Files')).getByRole('button'))
+    expect(titles()).toEqual(['Valve', 'Pump', 'Seal'])
+    await user.click(within(header('Notes')).getByRole('button'))
+    expect(titles()).toEqual(['Pump', 'Valve', 'Seal'])
+  })
+
+  it('shows a tag that is no option as a neutral badge', () => {
+    render(<DataTable fields={reportFields} rows={reports} getRowId={row => row.id} />)
+    expect(cellOf(0, 3)).toHaveTextContent(/^Urgentnight shift$/)
+  })
+
+  it('shows the whole plain text of a wrapping rich text on a narrow screen', () => {
+    isMobile.value = true
+    const {container} = render(<DataTable fields={withWrap(true)} rows={reports} getRowId={row => row.id} />)
+    const card = within(container.querySelector<HTMLElement>('[data-key]')!)
+    expect(card.getByText('Leak The pump leaks at the valve. Order seals')).toHaveAttribute('data-lines', 'all')
+    expect(card.getByRole('list')).toHaveTextContent('Offer.pdfPhoto.jpgPlan.png')
+  })
+})

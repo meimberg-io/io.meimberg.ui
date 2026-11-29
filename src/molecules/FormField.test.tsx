@@ -1,6 +1,10 @@
-import {describe, expect, it} from 'vitest'
-import {render, screen} from '@testing-library/react'
+import {describe, expect, it, vi} from 'vitest'
+import {render, screen, waitFor} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import {z} from 'zod'
+import {useRecordForm} from '../hooks/use-record-form'
+import {defineFields} from '../lib/fields'
+import {Form} from './Form'
 import {FormField} from './FormField'
 import {TextField} from '../atoms/TextField'
 import {Input} from '../ui/input'
@@ -129,5 +133,98 @@ describe('FormField', () => {
     )
     expect(screen.getByTestId('req')).toBeInTheDocument()
     expect(screen.getByLabelText(/Title/)).toBeInTheDocument()
+  })
+})
+
+describe('FormField bound by name', () => {
+  interface Person {
+    name: string
+  }
+  const fields = defineFields<Person>([{id: 'name', label: 'Name', type: 'text', editable: true}])
+
+  function PersonForm({mode, saveField = vi.fn()}: {mode: 'field' | 'explicit'; saveField?: () => void}) {
+    const form = useRecordForm<Person, Person>({
+      fields,
+      record: {name: 'Ada'},
+      schema: z.object({name: z.string().min(2, 'At least two letters')}),
+      save: mode === 'field' ? {mode, saveField} : {mode, submit: () => undefined},
+    })
+    return (
+      <Form form={form}>
+        <FormField name="name" label="Name" hint="(required)">
+          {binding => (
+            <TextField
+              ref={binding.ref}
+              value={String(binding.value)}
+              onChange={event => binding.onChange(event.target.value)}
+              onBlur={binding.onBlur}
+              aria-invalid={binding.invalid}
+            />
+          )}
+        </FormField>
+        <button type="submit">Submit</button>
+      </Form>
+    )
+  }
+
+  it('hands the binding to a library control and labels it', async () => {
+    const user = userEvent.setup()
+    render(<PersonForm mode="explicit" />)
+    const input = screen.getByLabelText(/Name/)
+    expect(input).toHaveValue('Ada')
+    await user.type(input, 'x')
+    expect(input).toHaveValue('Adax')
+  })
+
+  it('shows the error of the schema at the field', async () => {
+    const user = userEvent.setup()
+    render(<PersonForm mode="explicit" />)
+    await user.clear(screen.getByLabelText(/Name/))
+    await user.type(screen.getByLabelText(/Name/), 'A')
+    await user.click(screen.getByRole('button', {name: 'Submit'}))
+    expect(await screen.findByText('At least two letters')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Name/)).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('saves per field when the input loses the focus', async () => {
+    const user = userEvent.setup()
+    const saveField = vi.fn()
+    render(<PersonForm mode="field" saveField={saveField} />)
+    await user.type(screen.getByLabelText(/Name/), 'x')
+    await user.tab()
+    await waitFor(() => expect(saveField).toHaveBeenCalledTimes(1))
+  })
+
+  it('wins with an error of its own over the error of the form', () => {
+    function WithError() {
+      const form = useRecordForm<Person, Person>({fields, record: {name: 'Ada'}, save: {mode: 'explicit', submit: () => undefined}})
+      return (
+        <Form form={form}>
+          <FormField name="name" label="Name" error="Given by the page">
+            <input />
+          </FormField>
+        </Form>
+      )
+    }
+    render(<WithError />)
+    expect(screen.getByText('Given by the page')).toBeInTheDocument()
+  })
+
+  it('needs a Form for a function as children', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(() => render(<FormField label="Name">{() => <input />}</FormField>)).toThrow(
+      'FormField with a function as children needs `name` inside a <Form>.',
+    )
+    vi.restoreAllMocks()
+  })
+
+  it('stays controlled with a name outside a Form', () => {
+    render(
+      <FormField name="name" label="Name" error="Required">
+        <input defaultValue="Ada" />
+      </FormField>,
+    )
+    expect(screen.getByLabelText('Name')).toHaveValue('Ada')
+    expect(screen.getByText('Required')).toBeInTheDocument()
   })
 })

@@ -11,7 +11,7 @@ import {
   pageRows,
   sortRows,
 } from './collection'
-import {defineFields} from './fields'
+import {defineFields, isGroupableField} from './fields'
 import type {FieldReference} from './fields'
 
 interface Task {
@@ -257,5 +257,67 @@ describe('pageRows', () => {
     expect(pageCountOf(0, 3)).toBe(1)
     expect(pageCountOf(7, undefined)).toBe(1)
     expect(pageCountOf(7, 0)).toBe(1)
+  })
+})
+
+describe('the types of S-04', () => {
+  interface Report {
+    id: string
+    notes: string | null
+    files: {id: string; name: string}[] | null
+    tags: string[]
+  }
+  const file = (name: string) => ({id: name, name})
+  const reportFields = defineFields<Report>([
+    {id: 'notes', label: 'Notes', type: 'richText', groupable: true},
+    {id: 'files', label: 'Files', type: 'files', groupable: true},
+    {
+      id: 'tags',
+      label: 'Tags',
+      type: 'multiSelect',
+      options: [{value: 'b', label: 'Beta'}, {value: 'a', label: 'Alpha'}],
+      create: label => ({value: label, label}),
+      groupable: true,
+    },
+  ])
+  const [notes, files, tags] = reportFields as [(typeof reportFields)[0], (typeof reportFields)[1], (typeof reportFields)[2]]
+  const reports: Report[] = [
+    {id: '1', notes: '**Zebra** crossing', files: [file('a.pdf'), file('b.pdf')], tags: ['a']},
+    {id: '2', notes: '# Apple', files: [], tags: ['new tag', 'b']},
+    {id: '3', notes: null, files: [file('c.pdf')], tags: ['a']},
+    {id: '4', notes: '*Apple*', files: [file('d.pdf'), file('e.pdf'), file('f.pdf')], tags: []},
+  ]
+  const order = (field: string, direction: 'asc' | 'desc' = 'asc') =>
+    sortRows(reports, reportFields, [{field, direction}], {locale: 'en-US'}).map(row => row.id)
+
+  it('sorts rich text by its plain text and a missing text last', () => {
+    expect(order('notes')).toEqual(['2', '4', '1', '3'])
+    expect(order('notes', 'desc')).toEqual(['1', '2', '4', '3'])
+  })
+
+  it('sorts files by their number, a list without a file last', () => {
+    expect(order('files')).toEqual(['3', '1', '4', '2'])
+    expect(order('files', 'desc')).toEqual(['4', '1', '3', '2'])
+  })
+
+  it('groups rich text by its plain text, under the plain text', () => {
+    const groups = groupRows(reports, reportFields, 'notes', {locale: 'en-US'})
+    expect(groups.map(group => [group.label, group.rows.map(row => row.id)])).toEqual([
+      ['Apple', ['2', '4']],
+      ['Zebra crossing', ['1']],
+      ['No value', ['3']],
+    ])
+    expect(getGroupKey(notes, reports[1]!)).toBe('Apple')
+  })
+
+  it('never groups by files, even when the field says it may', () => {
+    expect(isGroupableField(files)).toBe(false)
+    expect(isGroupableField(notes)).toBe(true)
+  })
+
+  it('groups a multi-select with `create` as one without it', () => {
+    const plain = {...tags, create: undefined}
+    expect(getGroupKey(tags, reports[1]!)).toBe(getGroupKey(plain, reports[1]!))
+    expect(formatGroupLabel(tags, getGroupKey(tags, reports[1]!), [reports[1]!], {locale: 'en-US'})).toBe('new tag, Beta')
   })
 })

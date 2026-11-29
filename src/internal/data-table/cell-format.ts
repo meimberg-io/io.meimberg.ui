@@ -7,10 +7,12 @@ import type {FieldFormatOptions} from '../../lib/field-format'
 import type {DataTableLabels} from './labels'
 
 export {
+  fieldFilesOf,
   findFieldOption as findOption,
   formatFieldAggregate as formatAggregate,
   formatFieldText,
   isMissingFieldValue as isMissingValue,
+  richTextValueText,
 } from '../../lib/field-format'
 
 export interface CellFormatOptions extends FieldFormatOptions {

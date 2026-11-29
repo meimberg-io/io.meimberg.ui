@@ -29,6 +29,7 @@
     "./atoms/icons": "./src/particles/icons.ts",
     "./organisms/markdown-editor": "./src/organisms/markdown-editor.tsx",
     "./molecules/markdown-renderer": "./src/molecules/markdown-renderer.tsx",
+    "./molecules/rich-text-field": "./src/molecules/RichTextField.tsx",
     "./molecules/icon-picker": "./src/molecules/IconPicker.tsx",
     "./cn": "./src/lib/cn.ts",
     "./hooks/use-mobile": "./src/hooks/use-mobile.ts",

@@ -7,7 +7,7 @@ import {addDays, addWeeks, endOfWeek, format, startOfWeek} from 'date-fns'
 import type {CollectionSort} from './collection'
 import type {WeekStart} from './date-presets'
 import {formatDateValue, formatMonthValue} from './datetime'
-import {formatFieldText, type FieldFormatLabels, type FieldFormatOptions} from './field-format'
+import {fieldFilesOf, formatFieldText, richTextValueText, type FieldFormatLabels, type FieldFormatOptions} from './field-format'
 import {aggregateField, dateGroupByOf, getFieldReference, getFieldValue, hasAggregate} from './fields'
 import type {FieldDateRange, FieldDefinition} from './fields'
 
@@ -42,14 +42,23 @@ function optionIndex<Row>(field: FieldDefinition<Row>, value: unknown): number |
 }
 
 /**
- * The value a field is ordered by: numbers numerically, text by label, dates chronologically, select by option
- * order, a record by its label. A date may carry a time part; it then orders within its day.
+ * The value a field is ordered by: numbers numerically, text by label, rich text by its plain text, dates
+ * chronologically, select by option order, a record by its label, files by their number. A date may carry a time
+ * part; it then orders within its day.
  */
 export function getSortValue<Row>(field: FieldDefinition<Row>, value: unknown): SortValue {
   if (value == null) return undefined
   switch (field.type) {
     case 'text':
       return value === '' ? undefined : String(value)
+    case 'richText': {
+      const text = richTextValueText(value)
+      return text === '' ? undefined : text
+    }
+    case 'files': {
+      const count = fieldFilesOf(value).length
+      return count === 0 ? undefined : count
+    }
     case 'number':
     case 'currency':
     case 'percent':
@@ -185,6 +194,8 @@ export function groupKeyReader<Row>(field: FieldDefinition<Row>, options: GroupK
     if (value == null || value === '' || (typeof value === 'number' && Number.isNaN(value))) return NO_GROUP_KEY
     if (field.type === 'reference' || field.type === 'person') return getFieldReference(value)?.id ?? NO_GROUP_KEY
     if (field.type === 'dateRange') return (value as {from: string | null}).from ?? NO_GROUP_KEY
+    // Rich text groups by what it reads: two values that differ only in their marks share a group.
+    if (field.type === 'richText') return richTextValueText(value) || NO_GROUP_KEY
     const text = String(value)
     // A date may carry a time part, as the filter reads it: its group is its day.
     if (groupBy === 'day') return ISO_DAY_PREFIX.test(text) ? text.slice(0, 10) : text
@@ -198,7 +209,7 @@ export function groupKeyReader<Row>(field: FieldDefinition<Row>, options: GroupK
 
 /**
  * The group key of a row: the option value, the reference id, `true` or
- * `false`, the value as text; `NO_GROUP_KEY` when the value is missing. A
+ * `false`, the plain text of rich text, the value as text; `NO_GROUP_KEY` when the value is missing. A
  * `date` field gives the day (`YYYY-MM-DD`), with `groupBy` the first day of
  * the week (`YYYY-MM-DD`), the month (`YYYY-MM`) or one of `DUE_GROUP_KEYS`.
  */

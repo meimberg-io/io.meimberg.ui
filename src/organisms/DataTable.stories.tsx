@@ -9,7 +9,7 @@ import {Badge, BadgeDot} from '../atoms/Badge'
 import {Button} from '../atoms/Button'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
-import {getFieldValue} from '../lib/fields'
+import {defineFields, getFieldValue} from '../lib/fields'
 import {formatCurrency} from '../lib/format'
 import type {Action, RowActions as RowActionsOf} from '../lib/actions'
 import {DeleteIcon, EditIcon, ExternalLink} from '../particles/icons'
@@ -461,6 +461,64 @@ export const GroupDescriptionAndSummary: Story = {
         )
       }}
     />
+  ),
+}
+
+interface SiteReport {
+  id: string
+  title: string
+  notes: string | null
+  files: {id: string; name: string}[]
+  tags: string[]
+}
+
+const SITE_REPORT_FIELDS = defineFields<SiteReport>([
+  {id: 'title', label: 'Title', type: 'text', primary: true, width: 200},
+  {id: 'notes', label: 'Notes', type: 'richText', width: 320},
+  {id: 'files', label: 'Files', type: 'files', width: 200},
+  {
+    id: 'tags',
+    label: 'Tags',
+    type: 'multiSelect',
+    options: [{value: 'urgent', label: 'Urgent', tone: 'warning'}, {value: 'safety', label: 'Safety', tone: 'destructive'}],
+    create: label => ({value: label, label}),
+  },
+])
+
+const SITE_REPORTS: SiteReport[] = [
+  {
+    id: 'SR-1',
+    title: 'Pump hall 2',
+    notes: '# Leak at the pump\n\nThe **seal** of pump 3 leaks at [the valve](https://example.com/valve). Order *two* seals and check the pressure after the exchange.',
+    files: [{id: 'f1', name: 'Offer seal exchange.pdf'}, {id: 'f2', name: 'Photo leak.jpg'}, {id: 'f3', name: 'Wiring plan.png'}],
+    tags: ['urgent', 'night shift'],
+  },
+  {
+    id: 'SR-2',
+    title: 'Roof access',
+    notes: '- [x] Ladder checked\n- [ ] Railing on the north side\n\n> Keep the hatch closed in wind',
+    files: [{id: 'f4', name: 'Inspection report 2026-11.pdf'}],
+    tags: ['safety'],
+  },
+  {id: 'SR-3', title: 'Lighting car park', notes: null, files: [], tags: []},
+  {id: 'SR-4', title: 'Door controller', notes: 'Run `reset --hard` on the controller, then log the code.', files: [], tags: ['firmware']},
+]
+
+/**
+ * Field types of a record in the table: rich text as its plain text in one line, files as the first name and the
+ * number of the others (the full list for assistive technology and as a tooltip), tags as badges including values
+ * that are no option. Below, the notes wrap into three lines.
+ */
+export const RichTextFilesAndTags: Story = {
+  render: () => (
+    <div className="flex flex-col gap-6">
+      <DataTable<SiteReport> fields={SITE_REPORT_FIELDS} rows={SITE_REPORTS} getRowId={row => row.id} />
+      <DataTable<SiteReport>
+        fields={SITE_REPORT_FIELDS.map(field => (field.type === 'richText' ? {...field, wrap: 3} : field))}
+        rows={SITE_REPORTS}
+        getRowId={row => row.id}
+      />
+    </div>
   ),
 }
 

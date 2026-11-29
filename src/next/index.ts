@@ -27,6 +27,8 @@ import {usePathname, useRouter, useSearchParams} from 'next/navigation'
 import {mergeCollectionParams, parseCollection, serializeCollection, stringifyCollectionParams} from '../lib/collection'
 import type {CollectionSnapshot, CollectionState, CollectionView} from '../lib/collection'
 import type {FieldDefinition} from '../lib/fields'
+import {requestLeave} from '../lib/leave-guard'
+import type {GuardedRouter, UrlDetail, UseUrlDetailOptions} from '../lib/record-components'
 
 export interface UseUrlCollectionOptions<Row> {
   fields: readonly FieldDefinition<Row>[]
@@ -181,4 +183,82 @@ export function useUrlCollection<Row>(options: UseUrlCollectionOptions<Row>): Ur
   }, [])
 
   return useMemo(() => ({snapshot, onSnapshotChange}), [snapshot, onSnapshotChange])
+}
+
+export type {GuardedRouter, UrlDetail, UseUrlDetailOptions} from '../lib/record-components'
+
+/**
+ * Next's router whose `push`, `replace`, `back` and `forward` ask the leave guards of the page first (R-17). Each
+ * resolves `true` when it navigated and `false` when the user stayed.
+ */
+export function useGuardedRouter(): GuardedRouter {
+  const router = useRouter()
+  return useMemo(
+    () => ({
+      push: async (href, options) => {
+        if (!(await requestLeave())) return false
+        router.push(href, options)
+        return true
+      },
+      replace: async (href, options) => {
+        if (!(await requestLeave())) return false
+        router.replace(href, options)
+        return true
+      },
+      back: async () => {
+        if (!(await requestLeave())) return false
+        router.back()
+        return true
+      },
+      forward: async () => {
+        if (!(await requestLeave())) return false
+        router.forward()
+        return true
+      },
+    }),
+    [router],
+  )
+}
+
+/**
+ * The open entry of a `ListDetailPage` in the address, e.g. `?open=T-1042`, beside the parameters of every
+ * collection of the page. It builds on the address a collection sent last, so opening an entry while a filter
+ * change is on its way keeps both. It does not ask the leave guards; the page decides whether closing the
+ * detail asks.
+ */
+export function useUrlDetail(options: UseUrlDetailOptions = {}): UrlDetail {
+  const {param = 'open', history = 'replace'} = options
+  const router = useRouter()
+  const pathname = usePathname() ?? ''
+  const query = useSearchParams()?.toString() ?? ''
+  const openId = new URLSearchParams(query).get(param)
+
+  const latest = useRef({router, pathname, query, param, history})
+  useLayoutEffect(() => {
+    latest.current = {router, pathname, query, param, history}
+  })
+  useEffect(() => {
+    mounted += 1
+    return () => {
+      mounted -= 1
+      if (mounted === 0) dispatched = null
+    }
+  }, [])
+
+  const onOpenIdChange = useCallback((id: string | null) => {
+    const current = latest.current
+    const live = settle(dispatched, current.pathname, current.query)
+    const base = live?.targets.at(-1) ?? current.query
+    const params = new URLSearchParams(base)
+    if (id === null || id === '') params.delete(current.param)
+    else params.set(current.param, id)
+    const target = params.toString()
+    if (target === base) return
+    dispatched = {pathname: current.pathname, from: live?.from ?? current.query, targets: [...(live?.targets ?? []), target]}
+    const text = stringifyCollectionParams(params)
+    const hash = typeof window === 'undefined' ? '' : window.location.hash
+    current.router[current.history](`${current.pathname}${text === '' ? '' : `?${text}`}${hash}`, {scroll: false})
+  }, [])
+
+  return useMemo(() => ({openId, onOpenIdChange}), [openId, onOpenIdChange])
 }

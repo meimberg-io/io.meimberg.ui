@@ -6,5 +6,9 @@ export const fileField: FileFieldLabels = {
   remove: '{name} entfernen',
   uploading: 'Lädt hoch…',
   tooLarge: '{name} ist größer als {size}.',
+  wrongType: '{name} hat einen Dateityp, der hier nicht erlaubt ist.',
+  uploadFailed: 'Hochladen fehlgeschlagen',
+  retry: 'Erneut versuchen',
+  cancel: 'Hochladen von {name} abbrechen',
   empty: 'Keine Dateien',
 }

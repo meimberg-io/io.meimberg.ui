@@ -157,3 +157,30 @@ describe('describeFilter', () => {
     expect(Object.values(labels).every(text => text.length > 0)).toBe(true)
   })
 })
+
+describe('describeFilter for the types of S-04', () => {
+  const recordFields = defineFields<Task>([
+    {id: 'notes', label: 'Notes', type: 'richText'},
+    {id: 'files', label: 'Attachments', type: 'files'},
+    {id: 'labels', label: 'Labels', type: 'multiSelect', options: [{value: 'urgent', label: 'Urgent'}], create: label => ({value: label, label})},
+  ])
+  const sentence = (field: string, operator: FilterOperator, values: string[]) => {
+    const result = describeFilter({field, operator, values}, recordFields.find(entry => entry.id === field)!, {locale: 'en-US', labels})
+    return [result.field, result.operator, result.value]
+  }
+
+  it('words rich text like text, with the text that was searched for', () => {
+    expect(sentence('notes', 'contains', ['pump'])).toEqual(['Notes', 'contains', 'pump'])
+    expect(sentence('notes', 'notContains', ['pump'])).toEqual(['Notes', 'does not contain', 'pump'])
+    expect(sentence('notes', 'empty', [])).toEqual(['Notes', 'is empty', ''])
+  })
+
+  it('words files by whether there are any', () => {
+    expect(sentence('files', 'empty', [])).toEqual(['Attachments', 'is empty', ''])
+    expect(sentence('files', 'notEmpty', [])).toEqual(['Attachments', 'is not empty', ''])
+  })
+
+  it('names an option of a multi-select with `create` and shows a created value as it is', () => {
+    expect(sentence('labels', 'in', ['urgent', 'night shift'])).toEqual(['Labels', 'has any of', 'Urgent, night shift'])
+  })
+})

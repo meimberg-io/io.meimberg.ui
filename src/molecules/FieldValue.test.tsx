@@ -107,6 +107,24 @@ describe('FieldValue', () => {
     expect(within(slot()).getByText('Set')).toBeInTheDocument()
   })
 
+  it('shows rich text as its plain text and wraps it only when asked to', () => {
+    const notes = {id: 'notes', label: 'Notes', type: 'richText', wrap: 2} as const
+    const {rerender} = render(<FieldValue field={notes} value={'# Leak\n\nThe **pump** leaks'} />)
+    expect(slot()).toHaveTextContent(/^Leak The pump leaks$/)
+    expect(slot().querySelector('[data-lines]')).toBeNull()
+    rerender(<FieldValue field={notes} value={'# Leak\n\nThe **pump** leaks'} wrap />)
+    expect(slot().querySelector('[data-lines]')).toHaveAttribute('data-lines', '2')
+    rerender(<FieldValue field={notes} value="---" />)
+    expect(slot()).toHaveTextContent(/^–$/)
+  })
+
+  it('shows files as the first name and the number of the others, with the full list for assistive technology', () => {
+    const files = {id: 'files', label: 'Files', type: 'files'} as const
+    render(<FieldValue field={files} value={[{id: 'a', name: 'Offer.pdf'}, {id: 'b', name: 'Photo.jpg'}]} />)
+    expect(slot().querySelector('[aria-hidden]')).toHaveTextContent(/^Offer\.pdf\+1$/)
+    expect(within(slot()).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Offer.pdf', 'Photo.jpg'])
+  })
+
   it('passes className and data attributes to its element', () => {
     render(<FieldValue field={field('title')} row={order} className="truncate" data-testid="title" aria-label="Title of the order" />)
     expect(screen.getByTestId('title')).toHaveClass('truncate')

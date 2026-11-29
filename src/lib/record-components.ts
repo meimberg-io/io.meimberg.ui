@@ -7,17 +7,19 @@
 // Types only. The data and pure functions they build on live in `form.ts`,
 // `record.ts` and `leave-guard.ts`.
 
-import type {FormHTMLAttributes, ReactNode, RefCallback} from 'react'
+import type {FormHTMLAttributes, ReactNode, Ref, RefCallback} from 'react'
 import type {DefaultValues, FieldValues, Resolver, UseFormReturn} from 'react-hook-form'
 import type {CollectionError} from '../hooks/use-collection'
 import type {ActionLinkComponent} from '../molecules/ActionButton'
 import type {ListPageLabels, ListPageProps} from '../templates/ListPage'
 import type {PageProps} from '../templates/Page'
 import type {Action} from './actions'
-import type {FieldDefinition, FieldFile, FieldOption} from './fields'
+import type {FieldDefinition, FieldFile, FieldOption, FieldUpload} from './fields'
 import type {DurationDisplay} from './format'
 import type {
+  FieldActionEntry,
   FieldAppearance,
+  FieldEdgeActions,
   FieldEntry,
   FieldPlacement,
   FormErrorEntry,
@@ -131,6 +133,14 @@ export interface RecordForm<Row, Values extends FieldValues = FieldValues, Outpu
   discard: () => void
   /** Field mode: checks one field and saves it when its value changed. Resolves `true` when it is saved or unchanged. */
   commitField: (name: string) => Promise<boolean>
+  /**
+   * Field mode: saves one change to a child row through `FieldSave.saveRow`, after the rows field holds the change.
+   * A failure shows its messages at the row's fields and keeps the change. `null` without `saveRow`: the rows are
+   * read only. Resolves `true` on success.
+   */
+  commitRow: ((change: RecordRowChange) => Promise<boolean>) | null
+  /** Whether leaving with unsaved changes asks (`UseRecordFormOptions.leaveGuard`). */
+  leaveGuard: boolean
   /** Sets a value as an input does; checks the fields that depend on it (R-27) and clears what no longer holds. */
   setFieldValue: (name: string, value: unknown) => void
   /** Moves the focus to a field: a page first opens the tab and section that hold it (`registerReveal`). */
@@ -268,6 +278,8 @@ export interface FieldInputProps<Row> {
   'aria-label'?: string
   'aria-describedby'?: string
   className?: string
+  /** The field's element; its `focus()` moves the focus to the input, e.g. for `FormFieldBinding.ref`. */
+  ref?: Ref<HTMLDivElement>
 }
 
 export interface RecordFieldLabels {
@@ -326,6 +338,35 @@ export interface RecordFieldsProps {
 
 // --- New inputs (gaps 37 to 39) ----------------------------------------------
 
+/**
+ * The actions at a field's right edge (R-19): at most two buttons, more in a menu. `RecordField` puts them beside
+ * the field's input or value.
+ */
+export interface FieldActionsProps<Row> {
+  field: FieldDefinition<Row>
+  /** Name of the field in the form. Default: the field's id. */
+  name?: string
+  value: unknown
+  /** Every value of the form, for an app's action. Default: the field's own value by its name. */
+  values?: Readonly<Record<string, unknown>>
+  /** Sets the value an action chose, as the field's input does. */
+  onChange: (value: unknown) => void
+  /** Runs after an action set a value: the user is done, as after a picker's choice. */
+  onCommit?: () => void
+  actions?: FieldEdgeActions
+  menuActions?: readonly FieldActionEntry[]
+  disabled?: boolean
+  /** The moment `now` reads. Default: the current time. */
+  now?: () => Date
+  /** Size of the buttons. Default `sm`. */
+  size?: ControlSize
+  className?: string
+  labels?: Partial<FieldActionsLabels>
+}
+
+/** The labels of the built-in field actions; app-wide they come from `recordField`. */
+export type FieldActionsLabels = Pick<RecordFieldLabels, 'clear' | 'today' | 'thisMonth' | 'now' | 'moreActions'>
+
 export interface RichTextFieldLabels {
   edit: string
   done: string
@@ -341,8 +382,13 @@ export interface RichTextFieldProps {
   value: string
   onChange: (value: string) => void
   onCommit?: () => void
-  /** `edit` (default) shows the editor; `read` the text with a button that switches to the editor, as a quiet field does. */
+  /**
+   * `edit` (default) shows the editor; `read` the text with a button that switches to the editor, as a quiet field
+   * does. In `read`, `onCommit` runs when the user leaves the editor and it turns back into text.
+   */
   mode?: 'edit' | 'read'
+  /** Shows the text only, without editor or edit button: the read view of a record. */
+  readOnly?: boolean
   /** Lines the editor is high at least. Default 4. */
   minRows?: number
   /** Default `full`; `basic` keeps marks, lists and links. */
@@ -352,6 +398,7 @@ export interface RichTextFieldProps {
   placeholder?: string
   id?: string
   'aria-label'?: string
+  'aria-describedby'?: string
   className?: string
   labels?: Partial<RichTextFieldLabels>
 }
@@ -364,28 +411,42 @@ export interface FileFieldLabels {
   uploading: string
   /** `{name}` and `{size}`, the largest size allowed. */
   tooLarge: string
+  /** `{name}`: the file's type is not among `accept`. */
+  wrongType: string
+  /** The message of an upload that failed without saying why. */
+  uploadFailed: string
+  /** Uploads a failed file again. */
+  retry: string
+  /** `{name}`: cancels the running upload of the file. */
+  cancel: string
   empty: string
 }
 
 /**
  * Files of a record (gap 38): a list with name, size and remove, a button and a drop area to add. The upload is the
- * app's; the field shows its progress per batch and its error at the field.
+ * app's; the field calls `upload` once per file, so each file shows its own progress, cancel and error.
  */
 export interface FileFieldProps {
   value: readonly FieldFile[]
   onChange: (files: FieldFile[]) => void
-  /** Stores the chosen files and returns them; without it nothing can be added. */
-  upload?: (files: File[]) => Promise<FieldFile[]>
+  /**
+   * Stores the chosen files and returns them; without it nothing can be added. Its `onProgress` fills the file's
+   * progress bar; cancelling aborts its `signal` and drops the file.
+   */
+  upload?: FieldUpload
   accept?: string
-  /** Default true. */
+  /** Default true. Without it a new file replaces the one the field holds. */
   multiple?: boolean
   maxSize?: number
   disabled?: boolean
+  /** Lists the files as links only, without adding and removing: the read view of a record. */
+  readOnly?: boolean
   invalid?: boolean
   /** Renders a file's link, e.g. through the app's link component; default a plain anchor to `url`. */
   linkComponent?: ActionLinkComponent
   id?: string
   'aria-label'?: string
+  'aria-describedby'?: string
   className?: string
   labels?: Partial<FileFieldLabels>
 }
@@ -397,6 +458,8 @@ export interface TagInputLabels {
   /** `{label}` is the tag's label. */
   remove: string
   noSuggestions: string
+  /** `{label}` is the typed text: `onCreate` failed. */
+  createFailed: string
 }
 
 /**
@@ -408,13 +471,17 @@ export interface TagInputProps {
   value: string[]
   onChange: (value: string[]) => void
   options: readonly FieldOption[]
-  /** Turns new values on; resolves the option the text stands for. */
-  onCreate?: (label: string) => FieldOption | Promise<FieldOption>
+  /**
+   * Turns new values on; resolves the option the text stands for. `null` or a rejection shows `createFailed` at the
+   * input and keeps the text.
+   */
+  onCreate?: (label: string) => FieldOption | null | Promise<FieldOption | null>
   disabled?: boolean
   invalid?: boolean
   placeholder?: string
   id?: string
   'aria-label'?: string
+  'aria-describedby'?: string
   className?: string
   labels?: Partial<TagInputLabels>
 }

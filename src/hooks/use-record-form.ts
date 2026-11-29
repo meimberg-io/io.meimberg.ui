@@ -1,0 +1,624 @@
+'use client'
+
+// `useRecordForm`: react-hook-form bound to field definitions, a Standard
+// Schema and one of the two ways a record saves (R-17).
+//
+// Field mode keeps, per field, the value the server stores (`saved`) apart
+// from the value the input holds: a field is pending while the two differ, and
+// a failed save leaves the attempted value in the input. Explicit mode keeps
+// react-hook-form's default values as the point the form started from.
+
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
+import {
+  useForm,
+  useWatch,
+  type DefaultValues,
+  type FieldErrors,
+  type FieldPath,
+  type FieldValues,
+  type Resolver,
+  type UseFormReturn,
+} from 'react-hook-form'
+import {useLabels} from '../i18n/context'
+import {
+  fieldPlacementOf,
+  formErrorsFor,
+  formErrorsFromIssues,
+  formValuesOf,
+  isFieldLocked,
+  isWithin,
+  nestFieldErrors,
+  normalizeSaveResult,
+  orderFormErrors,
+  resolveDependentChange,
+  saveFailure,
+  validateSchema,
+  type FormErrorEntry,
+  type FormErrors,
+  type NormalizedSaveResult,
+  type StandardSchema,
+} from '../lib/form'
+import type {FieldDefinition} from '../lib/fields'
+import {sectionOfField} from '../lib/record'
+import type {
+  FieldSaveStatus,
+  RecordForm,
+  RecordRowChange,
+  UseRecordFormOptions,
+} from '../lib/record-components'
+import {DEFAULT_FORM_LABELS, recordFormShared, type RecordFormShared} from './form-context'
+
+export type {
+  ExplicitSave,
+  ExplicitSaveContext,
+  FieldChange,
+  FieldSave,
+  FieldSaveStatus,
+  RecordForm,
+  RecordRowChange,
+  RecordSave,
+  RecordSaveMode,
+  UseRecordForm,
+  UseRecordFormOptions,
+} from '../lib/record-components'
+
+/** How long a field reads `saved` after a successful save. */
+export const FIELD_SAVED_DURATION = 2000
+
+const SERVER_ERROR = 'server'
+
+/** Validates the whole values against a Standard Schema; messages about the values as a whole land on `root`. */
+function standardSchemaResolver<Values extends FieldValues, Output>(schema: StandardSchema<Values, Output>): Resolver<Values, unknown, Output> {
+  return async values => {
+    const result = await validateSchema(schema, values)
+    if (result.ok) return {values: result.value, errors: {}}
+    const {formErrors, fieldErrors} = formErrorsFromIssues(result.issues)
+    const errors = nestFieldErrors(fieldErrors)
+    if (formErrors.length > 0 && errors.root === undefined) errors.root = {message: formErrors[0], type: 'validate'}
+    return {values: {}, errors: errors as FieldErrors<Values>}
+  }
+}
+
+/** Whether two values of a field are the same: missing values equal each other, lists and objects compare by content. */
+export function sameFieldValue(a: unknown, b: unknown): boolean {
+  if (isEmpty(a) || isEmpty(b)) return isEmpty(a) && isEmpty(b)
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((entry, index) => sameFieldValue(entry, b[index]))
+  }
+  if (typeof a === 'object' && typeof b === 'object') {
+    const keys = new Set([...Object.keys(a as object), ...Object.keys(b as object)])
+    return [...keys].every(key => sameFieldValue((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]))
+  }
+  return Object.is(a, b)
+}
+
+function isEmpty(value: unknown): boolean {
+  return value === undefined || value === null || value === ''
+}
+
+/** The errors react-hook-form holds, as `FormErrors` by dotted name; `root` messages are about the form. */
+function flattenErrors(errors: object): FormErrors {
+  const result: FormErrors = {formErrors: [], fieldErrors: {}}
+  const add = (name: string, message: string) => {
+    const list = name === '' ? result.formErrors : (result.fieldErrors[name] ??= [])
+    if (!list.includes(message)) list.push(message)
+  }
+  const walk = (node: unknown, prefix: string) => {
+    if (typeof node !== 'object' || node === null) return
+    for (const [key, value] of Object.entries(node)) {
+      if (value === undefined || value === null || key === 'ref' || key === 'types') continue
+      const name = key === 'root' ? prefix : prefix === '' ? key : `${prefix}.${key}`
+      if (typeof value === 'object' && typeof (value as {type?: unknown}).type === 'string') {
+        const message = (value as {message?: unknown}).message
+        if (typeof message === 'string' && message !== '') add(name, message)
+        for (const [childKey, child] of Object.entries(value)) {
+          if (childKey !== 'message' && childKey !== 'type' && childKey !== 'types' && childKey !== 'ref') walk({[childKey]: child}, name)
+        }
+        continue
+      }
+      walk(value, name)
+    }
+  }
+  walk(errors, '')
+  return result
+}
+
+function labelOfName<Row>(fields: readonly FieldDefinition<Row>[], name: string): string {
+  const id = name.split('.')[0]
+  return fields.find(field => field.id === id)?.label ?? name
+}
+
+/** The element of `name` or of the nearest field it lies inside, while it is in the document. */
+function elementOf(elements: ReadonlyMap<string, HTMLElement>, name: string): HTMLElement | undefined {
+  let candidate: string | null = name
+  while (candidate !== null) {
+    const element = elements.get(candidate)
+    if (element !== undefined && element.isConnected) return element
+    const dot: number = candidate.lastIndexOf('.')
+    candidate = dot < 0 ? null : candidate.slice(0, dot)
+  }
+  return undefined
+}
+
+/**
+ * Where a field stands without looking at the document: its tab, its section and its place among the section's
+ * fields, as the page registered them, then its place among the definitions. Unknown parts sort last.
+ */
+function placeKey(shared: RecordFormShared, definitionOrder: readonly string[], name: string): number[] {
+  const definition = definitionOrder.findIndex(id => isWithin(name, id))
+  const place = [Infinity, Infinity, Infinity, definition < 0 ? Infinity : definition]
+  const page = shared.sections
+  if (page === null) return place
+  const sectionId = sectionOfField(page.sections, name)
+  if (sectionId === null) return place
+  const sectionIndex = page.sections.findIndex(section => section.id === sectionId)
+  const section = page.sections[sectionIndex]
+  const tabIndex = page.layout.kind === 'stack' ? 0 : page.layout.tabs.findIndex(tab => tab.sectionIds.includes(sectionId))
+  const entryIndex = (section.fields ?? []).findIndex(entry => isWithin(name, fieldPlacementOf(entry).field))
+  return [tabIndex, sectionIndex, entryIndex, place[3]]
+}
+
+function compareKeys(a: readonly number[], b: readonly number[]): number {
+  for (let index = 0; index < a.length; index++) {
+    if (a[index] !== b[index]) return a[index] < b[index] ? -1 : 1
+  }
+  return 0
+}
+
+/**
+ * The field entries in the order the page shows them: entries whose field has an element in the document by its
+ * position there; the others, e.g. in a closed tab, by `placeKey`, merged in between by the same key. Entries
+ * that tie keep their order.
+ */
+function inPageOrder(entries: readonly FormErrorEntry[], shared: RecordFormShared, definitionOrder: readonly string[]): FormErrorEntry[] {
+  const keyed = entries.map(entry => ({entry, key: placeKey(shared, definitionOrder, entry.name as string), element: elementOf(shared.elements, entry.name as string)}))
+  const shown = keyed
+    .filter(item => item.element !== undefined)
+    .sort((a, b) => {
+      if (a.element === b.element) return 0
+      return (a.element as HTMLElement).compareDocumentPosition(b.element as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+    })
+  const hidden = keyed.filter(item => item.element === undefined).sort((a, b) => compareKeys(a.key, b.key))
+  const merged: FormErrorEntry[] = []
+  let next = 0
+  for (const item of shown) {
+    while (next < hidden.length && compareKeys(hidden[next].key, item.key) < 0) merged.push(hidden[next++].entry)
+    merged.push(item.entry)
+  }
+  while (next < hidden.length) merged.push(hidden[next++].entry)
+  return merged
+}
+
+/** The values a form starts with: `defaultValues` when asked for and given, else the values of `record`. */
+function startValues<Row, Values extends FieldValues, Output>(
+  options: UseRecordFormOptions<Row, Values, Output>,
+  record: Row | undefined,
+  useDefaults: boolean,
+): DefaultValues<Values> {
+  return ((useDefaults ? options.defaultValues : undefined) ?? formValuesOf(options.fields, record)) as DefaultValues<Values>
+}
+
+export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
+  options: UseRecordFormOptions<Row, Values, Output>,
+): RecordForm<Row, Values, Output> {
+  const {fields, schema, save, leaveGuard = true} = options
+  const saveMode = save.mode
+  const appLabels = useLabels('form', DEFAULT_FORM_LABELS)
+
+  const [initialValues] = useState(() => startValues(options, options.record, true))
+  const resolver = useMemo(
+    () => options.resolver ?? (schema === undefined ? undefined : standardSchemaResolver(schema)),
+    [options.resolver, schema],
+  )
+  const methods = useForm<Values, unknown, Output>({
+    defaultValues: initialValues,
+    resolver,
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+    shouldFocusError: false,
+  }) as UseFormReturn<Values, unknown, Output>
+  const {control, formState} = methods
+  // Reading the proxy subscribes this hook to these parts of the state.
+  const isDirty = formState.isDirty
+  const rhfErrors = formState.errors
+
+  // A record a save answered with, valid while the `record` prop is the one it answered for.
+  const [stored, setStored] = useState<{base: Row | undefined; record: Row | undefined} | null>(null)
+  const [formErrors, setFormErrors] = useState<string[]>([])
+  const [statuses, setStatuses] = useState<Record<string, FieldSaveStatus>>({})
+  const [cleared, setCleared] = useState<Record<string, string>>({})
+  const [submitting, setSubmitting] = useState(false)
+
+  const latest = useRef({options, appLabels})
+  useLayoutEffect(() => {
+    latest.current = {options, appLabels}
+  })
+  const saved = useRef<Record<string, unknown>>({...initialValues})
+  const inFlight = useRef(new Map<string, {value: unknown; seq: number; promise: Promise<boolean>}>())
+  const seqs = useRef(new Map<string, number>())
+  const savedTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const submitted = useRef(false)
+  const reveals = useRef(new Set<(name: string) => void>())
+  const clearedRef = useRef(cleared)
+  useLayoutEffect(() => {
+    clearedRef.current = cleared
+  })
+
+  useEffect(() => {
+    const timers = savedTimers.current
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer)
+      timers.clear()
+    }
+  }, [])
+
+  const setStatus = useCallback((name: string, status: FieldSaveStatus) => {
+    const timer = savedTimers.current.get(name)
+    if (timer !== undefined) {
+      clearTimeout(timer)
+      savedTimers.current.delete(name)
+    }
+    setStatuses(current => (current[name] === status ? current : {...current, [name]: status}))
+    if (status === 'saved') {
+      savedTimers.current.set(
+        name,
+        setTimeout(() => {
+          savedTimers.current.delete(name)
+          setStatuses(current => (current[name] === 'saved' ? {...current, [name]: 'idle'} : current))
+        }, FIELD_SAVED_DURATION),
+      )
+    }
+  }, [])
+
+  const failureLabel = useCallback(
+    () => recordFormShared({methods}).saveFailedLabel ?? latest.current.appLabels.saveFailed,
+    [methods],
+  )
+
+  const runSave = useCallback(
+    async (call: () => unknown): Promise<NormalizedSaveResult> => {
+      try {
+        return normalizeSaveResult((await call()) as Parameters<typeof normalizeSaveResult>[0])
+      } catch (error) {
+        return saveFailure(error, failureLabel())
+      }
+    },
+    [failureLabel],
+  )
+
+  const showFieldErrors = useCallback(
+    (errors: FormErrors) => {
+      for (const [name, messages] of Object.entries(errors.fieldErrors)) {
+        if (name === '' || messages[0] === undefined) continue
+        methods.setError(name as FieldPath<Values>, {type: SERVER_ERROR, message: messages[0]})
+      }
+    },
+    [methods],
+  )
+
+  /** Takes `record` as the stored record until the `record` prop changes. */
+  const keepStored = useCallback((record: Row | undefined) => {
+    setStored({base: latest.current.options.record, record})
+  }, [])
+
+  /**
+   * Starts over from `values`: they become the point the form started from, and every error and hint goes.
+   * `record`: the record a save answered with; `null` drops such a record, `undefined` keeps it.
+   */
+  const startOver = useCallback(
+    (values: DefaultValues<Values>, record: Row | null | undefined) => {
+      methods.reset(values)
+      saved.current = {...values}
+      inFlight.current.clear()
+      seqs.current.clear()
+      submitted.current = false
+      setFormErrors(current => (current.length === 0 ? current : []))
+      setCleared(current => (Object.keys(current).length === 0 ? current : {}))
+      setStatuses(current => (Object.keys(current).length === 0 ? current : {}))
+      if (record === null) setStored(null)
+      else if (record !== undefined) keepStored(record)
+    },
+    [methods, keepStored],
+  )
+
+  /** Field mode: whether a field's value differs from what the server stores. */
+  const isPending = useCallback(
+    (name: string) => !sameFieldValue(methods.getValues(name as FieldPath<Values>), saved.current[name]),
+    [methods],
+  )
+
+  const holdsChanges = useCallback(
+    () => inFlight.current.size > 0 || Object.keys(saved.current).some(isPending),
+    [isPending],
+  )
+
+  // A new record identity starts over. Another record object does so only while the form holds no changes and
+  // only when its values differ, so a record written inline, a new object on every render, settles.
+  const previous = useRef({key: options.recordKey, record: options.record})
+  useEffect(() => {
+    const before = previous.current
+    previous.current = {key: options.recordKey, record: options.record}
+    const keyChanged = options.recordKey !== before.key
+    if (!keyChanged && (options.record === before.record || holdsChanges())) return
+    const values = startValues(latest.current.options, options.record, false) as Record<string, unknown>
+    const same = Object.keys({...values, ...saved.current}).every(id => sameFieldValue(values[id], saved.current[id]))
+    if (keyChanged || !same) startOver(values as DefaultValues<Values>, null)
+  }, [options.recordKey, options.record, holdsChanges, startOver])
+
+  /** Field mode: takes the values of the stored record for `name` and every field without a pending value. */
+  const takeStoredRecord = useCallback(
+    (record: unknown, name: string) => {
+      const current = latest.current.options
+      const stored = formValuesOf(current.fields, record as Row)
+      for (const [id, value] of Object.entries(stored)) {
+        if (id === name || !isPending(id)) methods.setValue(id as FieldPath<Values>, value as never, {shouldDirty: false})
+        saved.current[id] = value
+      }
+      keepStored(record as Row)
+    },
+    [methods, isPending, keepStored],
+  )
+
+  const commitField = useCallback(
+    (field: string): Promise<boolean> => {
+      const commit = async (name: string): Promise<boolean> => {
+        if (latest.current.options.save.mode !== 'field') return true
+        const value = methods.getValues(name as FieldPath<Values>)
+        const running = inFlight.current.get(name)
+        if (running !== undefined && sameFieldValue(running.value, value)) return running.promise
+        if (running === undefined && sameFieldValue(value, saved.current[name])) {
+          methods.clearErrors(name as FieldPath<Values>)
+          setStatus(name, 'idle')
+          return true
+        }
+        const seq = (seqs.current.get(name) ?? 0) + 1
+        seqs.current.set(name, seq)
+        const isLatest = () => seqs.current.get(name) === seq
+
+        const promise = (async () => {
+          setStatus(name, 'saving')
+          const valid = await methods.trigger(name as FieldPath<Values>)
+          if (!isLatest()) return false
+          if (!valid) {
+            setStatus(name, 'error')
+            return false
+          }
+          const save = latest.current.options.save
+          if (save.mode !== 'field') return false
+          const result = await runSave(() =>
+            save.saveField({name, value, previous: saved.current[name], values: methods.getValues()}),
+          )
+          if (result.ok) {
+            saved.current[name] = value
+            if (result.record !== undefined) takeStoredRecord(result.record, name)
+          }
+          if (!isLatest()) return result.ok
+          if (!result.ok) {
+            const own = formErrorsFor(result.errors, name)
+            showFieldErrors(own)
+            if (Object.keys(own.fieldErrors).length === 0) {
+              methods.setError(name as FieldPath<Values>, {type: SERVER_ERROR, message: result.errors.formErrors[0] ?? failureLabel()})
+            }
+            setStatus(name, 'error')
+            return false
+          }
+          methods.clearErrors(name as FieldPath<Values>)
+          setStatus(name, 'saved')
+          return true
+        })()
+        inFlight.current.set(name, {value, seq, promise})
+        const ok = await promise
+        if (inFlight.current.get(name)?.seq === seq) inFlight.current.delete(name)
+        if (ok) {
+          // Values a change of this field cleared are saved after it, each with the fields that depend on it.
+          for (const [dependent, cause] of Object.entries(clearedRef.current)) {
+            if (cause === name && isPending(dependent)) await commit(dependent)
+          }
+        }
+        return ok
+      }
+      return commit(field)
+    },
+    [methods, runSave, setStatus, showFieldErrors, takeStoredRecord, failureLabel, isPending],
+  )
+
+  const saveRow = save.mode === 'field' ? save.saveRow : undefined
+  const hasSaveRow = saveRow !== undefined
+  const commitRow = useCallback(
+    async (change: RecordRowChange): Promise<boolean> => {
+      const save = latest.current.options.save
+      if (save.mode !== 'field' || save.saveRow === undefined) return false
+      const saveRowOf = save.saveRow
+      setStatus(change.name, 'saving')
+      const result = await runSave(() => saveRowOf(change))
+      if (result.ok) {
+        saved.current[change.name] = methods.getValues(change.name as FieldPath<Values>)
+        if (result.record !== undefined) takeStoredRecord(result.record, change.name)
+        methods.clearErrors(change.name as FieldPath<Values>)
+        setStatus(change.name, 'saved')
+        return true
+      }
+      showFieldErrors(result.errors)
+      const formMessage = result.errors.formErrors[0]
+      if (formMessage !== undefined || Object.keys(result.errors.fieldErrors).length === 0) {
+        methods.setError(change.name as FieldPath<Values>, {type: SERVER_ERROR, message: formMessage ?? failureLabel()})
+      }
+      setStatus(change.name, 'error')
+      return false
+    },
+    [methods, runSave, setStatus, showFieldErrors, takeStoredRecord, failureLabel],
+  )
+
+  const setFieldValue = useCallback(
+    (name: string, value: unknown) => {
+      const current = latest.current.options
+      const explicit = current.save.mode === 'explicit'
+      const values = {...methods.getValues(), [name]: value} as Record<string, unknown>
+      const dependents = resolveDependentChange(current.fields, values, name)
+      const revalidate = explicit && submitted.current
+      methods.setValue(name as FieldPath<Values>, value as never, {shouldDirty: true, shouldTouch: true})
+      for (const reset of dependents.cleared) {
+        methods.setValue(reset.name as FieldPath<Values>, dependents.values[reset.name] as never, {shouldDirty: true})
+      }
+      setCleared(previousCleared => {
+        const next = {...previousCleared}
+        delete next[name]
+        for (const reset of dependents.cleared) next[reset.name] = reset.cause
+        return next
+      })
+      if (revalidate) void methods.trigger([name, ...dependents.cleared.map(reset => reset.name)] as FieldPath<Values>[])
+    },
+    [methods],
+  )
+
+  const focusField = useCallback(
+    (name: string) => {
+      for (const reveal of reveals.current) reveal(name)
+      const elements = recordFormShared({methods}).elements
+      let attempts = 0
+      const tryFocus = () => {
+        const element = elementOf(elements, name)
+        if (element !== undefined) {
+          element.focus()
+          if (document.activeElement === element) return
+        }
+        attempts += 1
+        if (attempts < 20) setTimeout(tryFocus, 16)
+      }
+      tryFocus()
+    },
+    [methods],
+  )
+
+  const registerReveal = useCallback((reveal: (name: string) => void) => {
+    reveals.current.add(reveal)
+    return () => {
+      reveals.current.delete(reveal)
+    }
+  }, [])
+
+  const submit = useCallback(async (): Promise<boolean> => {
+    const save = latest.current.options.save
+    if (save.mode !== 'explicit') return false
+    submitted.current = true
+    setFormErrors([])
+    methods.clearErrors()
+    let outcome = false
+    let firstInvalid: string | null = null
+    await methods.handleSubmit(
+      async values => {
+        setSubmitting(true)
+        const previousValues = {...saved.current} as Values
+        const dirtyNames = Object.keys(previousValues).filter(isPending)
+        const result = await runSave(() => save.submit(values, {dirtyNames, previous: previousValues}))
+        setSubmitting(false)
+        if (result.ok) {
+          const record = result.record as Row | undefined
+          const next = (record === undefined ? methods.getValues() : formValuesOf(latest.current.options.fields, record)) as DefaultValues<Values>
+          startOver(next, record)
+          outcome = true
+          return
+        }
+        setFormErrors(result.errors.formErrors)
+        showFieldErrors(result.errors)
+      },
+      errors => {
+        const flat = flattenErrors(errors)
+        firstInvalid =
+          orderFormErrors(flat, latest.current.options.fields.map(field => field.id), name => name).find(entry => entry.name !== null)?.name ?? null
+      },
+    )()
+    if (firstInvalid !== null) focusField(firstInvalid)
+    return outcome
+  }, [methods, runSave, showFieldErrors, startOver, focusField, isPending])
+
+  const discard = useCallback(() => {
+    if (latest.current.options.save.mode !== 'explicit') return
+    methods.reset()
+    submitted.current = false
+    setFormErrors([])
+    setCleared({})
+  }, [methods])
+
+  const dependencyNames = useMemo(
+    () => [...new Set(fields.flatMap(field => (field.dependsOn === undefined ? [] : [field.dependsOn])))],
+    [fields],
+  )
+  const dependencyValues = useWatch({control, name: dependencyNames as FieldPath<Values>[]}) as unknown[]
+  const dependencyContext = useMemo(
+    () => Object.fromEntries(dependencyNames.map((name, index) => [name, dependencyValues[index]])),
+    [dependencyNames, dependencyValues],
+  )
+  const isLocked = useCallback(
+    (name: string) => {
+      const field = fields.find(candidate => candidate.id === name)
+      return field !== undefined && isFieldLocked(field, dependencyContext)
+    },
+    [fields, dependencyContext],
+  )
+  const clearedBy = useCallback((name: string) => cleared[name] ?? null, [cleared])
+  const fieldStatus = useCallback((name: string): FieldSaveStatus => statuses[name] ?? 'idle', [statuses])
+
+  const errors = useMemo(() => {
+    const flat = flattenErrors(rhfErrors)
+    for (const message of formErrors) if (!flat.formErrors.includes(message)) flat.formErrors.push(message)
+    const definitionOrder = fields.map(field => field.id)
+    const ordered = orderFormErrors(flat, definitionOrder, name => labelOfName(fields, name))
+    const formMessages = ordered.filter(entry => entry.name === null)
+    const fieldMessages = ordered.filter(entry => entry.name !== null)
+    return [...formMessages, ...inPageOrder(fieldMessages, recordFormShared({methods}), definitionOrder)]
+    // `rhfErrors` is mutated in place by react-hook-form; `formState` changes identity with every update. The
+    // order reads the document as the last render left it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rhfErrors, formState, formErrors, fields, methods])
+
+  const currentRecord = stored !== null && stored.base === options.record ? stored.record : options.record
+  const anyFieldBusy = Object.values(statuses).some(status => status === 'saving')
+  const anyFieldPendingError = Object.values(statuses).some(status => status === 'error')
+  const dirty = saveMode === 'explicit' ? isDirty : anyFieldBusy || anyFieldPendingError
+  const saving = saveMode === 'explicit' ? submitting : anyFieldBusy
+
+  return useMemo<RecordForm<Row, Values, Output>>(
+    () => ({
+      methods,
+      fields,
+      record: currentRecord,
+      saveMode,
+      dirty,
+      saving,
+      fieldStatus,
+      errors,
+      submit,
+      discard,
+      commitField,
+      commitRow: hasSaveRow ? commitRow : null,
+      leaveGuard,
+      setFieldValue,
+      focusField,
+      registerReveal,
+      isLocked,
+      clearedBy,
+    }),
+    [
+      methods,
+      fields,
+      currentRecord,
+      saveMode,
+      dirty,
+      saving,
+      fieldStatus,
+      errors,
+      submit,
+      discard,
+      commitField,
+      hasSaveRow,
+      commitRow,
+      leaveGuard,
+      setFieldValue,
+      focusField,
+      registerReveal,
+      isLocked,
+      clearedBy,
+    ],
+  )
+}

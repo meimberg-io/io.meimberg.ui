@@ -32,7 +32,7 @@ import {
   isFilterValid,
 } from '../../lib/collection'
 import type {FilterCondition, FilterOperator} from '../../lib/collection'
-import {datePresetId} from '../../lib/collection-state'
+import {datePresetId, filterDependencyContext} from '../../lib/collection-state'
 import {isNumericField} from '../../lib/fields'
 import type {
   BooleanFieldDefinition,
@@ -45,6 +45,7 @@ import type {
 import type {Tone} from '../../lib/variants'
 import {Checkbox} from '../../ui/checkbox'
 import {RadioGroup, RadioGroupItem} from '../../ui/radio-group'
+import {filterOptionsOf} from './filter-chips'
 import {filterWriter, operatorChoiceLabel, referencesInRows, rememberReferences} from './filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, type FilterMenuLabels} from './labels'
 
@@ -146,6 +147,31 @@ export function FilterEditor<Row>({fieldId, operator: initialOperator}: FilterEd
     setPending(null)
   }
 
+  // A field that only knows whether it has a value offers its operators as the choice itself: nothing to fill in.
+  if (operators.every(entry => NO_VALUE_OPERATORS.has(entry))) {
+    const choose = (next: FilterOperator) => {
+      setOperator(next)
+      writer.put({field: fieldId, operator: next, values: []}, filters.find(condition => condition.field === fieldId && NO_VALUE_OPERATORS.has(condition.operator)))
+    }
+    return (
+      <div data-slot="filter-editor" className="flex flex-col gap-3">
+        <RadioChoice
+          name={l.operator}
+          value={committed?.operator ?? ''}
+          choices={operators.map(entry => ({value: entry, label: operatorChoiceLabel(field, entry, operatorLabels)}))}
+          onChange={next => choose(next as FilterOperator)}
+        />
+        {committed !== undefined && (
+          <div className="flex justify-end">
+            <Button variant="ghost" size="xs" onClick={clear}>
+              {l.clear}
+            </Button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div data-slot="filter-editor" className="flex flex-col gap-3">
       {operators.length > 1 && (
@@ -209,6 +235,7 @@ function ValueEditor<Row>({field, operator, values, onChange, onToggle, onTextDr
     case 'person':
       return <ReferenceChecklist field={field} values={values} onToggle={onToggle} labels={labels} />
     case 'text':
+    case 'richText':
       return <TextValue value={values[0] ?? ''} onChange={next => onChange(next === '' ? [] : [next])} onDraft={onTextDraft} labels={labels} name={field.label} />
     case 'date':
       return <DateValue operator={operator} values={values} onChange={onChange} labels={labels} name={field.label} />
@@ -229,6 +256,7 @@ function ValueEditor<Row>({field, operator, values, onChange, onToggle, onTextDr
     case 'boolean':
       return <BooleanValue field={field} value={values[0] ?? ''} onChange={next => onChange([next])} />
     case 'dateRange':
+    case 'files':
       return null
   }
   return null
@@ -319,10 +347,16 @@ interface OptionChecklistProps<Row> {
   onToggle: (value: string) => void
 }
 
+/**
+ * The options of a choice field. A field with `optionsFor` offers the options for what the filter it depends on
+ * selects (R-04); a value that is set and no longer among them stays listed, so it can be cleared.
+ */
 function OptionChecklist<Row>({field, values, onToggle}: OptionChecklistProps<Row>) {
+  const {filters} = useCollectionContext<Row>().state
+  const options = useMemo(() => filterOptionsOf(field, filters, values), [field, filters, values])
   return (
     <div role="group" aria-label={field.label} className="-mx-1 flex max-h-64 flex-col overflow-y-auto">
-      {field.options.map(option => (
+      {options.map(option => (
         <ChecklistRow
           key={option.value}
           checked={values.includes(option.value)}
@@ -354,11 +388,8 @@ function ReferenceChecklist<Row>({field, values, onToggle, labels}: ReferenceChe
   const {loadOptions, dependsOn} = field
   const {filters} = collection.state
 
-  // The values of the filter this field depends on narrow the list (R-04).
-  const context = useMemo<Record<string, unknown>>(() => {
-    if (dependsOn === undefined) return {}
-    return {[dependsOn]: filters.filter(condition => condition.field === dependsOn).flatMap(condition => condition.values)}
-  }, [dependsOn, filters])
+  // What the filter this field depends on selects narrows the list (R-04); without a selection every record stays possible.
+  const context = useMemo(() => filterDependencyContext(dependsOn, filters) ?? {}, [dependsOn, filters])
   const inRows = useMemo(
     () => (loadOptions ? NO_REFERENCES : (field.options ?? referencesInRows(field, collection.allRows))),
     [loadOptions, field, collection.allRows],
@@ -539,13 +570,26 @@ interface BooleanValueProps<Row> {
 
 function BooleanValue<Row>({field, value, onChange}: BooleanValueProps<Row>) {
   const operatorLabels = useLabels('filterOperators', defaultFilterOperatorLabels)
-  const id = useId()
   const choices = [
     {value: 'true', label: field.labels?.true ?? operatorLabels.true},
     {value: 'false', label: field.labels?.false ?? operatorLabels.false},
   ]
+  return <RadioChoice name={field.label} value={value} choices={choices} onChange={onChange} />
+}
+
+interface RadioChoiceProps {
+  name: string
+  /** The chosen value; `''` while none is chosen. */
+  value: string
+  choices: {value: string; label: string}[]
+  onChange: (next: string) => void
+}
+
+/** One of a few fixed choices as radio buttons. */
+function RadioChoice({name, value, choices, onChange}: RadioChoiceProps) {
+  const id = useId()
   return (
-    <RadioGroup aria-label={field.label} value={value} onValueChange={onChange} className="gap-0">
+    <RadioGroup aria-label={name} value={value} onValueChange={onChange} className="gap-0">
       {choices.map(choice => (
         <div key={choice.value} className="flex items-center gap-2.5 px-1 py-1.5">
           <RadioGroupItem id={`${id}-${choice.value}`} value={choice.value} />

@@ -12,9 +12,9 @@
 
 import {ME_TOKEN} from '../../lib/collection'
 import type {FilterCondition} from '../../lib/collection'
-import {isSameFilterSet} from '../../lib/collection-state'
-import {MAX_FILTER_CHIPS, filterPresentationOf} from '../../lib/fields'
-import type {DateFilterChip, FieldDefinition, FieldReference} from '../../lib/fields'
+import {filterDependencyContext, isSameFilterSet} from '../../lib/collection-state'
+import {MAX_FILTER_CHIPS, filterPresentationOf, optionsForContext} from '../../lib/fields'
+import type {DateFilterChip, FieldDefinition, FieldOption, FieldReference, SelectFieldDefinition} from '../../lib/fields'
 import type {Tone} from '../../lib/variants'
 import {referencesInRows, type FilterWriter} from './filters'
 
@@ -49,7 +49,22 @@ export interface FilterChipLabels {
   presets: Record<string, string>
 }
 
+/**
+ * The options a filter of a choice field offers: with `optionsFor`, those for what the field it depends on selects
+ * in `filters` (R-04), else all of `options`. A value in `selected` that is no longer offered stays at the end, so
+ * it can be switched off.
+ */
+export function filterOptionsOf<Row>(field: SelectFieldDefinition<Row>, filters: readonly FilterCondition[], selected: readonly string[]): FieldOption[] {
+  const context = filterDependencyContext(field.dependsOn, filters)
+  const offered = context === null ? field.options : optionsForContext(field, context)
+  const listed = new Set(offered.map(option => option.value))
+  const stale = selected.filter(value => !listed.has(value)).map(value => field.options.find(option => option.value === value) ?? {value, label: value})
+  return stale.length === 0 ? offered : [...offered, ...stale]
+}
+
 export interface FilterChipContext<Row> {
+  /** The filters of the state; they narrow the chips of a field that depends on another (R-04). Default: none. */
+  filters?: readonly FilterCondition[]
   rows: readonly Row[]
   /** BCP-47 locale the chips of a reference field are ordered in. */
   locale: string
@@ -84,10 +99,12 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
   let set: FilterChipSet
   switch (field.type) {
     case 'select':
-    case 'multiSelect':
+    case 'multiSelect': {
+      const filters = context.filters ?? []
+      const selected = filters.flatMap(condition => (condition.field === field.id && condition.operator === 'in' ? condition.values : []))
       set = {
         kind: 'many',
-        chips: field.options.map(option => ({
+        chips: filterOptionsOf(field, filters, selected).map(option => ({
           key: option.value,
           label: option.label,
           tone: option.tone,
@@ -95,6 +112,7 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
         })),
       }
       break
+    }
     case 'reference':
     case 'person':
       set = {

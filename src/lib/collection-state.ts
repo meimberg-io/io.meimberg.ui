@@ -186,6 +186,21 @@ export function isFilterValid<Row>(condition: FilterCondition, field: FieldDefin
   return pattern === null || values.every(value => pattern.test(value))
 }
 
+/** The operators whose values a condition selects; only they narrow a field that depends on the field (R-04). */
+const SELECTING_OPERATORS = new Set<FilterOperator>(['in', 'eq', 'is'])
+
+/**
+ * What the field `dependsOn` names selects in the filters, by its id: the values of its `in`, `eq` and `is`
+ * conditions, as `optionsFor` and `loadOptions` of the dependent field receive it (R-04). `null` when it selects
+ * nothing, e.g. with only `notIn`, `empty` or `notEmpty`, or carries no condition: every option stays possible.
+ */
+export function filterDependencyContext(dependsOn: string | undefined, filters: readonly FilterCondition[]): Record<string, string[]> | null {
+  if (dependsOn === undefined) return null
+  const selected = filters.filter(condition => condition.field === dependsOn && SELECTING_OPERATORS.has(condition.operator))
+  if (selected.length === 0) return null
+  return {[dependsOn]: [...new Set(selected.flatMap(condition => condition.values))]}
+}
+
 /**
  * The operators of one field that replace each other: a field carries at most
  * one condition per group. A lower and an upper bound are separate groups, so

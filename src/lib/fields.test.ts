@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 import {
   aggregateField,
   dateGroupByOf,
@@ -15,6 +15,7 @@ import {
   isGroupableField,
   isNumericField,
   isSearchableField,
+  optionsForContext,
   wrapLinesOf,
 } from './fields'
 import type {FieldDefinition} from './fields'
@@ -56,6 +57,10 @@ describe('fields', () => {
     expect(isGroupableField(fields[2])).toBe(true)
     expect(isGroupableField(fields[0])).toBe(false)
     expect(isGroupableField({id: 'x', label: 'X', type: 'text', groupable: true})).toBe(true)
+    expect(isGroupableField({id: 'notes', label: 'Notes', type: 'richText'})).toBe(false)
+    expect(isGroupableField({id: 'notes', label: 'Notes', type: 'richText', groupable: true})).toBe(true)
+    expect(isGroupableField({id: 'files', label: 'Files', type: 'files'})).toBe(false)
+    expect(isGroupableField({id: 'files', label: 'Files', type: 'files', groupable: true})).toBe(false)
   })
 
   it('resolves editable per row', () => {
@@ -146,6 +151,9 @@ describe('fields', () => {
     expect(wrapLinesOf({id: 'title', label: 'Title', type: 'text', wrap: 99})).toBe(10)
     expect(wrapLinesOf({id: 'title', label: 'Title', type: 'text', wrap: Number.NaN})).toBe(1)
     expect(wrapLinesOf({id: 'due', label: 'Due', type: 'date'})).toBe(1)
+    expect(wrapLinesOf({id: 'notes', label: 'Notes', type: 'richText'})).toBe(1)
+    expect(wrapLinesOf({id: 'notes', label: 'Notes', type: 'richText', wrap: true})).toBe(2)
+    expect(wrapLinesOf({id: 'notes', label: 'Notes', type: 'richText', wrap: 4})).toBe(4)
   })
 
   it('reads how a pinned filter of a field stands in the toolbar', () => {
@@ -188,5 +196,37 @@ describe('fields', () => {
     expect(getThresholdTone(thresholds, 1.2)).toBe('success')
     expect(getThresholdTone(thresholds, null)).toBeUndefined()
     expect(getThresholdTone(undefined, 1)).toBeUndefined()
+  })
+})
+
+describe('optionsForContext', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+  })
+  const options = [{value: 'a', label: 'A'}, {value: 'b', label: 'B'}]
+
+  it('gives what `optionsFor` returns for the context, else the options', () => {
+    const narrowed = {id: 'list', label: 'List', type: 'select', options, optionsFor: () => [options[1]!]} as const
+    expect(optionsForContext(narrowed, {area: ['x']})).toEqual([options[1]])
+    expect(optionsForContext({id: 'list', label: 'List', type: 'select', options}, {})).toEqual(options)
+    expect(optionsForContext({id: 'title', label: 'Title', type: 'text'}, {})).toEqual([])
+  })
+
+  it('reports a value that is not among the options once, outside production', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const stray = {id: 'stray', label: 'Stray', type: 'select', options, optionsFor: () => [{value: 'z', label: 'Z'}]} as const
+    optionsForContext(stray, {})
+    optionsForContext(stray, {})
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0]![0]).toContain('"stray"')
+    expect(warn.mock.calls[0]![0]).toContain('"z"')
+  })
+
+  it('stays silent in production', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    optionsForContext({id: 'quiet', label: 'Quiet', type: 'multiSelect', options, optionsFor: () => [{value: 'z', label: 'Z'}]}, {})
+    expect(warn).not.toHaveBeenCalled()
   })
 })
