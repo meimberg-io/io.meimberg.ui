@@ -2,3 +2,4 @@
 export * from '../atoms/Select'
 export * from '../atoms/Combobox'
 export * from '../atoms/MultiSelect'
+export * from '../organisms/TargetPicker'

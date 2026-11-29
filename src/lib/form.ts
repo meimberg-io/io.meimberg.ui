@@ -525,6 +525,18 @@ export interface FieldPlacement {
    */
   disabled?: boolean | string
   /**
+   * The field waits for what the app loads before it can be filled, e.g. the options of a choice the app fetches
+   * itself: it keeps its label and stands as a busy placeholder in the shape of its input (or chip) until it is
+   * `false`. Options a field loads through `loadOptions` or `loadOptionsFor` show their state in the input instead.
+   */
+  loading?: boolean
+  /**
+   * Shows the field only on request: in its place stands a link-shaped button with this text, e.g. "Override title";
+   * `true` takes the label `recordField.reveal` ("Add {field}"). The press shows the field and moves the focus into
+   * it; a value, an error or `focusField` show it as well. Once shown it stays. A row of chips shows the field always.
+   */
+  collapsed?: string | true
+  /**
    * An element at the end of the input, e.g. a check icon with a tooltip: inside the text box of a free input of one
    * line, beside every other input and beside a quiet value. Unlike `suffix` it may be interactive.
    */

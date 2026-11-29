@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {render, screen} from '@testing-library/react'
+import {renderToString} from 'react-dom/server'
 import {MarkdownRenderer} from './markdown-renderer'
 
 describe('MarkdownRenderer', () => {
@@ -60,5 +61,78 @@ describe('MarkdownRenderer', () => {
   it('keeps in-page anchors', () => {
     render(<MarkdownRenderer value='[top](#top)' />)
     expect(screen.getByRole('link', {name: 'top'}).getAttribute('href')).toContain('#')
+  })
+
+  it('reads like a document by default and damped on request', () => {
+    const {container, rerender} = render(<MarkdownRenderer value='# Title' />)
+    const root = container.firstElementChild!
+    expect(root).toHaveAttribute('data-typography', 'document')
+    expect(root.className).not.toContain('body-sm')
+    rerender(<MarkdownRenderer value='# Title' typography='damped' />)
+    expect(root).toHaveAttribute('data-typography', 'damped')
+    expect(root.className).toContain('body-sm')
+    expect(root.className).toContain('prose-headings:text-[length:var(--type-body-sm-size)]')
+  })
+})
+
+describe('MarkdownRenderer with HTML', () => {
+  it('renders the elements of an HTML value', () => {
+    render(<MarkdownRenderer format='html' value='<h2>Order shipped</h2><p>Hello <strong>Ada</strong>,</p><ul><li>Valve</li><li>Gasket</li></ul>' />)
+    expect(screen.getByRole('heading', {level: 2, name: 'Order shipped'})).toBeInTheDocument()
+    expect(screen.getByText('Ada').tagName).toBe('STRONG')
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('drops scripts, styles, event handlers and inline styles', () => {
+    const {container} = render(
+      <MarkdownRenderer
+        format='html'
+        value={'<style>p{color:red}</style><script>window.hacked = true</script><p style="color:red" onclick="alert(1)">Text</p><img src="x" onerror="alert(1)">'}
+      />,
+    )
+    expect(container.querySelector('script, style')).toBeNull()
+    expect(container.textContent).not.toContain('color:red')
+    expect(container.textContent).not.toContain('hacked')
+    const paragraph = screen.getByText('Text')
+    expect(paragraph).not.toHaveAttribute('style')
+    expect(paragraph).not.toHaveAttribute('onclick')
+    expect(container.querySelector('[onerror]')).toBeNull()
+    expect((window as unknown as {hacked?: boolean}).hacked).toBeUndefined()
+  })
+
+  it('neutralizes unsafe links and keeps safe ones', () => {
+    render(<MarkdownRenderer format='html' value={'<a href="javascript:alert(1)">bad</a> <a href="https://example.test/order/7">order</a> <a href="mailto:ada@example.test">mail</a>'} />)
+    expect(screen.getByText('bad').getAttribute('href') ?? '').not.toContain('javascript:')
+    expect(screen.getByRole('link', {name: 'order'})).toHaveAttribute('href', 'https://example.test/order/7')
+    expect(screen.getByRole('link', {name: 'mail'})).toHaveAttribute('href', 'mailto:ada@example.test')
+  })
+
+  it('keeps tables, line breaks and the attributes the sanitizer allows', () => {
+    const {container} = render(<MarkdownRenderer format='html' value={'<p>One<br>Two</p><table><tbody><tr><td colspan="2" class="x">Total</td></tr></tbody></table>'} />)
+    expect(container.querySelector('br')).not.toBeNull()
+    const cell = screen.getByRole('cell', {name: 'Total'})
+    expect(cell).toHaveAttribute('colspan', '2')
+    expect(cell).not.toHaveAttribute('class')
+  })
+
+  it('drops forms and their controls but keeps their text', () => {
+    const {container} = render(<MarkdownRenderer format='html' value={'<form action="https://example.test"><p>Reply below</p><input name="secret"><button>Send</button></form>'} />)
+    expect(container.querySelector('form, input, button')).toBeNull()
+    expect(screen.getByText('Send')).toBeInTheDocument()
+    expect(screen.getByText('Reply below')).toBeInTheDocument()
+  })
+
+  it('renders an empty block on the server and fills in on the client', () => {
+    const html = renderToString(<MarkdownRenderer format='html' value='<p>Body</p>' />)
+    expect(html).toContain('data-format="html"')
+    expect(html).not.toContain('Body')
+    render(<MarkdownRenderer format='html' value='<p>Body</p>' />)
+    expect(screen.getByText('Body')).toBeInTheDocument()
+  })
+
+  it('takes the damped typography like Markdown', () => {
+    const {container} = render(<MarkdownRenderer format='html' typography='damped' value='<h1>Big</h1>' />)
+    expect(container.firstElementChild!.className).toContain('body-sm')
+    expect(screen.getByRole('heading', {level: 1, name: 'Big'})).toBeInTheDocument()
   })
 })

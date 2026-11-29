@@ -1,7 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {InfoBanner} from './InfoBanner'
-import {Button} from './Button'
-import {Clock} from '../particles/icons'
+import {Clock, ExternalLink, RefreshCw} from '../particles/icons'
 
 const meta: Meta<typeof InfoBanner> = {
   title: '02 Atoms/InfoBanner',
@@ -50,7 +49,10 @@ export const WithTitle: Story = {
   },
 }
 
-/** `actions` sits at the end, `onDismiss` adds the close button after it. */
+/**
+ * `actions` are data: the banner shows up to two as small outline buttons at the end and the rest in a menu;
+ * `onDismiss` adds the close button after them.
+ */
 export const WithActionsAndDismiss: Story = {
   name: 'Actions and dismiss',
   render: () => (
@@ -58,22 +60,18 @@ export const WithActionsAndDismiss: Story = {
       <InfoBanner
         tone="info"
         title="A new version is available"
-        actions={
-          <Button size="xs" variant="outline">
-            Reload
-          </Button>
-        }
+        actions={[{id: 'reload', label: 'Reload', icon: RefreshCw, run: () => {}}]}
         onDismiss={() => {}}
       >
         Reload the page to get the latest changes.
       </InfoBanner>
       <InfoBanner
         tone="destructive"
-        actions={
-          <Button size="xs" variant="outline">
-            Retry
-          </Button>
-        }
+        actions={[
+          {id: 'retry', label: 'Retry', run: () => {}},
+          {id: 'status', label: 'Status page', icon: ExternalLink, href: 'https://example.com/status', external: true},
+          {id: 'report', label: 'Report the outage', run: () => {}},
+        ]}
       >
         The connection to the accounting system is interrupted.
       </InfoBanner>

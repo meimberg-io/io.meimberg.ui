@@ -21,7 +21,6 @@ import {
   EmptyState,
   Grid,
   KpiTile,
-  RecordFields,
   RecordPage,
   Text,
   formatDateValue,
@@ -33,7 +32,7 @@ import {
   type RecordBack,
   type RecordSection,
 } from '../../index'
-import {CheckCircle2, ListChecks, Target} from '../../particles/icons'
+import {CalendarDays, CheckCircle2, ListChecks, Target} from '../../particles/icons'
 import {ContextGlyph} from '../ContextGlyph'
 import {ExampleFrame} from '../frame'
 import {bucketRow} from './BucketRow'
@@ -218,17 +217,12 @@ function VorhabenDetailPage({record, onChange, back}: VorhabenDetailPageProps) {
       leading={<ContextGlyph context={record.context} size="lg" />}
       fields={undertakingFields}
       record={record}
-      meta={
-        <RecordFields
-          layout="chips"
-          fields={[
-            'status',
-            'category',
-            'focus',
-            {field: 'due', display: ({value}) => `Nächster Meilenstein ${formatDateValue(value as string, locale)}`},
-          ]}
-        />
-      }
+      meta={[
+        {kind: 'field', name: 'status'},
+        {kind: 'field', name: 'category'},
+        {kind: 'field', name: 'focus'},
+        record.due !== null && {kind: 'text', text: `Nächster Meilenstein ${formatDateValue(record.due, locale)}`, icon: CalendarDays},
+      ]}
       actions={undertakingHeaderActions(record, handlers)}
       back={back}
       kpis={

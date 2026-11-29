@@ -320,7 +320,7 @@ export function RecordHistory<Row>({
               {timeNode}
             </div>
             <div className="rounded-lg border border-border bg-card px-3 py-2">
-              <MarkdownRenderer value={entry.text ?? ''} />
+              <MarkdownRenderer value={entry.text ?? ''} typography="damped" />
             </div>
           </div>
         </>,

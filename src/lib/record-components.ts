@@ -11,6 +11,7 @@ import type {FormHTMLAttributes, ReactNode, Ref, RefCallback} from 'react'
 import type {DefaultValues, FieldValues, Resolver, UseFormReturn} from 'react-hook-form'
 import type {CollectionError} from '../hooks/use-collection'
 import type {ActionLinkComponent} from '../molecules/ActionButton'
+import type {MetaRowProps} from '../molecules/MetaRow'
 import type {ListPageLabels, ListPageProps} from '../templates/ListPage'
 import type {PageProps} from '../templates/Page'
 import type {Action} from './actions'
@@ -419,6 +420,10 @@ export interface RecordFieldLabels {
   removeValue: string
   /** Beside the label of a field that may stay empty (`optional`). */
   optional: string
+  /** The button in place of a field shown on request (`collapsed: true`); `{field}` is its label. */
+  reveal: string
+  /** Announced while a field waits for what the app loads (`loading`); `{field}` is its label. */
+  loading: string
 }
 
 /**
@@ -521,8 +526,13 @@ export interface RichTextFieldLabels {
  * so it lives on the subpath `@meimberg/ui/molecules/rich-text-field`; `FieldInput` loads it lazily.
  */
 export interface RichTextFieldProps {
-  /** Markdown. */
+  /** Markdown, or HTML with `format="html"`. */
   value: string
+  /**
+   * Default `markdown`. `html`: the value is HTML, e.g. the body of a mail, sanitized and in the same typography;
+   * it only reads, as with `readOnly`, because the editor writes Markdown.
+   */
+  format?: 'markdown' | 'html'
   onChange: (value: string) => void
   onCommit?: () => void
   /**
@@ -870,8 +880,11 @@ export interface RecordPageBaseProps<Row> extends Omit<PageProps, 'children' | '
   titleField?: string
   /** The record's number, before the title. */
   identifier?: ReactNode
-  /** The status as a display, e.g. a badge; it is changed through an action. */
-  status?: ReactNode
+  /**
+   * The status as entries of a `MetaRow` before `meta`, e.g. a `badge` with its dot or the status field as a chip
+   * (`{kind: 'field', name: 'status', readOnly: true}`); it is changed through an action or the field.
+   */
+  status?: MetaRowProps['items']
   /** As data: the first is primary, up to two more are buttons, the rest a menu. Actions with `input` open their form. */
   actions?: Action[]
   /** R-15; absent outside a list context. */
@@ -967,7 +980,8 @@ export interface DetailPanelLabels {
 interface DetailPanelBaseProps {
   title: ReactNode
   identifier?: ReactNode
-  status?: ReactNode
+  /** The status as entries of a `MetaRow`, e.g. a `badge` or the status field as a read-only chip. */
+  status?: MetaRowProps['items']
   /** The fields the panel shows; default every field of the form's or of `fields`. */
   entries?: readonly FieldEntry[]
   /** Default `inline`: label beside the value. */

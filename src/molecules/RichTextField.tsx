@@ -1,7 +1,8 @@
 'use client'
 
 // RichTextField — formatted text as one field (gap 37). The value is Markdown:
-// it reads as rendered text and edits in the Markdown editor. Heavy (TipTap),
+// it reads as rendered text and edits in the Markdown editor. With
+// `format="html"` the value is HTML, e.g. a mail body, which only reads. Heavy (TipTap),
 // so it lives on the subpath `@meimberg/ui/molecules/rich-text-field`;
 // `FieldInput` loads it only when a form shows such a field.
 //
@@ -24,7 +25,7 @@ import type {RichTextFieldLabels, RichTextFieldProps} from '../lib/record-compon
 import {MarkdownEditor} from '../organisms/markdown-editor'
 import {EditIcon} from '../particles/icons'
 import {useFormFieldId, useFormFieldLabelId} from './FormField'
-import {MarkdownRenderer} from './markdown-renderer'
+import {MarkdownRenderer, type MarkdownFormat} from './markdown-renderer'
 
 export type {RichTextFieldLabels, RichTextFieldProps} from '../lib/record-components'
 
@@ -42,24 +43,14 @@ const DEFAULT_MAX_HEIGHT = 240
 /** The surface the text reads on: the border and radius of a field; card while it can be edited, muted while not. */
 const SURFACE = 'min-w-0 rounded-[var(--radius)] border-[1.5px] border-border'
 
-/**
- * The type of the text on its surface: the body at `body-sm`, headings at the same size and only heavier, so no
- * heading inside a field outranks the labels and section titles around it.
- */
-const DAMPED_TEXT = cn(
-  'body-sm prose-p:my-1.5 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-2',
-  'prose-headings:mt-3 prose-headings:mb-1 prose-headings:text-[length:var(--type-body-sm-size)] prose-headings:leading-[var(--type-body-sm-leading)] prose-headings:font-semibold',
-  '[&>:first-child]:mt-0 [&>:last-child]:mb-0',
-)
-
-/** The text of a `richText` value as it reads, or the empty label. */
-function RichTextView({value, empty, className}: {value: string; empty: string; className?: string}) {
+/** The text of a `richText` value as it reads, in the damped typography, or the empty label. */
+function RichTextView({value, format, empty, className}: {value: string; format: MarkdownFormat; empty: string; className?: string}) {
   if (value.trim() === '') return <p className={cn('body-sm text-muted-foreground', className)}>{empty}</p>
-  return <MarkdownRenderer value={value} className={cn(DAMPED_TEXT, className)} />
+  return <MarkdownRenderer value={value} format={format} typography="damped" className={className} />
 }
 
 /** The text in at most `maxHeight` px, with a button that shows it whole while it is longer. */
-function LimitedText({value, empty, maxHeight, labels}: {value: string; empty: string; maxHeight: number | false; labels: RichTextFieldLabels}) {
+function LimitedText({value, format, empty, maxHeight, labels}: {value: string; format: MarkdownFormat; empty: string; maxHeight: number | false; labels: RichTextFieldLabels}) {
   const contentId = useId()
   const ref = useRef<HTMLDivElement>(null)
   const [overflows, setOverflows] = useState(false)
@@ -87,7 +78,7 @@ function LimitedText({value, empty, maxHeight, labels}: {value: string; empty: s
         className={cn('w-full min-w-0', limited && 'overflow-hidden', limited && overflows && 'mask-b-from-[calc(100%-2.5rem)]')}
         style={limited ? {maxHeight} : undefined}
       >
-        <RichTextView value={value} empty={empty} />
+        <RichTextView value={value} format={format} empty={empty} />
       </div>
       {overflows && (
         <button
@@ -106,10 +97,11 @@ function LimitedText({value, empty, maxHeight, labels}: {value: string; empty: s
 
 export function RichTextField({
   value,
+  format = 'markdown',
   onChange,
   onCommit,
   mode = 'edit',
-  readOnly = false,
+  readOnly: givenReadOnly = false,
   maxHeight = DEFAULT_MAX_HEIGHT,
   minRows = DEFAULT_MIN_ROWS,
   toolbar = 'full',
@@ -128,6 +120,8 @@ export function RichTextField({
   const textId = useId()
   const [editing, setEditing] = useState(false)
   const editRef = useRef<HTMLButtonElement>(null)
+  // The editor writes Markdown: HTML only reads.
+  const readOnly = givenReadOnly || format === 'html'
 
   const finish = () => {
     if (mode === 'read') {
@@ -147,7 +141,7 @@ export function RichTextField({
   if (readOnly) {
     return (
       <div data-slot="rich-text-field" data-mode="read" className={cn(SURFACE, 'bg-muted/40 px-3 py-2', className)}>
-        <LimitedText value={value} empty={placeholder ?? l.empty} maxHeight={maxHeight} labels={l} />
+        <LimitedText value={value} format={format} empty={placeholder ?? l.empty} maxHeight={maxHeight} labels={l} />
       </div>
     )
   }
@@ -205,7 +199,7 @@ export function RichTextField({
   return (
     <div data-slot="rich-text-field" data-mode="read" className={cn(SURFACE, 'flex items-start gap-2 bg-card py-2 pr-1.5 pl-3', className)}>
       <div className="min-w-0 flex-1">
-        <LimitedText value={value} empty={placeholder ?? l.empty} maxHeight={maxHeight} labels={l} />
+        <LimitedText value={value} format={format} empty={placeholder ?? l.empty} maxHeight={maxHeight} labels={l} />
       </div>
       {!disabled && (
         <Button

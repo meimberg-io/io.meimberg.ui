@@ -5,7 +5,7 @@ import type {Collection} from '../hooks/use-collection'
 import {TicketCollection, ticketFields, tickets, type Ticket, type TicketCollectionProps} from '../internal/record-list/test-harness'
 import type {RowActions} from '../lib/actions'
 import {RecordField} from '../molecules/RecordField'
-import {CollectionTiles, type CollectionTilesBaseProps, type CollectionTilesFlowProps, type CollectionTilesGridProps} from './CollectionTiles'
+import {CollectionTiles, type CollectionTilesBaseProps, type CollectionTilesFlowProps, type CollectionTilesGridProps, type TileParts} from './CollectionTiles'
 
 /** Some props of the tiles, of the grid or of a flow. */
 type TilesProps = Partial<CollectionTilesBaseProps<Ticket>> &
@@ -272,10 +272,10 @@ describe('CollectionTiles', () => {
   })
 
   describe('anatomy of a tile (E-08)', () => {
-    const parts = (ticket: Ticket) => ({
+    const parts = (ticket: Ticket): TileParts => ({
       leading: <svg data-testid={`icon-${ticket.id}`} />,
       title: ticket.title,
-      meta: <span>{`Status ${ticket.status} since 19 September 2026`}</span>,
+      meta: [{kind: 'text', text: `Status ${ticket.status} since 19 September 2026`}],
       body: <p>{`Body of ${ticket.id}`}</p>,
       footer: <span>{`${ticket.estimate} min`}</span>,
     })
@@ -339,7 +339,7 @@ describe('CollectionTiles', () => {
     })
 
     it('shows leading, title and meta of an entry of a flow in one line', () => {
-      setup({layout: 'flow', renderTile: ticket => ({leading: <svg data-testid={`icon-${ticket.id}`} />, title: ticket.title, meta: ticket.estimate})}, {page: {rowActions}})
+      setup({layout: 'flow', renderTile: ticket => ({leading: <svg data-testid={`icon-${ticket.id}`} />, title: ticket.title, meta: [{kind: 'count', count: ticket.estimate, label: 'Minutes'}]})}, {page: {rowActions}})
       const entry = tile('Check backup')
       const content = entry.querySelector('[data-slot="content"]')!
       expect(slots(content)).toEqual(['tile-leading', 'tile-title', 'tile-meta'])

@@ -9,8 +9,11 @@
 // Fokus-Rückgabe) plus eigene Listbox. Der Fokus bleibt im Such-Input bzw.
 // auf der Listbox; die aktive Option läuft über `aria-activedescendant`
 // (kein Roving Tabindex). Die Such-Query setzt sich beim Schließen zurück.
+//
+// With `groups` the items stand in groups (`role="group"`), each under its
+// head with its icon; the arrow keys run through all items across the groups.
 
-import {useEffect, useId, useMemo, useRef, useState} from 'react'
+import {Fragment, useEffect, useId, useMemo, useRef, useState} from 'react'
 import type {ComponentPropsWithoutRef, KeyboardEvent, ReactNode} from 'react'
 import * as PopoverPrimitive from '@radix-ui/react-popover'
 import {ChevronDown, Search, X} from '../particles/icons'
@@ -20,7 +23,8 @@ import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
 import {CHIP_EDITABLE, CHIP_SHAPE} from '../internal/field-chip'
 import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
-import {filterItems, findEnabled} from './internal/itemList'
+import {filterItems, findEnabled, groupItems} from './internal/itemList'
+import type {IconComponent} from '../lib/variants'
 import {DEFAULT_LOAD_DELAY, DEFAULT_PAGE_SIZE, useAsyncItems, type AsyncItemsLoader} from './internal/useAsyncItems'
 
 export type {AsyncItemsLoader}
@@ -66,7 +70,18 @@ export interface ComboboxItem {
   label: ReactNode
   /** Caption-Zeile unter dem Label (Default-Render). */
   sub?: ReactNode
+  /** Icon before the label (default render). */
+  icon?: IconComponent
+  /** Id of the item's group among `groups`. */
+  group?: string
   disabled?: boolean
+}
+
+/** A group of items in the list: its head, with an optional icon. */
+export interface ComboboxGroup {
+  id: string
+  label: ReactNode
+  icon?: IconComponent
 }
 
 export interface ComboboxProps<T extends ComboboxItem>
@@ -76,6 +91,11 @@ export interface ComboboxProps<T extends ComboboxItem>
   onChange: (id: string, item: T) => void
   /** Suchfeld über der Liste. Default-Filter: Substring auf `label` + `sub`. */
   searchable?: boolean
+  /**
+   * The items in groups, in this order, each under its head; an item names its group in `group`. Items of no listed
+   * group stand first without a head; a group without a (matching) item is left out.
+   */
+  groups?: ReadonlyArray<ComboboxGroup>
   filterItem?: (item: T, query: string) => boolean
   /**
    * Loads the list from the server instead of filtering `items` locally
@@ -120,6 +140,7 @@ export function Combobox<T extends ComboboxItem>({
   value,
   onChange,
   searchable = false,
+  groups,
   filterItem,
   loadItems,
   loadDelay = DEFAULT_LOAD_DELAY,
@@ -157,10 +178,11 @@ export function Combobox<T extends ComboboxItem>({
   const remote = loadItems !== undefined
   const isSearchable = searchable || remote
   const remoteList = useAsyncItems({loadItems, active: open, query, delay: loadDelay, initialItems: items})
-  const filtered = useMemo(
-    () => (remote ? remoteList.items : filterItems(items, query, isSearchable, filterItem)),
-    [remote, remoteList.items, items, query, isSearchable, filterItem],
+  const grouped = useMemo(
+    () => groupItems(remote ? remoteList.items : filterItems(items, query, isSearchable, filterItem), groups),
+    [remote, remoteList.items, items, query, isSearchable, filterItem, groups],
   )
+  const filtered = grouped.items
   // A list that does not answer the current query (debouncing, loading, failed) has no active item and
   // nothing in it can be picked with the keyboard.
   const ready = !remote || remoteList.settled
@@ -189,8 +211,8 @@ export function Combobox<T extends ComboboxItem>({
 
   // A new server list starts on its first enabled item.
   useEffect(() => {
-    if (open && remote) setActiveIndex(findEnabled(remoteList.items, 0, 1))
-  }, [open, remote, remoteList.items])
+    if (open && remote) setActiveIndex(findEnabled(groupItems(remoteList.items, groups).items, 0, 1))
+  }, [open, remote, remoteList.items, groups])
 
   useEffect(() => {
     if (!open || activeIndex < 0) return
@@ -244,7 +266,7 @@ export function Combobox<T extends ComboboxItem>({
 
   const handleQueryChange = (next: string) => {
     setQuery(next)
-    if (!remote) setActiveIndex(findEnabled(filterItems(items, next, isSearchable, filterItem), 0, 1))
+    if (!remote) setActiveIndex(findEnabled(groupItems(filterItems(items, next, isSearchable, filterItem), groups).items, 0, 1))
   }
 
   const activeDescendant = open && activeIndex >= 0 && activeIndex < filtered.length ? optionId(activeIndex) : undefined
@@ -378,30 +400,49 @@ export function Combobox<T extends ComboboxItem>({
               aria-busy={(remote && remoteList.status === 'loading') || undefined}
               className="min-h-0 flex-1 overflow-y-auto outline-none"
             >
-              {filtered.map((item, index) => (
-                <div
-                  key={item.id}
-                  id={optionId(index)}
-                  role="option"
-                  aria-selected={item.id === value}
-                  aria-disabled={item.disabled || undefined}
-                  data-active={index === activeIndex || undefined}
-                  data-disabled={item.disabled || undefined}
-                  className={cn(
-                    'flex cursor-pointer items-center gap-2.5 px-3 py-2 transition-colors',
-                    'data-active:bg-accent aria-selected:not-data-active:bg-accent/60',
-                    'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
-                  )}
-                  // Fokus bleibt im Input bzw. auf der Listbox.
-                  onMouseDown={event => event.preventDefault()}
-                  onMouseMove={() => {
-                    if (!item.disabled && index !== activeIndex) setActiveIndex(index)
-                  }}
-                  onClick={() => choose(item)}
-                >
-                  {(renderItem ?? defaultRenderItem)(item)}
-                </div>
-              ))}
+              {grouped.runs.map(run => {
+                const options = run.items.map(({item, index}) => (
+                  <div
+                    key={item.id}
+                    id={optionId(index)}
+                    role="option"
+                    aria-selected={item.id === value}
+                    aria-disabled={item.disabled || undefined}
+                    data-active={index === activeIndex || undefined}
+                    data-disabled={item.disabled || undefined}
+                    className={cn(
+                      'flex cursor-pointer items-center gap-2.5 px-3 py-2 transition-colors',
+                      'data-active:bg-accent aria-selected:not-data-active:bg-accent/60',
+                      'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
+                    )}
+                    // Fokus bleibt im Input bzw. auf der Listbox.
+                    onMouseDown={event => event.preventDefault()}
+                    onMouseMove={() => {
+                      if (!item.disabled && index !== activeIndex) setActiveIndex(index)
+                    }}
+                    onClick={() => choose(item)}
+                  >
+                    {(renderItem ?? defaultRenderItem)(item)}
+                  </div>
+                ))
+                if (run.group === null) return <Fragment key="">{options}</Fragment>
+                const headId = `${listId}-group-${run.group.id}`
+                const GroupIcon = run.group.icon
+                return (
+                  <div key={run.group.id} role="group" aria-labelledby={headId} data-slot="combobox-group">
+                    <div
+                      id={headId}
+                      role="presentation"
+                      data-slot="combobox-group-label"
+                      className="caption flex items-center gap-1.5 px-3 pt-2.5 pb-1 font-medium text-muted-foreground [&_svg]:size-3.5"
+                    >
+                      {GroupIcon && <GroupIcon aria-hidden />}
+                      {run.group.label}
+                    </div>
+                    {options}
+                  </div>
+                )
+              })}
             </div>
           )}
           {showNarrow && <div className="shrink-0 border-t border-border px-3 py-2 caption text-muted-foreground">{l.narrow}</div>}
@@ -448,10 +489,14 @@ function chipRenderSelected<T extends ComboboxItem>(item: T): ReactNode {
 }
 
 function defaultRenderItem<T extends ComboboxItem>(item: T): ReactNode {
+  const ItemIcon = item.icon
   return (
-    <div className="flex-1 min-w-0">
-      <div className="body-sm text-foreground truncate">{item.label}</div>
-      {item.sub && <div className="caption text-muted-foreground truncate">{item.sub}</div>}
-    </div>
+    <>
+      {ItemIcon && <ItemIcon aria-hidden data-slot="option-icon" className="size-4 shrink-0 text-muted-foreground" />}
+      <div className="flex-1 min-w-0">
+        <div className="body-sm text-foreground truncate">{item.label}</div>
+        {item.sub && <div className="caption text-muted-foreground truncate">{item.sub}</div>}
+      </div>
+    </>
   )
 }

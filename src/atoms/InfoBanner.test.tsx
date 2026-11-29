@@ -78,7 +78,7 @@ describe('InfoBanner', () => {
 
   it('renders title, text and actions in that order', () => {
     render(
-      <InfoBanner tone="warning" title="Period closed" actions={<button type="button">Reopen</button>}>
+      <InfoBanner tone="warning" title="Period closed" actions={[{id: 'reopen', label: 'Reopen', run: () => {}}]}>
         Times can only be booked from 1 May on.
       </InfoBanner>,
     )
@@ -101,9 +101,42 @@ describe('InfoBanner', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1)
   })
 
+  it('takes actions as data: two small buttons, the rest in a menu, each running its action', async () => {
+    const user = userEvent.setup()
+    const retry = vi.fn()
+    const report = vi.fn()
+    render(
+      <InfoBanner
+        tone="destructive"
+        actions={[
+          {id: 'retry', label: 'Retry', run: retry},
+          {id: 'status', label: 'Status page', href: '/status'},
+          {id: 'report', label: 'Report', run: report},
+          {id: 'hidden', label: 'Hidden', hidden: true, run: () => {}},
+        ]}
+      >
+        Interrupted
+      </InfoBanner>,
+    )
+    const actions = screen.getByRole('status').querySelector('[data-slot="actions"]')!
+    expect(actions.querySelectorAll('button, a')).toHaveLength(3)
+    expect(screen.getByRole('link', {name: 'Status page'})).toHaveAttribute('href', '/status')
+    await user.click(screen.getByRole('button', {name: 'Retry'}))
+    expect(retry).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', {name: 'More actions'}))
+    await user.click(await screen.findByRole('menuitem', {name: 'Report'}))
+    expect(report).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('Hidden')).not.toBeInTheDocument()
+  })
+
+  it('shows no actions zone for actions that are all hidden', () => {
+    render(<InfoBanner actions={[{id: 'gone', label: 'Gone', hidden: true, run: () => {}}]}>Plain</InfoBanner>)
+    expect(document.querySelector('[data-slot="actions"]')).toBeNull()
+  })
+
   it('the close button comes after the actions', () => {
     render(
-      <InfoBanner actions={<button type="button">Undo</button>} onDismiss={() => {}}>
+      <InfoBanner actions={[{id: 'undo', label: 'Undo', run: () => {}}]} onDismiss={() => {}}>
         Archived
       </InfoBanner>,
     )

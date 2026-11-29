@@ -1,5 +1,6 @@
 // Owned by area layout — add keys of components in this area here.
 
+import type {DashletLabels} from '../../organisms/Dashlet'
 import type {ActionMenuLabels} from '../../molecules/ActionMenu'
 import type {AppShellLabels} from '../../templates/AppShell'
 import type {BreadcrumbLabels} from '../../ui/breadcrumb'
@@ -10,6 +11,8 @@ import type {ItemActionsMenuLabels} from '../../molecules/ItemActionsMenu'
 import type {KpiTileLabels} from '../../molecules/KpiTile'
 import type {ListPageLabels} from '../../templates/ListPage'
 import type {RouteErrorStateLabels} from '../../organisms/route-error-state'
+import type {NotFoundStateLabels} from '../../organisms/NotFoundState'
+import type {NoAccessStateLabels} from '../../organisms/NoAccessState'
 import type {RowListLabels} from '../../organisms/RowList'
 import type {SearchInputLabels} from '../../atoms/SearchInput'
 import type {SelectedItemsBarLabels} from '../../molecules/SelectedItemsBar'
@@ -35,12 +38,15 @@ export interface LayoutMessages {
   appShell: AppShellLabels
   breadcrumb: BreadcrumbLabels
   breadcrumbs: BreadcrumbsLabels
+  dashlet: DashletLabels
   dataTable: DataTableLabels
   infoBanner: InfoBannerLabels
   itemActionsMenu: ItemActionsMenuLabels
   kpiTile: KpiTileLabels
   listPage: ListPageLabels
   routeErrorState: RouteErrorStateLabels
+  notFoundState: NotFoundStateLabels
+  noAccessState: NoAccessStateLabels
   rowList: RowListLabels
   searchInput: SearchInputLabels
   selectedItemsBar: SelectedItemsBarLabels

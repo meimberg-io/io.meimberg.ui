@@ -1,6 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {PageHeader} from './PageHeader'
-import {Plus, Inbox, FolderKanban} from '../particles/icons'
+import {Clock, FolderKanban, Inbox, Plus, Users} from '../particles/icons'
 import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields} from '../lib/fields'
 import {Form} from './Form'
@@ -87,16 +87,17 @@ export const WithLeading: Story = {
 
 export const WithMeta: Story = {
   name: 'meta (row below the description)',
+  parameters: {docs: {description: {story: 'The facts under the description as entries of a `MetaRow`: one height for badge, person, text, count and link.'}}},
   args: {
     title: 'Marketing site',
     description: 'Relaunch of the public website.',
-    meta: (
-      <>
-        <span className="caption text-muted-foreground">Updated 2 days ago</span>
-        <span className="caption text-muted-foreground">·</span>
-        <span className="caption text-muted-foreground">4 members</span>
-      </>
-    ),
+    meta: [
+      {kind: 'badge', label: 'Live', tone: 'success', dot: true},
+      {kind: 'person', person: {id: 'ak', label: 'Anna Kranz'}},
+      {kind: 'text', text: 'Updated 2 days ago', icon: Clock},
+      {kind: 'count', count: 4, label: 'Members', icon: Users},
+      {kind: 'link', label: 'example.com', href: 'https://example.com', external: true},
+    ],
     actions: [{id: 'edit', label: 'Edit', run: () => {}}],
   },
 }

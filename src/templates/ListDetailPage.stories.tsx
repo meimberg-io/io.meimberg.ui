@@ -5,9 +5,9 @@
 // Every story stands in an area with the height of the viewport, like the
 // main area of the app frame: the page fills it, list and detail scroll inside.
 
+import type {MetaItem} from '../molecules/MetaRow'
 import {useState} from 'react'
 import type {Decorator, Meta, StoryObj} from '@storybook/react-vite'
-import {Badge} from '../atoms/Badge'
 import {useRecordForm} from '../hooks/use-record-form'
 import {requestRow, requestBulkActions} from '../internal/record-list/story-parts'
 import type {Action} from '../lib/actions'
@@ -61,9 +61,10 @@ const PAGE_ACTIONS: Action[] = [{id: 'create', label: 'New request', icon: Plus,
 
 const DETAIL_ENTRIES: FieldEntry[] = ['priority', 'team', 'owner', 'due', 'estimate', 'cost', 'billable']
 
-function StatusBadge({request}: {request: ServiceRequest}) {
+/** The status of a request as the entry of a meta row. */
+function statusItems(request: ServiceRequest): MetaItem[] {
   const status = STATUS_OPTIONS.find(option => option.value === request.status)
-  return <Badge tone={status?.tone}>{status?.label}</Badge>
+  return [{kind: 'badge', label: status?.label ?? request.status, tone: status?.tone, dot: true}]
 }
 
 /** The request as the detail shows it without editing; its actions are the record's. */
@@ -72,7 +73,7 @@ function RequestDetail({request}: {request: ServiceRequest}) {
     <DetailPanel<ServiceRequest, Record<string, unknown>, Record<string, unknown>>
       title={request.title}
       identifier={request.id}
-      status={<StatusBadge request={request} />}
+      status={statusItems(request)}
       fields={serviceRequestFields}
       record={request}
       entries={DETAIL_ENTRIES}
@@ -162,7 +163,7 @@ function EditableRequestDetail({request, onSave}: {request: ServiceRequest; onSa
     <DetailPanel
       title={request.title}
       identifier={request.id}
-      status={<StatusBadge request={request} />}
+      status={statusItems(request)}
       form={form}
       entries={['title', 'priority', 'due', 'estimate', 'billable', 'team', 'owner']}
       layout="stacked"
@@ -231,7 +232,7 @@ function InboxPage() {
         <DetailPanel<ServiceRequest, Record<string, unknown>, Record<string, unknown>>
           title={request.title}
           identifier={request.id}
-          status={<StatusBadge request={request} />}
+          status={statusItems(request)}
           fields={serviceRequestFields}
           record={request}
           entries={DETAIL_ENTRIES}

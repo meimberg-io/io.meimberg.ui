@@ -9,7 +9,6 @@ import {useState} from 'react'
 import type {Decorator, Meta, StoryObj} from '@storybook/react-vite'
 import {expect, fireEvent, userEvent, within} from 'storybook/test'
 import {z} from 'zod'
-import {Badge} from '../atoms/Badge'
 import {useCollection} from '../hooks/use-collection'
 import {useRecordForm} from '../hooks/use-record-form'
 import type {Action} from '../lib/actions'
@@ -341,7 +340,7 @@ function RequestPage({save, sectionsWith = defaultSections, ...props}: RequestPa
       identifier={serviceRequest.number}
       title={serviceRequest.title}
       titleField="title"
-      status={<Badge tone="info">In progress</Badge>}
+      status={[{kind: 'badge', label: 'In progress', tone: 'info', dot: true}]}
       actions={headerActions}
       back={{label: 'Service requests', onClick: () => {}}}
       paging={paging === null ? null : {...paging, onNavigate: setCurrent}}
@@ -619,7 +618,7 @@ export const ReadOnly: Story = {
       identifier={serviceRequest.number}
       title={serviceRequest.title}
       titleField="title"
-      status={<Badge tone="info">In progress</Badge>}
+      status={[{kind: 'badge', label: 'In progress', tone: 'info', dot: true}]}
       actions={headerActions}
       back={{label: 'Service requests', onClick: () => {}}}
       sections={[

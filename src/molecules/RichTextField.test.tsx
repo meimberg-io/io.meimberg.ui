@@ -85,6 +85,18 @@ describe('RichTextField', () => {
     expect(screen.queryByRole('button', {name: /Edit/})).not.toBeInTheDocument()
   })
 
+  it('reads an HTML value sanitized on the read surface and never edits it', () => {
+    renderWithUi(<Controlled initial={'<h1>Order shipped</h1><p onclick="alert(1)">Your <b>valves</b> are on the way.</p><script>window.hacked = true</script>'} format="html" mode="edit" />)
+    const surface = document.querySelector('[data-slot="rich-text-field"]')!
+    expect(surface).toHaveAttribute('data-mode', 'read')
+    expect(screen.getByRole('heading', {level: 1, name: 'Order shipped'})).toBeInTheDocument()
+    expect(screen.getByText('valves').tagName).toBe('B')
+    expect(surface.querySelector('script, [onclick]')).toBeNull()
+    expect(surface.querySelector('[data-slot="markdown"]')).toHaveAttribute('data-typography', 'damped')
+    expect(screen.queryByRole('button', {name: /Edit/})).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
   it('offers no edit button when disabled', () => {
     renderWithUi(<Controlled mode="read" disabled />)
     expect(screen.queryByRole('button', {name: /Edit/})).not.toBeInTheDocument()

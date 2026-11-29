@@ -296,6 +296,38 @@ describe('FieldInput with dependent fields', () => {
     await screen.findByRole('option', {name: /Xenia/})
     expect(loadOptions).toHaveBeenCalledWith('', {customer: {id: 'acme', label: 'Acme'}})
   })
+
+  it('hands the focus the field was given to an editor that mounts after it, not to its toolbar', async () => {
+    renderWithUi(<Controlled field={fieldOf('notes')} aria-label="Notes" />)
+    const root = document.querySelector<HTMLElement>('[data-slot="field-input"][data-type="richText"]')!
+    act(() => root.focus())
+    await waitFor(() => expect(root.querySelector('[contenteditable="true"]')).toHaveFocus())
+  })
+
+  it('lists the candidates of a reference in the groups of the field, with their second line', async () => {
+    const onChange = vi.fn()
+    const target = defineFields<Row>([
+      {
+        id: 'target',
+        label: 'Target',
+        type: 'reference',
+        groups: [
+          {id: 'cluster', label: 'Clusters'},
+          {id: 'mission', label: 'Missions'},
+        ],
+        options: [
+          {id: 'm1', label: 'Launch the shop', group: 'mission'},
+          {id: 'c1', label: 'Valves', group: 'cluster', description: 'Plant North'},
+        ],
+      },
+    ])[0]
+    const {user} = renderWithUi(<FieldInput field={target} value={null} onChange={onChange} aria-label="Target" />)
+    await user.click(screen.getByRole('combobox', {name: 'Target'}))
+    const clusters = screen.getByRole('group', {name: 'Clusters'})
+    expect(within(clusters).getByRole('option', {name: /Valves/})).toHaveTextContent('Plant North')
+    await user.click(within(screen.getByRole('group', {name: 'Missions'})).getByRole('option', {name: 'Launch the shop'}))
+    expect(onChange).toHaveBeenCalledWith({id: 'm1', label: 'Launch the shop', group: 'mission'})
+  })
 })
 
 describe('FieldInput as a chip', () => {

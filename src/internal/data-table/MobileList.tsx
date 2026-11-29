@@ -20,6 +20,7 @@ import {CardWindow} from './CardWindow'
 import {formatAggregate, type CellFormatOptions} from './cell-format'
 import {FieldCell, TONE_TEXT} from './cells'
 import {groupContextOf} from './group-label'
+import {GroupMarkView, groupMarkOf} from '../collection/group-mark'
 import {groupCountLabel, rowCountLabel} from './labels'
 import type {GroupItem, HintItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
@@ -142,6 +143,7 @@ function GroupHeading<Row extends object>({item, model, props, format}: MobileLi
             onClick={() => model.toggleGroup(group.key)}
           >
             <ChevronRight aria-hidden className={cn('size-4 shrink-0', !collapsed && 'rotate-90')} />
+            {field !== null && <GroupMarkView mark={groupMarkOf(field, group.key, group.rows)} />}
             <span className="truncate">{label}</span>
             <Badge compact>
               <span aria-hidden>{group.partial === true ? `${group.count}+` : group.count}</span>

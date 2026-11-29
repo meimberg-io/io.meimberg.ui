@@ -51,7 +51,7 @@ const region = () => screen.getByRole('region', {name: 'Detail'})
 describe('DetailPanel', () => {
   describe('header', () => {
     it('names its region and shows identifier, title and status', () => {
-      render(<ReadPanel status={<span>Open</span>} />)
+      render(<ReadPanel status={[{kind: 'badge', label: 'Open', dot: true}]} />)
       const panel = within(region())
       expect(panel.getByRole('heading', {level: 2, name: 'Replace the toner'})).toBeInTheDocument()
       expect(panel.getByText('SR-7')).toBeInTheDocument()

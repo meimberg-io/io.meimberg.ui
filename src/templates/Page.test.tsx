@@ -68,7 +68,7 @@ describe('Page', () => {
         title="Tasks"
         description="All open tasks"
         leading={<span>Glyph</span>}
-        meta={<span>3 overdue</span>}
+        meta={[{kind: 'text', text: '3 overdue'}]}
         className="gap-2"
         data-testid="page"
       >

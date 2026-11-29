@@ -40,7 +40,8 @@ export const Default: Story = {
   render: () => <List />,
 }
 
-// Groups, their order, their labels and the sums come from the fields of the collection.
+// Groups, their order, their labels and the sums come from the fields of the collection. The header puts the mark of
+// the value before the label by itself (E-08): the icon or the dot of an option, the picture of a person.
 export const Grouped: Story = {
   render: () => <List collection={{initialState: {grouping: 'status'}}} />,
 }

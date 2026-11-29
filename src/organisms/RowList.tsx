@@ -29,7 +29,7 @@ import {RecordList} from '../internal/record-list/RecordList'
 import type {RecordListBaseProps, RowListItemContext, RowParts} from '../internal/record-list/types'
 
 export type {RowListLabels} from '../internal/record-list/labels'
-export type {RowFormSpec, RowListError, RowListGroup, RowListGroupLabelContext, RowListItemContext, RowParts} from '../internal/record-list/types'
+export type {GroupMark, RowFormSpec, RowListError, RowListGroup, RowListGroupLabelContext, RowListItemContext, RowParts} from '../internal/record-list/types'
 
 export interface RowListProps<Row> extends RecordListBaseProps<Row> {
   /**

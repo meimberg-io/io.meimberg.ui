@@ -653,3 +653,30 @@ export const ChipReasonsOnce: Story = {
     </AssignmentForm>
   ),
 }
+
+/**
+ * Audit A-42: a place waits for what the app loads, e.g. options it fetches itself. The field keeps its label and
+ * stands as a busy placeholder in the shape of its input, in a form and in a row of chips.
+ */
+export const WaitingForTheApp: Story = {
+  name: 'Waiting for the app (loading)',
+  render: () => (
+    <MachineForm>
+      <RecordFields fields={['name', {field: 'site', loading: true}, {field: 'remarks', loading: true}]} />
+      <RecordFields layout="chips" fields={['kind', {field: 'shift', loading: true}]} />
+    </MachineForm>
+  ),
+}
+
+/**
+ * Audit A-42: fields shown on request. In place of an empty field stands a link-shaped button; pressing it shows the
+ * field and moves the focus into it. A field that holds a value stands as usual.
+ */
+export const ShownOnRequest: Story = {
+  name: 'Shown on request (collapsed)',
+  render: () => (
+    <MachineForm>
+      <RecordFields fields={['name', {field: 'remarks', collapsed: 'Add remarks'}, {field: 'tint', collapsed: true}, {field: 'note', collapsed: 'Add a note'}]} />
+    </MachineForm>
+  ),
+}

@@ -143,10 +143,10 @@ Fasst Kennzahlen und Ausschnitte zusammen.
 | Zone | Inhalt | Stand in `@meimberg/ui` |
 | --- | --- | --- |
 | Seitenkopf | Titel, Zeitraum oder Kontext | `Page` |
-| Kennzahlen | Kacheln mit Wert und Vergleich | `KpiTile` |
-| Karten | Ausschnitte von Sammlungen, Diagramme | `DashboardCard`, `Donut`, `Sparkline` |
+| Kennzahlen | Kacheln mit Wert und Vergleich, auf Wunsch als Verweis in ihre Liste | `KpiTile`, `KpiTile href` |
+| Karten | Ausschnitte von Sammlungen, Diagramme | `Dashlet` mit `RowList`, `Donut`, `Sparkline` |
 
-**Verweis auf die Liste:** Eine Karte zeigt einen Ausschnitt und verlinkt auf die Liste mit demselben Filter. Sie ersetzt die Liste nicht.
+**Verweis auf die Liste:** Eine Karte zeigt einen Ausschnitt und verlinkt auf die Liste mit demselben Filter (`Dashlet allHref`). Sie ersetzt die Liste nicht.
 
 ### ST-07 Arbeitsfläche
 
@@ -218,7 +218,7 @@ Eine Sammlung hat eine oder mehrere Ansichtsarten. Der Wechsel steht in der Grup
 | `R-22` | **Dichte.** Es gibt zwei Stufen, bequem und dicht. Die Stufe gehört zur Ansicht und wirkt auf Zeilenhöhe, Feldhöhe und Abstände. | Die Bestandsanwendung braucht die dichte Stufe, Linear und Pulse die bequeme. |
 | `R-23` | **Meldungen.** Das Ergebnis einer Aktion erscheint als vergängliche Meldung. Ein Zustand der Seite steht als Banner an einem festen Platz unter dem Seitenkopf oder Datensatzkopf. Meldungen stapeln sich nicht dauerhaft über dem Inhalt. | Die Bestandsanwendung zeigt zwei Banner über der Ticketliste. |
 | `R-24` | **Tastatur und Command-Palette.** Jede Hauptaktion eines Seitentyps hat ein Kürzel; die Kürzel stehen in der Tabelle unter den Regeln. Die Command-Palette kennt jede Navigation und jede Aktion der aktuellen Seite und der aktuellen Auswahl und sucht über die Datensätze aller Sammlungen. Zeilenmenü, Kontextmenü und Command-Palette zeigen dieselben Aktionen. Eine Taste gehört der Seite vorne; ein Dialog davor behält seine Tasten. | Linear, Twenty, Attio; in Pulse fehlt beides. In `@meimberg/ui`: `CommandPalette` und `ShortcutOverview` in `AppShell`, die Seitentypen melden ihre Kürzel selbst an. |
-| `R-25` | **Leer, Laden, Fehler.** Jede Zone mit Daten hat diese drei Zustände in einheitlicher Form. | `EmptyState`, `Skeleton`, `RouteErrorState` sind vorhanden, aber nicht an die Zonen gebunden. |
+| `R-25` | **Leer, Laden, Fehler.** Jede Zone mit Daten hat diese drei Zustände in einheitlicher Form. | `EmptyState`, `Skeleton`, `RouteErrorState` sind vorhanden, aber nicht an die Zonen gebunden. Für eine ganze Route stehen `RouteErrorState`, `NotFoundState` und `NoAccessState` in einer Form, im Rahmen oder als einzelne Karte (`SingleCardPage`). |
 | `R-26` | **Schmale Bildschirme.** Die Tabelle wird zur Kartenliste, die Werkzeugleiste zu einem Blatt, die Eigenschaftenspalte rutscht unter den Hauptbereich. | `DataTable` setzt den ersten Teil um. |
 | `R-30` | **Eigene Bausteine der Anwendung.** Fachinhalt gehört in die Anwendung: wie eine Karte, eine Kachel oder ein Fortschritt aussieht. Mechanik gehört in die Bibliothek: filtern, gruppieren, auswählen, Ansichten speichern. Ein eigener Baustein besteht aus Atoms und Molecules der Bibliothek, füllt eine Zone und verändert sie nicht. Braucht eine zweite Anwendung ihn genauso, wandert er in die Bibliothek. | Pulse hat eigene Karten für Missions und Kontexte, aber auch zwei eigene Gruppierungs-Umschalter und eigene Ansichten-Tabs. |
 

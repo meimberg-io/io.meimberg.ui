@@ -6,7 +6,7 @@
 // never asks about unsaved changes. Editing happens on the record page behind
 // "Vollständig öffnen".
 
-import {Badge, BadgeDot, DetailPanel, type FieldEntry} from '../../index'
+import {DetailPanel, type FieldEntry} from '../../index'
 import {ticketDetailActions, type TicketHandlers} from './actions'
 import {STATUS_OPTIONS, ticketFields, type Ticket} from './fields'
 
@@ -33,11 +33,7 @@ export function TicketPreview({ticket, handlers}: {ticket: Ticket; handlers: Tic
     <DetailPanel<Ticket, Record<string, unknown>, Record<string, unknown>>
       identifier={ticket.id}
       title={ticket.title}
-      status={
-        <Badge tone={status?.tone} leading={<BadgeDot />}>
-          {status?.label}
-        </Badge>
-      }
+      status={[{kind: 'badge', label: status?.label ?? ticket.status, tone: status?.tone, dot: true}]}
       fields={ticketFields}
       record={ticket}
       entries={ENTRIES}

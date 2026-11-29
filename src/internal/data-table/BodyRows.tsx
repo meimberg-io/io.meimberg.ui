@@ -14,6 +14,7 @@ import {formatAggregate, type CellFormatOptions} from './cell-format'
 import {FieldCell, TONE_TEXT} from './cells'
 import {GridCell, type GridEditing} from './GridCell'
 import {groupContextOf} from './group-label'
+import {GroupMarkView, groupMarkOf} from '../collection/group-mark'
 import {groupCountLabel, rowCountLabel, type DataTableLabels} from './labels'
 import type {GroupItem, HintItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
@@ -352,6 +353,7 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
               >
                 <ChevronRight aria-hidden className={cn('size-4', !collapsed && 'rotate-90')} />
               </button>
+              {field !== null && <GroupMarkView mark={groupMarkOf(field, group.key, group.rows)} />}
               <span className="truncate">{label}</span>
               <Badge compact>
                 <span aria-hidden>{group.partial === true ? `${group.count}+` : group.count}</span>

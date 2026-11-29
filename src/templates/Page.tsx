@@ -17,6 +17,7 @@
 import type {HTMLAttributes, ReactNode} from 'react'
 import type {Action} from '../lib/actions'
 import type {ActionLinkComponent} from '../molecules/ActionButton'
+import type {MetaRowProps} from '../molecules/MetaRow'
 import {PageHeader} from '../molecules/PageHeader'
 import {ActionInputHostProvider} from '../organisms/ActionInputDialog'
 import {PageContainer} from '../particles/PageContainer'
@@ -29,8 +30,8 @@ export interface PageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' 
   description?: ReactNode
   /** Glyph or avatar before the title block. Passive: no controls. */
   leading?: ReactNode
-  /** Row under the description (badges, meta information). Passive: no controls; an action goes into `actions`. */
-  meta?: ReactNode
+  /** The row under the description as entries of a `MetaRow` (`PageHeader meta`); an action goes into `actions`. */
+  meta?: MetaRowProps['items']
   /**
    * The actions of the page: the first is the primary button, up to two more
    * are outline buttons, the rest sits in a menu; they run on their

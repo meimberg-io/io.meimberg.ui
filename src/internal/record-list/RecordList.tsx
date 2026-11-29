@@ -57,6 +57,9 @@ import {useControllable} from '../data-table/useControllable'
 import {useRowSelection, type RowSelection} from '../data-table/use-row-selection'
 import {useVirtualRows} from '../data-table/virtual'
 import {DefaultRowLink, followRowLink, ROW_LINK_SLOT, rowLinkClick} from '../row-link'
+import {GroupMarkView} from '../collection/group-mark'
+import {TILE_HOVER} from '../tile-link'
+import {MetaItems, shownMetaItems} from '../../molecules/MetaRow'
 import type {RowListLabels} from './labels'
 import {RowFormScope} from './RowFormScope'
 import {ROW_DRAG_TYPE, type RecordListBaseProps, type RowListGroup, type RowListGroupLabelContext, type RowListItemContext, type RowParts, type TileParts} from './types'
@@ -364,8 +367,9 @@ function Entry<Row>({
   )
   let body: ReactNode
   if (layout === 'rows') {
-    const parts = renderRow?.(item.row, itemContext) ?? {title: null}
+    const parts: RowParts = renderRow?.(item.row, itemContext) ?? {title: null}
     const has = (part: ReactNode) => part != null && part !== false
+    const meta = shownMetaItems(parts.meta)
     // A wide row keeps title and meta in one line, the meta at its end; a narrow one (the row's own width, not the
     // screen's) gives the title up to two lines and puts the meta under it.
     body = (
@@ -389,9 +393,9 @@ function Entry<Row>({
                   </span>
                 )}
               </div>
-              {has(parts.meta) && (
+              {meta.length > 0 && (
                 <div data-slot="row-meta" className="caption flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground @md/entry:justify-end">
-                  {parts.meta}
+                  <MetaItems items={meta} linkComponent={Link} columns />
                 </div>
               )}
             </div>
@@ -401,8 +405,9 @@ function Entry<Row>({
       </>
     )
   } else {
-    const parts = renderTile?.(item.row, itemContext) ?? {title: null}
+    const parts: TileParts = renderTile?.(item.row, itemContext) ?? {title: null}
     const has = (part: ReactNode) => part != null && part !== false
+    const meta = shownMetaItems(parts.meta)
     if (layout === 'flow') {
       body = (
         <>
@@ -417,9 +422,9 @@ function Entry<Row>({
               <span id={contentId} data-slot="tile-title" className="min-w-0 truncate">
                 {parts.title}
               </span>
-              {has(parts.meta) && (
-                <span data-slot="tile-meta" className="text-[0.8em] text-muted-foreground tabular-nums">
-                  {parts.meta}
+              {meta.length > 0 && (
+                <span data-slot="tile-meta" className="inline-flex items-center gap-1.5 text-[0.8em] text-muted-foreground tabular-nums">
+                  <MetaItems items={meta} linkComponent={Link} height="line" />
                 </span>
               )}
             </span>,
@@ -431,7 +436,7 @@ function Entry<Row>({
       // The tile's title is a heading below the group's heading, which is an `h3`.
       const Title = group === null ? 'h3' : 'h4'
       const hasLeading = has(parts.leading)
-      const hasMeta = has(parts.meta)
+      const hasMeta = meta.length > 0
       // Leading and meta share the first line of the head with checkbox and actions; the title then has a line of its
       // own under them, as wide as the tile. Without leading and meta the title stands in the first line.
       const titleBelow = hasLeading || hasMeta
@@ -469,7 +474,7 @@ function Entry<Row>({
             </Title>
             {hasMeta && (
               <div data-slot="tile-meta" style={at(main)} className="caption flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground">
-                {parts.meta}
+                <MetaItems items={meta} linkComponent={Link} />
               </div>
             )}
             {actionsAt(at(main + 1), cn('-mr-1 gap-0.5', !titleBelow && '-mt-[3px]'))}
@@ -554,7 +559,8 @@ function Entry<Row>({
         {...shared}
         data-tone={tone}
         className={cn(
-          'group @container/entry relative flex h-full flex-col gap-3 overflow-hidden p-4 transition-colors hover:border-muted-foreground/40 data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
+          'group @container/entry relative flex h-full flex-col gap-3 overflow-hidden p-4 data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
+          TILE_HOVER,
           emphasisClass,
           ITEM_FOCUS,
           (onRowOpen || linked) && 'cursor-pointer',
@@ -679,6 +685,7 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
         <ChevronRight aria-hidden className={cn('size-4', !collapsed && 'rotate-90')} />
       </button>
       {/* The head gives a label of the app its form: one line, icons and images at the size of the text. */}
+      <GroupMarkView mark={group?.mark} />
       <Label
         id={labelId}
         data-slot="group-label"

@@ -50,7 +50,7 @@ describe('PageHeader', () => {
 
   it('renders leading and meta slots', () => {
     const {container} = renderWithUi(
-      <PageHeader title='Project' leading={<span>Glyph</span>} meta={<span>3 members</span>} />,
+      <PageHeader title='Project' leading={<span>Glyph</span>} meta={[{kind: 'text', text: '3 members'}, false]} />,
     )
     expect(container.querySelector('[data-slot="leading"]')).toHaveTextContent('Glyph')
     expect(container.querySelector('[data-slot="meta"]')).toHaveTextContent('3 members')

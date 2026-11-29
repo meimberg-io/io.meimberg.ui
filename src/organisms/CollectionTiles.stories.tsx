@@ -8,10 +8,8 @@ import {Badge} from '../atoms/Badge'
 import {CollectionProvider} from '../hooks/collection-context'
 import {useCollection} from '../hooks/use-collection'
 import {movableRequestFields, requestGroupActions, requestRowActions, requestTile, useMovableRequests} from '../internal/record-list/story-parts'
-import {useUiLocale} from '../i18n/context'
 import type {RowActions as RowActionsOf} from '../lib/actions'
 import {cn} from '../lib/cn'
-import {formatDateValue} from '../lib/datetime'
 import {defineFields} from '../lib/fields'
 import {Archive, DeleteIcon, ExternalLink, FileText, Headphones, PlayCircle} from '../particles/icons'
 import {ROW_DRAG_TYPE} from './CollectionList'
@@ -117,7 +115,7 @@ export const TilesByGroup: Story = {
   render: () => (
     <Tiles
       collection={{initialState: {grouping: 'status'}}}
-      renderTile={(request, {group}) => (group?.key === 'done' ? {title: request.title, meta: request.id} : requestTile(request))}
+      renderTile={(request, {group}) => (group?.key === 'done' ? {title: request.title, meta: [{kind: 'text', text: request.id}]} : requestTile(request))}
     />
   ),
 }
@@ -314,11 +312,7 @@ const clippingFields = defineFields<Clipping>([
   {id: 'source', label: 'Source', type: 'text'},
   {id: 'saved', label: 'Saved', type: 'date'},
 ])
-
-function SavedOn({clipping}: {clipping: Clipping}) {
-  const locale = useUiLocale()
-  return <span className="tabular-nums">{formatDateValue(clipping.saved, locale)}</span>
-}
+const SAVED_FIELD = clippingFields.find(field => field.id === 'saved')!
 
 function clippingTile(clipping: Clipping): TileParts {
   const kind = CLIPPING_KINDS.find(option => option.value === clipping.kind)!
@@ -326,13 +320,11 @@ function clippingTile(clipping: Clipping): TileParts {
   return {
     leading: <Icon aria-label={kind.label} />,
     title: clipping.title,
-    meta: (
-      <>
-        <span>{kind.label}</span>
-        <span className="min-w-0 truncate">{clipping.source}</span>
-        <SavedOn clipping={clipping} />
-      </>
-    ),
+    meta: [
+      {kind: 'badge', label: kind.label, icon: kind.icon},
+      {kind: 'link', label: clipping.source, href: `#source-${clipping.id}`},
+      {kind: 'value', field: SAVED_FIELD, row: clipping},
+    ],
     body: <p className="line-clamp-2 text-muted-foreground">{clipping.summary}</p>,
     footer: <span className="tabular-nums">{clipping.minutes} min</span>,
   }
@@ -427,7 +419,7 @@ function TagCloud({grouped = false, loading = false}: {grouped?: boolean; loadin
         weight={tag => tag.uses}
         selectable
         rowHref={tag => `#tag-${tag.id}`}
-        renderTile={tag => ({title: tag.label, meta: tag.uses})}
+        renderTile={tag => ({title: tag.label, meta: [{kind: 'count', count: tag.uses, label: 'Uses'}]})}
       />
     </CollectionProvider>
   )

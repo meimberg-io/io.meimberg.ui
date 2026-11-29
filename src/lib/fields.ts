@@ -52,6 +52,20 @@ export interface FieldReference {
   label: string
   /** Image of a person; initials are derived from `label` without it. */
   imageUrl?: string
+  /** A second line under the label where candidates are listed, e.g. the area a record belongs to; part of the search. */
+  description?: string
+  /** Id of the group among the field's `groups` the candidate is listed in, e.g. its kind of record. */
+  group?: string
+}
+
+/**
+ * A group of candidates of a `reference` field, e.g. "Clusters" and "Missions" among the targets to move a record
+ * to: its head in the list of the input and in a `TargetPicker`. A candidate shows the icon of its group.
+ */
+export interface FieldReferenceGroup {
+  id: string
+  label: string
+  icon?: IconComponent
 }
 
 /**
@@ -444,6 +458,12 @@ export interface ReferenceFieldDefinition<Row> extends FieldBase<Row> {
   loadOptions?: (query: string, context: Record<string, unknown>) => Promise<FieldReference[]>
   /** The candidates when they are few and known up front, e.g. the members of a team. A filter shown as chips offers them. */
   options?: FieldReference[]
+  /**
+   * Lists the candidates in groups, in this order, each under its head with its icon; a candidate names its group in
+   * `group`. Candidates of no listed group stand first, without a head. A search keeps the groups and hides those
+   * without a hit.
+   */
+  groups?: readonly FieldReferenceGroup[]
   /**
    * How a candidate reads in the list of the input, e.g. with the dot of its status. It receives the record as
    * `loadOptions` or `options` hold it, with every property of the app's own. Default: the label, a person with

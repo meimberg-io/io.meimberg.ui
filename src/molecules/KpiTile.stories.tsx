@@ -385,3 +385,25 @@ export const PercentAsBar: Story = {
     </Grid>
   ),
 }
+
+/**
+ * With `href` the whole tile is a link through the link component of the providers, e.g. an overview whose figures
+ * lead to their lists. Pointer, hover and focus ring are those of a tile of a list; a tile either filters or links.
+ */
+export const AsLink: Story = {
+  name: 'As a link',
+  decorators: [
+    Story => (
+      <div className="w-[720px]">
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <Grid minItemWidth="12rem" fill="auto-fit" gap="md">
+      <KpiTile label="Inbox" value={68} sublabel="unread" icon={Inbox} tone="info" href="#inbox" />
+      <KpiTile label="Due today" value={7} icon={ListTodo} tone="warning" accentBar href="#tasks" />
+      <KpiTile label="Booked" value="31.5 h" icon={Timer} sparklineValues={[3, 5, 4, 8, 6, 9, 7]} href="#times" />
+    </Grid>
+  ),
+}

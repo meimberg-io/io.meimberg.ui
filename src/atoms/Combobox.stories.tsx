@@ -5,7 +5,7 @@ import {Combobox, type ComboboxItem} from './Combobox'
 import {FormField} from '../molecules/FormField'
 import {FormDialog} from '../organisms/FormDialog'
 import {Button} from './Button'
-import {Globe, Mail, MessageSquare, Users} from '../particles/icons'
+import {Boxes, Globe, Inbox, Mail, MessageSquare, Target, Users} from '../particles/icons'
 
 const meta: Meta<typeof Combobox> = {
   title: '02 Atoms/Combobox',
@@ -15,7 +15,8 @@ const meta: Meta<typeof Combobox> = {
         component:
           'Single select for rich items (label + sub line, custom render slots) with optional search. ' +
           'Radix Popover with an own listbox (`aria-activedescendant`): ↑/↓ skip disabled items, Home/End, Enter selects, ' +
-          'Escape/Tab close. Works inside dialogs (portal above the dialog layer).',
+          'Escape/Tab close. Works inside dialogs (portal above the dialog layer). With `groups` the items stand under the heads of their ' +
+          'groups; the arrow keys run across them and a search hides a group without a hit.',
       },
     },
   },
@@ -219,4 +220,37 @@ export const AsyncEmpty: Story = {
 export const AsyncError: Story = {
   play: openList,
   render: () => <AsyncDemo loadItems={() => Promise.reject(new Error('offline'))} />,
+}
+
+const TARGET_GROUPS = [
+  {id: 'cluster', label: 'Clusters', icon: Boxes},
+  {id: 'mission', label: 'Missions', icon: Target},
+]
+
+const TARGETS: ComboboxItem[] = [
+  {id: 'inbox', label: 'Keep in the inbox', icon: Inbox},
+  {id: 'c-valves', label: 'Valves', sub: 'Plant North', group: 'cluster'},
+  {id: 'c-gaskets', label: 'Gaskets', sub: 'Plant North', group: 'cluster'},
+  {id: 'c-pumps', label: 'Pumps', sub: 'Plant South', group: 'cluster'},
+  {id: 'm-shop', label: 'Launch the spare parts shop', sub: 'Plant North', group: 'mission'},
+  {id: 'm-returns', label: 'Halve the returns', sub: 'Service', group: 'mission'},
+]
+
+function GroupedDemo() {
+  const [value, setValue] = useState<string | null>(null)
+  return (
+    <div className="w-80">
+      <FormField label="Move to">
+        <Combobox items={TARGETS} groups={TARGET_GROUPS} value={value} onChange={setValue} searchable placeholder="Choose a target" />
+      </FormField>
+    </div>
+  )
+}
+
+/** Items in groups, each under its head with its icon; the arrow keys run across the groups. */
+export const Grouped: Story = {
+  render: () => <GroupedDemo />,
+  play: async ({canvasElement}) => {
+    await userEvent.click(within(canvasElement).getByRole('combobox'))
+  },
 }

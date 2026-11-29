@@ -36,6 +36,7 @@ import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
 import {ActionMenu} from '../molecules/ActionMenu'
 import {Form} from '../molecules/Form'
 import {FormErrorSummary} from '../molecules/FormErrorSummary'
+import {MetaItems, shownMetaItems} from '../molecules/MetaRow'
 import {RecordFields} from '../molecules/RecordFields'
 import {SaveBar} from '../molecules/SaveBar'
 import {CloseIcon, Maximize2} from '../particles/icons'
@@ -84,7 +85,11 @@ export function DetailPanel<Row, Values extends FieldValues, Output>(props: Deta
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {identifier != null && identifier !== false && <p className="caption text-muted-foreground">{identifier}</p>}
         <h2 className="heading-3 break-words text-foreground">{title}</h2>
-        {status != null && status !== false && <div data-slot="detail-status">{status}</div>}
+        {shownMetaItems(status).length > 0 && (
+          <div data-slot="detail-status" className="caption flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+            <MetaItems items={status} linkComponent={linkComponent} />
+          </div>
+        )}
       </div>
       <div className="-mr-1 flex shrink-0 items-center gap-1">
         {openFull && <ActionButton action={openFull} iconOnly linkComponent={linkComponent} />}

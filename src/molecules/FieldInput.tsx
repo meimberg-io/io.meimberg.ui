@@ -334,15 +334,46 @@ const FIRST_CONTROL: Partial<Record<FieldType, string>> = {
   datetime: '[data-slot="date-time-day"]:not([disabled])',
 }
 
-function focusControl(root: HTMLElement, type: FieldType) {
+// The only control of a type: formatted text takes the focus in its editor, never in the toolbar that renders first.
+const ONLY_CONTROL: Partial<Record<FieldType, string>> = {
+  richText: '[contenteditable="true"]',
+}
+
+function controlOf(root: HTMLElement, type: FieldType): HTMLElement | null {
+  const only = ONLY_CONTROL[type]
+  if (only !== undefined) return root.querySelector<HTMLElement>(only)
   const first = FIRST_CONTROL[type]
   for (const selector of first === undefined ? CONTROLS : [first, ...CONTROLS]) {
     const control = root.querySelector<HTMLElement>(selector)
-    if (control) {
-      focusWhenShown(control)
+    if (control) return control
+  }
+  return null
+}
+
+/** How long a control that mounts later may still take the focus the field was given. */
+const LATE_CONTROL_MS = 5000
+
+function focusControl(root: HTMLElement, type: FieldType) {
+  const control = controlOf(root, type)
+  if (control !== null) {
+    focusWhenShown(control)
+    return
+  }
+  if (typeof MutationObserver === 'undefined') return
+  // A control that mounts later, e.g. the editor of formatted text that loads on demand, takes the focus once it is
+  // there, as long as the focus still rests on the field.
+  const observer = new MutationObserver(() => {
+    if (root.ownerDocument.activeElement !== root) {
+      observer.disconnect()
       return
     }
-  }
+    const late = controlOf(root, type)
+    if (late === null) return
+    observer.disconnect()
+    focusWhenShown(late)
+  })
+  observer.observe(root, {childList: true, subtree: true, attributes: true, attributeFilter: ['contenteditable']})
+  setTimeout(() => observer.disconnect(), LATE_CONTROL_MS)
 }
 
 export function FieldInput<Row>({
@@ -1003,7 +1034,7 @@ function WithTrailing<Row>({field, trailing, children}: {field: FieldDefinition<
 // --- References and persons ------------------------------------------------------
 
 function toItem(reference: FieldReference): ComboboxItem {
-  return {id: reference.id, label: reference.label}
+  return {id: reference.id, label: reference.label, sub: reference.description, group: reference.group}
 }
 
 const MANY_OPTIONS = 7
@@ -1037,7 +1068,7 @@ function ReferenceInput<Row>({
   const [loaded, setLoaded] = useState<ReadonlyMap<string, FieldReference>>(() => new Map())
   const selected = getFieldReference(value)
   if (field.type !== 'reference' && field.type !== 'person') return null
-  const {loadOptions, options = [], renderOption, renderValue} = field
+  const {loadOptions, options = [], groups, renderOption, renderValue} = field
   const loadItems = loadOptions
     ? async (query: string) => {
         const references = await loadOptions(query, context)
@@ -1070,6 +1101,7 @@ function ReferenceInput<Row>({
       value={selected?.id ?? null}
       selectedItem={selected ? toItem(selected) : null}
       searchable={loadOptions !== undefined || options.length > MANY_OPTIONS}
+      groups={groups}
       loadItems={loadItems}
       placeholder={placeholder}
       disabled={disabled}

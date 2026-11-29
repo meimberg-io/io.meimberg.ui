@@ -18,6 +18,7 @@ import { visibleActions, type Action } from '../lib/actions';
 import { Card } from '../ui/card';
 import { cn } from '../lib/cn';
 import type { ActionLinkComponent } from './ActionButton';
+import { MetaItems, shownMetaItems, type MetaRowProps } from './MetaRow';
 
 export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
   /** The title; with `titleField` what it shows while that field is empty and cannot be edited. */
@@ -37,8 +38,11 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   description?: ReactNode;
   /** Glyph or avatar before the title block. Passive: no controls. */
   leading?: ReactNode;
-  /** Row under the description, e.g. badges and meta information. Passive: no controls; an action goes into `actions`. */
-  meta?: ReactNode;
+  /**
+   * The row under the description as entries of a `MetaRow` (E-08), e.g. status, kind, owner and dates, or fields of
+   * the surrounding form as chips; one height for every entry. An action goes into `actions`.
+   */
+  meta?: MetaRowProps['items'];
   /**
    * The actions of the page: the first is the primary button, up to two more are outline buttons, the rest sits in
    * a menu. They run on their `shortcut`, the one with `create` on `C`, and the command palette offers them.
@@ -70,6 +74,7 @@ export function PageHeader({
   if (titleField !== undefined && form === null) throw new Error('PageHeader with `titleField` needs a surrounding <Form>.');
   const titleError = titleField === undefined || form === null ? undefined : titleErrorOf(form, titleField);
   const hasActions = actions !== undefined && visibleActions(actions).length > 0;
+  const metaItems = shownMetaItems(meta);
   const content = (
     <>
       <div className="flex min-w-0 items-center gap-3">
@@ -90,7 +95,11 @@ export function PageHeader({
           {description && (
             <p className="body-sm text-muted-foreground mt-1.5">{description}</p>
           )}
-          {meta != null && <div data-slot="meta" className="mt-2 flex flex-wrap items-center gap-2">{meta}</div>}
+          {metaItems.length > 0 && (
+            <div data-slot="meta" className="caption mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+              <MetaItems items={metaItems} linkComponent={linkComponent} />
+            </div>
+          )}
         </div>
       </div>
       {hasActions && (

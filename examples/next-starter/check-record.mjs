@@ -1,7 +1,8 @@
 // Walks the record page and the form "Anfrage anlegen" of the built starter in Chromium and fails when an answer of
 // a server action does not reach its field, when a step does not land where it should, or on any page or console
 // error. It shows that the forms bind to server actions in a real Next build, not only in the library's tests, and
-// that the keys of the page and the command palette with the app's records search work there too.
+// that the keys of the page and the command palette with the app's records search work there too, and that an
+// address no route takes answers 404 inside the frame of the app.
 //
 //   node check-record.mjs                  after `pnpm build`; starts `next start` itself, with a fresh store
 //   BASE_URL=http://localhost:3000 node …  checks a running server instead (e.g. `next dev`)
@@ -160,6 +161,19 @@ try {
     await page.waitForURL(/\/requests\/A-\d+$/)
     await page.getByRole('heading', {level: 1, name: 'Drucker im Labor anschließen'}).waitFor()
   })
+
+  await step('an address the app does not know answers 404 inside the frame and leads to the start page', async () => {
+    const response = await page.goto(`${baseUrl}/gibt-es-nicht`)
+    if (response?.status() !== 404) throw new Error(`the address answers ${response?.status()}`)
+    await page.getByRole('main').getByRole('heading', {level: 2, name: 'Seite nicht gefunden'}).waitFor()
+    await page.getByRole('link', {name: 'Anfragen', exact: true}).first().waitFor()
+    const home = await page.getByRole('main').getByRole('link', {name: 'Zur Startseite'}).getAttribute('href')
+    if (home !== '/') throw new Error(`the way to the start leads to ${home}`)
+    // The browser reports the 404 of the document itself; it is the answer this step expects.
+    for (let index = errors.length - 1; index >= 0; index--) {
+      if (/Failed to load resource: .*404/.test(errors[index])) errors.splice(index, 1)
+    }
+  })
 } catch (error) {
   console.error(`\nfail ${error.message.split('\n').slice(0, 30).join('\n     ')}`)
   process.exitCode = 1
@@ -168,4 +182,4 @@ try {
   nextServer?.kill()
 }
 
-if (process.exitCode !== 1) console.log(`\nAll ${steps.length} steps of the record page, the form and the keyboard passed.`)
+if (process.exitCode !== 1) console.log(`\nAll ${steps.length} steps of the record page, the form, the keyboard and the missing address passed.`)

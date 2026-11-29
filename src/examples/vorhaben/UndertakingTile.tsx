@@ -7,7 +7,7 @@
 // shows is the application's (R-30); the anatomy of the tile, its menu, focus
 // and grouping are the grid's.
 
-import {Badge, BadgeDot, PercentBar, Sparkline, Text, formatDateValue, formatPercent, useUiLocale, type TileParts} from '../../index'
+import {Badge, PercentBar, Sparkline, Text, formatDateValue, formatPercent, useUiLocale, type MetaItem, type TileParts} from '../../index'
 import {CalendarDays, ListChecks, Target} from '../../particles/icons'
 import {ContextGlyph} from '../ContextGlyph'
 import {CATEGORY_OPTIONS, STATUS_OPTIONS, type TaskCounts, type Undertaking} from './fields'
@@ -18,6 +18,18 @@ const PRIORITIES: {key: keyof TaskCounts; label: string; tone: 'destructive' | '
   {key: 'normal', label: 'Normal', tone: 'info'},
   {key: 'low', label: 'Niedrig', tone: 'neutral'},
 ]
+
+/** The open tasks as entries of a meta row, one count per priority; a priority without tasks stays pale. */
+export function taskCountItems(tasks: TaskCounts): MetaItem[] {
+  return PRIORITIES.map(priority => ({
+    kind: 'count',
+    id: priority.key,
+    count: tasks[priority.key],
+    label: priority.label,
+    tone: tasks[priority.key] > 0 ? priority.tone : 'neutral',
+    solid: tasks[priority.key] > 0,
+  }))
+}
 
 /** The open tasks as one count per priority; a priority without tasks stays pale. */
 export function TaskDots({tasks}: {tasks: TaskCounts}) {
@@ -65,14 +77,10 @@ export function undertakingTile(undertaking: Undertaking, {showContext = true, s
   return {
     leading: showContext ? <ContextGlyph context={undertaking.context} size="lg" className="size-full" /> : undefined,
     title: undertaking.title,
-    meta: (
-      <>
-        <Badge tone={status?.tone} leading={<BadgeDot />}>
-          {status?.label}
-        </Badge>
-        <Badge variant="outline">{category?.label}</Badge>
-      </>
-    ),
+    meta: [
+      {kind: 'badge', label: status?.label ?? undertaking.status, tone: status?.tone, dot: true},
+      {kind: 'badge', label: category?.label ?? undertaking.category, outline: true},
+    ],
     body: (
       <>
         {showDescription && undertaking.description !== '' && (

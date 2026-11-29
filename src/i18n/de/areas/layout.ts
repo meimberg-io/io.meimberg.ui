@@ -5,12 +5,15 @@ import {actionMenu} from '../actionMenu'
 import {appShell} from '../appShell'
 import {breadcrumb} from '../breadcrumb'
 import {breadcrumbs} from '../breadcrumbs'
+import {dashlet} from '../dashlet'
 import {dataTable} from '../dataTable'
 import {infoBanner} from '../infoBanner'
 import {itemActionsMenu} from '../itemActionsMenu'
 import {kpiTile} from '../kpiTile'
 import {listPage} from '../listPage'
 import {routeErrorState} from '../routeErrorState'
+import {notFoundState} from '../notFoundState'
+import {noAccessState} from '../noAccessState'
 import {rowList} from '../rowList'
 import {searchInput} from '../searchInput'
 import {selectedItemsBar} from '../selectedItemsBar'
@@ -36,12 +39,15 @@ export const layoutMessages: LayoutMessages = {
   appShell,
   breadcrumb,
   breadcrumbs,
+  dashlet,
   dataTable,
   infoBanner,
   itemActionsMenu,
   kpiTile,
   listPage,
   routeErrorState,
+  notFoundState,
+  noAccessState,
   rowList,
   searchInput,
   selectedItemsBar,

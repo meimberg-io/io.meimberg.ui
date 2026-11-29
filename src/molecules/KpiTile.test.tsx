@@ -6,6 +6,8 @@ import {defineFields} from '../lib/fields'
 import {KpiTile, type KpiTone} from './KpiTile'
 import {Inbox} from '../particles/icons'
 import {UiI18nProvider} from '../i18n/context'
+import {UiLinkProvider} from '../hooks/link-context'
+import type {AnchorHTMLAttributes} from 'react'
 import {kpiTile as kpiTileDe} from '../i18n/de/kpiTile'
 
 const delta = (container: HTMLElement) => container.querySelector('[data-slot="delta"]') as HTMLElement
@@ -18,6 +20,29 @@ const baseProps = {
 }
 
 describe('KpiTile', () => {
+  describe('with href', () => {
+    it('is one link through the link component of the providers, named by label and value', () => {
+      const AppLink = (props: AnchorHTMLAttributes<HTMLAnchorElement> & {href: string}) => <a data-app-link="" {...props} />
+      render(
+        <UiLinkProvider linkComponent={AppLink}>
+          <KpiTile label="Inbox" value={68} href="/inbox" icon={Inbox} />
+        </UiLinkProvider>,
+      )
+      const link = screen.getByRole('link', {name: /inbox.*68/i})
+      expect(link).toHaveAttribute('href', '/inbox')
+      expect(link).toHaveAttribute('data-app-link')
+      expect(link.className).toContain('hover:border-muted-foreground/40')
+      expect(screen.queryByRole('button')).toBeNull()
+    })
+
+    it('takes a link component of its own', () => {
+      const Own = (props: AnchorHTMLAttributes<HTMLAnchorElement> & {href: string}) => <a data-own="" {...props} />
+      render(<KpiTile label="Open" value={3} href="/todo" linkComponent={Own} />)
+      expect(screen.getByRole('link')).toHaveAttribute('data-own')
+    })
+  })
+
+
   it('renders label and value', () => {
     render(<KpiTile {...baseProps} />)
     expect(screen.getByText('OPEN')).toBeInTheDocument()

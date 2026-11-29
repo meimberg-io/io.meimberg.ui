@@ -9,7 +9,7 @@ import {Badge, formatRelativeTime, useUiLocale, type RowParts} from '../../index
 import {ClipboardList, Inbox, ListTodo, SquareKanban, Ticket} from '../../particles/icons'
 import {DETAIL_NOW} from './detail-data'
 import {SOURCE_OPTIONS, type Bucket, type BucketSource} from './detail-fields'
-import {TaskDots} from './UndertakingTile'
+import {taskCountItems} from './UndertakingTile'
 
 const SOURCE_ICONS: Record<BucketSource, typeof ClipboardList> = {tasks: ListTodo, tickets: Ticket, mail: Inbox, board: SquareKanban}
 
@@ -33,6 +33,6 @@ export function bucketRow(bucket: Bucket): RowParts {
         {source?.label} · <SyncedAt at={bucket.syncedAt} />
       </>
     ),
-    meta: <TaskDots tasks={bucket.tasks} />,
+    meta: taskCountItems(bucket.tasks),
   }
 }

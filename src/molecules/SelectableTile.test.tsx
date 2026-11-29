@@ -1,7 +1,9 @@
 import {describe, expect, it, vi} from 'vitest'
 import {render, screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type {AnchorHTMLAttributes} from 'react'
 import {SelectableTile} from './SelectableTile'
+import {UiLinkProvider} from '../hooks/link-context'
 
 describe('SelectableTile', () => {
   it('renders label and fires onClick', async () => {
@@ -70,5 +72,35 @@ describe('SelectableTile', () => {
   it('has no second line without a description', () => {
     const {container} = render(<SelectableTile label="Sales" glyph={<span>S</span>} active={false} onClick={() => {}} />)
     expect(container.querySelector('[data-slot="selectable-tile-description"]')).toBeNull()
+  })
+
+  describe('with href', () => {
+    it('is a link through the link component of the providers, the current page marked', () => {
+      const AppLink = (props: AnchorHTMLAttributes<HTMLAnchorElement> & {href: string}) => <a data-app-link="" {...props} />
+      render(
+        <UiLinkProvider linkComponent={AppLink}>
+          <SelectableTile href="/areas/sales" label="Sales" description="5 open" glyph={<span>S</span>} active />
+          <SelectableTile href="/areas/office" label="Office" glyph={<span>O</span>} active={false} />
+        </UiLinkProvider>,
+      )
+      const sales = screen.getByRole('link', {name: /sales/i})
+      expect(sales).toHaveAttribute('href', '/areas/sales')
+      expect(sales).toHaveAttribute('data-app-link')
+      expect(sales).toHaveAttribute('aria-current', 'page')
+      expect(sales).not.toHaveAttribute('aria-pressed')
+      expect(screen.getByRole('link', {name: /office/i})).not.toHaveAttribute('aria-current')
+      expect(screen.queryByRole('button')).toBeNull()
+    })
+
+    it('does not navigate while disabled and leaves the tab order', async () => {
+      const user = userEvent.setup()
+      const onClick = vi.fn()
+      render(<SelectableTile href="/soon" label="Soon" glyph={<span>S</span>} active={false} disabled onClick={onClick} />)
+      const link = screen.getByRole('link', {name: /soon/i})
+      expect(link).toHaveAttribute('aria-disabled', 'true')
+      expect(link).toHaveAttribute('tabindex', '-1')
+      await user.click(link)
+      expect(onClick).not.toHaveBeenCalled()
+    })
   })
 })

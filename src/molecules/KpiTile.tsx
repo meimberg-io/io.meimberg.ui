@@ -26,10 +26,15 @@
 //     pressed while the field carries no filter, and a click clears the
 //     field's filter. It keeps no state of its own; outside of a provider the
 //     prop has no effect.
+//   • `href` makes the whole tile a link instead, through the link component
+//     of the providers, with the hover and focus of a tile of a list. A tile
+//     either filters or leads somewhere, never both.
 
-import type {HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode} from 'react'
+import type {AnchorHTMLAttributes, HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode} from 'react'
 import {useOptionalCollectionContext} from '../hooks/collection-context'
+import {useLinkComponent} from '../hooks/link-context'
 import {filterWriter} from '../internal/collection/filters'
+import {TILE_INTERACTIVE} from '../internal/tile-link'
 import {PercentBar} from '../atoms/PercentBar'
 import {Sparkline} from '../atoms/Sparkline'
 import {ArrowDown, ArrowRight, ArrowUp} from '../particles/icons'
@@ -38,6 +43,7 @@ import {formatFieldText} from '../lib/field-format'
 import {getFieldTone, getFieldValue, percentDisplayOf, type FieldDefinition} from '../lib/fields'
 import type {IconComponent, Tone} from '../lib/variants'
 import {useLabels, useUiLocale} from '../i18n/context'
+import type {ActionLinkComponent} from './ActionButton'
 
 export type KpiTone = Tone
 export type KpiVariant = 'default' | 'emphasis' | 'muted'
@@ -90,10 +96,27 @@ interface KpiTileBaseProps extends HTMLAttributes<HTMLDivElement> {
   accentBar?: boolean
   /** The app's own passive content under value and delta, e.g. a segmented bar. */
   children?: ReactNode
-  /** Makes the tile a toggle for this filter value of the surrounding collection. */
-  filter?: KpiTileFilter
   labels?: Partial<KpiTileLabels>
 }
+
+/** What the whole tile does: toggle a filter of the surrounding collection, lead to another page, or nothing. */
+export type KpiTileTarget =
+  | {
+      /** Makes the tile a toggle for this filter value of the surrounding collection. */
+      filter?: KpiTileFilter
+      href?: undefined
+      linkComponent?: undefined
+    }
+  | {
+      /**
+       * Makes the whole tile a link to this address, e.g. from an overview to the list the figure counts. The value
+       * and the label name the link.
+       */
+      href: string
+      /** Renders the link; default the link component of `UiProviders`, else a plain anchor. */
+      linkComponent?: ActionLinkComponent
+      filter?: undefined
+    }
 
 /** A tile whose value the app formats itself. */
 export interface KpiTileValueProps extends KpiTileBaseProps {
@@ -117,7 +140,7 @@ export interface KpiTileFieldProps<Row> extends KpiTileBaseProps {
   label?: string
 }
 
-export type KpiTileProps<Row = unknown> = KpiTileValueProps | KpiTileFieldProps<Row>
+export type KpiTileProps<Row = unknown> = (KpiTileValueProps | KpiTileFieldProps<Row>) & KpiTileTarget
 
 const TONE_TEXT: Record<KpiTone, string> = {
   neutral: 'text-foreground',
@@ -157,8 +180,9 @@ const TONE_BAR: Record<KpiTone, string> = {
 
 export function KpiTile<Row = unknown>(props: KpiTileProps<Row>) {
   const locale = useUiLocale()
-  const {field, row, value, label, tone, ...rest} = props
-  if (field === undefined) return <KpiTileView {...rest} label={label} text={value} tone={tone ?? 'neutral'} />
+  const {field, row, value, label, tone, linkComponent, ...rest} = props
+  const Link = useLinkComponent(linkComponent)
+  if (field === undefined) return <KpiTileView {...rest} Link={Link} label={label} text={value} tone={tone ?? 'neutral'} />
   const raw = value !== undefined || row === undefined ? value : getFieldValue(field, row)
   const shown = tone ?? getFieldTone(field, raw, row)
   const share =
@@ -170,6 +194,7 @@ export function KpiTile<Row = unknown>(props: KpiTileProps<Row>) {
   return (
     <KpiTileView
       {...rest}
+      Link={Link}
       label={label ?? field.label}
       text={formatFieldText(field, raw, {locale})}
       tone={shown ?? 'neutral'}
@@ -179,6 +204,10 @@ export function KpiTile<Row = unknown>(props: KpiTileProps<Row>) {
 }
 
 interface KpiTileViewProps extends Omit<KpiTileBaseProps, 'tone'> {
+  filter?: KpiTileFilter
+  href?: string
+  /** The link component `href` renders through, resolved from the props and the providers. */
+  Link: ActionLinkComponent
   label: string
   text: string | number
   tone: KpiTone
@@ -200,6 +229,8 @@ function KpiTileView({
   children,
   bar,
   filter,
+  href,
+  Link,
   className,
   labels,
   onClick,
@@ -209,7 +240,7 @@ function KpiTileView({
   const l = useLabels('kpiTile', defaultLabels, labels)
   const collection = useOptionalCollectionContext()
   const filterField = filter === undefined ? undefined : collection?.fields.find(field => field.id === filter.field)
-  const bound = collection !== null && filter !== undefined && filterField !== undefined
+  const bound = href === undefined && collection !== null && filter !== undefined && filterField !== undefined
   // A boolean field carries one value under `is`; every other field a set of values under `in`.
   const operator = filterField?.type === 'boolean' ? 'is' : 'in'
   const condition = bound ? collection.state.filters.find(entry => entry.field === filter.field && entry.operator === operator) : undefined
@@ -245,23 +276,17 @@ function KpiTileView({
   const isEmphasis = variant === 'emphasis'
   const showSpark =
     !isMuted && sparklineValues !== undefined && sparklineValues.length >= 2
-  return (
-    <div
-      data-tone={tone}
-      data-variant={variant}
-      className={cn(
-        '@container/kpi rounded-lg border border-border bg-card p-4 flex flex-col gap-2',
-        isEmphasis && 'ring-1 ring-success/30',
-        accentBar && 'relative overflow-hidden',
-        bound &&
-          'cursor-pointer text-left transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary',
-        className,
-      )}
-      {...rest}
-      {...(bound
-        ? {role: 'button', tabIndex: 0, 'aria-pressed': pressed, onClick: handleClick, onKeyDown: handleKeyDown}
-        : {onClick, onKeyDown})}
-    >
+  const rootClass = cn(
+    '@container/kpi rounded-lg border border-border bg-card p-4 flex flex-col gap-2',
+    isEmphasis && 'ring-1 ring-success/30',
+    accentBar && 'relative overflow-hidden',
+    (bound || href !== undefined) && TILE_INTERACTIVE,
+    bound && 'text-left aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary',
+    href !== undefined && 'text-inherit no-underline',
+    className,
+  )
+  const content = (
+    <>
       {accentBar && <span aria-hidden data-slot="accent-bar" className={cn('absolute inset-y-0 left-0 w-1', TONE_BAR[tone])} />}
       <div className="flex items-start justify-between gap-2">
         {/* The label takes the width it needs first; the sparkline takes what is left, down to its least width. */}
@@ -314,6 +339,34 @@ function KpiTileView({
       {bar}
       {delta && <DeltaRow delta={delta} tone={tone} comparison={l.comparison} />}
       {children != null && <div data-slot="content">{children}</div>}
+    </>
+  )
+  if (href !== undefined) {
+    return (
+      <Link
+        href={href}
+        data-tone={tone}
+        data-variant={variant}
+        className={rootClass}
+        {...(rest as AnchorHTMLAttributes<HTMLAnchorElement>)}
+        onClick={onClick as AnchorHTMLAttributes<HTMLAnchorElement>['onClick']}
+        onKeyDown={onKeyDown as AnchorHTMLAttributes<HTMLAnchorElement>['onKeyDown']}
+      >
+        {content}
+      </Link>
+    )
+  }
+  return (
+    <div
+      data-tone={tone}
+      data-variant={variant}
+      className={rootClass}
+      {...rest}
+      {...(bound
+        ? {role: 'button', tabIndex: 0, 'aria-pressed': pressed, onClick: handleClick, onKeyDown: handleKeyDown}
+        : {onClick, onKeyDown})}
+    >
+      {content}
     </div>
   )
 }

@@ -97,7 +97,7 @@ describe('Vorhaben-Detail', () => {
     expect(within(within(risk).getByRole('radiogroup', {name: 'Gewichtung'})).getByRole('radio', {checked: true})).toHaveAccessibleName('5 von 5')
     // The labels of slider and dots name them without standing in every row.
     for (const label of within(risk).getAllByText(/^(Fortschritt|Gewichtung)$/, {selector: 'label'})) expect(label.parentElement).toHaveClass('[&>label]:sr-only')
-    expect(risk).toHaveTextContent('4 offene Aufgaben')
+    expect(risk).toHaveTextContent('Offene Aufgaben: 4')
     expect(risk).toHaveTextContent('Im Plan')
     // The page edits nothing but the objectives' progress and weight: the rows of the linked lists only read.
     expect(within(section('buckets')).queryByRole('slider')).toBeNull()

@@ -467,25 +467,14 @@ export const GroupDescriptionAndSummary: Story = {
 }
 
 /**
- * Actions of a group in the actions column of its header: "Add" as an icon button, the rest in its menu. The label
- * keeps the default text of the group and puts the dot of its status before it.
+ * Actions of a group in the actions column of its header: "Add" as an icon button, the rest in its menu. The header
+ * puts the dot of the status before the label by itself.
  */
 export const GroupActionsAndLabel: Story = {
   render: () => (
     <GroupedTable
       rows={workOrders}
       rowActions={rowActions}
-      groupLabel={({field, key, label}) => {
-        const tone = field.type === 'select' ? field.options.find(option => option.value === key)?.tone : undefined
-        return (
-          <span className="inline-flex items-center gap-2">
-            <Badge variant="plain" tone={tone} iconOnly leading={<BadgeDot className="size-2" />}>
-              {label}
-            </Badge>
-            {label}
-          </span>
-        )
-      }}
       groupActions={({label}) => [
         {id: 'add', label: `Add an order to ${label}`, icon: AddIcon, primary: true, run: () => undefined},
         {id: 'assign', label: 'Assign all', run: () => undefined},

@@ -19,6 +19,7 @@ Alle Daten sind erfunden. Die Anfragen liegen im Speicher des Server-Prozesses (
 | `/requests-server` | Dieselbe Liste im Server-Betrieb: Der Server liest die Adresse mit `parseCollection` und liefert eine Seite samt Summen. |
 | `/streaming` | Eine Seite, die in Teilen ankommt; `check-hydration.mjs` lädt sie. |
 | `/settings` | Platzhalter für das Benutzermenü. |
+| jede andere Adresse | 404 im Rahmen der App: Die Sammelroute `app/(app)/[...missing]/page.tsx` ruft `notFound()`, `app/(app)/not-found.tsx` rendert `NotFoundState` als Server-Komponente mit dem Weg zur Startseite. |
 
 ## Datensatz und Formular
 
@@ -48,7 +49,7 @@ Wie im Abschnitt „Tastatur und Command-Palette" des Bibliotheks-READMEs: `AppS
 | `pnpm typecheck` | TypeScript ohne Build. |
 | `pnpm build` | Produktions-Build, prüft dabei auch die Typen der App und der Bibliothek. |
 | `pnpm check:hydration` | Lädt `/streaming` des Builds 40-mal mit gedrosselter CPU und verzögertem Stream und scheitert an jedem Hydrations-, Seiten- oder Konsolenfehler. |
-| `pnpm check:record` | Geht Datensatzseite und Formular im Build durch: Fehler der Server-Aktionen und des Schemas stehen am Feld, eine gültige Änderung landet im Verlauf, eine neue Anfrage öffnet sich. Danach öffnet `C` auf der Liste das Formular, und die Command-Palette findet die neue Anfrage über die Suche und öffnet sie. Scheitert auch an Seiten- und Konsolenfehlern. |
+| `pnpm check:record` | Geht Datensatzseite und Formular im Build durch: Fehler der Server-Aktionen und des Schemas stehen am Feld, eine gültige Änderung landet im Verlauf, eine neue Anfrage öffnet sich. Danach öffnet `C` auf der Liste das Formular, und die Command-Palette findet die neue Anfrage über die Suche und öffnet sie. Zuletzt antwortet eine unbekannte Adresse mit 404 im Rahmen der App und dem Weg zur Startseite. Scheitert auch an Seiten- und Konsolenfehlern. |
 
 Beide Prüfskripte starten `next start` selbst, `check:hydration` auf Port 3190, `check:record` auf Port 3192 (`PORT` ändert das), und brauchen Chromium in der Version von `playwright` (`pnpm exec playwright install chromium`). Mit `BASE_URL` prüfen sie einen laufenden Server; `check:record` erwartet dann den Anfangsstand der erfundenen Daten.
 
@@ -58,6 +59,7 @@ Beide Prüfskripte starten `next start` selbst, `check:hydration` auf Port 3190,
 | --- | --- |
 | `app/layout.tsx`, `app/providers.tsx`, `app/globals.css`, `app/brand.css` | Root-Layout, Provider, Stylesheet und Marken-Tokens wie in „Getting Started". |
 | `app/shell.tsx`, `app/(app)/layout.tsx` | App-Gerüst mit Navigation, Pfadnavigation und Command-Palette. |
+| `app/(app)/not-found.tsx`, `app/(app)/[...missing]/page.tsx` | „Nicht gefunden“ im Rahmen der App, auch für Adressen ohne Route. |
 | `app/search.ts`, `app/api/requests/search/route.ts` | Suche über die Anfragen für die Command-Palette: der Aufruf im Browser und der Endpunkt, der Nummer und Titel durchsucht. |
 | `app/(app)/requests/` | Felder, Schema, Ansichten, Speicher, Server-Aktionen und Abfrage der Anfragen; Liste, Datensatzseite (`[id]/`) und Formular (`new/`). |
 | `app/(app)/requests-server/` | Die Liste im Server-Betrieb. |

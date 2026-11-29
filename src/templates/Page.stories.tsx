@@ -4,7 +4,6 @@ import {Page} from './Page'
 import {TileGrid} from '../molecules/TileGrid'
 import {SubNavLayout} from './SubNavLayout'
 import {Avatar} from '../atoms/Avatar'
-import {Badge} from '../atoms/Badge'
 import {InfoBanner} from '../atoms/InfoBanner'
 import type {Action} from '../lib/actions'
 import {PageContainer} from '../particles/PageContainer'
@@ -38,7 +37,10 @@ export const WithLeadingAndMeta: Story = {
       title="Ada Lovelace"
       description="Analytical Engine team"
       leading={<Avatar initials="AL" label="Ada Lovelace" size="xl" />}
-      meta={<><Badge tone="success" variant="soft">Active</Badge><Badge variant="outline">Admin</Badge></>}
+      meta={[
+        {kind: 'badge', label: 'Active', tone: 'success', dot: true},
+        {kind: 'badge', label: 'Admin', outline: true},
+      ]}
       actions={[
         {id: 'edit', label: 'Edit profile', run: () => {}},
         {id: 'message', label: 'Message', run: () => {}},

@@ -1,0 +1,179 @@
+'use client'
+
+// Dashlet — one card of an overview page (ST-06), e.g. "Due today", "Inbox"
+// or "Activity" on the dashboard of an area. The card sets every dashlet the
+// same (E-08): a head with title, count, description, meta and actions as data,
+// "Show all" as a link of its own, then the body, its loading and its empty
+// state. What the body shows is the app's (R-30), e.g. a `RowList`, a chart
+// or a few figures; a list in a `flush` body runs to the card's edges.
+
+import {useId, type ReactNode} from 'react'
+import {Badge} from '../atoms/Badge'
+import {useLabels} from '../i18n/context'
+import {visibleActions, type Action} from '../lib/actions'
+import {cn} from '../lib/cn'
+import type {IconComponent} from '../lib/variants'
+import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
+import {ActionMenu} from '../molecules/ActionMenu'
+import {EmptyState} from '../molecules/EmptyState'
+import {MetaRow, type MetaRowProps} from '../molecules/MetaRow'
+import {Heading} from '../particles/Heading'
+import {Card} from '../ui/card'
+import {Skeleton} from '../ui/skeleton'
+
+export interface DashletLabels {
+  /** The link to the whole list, e.g. "Show all". */
+  showAll: string
+  /** Announced while the body loads. */
+  loading: string
+}
+
+const defaultLabels: DashletLabels = {
+  showAll: 'Show all',
+  loading: 'Loading',
+}
+
+/** What a dashlet shows in place of its body while there is nothing to show. */
+export interface DashletEmpty {
+  title: string
+  description: string
+  icon?: IconComponent
+  /** One way out, e.g. "New task"; it stands as a button under the text. */
+  action?: Action
+}
+
+export interface DashletProps {
+  /** The name of the dashlet; it names its region. */
+  title: string
+  /** One muted line under the title, e.g. what the dashlet counts. */
+  description?: string
+  /** How many entries the dashlet stands for, as a count beside the title, e.g. the open tasks of the area. */
+  count?: number
+  /** Facts under the title as entries of a `MetaRow`, e.g. the time of the last synchronisation. */
+  meta?: MetaRowProps['items']
+  /**
+   * The actions of the dashlet as data, at the end of its head: up to two as small quiet buttons, an icon button with
+   * `iconOnly`; the rest in a menu.
+   */
+  actions?: Action[]
+  /** The address of the whole list the dashlet shows a part of; "Show all" stands as a link at the end of the head. */
+  allHref?: string
+  /** The words of that link, e.g. "All 12 tasks". Default `labels.showAll`. */
+  allLabel?: string
+  /** The body is loading: it shows placeholder lines, and the region is busy. */
+  loading?: boolean
+  /** Shown in place of the body while there is nothing to show; pass it only then. */
+  empty?: DashletEmpty | false | null
+  /** The body runs to the card's edges under a line, e.g. for a list of rows; without it the body keeps the padding. */
+  flush?: boolean
+  /** Level of the heading. Default 2. */
+  headingLevel?: 2 | 3
+  /** Renders `href` actions and "Show all"; default the link component of `UiProviders`, else a plain anchor. */
+  linkComponent?: ActionLinkComponent
+  labels?: Partial<DashletLabels>
+  /** Placement in the grid of the page, e.g. `lg:col-span-2`. */
+  className?: string
+  children?: ReactNode
+}
+
+/** Actions shown as controls of their own in the head; the rest moves into the menu. */
+const MAX_HEAD_ACTIONS = 2
+
+const HEADING_ELEMENT = {2: 'h2', 3: 'h3'} as const
+
+/** A list in a flush body gives up its own frame and runs to the card's edges. */
+const FLUSH_BODY = cn(
+  'border-t',
+  '[&_[data-slot=row-list]]:rounded-none [&_[data-slot=row-list]]:border-0 [&_[data-slot=row-list]]:bg-transparent',
+  '[&_[data-slot=data-table]]:rounded-none [&_[data-slot=data-table]]:border-0',
+)
+
+export function Dashlet({
+  title,
+  description,
+  count,
+  meta,
+  actions,
+  allHref,
+  allLabel,
+  loading = false,
+  empty,
+  flush = false,
+  headingLevel = 2,
+  linkComponent,
+  labels,
+  className,
+  children,
+}: DashletProps) {
+  const l = useLabels('dashlet', defaultLabels, labels)
+  const headingId = useId()
+  const shown = visibleActions(actions)
+  const showAll: Action | undefined = allHref === undefined ? undefined : {id: 'show-all', label: allLabel ?? l.showAll, href: allHref, link: true}
+  const isEmpty = !loading && empty !== undefined && empty !== null && empty !== false
+
+  let body: ReactNode
+  if (loading) {
+    body = (
+      <div data-slot="dashlet-loading" className={cn('flex flex-col gap-3', flush && 'p-5')}>
+        <span className="sr-only">{l.loading}</span>
+        <Skeleton className="h-4 w-3/4" />
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-4 w-2/3" />
+      </div>
+    )
+  } else if (isEmpty) {
+    body = (
+      <EmptyState
+        data-slot="dashlet-empty"
+        className={cn('py-6', flush && 'px-5')}
+        icon={empty.icon}
+        title={empty.title}
+        description={empty.description}
+        action={empty.action}
+        linkComponent={linkComponent}
+        titleAs="p"
+      />
+    )
+  } else {
+    body = children
+  }
+
+  return (
+    <Card
+      role="region"
+      aria-labelledby={headingId}
+      aria-busy={loading || undefined}
+      data-slot="dashlet"
+      className={cn('flex min-w-0 flex-col overflow-hidden', className)}
+    >
+      <header data-slot="dashlet-head" className="flex items-start justify-between gap-x-3 px-5 pt-5 pb-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <Heading level={3} as={HEADING_ELEMENT[headingLevel]} id={headingId} className="min-w-0 break-words">
+              {title}
+            </Heading>
+            {count !== undefined && (
+              <Badge compact data-slot="dashlet-count">
+                {count}
+              </Badge>
+            )}
+          </div>
+          {description !== undefined && <p className="caption mt-0.5 text-muted-foreground">{description}</p>}
+          <MetaRow items={meta} linkComponent={linkComponent} className="mt-1" />
+        </div>
+        {(shown.length > 0 || showAll !== undefined) && (
+          <div data-slot="dashlet-actions" className="-mt-1 flex shrink-0 items-center gap-1">
+            {shown.slice(0, MAX_HEAD_ACTIONS).map(action => (
+              <ActionButton key={action.id} action={action} variant="ghost" size="sm" linkComponent={linkComponent} />
+            ))}
+            <ActionMenu actions={shown.slice(MAX_HEAD_ACTIONS)} size="sm" linkComponent={linkComponent} />
+            {showAll !== undefined && <ActionButton action={showAll} size="sm" linkComponent={linkComponent} />}
+          </div>
+        )}
+      </header>
+      <div data-slot="dashlet-body" className={cn('min-w-0 flex-1', flush ? FLUSH_BODY : 'px-5 pb-5')}>
+        {body}
+      </div>
+    </Card>
+  )
+}

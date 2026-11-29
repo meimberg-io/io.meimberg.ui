@@ -476,3 +476,47 @@ describe('Combobox as a chip', () => {
     expect(onClear).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('Combobox with groups', () => {
+  const groups = [
+    {id: 'cluster', label: 'Clusters'},
+    {id: 'mission', label: 'Missions'},
+  ]
+  const grouped: ComboboxItem[] = [
+    {id: 'm1', label: 'Launch the shop', group: 'mission'},
+    {id: 'c1', label: 'Valves', group: 'cluster', sub: 'Plant North'},
+    {id: 'x', label: 'Inbox'},
+    {id: 'c2', label: 'Gaskets', group: 'cluster'},
+  ]
+
+  it('lists the items under the heads of their groups, the items of no group first', async () => {
+    const {user} = renderWithUi(<Combobox items={grouped} groups={groups} value={null} onChange={() => {}} aria-label="Target" />)
+    await user.click(screen.getByRole('combobox', {name: 'Target'}))
+    const listbox = screen.getByRole('listbox')
+    expect(within(listbox).getAllByRole('option').map(option => option.textContent)).toEqual(['Inbox', 'ValvesPlant North', 'Gaskets', 'Launch the shop'])
+    const clusters = within(listbox).getByRole('group', {name: 'Clusters'})
+    expect(within(clusters).getAllByRole('option')).toHaveLength(2)
+    expect(within(listbox).getByRole('group', {name: 'Missions'})).toBeInTheDocument()
+  })
+
+  it('runs the arrow keys across the groups and chooses with Enter', async () => {
+    const onChange = vi.fn()
+    const {user} = renderWithUi(<Combobox items={grouped} groups={groups} value={null} onChange={onChange} aria-label="Target" searchable />)
+    await user.click(screen.getByRole('combobox', {name: 'Target'}))
+    const search = screen.getByPlaceholderText('Search…')
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
+    expect(activeOption(search)).toHaveTextContent('Launch the shop')
+    await user.keyboard('{Enter}')
+    expect(onChange).toHaveBeenCalledWith('m1', expect.objectContaining({id: 'm1'}))
+  })
+
+  it('hides a group without a hit while searching', async () => {
+    const {user} = renderWithUi(<Combobox items={grouped} groups={groups} value={null} onChange={() => {}} aria-label="Target" searchable />)
+    await user.click(screen.getByRole('combobox', {name: 'Target'}))
+    await user.type(screen.getByPlaceholderText('Search…'), 'north')
+    const listbox = screen.getByRole('listbox')
+    expect(within(listbox).queryByRole('group', {name: 'Missions'})).not.toBeInTheDocument()
+    expect(within(listbox).getAllByRole('option').map(option => option.textContent)).toEqual(['ValvesPlant North'])
+    expect(activeOption(screen.getByPlaceholderText('Search…'))).toHaveTextContent('Valves')
+  })
+})

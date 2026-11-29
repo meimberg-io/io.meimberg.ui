@@ -9,7 +9,7 @@ import type {Action, RowActions} from '../../lib/actions'
 import {formatDateValue} from '../../lib/datetime'
 import {formatCurrency, formatDuration} from '../../lib/format'
 import type {FormSaveResult} from '../../lib/form'
-import {RecordField} from '../../molecules/RecordField'
+import type {MetaItem} from '../../molecules/MetaRow'
 import {PRIORITY_OPTIONS, STATUS_OPTIONS, serviceRequestFields, type ServiceRequest} from '../../organisms/collection-story-data'
 import {Archive, Check, DeleteIcon, ExternalLink, Plus, UserPlus} from '../../particles/icons'
 import type {RowParts, TileParts} from './types'
@@ -23,21 +23,23 @@ function DueDate({request}: {request: ServiceRequest}) {
   return <>{request.due === null ? 'Unscheduled' : formatDateValue(request.due, locale)}</>
 }
 
+const DUE_FIELD = serviceRequestFields.find(field => field.id === 'due')!
+
+/** The owner of a request with the picture, or the words for none. */
+const ownerItem = (request: ServiceRequest): MetaItem =>
+  request.owner === null ? {kind: 'text', text: 'Unassigned', width: 'md'} : {kind: 'person', person: request.owner, width: 'md'}
+
 /** One service request as the parts of a row: number and title, then status, owner and due date as meta. */
 export function requestRow(request: ServiceRequest): RowParts {
   const status = statusOf(request)
   return {
     leading: <span className="caption text-muted-foreground tabular-nums @md/entry:w-16">{request.id}</span>,
     title: request.title,
-    meta: (
-      <>
-        <Badge tone={status?.tone}>{status?.label}</Badge>
-        <span className="truncate @md/entry:w-32">{request.owner?.label ?? 'Unassigned'}</span>
-        <span className="tabular-nums @md/entry:w-24 @md/entry:text-right">
-          <DueDate request={request} />
-        </span>
-      </>
-    ),
+    meta: [
+      {kind: 'badge', label: status?.label ?? request.status, tone: status?.tone, dot: true, width: 'sm'},
+      ownerItem(request),
+      {kind: 'value', field: DUE_FIELD, row: request, empty: 'Unscheduled', width: 'sm', align: 'end'},
+    ],
   }
 }
 
@@ -59,12 +61,10 @@ export function requestTile(request: ServiceRequest): TileParts {
   const priority = priorityOf(request)
   return {
     title: request.title,
-    meta: (
-      <>
-        <span className="tabular-nums">{request.id}</span>
-        <Badge tone={status?.tone}>{status?.label}</Badge>
-      </>
-    ),
+    meta: [
+      {kind: 'text', text: request.id},
+      {kind: 'badge', label: status?.label ?? request.status, tone: status?.tone, dot: true},
+    ],
     body: (
       <span className="flex items-center justify-between gap-2 text-muted-foreground">
         <span className="truncate">{request.owner?.label ?? 'Unassigned'}</span>
@@ -92,13 +92,11 @@ export function editableRequestRow(request: ServiceRequest): RowParts {
   return {
     leading: <span className="caption text-muted-foreground tabular-nums @md/entry:w-16">{request.id}</span>,
     title: request.title,
-    meta: (
-      <>
-        <RecordField name="status" appearance="chip" />
-        <RecordField name="priority" appearance="chip" />
-        <RecordField name="estimate" appearance="chip" />
-      </>
-    ),
+    meta: [
+      {kind: 'field', name: 'status'},
+      {kind: 'field', name: 'priority'},
+      {kind: 'field', name: 'estimate'},
+    ],
   }
 }
 

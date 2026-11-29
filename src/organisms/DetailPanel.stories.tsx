@@ -2,9 +2,9 @@
 // it has beside a list. Inside a `ListDetailPage` it closes, opens fully and
 // moves to the next entry through the page; see the stories of that page.
 
+import type {MetaItem} from '../molecules/MetaRow'
 import type {ReactNode} from 'react'
 import type {Decorator, Meta, StoryObj} from '@storybook/react-vite'
-import {Badge} from '../atoms/Badge'
 import {useRecordForm} from '../hooks/use-record-form'
 import type {Action} from '../lib/actions'
 import type {FieldDefinition} from '../lib/fields'
@@ -39,11 +39,8 @@ const ENTRIES: FieldEntry[] = ['title', 'priority', 'team', 'owner', 'due', 'est
 const EDITABLE = new Set(['title', 'priority', 'due', 'estimate', 'billable'])
 const editableFields: FieldDefinition<ServiceRequest>[] = serviceRequestFields.map(field => (EDITABLE.has(field.id) ? {...field, editable: true} : field))
 
-const status = (
-  <Badge tone={STATUS_OPTIONS.find(option => option.value === request.status)?.tone}>
-    {STATUS_OPTIONS.find(option => option.value === request.status)?.label}
-  </Badge>
-)
+const requestStatus = STATUS_OPTIONS.find(option => option.value === request.status)
+const status: MetaItem[] = [{kind: 'badge', label: requestStatus?.label ?? request.status, tone: requestStatus?.tone, dot: true}]
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
 

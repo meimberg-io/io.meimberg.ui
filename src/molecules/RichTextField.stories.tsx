@@ -13,7 +13,7 @@ const meta: Meta<typeof RichTextField> = {
           'focus leaves editor, toolbar and popovers. `read` shows the text on a surface with the border of a field and an edit button at its ' +
           'head, and turns back into text on "Done" or when the focus leaves. `readOnly` is the read view on a muted surface. Where it reads, ' +
           'headings of the text are no larger than the body text, a long text stands in `maxHeight` (default 240 px) with "Show more", and an ' +
-          'empty one shows its placeholder on the surface. Imported from `@meimberg/ui/molecules/rich-text-field`, because the editor is heavy.',
+          'empty one shows its placeholder on the surface. `format="html"` reads HTML, e.g. a mail body, sanitized in the same typography; it never edits. Imported from `@meimberg/ui/molecules/rich-text-field`, because the editor is heavy.',
       },
     },
   },
@@ -112,6 +112,24 @@ export const TwoFields: Story = {
       </FormField>
       <FormField label="History">
         <RichTextField value={TEXT} onChange={() => {}} readOnly />
+      </FormField>
+    </div>
+  ),
+}
+
+const MAIL = `<h1>Your order has shipped</h1>
+<p>Hello Ada,</p>
+<p>the <strong>valves</strong> and <em>gaskets</em> of order <a href="https://example.com/orders/4711">4711</a> left our depot today.</p>
+<table><thead><tr><th>Item</th><th>Qty</th></tr></thead><tbody><tr><td>Ball valve DN 50</td><td>12</td></tr><tr><td>Gasket set</td><td>4</td></tr></tbody></table>
+<p style="font-size:28px;color:#c00">Kind regards<br>Musterwerk dispatch</p>`
+
+/** A mail body as HTML: sanitized, in the damped typography of the read surface; its own styles do not apply. */
+export const HtmlMailBody: Story = {
+  name: 'HTML, mail body',
+  render: () => (
+    <div className="w-[36rem]">
+      <FormField label="Message">
+        <RichTextField value={MAIL} onChange={() => {}} format="html" />
       </FormField>
     </div>
   ),

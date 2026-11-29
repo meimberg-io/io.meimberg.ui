@@ -8,9 +8,9 @@
 // list's.
 
 import {useId} from 'react'
-import {Badge, Checkbox, Text, cn, formatDateValue, formatFieldText, getFieldTone, useUiLocale, type RowParts} from '../../index'
+import {Badge, Checkbox, cn, formatDateValue, formatFieldText, getFieldTone, useUiLocale, type RowParts} from '../../index'
 import {Clock, Hourglass, StickyNote} from '../../particles/icons'
-import {ContextGlyph} from '../ContextGlyph'
+import {CONTEXT_ICONS, contextOf} from '../contexts'
 import {daysUntil} from '../due'
 import {LISTS, PRIORITY_OPTIONS, taskFields, type Task} from './fields'
 
@@ -28,20 +28,6 @@ function dueText(due: string, locale: string): string {
   return formatDateValue(due, locale)
 }
 
-/** The date of a task with its tone; nothing for a task without a date. */
-function DueMark({task, className}: {task: Task; className?: string}) {
-  const locale = useUiLocale()
-  return (
-    <Text as="span" variant="caption" tone={getFieldTone(DUE_FIELD, task.due, task) ?? 'neutral'} numeric className={cn('items-center gap-1', className)}>
-      {task.due !== null && (
-        <>
-          <Clock aria-hidden className="size-3" />
-          {dueText(task.due, locale)}
-        </>
-      )}
-    </Text>
-  )
-}
 
 /** The round checkbox for "done", in the tone of the priority, which it names to assistive technology. */
 function DoneBox({task, onToggleDone}: {task: Task; onToggleDone: (task: Task) => void}) {
@@ -73,12 +59,15 @@ function Description({task}: {task: Task}) {
 
 export interface TaskRowOptions {
   onToggleDone: (task: Task) => void
+  /** The locale the date is written in, where it is not near enough for words. */
+  locale: string
   /** Shows the mark of the area at the end. Default true; a list of one area leaves it out. */
   showContext?: boolean
 }
 
-export function taskRow(task: Task, {onToggleDone, showContext = true}: TaskRowOptions): RowParts {
+export function taskRow(task: Task, {onToggleDone, locale, showContext = true}: TaskRowOptions): RowParts {
   const list = LISTS.find(entry => entry.value === task.list)
+  const context = contextOf(task.context)
   return {
     leading: <DoneBox task={task} onToggleDone={onToggleDone} />,
     title: (
@@ -93,13 +82,13 @@ export function taskRow(task: Task, {onToggleDone, showContext = true}: TaskRowO
       </>
     ),
     description: task.description === '' ? undefined : <Description task={task} />,
-    meta: (
-      <>
-        {/* Fixed widths in a wide row, so date and list of all rows stand in columns. */}
-        <DueMark task={task} className="inline-flex @md/entry:w-24 @md/entry:justify-end" />
-        <span className="truncate @md/entry:w-32 @md/entry:text-right">{list?.label}</span>
-        {showContext && <ContextGlyph context={task.context} />}
-      </>
-    ),
+    // Fixed widths in a wide row, so date and list of all rows stand in columns.
+    meta: [
+      task.due === null
+        ? {kind: 'text', text: '', width: 'sm'}
+        : {kind: 'text', text: dueText(task.due, locale), icon: Clock, tone: getFieldTone(DUE_FIELD, task.due, task), width: 'sm', align: 'end'},
+      list !== undefined && {kind: 'text', text: list.label, width: 'md', align: 'end'},
+      showContext && {kind: 'mark', label: context.label, icon: CONTEXT_ICONS[task.context], tone: context.tone},
+    ],
   }
 }

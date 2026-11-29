@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import {de} from '../i18n/de'
 import {UiI18nProvider} from '../i18n/context'
 import type {Action, RowActions} from '../lib/actions'
-import {RowList, type RowListGroup, type RowListProps} from './RowList'
+import {RowList, type RowListGroup, type RowListProps, type RowParts} from './RowList'
 
 interface Task {
   id: string
@@ -574,16 +574,14 @@ describe('RowList current entry', () => {
   })
 
   describe('anatomy of a row (E-08)', () => {
-    const parts = (task: Task) => ({
+    const parts = (task: Task): RowParts => ({
       leading: <svg data-testid={`mark-${task.id}`} />,
       title: task.title,
       description: `About ${task.id}`,
-      meta: (
-        <>
-          <span>{`Due ${task.id}`}</span>
-          <span>Desk</span>
-        </>
-      ),
+      meta: [
+        {kind: 'text', text: `Due ${task.id}`, width: 'sm', align: 'end'},
+        {kind: 'badge', label: 'Desk'},
+      ],
     })
     const slots = (element: Element) => Array.from(element.children).map(child => (child as HTMLElement).dataset.slot)
 
@@ -594,7 +592,10 @@ describe('RowList current entry', () => {
       const content = row.querySelector('[data-slot="content"]')!
       expect(content.querySelector('[data-slot="row-title"]')).toHaveTextContent('Renew licence')
       expect(content.querySelector('[data-slot="row-description"]')).toHaveTextContent('About c')
-      expect(slots(content.querySelector('[data-slot="row-meta"]')!)).toHaveLength(2)
+      const meta = content.querySelector('[data-slot="row-meta"]')!
+      expect(slots(meta)).toEqual(['meta-item', 'meta-item'])
+      expect(meta.children[0]).toHaveClass('h-6.5', '@md/entry:w-24', '@md/entry:justify-end')
+      expect(meta.children[1]).toHaveClass('h-6.5')
       expect(within(row).getByRole('link', {hidden: true})).toHaveAccessibleName('Renew licence')
     })
 

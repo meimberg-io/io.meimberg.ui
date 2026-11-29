@@ -10,7 +10,7 @@
 // grouping and density are the collection's.
 
 import {useCallback, useMemo, useState} from 'react'
-import {Badge, CollectionList, Grid, KpiTile, ListPage, Text, useCollection, useLocalStorageViews, type DataTableGroupLabelContext, type UseCollectionOptions} from '../../index'
+import {Badge, CollectionList, Grid, KpiTile, ListPage, Text, useCollection, useLocalStorageViews, useUiLocale, type DataTableGroupLabelContext, type UseCollectionOptions} from '../../index'
 import {CONTEXT_ICONS} from '../ContextGlyph'
 import {CONTEXTS} from '../contexts'
 import {dueState} from '../due'
@@ -73,6 +73,7 @@ export function Aufgabenliste(props: AufgabenlisteProps) {
 
 function AufgabenlistePage({options, dialog: initialDialog}: AufgabenlisteProps) {
   const [tasks, setTasks] = useState(initialTasks)
+  const locale = useUiLocale()
   const [dialog, setDialog] = useState<TaskDialogTarget | null>(initialDialog ?? null)
   const collectionId = options?.id ?? 'tasks'
   const [userViews, setUserViews] = useLocalStorageViews(collectionId)
@@ -115,13 +116,13 @@ function AufgabenlistePage({options, dialog: initialDialog}: AufgabenlisteProps)
       list: (
         <CollectionList<Task>
           aria-label="Aufgaben"
-          renderRow={task => taskRow(task, {onToggleDone: toggleDone})}
+          renderRow={task => taskRow(task, {onToggleDone: toggleDone, locale})}
           groupDescription={dueHint}
           groupSummary={prioritySummary}
         />
       ),
     }),
-    [toggleDone],
+    [toggleDone, locale],
   )
 
   const editing = dialog?.kind === 'edit' ? (tasks.find(task => task.id === dialog.id) ?? null) : null

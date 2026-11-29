@@ -16,7 +16,6 @@ import {
   CollectionSection,
   CollectionTable,
   InfoBanner,
-  RecordFields,
   RecordHistory,
   RecordPage,
   toast,
@@ -191,7 +190,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
       form={form}
       identifier={id}
       title={ticket?.title ?? ''}
-      status={ticket === undefined ? undefined : <RecordFields layout="chips" fields={[{field: 'status', readOnly: true}]} />}
+      status={ticket === undefined ? undefined : [{kind: 'field', name: 'status', readOnly: true}]}
       description={ticket === undefined ? undefined : `${ticket.customer.label} · ${ticket.project.label}`}
       actions={ticket === undefined ? undefined : ticketHeaderActions(ticket, handlers)}
       back={{label: 'Tickets', onClick: onBack}}

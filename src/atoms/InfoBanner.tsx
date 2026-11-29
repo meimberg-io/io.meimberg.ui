@@ -2,6 +2,9 @@
 
 import type {HTMLAttributes, ReactNode} from 'react'
 import {IconButton} from './IconButton'
+import {visibleActions, type Action} from '../lib/actions'
+import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
+import {ActionMenu} from '../molecules/ActionMenu'
 import {CircleAlert, CircleCheck, CloseIcon, Info, TriangleAlert} from '../particles/icons'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
@@ -41,6 +44,9 @@ const TONE_ICON: Record<SemanticTone, IconComponent> = {
   destructive: CircleAlert,
 }
 
+/** Actions shown as buttons of their own; the rest moves into the menu. */
+const MAX_BANNER_ACTIONS = 2
+
 export interface InfoBannerLabels {
   /** Accessible name of the close button. */
   dismiss: string
@@ -65,8 +71,13 @@ export interface InfoBannerProps
   icon?: IconComponent | null
   /** Short heading above the text. */
   title?: ReactNode
-  /** Actions at the end, e.g. a `Button size="xs"`. */
-  actions?: ReactNode
+  /**
+   * Actions at the end, as data (E-08), e.g. "Reload" or "Retry": the banner gives them their size, up to two as
+   * small outline buttons and the rest in a menu.
+   */
+  actions?: Action[]
+  /** Renders `href` actions; default the link component of `UiProviders`, else a plain anchor. */
+  linkComponent?: ActionLinkComponent
   /** Shows a close button that calls this. The caller removes the banner. */
   onDismiss?: () => void
   /**
@@ -89,7 +100,7 @@ export interface InfoBannerProps
  * @example
  *   <InfoBanner>No content.</InfoBanner>
  *   <InfoBanner variant="subtle" italic={false}>No more tags available.</InfoBanner>
- *   <InfoBanner tone="warning" title="Period closed" actions={<Button size="xs">Reopen</Button>}>
+ *   <InfoBanner tone="warning" title="Period closed" actions={[{id: 'reopen', label: 'Reopen', run: reopen}]}>
  *     Times can only be booked from 1 May on.
  *   </InfoBanner>
  */
@@ -100,6 +111,7 @@ export function InfoBanner({
   icon,
   title,
   actions,
+  linkComponent,
   onDismiss,
   role = 'status',
   labels,
@@ -111,13 +123,14 @@ export function InfoBanner({
   const semantic = tone === 'neutral' ? null : tone
   const IconCmp = icon === undefined ? (semantic ? TONE_ICON[semantic] : null) : icon
   const isItalic = italic ?? semantic === null
+  const shown = visibleActions(actions)
   const rootClass = cn(
     'rounded-md border px-4 py-3 text-sm',
     semantic ? cn('text-foreground', TONE_SURFACE[semantic]) : cn('border-border/60 text-muted-foreground', VARIANT_CLASSES[variant]),
     isItalic && 'italic',
   )
 
-  if (!IconCmp && title == null && actions == null && !onDismiss) {
+  if (!IconCmp && title == null && shown.length === 0 && !onDismiss) {
     return (
       <div role={role} data-tone={tone} className={cn(rootClass, className)} {...rest}>
         {children}
@@ -143,9 +156,12 @@ export function InfoBanner({
         )}
         {children}
       </div>
-      {actions != null && (
+      {shown.length > 0 && (
         <div data-slot="actions" className="-my-1 flex shrink-0 items-center gap-2 self-center not-italic">
-          {actions}
+          {shown.slice(0, MAX_BANNER_ACTIONS).map(action => (
+            <ActionButton key={action.id} action={action} size="xs" variant="outline" linkComponent={linkComponent} />
+          ))}
+          <ActionMenu actions={shown.slice(MAX_BANNER_ACTIONS)} size="xs" linkComponent={linkComponent} />
         </div>
       )}
       {onDismiss && (

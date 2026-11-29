@@ -1,0 +1,11 @@
+---
+"@meimberg/ui": major
+---
+
+Fehlende Bausteine nach `E-08`: Meta-Reihe, Zeichen im Gruppenkopf, Kacheln als Verweis, Dashlet, Aktionen am Banner.
+
+- **Meta-Reihe.** Neu `MetaRow` mit `MetaItem`: die Angaben eines Datensatzes als Beschreibungen, `text`, `value` (Wert eines Felds, formatiert und getönt wie in seiner Spalte), `badge`, `count`, `link` (über die Verweis-Komponente, `external`), `person`, `mark` und `field` (ein Feld des umgebenden Formulars als Chip, mit `presentation: 'control'` offen). Jeder Eintrag steht in der Höhe der Chip-Familie (26 px), mit einem Radius und einer Schrift; `width` und `align` geben einem Eintrag in der breiten Zeile einer Liste eine Spalte. Bruch: `meta` von `RowParts`, `TileParts` und `FlowEntryParts`, `meta` von `Page` und `PageHeader` und `status` von `RecordPage` und `DetailPanel` nehmen `MetaItem[]` statt eines freien Elements.
+- **Zeichen im Gruppenkopf.** Tabelle, Zeilenliste und Kartenraster zeigen vor der Beschriftung einer Gruppe von selbst das Zeichen ihres Werts: das Icon einer Option in ihrem Ton, sonst den Punkt ihres Tons, das Bild einer Person oder eines Verweises mit Bild; auch neben einem eigenen `groupLabel`. Neu `RowListGroup.mark` und der Typ `GroupMark`. Bruch im Bild: Gruppenköpfe nach einem Feld mit Tönen oder Icons zeigen ein Zeichen mehr.
+- **Kacheln als Verweis.** `KpiTile href` und `SelectableTile href` machen die ganze Kachel zu einem Verweis über die Verweis-Komponente der Provider, mit Zeiger, Hover und Fokusring einer Kachel der Liste; `SelectableTile` markiert die aktuelle Seite mit `aria-current="page"`. Eine `KpiTile` filtert oder verweist. Eine gebundene `KpiTile` und eine Kachel von `CollectionTiles` haben denselben Hover. Bruch: die Props von `SelectableTile` sind eine Vereinigung aus Schalter und Verweis.
+- **Dashlet.** Neu `Dashlet`, die Karte einer Übersichtsseite: Kopf mit `title`, `count`, `description`, `meta`, `actions` als Daten und `allHref` („Alle anzeigen"), darunter der Inhalt, mit `loading`, `empty` und `flush`. Neue Labels `dashlet.showAll` und `dashlet.loading`.
+- **Banner.** Bruch: `InfoBanner.actions` nimmt `Action[]` statt eines freien Elements, bis zu zwei als kleine Knöpfe mit Rahmen, der Rest im Menü; neu `linkComponent`.

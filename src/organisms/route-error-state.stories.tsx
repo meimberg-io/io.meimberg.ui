@@ -40,3 +40,8 @@ export const LongStack: Story = {
     reset: () => {},
   },
 }
+
+/** Alone outside the frame, e.g. a `global-error.tsx`. */
+export const Standalone: Story = {
+  args: {error: baseError, reset: () => {}, standalone: true},
+}

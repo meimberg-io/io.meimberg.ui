@@ -157,7 +157,7 @@ describe('RecordPage', () => {
       render(
         <Harness
           save={fieldSave()}
-          status={<span>Open</span>}
+          status={[{kind: 'text', text: 'Open'}]}
           actions={actions}
           kpis={<div>Hours booked: 4</div>}
           back={{href: '/requests'}}
@@ -771,7 +771,7 @@ describe('RecordPage', () => {
   describe('states', () => {
     it('shows placeholders while the record loads and keeps navigation and identifier', () => {
       const {container} = render(
-        <Harness save={fieldSave()} loading title="" actions={[{id: 'close', label: 'Close request', run: vi.fn()}]} paging={paging()} status={<span>Open</span>} />,
+        <Harness save={fieldSave()} loading title="" actions={[{id: 'close', label: 'Close request', run: vi.fn()}]} paging={paging()} status={[{kind: 'text', text: 'Open'}]} />,
       )
       expect(screen.getByRole('status')).toHaveTextContent('Loading')
       expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true')

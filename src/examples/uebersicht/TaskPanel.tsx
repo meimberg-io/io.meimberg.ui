@@ -12,6 +12,7 @@ import {
   Text,
   useCollection,
   useDateLocale,
+  useUiLocale,
   type Action,
   type CollectionDensity,
   type CollectionState,
@@ -49,6 +50,7 @@ export function TaskPanel({id, title, description, tasks, fields = taskFields, d
   const start = useMemo(() => (density === undefined ? defaults : {...defaults, density}), [defaults, density])
   const collection = useCollection<Task>({id, fields, rows: tasks, getRowId: getTaskId, defaults: start, viewTypes: VIEW_TYPES, today: TODAY})
   const dateLocale = useDateLocale()
+  const locale = useUiLocale()
   // A group of one day says which weekday it is.
   const weekday = useCallback(
     ({field, rows}: DataTableGroupLabelContext<Task>) => {
@@ -62,7 +64,7 @@ export function TaskPanel({id, title, description, tasks, fields = taskFields, d
     <CollectionSection<Task> framed title={title} description={description} actions={actions} collection={collection} headingLevel={2} footer={false}>
       <CollectionList<Task>
         aria-label={title}
-        renderRow={task => taskRow(task, {onToggleDone, showContext: false})}
+        renderRow={task => taskRow(task, {onToggleDone, locale, showContext: false})}
         groupDescription={weekday}
         empty={
           <Text variant="body-sm" tone="neutral" className="px-4 py-6 text-center">

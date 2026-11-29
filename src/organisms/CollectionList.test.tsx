@@ -285,9 +285,10 @@ describe('CollectionList', () => {
 
   describe('bound fields in a row (gap 63)', () => {
     const editable = ticketFields.map(field => (field.id === 'title' || field.id === 'status' ? {...field, editable: true} : field))
+    // Title and description take the app's own content; a bound field there edits quietly in place.
     const boundRow = (ticket: Ticket) => ({
       title: ticket.id,
-      meta: (
+      description: (
         <>
           <RecordField name="title" />
           <RecordField name="estimate" />
@@ -350,7 +351,7 @@ describe('CollectionList', () => {
       vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
       vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40)
       const many: Ticket[] = Array.from({length: 1000}, (_, index) => ({id: `T${index}`, title: `Ticket ${index}`, status: 'new', estimate: index, cost: 0}))
-      const {container} = setup({renderRow: ticket => ({title: ticket.id, meta: <RecordField name="title" />}), rowForm: {save: () => ({ok: true})}, maxHeight: 400}, {options: {rows: many, fields: editable}})
+      const {container} = setup({renderRow: ticket => ({title: ticket.id, description: <RecordField name="title" />}), rowForm: {save: () => ({ok: true})}, maxHeight: 400}, {options: {rows: many, fields: editable}})
       const shown = container.querySelectorAll('[data-slot="record-field"]').length
       expect(shown).toBeGreaterThan(5)
       expect(shown).toBeLessThan(60)

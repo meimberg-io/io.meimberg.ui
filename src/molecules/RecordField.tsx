@@ -28,6 +28,10 @@
 // it. `disabled` locks the input and puts its reason under it; a chip shows
 // its reason as a tooltip as well, and in a row of chips (`ChipReasonsContext`)
 // the row states each reason once under the chips instead.
+//
+// `loading` stands the field as a busy placeholder of its input's shape.
+// `collapsed` puts a link-shaped button in its place until the user asks for
+// the field, it holds a value or an error, or `focusField` reveals it.
 
 import {
   createContext,
@@ -58,6 +62,8 @@ import {isMissingFieldValue} from '../lib/field-format'
 import {dependencyIdsOf, fieldPlaceholderOf, isFieldEditable, multilineRowsOf, numericInputOf, percentDisplayOf, type FieldDefinition} from '../lib/fields'
 import {fieldAtPlacement, isFieldVisible, type FieldActionEntry, type FieldEdgeActions, type FieldEditorContext, type FieldPlacement} from '../lib/form'
 import type {FieldSaveStatus, FormFieldBinding, RecordFieldLabels, RecordFieldProps} from '../lib/record-components'
+import {Button} from '../atoms/Button'
+import {AddIcon} from '../particles/icons'
 import {Skeleton} from '../ui/skeleton'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/tooltip'
 import {FieldActions, FieldInput, FieldValueChips, SelectedOption, fieldActionNow, hasOwnClear, withCreatedOptions} from './FieldInput'
@@ -85,6 +91,8 @@ export const DEFAULT_RECORD_FIELD_LABELS: RecordFieldLabels = {
   colorDefault: 'Use default',
   removeValue: 'Remove {value}',
   optional: 'optional',
+  reveal: 'Add {field}',
+  loading: 'Loading {field}…',
 }
 
 // --- Which fields a place edits ------------------------------------------------
@@ -205,7 +213,39 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
   const rowReason = visible && chip && editable && chipReasons !== null ? disabledReason : undefined
   const registerReason = chipReasons?.register
   useLayoutEffect(() => (rowReason === undefined || registerReason === undefined ? undefined : registerReason(name, rowReason)), [registerReason, name, rowReason])
+  // A field shown on request: once a value, an error, the press or `focusField` showed it, it stays.
+  const collapsible = placement.collapsed !== undefined && !chip && editable
+  const [revealed, setRevealed] = useState(false)
+  const current = useWatch({control: form.methods.control, name, disabled: !collapsible})
+  const failed = collapsible && form.errors.some(entry => entry.name === name)
+  if (collapsible && !revealed && (failed || !isMissingFieldValue(current))) setRevealed(true)
+  const registerReveal = form.registerReveal
+  useEffect(() => {
+    if (!collapsible) return
+    return registerReveal(target => {
+      if (target === name) setRevealed(true)
+    })
+  }, [collapsible, registerReveal, name])
   if (!visible) return null
+  if (collapsible && !revealed) {
+    const text = placement.collapsed === true ? fillLabel(l.reveal, {field: placement.label ?? field.label}) : placement.collapsed
+    return (
+      <div data-slot="record-field" data-state="collapsed" className={cn('flex', className)}>
+        <Button
+          variant="link"
+          size="sm"
+          icon={AddIcon}
+          className="h-auto min-h-0 px-0 py-0.5"
+          onClick={() => {
+            setRevealed(true)
+            form.focusField(name)
+          }}
+        >
+          {text}
+        </Button>
+      </div>
+    )
+  }
   const shown = presentation ?? (form.saveMode === 'field' ? 'quiet' : 'control')
   const quiet = editable && !chip && shown === 'quiet' && hasQuietForm(field)
   // Among open inputs a value that only reads stands in the frame of a field.
@@ -401,6 +441,24 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
   const statusElement = fieldMode && editable ? <SaveStatus status={status} labels={l} /> : null
   const suffix = <FieldSuffix field={field} value={value} record={form.record} />
   const multiline = multilineRowsOf(field) > 0
+
+  if (placement.loading === true) {
+    return (
+      <div
+        data-slot="record-field"
+        data-state="loading"
+        id={id}
+        ref={bindingRef}
+        tabIndex={-1}
+        role="status"
+        aria-busy="true"
+        className={cn('outline-none', chip ? 'inline-flex' : 'flex min-h-field min-w-0 items-center')}
+      >
+        <Skeleton aria-hidden className={chip ? 'h-6.5 w-24 rounded-md' : cn('w-full rounded-[var(--radius)]', field.type === 'richText' ? 'h-24' : 'h-field')} />
+        <span className="sr-only">{fillLabel(l.loading, {field: placement.label ?? field.label})}</span>
+      </div>
+    )
+  }
 
   if (!editable && chip) {
     return (

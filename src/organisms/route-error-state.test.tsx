@@ -51,4 +51,13 @@ describe('RouteErrorState', () => {
     expect(root.className).toContain('py-8')
     expect(root.className).not.toContain('py-16')
   })
+
+  it('stands alone as a single card outside the frame', async () => {
+    const reset = vi.fn()
+    renderWithUi(<RouteErrorState error={new Error('boom')} reset={reset} standalone />)
+    expect(screen.getByRole('main')).toHaveAttribute('data-slot', 'route-error-state')
+    expect(screen.getByRole('heading', { level: 1, name: /Something went wrong/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Try again/ }))
+    expect(reset).toHaveBeenCalledOnce()
+  })
 })

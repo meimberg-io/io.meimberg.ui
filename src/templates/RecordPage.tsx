@@ -85,6 +85,7 @@ import {useOverflow} from '../internal/collection/use-overflow'
 import {Card} from '../ui/card'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger} from '../ui/dropdown-menu'
 import {Skeleton} from '../ui/skeleton'
+import {shownMetaItems} from '../molecules/MetaRow'
 import {Page} from './Page'
 
 export type {RecordPageBaseProps, RecordPageLabels, RecordPageProps, RecordProperties} from '../lib/record-components'
@@ -254,7 +255,7 @@ function RecordPageView<Row>({
         {description}
       </>
     )
-  const hasMeta = (status != null && status !== false) || (meta != null && meta !== false)
+  const headerMeta = [...shownMetaItems(status), ...shownMetaItems(meta)]
 
   const recordBody = (
     <RecordBody
@@ -282,7 +283,7 @@ function RecordPageView<Row>({
           title={titleNode}
           description={headerDescription}
           leading={leading}
-          meta={state === null && hasMeta ? <>{status}{meta}</> : undefined}
+          meta={state === null && headerMeta.length > 0 ? headerMeta : undefined}
           actions={state === null ? actions : undefined}
           linkComponent={linkComponent}
           aboveHeader={aboveHeader}

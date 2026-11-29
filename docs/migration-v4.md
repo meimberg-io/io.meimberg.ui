@@ -266,3 +266,17 @@ Leisten, Köpfe, Füße, Zeilen und Kacheln nehmen Aktionen und Teile als Daten 
 | Die Regel `meimberg/no-server-icon-props` prüft nur noch `icon`. | Nichts zu tun. |
 
 Die neuen Lint-Regeln `meimberg/no-own-buttons-in-zones` und `meimberg/no-badge-beside-chip-fields` melden, was die Typen nicht abfangen: eigene Knöpfe in Zeilen, Kacheln und passiven Teilen eines Kopfs (`meta`, `description`, `headerEnd`, `status`, Gruppenkopf, Abschnittstitel) und rohe Badges neben der Chip-Reihe. `recommended` setzt sie auf `warn`, `zoneRules(files)` auf `error`.
+
+## Meta-Reihe, Gruppenzeichen, Verweis-Kacheln, Dashlet (`S-07`, fehlende Bausteine)
+
+Die Angaben eines Datensatzes in Zeile, Kachel und Kopf sind Beschreibungen statt Elemente; Gruppenköpfe zeigen das Zeichen ihres Werts selbst (`E-08`). Die Brüche:
+
+| Bruch | Umstellung |
+| --- | --- |
+| `meta` von `RowParts`, `TileParts` und `FlowEntryParts` nimmt Einträge einer `MetaRow` (`MetaItem[]`), kein `ReactNode`. Jeder Eintrag steht 26 px hoch; ein Badge darin hat den Radius der Chip-Familie (`rounded-md`). | Je Angabe ein Eintrag: Status als `{kind: 'badge', label, tone, dot: true}`, Art und Schlagwort als `badge`, Herkunft als `{kind: 'link', label, href, external}`, Zähler als `{kind: 'count', count, label, icon}`, Kontext als `{kind: 'mark', label, icon, tone}`, Person als `{kind: 'person', person}`, ein Datum oder Betrag als `{kind: 'value', field, row}` statt eigener Formatierung, ein gebundenes Feld als `{kind: 'field', name}` statt `RecordField appearance="chip"`. Feste Spaltenbreiten `@md/entry:w-24` durch `width: 'sm'` (und `align: 'end'`) ersetzen. Eigene Badge-, Pill- und Link-Klassen entfallen. |
+| `meta` von `Page` und `PageHeader`, `status` von `RecordPage` und `DetailPanel` nehmen ebenfalls `MetaItem[]`. | `status={<RecordFields layout="chips" fields={[{field: 'status', readOnly: true}]} />}` → `status={[{kind: 'field', name: 'status', readOnly: true}]}`; ein Status-Badge → `{kind: 'badge', …, dot: true}`. |
+| Ein Gruppenkopf in Tabelle, Zeilenliste und Kartenraster zeigt vor der Beschriftung das Zeichen des Werts: das Icon einer Option in ihrem Ton, sonst den Punkt ihres Tons, das Bild einer Person, das Bild eines Verweises, der eines hat. `RowListGroup` hat dafür `mark`. | Eigene `groupLabel`, die nur Icon oder Punkt vor die Beschriftung setzen, entfernen; die Optionen tragen `icon` und `tone`. Ein `groupLabel` mit eigenem Zeichen davor zeigte es jetzt doppelt. |
+| `InfoBanner.actions` nimmt `Action[]` statt eines freien Elements; bis zu zwei stehen als kleine Knöpfe mit Rahmen, der Rest im Menü. | `actions={<Button size="xs">Neu laden</Button>}` → `actions={[{id: 'reload', label: 'Neu laden', run: reload}]}`. |
+| `SelectableTile` hat als Props eine Vereinigung: mit `onClick` ein Schalter, mit `href` ein Verweis (`aria-current="page"` für `active`). Story-Typen mit `StoryObj<typeof meta>` brauchen bei einer solchen Komponente `StoryObj` ohne Typ. | Nichts zu tun für Kacheln mit `onClick`. Eigene Umschalter aus Pills durch `SelectableTile href` ersetzen. |
+
+Neu ohne Bruch: `KpiTile href` (die ganze Kachel ist ein Verweis, eine Kachel filtert oder verweist), `Dashlet` als Behälter für die Karten einer Übersichtsseite mit Kopf aus `title`, `count`, `description`, `meta`, `actions`, `allHref`, mit `loading`, `empty` und `flush`, neue Labels `dashlet.showAll` und `dashlet.loading`. Pulse stellt seine Dashlets von Vendor-`Card`, `DashboardCard` mit `SectionCardHeader` und eigenen Köpfen darauf um.

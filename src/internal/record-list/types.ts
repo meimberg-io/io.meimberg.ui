@@ -1,16 +1,28 @@
 import type {ReactNode} from 'react'
 import type {FieldValues} from 'react-hook-form'
 import type {Action, RowActions} from '../../lib/actions'
-import type {FieldDefinition} from '../../lib/fields'
+import type {FieldDefinition, FieldReference} from '../../lib/fields'
 import type {FormSaveResult, StandardSchema} from '../../lib/form'
 import type {FieldChange} from '../../lib/record-components'
-import type {Tone} from '../../lib/variants'
+import type {IconComponent, Tone} from '../../lib/variants'
 import type {ActionLinkComponent} from '../../molecules/ActionButton'
+import type {MetaRowProps} from '../../molecules/MetaRow'
+
+/**
+ * What stands before the label of a group header (E-08): the icon of an option in its tone, else the dot of its
+ * tone, or the picture of a person, the initials without one. The header sets its size.
+ */
+export type GroupMark = {icon?: IconComponent; tone?: Tone} | {person: FieldReference}
 
 /** One group of a grouped list (R-10): header with label, count and sums, then its rows. */
 export interface RowListGroup<Row> {
   key: string
   label: ReactNode
+  /**
+   * The mark before the label. A list of a collection sets it from the value the group stands for: the icon or
+   * tone of a `select` option, the picture of a `person` or of a `reference` that has one.
+   */
+  mark?: GroupMark
   rows: Row[]
   /** Number of rows the group stands for. Default: `rows.length`; a server that sends one page of a group names the whole. */
   count?: number
@@ -42,6 +54,9 @@ export interface RowListItemContext<Row = unknown> {
  * narrow row, by its own width and not the screen's, gives the title up to two lines and puts the meta under it.
  * Size, type and spacing of each part are the row's; what a part shows is the app's (R-30).
  */
+/** The meta of a row, a tile or a flow entry: entries of a `MetaRow`; `false`, `null` and `undefined` leave one out. */
+export type MetaParts = MetaRowProps['items']
+
 export interface RowParts {
   /** The name of the record, one line in a wide row and up to two in a narrow one; it names the row's link. */
   title: ReactNode
@@ -50,10 +65,11 @@ export interface RowParts {
   /** A muted line under the title, e.g. the first line of a description; cut to one line. */
   description?: ReactNode
   /**
-   * Muted facts at the end of a wide row and under the title of a narrow one, e.g. due date, list and area, or bound
-   * fields as chips; a part that does not fit wraps as a whole. Several parts go in a fragment.
+   * Facts at the end of a wide row and under the title of a narrow one, as entries of a `MetaRow` (E-08), e.g. due
+   * date, list and area, or bound fields as chips: one height, one type; an entry that does not fit wraps as a whole.
+   * `width` gives an entry a column in a wide row.
    */
-  meta?: ReactNode
+  meta?: MetaParts
 }
 
 /**
@@ -65,8 +81,8 @@ export interface FlowEntryParts {
   title: ReactNode
   /** A small mark before the title, e.g. an icon, shown at the size of the text. */
   leading?: ReactNode
-  /** Muted after the title, e.g. how often a tag is used. */
-  meta?: ReactNode
+  /** After the title, as entries of a `MetaRow`, e.g. how often a tag is used as a `count`. */
+  meta?: MetaParts
 }
 
 /**
@@ -81,10 +97,10 @@ export interface TileParts extends FlowEntryParts {
   /** A square of 40 px before the title, e.g. an icon of the kind, an avatar or a thumbnail; content is centred and clipped. */
   leading?: ReactNode
   /**
-   * A muted line beside the leading square, above the title, e.g. kind, source and a short date; it wraps and never
-   * takes the title's room. Several parts go in a fragment, one element each; a part that does not fit wraps as a whole.
+   * The line beside the leading square, above the title, as entries of a `MetaRow` (E-08), e.g. kind, source and a
+   * short date; it wraps entry by entry and never takes the title's room.
    */
-  meta?: ReactNode
+  meta?: MetaParts
   /** The content of the record under the head, e.g. a description, a progress bar or bound fields. */
   body?: ReactNode
   /** A muted line at the bottom of the tile, e.g. counts; across a row of the grid the footers line up. */
