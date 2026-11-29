@@ -8,6 +8,7 @@ export const rowList: RowListLabels = {
   groupCollapse: 'Gruppe zuklappen',
   rowCount: '{count} Einträge',
   rowCountOne: '{count} Eintrag',
+  rowCountAtLeast: 'Mindestens {count} Einträge',
   moreActions: 'Weitere Aktionen',
   groupActions: 'Aktionen der Gruppe',
   loading: 'Lädt',

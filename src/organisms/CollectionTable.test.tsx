@@ -314,4 +314,23 @@ describe('CollectionTable', () => {
     expect(groupRows().map(row => row.dataset.key)).toEqual(['group:new', 'group:active', 'group:done'])
     expect(screen.getAllByText('No ticket here')).toHaveLength(2)
   })
+
+  it('counts the group of the last row as a lower bound while another cursor follows (gap 136)', () => {
+    setup({}, {options: {mode: 'server', rows: [tickets[1]!, tickets[3]!, tickets[0]!, tickets[2]!], nextCursor: 'c2', defaultSnapshot: {state: {grouping: 'status'}}}})
+    const done = groupRows().find(row => row.dataset.key === 'group:done')!
+    expect(within(done).getByText('2+')).toBeInTheDocument()
+    expect(within(done).getByText('At least 2 rows')).toBeInTheDocument()
+    expect(within(groupRows().find(row => row.dataset.key === 'group:new')!).getByText('1 row')).toBeInTheDocument()
+  })
+
+  it('sorts a group of alwaysGroups in among the groups in server mode without groups, by field id (gaps 137, 138)', () => {
+    const {collection} = setup(
+      {alwaysGroups: {status: ['active']}},
+      {options: {mode: 'server', rows: tickets.filter(ticket => ticket.status !== 'active'), defaultSnapshot: {state: {sort: [{field: 'status', direction: 'asc'}]}}}},
+    )
+    act(() => collection().setGrouping('status'))
+    expect(groupRows().map(row => row.dataset.key)).toEqual(['group:active', 'group:done', 'group:new'])
+    act(() => collection().setGrouping('title'))
+    expect(groupRows().map(row => row.dataset.key)).not.toContain('group:active')
+  })
 })

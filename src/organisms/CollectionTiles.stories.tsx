@@ -2,13 +2,15 @@
 // states come from the collection, the content of a tile from the app. All
 // stories share the invented service requests.
 
-import type {ComponentProps} from 'react'
+import {useState, type ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {Badge} from '../atoms/Badge'
 import {CollectionProvider} from '../hooks/collection-context'
 import {useCollection} from '../hooks/use-collection'
 import {RequestTile, movableRequestFields, requestGroupActions, requestRowActions, useMovableRequests} from '../internal/record-list/story-parts'
+import {cn} from '../lib/cn'
 import {defineFields} from '../lib/fields'
+import {ROW_DRAG_TYPE} from './CollectionList'
 import {CollectionTiles} from './CollectionTiles'
 import {StoryCollection, serviceRequests, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
@@ -177,6 +179,73 @@ function MovableTiles() {
 // "Move to" in its menu. The move saves after a moment; the tile is marked busy until then.
 export const MoveBetweenGroups: Story = {
   render: () => <MovableTiles />,
+}
+
+const QUEUES = [
+  {id: 'second-level', label: 'Second level'},
+  {id: 'supplier', label: 'Supplier'},
+]
+
+function DragOntoQueues() {
+  const [dragged, setDragged] = useState<ServiceRequest | null>(null)
+  const [over, setOver] = useState<string | null>(null)
+  const [handedOver, setHandedOver] = useState<Record<string, string>>({})
+  const handOver = (requestId: string, queue: string) => setHandedOver(current => ({...current, [requestId]: queue}))
+  const rows = FIRST_ROWS.filter(request => handedOver[request.id] === undefined)
+  // The same as dragging, for the keyboard and assistive technology.
+  const rowActions = (request: ServiceRequest) => ({
+    menu: QUEUES.map(queue => ({id: `hand-over:${queue.id}`, label: `Hand over to ${queue.label}`, run: () => handOver(request.id, queue.id)})),
+  })
+  return (
+    <div className="flex flex-col gap-4">
+      <div role="group" aria-label="Queues" className="grid grid-cols-2 gap-3">
+        {QUEUES.map(queue => {
+          const count = Object.values(handedOver).filter(entry => entry === queue.id).length
+          return (
+            <div
+              key={queue.id}
+              data-over={over === queue.id || undefined}
+              className={cn(
+                'body-sm flex items-center justify-between rounded-md border border-dashed px-4 py-3 text-muted-foreground transition-colors',
+                dragged !== null && 'border-primary text-foreground',
+                'data-[over]:bg-primary/5',
+              )}
+              onDragOver={event => {
+                if (!event.dataTransfer.types.includes(ROW_DRAG_TYPE)) return
+                event.preventDefault()
+                setOver(queue.id)
+              }}
+              onDragLeave={() => setOver(current => (current === queue.id ? null : current))}
+              onDrop={event => {
+                event.preventDefault()
+                handOver(event.dataTransfer.getData(ROW_DRAG_TYPE), queue.id)
+                setOver(null)
+              }}
+            >
+              <span>{dragged === null ? queue.label : `Hand over ${dragged.id} to ${queue.label}`}</span>
+              <Badge compact>{count}</Badge>
+            </div>
+          )
+        })}
+      </div>
+      <StoryCollection rows={rows}>
+        <CollectionTiles<ServiceRequest>
+          aria-label="Service requests"
+          renderTile={request => <RequestTile request={request} />}
+          rowActions={rowActions}
+          rowDraggable={request => request.status !== 'done'}
+          onRowDragStart={({row}) => setDragged(row)}
+          onRowDragEnd={() => setDragged(null)}
+        />
+      </StoryCollection>
+    </div>
+  )
+}
+
+// Every open request can be dragged onto a queue of the app, whatever the grouping; a closed one cannot. The queues
+// light up while a request is dragged and name it. The row menu hands a request over the same way without a mouse.
+export const DragOntoTargetsOfTheApp: Story = {
+  render: () => <DragOntoQueues />,
 }
 
 // The collection holds no request at all: `emptyAll` says where requests come from. With rows, filters that match

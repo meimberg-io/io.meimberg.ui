@@ -151,3 +151,35 @@ export const HeldWithThumbnails: Story = {
   name: 'Held until saving, with thumbnails',
   render: () => <HeldDemo preview="image" />,
 }
+
+/** A picture served from an address without an extension: with `preview` it counts as an image. */
+const PORTRAIT: FieldFile = {
+  id: 'p2',
+  name: 'portrait',
+  url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect width="56" height="56" fill="%23516b3a"/><circle cx="28" cy="22" r="10" fill="%23e8eadf"/><rect x="12" y="36" width="32" height="16" rx="8" fill="%23e8eadf"/></svg>',
+}
+
+/** A profile picture the server replaces but never deletes. */
+function ReplaceOnlyDemo({initial}: {initial: FieldFile[]}) {
+  const [value, setValue] = useState<FieldFile[]>(initial)
+  const upload: FieldUpload = async files => files.map((file, index) => ({id: `u${index}`, name: file.name, url: PORTRAIT.url}))
+  return (
+    <div className="w-[28rem]">
+      <FormField label="Picture">
+        <FileField preview="avatar" multiple={false} removable={false} avatarName="Greta Musterwerk" accept="image/*" upload={upload} value={value} onChange={setValue} />
+      </FormField>
+    </div>
+  )
+}
+
+/** Gap 146: no picture yet: the initials of `avatarName` stand; `removable={false}` offers change only. */
+export const AvatarWithInitials: Story = {
+  name: 'Avatar with initials, change only',
+  render: () => <ReplaceOnlyDemo initial={[]} />,
+}
+
+/** Gap 146: a stored picture whose address names no image type still shows as the picture. */
+export const AvatarFromAddress: Story = {
+  name: 'Avatar from an address without extension',
+  render: () => <ReplaceOnlyDemo initial={[PORTRAIT]} />,
+}

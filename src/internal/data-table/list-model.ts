@@ -16,6 +16,8 @@ export interface GroupModel<Row> {
   rows: Row[]
   count: number
   aggregates: Record<string, number | null>
+  /** The group goes on after the rows there are, e.g. before the next cursor: `count` is a lower bound, shown as "50+". */
+  partial?: boolean
 }
 
 export interface RowItem<Row> {
@@ -49,8 +51,28 @@ export const rowItemKey = (id: string) => `row:${id}`
 export const groupItemKey = (groupKey: string) => `group:${groupKey}`
 export const hintItemKey = (groupKey: string) => `hint:${groupKey}`
 
-/** Which groups stand also without rows: `true` every group the field can form, else these keys. */
-export type AlwaysGroups = true | readonly string[]
+/** The groups of one grouping field that stand also without rows: `true` every group the field can form, else these keys. */
+export type AlwaysGroupKeys = true | readonly string[]
+
+/**
+ * Which groups stand also without rows: the keys of `AlwaysGroupKeys` for whatever field the rows are grouped by, or
+ * by field id for each grouping field of its own; a field without an entry has none.
+ */
+export type AlwaysGroups = AlwaysGroupKeys | Readonly<Record<string, AlwaysGroupKeys>>
+
+/** The groups of the field `fieldId` that stand also without rows; `undefined` for none. */
+export function alwaysGroupKeysOf(always: AlwaysGroups | undefined, fieldId: string): AlwaysGroupKeys | undefined {
+  if (always === undefined || always === true || Array.isArray(always)) return always as AlwaysGroupKeys | undefined
+  return Object.hasOwn(always, fieldId) ? (always as Readonly<Record<string, AlwaysGroupKeys>>)[fieldId] : undefined
+}
+
+/** The groups of a server answer with those of `always` marked `always`, for the grouping field `fieldId`. */
+export function markAlwaysGroups(groups: readonly DataTableServerGroup[], always: AlwaysGroups | undefined, fieldId: string): DataTableServerGroup[] {
+  const keys = alwaysGroupKeysOf(always, fieldId)
+  if (keys === undefined) return [...groups]
+  const marked = keys === true ? null : new Set(keys)
+  return groups.map(group => (marked === null || marked.has(group.key) ? {...group, always: true} : group))
+}
 
 /** Aggregates of the fields that have one, by field id. */
 export function aggregateFields<Row>(fields: readonly FieldDefinition<Row>[], rows: readonly Row[]): Record<string, number | null> {
@@ -148,7 +170,8 @@ export interface AlwaysGroupsOptions {
 
 /**
  * `groups` and an empty group for every key of `always` that none of them has, without rows, count 0 and the
- * aggregates of no rows. `true` stands for every key the field can form without rows (`groupKeysOf`).
+ * aggregates of no rows. `true` stands for every key the field can form without rows (`groupKeysOf`); keys by field
+ * id count for `field`.
  */
 export function withAlwaysGroups<Row>(
   groups: readonly GroupModel<Row>[],
@@ -157,8 +180,9 @@ export function withAlwaysGroups<Row>(
   aggregateFieldsOf: readonly FieldDefinition<Row>[],
   {collator, direction, order}: AlwaysGroupsOptions,
 ): GroupModel<Row>[] {
-  if (always === undefined) return [...groups]
-  const keys = always === true ? groupKeysOf(field) : always
+  const own = alwaysGroupKeysOf(always, field.id)
+  if (own === undefined) return [...groups]
+  const keys = own === true ? groupKeysOf(field) : own
   const present = new Set(groups.map(group => group.key))
   const missing = [...new Set(keys)].filter(key => !present.has(key))
   if (missing.length === 0) return [...groups]
@@ -177,6 +201,18 @@ export function withAlwaysGroups<Row>(
     else result.splice(before, 0, group)
   }
   return result
+}
+
+/**
+ * `groups` with the group of the last of `rows` marked `partial`: the rows after them, e.g. those of the next cursor,
+ * may belong to it as well. The rows arrive in the order of their groups. `groups` itself when no group has a row.
+ */
+export function withPartialLastGroup<Row>(groups: GroupModel<Row>[], rows: readonly Row[]): GroupModel<Row>[] {
+  const last = rows[rows.length - 1]
+  if (last === undefined) return groups
+  const index = groups.findIndex(group => group.rows.includes(last))
+  if (index < 0) return groups
+  return groups.map((group, position) => (position === index ? {...group, partial: true} : group))
 }
 
 /**

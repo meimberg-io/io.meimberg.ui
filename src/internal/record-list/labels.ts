@@ -9,6 +9,8 @@ export interface RowListLabels {
   rowCount: string
   /** `{count}` is the number of entries; used for a count of exactly one. */
   rowCountOne: string
+  /** `{count}` is the number of entries of a group that goes on after them, e.g. before the next cursor. */
+  rowCountAtLeast: string
   moreActions: string
   /** Accessible name of the menu of a group's actions. */
   groupActions: string
@@ -33,6 +35,7 @@ export const defaultRowListLabels: RowListLabels = {
   groupCollapse: 'Collapse group',
   rowCount: '{count} entries',
   rowCountOne: '{count} entry',
+  rowCountAtLeast: 'At least {count} entries',
   moreActions: 'More actions',
   groupActions: 'Group actions',
   loading: 'Loading',

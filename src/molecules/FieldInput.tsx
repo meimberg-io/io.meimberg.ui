@@ -52,9 +52,10 @@ import {TagInput} from '../atoms/TagInput'
 import {TextField} from '../atoms/TextField'
 import {TimeField} from '../atoms/TimeField'
 import {WeightDots, type WeightDotsLabels} from '../atoms/WeightDots'
-import {useCreatedOptions, useRecordFormContext} from '../hooks/form-context'
+import {useCreatedOptions, useFieldOptionLoads, useLoadedOptions, useRecordFormContext} from '../hooks/form-context'
 import {useLabels, useUiLocale, useUiTimeZone} from '../i18n/context'
 import {editorKindOf} from '../internal/data-table/cell-edit'
+import {contextKeyOf, namesUnknownOption, type FieldOptionLoads} from '../internal/field-option-loads'
 import {FieldStepInput, isStepInput} from '../internal/field-step-input'
 import {useFocusLeave} from '../internal/focus-leave'
 import {fillLabel} from '../internal/collection/labels'
@@ -69,6 +70,7 @@ import {
   type FieldOption,
   type FieldReference,
   type FieldType,
+  fieldPlaceholderOf,
   getFieldReference,
   isSecretField,
   multilineMaxRowsOf,
@@ -81,6 +83,7 @@ import {
   fieldActionPresetValue,
   fieldOptionsFor,
   isFieldActionPresetAvailable,
+  isFieldLocked,
   MAX_FIELD_EDGE_ACTIONS,
   type FieldAction,
   type FieldActionContext,
@@ -237,46 +240,32 @@ function searchesOptions<Row>(field: FieldDefinition<Row>, options: readonly Fie
 
 /**
  * The loader of a field with `loadOptionsFor`, in the shape `Combobox` and `MultiSelect` load with: it loads the
- * options once per value of the field it depends on and filters them by the query. Every option loaded is kept
- * with the form, so the value reads by its label. `undefined` for a field without `loadOptionsFor`.
+ * options once per context of the fields it depends on, through the loads of the form (else of the input), and
+ * filters them by the query. While the field holds a value that none of its known options names, it loads at once,
+ * so the value reads by its label before the input opens. `undefined` for a field without `loadOptionsFor`.
  */
-function useOptionLoader<Row>(field: FieldDefinition<Row>, context: Record<string, unknown>, remember: (...options: FieldOption[]) => void) {
-  const cache = useRef(new Map<string, Promise<FieldOption[]>>())
-  // One load per value of the field it depends on, shared by the queries; it is aborted once the input goes.
-  const controller = useRef<AbortController | null>(null)
-  useEffect(
-    () => () => {
-      controller.current?.abort()
-    },
-    [],
-  )
+function useOptionLoader<Row>(field: FieldDefinition<Row>, name: string, value: unknown, context: Record<string, unknown>, loads: FieldOptionLoads) {
   const load = field.type === 'select' || field.type === 'multiSelect' ? field.loadOptionsFor : undefined
-  const key = JSON.stringify(context)
+  const key = contextKeyOf(context)
   const latestContext = useRef(context)
   useLayoutEffect(() => {
     latestContext.current = context
   })
+  const unknown = load !== undefined && !isFieldLocked(field, context) && namesUnknownOption(field.type === 'select' || field.type === 'multiSelect' ? field.options : [], value)
+  useEffect(() => {
+    if (!unknown || load === undefined) return
+    loads.preload(name, key, signal => load(latestContext.current, {signal}))
+  }, [unknown, load, loads, name, key])
   // Stable while the context reads the same, or the list would load again on every render.
   return useMemo(() => {
     if (load === undefined) return undefined
     return async (query: string): Promise<OptionItem[]> => {
-    let pending = cache.current.get(key)
-    if (pending === undefined) {
-      controller.current ??= new AbortController()
-      pending = load(latestContext.current, {signal: controller.current.signal})
-      cache.current.set(key, pending)
-      pending.then(
-        options => remember(...options),
-        // A failed load is not kept: the next opening or retry asks again.
-        () => cache.current.delete(key),
-      )
+      const options = await loads.load(name, key, signal => load(latestContext.current, {signal}))
+      const needle = query.trim().toLowerCase()
+      const shown = needle === '' ? options : options.filter(option => `${option.label} ${option.description ?? ''}`.toLowerCase().includes(needle))
+      return shown.map(optionItemOf)
     }
-    const options = await pending
-    const needle = query.trim().toLowerCase()
-    const shown = needle === '' ? options : options.filter(option => `${option.label} ${option.description ?? ''}`.toLowerCase().includes(needle))
-    return shown.map(optionItemOf)
-    }
-  }, [load, key, remember])
+  }, [load, loads, name, key])
 }
 
 /** `now` of the field's actions: `today` on a date or month, the current moment on a time and a date with time. */
@@ -363,7 +352,10 @@ export function FieldInput<Row>({
   const form = useRecordFormContext()
   const fieldName = name ?? givenField.id
   const created = useCreatedOptions(form, fieldName)
-  const field = withCreatedOptions(givenField, created.options)
+  const loads = useFieldOptionLoads(form)
+  const loaded = useLoadedOptions(loads, fieldName)
+  const known = useMemo(() => withMissing(created.options, loaded), [created.options, loaded])
+  const field = withCreatedOptions(givenField, known)
   const moment = commitMomentOf(field)
   // An Enter committed and nothing changed since: leaving the field does not commit again.
   const enterCommitted = useRef(false)
@@ -426,7 +418,7 @@ export function FieldInput<Row>({
     size,
     disabled,
     invalid,
-    placeholder,
+    placeholder: placeholder ?? fieldPlaceholderOf(givenField, record as Row | undefined),
     durationDisplay,
     id: id ?? contextId,
     ariaLabel,
@@ -434,8 +426,8 @@ export function FieldInput<Row>({
     today,
     labels: l,
     onCreate,
-    created: created.options,
-    remember: created.remember,
+    created: known,
+    loads,
     record,
     chipDisplay,
     edge: {name: fieldName, actions, menuActions, values},
@@ -484,7 +476,8 @@ interface ControlProps<Row> {
   onCreate: ((label: string) => Promise<FieldOption | null>) | undefined
   /** Options the field created through `create` or loaded through `loadOptionsFor`. */
   created: readonly FieldOption[]
-  remember: (...options: FieldOption[]) => void
+  /** Where the options of `loadOptionsFor` load. */
+  loads: FieldOptionLoads
   record: unknown
   chipDisplay: ReactNode | undefined
   /** The chip form's actions. */
@@ -494,7 +487,7 @@ interface ControlProps<Row> {
 function FieldControl<Row>(props: ControlProps<Row>) {
   const {field, value, change, commit, context, size, disabled, invalid, placeholder, durationDisplay, id, ariaLabel, ariaDescribedBy, today, labels: l, onCreate} = props
   const labelId = useFormFieldLabelId()
-  const loadOptions = useOptionLoader(field, context, props.remember)
+  const loadOptions = useOptionLoader(field, props.edge.name, value, context, props.loads)
   const a11y = {id, 'aria-label': ariaLabel, 'aria-describedby': ariaDescribedBy}
   const choose = (next: unknown) => {
     change(next)
@@ -705,6 +698,8 @@ function FieldControl<Row>(props: ControlProps<Row>) {
           onChange={choose}
           deferred={field.deferred}
           preview={field.preview}
+          removable={field.removable}
+          avatarName={typeof field.avatarName === 'function' ? field.avatarName(props.record as Row | undefined) : field.avatarName}
           upload={field.upload}
           accept={field.accept}
           multiple={field.multiple}
@@ -1106,7 +1101,7 @@ function ChipControl<Row>(props: ControlProps<Row>) {
     commit()
   }
   const footer = chipFooter(props, others)
-  const loadOptions = useOptionLoader(field, context, props.remember)
+  const loadOptions = useOptionLoader(field, props.edge.name, value, context, props.loads)
   if (props.chipDisplay !== undefined && props.chipDisplay !== null && field.type !== 'boolean') {
     return <ChipPopover {...props} name={name} text={text} chipName={chipName} />
   }

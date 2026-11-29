@@ -4,6 +4,7 @@ import type {FieldDefinition} from '../../lib/fields'
 import type {DurationDisplay} from '../../lib/format'
 import type {ActionLinkComponent} from '../../molecules/ActionButton'
 import type {DataTableLabels} from './labels'
+import type {AlwaysGroups} from './list-model'
 
 export interface DataTableSort {
   field: string
@@ -125,15 +126,21 @@ export interface DataTableProps<Row> {
    * a group without an entry shows the numbers of its own rows.
    */
   groups?: DataTableServerGroup[]
+  /**
+   * Server mode without `groups`: more rows follow the given ones, e.g. before the next cursor. The rows arrive in
+   * the order of their groups, so the group of the last row may go on: its count shows as a lower bound, "50+".
+   */
+  moreRows?: boolean
   /** `server`: count and aggregates of all rows. `client`: replaces what the table works out from `rows`, for one page of a longer list. */
   totals?: DataTableTotals
   /**
    * Groups that stand also without rows, by key of the grouping field; `true` stands for every group the field can
    * form without rows: the options of a `select`, yes and no, the `options` of a reference or person, the `due`
-   * groups of a date. Client mode: a missing group takes its place in the order of the field. Server mode: the
-   * groups of `groups` with these keys count as `always`, a key none of them names comes last.
+   * groups of a date. By field id, e.g. `{focus: ['true']}`, the keys hold only while the rows are grouped by that
+   * field. A missing group takes its place in the order of the field. Server mode with `groups`: the groups with
+   * these keys count as `always`, a key none of them names comes last.
    */
-  alwaysGroups?: true | readonly string[]
+  alwaysGroups?: AlwaysGroups
   /**
    * What an expanded group without rows shows under its header, e.g. how a row gets there. It shows for a group that
    * counts no row, not for a group whose rows stand on another page.

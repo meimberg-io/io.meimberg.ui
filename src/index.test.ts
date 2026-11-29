@@ -45,6 +45,7 @@ import type {
   TagInputLabels,
   UseRecordFormOptions,
 } from './index'
+import type {AlwaysGroups, RowDragEnd, RowDragStart, RowGroupChange} from './index'
 import {runtimeModules} from './internal/module-graph'
 
 const SOURCE = path.resolve(process.cwd(), 'src')
@@ -176,5 +177,14 @@ describe('@meimberg/ui', () => {
       expect(relative, heavy).not.toContain(heavy)
     }
     expect(packages.filter(name => name.startsWith('@tiptap/') || name.startsWith('tiptap-') || name === 'next' || name.startsWith('next/'))).toEqual([])
+  })
+
+  it('exports the types of moving and dragging the entries of a list (gaps 132, 133)', () => {
+    expectTypeOf<RowGroupChange<{id: string}>['row']>().toEqualTypeOf<{id: string}>()
+    expectTypeOf<RowGroupChange<{id: string}>['value']>().toEqualTypeOf<unknown>()
+    expectTypeOf<RowDragStart<{id: string}>['dataTransfer']>().toEqualTypeOf<DataTransfer>()
+    expectTypeOf<RowDragEnd<{id: string}>['dropped']>().toEqualTypeOf<boolean>()
+    expectTypeOf<AlwaysGroups>().toMatchTypeOf<true | readonly string[] | Readonly<Record<string, true | readonly string[]>>>()
+    expect(ui.ROW_DRAG_TYPE).toBe('application/x-row-id')
   })
 })

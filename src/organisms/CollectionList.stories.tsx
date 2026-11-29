@@ -15,7 +15,7 @@ import {
 } from '../internal/record-list/story-parts'
 import {Badge} from '../atoms/Badge'
 import {CollectionList} from './CollectionList'
-import {StoryCollection, serviceRequests, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
+import {STATUS_OPTIONS, StoryCollection, serviceRequests, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
 const meta: Meta<typeof CollectionList> = {
   title: '04 Organisms/CollectionList',
@@ -204,4 +204,13 @@ export const NothingThere: Story = {
       }
     />
   ),
+}
+
+const statusRank = (request: ServiceRequest) => STATUS_OPTIONS.findIndex(option => option.value === request.status)
+const BY_STATUS = [...serviceRequests.slice(0, 20)].sort((a, b) => statusRank(a) - statusRank(b))
+
+// Cursor paging in server mode: the rows arrive group after group and more follow. The group of the last row may go
+// on after them, so its header counts at least the rows loaded, e.g. "4+"; the others count exactly.
+export const GroupsBeforeTheNextCursor: Story = {
+  render: () => <List collection={{mode: 'server', views: [], rows: BY_STATUS, nextCursor: 'SR-2020', initialState: {grouping: 'status'}}} />,
 }

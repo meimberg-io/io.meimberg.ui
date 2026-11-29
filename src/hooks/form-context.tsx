@@ -5,8 +5,9 @@
 // and what those components share about one form without being part of its
 // public type.
 
-import {createContext, useCallback, useContext, useLayoutEffect, useReducer, useState, type ReactNode} from 'react'
+import {createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useState, useSyncExternalStore, type ReactNode} from 'react'
 import type {FieldValues} from 'react-hook-form'
+import {FieldOptionLoads} from '../internal/field-option-loads'
 import type {FieldOption} from '../lib/fields'
 import {recordSectionLayout, type RecordSection, type RecordSectionLayout} from '../lib/record'
 import type {FormLabels, RecordForm} from '../lib/record-components'
@@ -61,6 +62,8 @@ export interface RecordFormShared {
   confirmLeave: (() => Promise<boolean>) | null
   /** Options a field created through `create`, by the field's name, so an input mounted again still names them. */
   createdOptions: Map<string, FieldOption[]>
+  /** The options `loadOptionsFor` loaded, by the field's name and context, shared by every input of the form. */
+  optionLoads: FieldOptionLoads
   /**
    * Whether the latest submit saved: `false` also for one the save answered `{ok: false}` without a message;
    * `null` before the first submit.
@@ -82,7 +85,16 @@ export function recordFormShared(form: {readonly methods: {readonly control: obj
   const key = form.methods.control
   let entry = shared.get(key)
   if (entry === undefined) {
-    entry = {summary: null, elements: new Map(), sections: null, labels: new Map(), confirmLeave: null, createdOptions: new Map(), lastSubmitOk: null}
+    entry = {
+      summary: null,
+      elements: new Map(),
+      sections: null,
+      labels: new Map(),
+      confirmLeave: null,
+      createdOptions: new Map(),
+      optionLoads: new FieldOptionLoads(),
+      lastSubmitOk: null,
+    }
     shared.set(key, entry)
   }
   return entry
@@ -139,15 +151,15 @@ export function registerFormLabel(
 /** The options a field created through `create` and how it keeps one more. */
 export interface CreatedOptions {
   options: readonly FieldOption[]
-  /** Keeps options, e.g. one `create` returned or those `loadOptionsFor` loaded; a later one of a value wins. */
+  /** Keeps options, e.g. one `create` returned; a later one of a value wins. */
   remember: (...options: FieldOption[]) => void
 }
 
 const NO_OPTIONS: readonly FieldOption[] = []
 
 /**
- * The options the field `name` created or loaded: kept with the form while there is one, so they outlive the input
- * that created them and name its values where they read; without a form, kept by the calling component.
+ * The options the field `name` created: kept with the form while there is one, so they outlive the input that
+ * created them and name its values where they read; without a form, kept by the calling component.
  */
 export function useCreatedOptions(form: {readonly methods: {readonly control: object}} | null, name: string): CreatedOptions {
   const [own, setOwn] = useState<readonly FieldOption[]>(NO_OPTIONS)
@@ -170,4 +182,36 @@ export function useCreatedOptions(form: {readonly methods: {readonly control: ob
     [control, name],
   )
   return {options, remember}
+}
+
+/**
+ * Where the options of `loadOptionsFor` load: with the form while there is one, else for the calling component,
+ * whose loads are aborted when it unmounts.
+ */
+export function useFieldOptionLoads(form: {readonly methods: {readonly control: object}} | null): FieldOptionLoads {
+  const [own] = useState(() => new FieldOptionLoads())
+  const control = form?.methods.control ?? null
+  useEffect(() => (control === null ? () => own.abort() : undefined), [control, own])
+  return control === null ? own : recordFormShared({methods: {control}}).optionLoads
+}
+
+/** Every option `loads` holds for the field `name`, over all its contexts; renders again when they change. */
+export function useLoadedOptions(loads: FieldOptionLoads, name: string): readonly FieldOption[] {
+  useSyncExternalStore(loads.subscribe, loads.snapshot, loads.snapshot)
+  return loads.loadedOf(name)
+}
+
+/** `created`, then each loaded option of a value `created` does not hold. */
+function knownOptions(created: readonly FieldOption[], loaded: readonly FieldOption[]): readonly FieldOption[] {
+  if (loaded.length === 0) return created
+  if (created.length === 0) return loaded
+  const values = new Set(created.map(option => option.value))
+  return [...created, ...loaded.filter(option => !values.has(option.value))]
+}
+
+/** The options the field `name` of a form created through `create` or loaded through `loadOptionsFor`, so its values read by their labels. */
+export function useKnownOptions(form: {readonly methods: {readonly control: object}}, name: string): readonly FieldOption[] {
+  const created = useCreatedOptions(form, name).options
+  const loaded = useLoadedOptions(recordFormShared(form).optionLoads, name)
+  return useMemo(() => knownOptions(created, loaded), [created, loaded])
 }

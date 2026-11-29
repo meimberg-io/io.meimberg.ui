@@ -671,6 +671,21 @@ Die Beispiele werden Zone für Zone mit Bildschirmfotos der Masken abgeglichen, 
 | 129 | In einer Eingabe kann kein Element stehen, etwa ein Prüf-Icon mit Tooltip (Pulse L-F23). | Element am Ende der Eingabe am Platz. | geschlossen |
 | 130 | Der Hinweis am gesperrten abhängigen Feld nimmt das Label der Definition statt des Platzes (Pulse L-F24). | Label des Platzes im Hinweis; `RecordFields` auch ohne Titel nutzbar. | geschlossen |
 | 131 | Ein schwebendes Element der Anwendung, etwa eine Ablage während des Ziehens, kann nicht am unteren Rand des Inhalts stehen, weil der Inhalt in einem Container der Bibliothek scrollt (Pulse L-S2). | Zone am unteren Rand des Inhalts von `ListPage`, die mit der Liste nicht scrollt. | geschlossen |
+| 132 | Eine Zeile lässt sich nur ziehen, solange nach einem bearbeitbaren Feld gruppiert ist; Beginn und Ende des Ziehens erfährt die Anwendung nicht (Pulse L-N1). | Ziehbare Zeilen unabhängig von der Gruppierung, Rückmeldung zu Beginn und Ende, dokumentierte Nutzlast. | geschlossen |
+| 133 | Der Typ der Gruppenänderung ist nicht exportiert (Pulse L-N2). | `RowGroupChange` exportieren. | geschlossen |
+| 134 | Beim Blättern mit Cursor lässt sich die Sammlung nicht ab dem ersten Cursor neu laden (Pulse L-N3). | Neu laden ab dem Anfang, Zeilen entfernen. | geschlossen |
+| 135 | `ListPage` zeigt die Suche auch ohne durchsuchbares Feld und lässt sie sich nicht abschalten (Pulse L-N4). | Suche abschaltbar, ohne durchsuchbares Feld aus. | geschlossen |
+| 136 | Beim Blättern mit Cursor zählt der Gruppenkopf nur die geladenen Zeilen (Pulse L-N5). | Untergrenze als „50+“ zeigen. | geschlossen |
+| 137 | `alwaysGroups` hängt im Server-Betrieb ohne `groups` die fehlende Gruppe hinten an (Pulse L-N6). | Wie im Client-Betrieb einsortieren. | geschlossen |
+| 138 | `alwaysGroups` gilt für jedes Gruppierungsfeld gleich (Pulse L-N7). | Schlüssel je Gruppierungsfeld. | geschlossen |
+| 139 | `CollectionBreakdown` setzt bei einer Mehrfachauswahl immer `in`, auch wenn das Feld nur `all` erlaubt (Pulse L-N8). | Ersten erlaubten Operator des Felds nehmen. | geschlossen |
+| 140 | Eine Bedingung, die Gegenstand der Seite ist, macht die Ansicht „geändert“ (Pulse L-N9). | Feldoption, die die Bedingung beim Vergleich mit der Ansicht nicht zählt. | geschlossen |
+| 141 | Ein Titel als Feld geht nur auf der Datensatzseite und in Dialogen (Pulse L-N10). | `titleField` am Seitenkopf oder `RecordTitle` öffentlich. | geschlossen |
+| 142 | Optionen vom Server laden erst beim Öffnen; ein gespeicherter Wert zeigt bis dahin seine Kennung, die geladenen Optionen sind für die Anwendung nicht lesbar (Pulse L-N11). | Beim Montieren laden, wenn der Wert fehlt; geladene Optionen am Formular lesbar. | geschlossen |
+| 143 | `dependsOn` und der Kontext geladener Optionen kennen nur ein Feld (Pulse L-N12). | Abhängigkeit von mehreren Feldern. | geschlossen |
+| 144 | Ein leerer bearbeitbarer Titel zeigt die Feldbeschriftung statt eines eigenen Leertexts (Pulse L-N13). | Eigener Leertext für `titleField`. | geschlossen |
+| 145 | Der Grund eines gesperrten Chips steht unter jedem Chip einer Reihe (Pulse L-N14). | Grund im Chip als Tooltip mit Beschreibung, gleiche Gründe einer Reihe einmal. | geschlossen |
+| 146 | Am Avatar-Feld lässt sich Entfernen nicht abschalten, es fehlen Initialen als Rückfall, und eine Adresse ohne Bild-Endung gilt nicht als Bild (Pulse L-N15). | `removable`, Initialen als Rückfall, Adresse mit `preview` als Bild werten. | geschlossen |
 
 ## Was nicht dazugehört
 

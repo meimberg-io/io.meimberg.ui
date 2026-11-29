@@ -204,6 +204,54 @@ describe('CollectionBreakdown', () => {
     expect(within(screen.getByRole('list', {name: 'Estimate'})).getAllByRole('button').every(button => (button as HTMLButtonElement).disabled)).toBe(true)
   })
 
+  describe('the operators and values of the field (gap 139)', () => {
+    const labelFields = (restrict: {operators?: ('in' | 'all' | 'notIn')[]; filterValues?: string[]; maxValues?: number} = {}) =>
+      defineFields<ServiceRequest>([
+        {
+          id: 'labels',
+          label: 'Labels',
+          type: 'multiSelect',
+          groupable: true,
+          value: row => [row.priority === 'urgent' ? 'urgent' : 'routine', ...(row.billable ? ['billable'] : [])],
+          options: [
+            {value: 'urgent', label: 'Urgent'},
+            {value: 'routine', label: 'Routine'},
+            {value: 'billable', label: 'Billable'},
+          ],
+          ...restrict,
+        },
+      ])
+
+    it('toggles the first operator the field allows, e.g. "contains all"', async () => {
+      const {user, collection} = renderZone(<CollectionBreakdown field="labels" />, {fields: labelFields({operators: ['all']}), views: []})
+      await user.click(screen.getByRole('button', {name: /^Urgent/}))
+      await user.click(screen.getByRole('button', {name: /^Billable/}))
+      expect(collection().state.filters).toEqual([{field: 'labels', operator: 'all', values: ['urgent', 'billable']}])
+      expect(screen.getByRole('button', {name: /^Urgent/})).toHaveAttribute('aria-pressed', 'true')
+      await user.click(screen.getByRole('button', {name: /^Urgent/}))
+      expect(collection().state.filters).toEqual([{field: 'labels', operator: 'all', values: ['billable']}])
+    })
+
+    it('offers no toggle while the field allows no operator that names a value', () => {
+      renderZone(<CollectionBreakdown field="labels" />, {fields: labelFields({operators: ['notIn']}), views: []})
+      expect(within(screen.getByRole('list', {name: 'Labels'})).getAllByRole('button').every(button => (button as HTMLButtonElement).disabled)).toBe(true)
+    })
+
+    it('keeps to filterValues and maxValues of the field, as the chips do', async () => {
+      const {user, collection, unmount} = renderZone(<CollectionBreakdown field="labels" />, {fields: labelFields({filterValues: ['urgent', 'routine'], maxValues: 1}), views: []})
+      expect(screen.getByRole('button', {name: /^Billable/})).toBeDisabled()
+      await user.click(screen.getByRole('button', {name: /^Urgent/}))
+      await user.click(screen.getByRole('button', {name: /^Routine/}))
+      expect(collection().state.filters).toEqual([{field: 'labels', operator: 'in', values: ['routine']}])
+      unmount()
+      const second = renderZone(<CollectionBreakdown field="labels" />, {fields: labelFields({maxValues: 2}), views: []})
+      await second.user.click(screen.getByRole('button', {name: /^Urgent/}))
+      await second.user.click(screen.getByRole('button', {name: /^Routine/}))
+      expect(screen.getByRole('button', {name: /^Billable/})).toBeDisabled()
+      expect(screen.getByRole('button', {name: /^Urgent/})).toBeEnabled()
+    })
+  })
+
   it('takes the German labels from the language package', () => {
     renderZone(<CollectionBreakdown field="billable" />, {german: true})
     expect(rows('Billable')[0]).toMatch(/^Ja\d+$/)

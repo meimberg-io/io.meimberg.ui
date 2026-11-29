@@ -38,6 +38,8 @@ export type {
   ExplicitSave,
   ExplicitSaveContext,
   FieldChange,
+  FieldOptionsState,
+  FieldOptionsStatus,
   FieldSave,
   FieldSaveStatus,
   RecordForm,

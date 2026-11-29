@@ -2,6 +2,9 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {PageHeader} from './PageHeader'
 import {Button} from '../atoms/Button'
 import {Plus, Inbox, FolderKanban} from '../particles/icons'
+import {useRecordForm} from '../hooks/use-record-form'
+import {defineFields} from '../lib/fields'
+import {Form} from './Form'
 
 const meta: Meta<typeof PageHeader> = {
   title: '03 Molecules/PageHeader',
@@ -133,4 +136,34 @@ export const Framed: Story = {
     actionLabel: 'New task',
     onAction: () => {},
   },
+}
+
+interface Cluster {
+  name: string
+  hall: string
+}
+
+const clusterFields = defineFields<Cluster>([
+  {id: 'name', label: 'Name', type: 'text', editable: true, placeholder: cluster => (cluster === undefined ? undefined : `Cluster in ${cluster.hall}`)},
+])
+
+function ClusterHeader({record}: {record: Cluster}) {
+  const form = useRecordForm<Cluster, Cluster>({fields: clusterFields, record, save: {mode: 'field', saveField: () => ({ok: true})}})
+  return (
+    <Form form={form} className="p-6">
+      <PageHeader title="Cluster" titleField="name" description="Machines that share a hall and a shift plan." />
+    </Form>
+  )
+}
+
+/** Gap 141: the title is a field of the surrounding form, edited in place with its saving state beside it. */
+export const TitleField: Story = {
+  name: 'Title as a field',
+  render: () => <ClusterHeader record={{name: 'Press line north', hall: 'North hall'}} />,
+}
+
+/** Gap 144: an empty editable title reads as the `placeholder` of its definition, here derived from the record. */
+export const TitleFieldEmpty: Story = {
+  name: 'Title as a field, empty',
+  render: () => <ClusterHeader record={{name: '', hall: 'North hall'}} />,
 }

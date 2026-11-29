@@ -14,8 +14,8 @@
 // With `name` inside a `Form` the field binds to the form: it shows the
 // field's error from the schema and the server, the hint of a dependent field
 // (R-27), and a function as `children` receives the binding. The hint of a
-// dependent field names the field it depends on as its place names it, where
-// a `RecordField` placed it with a `label` of its own.
+// dependent field names the fields it still waits for as their places name
+// them, where a `RecordField` placed one with a `label` of its own.
 //
 // The error, else the note, stands under the control with an id; controls
 // that point their `aria-describedby` at `useFormFieldMessageId` are
@@ -25,8 +25,9 @@ import {Children, Fragment, cloneElement, createContext, isValidElement, useCall
 import type {ReactElement, ReactNode} from 'react'
 import {useController} from 'react-hook-form'
 import {recordFormShared, useRecordFormContext, type AnyRecordForm} from '../hooks/form-context'
-import {useLabels} from '../i18n/context'
+import {useLabels, useUiLocale} from '../i18n/context'
 import {cn} from '../lib/cn'
+import {lockingDependencies} from '../lib/form'
 import {fillLabel} from '../internal/collection/labels'
 import type {FormFieldBinding, FormFieldBindingProps, RecordFieldLabels} from '../lib/record-components'
 
@@ -115,11 +116,14 @@ function placedLabel(form: AnyRecordForm, id: string | null | undefined): string
 
 function BoundFormField({form, name, children, error, labels, note: givenNote, disabled = false, ...rest}: FormFieldProps & {name: string; form: AnyRecordForm}) {
   const l = useLabels('recordField', defaultLabels, labels)
+  const locale = useUiLocale()
   const {field, fieldState} = useController({name, control: form.methods.control})
   const {setFieldValue, commitField, saveMode, isLocked, clearedBy, fields} = form
   const locked = isLocked(name)
   const definition = fields.find(candidate => candidate.id === name)
-  const dependsOnLabel = placedLabel(form, definition?.dependsOn)
+  // The fields it still waits for, e.g. "Account and Area".
+  const waitingFor = locked && definition !== undefined ? lockingDependencies(definition, form.methods.getValues() as Record<string, unknown>) : []
+  const dependsOnLabel = new Intl.ListFormat(locale, {type: 'conjunction'}).format(waitingFor.map(id => placedLabel(form, id)))
   const cause = clearedBy(name)
   const causeLabel = placedLabel(form, cause)
   const fieldRef = field.ref

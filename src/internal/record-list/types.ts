@@ -14,6 +14,8 @@ export interface RowListGroup<Row> {
   rows: Row[]
   /** Number of rows the group stands for. Default: `rows.length`; a server that sends one page of a group names the whole. */
   count?: number
+  /** The group goes on after the rows there are, e.g. before the next cursor: `count` is a lower bound, shown as "50+". */
+  partial?: boolean
   /** Sums shown in the group header, already formatted; `tone` colours the value. */
   aggregates?: {label: string; value: string; tone?: Tone}[]
 }
@@ -52,6 +54,46 @@ export interface RowFormSpec<Row, Values extends FieldValues = FieldValues, Outp
   save(row: Row, change: FieldChange<Values>): FormSaveResult | Promise<FormSaveResult>
 }
 
+/**
+ * The type under which a dragged entry carries its row id in `dataTransfer`, beside `text/plain`. A drop target of
+ * the app tells a dragged entry by it from other drags while the entry is over it, when `getData` is not readable yet.
+ */
+export const ROW_DRAG_TYPE = 'application/x-row-id'
+
+/** An entry being dragged, as `onRowDragStart` and `onRowDragEnd` report it. */
+export interface RowDrag<Row> {
+  row: Row
+  /** The row's id; the drag carries it as `text/plain` and as `ROW_DRAG_TYPE`. */
+  id: string
+}
+
+export interface RowDragStart<Row> extends RowDrag<Row> {
+  /** The data of the drag, e.g. to add a type of the app's own or to set a drag image. */
+  dataTransfer: DataTransfer
+}
+
+export interface RowDragEnd<Row> extends RowDrag<Row> {
+  /** Whether a target took the entry: a group of the list or a drop target of the app. */
+  dropped: boolean
+}
+
+/**
+ * Entries the app drags onto targets of its own, e.g. a tile onto a folder beside the list. Dragging is a gesture of
+ * the pointer; the app offers the same through an action of the entry for the keyboard and assistive technology.
+ */
+export interface RowDragProps<Row> {
+  /**
+   * Which entries can be dragged: `true` every entry, a function per row. Whatever the grouping: a drag onto a group
+   * of the list moves the entry only where `onRowGroupChange` offers it. Default: only the entries that can change
+   * their group.
+   */
+  rowDraggable?: boolean | ((row: Row) => boolean)
+  /** An entry starts to be dragged, e.g. to show the app's drop targets. */
+  onRowDragStart?: (drag: RowDragStart<Row>) => void
+  /** The drag of an entry ends, dropped or given up. */
+  onRowDragEnd?: (drag: RowDragEnd<Row>) => void
+}
+
 export interface RowListError {
   title?: string
   description?: string
@@ -59,7 +101,7 @@ export interface RowListError {
 }
 
 /** What a list of records takes, whatever it looks like: rows or tiles. */
-export interface RecordListBaseProps<Row> {
+export interface RecordListBaseProps<Row> extends RowDragProps<Row> {
   /** Accessible name of the list; default `labels.region`. */
   'aria-label'?: string
   /** Id of the element that names the list; takes precedence over `aria-label`. */

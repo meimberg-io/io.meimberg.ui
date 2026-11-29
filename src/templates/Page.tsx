@@ -24,6 +24,8 @@ import {PageContainer} from '../particles/PageContainer'
 
 export interface PageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
   title: ReactNode
+  /** The field of the surrounding `Form` the title is, edited in place (`PageHeader titleField`); `title` shows while it is empty and cannot be edited. */
+  titleField?: string
   /** Line under the title (a string, or JSX with inline counts and highlights). */
   description?: ReactNode
   /** Glyph or avatar before the title block. */
@@ -69,6 +71,7 @@ function isActionList(actions: Action[] | ReactNode): actions is Action[] {
 
 export function Page({
   title,
+  titleField,
   description,
   leading,
   meta,
@@ -93,7 +96,7 @@ export function Page({
           {aboveHeader}
         </div>
       )}
-      <PageHeader title={title} description={description} leading={leading} meta={meta} framed={framedHeader}>
+      <PageHeader title={title} titleField={titleField} description={description} leading={leading} meta={meta} framed={framedHeader}>
         {headerActions}
       </PageHeader>
       {banner != null && banner !== false && (

@@ -175,12 +175,37 @@ export interface RecordForm<Row, Values extends FieldValues = FieldValues, Outpu
   focusField: (name: string) => void
   /** Lets a page open what hides a field, e.g. a tab, before `focusField` moves the focus; returns the unregister. */
   registerReveal: (reveal: (name: string) => void) => () => void
-  /** The field waits for the field it depends on (R-27). */
+  /** The field waits for a field it depends on (R-27). */
   isLocked: (name: string) => boolean
-  /** The field was cleared because the field it depends on changed, by the id of that field; `null` otherwise. */
+  /** The field was cleared because a field it depends on changed, by the id of that field; `null` otherwise. */
   clearedBy: (name: string) => string | null
   /** `UseRecordFormOptions.today`: the day the form's inputs count as today; `undefined` for the runtime's today. */
   today: Date | undefined
+  /**
+   * The options a `select` or `multiSelect` field offers for the form's current values, as they stand, each with
+   * every property of the app's own, e.g. to show what the chosen option carries. With `loadOptionsFor`: those loaded
+   * for the current values of the fields it depends on, `idle` until a load ran for them (an input opened, the field
+   * held a value no known option named, or `loadOptions`), then `loading`, `ready` or `error`. Without it: what
+   * `optionsFor` or `options` give and the options `create` added, `ready`. Renders the form's component again when
+   * a load starts or settles. Any other name: no options, `ready`.
+   */
+  optionsOf: <Option extends FieldOption = FieldOption>(name: string) => FieldOptionsState<Option>
+  /**
+   * Loads the options of a field with `loadOptionsFor` for the form's current values, unless they are loaded or
+   * loading, the same load an input of the field runs, e.g. to show them before the input opens. Resolves with
+   * them; rejects as the load does. A field waiting for a field it depends on resolves `[]` without loading, a field
+   * without `loadOptionsFor` with what `optionsOf` gives.
+   */
+  loadOptions: <Option extends FieldOption = FieldOption>(name: string) => Promise<readonly Option[]>
+}
+
+/** Where the options of a field stand: `loadOptionsFor` loads them (`idle` before it ran), every other select has them. */
+export type FieldOptionsStatus = 'idle' | 'loading' | 'ready' | 'error'
+
+/** The options of a field for the form's current values (`RecordForm.optionsOf`). */
+export interface FieldOptionsState<Option extends FieldOption = FieldOption> {
+  options: readonly Option[]
+  status: FieldOptionsStatus
 }
 
 /** The hook `useRecordForm` in `src/hooks/use-record-form.ts`. */
@@ -303,7 +328,7 @@ export interface FieldInputProps<Row> {
   /** The user is done: a picker chose, an input lost the focus or got Enter, a list closed, a file is uploaded. */
   onCommit?: () => void
   onBlur?: () => void
-  /** The value of the field this one depends on by its id: `optionsFor`, `loadOptions` and `isValidFor` read it. */
+  /** The values of the fields this one depends on, each by its id: `optionsFor`, `loadOptions` and `isValidFor` read them. */
   context?: Record<string, unknown>
   /** Default `field`: an input of the form's size. `chip`: a compact chip that opens the picker. */
   appearance?: FieldAppearance
@@ -357,7 +382,7 @@ export type FieldInputLabels = Pick<RecordFieldLabels, 'choose' | 'showSecret' |
 export interface RecordFieldLabels {
   saving: string
   saved: string
-  /** Hint at a locked field; `{field}` is the label of the field it depends on. */
+  /** Hint at a locked field; `{field}` names the fields it still waits for, e.g. "Account and Scope". */
   locked: string
   /** Hint at a cleared field; `{field}` is the label of the field whose change cleared it. */
   cleared: string
@@ -541,8 +566,15 @@ export interface FileFieldProps<F extends FieldFile | File = FieldFile> {
    * `onProgress` fills the file's progress bar; cancelling aborts its `signal` and drops the file.
    */
   upload?: FieldUpload
-  /** Shows the files as images: `image` a thumbnail per file, `avatar` one round picture with change and remove. */
+  /**
+   * Shows the files as images: `image` a thumbnail per file, `avatar` one round picture with change and remove. A
+   * file with a `url` and no `type` then counts as an image; a file whose `type` is no image never does.
+   */
   preview?: 'image' | 'avatar'
+  /** `false`: no remove, e.g. where the server can replace a picture but not delete it. Default true. */
+  removable?: boolean
+  /** `preview: 'avatar'`: the name whose initials stand in the round picture while there is none; else an image icon stands. */
+  avatarName?: string
   accept?: string
   /** Default true. Without it a new file replaces the one the field holds. */
   multiple?: boolean

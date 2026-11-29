@@ -30,8 +30,10 @@ import {
   buildClientGroups,
   buildServerGroups,
   getGroupKey,
+  markAlwaysGroups,
   withAlwaysGroups,
   withGroupSummaries,
+  withPartialLastGroup,
   type AlwaysGroups,
   type GroupModel,
 } from '../data-table/list-model'
@@ -131,7 +133,7 @@ export interface CollectionRecordsOptions<Row> {
   rowHref?: (row: Row) => string
   /** Offers selection also without bulk actions on the list page. */
   selectable?: boolean
-  /** Groups that stand also without rows: keys of the grouping field, or `true` for every group the field can form. */
+  /** Groups that stand also without rows: keys of the grouping field, `true` for every group it can form, or by field id. */
   alwaysGroups?: AlwaysGroups
   /** What an expanded group without rows shows under its header. */
   groupEmpty?: (context: DataTableGroupLabelContext<Row>) => ReactNode
@@ -185,7 +187,7 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
   const timeZone = useUiTimeZone()
   const labels = useLabels('dataTable', tableLabels)
   const collator = useMemo(() => new Intl.Collator(locale), [locale])
-  const {fields, rows, mode, state, setSelection, today, weekStartsOn} = collection
+  const {fields, rows, mode, state, setSelection, today, weekStartsOn, nextCursor} = collection
   const serverGroups = options.groups
   const {alwaysGroups} = options
   // A collection that pages in the client hands out one page: its summary speaks for the whole groups.
@@ -203,7 +205,8 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
     const withAggregate = visibleFields(fields, state.columns).filter(hasAggregate)
     const format: CellFormatOptions = {locale, durationDisplay, labels}
     const direction = state.sort.find(entry => entry.field === groupField.id)?.direction ?? 'asc'
-    const always = {collator, direction, order: 'append'} as const
+    // A missing group takes its place in the order of the field, unless the server sent the groups in an order of its own.
+    const always = {collator, direction, order: 'sorted'} as const
     let models: GroupModel<Row>[]
     if (mode !== 'server') {
       const own = withAlwaysGroups(
@@ -211,21 +214,24 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
         groupField,
         alwaysGroups,
         withAggregate,
-        {...always, order: 'sorted'},
+        always,
       )
       models = summaryGroups === undefined ? own : withGroupSummaries(own, summaryGroups)
     } else if (serverGroups !== undefined) {
-      const alwaysKeys = alwaysGroups === true ? null : new Set(alwaysGroups)
-      const marked = serverGroups.map(group => (alwaysKeys === null || alwaysKeys.has(group.key) ? {...group, always: true} : group))
-      models = withAlwaysGroups(buildServerGroups(sorted, groupField, marked, {today, weekStartsOn, timeZone}), groupField, alwaysGroups, withAggregate, always)
+      const marked = markAlwaysGroups(serverGroups, alwaysGroups, groupField.id)
+      models = withAlwaysGroups(buildServerGroups(sorted, groupField, marked, {today, weekStartsOn, timeZone}), groupField, alwaysGroups, withAggregate, {...always, order: 'append'})
     } else {
-      models = withAlwaysGroups(groupsInArrivalOrder(sorted, groupField, withAggregate, {today, weekStartsOn, timeZone}), groupField, alwaysGroups, withAggregate, always)
+      const arrived = groupsInArrivalOrder(sorted, groupField, withAggregate, {today, weekStartsOn, timeZone})
+      // Before the next cursor the group of the last row may go on: its count is the rows loaded so far.
+      const continues = typeof nextCursor === 'string' && nextCursor !== ''
+      models = withAlwaysGroups(continues ? withPartialLastGroup(arrived, sorted) : arrived, groupField, alwaysGroups, withAggregate, always)
     }
     return models.map(model => ({
       key: model.key,
       label: defaultGroupLabel(groupField, model, format, labels.noValue),
       rows: model.rows,
       count: model.count,
+      ...(model.partial === true ? {partial: true} : {}),
       aggregates: withAggregate
         .filter(field => Object.hasOwn(model.aggregates, field.id))
         .map(field => ({
@@ -234,7 +240,7 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
           tone: getAggregateTone(field, model.aggregates[field.id]),
         })),
     }))
-  }, [groupField, state.columns, state.sort, fields, mode, sorted, serverGroups, summaryGroups, alwaysGroups, collator, locale, durationDisplay, labels, today, weekStartsOn, timeZone])
+  }, [groupField, state.columns, state.sort, fields, mode, sorted, serverGroups, summaryGroups, alwaysGroups, nextCursor, collator, locale, durationDisplay, labels, today, weekStartsOn, timeZone])
 
   // The callers' renderers are called per header at render; the groups above do not depend on them.
   const {groupLabel, groupDescription, groupSummary, groupActions, groupEmpty, onRowGroupChange} = options

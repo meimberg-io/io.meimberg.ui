@@ -2,8 +2,10 @@
 // service requests of collection-story-data.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
+import {defineFields} from '../lib/fields'
 import {CollectionBreakdown} from './CollectionBreakdown'
-import {serviceRequests, StoryCollection, type StoryCollectionOptions} from './collection-story-data'
+import {ViewTabs} from './ViewTabs'
+import {serviceRequestFields, serviceRequests, StoryCollection, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
 const meta: Meta<typeof CollectionBreakdown> = {
   title: '04 Organisms/CollectionBreakdown',
@@ -72,5 +74,47 @@ export const ServerCounts: Story = {
       counts={{new: 412, planned: 208, active: 371, waiting: 96, done: 185, '': 12}}
       initialState={{filters: [{field: 'status', operator: 'in', values: ['active']}]}}
     />
+  ),
+}
+
+const labelFields = defineFields<ServiceRequest>([
+  {
+    id: 'labels',
+    label: 'Labels',
+    type: 'multiSelect',
+    groupable: true,
+    // The server answers only "contains all": a click adds a label the requests must all carry.
+    operators: ['all'],
+    value: request => [request.priority === 'urgent' ? 'urgent' : 'routine', ...(request.billable ? ['billable'] : [])],
+    options: [
+      {value: 'urgent', label: 'Urgent', tone: 'destructive'},
+      {value: 'routine', label: 'Routine'},
+      {value: 'billable', label: 'Billable', tone: 'success'},
+    ],
+  },
+])
+
+/** A field whose filter offers only "contains all": the breakdown toggles its values with that operator. */
+export const ContainsAll: Story = {
+  render: () => <Breakdown field="labels" fields={labelFields} views={[]} initialState={{filters: [{field: 'labels', operator: 'all', values: ['billable']}]}} />,
+}
+
+/** The fields of a page about the requests of some labels: the label filter is what the page is about. */
+const pageFields = [...serviceRequestFields, {...labelFields[0]!, operators: undefined, filterScope: 'page' as const}]
+
+/**
+ * The labels are the subject of the page (`filterScope: 'page'`): choosing them does not mark the view as changed,
+ * and they stay while the user switches views. Any other change still marks it.
+ */
+export const SubjectOfThePage: Story = {
+  render: () => (
+    <StoryCollection fields={pageFields} initialState={{filters: [{field: 'labels', operator: 'in', values: ['urgent']}]}}>
+      <div className="flex flex-col gap-4">
+        <ViewTabs />
+        <div className="w-72">
+          <CollectionBreakdown field="labels" />
+        </div>
+      </div>
+    </StoryCollection>
   ),
 }

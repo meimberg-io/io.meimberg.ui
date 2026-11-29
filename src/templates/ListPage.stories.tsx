@@ -349,3 +349,9 @@ export const WithOverlay: Story = {
     />
   ),
 }
+
+// A list without search, e.g. a server that cannot search: the toolbar keeps filters, display and actions. Without
+// a searchable field the search is left out by itself.
+export const WithoutSearch: Story = {
+  render: () => <RequestsPage search={false} />,
+}

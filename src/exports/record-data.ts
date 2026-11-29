@@ -17,6 +17,7 @@ export {
   formValuesOf,
   isFieldLocked,
   isFieldVisible,
+  lockingDependencies,
   nestFieldErrors,
   normalizeSaveResult,
   orderFormErrors,

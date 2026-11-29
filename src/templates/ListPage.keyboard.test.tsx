@@ -144,6 +144,11 @@ describe('ListPage keyboard', () => {
     expect(listed).toEqual(expect.arrayContaining(['/', 'f', 'j', 'k', 'x', 'enter']))
   })
 
+  it('has no search key without a search', () => {
+    setup({search: false})
+    expect(shortcutsFor(null).map(entry => entry.shortcut)).not.toContain('/')
+  })
+
   it('keeps its keys while a dialog is in front', async () => {
     const user = userEvent.setup()
     setup()

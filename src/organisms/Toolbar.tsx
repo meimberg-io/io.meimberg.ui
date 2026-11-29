@@ -63,7 +63,7 @@ import {NARROW_FORM_CLASS, WIDE_FORM_CLASS, useScreenForm} from '../internal/scr
 import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
 import type {CollectionDensity} from '../lib/collection'
-import {filterPresentationOf} from '../lib/fields'
+import {filterPresentationOf, isSearchableField} from '../lib/fields'
 import {formatNumber} from '../lib/format'
 import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
 import {ActionMenu} from '../molecules/ActionMenu'
@@ -91,7 +91,7 @@ export interface ToolbarProps {
   /** Display options of the app, for the display menu. */
   displayOptions?: DisplayOption[]
   searchPlaceholder?: string
-  /** Shows the search. Default true. */
+  /** Shows the search. Default: while the search of the collection looks into a field (`searchable`). */
   search?: boolean
   /** Number of actions shown as buttons. Default 2. */
   maxActions?: number
@@ -211,9 +211,10 @@ function useToolbarFit(forms: number, labelledForms: number, signature: string) 
   return {ref: setFrame, form: Math.min(form, forms), reportHiddenFilters}
 }
 
-export function Toolbar(props: ToolbarProps) {
+export function Toolbar(given: ToolbarProps) {
   const screenForm = useScreenForm()
   const collection = useCollectionContext()
+  const props = {...given, search: given.search ?? collection.fields.some(isSearchableField)}
   const {aside} = useListPageContext()
   const shown = visibleActions(props.actions)
   const direct = shown.slice(0, Math.max(0, props.maxActions ?? 2))

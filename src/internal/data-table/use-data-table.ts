@@ -11,9 +11,11 @@ import {
   buildClientGroups,
   buildServerGroups,
   flattenItems,
+  markAlwaysGroups,
   rowItems,
   withAlwaysGroups,
   withGroupSummaries,
+  withPartialLastGroup,
   type GroupModel,
   type ListItem,
 } from './list-model'
@@ -213,15 +215,17 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>, min
   const groups = useMemo(() => {
     if (groupField === null) return null
     if (mode === 'server') {
-      const always = alwaysGroups === true ? null : new Set(alwaysGroups)
-      const server = (props.groups ?? NO_SERVER_GROUPS).map(group => (always === null || always.has(group.key) ? {...group, always: true} : group))
+      const server = markAlwaysGroups(props.groups ?? NO_SERVER_GROUPS, alwaysGroups, groupField.id)
       const built = buildServerGroups(sortedRows, groupField, server, {today, weekStartsOn, timeZone})
-      return withAlwaysGroups(built, groupField, alwaysGroups, aggregateFieldList, {collator, direction: groupDirection, order: 'append'})
+      // Groups the server sent keep its order; without them the groups of the rows stand in the order of the field.
+      const order = props.groups === undefined ? 'sorted' : 'append'
+      const arrived = props.groups === undefined && props.moreRows === true ? withPartialLastGroup(built, sortedRows) : built
+      return withAlwaysGroups(arrived, groupField, alwaysGroups, aggregateFieldList, {collator, direction: groupDirection, order})
     }
     const own = buildClientGroups(sortedRows, groupField, aggregateFieldList, {collator, direction: groupDirection, today, weekStartsOn, timeZone})
     const always = withAlwaysGroups(own, groupField, alwaysGroups, aggregateFieldList, {collator, direction: groupDirection, order: 'sorted'})
     return props.groups === undefined ? always : withGroupSummaries(always, props.groups)
-  }, [groupField, mode, sortedRows, props.groups, alwaysGroups, aggregateFieldList, collator, groupDirection, today, weekStartsOn, timeZone])
+  }, [groupField, mode, sortedRows, props.groups, props.moreRows, alwaysGroups, aggregateFieldList, collator, groupDirection, today, weekStartsOn, timeZone])
 
   const collapsedSet = useMemo(() => new Set(collapsed), [collapsed])
   const hints = props.groupEmpty !== undefined

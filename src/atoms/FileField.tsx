@@ -10,7 +10,10 @@
 //
 // `deferred` uploads nothing: an accepted file stands in the value as `File`
 // until the form saves it. `preview` shows images: a thumbnail per file
-// (`image`), or one round picture with change and remove (`avatar`).
+// (`image`), or one round picture with change and remove (`avatar`), with the
+// initials of `avatarName` while there is no picture. With `preview` a file
+// that has a `url` and no `type` counts as an image. `removable={false}`
+// offers no remove.
 
 import {useEffect, useId, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode} from 'react'
 import {useLabels, useUiLocale} from '../i18n/context'
@@ -22,6 +25,7 @@ import type {FileFieldLabels, FileFieldProps} from '../lib/record-components'
 import type {ActionLinkComponent} from '../molecules/ActionButton'
 import {useFormFieldId, useFormFieldLabelId} from '../molecules/FormField'
 import {CloseIcon, FileText, ImageIcon, LoaderCircle, RotateCw, Upload} from '../particles/icons'
+import {initialsOf} from '../internal/data-table/cell-format'
 import {Avatar} from './Avatar'
 import {Button} from './Button'
 import {IconButton} from './IconButton'
@@ -105,13 +109,19 @@ function keyOf(file: ShownFile): string {
   return key
 }
 
-function isImage(file: ShownFile): boolean {
+/**
+ * Whether a file shows as an image: by its `type`; without one a stored file with a `url`, by the extension of the
+ * address, or whatever the address is where the field shows images (`preview`).
+ */
+function isImage(file: ShownFile, preview: boolean): boolean {
   const type = file.type ?? ''
-  return type === '' ? !(file instanceof File) && file.url !== undefined && /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(file.url) : type.startsWith('image/')
+  if (type !== '') return type.startsWith('image/')
+  if (file instanceof File || file.url === undefined || file.url === '') return false
+  return preview || /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(file.url)
 }
 
 /** The address an image of the value shows from: its `url`, or an object URL of a held file while it is shown. */
-function useImageSource(file: ShownFile | undefined): string | undefined {
+function useImageSource(file: ShownFile | undefined, preview: boolean): string | undefined {
   const held = file instanceof File ? file : undefined
   const [objectUrl, setObjectUrl] = useState<string | undefined>(undefined)
   useEffect(() => {
@@ -123,7 +133,7 @@ function useImageSource(file: ShownFile | undefined): string | undefined {
     setObjectUrl(url)
     return () => URL.revokeObjectURL(url)
   }, [held])
-  if (file === undefined || !isImage(file)) return undefined
+  if (file === undefined || !isImage(file, preview)) return undefined
   return file instanceof File ? objectUrl : file.url
 }
 
@@ -140,6 +150,8 @@ function FileFieldView({
   onChange,
   deferred = false,
   preview,
+  removable = true,
+  avatarName,
   upload,
   accept,
   multiple = true,
@@ -181,7 +193,7 @@ function FileFieldView({
   const canAdd = (upload !== undefined || deferred) && !disabled && !readOnly
   const avatar = preview === 'avatar'
   const single = multiple && !avatar
-  const canRemove = !disabled && !readOnly
+  const canRemove = removable && !disabled && !readOnly
 
   useLayoutEffect(() => {
     const index = focusAfterRemove.current
@@ -337,7 +349,7 @@ function FileFieldView({
           onDrop={handleDrop}
           className="flex flex-wrap items-center gap-3 rounded-md data-dragging:bg-primary/5"
         >
-          <AvatarPreview file={current} invalid={invalid} busy={uploading !== undefined} />
+          <AvatarPreview file={current} name={avatarName} invalid={invalid} busy={uploading !== undefined} />
           {canAdd && (
             <Button ref={addRef} id={id ?? contextId} type="button" variant="outline" size="sm" icon={Upload} busy={uploading !== undefined} aria-label={current === undefined ? l.add : l.change} onClick={() => inputRef.current?.click()}>
               {current === undefined ? l.add : l.change}
@@ -484,23 +496,32 @@ function FileFieldView({
   )
 }
 
-function AvatarPreview({file, invalid, busy}: {file: ShownFile | undefined; invalid: boolean; busy: boolean}) {
-  const source = useImageSource(file)
+function AvatarPreview({file, name, invalid, busy}: {file: ShownFile | undefined; name: string | undefined; invalid: boolean; busy: boolean}) {
+  const source = useImageSource(file, true)
+  const shownName = name?.trim() || undefined
+  let picture: ReactNode
+  if (source !== undefined) {
+    // Until the picture has loaded, and when it fails, the initials of the name stand, else a question mark.
+    picture = <Avatar size="xl" shape="circle" src={source} initials={shownName === undefined ? undefined : initialsOf(shownName)} colorSeed={shownName} label={file?.name} showTitle={false} />
+  } else if (shownName !== undefined) {
+    // The initials stand for the picture that is missing; the field's label names the group.
+    picture = <Avatar size="xl" shape="circle" initials={initialsOf(shownName)} colorSeed={shownName} decorative />
+  } else {
+    picture = (
+      <span aria-hidden className="inline-flex size-14 items-center justify-center rounded-full bg-surface-2 text-muted-foreground">
+        <ImageIcon className="size-5" />
+      </span>
+    )
+  }
   return (
-    <span data-slot="file-avatar" className={cn('relative inline-flex rounded-full', invalid && 'ring-2 ring-destructive', busy && 'opacity-60')}>
-      {source === undefined ? (
-        <span aria-hidden className="inline-flex size-14 items-center justify-center rounded-full bg-surface-2 text-muted-foreground">
-          <ImageIcon className="size-5" />
-        </span>
-      ) : (
-        <Avatar size="xl" shape="circle" src={source} label={file?.name} showTitle={false} />
-      )}
+    <span data-slot="file-avatar" data-fallback={source === undefined && shownName !== undefined ? 'initials' : undefined} className={cn('relative inline-flex rounded-full', invalid && 'ring-2 ring-destructive', busy && 'opacity-60')}>
+      {picture}
     </span>
   )
 }
 
 function Thumbnail({file}: {file: ShownFile}) {
-  const source = useImageSource(file)
+  const source = useImageSource(file, true)
   if (source === undefined) return <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
   return <img data-slot="file-thumbnail" src={source} alt="" className="size-8 shrink-0 rounded-sm border border-border object-cover" />
 }

@@ -13,6 +13,8 @@ export interface DataTableLabels {
   rowCount: string
   /** `{count}` is the number of rows; used for a count of exactly one. */
   rowCountOne: string
+  /** `{count}` is the number of rows of a group that goes on after them, e.g. before the next cursor. */
+  rowCountAtLeast: string
   totals: string
   loading: string
   emptyTitle: string
@@ -65,6 +67,7 @@ export const defaultLabels: DataTableLabels = {
   groupCollapse: 'Collapse group',
   rowCount: '{count} rows',
   rowCountOne: '{count} row',
+  rowCountAtLeast: 'At least {count} rows',
   totals: 'Total',
   loading: 'Loading',
   emptyTitle: 'Nothing here yet',
@@ -99,6 +102,11 @@ export const defaultLabels: DataTableLabels = {
 /** The row count in words, in the singular for exactly one row. */
 export function rowCountLabel(labels: Pick<DataTableLabels, 'rowCount' | 'rowCountOne'>, count: number): string {
   return fillLabel(count === 1 ? labels.rowCountOne : labels.rowCount, {count})
+}
+
+/** The count of a group for assistive technology; a `partial` group counts at least that many. */
+export function groupCountLabel(labels: Pick<DataTableLabels, 'rowCount' | 'rowCountOne' | 'rowCountAtLeast'>, count: number, partial: boolean | undefined): string {
+  return partial === true ? fillLabel(labels.rowCountAtLeast, {count}) : rowCountLabel(labels, count)
 }
 
 /** Replaces `{name}` placeholders in a label. */

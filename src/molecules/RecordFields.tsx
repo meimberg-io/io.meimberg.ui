@@ -6,13 +6,17 @@
 // fields come as placements; an entry naming no field of the form throws. A
 // placement's own `presentation` wins over the one of the fields. With
 // `title` the fields stand in a section under a heading as `FormSection` sets it.
+//
+// A row of chips states the reason of its locked chips (`disabled` with a
+// reason) once under the chips, each reason once however many chips it locks;
+// each such chip shows its reason as a tooltip and is described by that line.
 
-import {useId, type ReactNode} from 'react'
+import {useCallback, useId, useMemo, useState, type ReactNode} from 'react'
 import {useResolvedRecordForm} from '../hooks/form-context'
 import {cn} from '../lib/cn'
 import {resolveFieldEntries, type FieldPlacement} from '../lib/form'
 import type {RecordFieldsProps} from '../lib/record-components'
-import {RecordField} from './RecordField'
+import {ChipReasonsContext, RecordField, type ChipReasons} from './RecordField'
 
 export type {RecordFieldsProps} from '../lib/record-components'
 
@@ -50,11 +54,11 @@ function FieldsLayout({fields: entries, layout = 'stacked', columns = 1, mode, p
 
   if (layout === 'chips') {
     return (
-      <div data-slot="record-fields" data-layout="chips" className={cn('flex flex-wrap items-start gap-2', className)}>
+      <ChipRow className={className}>
         {resolved.map(({placement: {field, ...placement}}) => (
           <RecordField key={field} name={field} {...placement} appearance="chip" mode={mode} presentation={placement.presentation ?? presentation} />
         ))}
-      </div>
+      </ChipRow>
     )
   }
 
@@ -76,5 +80,50 @@ function FieldsLayout({fields: entries, layout = 'stacked', columns = 1, mode, p
         />
       ))}
     </div>
+  )
+}
+
+/** The chips and, under them, each reason that locks one of them, once. */
+function ChipRow({className, children}: {className: string | undefined; children: ReactNode}) {
+  const baseId = useId()
+  // The reason of each locked chip by its field, in the order the chips registered.
+  const [locked, setLocked] = useState<ReadonlyMap<string, string>>(() => new Map())
+  const register = useCallback((name: string, reason: string) => {
+    setLocked(current => (current.get(name) === reason ? current : new Map(current).set(name, reason)))
+    return () =>
+      setLocked(current => {
+        if (current.get(name) !== reason) return current
+        const next = new Map(current)
+        next.delete(name)
+        return next
+      })
+  }, [])
+  const reasons = useMemo(() => [...new Set(locked.values())], [locked])
+  const context = useMemo<ChipReasons>(
+    () => ({
+      register,
+      idOf: reason => {
+        const index = reasons.indexOf(reason)
+        return index < 0 ? undefined : `${baseId}-reason-${index}`
+      },
+    }),
+    [register, reasons, baseId],
+  )
+  // The reasons follow the chips as a sibling, so the chips keep their place in the tree when a reason comes or goes.
+  return (
+    <ChipReasonsContext.Provider value={context}>
+      <div data-slot="record-fields" data-layout="chips" className={cn('flex flex-wrap items-start gap-2', className)}>
+        {children}
+      </div>
+      {reasons.length > 0 && (
+        <div data-slot="chip-reasons" className="mt-1.5 flex flex-col gap-0.5">
+          {reasons.map((reason, index) => (
+            <p key={reason} id={`${baseId}-reason-${index}`} className="caption text-muted-foreground">
+              {reason}
+            </p>
+          ))}
+        </div>
+      )}
+    </ChipReasonsContext.Provider>
   )
 }

@@ -53,6 +53,7 @@ type DerivedProps =
   | 'error'
   | 'durationDisplay'
   | 'today'
+  | 'moreRows'
 
 export interface CollectionTableProps<Row> extends Omit<DataTableProps<Row>, DerivedProps | 'maxHeight'> {
   /** Offers selection also when the list page has no bulk actions. */
@@ -127,6 +128,7 @@ export function CollectionTable<Row extends object>({
         totals={totals ?? serverTotals ?? collection.summary?.totals}
         groups={groups ?? collection.summary?.groups}
         today={collection.today}
+        moreRows={typeof collection.nextCursor === 'string' && collection.nextCursor !== ''}
         fields={collection.fields}
         rows={collection.rows}
         getRowId={collection.getRowId}

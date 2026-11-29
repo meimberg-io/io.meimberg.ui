@@ -46,6 +46,7 @@ import {useLabels} from '../i18n/context'
 import {useSumsClaim} from '../internal/collection/use-sums-claim'
 import {defaultListPageLabels, type ListPageLabels} from '../internal/list-page/labels'
 import {ListKeyboard} from '../internal/list-page/ListKeyboard'
+import {isSearchableField} from '../lib/fields'
 import type {Action, RowActions} from '../lib/actions'
 import {cn} from '../lib/cn'
 import {BulkActionBar} from '../organisms/BulkActionBar'
@@ -109,6 +110,8 @@ export interface ListPageProps<Row> extends Omit<PageProps, 'children' | 'conten
   /** Server mode: the sums of the whole result by field id. */
   totals?: Record<string, number | null>
   searchPlaceholder?: string
+  /** Shows the search in the toolbar. Default: while the search of the collection looks into a field (`searchable`). */
+  search?: boolean
   /**
    * Where the number of matches stands: `footer` (default) at the start of the footer, `toolbar` before the search,
    * and then not in the footer.
@@ -135,6 +138,7 @@ export function ListPage<Row>({
   pageSize,
   totals,
   searchPlaceholder,
+  search,
   countIn = 'footer',
   labels,
   className,
@@ -201,7 +205,7 @@ export function ListPage<Row>({
 
   const listElement = (
     <div data-slot="list-page" data-density={density} className={cn('flex flex-col', compact ? 'gap-3' : 'gap-4', fill && 'md:min-h-0 md:flex-1', detail && 'min-w-0 lg:flex-1')}>
-      <ListKeyboard<Row> content={contentRef} toolbarActions={toolbarActions} />
+      <ListKeyboard<Row> content={contentRef} toolbarActions={toolbarActions} search={search ?? collection.fields.some(isSearchableField)} />
       <ViewTabs />
       {intro != null && intro !== false && (
         <div data-slot="intro" className="empty:hidden">
@@ -214,6 +218,7 @@ export function ListPage<Row>({
           viewTypes={viewTypes}
           displayOptions={displayOptions}
           searchPlaceholder={searchPlaceholder}
+          search={search}
           showCount={countIn === 'toolbar'}
           linkComponent={linkComponent}
         />

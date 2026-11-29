@@ -14,7 +14,7 @@ import type {Action} from './actions'
 import {isoDay} from './date-presets'
 import {toInstantValue} from './datetime'
 import {isMissingFieldValue} from './field-format'
-import {getFieldValue, optionsForContext, type FieldDefinition, type FieldOption, type FieldReference, type FieldType} from './fields'
+import {dependencyIdsOf, getFieldValue, optionsForContext, type FieldDefinition, type FieldOption, type FieldReference, type FieldType} from './fields'
 
 // --- Standard Schema ---------------------------------------------------------
 
@@ -271,14 +271,19 @@ function emptyValueOfType(type: FieldType): unknown {
 
 // --- Dependent fields (R-27) -------------------------------------------------
 
-/** The value of the field `field` depends on, by that field's id; `{}` for a field without `dependsOn`. */
+/** The values of the fields `field` depends on, each by its id; `{}` for a field without `dependsOn`. */
 export function dependencyContextOf<Row>(field: FieldDefinition<Row>, values: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  return field.dependsOn === undefined ? {} : {[field.dependsOn]: values[field.dependsOn]}
+  return Object.fromEntries(dependencyIdsOf(field).map(id => [id, values[id]]))
 }
 
-/** Whether the field waits for the field it depends on: that field holds no value yet. */
+/** The ids of the fields `field` depends on that hold no value yet, in the order `dependsOn` names them. */
+export function lockingDependencies<Row>(field: FieldDefinition<Row>, values: Readonly<Record<string, unknown>>): string[] {
+  return dependencyIdsOf(field).filter(id => isMissingFieldValue(values[id]))
+}
+
+/** Whether the field waits for a field it depends on: one of them holds no value yet. */
 export function isFieldLocked<Row>(field: FieldDefinition<Row>, values: Readonly<Record<string, unknown>>): boolean {
-  return field.dependsOn !== undefined && isMissingFieldValue(values[field.dependsOn])
+  return lockingDependencies(field, values).length > 0
 }
 
 /** The options of a `select` or `multiSelect` field while the values are `values`: `optionsFor` if given, else `options`. */
@@ -287,7 +292,7 @@ export function fieldOptionsFor<Row>(field: FieldDefinition<Row>, values: Readon
 }
 
 /**
- * Whether `value` still holds for the field once the field it depends on holds `context`. An empty value holds;
+ * Whether `value` still holds for the field once the fields it depends on hold `context`. An empty value holds;
  * otherwise `isValidFor` of the field decides, else a select keeps an option of `optionsFor(context)` and a multi
  * select keeps only such options, and every other value gives way.
  */
@@ -303,15 +308,16 @@ export function isDependentValueValid<Row>(field: FieldDefinition<Row>, value: u
   return false
 }
 
-/** A field a change cleared: `name` lost its value because `cause`, the field it depends on, changed. */
+/** A field a change cleared: `name` lost its value because `cause`, a field it depends on, changed. */
 export interface DependentReset {
   name: string
   cause: string
 }
 
 /**
- * What a change of `changed` does to the fields that depend on it, directly or through others: each dependent value
- * that no longer holds becomes its field's empty value, which in turn checks the fields depending on that one.
+ * What a change of `changed` does to the fields that depend on it, directly or through others, alone or beside other
+ * fields: each dependent value that no longer holds becomes its field's empty value, which in turn checks the fields
+ * depending on that one.
  * Returns the new values (the same object when nothing changed), the fields that were cleared, in the order they
  * were cleared, and the fields that took the only option left (`selectOnlyOption`). A multi select keeps the
  * entries that still hold.
@@ -331,7 +337,7 @@ export function resolveDependentChange<Row>(
     if (visited.has(cause)) continue
     visited.add(cause)
     for (const field of fields) {
-      if (field.dependsOn !== cause) continue
+      if (!dependencyIdsOf(field).includes(cause)) continue
       const value = next[field.id]
       const context = dependencyContextOf(field, next)
       const valid = isDependentValueValid(field, value, context)
@@ -357,7 +363,7 @@ export function resolveDependentChange<Row>(
 /** The value of the only option a `select` with `selectOnlyOption` has for `context`; `null` otherwise. */
 function onlyOption<Row>(field: FieldDefinition<Row>, context: Record<string, unknown>): string | null {
   if (field.type !== 'select' || field.selectOnlyOption !== true || field.loadOptionsFor !== undefined) return null
-  if (isMissingFieldValue(context[field.dependsOn as string])) return null
+  if (lockingDependencies(field, context).length > 0) return null
   const options = optionsForContext(field, context)
   return options.length === 1 ? options[0].value : null
 }
@@ -468,7 +474,7 @@ export interface FieldEditorContext<Row = unknown> {
   /** The user is done: a field-wise save saves now. A picker calls it on choosing, an input on blur or Enter. */
   onCommit: () => void
   onBlur: () => void
-  /** The value of the field this one depends on, by its id. */
+  /** The values of the fields this one depends on, each by its id. */
   context: Record<string, unknown>
   invalid: boolean
   disabled: boolean

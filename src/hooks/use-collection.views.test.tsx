@@ -130,6 +130,48 @@ describe('the default view of the user', () => {
   })
 })
 
+describe('conditions that belong to the page (gap 140)', () => {
+  const pageFields = fields.map(field => (field.id === 'status' ? {...field, filterScope: 'page' as const} : field))
+  const onActive: FilterCondition = {field: 'status', operator: 'in', values: ['active']}
+
+  it('make the state no deviation from the view, while the others do', () => {
+    const {result} = setup({fields: pageFields, defaultView: 'all'})
+    act(() => result.current.setFilters([onActive]))
+    expect(ids(result.current.rows)).toEqual(['2', '3'])
+    expect(result.current.dirty).toBe(false)
+    act(() => result.current.setSearch('backup'))
+    expect(result.current.dirty).toBe(true)
+  })
+
+  it('stay when the user goes back to the view or switches views, and count in the view tabs', () => {
+    const {result} = setup({fields: pageFields, defaultView: 'all', viewCounts: true})
+    act(() => result.current.setFilters([onActive, {field: 'done', operator: 'is', values: ['true']}]))
+    expect(result.current.dirty).toBe(true)
+    expect(result.current.viewCounts).toEqual({current: 1, active: 1, all: 2})
+    act(() => result.current.resetToView())
+    expect(result.current.state.filters).toEqual([onActive])
+    act(() => result.current.setView('current'))
+    expect(result.current.state.filters).toEqual([onActive])
+    expect(ids(result.current.rows)).toEqual(['3'])
+  })
+
+  it('are no part of a view the user saves', () => {
+    const onUserViewsChange = vi.fn()
+    const {result} = setup({fields: pageFields, defaultView: 'all', onUserViewsChange})
+    act(() => result.current.setFilters([onActive, {field: 'done', operator: 'is', values: ['false']}]))
+    act(() => {
+      result.current.saveViewAs?.('Open ones')
+    })
+    expect(onUserViewsChange.mock.calls[0]?.[0][0].state.filters).toEqual([{field: 'done', operator: 'is', values: ['false']}])
+  })
+
+  it('count as part of the view for a field without the option', () => {
+    const {result} = setup({defaultView: 'all'})
+    act(() => result.current.setFilters([onActive]))
+    expect(result.current.dirty).toBe(true)
+  })
+})
+
 describe('cursor paging in server mode', () => {
   function setupCursor() {
     const onSnapshotChange = vi.fn()
@@ -196,6 +238,48 @@ describe('cursor paging in server mode', () => {
     expect(result.current.startsAfter).toBe('c2')
     act(() => result.current.loadFromStart())
     expect(onSnapshotChange.mock.calls[0]?.[0]).not.toHaveProperty('after')
+  })
+
+  it('loads anew from the first cursor and keeps the rows while the answer is loading (gap 134)', () => {
+    const {result, rerender} = setupCursor()
+    act(() => result.current.loadMore())
+    rerender({rows: rows.slice(2), nextCursor: null})
+    expect(ids(result.current.rows)).toEqual(['1', '2', '3', '4'])
+    act(() => result.current.loadFromStart())
+    expect(result.current.snapshot.after).toBeUndefined()
+    // The rows of the last cursor are no answer to the first: the rows held stay until it comes.
+    rerender({rows: rows.slice(2), nextCursor: null, loading: true})
+    expect(ids(result.current.rows)).toEqual(['1', '2', '3', '4'])
+    // Row 2 is gone in the meantime.
+    rerender({rows: [rows[0]!, rows[2]!], nextCursor: 'c2'})
+    expect(ids(result.current.rows)).toEqual(['1', '3'])
+    expect(result.current.startsAfter).toBeNull()
+  })
+
+  it('takes rows out of every cursor loaded and keeps them out until an answer brings them again (gap 134)', () => {
+    const {result, rerender} = setupCursor()
+    act(() => result.current.loadMore())
+    const second = rows.slice(2)
+    rerender({rows: second, nextCursor: null})
+    act(() => result.current.removeRows(['1', '4']))
+    expect(ids(result.current.rows)).toEqual(['2', '3'])
+    expect(result.current.total).toBe(2)
+    // The same answer once more brings nothing new.
+    rerender({rows: second, nextCursor: null})
+    expect(ids(result.current.rows)).toEqual(['2', '3'])
+    // A new answer for the cursor that still holds row 4 brings it back; row 1 of the cursor before stays out.
+    rerender({rows: rows.slice(2), nextCursor: null})
+    expect(ids(result.current.rows)).toEqual(['2', '3', '4'])
+  })
+
+  it('takes rows out in client mode as well, until the app passes its own list (gap 134)', () => {
+    const {result, rerender} = setup({views: []})
+    act(() => result.current.removeRows(['2']))
+    expect(ids(result.current.allRows)).toEqual(['1', '3', '4'])
+    rerender({views: []})
+    expect(ids(result.current.allRows)).toEqual(['1', '3', '4'])
+    rerender({views: [], rows: rows.filter(row => row.id !== '3')})
+    expect(ids(result.current.allRows)).toEqual(['1', '2', '4'])
   })
 
   it('is off without nextCursor, also in client mode', () => {

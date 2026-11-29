@@ -541,3 +541,106 @@ export const PlacedLabelsAndEmptyText: Story = {
     </MachineForm>
   ),
 }
+
+// --- Loaded options, several dependencies, reasons of locked chips --------------------
+
+interface Cell extends FieldOption {
+  /** What the cell builds, as the server names it. */
+  products: string[]
+}
+
+/** Loads the cells of a site and shift after a moment, as a server would; each cell carries what it builds. */
+async function loadCells(context: Record<string, unknown>): Promise<Cell[]> {
+  await new Promise(resolve => setTimeout(resolve, 600))
+  const site = SITES.find(option => option.value === context.site)
+  if (site === undefined || typeof context.shift !== 'string') return []
+  return [1, 2].map(index => ({
+    value: `${String(context.site)}-${context.shift}-c${index}`,
+    label: `${site.label} · ${context.shift} · cell ${index}`,
+    products: index === 1 ? ['Brackets', 'Hinges'] : ['Housings'],
+  }))
+}
+
+interface Assignment {
+  id: string
+  site: string | null
+  shift: string | null
+  line: string | null
+  cell: string | null
+  status: string | null
+  owner: string | null
+  due: string | null
+}
+
+const assignmentFields = defineFields<Assignment>([
+  {id: 'site', label: 'Site', type: 'select', editable: true, options: SITES},
+  {id: 'shift', label: 'Shift', type: 'select', editable: true, input: 'segmented', options: [{value: 'early', label: 'Early'}, {value: 'late', label: 'Late'}]},
+  {id: 'line', label: 'Line', type: 'select', editable: true, dependsOn: 'site', options: [], loadOptionsFor: loadLines},
+  {id: 'cell', label: 'Cell', type: 'select', editable: true, dependsOn: ['site', 'shift'], options: [], loadOptionsFor: loadCells},
+  {id: 'status', label: 'Status', type: 'select', editable: true, options: [{value: 'planned', label: 'Planned'}, {value: 'running', label: 'Running'}]},
+  {id: 'owner', label: 'Owner', type: 'select', editable: true, options: [{value: 'a', label: 'Shift lead'}, {value: 'b', label: 'Plant office'}]},
+  {id: 'due', label: 'Due', type: 'date', editable: true},
+])
+
+const assignment: Assignment = {id: 'A-12', site: 's1', shift: 'early', line: 's1-l2', cell: 's1-early-c1', status: 'planned', owner: 'a', due: '2026-12-04'}
+
+function AssignmentForm({children}: {children: (form: ReturnType<typeof useRecordForm<Assignment, Record<string, unknown>>>) => ReactNode}) {
+  const form = useRecordForm<Assignment, Record<string, unknown>>({
+    fields: assignmentFields,
+    record: assignment,
+    recordKey: assignment.id,
+    save: {mode: 'field', saveField: () => ({ok: true})},
+  })
+  return (
+    <Form form={form} className="flex max-w-xl flex-col gap-4">
+      {children(form)}
+    </Form>
+  )
+}
+
+/** Gap 142: a stored line and cell read by their labels before an input opens; the page reads the loaded cells with what they build. */
+export const StoredValueOfLoadedOptions: Story = {
+  name: 'Stored value of loaded options',
+  render: () => (
+    <AssignmentForm>
+      {form => {
+        const cells = form.optionsOf<Cell>('cell')
+        const chosen = cells.options.find(option => option.value === form.methods.getValues('cell'))
+        return (
+          <>
+            <RecordFields fields={['line', 'cell']} />
+            <p className="body-sm text-muted-foreground" data-testid="cell-products">
+              {cells.status === 'ready' ? `Builds: ${chosen?.products.join(', ') ?? '–'}` : 'Loading the cells…'}
+            </p>
+          </>
+        )
+      }}
+    </AssignmentForm>
+  ),
+}
+
+/** Gap 143: the cell depends on site and shift; it loads per combination and a change of either clears it. */
+export const SeveralDependencies: Story = {
+  name: 'Depends on several fields',
+  render: () => <AssignmentForm>{() => <RecordFields presentation="control" fields={['site', 'shift', 'cell']} />}</AssignmentForm>,
+}
+
+/** Gap 145: a row of chips states each reason once; a locked chip shows its reason as a tooltip. */
+export const ChipReasonsOnce: Story = {
+  name: 'Reasons of locked chips once',
+  render: () => (
+    <AssignmentForm>
+      {() => (
+        <RecordFields
+          layout="chips"
+          fields={[
+            {field: 'status', disabled: 'Set by the planning board.'},
+            {field: 'owner', disabled: 'Set by the planning board.'},
+            {field: 'due', disabled: 'The order fixes the date.'},
+            'site',
+          ]}
+        />
+      )}
+    </AssignmentForm>
+  ),
+}

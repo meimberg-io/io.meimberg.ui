@@ -99,6 +99,50 @@ describe('CollectionList groups', () => {
       expect(groupLabels()).toEqual(['Done', 'In progress', 'New'])
       expect(screen.getAllByText('Empty')).toHaveLength(2)
     })
+
+    it('sorts a missing group in among the groups of the rows in server mode without groups (gap 137)', () => {
+      const {collection} = setup({
+        props: {alwaysGroups: ['active']},
+        options: {mode: 'server', rows: tickets.filter(ticket => ticket.status !== 'active'), defaultSnapshot: {state: {sort: [{field: 'status', direction: 'asc'}]}}},
+      })
+      act(() => collection().setGrouping('status'))
+      // The rows arrive done, new, done: the groups keep that order, the missing one takes its place before Done.
+      expect(groupLabels()).toEqual(['In progress', 'Done', 'New'])
+    })
+
+    it('takes keys by field id only while the collection is grouped by that field (gap 138)', () => {
+      const {collection} = setup({
+        props: {alwaysGroups: {status: ['active']}, groupEmpty: () => 'Empty'},
+        options: {rows: tickets.filter(ticket => ticket.status !== 'active')},
+      })
+      act(() => collection().setGrouping('status'))
+      expect(groupLabels()).toEqual(['New', 'In progress', 'Done'])
+      act(() => collection().setGrouping('title'))
+      expect(screen.queryByText('Empty')).toBeNull()
+      expect(groupLabels()).not.toContain('active')
+    })
+  })
+
+  describe('counts under cursor paging (gap 136)', () => {
+    const inGroupOrder = [tickets[1]!, tickets[3]!, tickets[0]!, tickets[2]!]
+
+    it('counts the group of the last row as a lower bound while another cursor follows', () => {
+      setup({options: {mode: 'server', rows: inGroupOrder, nextCursor: 'c2', defaultSnapshot: {state: {grouping: 'status'}}}})
+      expect(within(group('Done')).getByText('2+')).toBeInTheDocument()
+      expect(within(group('Done')).getByText('At least 2 entries')).toBeInTheDocument()
+      expect(within(group('New')).getByText('1 entry')).toBeInTheDocument()
+    })
+
+    it('counts exactly after the last cursor and with the groups of the answer', () => {
+      const {unmount} = setup({options: {mode: 'server', rows: inGroupOrder, nextCursor: null, defaultSnapshot: {state: {grouping: 'status'}}}})
+      expect(within(group('Done')).getByText('2 entries')).toBeInTheDocument()
+      unmount()
+      setup({
+        props: {groups: [{key: 'new', label: 'New', count: 1}, {key: 'active', label: 'In progress', count: 1}, {key: 'done', label: 'Done', count: 7}]},
+        options: {mode: 'server', rows: inGroupOrder, nextCursor: 'c2', defaultSnapshot: {state: {grouping: 'status'}}},
+      })
+      expect(within(group('Done')).getByText('7 entries')).toBeInTheDocument()
+    })
   })
 
   describe('moving a row into another group (gap 101)', () => {

@@ -22,7 +22,9 @@
 // what the chip reads; the chip then opens the field's own input. A field whose
 // `visibleWhen` does not hold renders nothing. A `label` of the place names
 // the field in the error overview and in the hints of the fields depending on
-// it. `disabled` locks the input and puts its reason under it.
+// it. `disabled` locks the input and puts its reason under it; a chip shows
+// its reason as a tooltip as well, and in a row of chips (`ChipReasonsContext`)
+// the row states each reason once under the chips instead.
 
 import {
   createContext,
@@ -42,18 +44,19 @@ import {
 } from 'react'
 import {useWatch} from 'react-hook-form'
 import type {AnyRecordForm} from '../hooks/form-context'
-import {useCreatedOptions, useResolvedRecordForm} from '../hooks/form-context'
+import {useKnownOptions, useResolvedRecordForm} from '../hooks/form-context'
 import {useLabels} from '../i18n/context'
 import {fillLabel} from '../internal/collection/labels'
 import {editorKindOf} from '../internal/data-table/cell-edit'
 import {INLINE_FIELD_CONTAINER, INLINE_FIELD_FRAME} from '../internal/inline-field-frame'
-import {SaveStatus} from '../internal/record-title'
+import {DEFAULT_RECORD_TITLE_LABELS, SaveStatus} from '../internal/record-title'
 import {cn} from '../lib/cn'
 import {isMissingFieldValue} from '../lib/field-format'
-import {isFieldEditable, multilineRowsOf, numericInputOf, percentDisplayOf, type FieldDefinition} from '../lib/fields'
+import {dependencyIdsOf, fieldPlaceholderOf, isFieldEditable, multilineRowsOf, numericInputOf, percentDisplayOf, type FieldDefinition} from '../lib/fields'
 import {fieldAtPlacement, isFieldVisible, type FieldEditorContext, type FieldPlacement} from '../lib/form'
 import type {FieldSaveStatus, FormFieldBinding, RecordFieldLabels, RecordFieldProps} from '../lib/record-components'
 import {Skeleton} from '../ui/skeleton'
+import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/tooltip'
 import {FieldActions, FieldInput, fieldActionNow, withCreatedOptions} from './FieldInput'
 import {FieldValue} from './FieldValue'
 import {recordFormShared} from '../hooks/form-context'
@@ -64,11 +67,9 @@ export type {RecordFieldLabels, RecordFieldProps} from '../lib/record-components
 const RichTextField = lazy(() => import('./RichTextField').then(module => ({default: module.RichTextField})))
 
 export const DEFAULT_RECORD_FIELD_LABELS: RecordFieldLabels = {
-  saving: 'Saving…',
-  saved: 'Saved',
+  ...DEFAULT_RECORD_TITLE_LABELS,
   locked: 'Choose {field} first',
   cleared: 'Cleared because {field} changed',
-  edit: 'Edit {field}',
   moreActions: 'More actions',
   clear: 'Clear',
   today: 'Today',
@@ -130,6 +131,37 @@ const HIDDEN_LABEL = '[&>label]:sr-only'
 
 const EMPTY_CONTEXT: Record<string, unknown> = {}
 
+// --- Reasons of locked chips -------------------------------------------------------
+
+/**
+ * A row of chips that states the reason of each locked chip once under the chips: a chip registers its reason and
+ * is described by the element that states it.
+ */
+export interface ChipReasons {
+  /** Registers the reason of the chip `name`; returns the unregister. Stable for the row's lifetime. */
+  register: (name: string, reason: string) => () => void
+  /** The id of the element that states `reason`, once a chip registered it. */
+  idOf: (reason: string) => string | undefined
+}
+
+export const ChipReasonsContext = createContext<ChipReasons | null>(null)
+
+/** A locked chip with its reason as a tooltip; the wrapper takes the focus and the pointer the locked chip does not. */
+function LockedChip({reason, describedBy, children}: {reason: string; describedBy: string | undefined; children: ReactNode}) {
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span data-slot="locked-chip" tabIndex={0} aria-describedby={describedBy} className="inline-flex max-w-full rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {children}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{reason}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+}
+
 /**
  * Registers the label a place gives a field, so the error overview and the hints of the fields depending on it
  * name it as the page does. Set while rendering, so a field placed after it reads it in the same pass.
@@ -157,10 +189,16 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
   if (field === undefined) throw new Error(`No field "${name}" among the fields of the form.`)
   usePlacedLabel(form, name, placement.label)
   const values = useWatch({control: form.methods.control, disabled: field.visibleWhen === undefined}) as Record<string, unknown> | undefined
-  if (field.visibleWhen !== undefined && !isFieldVisible(field, values ?? (form.methods.getValues() as Record<string, unknown>))) return null
+  const visible = field.visibleWhen === undefined || isFieldVisible(field, values ?? (form.methods.getValues() as Record<string, unknown>))
   const editable = mode === 'edit' || (mode === 'auto' && placement.readOnly !== true && editsField(field, form.record, scope))
   const disabledReason = typeof placement.disabled === 'string' && placement.disabled !== '' ? placement.disabled : undefined
   const chip = (placement.appearance ?? 'field') === 'chip'
+  const chipReasons = useContext(ChipReasonsContext)
+  // In a row of chips the row states the reason of a locked chip, once for every chip it locks.
+  const rowReason = visible && chip && editable && chipReasons !== null ? disabledReason : undefined
+  const registerReason = chipReasons?.register
+  useLayoutEffect(() => (rowReason === undefined || registerReason === undefined ? undefined : registerReason(name, rowReason)), [registerReason, name, rowReason])
+  if (!visible) return null
   const shown = presentation ?? (form.saveMode === 'field' ? 'quiet' : 'control')
   const quiet = editable && !chip && shown === 'quiet' && hasQuietForm(field)
   const hiddenLabel = placement.labelHidden === true
@@ -175,11 +213,22 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
       description={placement.description}
       className={cn(chip ? CHIP_FRAME : inline && INLINE_FIELD_FRAME, hiddenLabel && HIDDEN_LABEL, !inline && className)}
       disabled={editable && Boolean(placement.disabled)}
-      note={editable ? disabledReason : undefined}
+      note={editable && rowReason === undefined ? disabledReason : undefined}
       labels={l}
     >
       {binding => (
-        <RecordFieldBody form={form} field={fieldAtPlacement(field, placement)} binding={binding} placement={placement} editable={editable} quiet={quiet} chip={chip} labels={l} />
+        <RecordFieldBody
+          form={form}
+          field={fieldAtPlacement(field, placement)}
+          binding={binding}
+          placement={placement}
+          editable={editable}
+          quiet={quiet}
+          chip={chip}
+          lockedReason={chip && editable ? disabledReason : undefined}
+          reasonId={rowReason === undefined ? undefined : chipReasons?.idOf(rowReason)}
+          labels={l}
+        />
       )}
     </FormField>
   )
@@ -199,23 +248,31 @@ interface RecordFieldBodyProps {
   editable: boolean
   quiet: boolean
   chip: boolean
+  /** A locked chip: the reason it shows as a tooltip. */
+  lockedReason: string | undefined
+  /** In a row of chips: the id of the element that states the reason under the row. */
+  reasonId: string | undefined
   labels: RecordFieldLabels
   /** Set by `FormField` on its only child: the id its label points to. */
   id?: string
 }
 
-function RecordFieldBody({form, field: definition, binding, placement, editable, quiet, chip, labels: l, id: frameId}: RecordFieldBodyProps) {
+function RecordFieldBody({form, field: definition, binding, placement: givenPlacement, editable, quiet, chip, lockedReason, reasonId, labels: l, id: frameId}: RecordFieldBodyProps) {
   const contextId = useFormFieldId()
   const messageId = useFormFieldMessageId()
   const id = frameId ?? contextId
   const valueId = useId()
   const editId = useId()
   const {name, value} = binding
-  // Options the field created through `create` name its values in the text as well.
-  const field = withCreatedOptions(definition, useCreatedOptions(form, name).options)
+  // Options the field created through `create` or loaded through `loadOptionsFor` name its values in the text as well.
+  const field = withCreatedOptions(definition, useKnownOptions(form, name))
   const control = form.methods.control
-  const dependency = useWatch({control, name: field.dependsOn ?? name, disabled: field.dependsOn === undefined})
-  const context = field.dependsOn === undefined ? EMPTY_CONTEXT : {[field.dependsOn]: dependency}
+  const dependencies = dependencyIdsOf(field)
+  const dependencyValues = useWatch({control, name: (dependencies.length === 0 ? [name] : dependencies) as string[], disabled: dependencies.length === 0}) as unknown[]
+  const context = dependencies.length === 0 ? EMPTY_CONTEXT : Object.fromEntries(dependencies.map((id, index) => [id, dependencyValues[index]]))
+  // The empty text of the place, else of the definition.
+  const placeholder = givenPlacement.placeholder ?? fieldPlaceholderOf(definition, form.record)
+  const placement = placeholder === givenPlacement.placeholder ? givenPlacement : {...givenPlacement, placeholder}
   const fieldMode = form.saveMode === 'field'
   const status: FieldSaveStatus = fieldMode ? form.fieldStatus(name) : 'idle'
 
@@ -362,36 +419,44 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
 
   if (chip) {
     const shown = placement.display !== undefined && !isMissingFieldValue(value) ? placement.display({field, value, record: form.record}) : undefined
+    const describedBy = [messageId, reasonId].filter(Boolean).join(' ') || undefined
+    const chipControl = placement.editor ? (
+      // The app's editor is the chip: it renders its own trigger and calls `onCommit` when the user is done.
+      <div ref={setInputRef} tabIndex={-1} data-slot="chip-editor" className="inline-flex max-w-full outline-none" onFocus={focusFirstControl}>
+        <CustomEditor render={placement.editor} context={editorContext} />
+      </div>
+    ) : (
+      <FieldInput
+        ref={setInputRef}
+        field={definition}
+        name={name}
+        id={id}
+        appearance="chip"
+        value={value}
+        onChange={binding.onChange}
+        onCommit={commit}
+        context={context}
+        disabled={binding.disabled}
+        invalid={binding.invalid}
+        placeholder={placement.placeholder}
+        today={form.today}
+        actions={placement.actions}
+        menuActions={placement.menuActions}
+        values={form.methods.getValues() as Record<string, unknown>}
+        record={form.record}
+        chipDisplay={shown}
+        aria-describedby={describedBy}
+        labels={l}
+      />
+    )
     return (
       <div data-slot="record-field" data-state="chip" className="inline-flex max-w-full items-center gap-1">
-        {placement.editor ? (
-          // The app's editor is the chip: it renders its own trigger and calls `onCommit` when the user is done.
-          <div ref={setInputRef} tabIndex={-1} data-slot="chip-editor" className="inline-flex max-w-full outline-none" onFocus={focusFirstControl}>
-            <CustomEditor render={placement.editor} context={editorContext} />
-          </div>
+        {lockedReason === undefined ? (
+          chipControl
         ) : (
-          <FieldInput
-            ref={setInputRef}
-            field={definition}
-            name={name}
-            id={id}
-            appearance="chip"
-            value={value}
-            onChange={binding.onChange}
-            onCommit={commit}
-            context={context}
-            disabled={binding.disabled}
-            invalid={binding.invalid}
-            placeholder={placement.placeholder}
-            today={form.today}
-            actions={placement.actions}
-            menuActions={placement.menuActions}
-            values={form.methods.getValues() as Record<string, unknown>}
-            record={form.record}
-            chipDisplay={shown}
-            aria-describedby={messageId}
-            labels={l}
-          />
+          <LockedChip reason={lockedReason} describedBy={describedBy}>
+            {chipControl}
+          </LockedChip>
         )}
         {suffix}
         {statusElement}

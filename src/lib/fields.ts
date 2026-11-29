@@ -163,16 +163,23 @@ interface FieldBase<Row> {
   /** Whether the value may be changed in place. Default false. */
   editable?: boolean | ((row: Row) => boolean)
   /**
-   * Id of the field this one depends on: locked until that field has a value. In a form, a change of that field
-   * checks this field's value with `isValidFor` and clears it when it no longer holds (R-27).
+   * Id of the field this one depends on, or the ids of several: locked until each of them has a value. In a form, a
+   * change of any of them checks this field's value with `isValidFor` and clears it when it no longer holds (R-27).
+   * `optionsFor`, `loadOptionsFor`, `loadOptions` and `isValidFor` receive the value of every one of them by its id.
    */
-  dependsOn?: string
+  dependsOn?: string | readonly string[]
   /**
-   * Whether a value of this field still holds once the field it depends on has changed. `context` holds the value
-   * of that field by its id. Default: a `select` or `multiSelect` keeps what is among `optionsFor(context)`; every
-   * other field is cleared on such a change. An empty value always holds.
+   * Whether a value of this field still holds once a field it depends on has changed. `context` holds the value of
+   * every field it depends on by its id. Default: a `select` or `multiSelect` keeps what is among
+   * `optionsFor(context)`; every other field is cleared on such a change. An empty value always holds.
    */
   isValidFor?: (value: unknown, context: Record<string, unknown>) => boolean
+  /**
+   * In a form: the empty text of the field, the placeholder of its input and what an empty value reads as where it
+   * reads in a form, e.g. "Untitled" at an editable title (`titleField`). A function receives the record
+   * (`undefined` in a form that creates one). The `placeholder` of a place wins. Tables and filters ignore it.
+   */
+  placeholder?: string | ((row: Row | undefined) => string | undefined)
   /** Column width in px. */
   width?: number
   minWidth?: number
@@ -203,6 +210,13 @@ interface FieldBase<Row> {
   filterValues?: readonly string[]
   /** The most values one condition on the field names (`in`, `notIn`, `all`), e.g. 1 for a server that matches one. */
   maxValues?: number
+  /**
+   * Where the conditions on the field belong. `view` (default): to the view, as every part of the state. `page`: to
+   * the page, which is about what they select, e.g. the tags a page of tagged contents shows. Such a condition makes
+   * the state no deviation from the view (`dirty`), stays when the user goes back to the view or switches views,
+   * and is no part of a view the user saves; the address and the filter row carry it as any other.
+   */
+  filterScope?: 'view' | 'page'
   /**
    * When a pinned filter of the field stands in the toolbar. `matches`: only while one of its values would keep a
    * row, counted over the rows in client mode and read from `filterCounts` in server mode; a chip without rows is
@@ -375,9 +389,9 @@ export interface SelectFieldDefinition<Row> extends FieldBase<Row> {
   type: 'select' | 'multiSelect'
   options: FieldOption[]
   /**
-   * The options while the field this one depends on (`dependsOn`) holds `context`, e.g. the lists of one area.
-   * In a form `context` holds that field's value, in a filter the values its conditions select (`in`, `eq`, `is`).
-   * Default `options`.
+   * The options while the fields this one depends on (`dependsOn`) hold `context`, e.g. the lists of one area.
+   * In a form `context` holds each such field's value by its id, in a filter the values its conditions select
+   * (`in`, `eq`, `is`). Default `options`.
    *
    * `options` holds every value the field can take, and `optionsFor` returns a subset of it: a cell, a chip, a
    * group header and the description of a filter name a value through `options`, without a context. Outside
@@ -399,14 +413,17 @@ export interface SelectFieldDefinition<Row> extends FieldBase<Row> {
    */
   input?: 'list' | 'tags' | 'segmented'
   /**
-   * Loads the options in a form while the field this one depends on holds `context`, e.g. the lists of one account
-   * from the server. It runs when the input opens and again for another `context`; the input shows loading, an
-   * empty answer and an error with retry. The value stays the option's `value`. Without `isValidFor` a change of
-   * the field it depends on clears the value. `options` keeps naming the values the app knows, e.g. for cells.
+   * Loads the options in a form while the fields this one depends on hold `context`, e.g. the lists of one account
+   * from the server. It runs when the input opens, at once while the field holds a value that none of the options
+   * known so far names (so a stored value reads by its label), and again for another `context`, once per context
+   * and form; the input shows loading, an empty answer and an error with retry. The value stays the option's
+   * `value`. Without `isValidFor` a change of a field it depends on clears the value. `options` keeps naming the
+   * values the app knows, e.g. for cells. The form lends the loaded options, with every property of the app's own,
+   * through `optionsOf`.
    */
   loadOptionsFor?: (context: Record<string, unknown>, options: {signal: AbortSignal}) => Promise<FieldOption[]>
   /**
-   * `select` with `dependsOn`: when the field it depends on changes and this field holds no value that still holds,
+   * `select` with `dependsOn`: when a field it depends on changes and this field holds no value that still holds,
    * the only option `optionsFor` leaves is chosen. Default false.
    */
   selectOnlyOption?: boolean
@@ -415,7 +432,7 @@ export interface SelectFieldDefinition<Row> extends FieldBase<Row> {
 export interface ReferenceFieldDefinition<Row> extends FieldBase<Row> {
   type: 'reference' | 'person'
   /**
-   * Searches the candidates on the server. `context` holds the field this one depends on by its id: in a form its
+   * Searches the candidates on the server. `context` holds each field this one depends on by its id: in a form its
    * value, in a filter the values of its condition.
    */
   loadOptions?: (query: string, context: Record<string, unknown>) => Promise<FieldReference[]>
@@ -481,8 +498,20 @@ export interface FilesFieldDefinition<Row> extends FieldBase<Row> {
    * them, e.g. in a `FormData`. The value is then `(FieldFile | File)[]`; `upload` is not used.
    */
   deferred?: boolean
-  /** Shows the files as images: `image` a thumbnail per file, `avatar` one round picture with change and remove. */
+  /**
+   * Shows the files as images: `image` a thumbnail per file, `avatar` one round picture with change and remove. A
+   * file with a `url` and no `type` then counts as an image, e.g. a picture served from an address without an
+   * extension; a file whose `type` is no image never does.
+   */
   preview?: 'image' | 'avatar'
+  /** `false`: the field offers no remove, e.g. where the server can replace a picture but not delete it. Default true. */
+  removable?: boolean
+  /**
+   * `preview: 'avatar'`: the name whose initials stand in the round picture while there is none, coloured as
+   * `Avatar` colours them; a function receives the record (`undefined` in a form that creates one). Without it an
+   * image icon stands.
+   */
+  avatarName?: string | ((row: Row | undefined) => string | undefined)
 }
 
 /** The value is a colour as a hex string, `#rrggbb`. */
@@ -637,7 +666,7 @@ export function filterPresentationOf<Row>(field: FieldDefinition<Row>): FieldFil
 const reportedOptions = new Set<string>()
 
 /**
- * The options of a `select` or `multiSelect` field while the field it depends on holds `context`: what `optionsFor`
+ * The options of a `select` or `multiSelect` field while the fields it depends on hold `context`: what `optionsFor`
  * returns, else `options`; empty for any other field. Outside production an option that is not among `options`
  * is reported once per field and value.
  */
@@ -658,6 +687,22 @@ export function optionsForContext<Row>(field: FieldDefinition<Row>, context: Rec
     }
   }
   return options
+}
+
+const NO_DEPENDENCIES: readonly string[] = []
+
+/** The ids of the fields `field` depends on (`dependsOn`), in order; empty for a field that depends on none. */
+export function dependencyIdsOf<Row>(field: FieldDefinition<Row>): readonly string[] {
+  const {dependsOn} = field
+  if (dependsOn === undefined) return NO_DEPENDENCIES
+  return typeof dependsOn === 'string' ? [dependsOn] : dependsOn
+}
+
+/** The empty text of a field for `row`: its `placeholder`, the function's answer for a function; `undefined` without one. */
+export function fieldPlaceholderOf<Row>(field: FieldDefinition<Row>, row: Row | undefined): string | undefined {
+  const {placeholder} = field
+  const text = typeof placeholder === 'function' ? placeholder(row) : placeholder
+  return text === undefined || text === '' ? undefined : text
 }
 
 /** Whether the field may be a column; `false` only with `column: false`. */

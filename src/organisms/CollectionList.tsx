@@ -10,7 +10,8 @@
 // is the default. With `rowForm` a row's bound fields edit and save that row.
 //
 // With `onRowGroupChange` a row moves into another group by drag and drop or
-// through "Move to" in its menu.
+// through "Move to" in its menu. With `rowDraggable` rows are dragged onto
+// targets of the app, whatever the grouping.
 
 import type {ReactNode} from 'react'
 import {useListPageContext} from '../hooks/list-page-context'
@@ -20,7 +21,7 @@ import {useLabels} from '../i18n/context'
 import type {AlwaysGroups} from '../internal/data-table/list-model'
 import type {DataTableGroupLabelContext, DataTableServerGroup} from '../internal/data-table/types'
 import {defaultRowListLabels} from '../internal/record-list/labels'
-import type {RowFormSpec, RowListItemContext} from '../internal/record-list/types'
+import type {RowDragProps, RowFormSpec, RowListItemContext} from '../internal/record-list/types'
 import {useCollectionRecords, type RowGroupChange} from '../internal/record-list/use-collection-records'
 import {RecordList} from '../internal/record-list/RecordList'
 import {useRowForm} from '../internal/record-list/use-row-form'
@@ -28,8 +29,10 @@ import type {RowListLabels} from './RowList'
 
 export type {AlwaysGroups} from '../internal/data-table/list-model'
 export type {RowGroupChange} from '../internal/record-list/use-collection-records'
+export {ROW_DRAG_TYPE} from '../internal/record-list/types'
+export type {RowDrag, RowDragEnd, RowDragProps, RowDragStart} from '../internal/record-list/types'
 
-export interface CollectionListProps<Row> {
+export interface CollectionListProps<Row> extends RowDragProps<Row> {
   /** The content of one row; domain-specific and therefore the app's. */
   renderRow: (row: Row, context: RowListItemContext<Row>) => ReactNode
   /**
@@ -62,8 +65,9 @@ export interface CollectionListProps<Row> {
   rowForm?: RowFormSpec<Row>
   /**
    * Groups that stand also without rows, by key of the grouping field; `true` for every group the field can form
-   * without rows (the options of a `select`, yes and no, the `options` of a reference, the `due` groups). A missing
-   * group takes its place in the order of the field; in server mode it comes after the groups of the answer.
+   * without rows (the options of a `select`, yes and no, the `options` of a reference, the `due` groups). By field id,
+   * e.g. `{focus: ['true']}`, the keys hold only while the collection is grouped by that field. A missing group takes
+   * its place in the order of the field; with the `groups` of a server answer it comes after them.
    */
   alwaysGroups?: AlwaysGroups
   /** What an expanded group without rows shows under its header, e.g. how an entry gets there. */
@@ -100,6 +104,9 @@ export function CollectionList<Row>({
   alwaysGroups,
   groupEmpty,
   onRowGroupChange,
+  rowDraggable,
+  onRowDragStart,
+  onRowDragEnd,
   empty,
   emptyAll,
   rowForm,
@@ -130,7 +137,19 @@ export function CollectionList<Row>({
   const boundRows = useRowForm(rowForm)
   return (
     <div data-slot="collection-list" data-density={density} className={cn(height === 'fill' && 'flex h-full min-h-0 flex-col', className)}>
-      <RecordList<Row> {...records} {...name} layout="rows" slot="row-list" labels={l} renderItem={renderRow} maxHeight={height} rowForm={boundRows} />
+      <RecordList<Row>
+        {...records}
+        {...name}
+        layout="rows"
+        slot="row-list"
+        labels={l}
+        renderItem={renderRow}
+        maxHeight={height}
+        rowForm={boundRows}
+        rowDraggable={rowDraggable}
+        onRowDragStart={onRowDragStart}
+        onRowDragEnd={onRowDragEnd}
+      />
     </div>
   )
 }

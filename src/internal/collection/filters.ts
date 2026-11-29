@@ -5,7 +5,7 @@
 import {describeFilter, filterOperators, removeFilter, setFilter, toggleFilterValue} from '../../lib/collection'
 import type {FilterCondition, FilterDescription, FilterOperator, FilterOperatorLabels} from '../../lib/collection'
 import {filterOperatorGroup, isSameFilterSet} from '../../lib/collection-state'
-import {getFieldReference, getFieldValue} from '../../lib/fields'
+import {dependencyIdsOf, getFieldReference, getFieldValue} from '../../lib/fields'
 import type {FieldDefinition, FieldReference} from '../../lib/fields'
 import type {DateRangePresetLabels} from '../../atoms/DateRangePicker'
 
@@ -13,16 +13,17 @@ export function filterableFields<Row>(fields: FieldDefinition<Row>[]): FieldDefi
   return fields.filter(field => filterOperators(field).length > 0)
 }
 
-/** The field a filter waits for: set when `field.dependsOn` names a field that carries no condition. */
+/** The field a filter waits for: the first field `field.dependsOn` names that carries no condition. */
 export function lockingField<Row>(
   field: FieldDefinition<Row>,
   fields: FieldDefinition<Row>[],
   filters: FilterCondition[],
 ): FieldDefinition<Row> | null {
-  if (field.dependsOn === undefined) return null
-  const parent = fields.find(candidate => candidate.id === field.dependsOn)
-  if (parent === undefined) return null
-  return filters.some(condition => condition.field === parent.id) ? null : parent
+  for (const id of dependencyIdsOf(field)) {
+    const parent = fields.find(candidate => candidate.id === id)
+    if (parent !== undefined && !filters.some(condition => condition.field === parent.id)) return parent
+  }
+  return null
 }
 
 function conditionsKey(filters: FilterCondition[], fieldId: string): string {
@@ -30,8 +31,8 @@ function conditionsKey(filters: FilterCondition[], fieldId: string): string {
 }
 
 /**
- * `next` without the conditions of every field whose `dependsOn` field carries
- * other conditions in `next` than in `previous`. Follows chains of dependencies.
+ * `next` without the conditions of every field one of whose `dependsOn` fields
+ * carries other conditions in `next` than in `previous`. Follows chains of dependencies.
  */
 export function dropDependentFilters<Row>(
   fields: FieldDefinition<Row>[],
@@ -45,9 +46,8 @@ export function dropDependentFilters<Row>(
       fields
         .filter(
           field =>
-            field.dependsOn !== undefined &&
             current.some(condition => condition.field === field.id) &&
-            conditionsKey(previous, field.dependsOn) !== conditionsKey(current, field.dependsOn),
+            dependencyIdsOf(field).some(id => conditionsKey(previous, id) !== conditionsKey(current, id)),
         )
         .map(field => field.id),
     )

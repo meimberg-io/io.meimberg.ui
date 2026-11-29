@@ -3,14 +3,17 @@ import {getWorkOrderId, makeServerExample, makeWorkOrder, workOrderFields, type 
 import {
   NO_GROUP_KEY,
   aggregateFields,
+  alwaysGroupKeysOf,
   buildClientGroups,
   buildServerGroups,
   flattenItems,
   getGroupKey,
   groupItemKey,
+  markAlwaysGroups,
   indexItemsByKey,
   rowItemKey,
   rowItems,
+  withAlwaysGroups,
 } from './list-model'
 
 const status = workOrderFields.find(field => field.id === 'status')!
@@ -161,5 +164,26 @@ describe('flattenItems', () => {
     const bigGroups = buildClientGroups(many, status, [], {collator, direction: 'asc'})
     const items = flattenItems(many, bigGroups, getWorkOrderId, new Set(['done']))
     expect(items).toHaveLength(5_000 + 2)
+  })
+})
+
+describe('groups that stand without rows (gaps 137, 138)', () => {
+  it('reads the keys for the grouping field from the keys of every field or from the entry of the field', () => {
+    expect(alwaysGroupKeysOf(undefined, 'status')).toBeUndefined()
+    expect(alwaysGroupKeysOf(true, 'status')).toBe(true)
+    expect(alwaysGroupKeysOf(['open'], 'status')).toEqual(['open'])
+    expect(alwaysGroupKeysOf({status: ['open'], owner: true}, 'status')).toEqual(['open'])
+    expect(alwaysGroupKeysOf({owner: true}, 'status')).toBeUndefined()
+  })
+
+  it('adds the groups of the grouping field only and marks only its keys in a server answer', () => {
+    const groups = buildClientGroups(rows, status, [], {collator, direction: 'asc'})
+    const always = {status: ['blocked']}
+    expect(withAlwaysGroups(groups, status, always, [], {collator, direction: 'asc', order: 'sorted'}).map(group => group.key)).toContain('blocked')
+    expect(withAlwaysGroups(groups, status, {owner: true}, [], {collator, direction: 'asc', order: 'sorted'})).toEqual(groups)
+    const open = {key: 'open', label: 'Open', count: 1}
+    const blocked = {key: 'blocked', label: 'Blocked', count: 0}
+    expect(markAlwaysGroups([open, blocked], always, 'status')).toEqual([open, {...blocked, always: true}])
+    expect(markAlwaysGroups([open], always, 'owner')).toEqual([open])
   })
 })

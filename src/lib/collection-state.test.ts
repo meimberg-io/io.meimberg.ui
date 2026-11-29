@@ -155,6 +155,16 @@ describe('diffState', () => {
     expect(isStateDirty(state({columns: [...columns, 'derived']}), state({columns: null}), {fields: withHidden})).toBe(true)
   })
 
+  it('leaves out the conditions on a field whose filters belong to the page (gap 140)', () => {
+    const tag: FilterCondition = {field: 'tags', operator: 'all', values: ['print']}
+    const other: FilterCondition = {field: 'status', operator: 'in', values: ['open']}
+    const withPage = [...fields, {id: 'tags', label: 'Tags', type: 'text' as const, filterScope: 'page' as const}]
+    expect(isStateDirty(state({filters: [tag]}), state(), {fields: withPage})).toBe(false)
+    expect(isStateDirty(state({filters: [tag, other]}), state({filters: [other]}), {fields: withPage})).toBe(false)
+    expect(isStateDirty(state({filters: [tag]}), state(), {fields})).toBe(true)
+    expect(isStateDirty(state({filters: [tag, other]}), state(), {fields: withPage})).toBe(true)
+  })
+
   it('compares display options by key', () => {
     expect(isStateDirty(state({display: {a: '1', b: '2'}}), state({display: {b: '2', a: '1'}}))).toBe(false)
     expect(isStateDirty(state({display: {a: '1'}}), state({display: {a: '1', b: '2'}}))).toBe(true)

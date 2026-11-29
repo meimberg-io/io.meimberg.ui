@@ -14,7 +14,9 @@
 //
 // With `groupMove` an entry can change its group: dragged onto another group,
 // which the list highlights while the entry is over it, or through "Move to"
-// in its menu, the way the keyboard and assistive technology take.
+// in its menu, the way the keyboard and assistive technology take. With
+// `rowDraggable` entries are dragged onto targets of the app as well; the drag
+// carries the row id as `text/plain` and as `ROW_DRAG_TYPE`.
 
 import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
 import {Badge} from '../../atoms/Badge'
@@ -32,7 +34,7 @@ import {useHasLayout} from '../collection/use-has-layout'
 import {contextMenuActions} from '../data-table/BodyRows'
 import {isNavigationKey, nextIndex} from '../data-table/keyboard'
 import {LoadingLine} from '../data-table/LoadingLine'
-import {rowCountLabel} from '../data-table/labels'
+import {groupCountLabel} from '../data-table/labels'
 import {
   flattenItems,
   focusableIndex,
@@ -54,7 +56,7 @@ import {useVirtualRows} from '../data-table/virtual'
 import {DefaultRowLink, followRowLink, ROW_LINK_SLOT, rowLinkClick} from '../row-link'
 import type {RowListLabels} from './labels'
 import {RowFormScope} from './RowFormScope'
-import type {RecordListBaseProps, RowListGroup, RowListGroupLabelContext, RowListItemContext} from './types'
+import {ROW_DRAG_TYPE, type RecordListBaseProps, type RowListGroup, type RowListGroupLabelContext, type RowListItemContext} from './types'
 
 const SKELETON_ENTRIES = 6
 /** Widths of the placeholders of a flow, so the skeleton wraps like words. */
@@ -233,13 +235,13 @@ interface EntryShared<Row> {
   weightStep: (row: Row) => number
   /** Ids of the rows whose move into another group has not settled yet. */
   moving: ReadonlySet<string>
-  /** The row being dragged onto another group. */
+  /** The row being dragged. */
   draggedRow: Row | null
-  /** The drag of an entry onto another group; `undefined` while no entry can change its group. */
+  /** The drag of an entry; `undefined` while no entry can be dragged. */
   drag?: {
     canDrag: (row: Row) => boolean
-    start: (item: RowItem<Row>) => void
-    end: () => void
+    start: (item: RowItem<Row>, dataTransfer: DataTransfer) => void
+    end: (item: RowItem<Row>, dropped: boolean) => void
   }
   props: Pick<
     RecordListProps<Row>,
@@ -395,10 +397,16 @@ function Entry<Row>({
           if (event.target !== event.currentTarget) return
           event.dataTransfer.effectAllowed = 'move'
           event.dataTransfer.setData('text/plain', item.id)
-          drag?.start(item)
+          event.dataTransfer.setData(ROW_DRAG_TYPE, item.id)
+          drag?.start(item, event.dataTransfer)
         }
       : undefined,
-    onDragEnd: draggable ? () => drag?.end() : undefined,
+    onDragEnd: draggable
+      ? (event: DragEvent<HTMLElement>) => {
+          if (event.target !== event.currentTarget) return
+          drag?.end(item, event.dataTransfer.dropEffect !== 'none')
+        }
+      : undefined,
     onFocus: () => onActivate(item.key),
     onClick,
   }
@@ -537,8 +545,8 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
         {label}
       </Label>
       <Badge compact>
-        <span aria-hidden>{item.group.count}</span>
-        <span className="sr-only">{rowCountLabel(labels, item.group.count)}</span>
+        <span aria-hidden>{item.group.partial === true ? `${item.group.count}+` : item.group.count}</span>
+        <span className="sr-only">{groupCountLabel(labels, item.group.count, item.group.partial)}</span>
       </Badge>
       {description && (
         <span id={descriptionId} data-slot="group-description" className="min-w-0 truncate body-sm font-normal text-muted-foreground">
@@ -620,7 +628,10 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
     return (group === undefined ? undefined : props.groupTileWidth?.(group)) ?? minTileWidth
   }
   const groupModels = useMemo<GroupModel<Row>[] | null>(
-    () => (groups ? groups.map(group => ({key: group.key, rows: group.rows, count: group.count ?? group.rows.length, aggregates: {}})) : null),
+    () =>
+      groups
+        ? groups.map(group => ({key: group.key, rows: group.rows, count: group.count ?? group.rows.length, aggregates: {}, ...(group.partial === true ? {partial: true} : {})}))
+        : null,
     [groups],
   )
   const [collapsed, setCollapsed] = useControllable<string[]>(props.collapsedGroups, props.onCollapsedGroupsChange, [])
@@ -703,19 +714,54 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
       }
     : ownRowActions
   const listProps = rowActions === ownRowActions ? props : {...props, rowActions}
-  const drag: EntryShared<Row>['drag'] = movable
-    ? {
-        canDrag: row => groupMove.canMove(row),
-        start: item => {
-          const from = groupKeyOfRow.get(item.row)
-          if (from !== undefined) setDragging({row: item.row, from})
-        },
-        end: () => {
-          setDragging(null)
-          setDropKey(null)
-        },
-      }
-    : undefined
+  // An entry is dragged onto another group of the list, onto a target of the app, or both.
+  const {rowDraggable, onRowDragStart, onRowDragEnd} = props
+  const [draggedRow, setDraggedRow] = useState<Row | null>(null)
+  const canMoveRow = (row: Row) => movable && groupMove.canMove(row)
+  const ownDraggable = (row: Row) => (typeof rowDraggable === 'function' ? rowDraggable(row) : rowDraggable === true)
+  // Ends the drag under way once. An entry that leaves the list on its drop, e.g. handed to a target of the app, gets
+  // no `dragend` of the browser any more: a drop anywhere on the page ends its drag then.
+  const endDrag = useRef<{finish: (dropped: boolean) => void; detach: () => void} | null>(null)
+  const latestDragEnd = useRef(onRowDragEnd)
+  useLayoutEffect(() => {
+    latestDragEnd.current = onRowDragEnd
+  })
+  useEffect(
+    () => () => {
+      endDrag.current?.detach()
+      endDrag.current = null
+    },
+    [],
+  )
+  const drag: EntryShared<Row>['drag'] =
+    movable || (rowDraggable !== undefined && rowDraggable !== false)
+      ? {
+          canDrag: row => canMoveRow(row) || ownDraggable(row),
+          start: (item, dataTransfer) => {
+            setDraggedRow(item.row)
+            const from = groupKeyOfRow.get(item.row)
+            if (canMoveRow(item.row) && from !== undefined) setDragging({row: item.row, from})
+            endDrag.current?.detach()
+            const onPageDrop = () => setTimeout(() => current.finish(true))
+            const current = {
+              detach: () => window.removeEventListener('drop', onPageDrop, true),
+              finish: (dropped: boolean) => {
+                current.detach()
+                if (endDrag.current !== current) return
+                endDrag.current = null
+                setDraggedRow(null)
+                setDragging(null)
+                setDropKey(null)
+                latestDragEnd.current?.({row: item.row, id: item.id, dropped})
+              },
+            }
+            endDrag.current = current
+            window.addEventListener('drop', onPageDrop, true)
+            onRowDragStart?.({row: item.row, id: item.id, dataTransfer})
+          },
+          end: (_, dropped) => endDrag.current?.finish(dropped),
+        }
+      : undefined
   const dropTarget = (groupKey: string) => {
     if (dragging === null || !accepts(dragging.row, groupKey)) return {}
     return {
@@ -894,7 +940,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
     onActivate: setActiveKey,
     weightStep,
     moving,
-    draggedRow: dragging?.row ?? null,
+    draggedRow,
     drag,
     props: listProps,
   }

@@ -104,9 +104,29 @@ export interface StateComparisonOptions {
   /**
    * The collection's fields in definition order. With them a column list
    * naming every field that may be a column (`column` is not `false`) in that
-   * order equals `columns: null`; without them `null` only equals `null`.
+   * order equals `columns: null`; without them `null` only equals `null`. The
+   * conditions on a field with `filterScope: 'page'` are compared on neither side.
    */
-  fields?: readonly {id: string; column?: false}[]
+  fields?: readonly {id: string; column?: false; filterScope?: 'view' | 'page'}[]
+}
+
+/** The ids of the fields whose conditions belong to the page, not to the view (`filterScope: 'page'`). */
+export function pageFilterFieldIds(fields: readonly {id: string; filterScope?: 'view' | 'page'}[] | undefined): ReadonlySet<string> {
+  return new Set((fields ?? []).filter(field => field.filterScope === 'page').map(field => field.id))
+}
+
+/** `filters` without the conditions on the fields of `pageFields`. */
+export function withoutPageFilters(filters: readonly FilterCondition[], pageFields: ReadonlySet<string>): FilterCondition[] {
+  return pageFields.size === 0 ? [...filters] : filters.filter(condition => !pageFields.has(condition.field))
+}
+
+/**
+ * The conditions of a view, `viewFilters`, with the conditions of the page from `current` in place of the view's on
+ * those fields: what the filters are after going to a view while the page keeps what it is about.
+ */
+export function withPageFilters(viewFilters: readonly FilterCondition[], current: readonly FilterCondition[], pageFields: ReadonlySet<string>): FilterCondition[] {
+  if (pageFields.size === 0) return [...viewFilters]
+  return [...withoutPageFilters(viewFilters, pageFields), ...current.filter(condition => pageFields.has(condition.field))]
 }
 
 /**
@@ -119,8 +139,9 @@ export function diffState(
   options: StateComparisonOptions = {},
 ): Partial<CollectionState> {
   const allColumns = options.fields?.filter(field => field.column !== false).map(field => field.id)
+  const pageFields = pageFilterFieldIds(options.fields)
   const same: Record<(typeof STATE_KEYS)[number], boolean> = {
-    filters: sameFilters(state.filters, base.filters),
+    filters: sameFilters(withoutPageFilters(state.filters, pageFields), withoutPageFilters(base.filters, pageFields)),
     search: state.search === base.search,
     sort: sameSort(state.sort, base.sort),
     grouping: state.grouping === base.grouping,
@@ -230,15 +251,19 @@ export function isFilterValid<Row>(condition: FilterCondition, field: FieldDefin
 const SELECTING_OPERATORS = new Set<FilterOperator>(['in', 'all', 'eq', 'is'])
 
 /**
- * What the field `dependsOn` names selects in the filters, by its id: the values of its `in`, `all`, `eq` and `is`
- * conditions, as `optionsFor` and `loadOptions` of the dependent field receive it (R-04). `null` when it selects
- * nothing, e.g. with only `notIn`, `empty` or `notEmpty`, or carries no condition: every option stays possible.
+ * What the fields `dependsOn` names select in the filters, each by its id: the values of its `in`, `all`, `eq` and
+ * `is` conditions, as `optionsFor` and `loadOptions` of the dependent field receive it (R-04). A field that selects
+ * nothing, e.g. with only `notIn`, `empty` or `notEmpty`, or carries no condition, is left out; `null` when none
+ * selects anything: every option stays possible.
  */
-export function filterDependencyContext(dependsOn: string | undefined, filters: readonly FilterCondition[]): Record<string, string[]> | null {
+export function filterDependencyContext(dependsOn: string | readonly string[] | undefined, filters: readonly FilterCondition[]): Record<string, string[]> | null {
   if (dependsOn === undefined) return null
-  const selected = filters.filter(condition => condition.field === dependsOn && SELECTING_OPERATORS.has(condition.operator))
-  if (selected.length === 0) return null
-  return {[dependsOn]: [...new Set(selected.flatMap(condition => condition.values))]}
+  const context: Record<string, string[]> = {}
+  for (const id of typeof dependsOn === 'string' ? [dependsOn] : dependsOn) {
+    const selected = filters.filter(condition => condition.field === id && SELECTING_OPERATORS.has(condition.operator))
+    if (selected.length > 0) context[id] = [...new Set(selected.flatMap(condition => condition.values))]
+  }
+  return Object.keys(context).length === 0 ? null : context
 }
 
 /**

@@ -14,7 +14,7 @@ import {formatAggregate, type CellFormatOptions} from './cell-format'
 import {FieldCell, TONE_TEXT} from './cells'
 import {GridCell, type GridEditing} from './GridCell'
 import {groupContextOf} from './group-label'
-import {rowCountLabel, type DataTableLabels} from './labels'
+import {groupCountLabel, rowCountLabel, type DataTableLabels} from './labels'
 import type {GroupItem, HintItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
 import {useCoarsePointer} from './use-coarse-pointer'
@@ -354,8 +354,8 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
               </button>
               <span className="truncate">{label}</span>
               <Badge compact>
-                <span aria-hidden>{group.count}</span>
-                <span className="sr-only">{rowCountLabel(model.labels, group.count)}</span>
+                <span aria-hidden>{group.partial === true ? `${group.count}+` : group.count}</span>
+                <span className="sr-only">{groupCountLabel(model.labels, group.count, group.partial)}</span>
               </Badge>
               {description && (
                 <span id={descriptionId} data-slot="group-description" className="min-w-0 flex-1 truncate body-sm font-normal text-muted-foreground">

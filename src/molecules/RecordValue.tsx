@@ -7,7 +7,7 @@
 
 import type {FieldValues} from 'react-hook-form'
 import {useWatch} from 'react-hook-form'
-import {useCreatedOptions, useResolvedRecordForm} from '../hooks/form-context'
+import {useKnownOptions, useResolvedRecordForm} from '../hooks/form-context'
 import {cn} from '../lib/cn'
 import {isMissingFieldValue} from '../lib/field-format'
 import type {RecordValueProps} from '../lib/record-components'
@@ -25,7 +25,7 @@ export function RecordValue<Row = unknown, Values extends FieldValues = FieldVal
 }: RecordValueProps<Row, Values, Output>) {
   const form = useResolvedRecordForm(given, 'RecordValue')
   const value: unknown = useWatch({control: form.methods.control, name})
-  const created = useCreatedOptions(form, name).options
+  const created = useKnownOptions(form, name)
   const definition = form.fields.find(candidate => candidate.id === name)
   if (definition === undefined) throw new Error(`No field "${name}" among the fields of the form.`)
   const field = withCreatedOptions(definition, created)

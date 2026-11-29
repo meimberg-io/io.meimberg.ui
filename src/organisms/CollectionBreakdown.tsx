@@ -20,7 +20,8 @@ import {useLabels, useUiLocale, useUiTimeZone} from '../i18n/context'
 import {filterWriter, referencesInRows} from '../internal/collection/filters'
 import {defaultCollectionBreakdownLabels, type CollectionBreakdownLabels} from '../internal/collection/labels'
 import {cn} from '../lib/cn'
-import {ME_TOKEN, resolveFilterTokens} from '../lib/collection'
+import {ME_TOKEN, filterOperators, resolveFilterTokens} from '../lib/collection'
+import {allowedFilterValues, maxFilterValues} from '../lib/collection-state'
 import type {ApplyFiltersOptions, FilterCondition, FilterOperator} from '../lib/collection'
 import {formatDateValue, formatMonthValue, formatTimeValue, zonedDayOf} from '../lib/datetime'
 import {getFieldReference, getFieldValue, type FieldDefinition} from '../lib/fields'
@@ -58,25 +59,31 @@ const BAR_TONE: Record<Tone, string> = {
   destructive: 'bg-destructive',
 }
 
-/** The operator a click on a value toggles: membership for choices and references, equality for single values. */
+/** The operators a click on a value can toggle, by field type: membership for choices and references, else equality. */
+const TOGGLE_OPERATORS: Partial<Record<FieldDefinition<never>['type'], readonly FilterOperator[]>> = {
+  select: ['in'],
+  multiSelect: ['in', 'all'],
+  reference: ['in'],
+  person: ['in'],
+  boolean: ['is'],
+  date: ['eq'],
+  datetime: ['eq'],
+  month: ['eq'],
+  time: ['eq'],
+  text: ['eq'],
+}
+
+/** Operators whose condition names a set of values: a click adds the value to it or takes it out. */
+const SET_OPERATORS = new Set<FilterOperator>(['in', 'all'])
+
+/**
+ * The operator a click on a value toggles: the first of the field's operators (`filterOperators`, which keeps to
+ * `operators` at the field) that toggles a value, e.g. `all` for a field that offers only "contains all"; `null` when
+ * the field offers none.
+ */
 function toggleOperator<Row>(field: FieldDefinition<Row>): FilterOperator | null {
-  switch (field.type) {
-    case 'select':
-    case 'multiSelect':
-    case 'reference':
-    case 'person':
-      return 'in'
-    case 'boolean':
-      return 'is'
-    case 'date':
-    case 'datetime':
-    case 'month':
-    case 'time':
-    case 'text':
-      return 'eq'
-    default:
-      return null
-  }
+  const toggles = TOGGLE_OPERATORS[field.type] ?? []
+  return filterOperators(field).find(operator => toggles.includes(operator)) ?? null
 }
 
 /** The values one row counts under, with the label each is shown with. */
@@ -239,13 +246,24 @@ export function CollectionBreakdown<Row>({field: fieldId, counts, className, lab
 
   const largest = Math.max(1, withoutValue, ...listed.map(bucket => bucket.count))
   const writer = filterWriter(collection)
+  // The values a condition on the field may name and how many: a value outside them is no toggle, and with a limit of
+  // one a value takes the place of the other, as a chip does.
+  const allowed = allowedFilterValues(field)
+  const max = operator !== null && SET_OPERATORS.has(operator) ? maxFilterValues(field) : undefined
+  const full = max !== undefined && max > 1 && active.length >= max
+  const references = field.type === 'reference' || field.type === 'person'
+  // The current user is named through the token when the filter names the user by it, or names only the token.
+  const writtenValue = (value: string) => {
+    if (!references || value !== me) return value
+    const named = condition !== undefined && condition.values.includes(ME_TOKEN) && !condition.values.includes(value)
+    return named || (allowed !== null && !allowed.has(value) && allowed.has(ME_TOKEN)) ? ME_TOKEN : value
+  }
+  const canToggle = (value: string) => operator !== null && (allowed === null || allowed.has(writtenValue(value))) && (!full || active.includes(value))
   const toggle = (value: string) => {
-    if (operator === null) return
-    if (operator === 'in') {
-      // The current user is switched off through the token when the filter names the user by it.
-      const references = field.type === 'reference' || field.type === 'person'
-      const byToken = references && value === me && condition !== undefined && condition.values.includes(ME_TOKEN) && !condition.values.includes(value)
-      writer.toggle(fieldId, byToken ? ME_TOKEN : value, 'in')
+    if (operator === null || !canToggle(value)) return
+    if (SET_OPERATORS.has(operator)) {
+      if (max === 1 && !active.includes(value)) writer.put({field: fieldId, operator, values: [writtenValue(value)]}, condition)
+      else writer.toggle(fieldId, writtenValue(value), operator)
       return
     }
     if (condition !== undefined && active.includes(value)) writer.remove(condition)
@@ -265,7 +283,7 @@ export function CollectionBreakdown<Row>({field: fieldId, counts, className, lab
             <button
               type="button"
               aria-pressed={pressed}
-              disabled={operator === null}
+              disabled={!canToggle(bucket.value)}
               onClick={() => toggle(bucket.value)}
               className="group flex w-full cursor-pointer flex-col gap-1 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent/60 disabled:cursor-default"
             >

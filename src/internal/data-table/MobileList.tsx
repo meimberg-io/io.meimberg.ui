@@ -20,7 +20,7 @@ import {CardWindow} from './CardWindow'
 import {formatAggregate, type CellFormatOptions} from './cell-format'
 import {FieldCell, TONE_TEXT} from './cells'
 import {groupContextOf} from './group-label'
-import {rowCountLabel} from './labels'
+import {groupCountLabel, rowCountLabel} from './labels'
 import type {GroupItem, HintItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
 import {dataAttributes, tableName} from './frame-props'
@@ -144,8 +144,8 @@ function GroupHeading<Row extends object>({item, model, props, format}: MobileLi
             <ChevronRight aria-hidden className={cn('size-4 shrink-0', !collapsed && 'rotate-90')} />
             <span className="truncate">{label}</span>
             <Badge compact>
-              <span aria-hidden>{group.count}</span>
-              <span className="sr-only">{rowCountLabel(model.labels, group.count)}</span>
+              <span aria-hidden>{group.partial === true ? `${group.count}+` : group.count}</span>
+              <span className="sr-only">{groupCountLabel(model.labels, group.count, group.partial)}</span>
             </Badge>
           </button>
         </h3>

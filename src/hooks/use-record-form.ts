@@ -8,7 +8,7 @@
 // a failed save leaves the attempted value in the input. Explicit mode keeps
 // react-hook-form's default values as the point the form started from.
 
-import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react'
 import {
   useForm,
   useWatch,
@@ -20,12 +20,16 @@ import {
   type UseFormReturn,
 } from 'react-hook-form'
 import {useLabels} from '../i18n/context'
+import {contextKeyOf, namesUnknownOption} from '../internal/field-option-loads'
 import {
+  dependencyContextOf,
+  fieldOptionsFor,
   fieldPlacementOf,
   formErrorsFor,
   formErrorsFromIssues,
   formValuesOf,
   isFieldLocked,
+  isFieldVisible,
   isWithin,
   nestFieldErrors,
   normalizeSaveResult,
@@ -39,9 +43,10 @@ import {
   type NormalizedSaveResult,
   type StandardSchema,
 } from '../lib/form'
-import type {FieldDefinition} from '../lib/fields'
+import {dependencyIdsOf, type FieldDefinition, type FieldOption} from '../lib/fields'
 import {sectionOfField} from '../lib/record'
 import type {
+  FieldOptionsState,
   FieldSaveStatus,
   RecordForm,
   RecordRowChange,
@@ -53,6 +58,8 @@ export type {
   ExplicitSave,
   ExplicitSaveContext,
   FieldChange,
+  FieldOptionsState,
+  FieldOptionsStatus,
   FieldSave,
   FieldSaveStatus,
   RecordForm,
@@ -67,6 +74,20 @@ export type {
 export const FIELD_SAVED_DURATION = 2000
 
 const SERVER_ERROR = 'server'
+
+const NO_OPTIONS: FieldOptionsState = {options: [], status: 'ready'}
+
+/** Whether the options of a field load through `loadOptionsFor`. */
+function loadsOptions<Row>(field: FieldDefinition<Row>): boolean {
+  return (field.type === 'select' || field.type === 'multiSelect') && field.loadOptionsFor !== undefined
+}
+
+/** `options`, then each of `extra` of a value they do not hold. */
+function withExtra(options: readonly FieldOption[], extra: readonly FieldOption[]): readonly FieldOption[] {
+  if (extra.length === 0) return options
+  const values = new Set(options.map(option => option.value))
+  return [...options, ...extra.filter(option => !values.has(option.value))]
+}
 
 /** Validates the whole values against a Standard Schema; messages about the values as a whole land on `root`. */
 function standardSchemaResolver<Values extends FieldValues, Output>(schema: StandardSchema<Values, Output>): Resolver<Values, unknown, Output> {
@@ -711,10 +732,7 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
     followers.current = {}
   }, [methods, isPending])
 
-  const dependencyNames = useMemo(
-    () => [...new Set(fields.flatMap(field => (field.dependsOn === undefined ? [] : [field.dependsOn])))],
-    [fields],
-  )
+  const dependencyNames = useMemo(() => [...new Set(fields.flatMap(field => dependencyIdsOf(field)))], [fields])
   const dependencyValues = useWatch({control, name: dependencyNames as FieldPath<Values>[]}) as unknown[]
   const dependencyContext = useMemo(
     () => Object.fromEntries(dependencyNames.map((name, index) => [name, dependencyValues[index]])),
@@ -728,6 +746,58 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
     [fields, dependencyContext],
   )
   const clearedBy = useCallback((name: string) => cleared[name] ?? null, [cleared])
+
+  // The options `loadOptionsFor` loads, shared with every input of the form; the loads that run end with the form.
+  const optionLoads = recordFormShared({methods}).optionLoads
+  const optionsVersion = useSyncExternalStore(optionLoads.subscribe, optionLoads.snapshot, optionLoads.snapshot)
+  // A new object whenever a load starts or settles, so what reads the loads reads them again.
+  const loadsNow = useMemo(() => ({loads: optionLoads, version: optionsVersion}), [optionLoads, optionsVersion])
+  useEffect(() => () => optionLoads.abort(), [optionLoads])
+  const loadingNames = useMemo(() => fields.filter(loadsOptions).map(field => field.id), [fields])
+  const loadingValues = useWatch({control, name: loadingNames as FieldPath<Values>[]}) as unknown[]
+  // A value that no known option names loads the options at once, so it reads by its label before an input opens.
+  useEffect(() => {
+    const values = methods.getValues() as Record<string, unknown>
+    loadingNames.forEach((name, index) => {
+      const field = fields.find(candidate => candidate.id === name)
+      if (field === undefined || (field.type !== 'select' && field.type !== 'multiSelect') || field.loadOptionsFor === undefined) return
+      if (!isFieldVisible(field, values) || isFieldLocked(field, dependencyContext)) return
+      const created = recordFormShared({methods}).createdOptions.get(name) ?? []
+      const known = withExtra(withExtra(field.options, created), loadsNow.loads.loadedOf(name))
+      if (!namesUnknownOption(known, loadingValues[index])) return
+      const context = dependencyContextOf(field, dependencyContext)
+      const load = field.loadOptionsFor
+      loadsNow.loads.preload(name, contextKeyOf(context), signal => load(context, {signal}))
+    })
+  }, [fields, loadingNames, loadingValues, dependencyContext, loadsNow, methods])
+
+  const optionsOf = useCallback(
+    (name: string): FieldOptionsState => {
+      const field = fields.find(candidate => candidate.id === name)
+      if (field === undefined || (field.type !== 'select' && field.type !== 'multiSelect')) return NO_OPTIONS
+      if (field.loadOptionsFor !== undefined) return loadsNow.loads.stateOf(name, contextKeyOf(dependencyContextOf(field, dependencyContext)))
+      const created = recordFormShared({methods}).createdOptions.get(name) ?? []
+      return {options: withExtra(fieldOptionsFor(field, dependencyContext), created), status: 'ready'}
+    },
+    [fields, dependencyContext, loadsNow, methods],
+  ) as RecordForm<Row, Values, Output>['optionsOf']
+
+  const loadOptions = useCallback(
+    async (name: string): Promise<readonly FieldOption[]> => {
+      const field = latest.current.options.fields.find(candidate => candidate.id === name)
+      if (field === undefined || (field.type !== 'select' && field.type !== 'multiSelect')) return []
+      const values = methods.getValues() as Record<string, unknown>
+      if (field.loadOptionsFor === undefined) {
+        const created = recordFormShared({methods}).createdOptions.get(name) ?? []
+        return withExtra(fieldOptionsFor(field, values), created)
+      }
+      if (isFieldLocked(field, values)) return []
+      const context = dependencyContextOf(field, values)
+      const load = field.loadOptionsFor
+      return optionLoads.load(name, contextKeyOf(context), signal => load(context, {signal}))
+    },
+    [methods, optionLoads],
+  ) as RecordForm<Row, Values, Output>['loadOptions']
   const fieldStatus = useCallback((name: string): FieldSaveStatus => statuses[name] ?? 'idle', [statuses])
 
   const errors = useMemo(() => {
@@ -789,6 +859,8 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
       isLocked,
       clearedBy,
       today,
+      optionsOf,
+      loadOptions,
     }),
     [
       methods,
@@ -812,6 +884,8 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
       isLocked,
       clearedBy,
       today,
+      optionsOf,
+      loadOptions,
     ],
   )
 }

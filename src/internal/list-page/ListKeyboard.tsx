@@ -36,9 +36,11 @@ export interface ListKeyboardProps {
   /** The content area of the list; the scope belongs to the page around it, with header, list and detail. */
   content: RefObject<HTMLElement | null>
   toolbarActions: Action[] | undefined
+  /** Whether the toolbar shows a search; without one `/` is no key of the page. */
+  search: boolean
 }
 
-export function ListKeyboard<Row>({content, toolbarActions}: ListKeyboardProps) {
+export function ListKeyboard<Row>({content, toolbarActions, search}: ListKeyboardProps) {
   // Read when a key arrives: the content mounts after this component.
   const page = useMemo<RefObject<HTMLElement | null>>(() => ({get current() {
     return content.current?.closest<HTMLElement>('[data-slot="page"]') ?? null
@@ -115,7 +117,7 @@ export function ListKeyboard<Row>({content, toolbarActions}: ListKeyboardProps) 
 
       const opens = list.onRowOpen !== undefined || list.rowHref !== undefined
       const fixed: Shortcut[] = [
-        {id: 'search', shortcut: '/', label: keys.search, run: focusSearch},
+        ...(search ? [{id: 'search', shortcut: '/', label: keys.search, run: focusSearch}] : []),
         {id: 'filter', shortcut: 'f', label: keys.filter, run: addFilter},
         {id: 'next', shortcut: 'j', label: keys.nextRow, repeat: true, run: () => move(1)},
         {id: 'previous', shortcut: 'k', label: keys.previousRow, repeat: true, run: () => move(-1)},

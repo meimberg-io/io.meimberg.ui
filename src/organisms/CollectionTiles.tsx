@@ -13,7 +13,8 @@
 // grid, each as large as its `weight` makes it, e.g. a tag cloud.
 //
 // With `onRowGroupChange` a tile moves into another group by drag and drop or
-// through "Move to" in its menu.
+// through "Move to" in its menu. With `rowDraggable` tiles are dragged onto
+// targets of the app, whatever the grouping.
 //
 // The arrow keys move the focus through the grid: left and right to the
 // neighbour, up and down within the column; in a flow up and down to the
@@ -28,11 +29,11 @@ import type {AlwaysGroups} from '../internal/data-table/list-model'
 import type {DataTableGroupLabelContext, DataTableServerGroup} from '../internal/data-table/types'
 import {defaultRowListLabels, type RowListLabels} from '../internal/record-list/labels'
 import {RecordList} from '../internal/record-list/RecordList'
-import type {RowFormSpec, RowListGroup, RowListItemContext} from '../internal/record-list/types'
+import type {RowDragProps, RowFormSpec, RowListGroup, RowListItemContext} from '../internal/record-list/types'
 import {useCollectionRecords, type RowGroupChange} from '../internal/record-list/use-collection-records'
 import {useRowForm} from '../internal/record-list/use-row-form'
 
-export interface CollectionTilesProps<Row> {
+export interface CollectionTilesProps<Row> extends RowDragProps<Row> {
   /** The content of one tile; domain-specific and therefore the app's. */
   renderTile: (row: Row, context: RowListItemContext<Row>) => ReactNode
   /**
@@ -84,8 +85,9 @@ export interface CollectionTilesProps<Row> {
   rowForm?: RowFormSpec<Row>
   /**
    * Groups that stand also without rows, by key of the grouping field; `true` for every group the field can form
-   * without rows (the options of a `select`, yes and no, the `options` of a reference, the `due` groups). A missing
-   * group takes its place in the order of the field; in server mode it comes after the groups of the answer.
+   * without rows (the options of a `select`, yes and no, the `options` of a reference, the `due` groups). By field id,
+   * e.g. `{focus: ['true']}`, the keys hold only while the collection is grouped by that field. A missing group takes
+   * its place in the order of the field; with the `groups` of a server answer it comes after them.
    */
   alwaysGroups?: AlwaysGroups
   /** What an expanded group without rows shows under its header, e.g. how an entry gets there. */
@@ -127,6 +129,9 @@ export function CollectionTiles<Row>({
   alwaysGroups,
   groupEmpty,
   onRowGroupChange,
+  rowDraggable,
+  onRowDragStart,
+  onRowDragEnd,
   empty,
   emptyAll,
   rowForm,
@@ -170,6 +175,9 @@ export function CollectionTiles<Row>({
         tileEmphasis={tileEmphasis}
         weight={weight}
         rowForm={boundTiles}
+        rowDraggable={rowDraggable}
+        onRowDragStart={onRowDragStart}
+        onRowDragEnd={onRowDragEnd}
       />
     </div>
   )
