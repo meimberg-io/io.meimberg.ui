@@ -5,7 +5,7 @@
 // example shows a toast.
 
 import {addDays, format, parseISO} from 'date-fns'
-import {actionInput, defineFields, formatDateValue, type FieldAction, type FieldReference, type FormSaveResult} from '../../collection'
+import {actionInput, defineFields, formatDateValue, formatPercent, type FieldAction, type FieldReference, type FormSaveResult} from '../../collection'
 import {toast} from '../../index'
 import type {Action} from '../../index'
 import {Bell, CircleDot, Clock, CopyPlus, Link2, Plus, SquareArrowOutUpRight, Trash2, Undo2, UserCheck} from '../../particles/icons'
@@ -19,13 +19,29 @@ import {bookingSchema, statusStepSchema, type BookingOutput, type BookingValues,
 export interface TicketStepHandlers {
   setStatus: (step: StatusStepOutput) => Promise<FormSaveResult>
   book: (booking: BookingOutput) => Promise<FormSaveResult>
+  subscribe: (on: boolean) => Promise<FormSaveResult>
 }
 
-export function ticketHeaderActions(ticket: TicketRecord): Action[] {
+/**
+ * The header's actions. "Abonnieren" is a toggle: pressed while the signed-in user gets the ticket's messages, with
+ * the number of subscribers beside it.
+ */
+export function ticketHeaderActions(ticket: TicketRecord, handlers: TicketStepHandlers): Action[] {
+  const subscribed = ticket.subscribers.some(person => person.id === CURRENT_USER.id)
   return [
     {id: 'follow-up', label: 'Folgeticket anlegen', icon: CopyPlus, run: () => void toast(`Hier öffnet das Formular für ein Folgeticket zu ${ticket.id}.`)},
-    {id: 'subscribe', label: 'Abonnieren', icon: Bell, run: () => void toast.success(`Du bekommst die Mitteilungen zu ${ticket.id}.`)},
-    {id: 'copy-link', label: 'Link kopieren', icon: Link2, run: () => void toast.success('Der Link zum Ticket ist kopiert.')},
+    {
+      id: 'subscribe',
+      label: 'Abonnieren',
+      icon: Bell,
+      pressed: subscribed,
+      count: ticket.subscribers.length,
+      run: async () => {
+        const result = await handlers.subscribe(!subscribed)
+        if (result?.ok === false) toast.error(result.message ?? 'Das Abonnement ließ sich nicht ändern.')
+      },
+    },
+    {id: 'copy-link', label: 'Link kopieren', icon: Link2, iconOnly: true, run: () => void toast.success('Der Link zum Ticket ist kopiert.')},
     {id: 'delete', label: 'Löschen', icon: Trash2, tone: 'destructive', run: () => void toast(`Hier fragt die Anwendung, ob ${ticket.id} gelöscht werden soll.`)},
   ]
 }
@@ -80,8 +96,14 @@ export function bookTimeAction(ticket: TicketRecord, handlers: TicketStepHandler
       fields: defineFields<BookingValues>([
         {id: 'from', label: 'Von', type: 'time'},
         {id: 'to', label: 'Bis', type: 'time'},
-        {id: 'activity', label: 'Tätigkeit', type: 'text'},
-        {id: 'remaining', label: 'Restaufwand', type: 'duration'},
+        {id: 'activity', label: 'Tätigkeit', type: 'text', multiline: 2},
+        {
+          id: 'remaining',
+          label: 'Restaufwand',
+          type: 'duration',
+          // What the ticket counts as done once the rest is planned: booked against booked and rest.
+          suffix: remaining => (typeof remaining === 'number' && ticket.booked + remaining > 0 ? `${formatPercent(ticket.booked / (ticket.booked + remaining), {locale: 'de-DE'})} erledigt` : null),
+        },
       ]),
       entries: [
         {field: 'from', actions: ['now', 'clear']},

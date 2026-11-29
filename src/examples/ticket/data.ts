@@ -5,7 +5,7 @@
 
 import {differenceInCalendarDays, parseISO} from 'date-fns'
 import type {FieldFile, FieldReference, RecordHistoryEntry} from '../../collection'
-import {CURRENT_USER} from '../directory'
+import {CURRENT_USER, PEOPLE} from '../directory'
 import {createRandom, type Random} from '../random'
 import {TODAY, dayFromToday} from '../today'
 import {tickets} from '../ticketliste/data'
@@ -139,6 +139,12 @@ function makeHistory(ticket: Ticket, source: TicketSource, createdAt: string, ra
   return entries
 }
 
+/** Creator and assignee, and now and then somebody else of the team. */
+function makeSubscribers(ticket: Ticket, random: Random): FieldReference[] {
+  const people = [ticket.creator, ...(ticket.assignee === null ? [] : [ticket.assignee]), ...PEOPLE.filter(() => random.chance(0.15))]
+  return people.filter((person, index) => people.findIndex(other => other.id === person.id) === index)
+}
+
 function makeRecord(ticket: Ticket, index: number): TicketRecord {
   const random = createRandom(20260601 + index)
   const daysOpen = differenceInCalendarDays(TODAY, parseISO(ticket.created))
@@ -165,6 +171,7 @@ function makeRecord(ticket: Ticket, index: number): TicketRecord {
     sprint: open && random.chance(0.6) ? random.pick(SPRINT_OPTIONS).value : null,
     bookings: makeBookings(ticket, random, daysOpen),
     history: makeHistory(ticket, source, createdAt, random, daysOpen),
+    subscribers: makeSubscribers(ticket, random),
   }
 }
 

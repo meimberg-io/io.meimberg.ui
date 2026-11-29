@@ -1,5 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
+import {BadgeDot} from '../atoms/Badge'
 import {defineFields, type FieldFile, type FieldOption, type FieldReference} from '../lib/fields'
 import {fieldOptionsFor, type FieldEdgeActions} from '../lib/form'
 import {FieldActions, FieldInput} from './FieldInput'
@@ -274,4 +275,115 @@ function CompactDemo() {
 export const SmallSize: Story = {
   name: 'Size sm',
   render: () => <CompactDemo />,
+}
+
+const datetimeFields = defineFields<Ticket>([
+  {id: 'starts', label: 'Starts', type: 'datetime'},
+  {id: 'deadline', label: 'Deadline (New York)', type: 'datetime', timeZone: 'America/New_York'},
+])
+
+function DateTimeDemo() {
+  const [starts, deadline] = datetimeFields
+  const {values, set, commit, commits} = useValues({starts: '2026-12-04T08:30:00Z', deadline: null})
+  const actions: FieldEdgeActions = ['now', 'clear']
+  return (
+    <div className="flex w-[30rem] flex-col gap-4">
+      <FormField label="Starts" description="Day and time in the user's zone; `now` sets the current minute.">
+        <div className="flex items-center gap-1">
+          <FieldInput field={starts} value={values.starts ?? null} onChange={set('starts')} onCommit={commit('starts')} />
+          <FieldActions field={starts} value={values.starts ?? null} onChange={set('starts')} onCommit={commit('starts')} actions={actions} />
+        </div>
+      </FormField>
+      <FormField label="Deadline (New York)" description="The field names its own zone: `timeZone: 'America/New_York'`.">
+        <FieldInput field={deadline} value={values.deadline ?? null} onChange={set('deadline')} onCommit={commit('deadline')} />
+      </FormField>
+      <div className="flex flex-wrap items-center gap-2">
+        <FieldInput field={starts} appearance="chip" value={values.starts ?? null} onChange={set('starts')} onCommit={commit('starts')} actions={actions} />
+      </div>
+      <p className="caption text-muted-foreground">Values: {JSON.stringify(values)}</p>
+      <CommitLog commits={commits} />
+    </div>
+  )
+}
+
+/** A `datetime` field as a field and as a chip: a day and a time of day, the value an instant in ISO 8601. */
+export const DateTime: Story = {
+  name: 'Date with time',
+  render: () => <DateTimeDemo />,
+}
+
+type FollowUp = FieldReference & {status: 'open' | 'progress' | 'done'}
+
+const FOLLOW_UPS: FollowUp[] = [
+  {id: 'T-101', label: 'T-101 Printer jams', status: 'open'},
+  {id: 'T-102', label: 'T-102 Toner empty', status: 'progress'},
+  {id: 'T-103', label: 'T-103 New badge reader', status: 'done'},
+]
+
+function StatusOption({reference}: {reference: FieldReference}) {
+  const option = STATUS.find(candidate => candidate.value === (reference as FollowUp).status)
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <BadgeDot className={option?.tone === 'success' ? 'text-success-text' : option?.tone === 'warning' ? 'text-warning-text' : 'text-info-text'} />
+      <span className="truncate">{reference.label}</span>
+      <span className="caption shrink-0 text-muted-foreground">{option?.label}</span>
+    </span>
+  )
+}
+
+const inputFields = defineFields<Ticket>([
+  {id: 'progress', label: 'Progress', type: 'percent', input: 'slider', step: 5},
+  {id: 'fontSize', label: 'Font size', type: 'number', input: 'slider', min: 8, max: 24, unit: 'pt'},
+  {id: 'weight', label: 'Weight', type: 'number', input: 'rating', max: 5},
+  {id: 'notes', label: 'Notes', type: 'text', multiline: 4},
+  {
+    id: 'followUp',
+    label: 'Follow-up of',
+    type: 'reference',
+    options: FOLLOW_UPS,
+    renderOption: reference => <StatusOption reference={reference} />,
+    renderValue: reference => <StatusOption reference={reference} />,
+  },
+])
+
+function InputsDemo({appearance = 'field'}: {appearance?: 'field' | 'chip'}) {
+  const {values, set, commit, commits} = useValues({progress: 0.4, fontSize: 11, weight: 3, notes: 'Call the vendor.\nOrder toner.', followUp: FOLLOW_UPS[1]})
+  if (appearance === 'chip') {
+    return (
+      <div className="flex w-[40rem] flex-col gap-3">
+        <div role="group" aria-label="Properties" className="flex flex-wrap items-center gap-2">
+          {inputFields.map(field => (
+            <FieldInput key={field.id} field={field} appearance="chip" value={values[field.id] ?? null} onChange={set(field.id)} onCommit={commit(field.id)} />
+          ))}
+        </div>
+        <CommitLog commits={commits} />
+      </div>
+    )
+  }
+  return (
+    <div className="flex w-[30rem] flex-col gap-4">
+      {inputFields.map(field => (
+        <FormField key={field.id} label={field.label}>
+          <FieldInput field={field} value={values[field.id] ?? null} onChange={set(field.id)} onCommit={commit(field.id)} />
+        </FormField>
+      ))}
+      <CommitLog commits={commits} />
+    </div>
+  )
+}
+
+/**
+ * The inputs of gaps 61, 62, 69 and 71: a slider for a percent and a number (`input: 'slider'` with `min`, `max`, `step`), a rating
+ * (`input: 'rating'`), a text of several lines (`multiline`) and a reference with its own option and value (`renderOption`,
+ * `renderValue`). The slider commits when the pointer lets go and on Enter or leaving after keys, the rating on a click, the text area on
+ * Cmd+Enter or leaving.
+ */
+export const SliderRatingMultiline: Story = {
+  name: 'Slider, rating, several lines, own option',
+  render: () => <InputsDemo />,
+}
+
+export const SliderRatingMultilineChips: Story = {
+  name: 'Slider, rating, several lines, own option as chips',
+  render: () => <InputsDemo appearance="chip" />,
 }

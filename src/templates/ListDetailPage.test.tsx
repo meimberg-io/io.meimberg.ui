@@ -406,6 +406,61 @@ describe('ListDetailPage', () => {
     })
   })
 
+  describe('least width of the list (gap 77)', () => {
+    /** The row of list and area is `width` px wide; the callbacks of its observer are kept to resize it. */
+    function mockRowWidth(initial: number) {
+      let width = initial
+      const observers: (() => void)[] = []
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) {
+        return this.getAttribute('data-slot') === 'list-detail' ? width : 0
+      })
+      vi.spyOn(window, 'ResizeObserver').mockImplementation(function (callback: ResizeObserverCallback) {
+        return {
+          observe: () => observers.push(() => callback([], {} as ResizeObserver)),
+          unobserve: () => {},
+          disconnect: () => {},
+        } as unknown as ResizeObserver
+      })
+      return (next: number) => {
+        width = next
+        act(() => observers.forEach(notify => notify()))
+      }
+    }
+
+    it('opens the entry as a sheet from lg on when the page cannot give the list 480 px beside the panel', async () => {
+      mockRowWidth(899)
+      const {user} = setup()
+      expect(area()).toBeNull()
+      await user.click(cellOf('B', 'New'))
+      const sheet = await screen.findByRole('dialog', {name: 'Detail'})
+      expect(within(sheet).getByRole('heading', {level: 2, name: 'Unlock account'})).toBeInTheDocument()
+    })
+
+    it('keeps the panel beside the list once list and panel fit', () => {
+      mockRowWidth(900)
+      setup()
+      expect(area()).toBeInTheDocument()
+    })
+
+    it('follows the width of the page and takes minListWidth and panelWidth into the sum', async () => {
+      const resize = mockRowWidth(979)
+      const {user} = setup({minListWidth: 560})
+      expect(area()).toBeNull()
+      resize(980)
+      expect(area()).toBeInTheDocument()
+      await user.click(cellOf('B', 'New'))
+      expect(await detailHeading('Unlock account')).toBeInTheDocument()
+      resize(900)
+      expect(await screen.findByRole('dialog', {name: 'Detail'})).toBeInTheDocument()
+    })
+
+    it('keeps the panel beside the list with panelWidth small enough', () => {
+      mockRowWidth(860)
+      setup({panelWidth: 360})
+      expect(area()).toHaveStyle({width: '360px'})
+    })
+  })
+
   describe('narrow screens', () => {
     beforeEach(() => {
       wide = false

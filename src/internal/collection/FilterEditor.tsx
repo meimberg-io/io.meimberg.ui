@@ -238,6 +238,7 @@ function ValueEditor<Row>({field, operator, values, onChange, onToggle, onTextDr
     case 'richText':
       return <TextValue value={values[0] ?? ''} onChange={next => onChange(next === '' ? [] : [next])} onDraft={onTextDraft} labels={labels} name={field.label} />
     case 'date':
+    case 'datetime':
       return <DateValue operator={operator} values={values} onChange={onChange} labels={labels} name={field.label} />
     case 'month':
       return (

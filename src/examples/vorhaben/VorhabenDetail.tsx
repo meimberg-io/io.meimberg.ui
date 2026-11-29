@@ -3,15 +3,16 @@
 // Vorhaben-Detail — a record page (ST-03) that saves per field: the back link
 // to the list, the header with the mark of the area, title, badges and four
 // actions, three KPI tiles, the weighted progress, and two child collections
-// side by side, the objectives and the linked lists. The page reads, and
-// changes go through actions: those of the header, of the two sections and
-// of each row (R-18), each saving on its own.
+// side by side in framed sections, the objectives two thirds wide and the
+// linked lists one third. The page itself reads; the progress and the weight
+// of an objective change in its row, each saving on its own, and everything
+// else goes through actions: those of the header, of the two sections and of
+// a linked list's row (R-18).
 //
 // The page holds the undertaking, since the example has no server, and
 // nothing about the lists or the forms: they are the collections' and the
 // actions'.
 
-import {formatISO} from 'date-fns'
 import {useMemo, useState} from 'react'
 import {
   Badge,
@@ -26,7 +27,6 @@ import {
   formatDateValue,
   toast,
   useCollection,
-  useRecordForm,
   useUiLocale,
   type CollectionState,
   type FormSaveResult,
@@ -37,7 +37,7 @@ import {CheckCircle2, ListChecks, Star, Target} from '../../particles/icons'
 import {ContextGlyph} from '../ContextGlyph'
 import {ExampleFrame, StaticLink} from '../frame'
 import {BucketRow} from './BucketRow'
-import {bucketRowActions, bucketSectionActions, objectiveRowActions, objectiveSectionActions, undertakingHeaderActions, type UndertakingDetailHandlers} from './detail-actions'
+import {bucketRowActions, bucketSectionActions, objectiveSectionActions, undertakingHeaderActions, type UndertakingDetailHandlers} from './detail-actions'
 import {DETAIL_NOW, undertakingRecord} from './detail-data'
 import {
   bucketFields,
@@ -47,7 +47,6 @@ import {
   objectiveFields,
   openHistory,
   statusAfterProgress,
-  undertakingRecordFields,
   type Bucket,
   type Objective,
   type UndertakingRecord,
@@ -118,6 +117,7 @@ function VorhabenDetailPage({record, onChange, back}: VorhabenDetailPageProps) {
         ),
       addObjective: ({title, description, weight}) =>
         updateObjectives(objectives => [...objectives, {id: nextId(`${record.id}-z`, objectives), title, description, weight, progress: 0, open: 0, status: 'open'}]),
+      keepObjectives: ids => updateObjectives(objectives => objectives.filter(objective => ids.includes(objective.id))),
       addTask: async ({title, objective, bucket, priority}) => {
         const result = await save(current => ({
           ...current,
@@ -130,25 +130,17 @@ function VorhabenDetailPage({record, onChange, back}: VorhabenDetailPageProps) {
       linkBucket: ({name, source}) =>
         updateBuckets(buckets => [
           ...buckets,
-          {id: nextId(`${record.id}-l`, buckets), name, source, tasks: {urgent: 0, high: 0, normal: 0, low: 0}, syncedAt: formatISO(DETAIL_NOW)},
+          {id: nextId(`${record.id}-l`, buckets), name, source, tasks: {urgent: 0, high: 0, normal: 0, low: 0}, syncedAt: DETAIL_NOW.toISOString()},
         ]),
       unlinkBucket: id => {
         onChange(current => ({...current, buckets: current.buckets.filter(bucket => bucket.id !== id)}))
         toast('Die Liste ist nicht mehr verknüpft.')
       },
       sync: async bucketId => {
-        await updateBuckets(buckets => buckets.map(bucket => (bucketId === undefined || bucket.id === bucketId ? {...bucket, syncedAt: formatISO(DETAIL_NOW)} : bucket)))
+        await updateBuckets(buckets => buckets.map(bucket => (bucketId === undefined || bucket.id === bucketId ? {...bucket, syncedAt: DETAIL_NOW.toISOString()} : bucket)))
       },
     }
   }, [onChange, record.id])
-
-  // The page reads; the form exists for the page type and holds the undertaking's own fields.
-  const form = useRecordForm({
-    fields: undertakingRecordFields,
-    record,
-    recordKey: record.id,
-    save: {mode: 'field', saveField: ({name, value}) => handlers.update({[name]: value})},
-  })
 
   const objectives = useCollection<Objective>({
     id: `undertaking-objectives-${record.id}`,
@@ -179,14 +171,19 @@ function VorhabenDetailPage({record, onChange, back}: VorhabenDetailPageProps) {
     {
       id: 'objectives',
       title: 'Ziele',
-      width: 'half',
-      framed: false,
+      width: 'twoThirds',
       content: (
-        <CollectionSection<Objective> title={<SectionTitle label="Ziele" count={record.objectives.length} />} actions={objectiveSectionActions(handlers)} collection={objectives} footer={false}>
+        <CollectionSection<Objective>
+          framed
+          title={<SectionTitle label="Ziele" count={record.objectives.length} />}
+          actions={objectiveSectionActions(record.objectives, handlers)}
+          collection={objectives}
+          footer={false}
+        >
           <CollectionList<Objective>
             aria-label="Ziele"
             renderRow={objective => <ObjectiveRow objective={objective} />}
-            rowActions={objective => objectiveRowActions(objective, handlers)}
+            rowForm={{save: (objective, {name, value}) => handlers.updateObjective(objective.id, {[name]: value})}}
             empty={<EmptyState title="Noch keine Ziele" description="Ein Ziel sagt, woran das Vorhaben gemessen wird." />}
           />
         </CollectionSection>
@@ -195,10 +192,10 @@ function VorhabenDetailPage({record, onChange, back}: VorhabenDetailPageProps) {
     {
       id: 'buckets',
       title: 'Verknüpfte Listen',
-      width: 'half',
-      framed: false,
+      width: 'third',
       content: (
         <CollectionSection<Bucket>
+          framed
           title={<SectionTitle label="Verknüpfte Listen" count={record.buckets.length} />}
           description={`${bucketTasks} offene Aufgaben`}
           actions={bucketSectionActions(handlers)}
@@ -219,7 +216,6 @@ function VorhabenDetailPage({record, onChange, back}: VorhabenDetailPageProps) {
 
   return (
     <RecordPage
-      form={form}
       title={record.title}
       description={record.description === '' ? undefined : record.description}
       leading={<ContextGlyph context={record.context} size="lg" />}

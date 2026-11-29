@@ -7,8 +7,20 @@
 import type {ReactNode} from 'react'
 import {Avatar} from '../../atoms/Avatar'
 import {Badge} from '../../atoms/Badge'
+import {PercentBar} from '../../atoms/PercentBar'
+import {WeightDots} from '../../atoms/WeightDots'
+import {useUiTimeZone} from '../../i18n/context'
 import {cn} from '../../lib/cn'
-import {getFieldTone, isNumericField, type FieldDefinition, type FieldReference} from '../../lib/fields'
+import {
+  getFieldTone,
+  isNumericField,
+  multilineRowsOf,
+  numericBoundsOf,
+  numericInputOf,
+  percentDisplayOf,
+  type FieldDefinition,
+  type FieldReference,
+} from '../../lib/fields'
 import {EMPTY_VALUE} from '../../lib/format'
 import type {Tone} from '../../lib/variants'
 import {Check, Paperclip} from '../../particles/icons'
@@ -73,11 +85,25 @@ export interface FieldValueContentProps<Row> {
  * aligns it and cuts it off with an ellipsis.
  */
 export function FieldValueContent<Row>({field, row, value, format, onOpen, href, linkComponent: Link = DefaultRowLink, tabbable, lines}: FieldValueContentProps<Row>): ReactNode {
+  const timeZone = useUiTimeZone()
   if (isMissingValue(value)) return <MissingValue />
   const tone = getFieldTone(field, value, row)
 
   if (isNumericField(field)) {
-    return <span className={cn('tabular-nums', tone && TONE_TEXT[tone])}>{formatFieldText(field, value, format)}</span>
+    const text = formatFieldText(field, value, format)
+    if (field.type === 'number' && numericInputOf(field) === 'rating') {
+      const bounds = numericBoundsOf(field)
+      if (bounds !== null) return <WeightDots value={typeof value === 'number' ? value : null} max={bounds.max} readOnly className="align-middle" />
+    }
+    if (field.type === 'percent' && percentDisplayOf(field) === 'bar' && typeof value === 'number') {
+      const share = (field.basis ?? 'fraction') === 'fraction' ? value : value / 100
+      return (
+        <PercentBar share={share} tone={tone} className={cn('inline-flex', tone && TONE_TEXT[tone])}>
+          {text}
+        </PercentBar>
+      )
+    }
+    return <span className={cn('tabular-nums', tone && TONE_TEXT[tone])}>{text}</span>
   }
 
   switch (field.type) {
@@ -85,9 +111,11 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, href,
       const text = String(value)
       const wraps = lines === 'all' || (lines !== undefined && lines > 1)
       const clamp = typeof lines === 'number' && lines > 1 ? lineClampStyle(lines) : undefined
+      // Where the text may take several lines, a text of several lines keeps its breaks.
+      const breaks = wraps && multilineRowsOf(field) > 0 && 'whitespace-pre-line'
       if (!field.primary) {
         return (
-          <span data-lines={wraps ? lines : undefined} className={cn(wraps && 'break-words')} style={clamp}>
+          <span data-lines={wraps ? lines : undefined} className={cn(wraps && 'break-words', breaks)} style={clamp}>
             {text}
           </span>
         )
@@ -181,6 +209,8 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, href,
           <span className="sr-only">{field.labels?.true ?? format.labels.yes}</span>
         </span>
       )
+    case 'datetime':
+      return <span className={cn('tabular-nums', tone && TONE_TEXT[tone])}>{formatFieldText(field, value, {...format, timeZone: format.timeZone ?? timeZone})}</span>
     default:
       return <span className={tone && TONE_TEXT[tone]}>{formatFieldText(field, value, format)}</span>
   }

@@ -37,6 +37,7 @@ export type {
   FieldEditorContext,
   FieldEntry,
   FieldPlacement,
+  FieldPresentation,
   FormErrorEntry,
   FormErrors,
   FormIssue,

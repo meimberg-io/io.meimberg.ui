@@ -43,7 +43,7 @@ import {initialsOf} from '../internal/data-table/cell-format'
 import {cn} from '../lib/cn'
 import {formatFieldText, isMissingFieldValue, richTextPlainText, type FieldFormatLabels} from '../lib/field-format'
 import {getFieldReference, type FieldDefinition, type FieldReference} from '../lib/fields'
-import {EMPTY_VALUE} from '../lib/format'
+import {EMPTY_VALUE, formatRelativeTime} from '../lib/format'
 import {normalizeSaveResult, saveFailure, type NormalizedSaveResult} from '../lib/form'
 import {historyDays, type RecordFieldChange, type RecordHistoryEntry} from '../lib/record'
 import type {RecordHistoryCompose, RecordHistoryLabels, RecordHistoryProps} from '../lib/record-components'
@@ -93,10 +93,10 @@ const SEND_SHORTCUT = 'mod+enter'
 
 // --- Time --------------------------------------------------------------------
 
-const formatters = new Map<string, Intl.DateTimeFormat | Intl.RelativeTimeFormat>()
+const formatters = new Map<string, Intl.DateTimeFormat>()
 
 /** One formatter per kind, locale and time zone: they are costly to create. */
-function cached<T extends Intl.DateTimeFormat | Intl.RelativeTimeFormat>(key: string, create: () => T): T {
+function cached<T extends Intl.DateTimeFormat>(key: string, create: () => T): T {
   let format = formatters.get(key) as T | undefined
   if (format === undefined) {
     format = create()
@@ -131,25 +131,6 @@ function dayHeading(day: string, today: string | null, labels: RecordHistoryLabe
     new Intl.DateTimeFormat(locale, {weekday: 'long', day: 'numeric', month: 'long', year: withYear ? 'numeric' : undefined, timeZone: 'UTC'}),
   )
   return format.format(new Date(Date.UTC(year!, month! - 1, date!)))
-}
-
-const RELATIVE_UNITS: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number]> = [
-  ['year', 365 * 24 * 3600],
-  ['month', 30 * 24 * 3600],
-  ['week', 7 * 24 * 3600],
-  ['day', 24 * 3600],
-  ['hour', 3600],
-  ['minute', 60],
-]
-
-/** `time` relative to `now` in the largest whole unit, e.g. "5 minutes ago"; under a minute "now". */
-function relativeTimeText(time: number, now: number, locale: string): string {
-  const seconds = Math.round((time - now) / 1000)
-  const format = cached(`relative|${locale}`, () => new Intl.RelativeTimeFormat(locale, {numeric: 'auto'}))
-  for (const [unit, size] of RELATIVE_UNITS) {
-    if (Math.abs(seconds) >= size) return format.format(Math.trunc(seconds / size), unit)
-  }
-  return format.format(0, 'second')
 }
 
 function absoluteTimeText(time: number, locale: string, timeZone: string | undefined): string {
@@ -288,7 +269,7 @@ export function RecordHistory<Row>({
     }
     const timeNode = timed ? (
       <time dateTime={entry.at} title={absolute} className="caption whitespace-nowrap text-muted-foreground">
-        {nowTime === null ? absolute : relativeTimeText(time, nowTime, locale)}
+        {nowTime === null ? absolute : formatRelativeTime(time, {locale, now: new Date(nowTime)})}
       </time>
     ) : null
     const article = (content: ReactNode) => (

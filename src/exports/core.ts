@@ -12,7 +12,7 @@ export { UiProviders } from '../providers'
 export type { UiProvidersProps } from '../providers'
 
 // Sprache: Labels, Locale. Deutsches Paket: `@meimberg/ui/i18n/de`.
-export { UiI18nProvider, useUiLocale, useDateLocale, useLabels } from '../i18n/context'
+export { UiI18nProvider, useUiLocale, useDateLocale, useUiTimeZone, useLabels } from '../i18n/context'
 export type { UiI18nProviderProps, UiMessagesOverride } from '../i18n/context'
 export type { UiMessages } from '../i18n/messages'
 
@@ -47,7 +47,7 @@ export { Logo } from '../particles/Logo'
 export type { LogoProps, LogoSize } from '../particles/Logo'
 
 export * from '../lib/format'
-export { formatDateValue, formatMonthValue, formatTimeValue } from '../lib/datetime'
+export { dayStartInstant, formatDateTimeValue, formatDateValue, formatMonthValue, formatTimeValue, zonedDayOf, zonedInstantOf, zonedTimeOf } from '../lib/datetime'
 export * from '../lib/fields'
 export * from '../lib/actions'
 export * from '../lib/collection'

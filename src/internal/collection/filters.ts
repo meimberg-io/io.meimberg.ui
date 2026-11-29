@@ -113,7 +113,7 @@ export function filterWriter<Row>(collection: WritableCollection<Row>): FilterWr
 
 /** The operator as the operator choice names it, independent of the number of values. */
 export function operatorChoiceLabel<Row>(field: FieldDefinition<Row>, operator: FilterOperator, labels: FilterOperatorLabels): string {
-  const temporal = field.type === 'date' || field.type === 'month' || field.type === 'time'
+  const temporal = field.type === 'date' || field.type === 'datetime' || field.type === 'month' || field.type === 'time'
   switch (operator) {
     case 'in':
       return field.type === 'multiSelect' ? labels.hasAny : labels.inMany

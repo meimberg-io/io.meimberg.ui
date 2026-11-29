@@ -37,6 +37,23 @@ export interface Action {
   children?: Action[]
   /** Where a list of actions sits in a menu (a group header), this one is shown as a button beside it. */
   primary?: boolean
+  /**
+   * The action is a toggle and this is its state, e.g. a filter that is on: a button with `aria-pressed`, a checkbox
+   * item in a menu. `run` switches it; the app passes the new state.
+   */
+  pressed?: boolean
+  /** A number beside the label, e.g. how many entries the toggle shows; part of the action's accessible name. */
+  count?: number
+  /**
+   * Where the action stands as a control of its own, e.g. in a section header, only its icon shows; the label names
+   * it and shows as its tooltip. Without `icon` the label shows. Menus show the label.
+   */
+  iconOnly?: boolean
+  /**
+   * With `href`: where the action stands as a control of its own, it reads as a text link, not as a button, e.g.
+   * "Show all" in a section header. Menus show it as an item.
+   */
+  link?: boolean
 }
 
 /** The actions of one row: at most one is shown directly, the rest live in the menu. */

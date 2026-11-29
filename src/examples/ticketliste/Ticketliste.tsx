@@ -37,11 +37,11 @@ import {
 } from './actions'
 import {tickets} from './data'
 import {getTicketId, ticketFields, type Ticket} from './fields'
-import {ProgressCell, TicketNumberCell, TodosCell} from './TicketCells'
+import {TicketNumberCell, TodosCell} from './TicketCells'
 import {TicketPreview} from './TicketPreview'
 import {ticketDefaults, ticketViews} from './views'
 
-const CELLS = {id: TicketNumberCell, todos: TodosCell, progress: ProgressCell}
+const CELLS = {id: TicketNumberCell, todos: TodosCell}
 
 export interface TicketlisteProps {
   /** Overrides options of the collection, e.g. the snapshot kept in the address or the id its saved views are stored under. */
@@ -50,6 +50,11 @@ export interface TicketlisteProps {
   defaultOpenId?: string
   /** Opens a ticket on its record page, from the preview, from "Bearbeiten" and with Cmd+Enter. Default: a toast says where it would lead. */
   onOpenFull?: (ticket: Ticket) => void
+  /**
+   * The address of a ticket's record page. With it the title of a row is a link: a click opens the preview, a
+   * Cmd-click or the middle button opens the record page in a new tab.
+   */
+  rowHref?: (ticket: Ticket) => string
 }
 
 /** The page in the frame of the application. The frame provides language and tooltips, so the page reads them like a page of an app does. */
@@ -61,7 +66,7 @@ export function Ticketliste(props: TicketlisteProps) {
   )
 }
 
-function TicketlistePage({options, defaultOpenId, onOpenFull = openTicket}: TicketlisteProps) {
+function TicketlistePage({options, defaultOpenId, onOpenFull = openTicket, rowHref}: TicketlisteProps) {
   const [rows, setRows] = useState(tickets)
   const collectionId = options?.id ?? 'tickets'
   const [userViews, setUserViews] = useLocalStorageViews(collectionId)
@@ -133,6 +138,7 @@ function TicketlistePage({options, defaultOpenId, onOpenFull = openTicket}: Tick
       content={content}
       toolbarActions={ticketToolbarActions}
       rowActions={rowActions}
+      rowHref={rowHref}
       bulkActions={bulkActions}
       searchPlaceholder="Tickets durchsuchen"
       detail={detail}

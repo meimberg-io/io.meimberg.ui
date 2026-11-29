@@ -8,6 +8,12 @@
 // `children` is one content component (`CollectionTable`, `CollectionList`,
 // `CollectionTiles`). The section shields it from a list page further up: row
 // actions come from the props of the content component.
+//
+// `framed` puts header, toolbar, rows and footer into one card, as a section
+// of a record page looks; the content gives up its own frame and runs to the
+// card's edges. A record page shows such a section in place of its own frame.
+// Header actions are data: up to two are controls of their own, an icon
+// button with `iconOnly` or a text link with `link`, the rest sits in a menu.
 
 import {useId, useMemo, type ReactNode} from 'react'
 import {CollectionProvider} from '../hooks/collection-context'
@@ -21,17 +27,35 @@ import {isNumericField} from '../lib/fields'
 import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
 import {ActionMenu} from '../molecules/ActionMenu'
 import {Heading} from '../particles/Heading'
+import {Card} from '../ui/card'
 import {FilterRow} from './FilterRow'
 import {ListFooter} from './ListFooter'
 import {Toolbar, type ToolbarProps} from './Toolbar'
 
-/** Actions shown as buttons in the section header; the rest moves into the menu. */
+/** Actions shown as controls of their own in the section header; the rest moves into the menu. */
 const MAX_HEADER_ACTIONS = 2
+
+const HEADING_ELEMENT = {2: 'h2', 3: 'h3'} as const
+
+/**
+ * The content inside a card gives up its own frame: a row list and a table run to the card's edges, below a line
+ * under the header; tiles keep the card's padding.
+ */
+const FRAMED_BODY = cn(
+  'min-w-0 flex-1 border-t',
+  '[&_[data-slot=row-list]]:rounded-none [&_[data-slot=row-list]]:border-0 [&_[data-slot=row-list]]:bg-transparent',
+  '[&_[data-slot=data-table]]:rounded-none [&_[data-slot=data-table]]:border-0',
+  '[&_[data-slot=tiles]]:p-4 md:[&_[data-slot=tiles]]:p-5',
+)
 
 export interface CollectionSectionProps<Row> {
   title: ReactNode
+  /** One line under the title. */
   description?: ReactNode
-  /** Actions of the section, e.g. adding a row. Up to two are buttons, the rest sits in a menu. */
+  /**
+   * Actions of the section, e.g. adding a row. Up to two are controls of their own: a button, an icon button with
+   * `iconOnly`, a text link with `link` and `href`. The rest sits in a menu.
+   */
   actions?: Action[]
   /** Renders `href` actions; default a plain anchor. */
   linkComponent?: ActionLinkComponent
@@ -46,6 +70,12 @@ export interface CollectionSectionProps<Row> {
   footer?: boolean
   /** Level of the heading. Default 2. */
   headingLevel?: 2 | 3
+  /**
+   * One card around header, toolbar, rows and footer, the rows running to its edges, as the sections of a record
+   * page look. A `RecordPage` section whose content is a framed `CollectionSection` takes it as its frame. Default
+   * false.
+   */
+  framed?: boolean
   /** One content component. */
   children: ReactNode
   className?: string
@@ -60,6 +90,7 @@ export function CollectionSection<Row>({
   toolbar = false,
   footer,
   headingLevel = 2,
+  framed = false,
   children,
   className,
 }: CollectionSectionProps<Row>) {
@@ -76,35 +107,59 @@ export function CollectionSection<Row>({
   const buttons = shown.slice(0, MAX_HEADER_ACTIONS)
   const overflow = shown.slice(MAX_HEADER_ACTIONS)
 
+  const header = (
+    <header className={cn('flex flex-wrap items-start justify-between gap-x-4 gap-y-2', framed && 'px-4 pt-4 pb-3 md:px-5 md:pt-5')}>
+      <div className="min-w-0">
+        {framed ? (
+          <Heading level={3} as={HEADING_ELEMENT[headingLevel]} id={headingId}>
+            {title}
+          </Heading>
+        ) : (
+          <Heading level={headingLevel} id={headingId}>
+            {title}
+          </Heading>
+        )}
+        {description != null && <p className="body-sm mt-1 text-muted-foreground">{description}</p>}
+      </div>
+      {shown.length > 0 && (
+        <div data-slot="actions" className="flex shrink-0 items-center gap-2">
+          {buttons.map(action => (
+            <ActionButton key={action.id} action={action} size="sm" variant={action.iconOnly ? undefined : 'outline'} linkComponent={linkComponent} />
+          ))}
+          <ActionMenu actions={overflow} linkComponent={linkComponent} />
+        </div>
+      )}
+    </header>
+  )
+  const toolbarZone = toolbar !== false && (
+    <div data-slot="toolbar-zone" className={cn('flex flex-col gap-2', framed && 'px-4 pb-3 md:px-5')}>
+      <Toolbar linkComponent={linkComponent} {...(toolbar === true ? {} : toolbar)} />
+      <FilterRow />
+    </div>
+  )
+
   return (
     <CollectionProvider collection={collection}>
       <ListPageProvider value={context}>
-        <section data-slot="collection-section" aria-labelledby={headingId} className={cn('flex flex-col gap-3', className)}>
-          <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-            <div className="min-w-0">
-              <Heading level={headingLevel} id={headingId}>
-                {title}
-              </Heading>
-              {description != null && <p className="body-sm mt-1 text-muted-foreground">{description}</p>}
-            </div>
-            {shown.length > 0 && (
-              <div data-slot="actions" className="flex shrink-0 items-center gap-2">
-                {buttons.map(action => (
-                  <ActionButton key={action.id} action={action} size="sm" variant="outline" linkComponent={linkComponent} />
-                ))}
-                <ActionMenu actions={overflow} linkComponent={linkComponent} />
+        {framed ? (
+          <section data-slot="collection-section" data-framed="" aria-labelledby={headingId} className={cn('min-w-0', className)}>
+            <Card className="flex h-full flex-col overflow-hidden">
+              {header}
+              {toolbarZone}
+              <div data-slot="section-body" className={FRAMED_BODY}>
+                {children}
               </div>
-            )}
-          </header>
-          {toolbar !== false && (
-            <div data-slot="toolbar-zone" className="flex flex-col gap-2">
-              <Toolbar linkComponent={linkComponent} {...(toolbar === true ? {} : toolbar)} />
-              <FilterRow />
-            </div>
-          )}
-          {children}
-          {showFooter && <ListFooter />}
-        </section>
+              {showFooter && <ListFooter className="border-t px-4 py-2.5 md:px-5" />}
+            </Card>
+          </section>
+        ) : (
+          <section data-slot="collection-section" aria-labelledby={headingId} className={cn('flex flex-col gap-3', className)}>
+            {header}
+            {toolbarZone}
+            {children}
+            {showFooter && <ListFooter />}
+          </section>
+        )}
       </ListPageProvider>
     </CollectionProvider>
   )

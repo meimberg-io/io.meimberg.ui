@@ -8,7 +8,10 @@
 // or number on Enter and when the focus leaves the field, a picker on choosing,
 // a multi select and tags when the focus leaves the field with its list, a
 // switch on toggling, files after each upload and removal, formatted text when
-// the focus leaves the editor. In the form `chip` every field is a compact
+// the focus leaves the editor. A text of several lines commits on Cmd+Enter
+// or Ctrl+Enter and on leaving, Enter breaks the line. A slider commits when
+// the pointer lets go of the thumb, a rating on a click; both commit on Enter
+// and on leaving after the arrow keys. In the form `chip` every field is a compact
 // trigger whose popover holds the input; closing it commits, Escape restores
 // the value the popover opened with. The chip form also places the field's
 // actions: `clear` as the picker's own clear control, the others in the
@@ -25,6 +28,7 @@ import {Combobox, type ComboboxItem} from '../atoms/Combobox'
 import {CurrencyField} from '../atoms/CurrencyField'
 import {DatePicker} from '../atoms/DatePicker'
 import {DateRangePicker} from '../atoms/DateRangePicker'
+import {DateTimePicker} from '../atoms/DateTimePicker'
 import {DurationField} from '../atoms/DurationField'
 import {FileField} from '../atoms/FileField'
 import {IconButton} from '../atoms/IconButton'
@@ -39,9 +43,11 @@ import {TagInput} from '../atoms/TagInput'
 import {TextField} from '../atoms/TextField'
 import {TimeField} from '../atoms/TimeField'
 import {useCreatedOptions, useRecordFormContext} from '../hooks/form-context'
-import {useLabels, useUiLocale} from '../i18n/context'
+import {useLabels, useUiLocale, useUiTimeZone} from '../i18n/context'
 import {editorKindOf} from '../internal/data-table/cell-edit'
+import {FieldStepInput, isStepInput} from '../internal/field-step-input'
 import {useFocusLeave} from '../internal/focus-leave'
+import {focusWhenShown} from '../internal/focus-when-shown'
 import type {Action} from '../lib/actions'
 import {cn} from '../lib/cn'
 import {formatFieldText, isMissingFieldValue} from '../lib/field-format'
@@ -51,7 +57,9 @@ import {
   type FieldFile,
   type FieldOption,
   type FieldReference,
+  type FieldType,
   getFieldReference,
+  multilineRowsOf,
 } from '../lib/fields'
 import {
   emptyFieldValue,
@@ -71,7 +79,7 @@ import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Skeleton} from '../ui/skeleton'
 import {CalendarCheck, CalendarDays, Clock, CloseIcon} from '../particles/icons'
 import {ActionMenu} from './ActionMenu'
-import {useFormFieldId} from './FormField'
+import {useFormFieldId, useFormFieldLabelId} from './FormField'
 
 export type {FieldActionsLabels, FieldActionsProps, FieldInputLabels, FieldInputProps} from '../lib/record-components'
 
@@ -84,10 +92,20 @@ const RichTextField = lazy(() => import('./RichTextField').then(module => ({defa
  * - `choice`: choosing commits (a picker, a switch, a finished range, an upload).
  * - `leave`: several changes in a row; leaving the field commits.
  * - `self`: the input commits on its own (formatted text).
+ *
+ * A slider and a rating are `leave`: the arrow keys change the value step by step. The pointer's choice and Enter
+ * commit them besides.
  */
 type CommitMoment = 'enter' | 'choice' | 'leave' | 'self'
 
+/** Whether a key finishes the input: Enter, in a text area Cmd+Enter or Ctrl+Enter. */
+function isFinishKey(event: KeyboardEvent<HTMLElement>): boolean {
+  if (event.key !== 'Enter' || event.defaultPrevented) return false
+  return event.target instanceof HTMLTextAreaElement ? event.metaKey || event.ctrlKey : true
+}
+
 function commitMomentOf<Row>(field: FieldDefinition<Row>): CommitMoment {
+  if (isStepInput(field)) return 'leave'
   switch (editorKindOf(field)) {
     case 'input':
       return 'enter'
@@ -167,9 +185,9 @@ function selectOptionsOf(options: readonly FieldOption[]) {
   }))
 }
 
-/** `now` of the field's actions: `today` on a date or month, the current moment on a time. */
+/** `now` of the field's actions: `today` on a date or month, the current moment on a time and a date with time. */
 export function fieldActionNow<Row>(field: FieldDefinition<Row>, today: Date | undefined): (() => Date) | undefined {
-  return today === undefined || field.type === 'time' ? undefined : () => today
+  return today === undefined || field.type === 'time' || field.type === 'datetime' ? undefined : () => today
 }
 
 /** `field` with the options it created through `create`, so its values read by their labels. */
@@ -193,16 +211,22 @@ const defaultInputLabels: FieldInputLabels = {
 
 // The control a field's `focus()` reaches: an input first, so tags and files skip their chips' and rows' buttons.
 const CONTROLS = [
-  'input:not([type="file"]):not([type="hidden"]), textarea, [contenteditable="true"]',
+  'input:not([type="file"]):not([type="hidden"]), textarea, [contenteditable="true"], [role="slider"], [role="radio"][tabindex="0"]',
   '[role="combobox"], [role="switch"], [data-slot="field-chip"]',
   'button:not([disabled]), a[href], [tabindex="0"]',
 ]
 
-function focusControl(root: HTMLElement) {
-  for (const selector of CONTROLS) {
+// A control that comes before the order above for one type: a datetime field starts at its day, not at the time input.
+const FIRST_CONTROL: Partial<Record<FieldType, string>> = {
+  datetime: '[data-slot="date-time-day"]:not([disabled])',
+}
+
+function focusControl(root: HTMLElement, type: FieldType) {
+  const first = FIRST_CONTROL[type]
+  for (const selector of first === undefined ? CONTROLS : [first, ...CONTROLS]) {
     const control = root.querySelector<HTMLElement>(selector)
     if (control) {
-      control.focus()
+      focusWhenShown(control)
       return
     }
   }
@@ -250,6 +274,11 @@ export function FieldInput<Row>({
   const commit = () => {
     onCommit?.()
   }
+  // A pointer's choice on a slider or a rating is final: leaving the field afterwards does not commit again.
+  const commitChoice = () => {
+    enterCommitted.current = true
+    commit()
+  }
 
   const leave = useFocusLeave(() => {
     if (appearance === 'field' && (moment === 'enter' || moment === 'leave') && !enterCommitted.current) commit()
@@ -258,9 +287,16 @@ export function FieldInput<Row>({
   })
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (appearance !== 'field' || moment !== 'enter' || event.key !== 'Enter' || event.defaultPrevented) return
+    if (appearance !== 'field' || !isFinishKey(event)) return
+    if (isStepInput(field)) {
+      event.preventDefault()
+      enterCommitted.current = true
+      commit()
+      return
+    }
     const target = event.target
-    if (!(target instanceof HTMLInputElement)) return
+    if (moment !== 'enter' || !(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return
+    if (target instanceof HTMLTextAreaElement) event.preventDefault()
     // The input parses its text on this key; text it cannot read stays without a commit.
     queueMicrotask(() => {
       if (!invalid && target.getAttribute('aria-invalid') === 'true') return
@@ -284,6 +320,7 @@ export function FieldInput<Row>({
     value,
     change,
     commit,
+    commitChoice,
     context: context ?? {},
     size,
     disabled,
@@ -311,7 +348,7 @@ export function FieldInput<Row>({
       className={cn('min-w-0 outline-none', appearance === 'chip' ? 'inline-flex max-w-full' : 'w-full', className)}
       onFocus={event => {
         leave.onFocus(event)
-        if (event.target === event.currentTarget) focusControl(event.currentTarget)
+        if (event.target === event.currentTarget) focusControl(event.currentTarget, field.type)
       }}
       onBlur={leave.onBlur}
       onKeyDown={handleKeyDown}
@@ -326,6 +363,8 @@ interface ControlProps<Row> {
   value: unknown
   change: (value: unknown) => void
   commit: () => void
+  /** Commits the pointer's choice of a slider or a rating. */
+  commitChoice: () => void
   context: Record<string, unknown>
   size: ControlSize | undefined
   disabled: boolean
@@ -346,15 +385,45 @@ interface ControlProps<Row> {
 
 function FieldControl<Row>(props: ControlProps<Row>) {
   const {field, value, change, commit, context, size, disabled, invalid, placeholder, durationDisplay, id, ariaLabel, ariaDescribedBy, today, labels: l, onCreate} = props
+  const labelId = useFormFieldLabelId()
   const a11y = {id, 'aria-label': ariaLabel, 'aria-describedby': ariaDescribedBy}
   const choose = (next: unknown) => {
     change(next)
     commit()
   }
 
+  if (isStepInput(field)) {
+    return (
+      <FieldStepInput
+        field={field}
+        value={value}
+        onChange={change}
+        onChoose={props.commitChoice}
+        disabled={disabled}
+        invalid={invalid}
+        id={id}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabel === undefined ? labelId : undefined}
+        aria-describedby={ariaDescribedBy}
+      />
+    )
+  }
+
   switch (field.type) {
-    case 'text':
-      return (
+    case 'text': {
+      const rows = multilineRowsOf(field)
+      return rows > 0 ? (
+        <TextField
+          {...a11y}
+          as="textarea"
+          rows={rows}
+          value={typeof value === 'string' ? value : ''}
+          placeholder={placeholder}
+          disabled={disabled}
+          aria-invalid={invalid || undefined}
+          onChange={event => change(event.target.value)}
+        />
+      ) : (
         <TextField
           {...a11y}
           className={inputHeight(size)}
@@ -365,12 +434,42 @@ function FieldControl<Row>(props: ControlProps<Row>) {
           onChange={event => change(event.target.value)}
         />
       )
+    }
     case 'number':
-      return <NumberField {...a11y} className={inputHeight(size)} value={asNumber(value)} decimals={field.decimals} unit={field.unit} placeholder={placeholder} disabled={disabled} invalid={invalid} onChange={change} />
+      return (
+        <NumberField
+          {...a11y}
+          className={inputHeight(size)}
+          value={asNumber(value)}
+          decimals={field.decimals}
+          unit={field.unit}
+          min={field.min}
+          max={field.max}
+          step={field.step}
+          placeholder={placeholder}
+          disabled={disabled}
+          invalid={invalid}
+          onChange={change}
+        />
+      )
     case 'currency':
       return <CurrencyField {...a11y} className={inputHeight(size)} value={asNumber(value)} currency={field.currency} decimals={field.decimals} placeholder={placeholder} disabled={disabled} invalid={invalid} onChange={change} />
     case 'percent':
-      return <PercentField {...a11y} className={inputHeight(size)} value={asNumber(value)} basis={field.basis} decimals={field.decimals} placeholder={placeholder} disabled={disabled} invalid={invalid} onChange={change} />
+      return (
+        <PercentField
+          {...a11y}
+          className={inputHeight(size)}
+          value={asNumber(value)}
+          basis={field.basis}
+          decimals={field.decimals}
+          min={percentBound(field.min, field.basis)}
+          max={percentBound(field.max, field.basis)}
+          placeholder={placeholder}
+          disabled={disabled}
+          invalid={invalid}
+          onChange={change}
+        />
+      )
     case 'duration':
       return <DurationField {...a11y} className={inputHeight(size)} value={asNumber(value)} display={durationDisplay ?? field.display} placeholder={placeholder} disabled={disabled} invalid={invalid} onChange={change} />
     case 'time':
@@ -379,6 +478,8 @@ function FieldControl<Row>(props: ControlProps<Row>) {
       return <DatePicker {...a11y} size={pickerSize(size)} value={asString(value)} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} onChange={choose} />
     case 'month':
       return <MonthPicker {...a11y} size={pickerSize(size)} value={asString(value)} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} onChange={choose} />
+    case 'datetime':
+      return <DateTimePicker {...a11y} size={pickerSize(size)} value={asString(value)} timeZone={field.timeZone} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} onChange={choose} />
     case 'dateRange':
       return (
         <DateRangePicker
@@ -478,6 +579,11 @@ function FieldControl<Row>(props: ControlProps<Row>) {
   }
 }
 
+/** A bound of a percent field, given in percent as shown, in the unit of its value. */
+function percentBound(bound: number | undefined, basis: 'fraction' | 'percent' | undefined): number | undefined {
+  return bound === undefined || basis === 'percent' ? bound : bound / 100
+}
+
 // --- References and persons ------------------------------------------------------
 
 function toItem(reference: FieldReference): ComboboxItem {
@@ -512,7 +618,7 @@ function ReferenceInput<Row>({
   const [loaded, setLoaded] = useState<ReadonlyMap<string, FieldReference>>(() => new Map())
   const selected = getFieldReference(value)
   if (field.type !== 'reference' && field.type !== 'person') return null
-  const {loadOptions, options = []} = field
+  const {loadOptions, options = [], renderOption, renderValue} = field
   const loadItems = loadOptions
     ? async (query: string) => {
         const references = await loadOptions(query, context)
@@ -547,8 +653,12 @@ function ReferenceInput<Row>({
       loadItems={loadItems}
       placeholder={placeholder}
       disabled={disabled}
-      renderSelected={person ? item => avatar(byId(item.id), item.label) : undefined}
-      renderItem={person ? item => avatar(byId(item.id), item.label) : undefined}
+      renderSelected={
+        renderValue ? item => renderValue(byId(item.id) ?? {id: item.id, label: String(item.label)}) : person ? item => avatar(byId(item.id), item.label) : undefined
+      }
+      renderItem={
+        renderOption ? item => renderOption(byId(item.id) ?? {id: item.id, label: String(item.label)}) : person ? item => avatar(byId(item.id), item.label) : undefined
+      }
       onClear={onClear}
       labels={clearLabel === undefined ? undefined : {clear: clearLabel}}
       footer={footer}
@@ -615,9 +725,10 @@ function chipFooter<Row>(props: ControlProps<Row>, entries: readonly FieldAction
 function ChipControl<Row>(props: ControlProps<Row>) {
   const {field, value, change, commit, context, disabled, invalid, placeholder, id, ariaLabel, ariaDescribedBy, today, labels: l} = props
   const locale = useUiLocale()
+  const timeZone = useUiTimeZone()
   const name = ariaLabel ?? field.label
   const empty = isMissingFieldValue(value) || (field.type === 'dateRange' && asRange(value).from === null)
-  const text = empty ? '' : formatFieldText(field, value, {locale})
+  const text = empty ? '' : formatFieldText(field, value, {locale, timeZone})
   const chipName = empty ? name : `${name}: ${text}`
   const a11y = {id, 'aria-label': chipName, 'aria-describedby': ariaDescribedBy, 'aria-invalid': invalid || undefined}
   const {clear, others} = splitChipActions(props)
@@ -671,6 +782,21 @@ function ChipControl<Row>(props: ControlProps<Row>) {
       )
     case 'month':
       return <MonthPicker {...a11y} size="sm" className={CHIP_TRIGGER} value={asString(value)} referenceDate={today} placeholder={placeholder ?? field.label} disabled={disabled} footer={footer} onChange={choose} />
+    case 'datetime':
+      return (
+        <DateTimePicker
+          {...a11y}
+          size="sm"
+          value={asString(value)}
+          timeZone={field.timeZone}
+          referenceDate={today}
+          allowClear={clear}
+          placeholder={placeholder ?? field.label}
+          disabled={disabled}
+          footer={footer}
+          onChange={choose}
+        />
+      )
     case 'dateRange':
       return (
         <DateRangePicker
@@ -754,6 +880,7 @@ function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string
     ariaDescribedBy: undefined,
     // Files stay open for more uploads; formatted text commits once the popover closes.
     commit: field.type === 'files' ? commit : field.type === 'richText' ? () => {} : () => close(true),
+    commitChoice: () => close(true),
   }
   // The popover's input has no clear control of its own: `clear` stands in the footer with the other actions.
   const entries: readonly FieldActionEntry[] = [...edge.actions, ...edge.menuActions]
@@ -779,15 +906,29 @@ function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string
         align="start"
         aria-label={name}
         // `z-60` sits above dialog overlay and content (both z-50).
-        className={cn('z-60 p-2', field.type === 'richText' ? 'w-[min(36rem,calc(100vw-2rem))]' : 'w-72')}
+        onOpenAutoFocus={event => {
+          // The thumb of a slider cannot take the focus in the render that opens the popover.
+          const thumb = event.currentTarget instanceof HTMLElement ? event.currentTarget.querySelector<HTMLElement>('[role="slider"]') : null
+          if (thumb === null) return
+          event.preventDefault()
+          focusWhenShown(thumb)
+        }}
+        className={cn('z-60 p-2', field.type === 'richText' ? 'w-[min(36rem,calc(100vw-2rem))]' : multilineRowsOf(field) > 0 ? 'w-[min(24rem,calc(100vw-2rem))]' : 'w-72')}
         onEscapeKeyDown={() => {
           cancelled.current = true
           change(opened.current)
         }}
         onKeyDown={event => {
-          // Enter in a free input finishes; a list or the formatted text keeps Enter for itself.
-          if (event.key !== 'Enter' || event.defaultPrevented || commitMomentOf(field) !== 'enter') return
-          if (!(event.target instanceof HTMLInputElement)) return
+          // Enter in a free input, a slider or a rating finishes; a list or the formatted text keeps Enter for itself.
+          if (!isFinishKey(event)) return
+          if (isStepInput(field)) {
+            event.preventDefault()
+            close(true)
+            return
+          }
+          if (commitMomentOf(field) !== 'enter') return
+          if (!(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) return
+          if (event.target instanceof HTMLTextAreaElement) event.preventDefault()
           const target = event.target
           queueMicrotask(() => {
             if (!invalid && target.getAttribute('aria-invalid') === 'true') return
@@ -857,7 +998,7 @@ function presetLabel<Row>(preset: FieldActionPreset, field: FieldDefinition<Row>
 
 function presetIcon<Row>(preset: FieldActionPreset, field: FieldDefinition<Row>): IconComponent {
   if (preset === 'clear') return CloseIcon
-  if (field.type === 'time') return Clock
+  if (field.type === 'time' || field.type === 'datetime') return Clock
   return field.type === 'month' ? CalendarDays : CalendarCheck
 }
 

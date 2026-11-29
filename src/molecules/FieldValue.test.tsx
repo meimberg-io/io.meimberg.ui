@@ -3,6 +3,7 @@ import {render, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
+import {defineFields} from '../lib/fields'
 import {reportWorkOrderFields, workOrderFields, type WorkOrder} from '../internal/data-table/story-data'
 import {DataTable} from '../organisms/DataTable'
 import {FieldValue} from './FieldValue'
@@ -129,5 +130,34 @@ describe('FieldValue', () => {
     render(<FieldValue field={field('title')} row={order} className="truncate" data-testid="title" aria-label="Title of the order" />)
     expect(screen.getByTestId('title')).toHaveClass('truncate')
     expect(screen.getByTestId('title')).toHaveAttribute('aria-label', 'Title of the order')
+  })
+})
+
+describe('FieldValue of the new displays', () => {
+  const extra = defineFields<{share: number | null; weight: number | null; notes: string}>([
+    {id: 'share', label: 'Share', type: 'percent', display: 'bar', thresholds: [{from: 1, tone: 'destructive'}]},
+    {id: 'weight', label: 'Weight', type: 'number', input: 'rating', max: 4},
+    {id: 'notes', label: 'Notes', type: 'text', multiline: true, wrap: 3},
+  ])
+  const of = (id: string) => extra.find(entry => entry.id === id)!
+
+  it('shows a percent with display bar as a bar beside its value, in its tone', () => {
+    render(<FieldValue field={of('share')} value={1.2} />)
+    expect(slot().querySelector('[data-slot="percent-bar"]')).toHaveTextContent('120%')
+    expect(slot().querySelector('[data-slot="percent-bar-fill"]')).toHaveClass('bg-destructive')
+    expect((slot().querySelector('[data-slot="percent-bar-fill"]') as HTMLElement).style.width).toBe('100%')
+  })
+
+  it('shows a rating as its dots, named by its value', () => {
+    render(<FieldValue field={of('weight')} value={3} />)
+    expect(screen.getByRole('img', {name: '3 of 4'})).toBeInTheDocument()
+    expect(screen.queryByRole('radio')).toBeNull()
+  })
+
+  it('keeps the breaks of a multiline text where it wraps, and shows the dash without a value', () => {
+    const {rerender} = render(<FieldValue field={of('notes')} value={'a\nb'} wrap />)
+    expect(slot().querySelector('[data-lines]')).toHaveClass('whitespace-pre-line')
+    rerender(<FieldValue field={of('weight')} value={null} />)
+    expect(slot()).toHaveTextContent('–')
   })
 })

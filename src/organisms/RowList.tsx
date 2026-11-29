@@ -6,6 +6,8 @@
 // (R-12), the same actions as a context menu, grouping with count and sums
 // (R-10), keyboard, and the states for loading, empty and error (R-25). A
 // group header takes its own label (`groupLabel`) and actions (`groupActions`).
+// With `rowForm` every rendered row has a form of its own, so `RecordField`
+// inside `renderRow` edits and saves that row's field.
 //
 // The rows are `listitem`s in a `list`, not options in a `listbox`: a row
 // holds controls of its own, which an option must not, and a click or Enter
@@ -26,7 +28,7 @@ import {RecordList} from '../internal/record-list/RecordList'
 import type {RecordListBaseProps, RowListItemContext} from '../internal/record-list/types'
 
 export type {RowListLabels} from '../internal/record-list/labels'
-export type {RowListError, RowListGroup, RowListGroupLabelContext, RowListItemContext} from '../internal/record-list/types'
+export type {RowFormSpec, RowListError, RowListGroup, RowListGroupLabelContext, RowListItemContext} from '../internal/record-list/types'
 
 export interface RowListProps<Row> extends RecordListBaseProps<Row> {
   /** The content of one row; domain-specific and therefore the app's. */

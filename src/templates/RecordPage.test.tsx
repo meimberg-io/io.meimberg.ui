@@ -10,7 +10,7 @@ import type {Action} from '../lib/actions'
 import {defineFields} from '../lib/fields'
 import {actionInput, formValuesOf, type FormSaveResult} from '../lib/form'
 import type {RecordHistoryEntry, RecordPaging, RecordSection} from '../lib/record'
-import type {RecordPageProps, RecordSave} from '../lib/record-components'
+import type {RecordForm, RecordPageBaseProps, RecordSave} from '../lib/record-components'
 import {FormField} from '../molecules/FormField'
 import {CollectionSection} from '../organisms/CollectionSection'
 import {CollectionTable} from '../organisms/CollectionTable'
@@ -107,7 +107,7 @@ const nineSections: RecordSection[] = [
   {id: 's9', title: 'Ninth', content: <p>Ninth content</p>},
 ]
 
-type PageProps = Partial<RecordPageProps<Request, RequestValues, RequestValues>>
+type PageProps = Partial<RecordPageBaseProps<Request>>
 
 interface HarnessProps extends PageProps {
   save: RecordSave<RequestValues, RequestValues>
@@ -214,6 +214,26 @@ describe('RecordPage', () => {
       expect(width('a')).toHaveClass('lg:col-span-6')
       expect(width('b')).toHaveClass('lg:col-span-3')
       expect(width('c')).toHaveClass('lg:col-span-12')
+    })
+
+    it('sets two thirds beside a third and three quarters beside a quarter on twelve columns (gaps 64 and 73)', () => {
+      const {container} = render(
+        <Harness
+          save={fieldSave()}
+          sections={[
+            {id: 'a', title: 'A', width: 'twoThirds', content: 'A'},
+            {id: 'b', title: 'B', width: 'third', content: 'B'},
+            {id: 'c', title: 'C', width: 'threeQuarters', content: 'C'},
+            {id: 'd', title: 'D', width: 'quarter', content: 'D'},
+          ]}
+        />,
+      )
+      const width = (id: string) => container.querySelector(`[data-section="${id}"]`)
+      expect(width('a')).toHaveClass('lg:col-span-8')
+      expect(width('b')).toHaveClass('lg:col-span-4')
+      expect(width('c')).toHaveClass('lg:col-span-9')
+      expect(width('d')).toHaveClass('lg:col-span-3')
+      expect(width('a')?.parentElement).toHaveClass('lg:grid-cols-12')
     })
 
     it('places a section below the main area and the property column, across the width of the page', () => {
@@ -450,6 +470,19 @@ describe('RecordPage', () => {
       expect(container.querySelector('[data-slot="form-error-summary"]')).toBeNull()
     })
 
+    it('stands the fields of a section open with its presentation; a placement keeps its own', () => {
+      const section: RecordSection = {
+        id: 'details',
+        title: 'Details',
+        presentation: 'control',
+        fields: ['description', {field: 'reference', presentation: 'quiet'}],
+      }
+      render(<Harness save={fieldSave()} sections={[section]} />)
+      expect(screen.getByRole('textbox', {name: 'Description'})).toBeInTheDocument()
+      expect(screen.queryByRole('button', {name: 'Edit Description'})).toBeNull()
+      expect(screen.getByRole('button', {name: 'Edit Reference'})).toBeInTheDocument()
+    })
+
     it('edits the title in place as its field', async () => {
       const user = userEvent.setup()
       const saveField = vi.fn((): FormSaveResult => ({ok: true}))
@@ -590,6 +623,107 @@ describe('RecordPage', () => {
       await user.click(screen.getByRole('button', {name: 'Toggle filter'}))
       await new Promise(resolve => setTimeout(resolve, 0))
       expect(submit).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('a framed collection section (gap 57)', () => {
+    function WithBookings({framed}: {framed: boolean}) {
+      const bookings = useCollection<Booking & {id: string}>({
+        id: 'bookings',
+        fields: bookingFields,
+        rows: [{id: 'b1', description: 'Diagnosis', hours: 1}],
+        getRowId: row => row.id,
+      })
+      return (
+        <Harness
+          save={fieldSave()}
+          sections={[
+            detailsSection,
+            {
+              id: 'bookings',
+              title: 'Bookings',
+              width: 'twoThirds',
+              content: (
+                <CollectionSection title="Bookings" collection={bookings} framed={framed}>
+                  <CollectionTable aria-label="Bookings" />
+                </CollectionSection>
+              ),
+            },
+          ]}
+        />
+      )
+    }
+
+    it('takes the section as its frame instead of framing it again', () => {
+      const {container} = render(<WithBookings framed />)
+      const place = container.querySelector<HTMLElement>('[data-section="bookings"]')!
+      expect(place.tagName).toBe('DIV')
+      expect(place).toHaveClass('lg:col-span-8')
+      expect(within(place).getAllByRole('heading', {name: 'Bookings'})).toHaveLength(1)
+      expect(place.querySelector('[data-slot="collection-section"]')).toHaveAttribute('data-framed')
+    })
+
+    it('frames an unframed collection section as any content', () => {
+      const {container} = render(<WithBookings framed={false} />)
+      const place = container.querySelector<HTMLElement>('[data-section="bookings"]')!
+      expect(place.tagName).toBe('SECTION')
+      expect(within(place).getAllByRole('heading', {name: 'Bookings'})).toHaveLength(2)
+    })
+  })
+
+  describe('without a form (gap 67)', () => {
+    const readSections: RecordSection[] = [detailsSection, {id: 'notes', title: 'Notes', content: <p>Only reads</p>}]
+
+    it('reads every field, also those the definitions mark editable, and shows no save bar or error overview', () => {
+      const {container} = render(
+        <RecordPage fields={fields} record={request} identifier={request.number} title={request.title} titleField="title" sections={readSections} properties={{fields: ['status', 'owner']}} />,
+      )
+      expect(container.querySelector('form')).toBeNull()
+      expect(container.querySelector('[data-slot="save-bar"]')).toBeNull()
+      expect(container.querySelector('[data-slot="form-error-summary"]')).toBeNull()
+      expect(screen.queryByRole('button', {name: /^Edit /})).toBeNull()
+      expect(screen.queryByRole('textbox')).toBeNull()
+      const details = screen.getByRole('region', {name: 'Details'})
+      expect(within(details).getByText('The printer on floor 2 jams.')).toBeInTheDocument()
+      expect(within(details).getByText('PO-1')).toBeInTheDocument()
+      const properties = screen.getByRole('complementary', {name: 'Properties'})
+      expect(within(properties).getByText('Open')).toBeInTheDocument()
+      expect(within(properties).getByText('Mia')).toBeInTheDocument()
+      expect(screen.queryByRole('button', {name: 'Replace the printer'})).toBeNull()
+      expect(screen.getByRole('heading', {level: 1})).toHaveTextContent('Replace the printer')
+    })
+
+    it('runs the actions of the header and of a section', async () => {
+      const user = userEvent.setup()
+      const close = vi.fn()
+      const add = vi.fn()
+      render(
+        <RecordPage
+          fields={fields}
+          record={request}
+          title={request.title}
+          actions={[{id: 'close', label: 'Close request', run: close}]}
+          sections={[{...detailsSection, actions: [{id: 'add', label: 'Add note', run: add}]}]}
+        />,
+      )
+      await user.click(screen.getByRole('button', {name: 'Close request'}))
+      await user.click(screen.getByRole('button', {name: 'Add note'}))
+      expect(close).toHaveBeenCalledTimes(1)
+      expect(add).toHaveBeenCalledTimes(1)
+    })
+
+    it('follows a new record and needs no fields for content sections', () => {
+      const {rerender} = render(<RecordPage fields={fields} record={request} title="Request" sections={[detailsSection]} />)
+      rerender(<RecordPage fields={fields} record={{...request, reference: 'PO-2'}} title="Request" sections={[detailsSection]} />)
+      expect(screen.getByText('PO-2')).toBeInTheDocument()
+      rerender(<RecordPage title="Notes only" sections={[{id: 'notes', title: 'Notes', content: <p>Only reads</p>}]} />)
+      expect(screen.getByText('Only reads')).toBeInTheDocument()
+    })
+
+    it('accepts a form or fields with a record, not both', () => {
+      // @ts-expect-error a record page takes a form or fields with a record, not both
+      void (<RecordPage fields={fields} record={request} form={{} as RecordForm<Request, RequestValues, RequestValues>} title="x" sections={[]} />)
+      expect(true).toBe(true)
     })
   })
 

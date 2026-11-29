@@ -7,6 +7,7 @@
 // the client (to render). What a field looks like in one place is set there,
 // e.g. through the `cells` prop of `DataTable`.
 
+import type {ReactNode} from 'react'
 import type {DurationDisplay} from './format'
 import type {Tone} from './variants'
 
@@ -18,6 +19,7 @@ export type FieldType =
   | 'percent'
   | 'duration'
   | 'date'
+  | 'datetime'
   | 'time'
   | 'month'
   | 'dateRange'
@@ -133,7 +135,10 @@ interface FieldBase<Row> {
    * of the search. A `boolean` field has no text and is never searched.
    */
   searchable?: boolean
-  /** Default: true for `select`, `reference`, `person`, `boolean`, `date`, `month`; false otherwise. A `files` field is never groupable. */
+  /**
+   * Default: true for `select`, `reference`, `person`, `boolean`, `date`, `datetime`, `month`; false otherwise. A
+   * `files` field is never groupable.
+   */
   groupable?: boolean
   /** Whether the value may be changed in place. Default false. */
   editable?: boolean | ((row: Row) => boolean)
@@ -153,6 +158,12 @@ interface FieldBase<Row> {
   minWidth?: number
   /** `false`: the field never becomes a column. It stays available for filters, grouping and sorting. */
   column?: false
+  /**
+   * Passive content after the field's input and after its value in a record field, e.g. the share of a duration in
+   * a total. It receives the value as it stands, a draft included, and the record (`undefined` in a form that creates
+   * one). It is never focusable; a table cell does not show it.
+   */
+  suffix?: (value: unknown, row: Row | undefined) => ReactNode
 }
 
 export interface TextFieldDefinition<Row> extends FieldBase<Row> {
@@ -165,6 +176,12 @@ export interface TextFieldDefinition<Row> extends FieldBase<Row> {
    * screen shows the whole text.
    */
   wrap?: boolean | number
+  /**
+   * Text of several lines without formatting: the input is a text area, `true` of three rows, a number of that many.
+   * Enter inserts a line break, Cmd+Enter or Ctrl+Enter and leaving the field commit. The value keeps its line
+   * breaks, and so does its text where it may take several lines.
+   */
+  multiline?: boolean | number
 }
 
 /**
@@ -190,10 +207,29 @@ interface NumericBase<Row> extends FieldBase<Row> {
   tone?: (value: number, row: Row | undefined) => Tone | undefined
 }
 
-export interface NumberFieldDefinition<Row> extends NumericBase<Row> {
+/**
+ * How a `number` or `percent` field is entered. `field`: a number input. `slider`: a slider from `min` to `max` in
+ * steps of `step`, its value beside it. `rating` (whole numbers of a `number` field): a row of dots from 1 to `max`,
+ * one tab stop, the arrow keys choose; such a field reads as its dots.
+ */
+export type NumericFieldInput = 'field' | 'slider' | 'rating'
+
+/** Bounds of a numeric input. The number input keeps a typed value within a given `min` and `max`; without them it has none. */
+interface BoundedBase {
+  /** Lower bound. Default for the slider 0; a rating starts at 1. */
+  min?: number
+  /** Upper bound; of a rating the number of dots. Default for the slider 100, for a rating 5. */
+  max?: number
+  /** The step of the slider; of a `number` field also of the arrow keys in its number input. Default 1. */
+  step?: number
+}
+
+export interface NumberFieldDefinition<Row> extends NumericBase<Row>, BoundedBase {
   type: 'number'
   /** Appended to the value, e.g. `pcs`. */
   unit?: string
+  /** Default `field`. */
+  input?: NumericFieldInput
 }
 
 export interface CurrencyFieldDefinition<Row> extends NumericBase<Row> {
@@ -202,10 +238,20 @@ export interface CurrencyFieldDefinition<Row> extends NumericBase<Row> {
   currency: string
 }
 
-export interface PercentFieldDefinition<Row> extends NumericBase<Row> {
+/**
+ * How a `percent` value reads in a field, a table cell and a KPI tile. `number`: the formatted value. `bar`: a bar
+ * filled by the share with the formatted value beside it, in the tone of the value; above 100 % the bar stays full.
+ */
+export type PercentDisplay = 'number' | 'bar'
+
+export interface PercentFieldDefinition<Row> extends NumericBase<Row>, BoundedBase {
   type: 'percent'
   /** `fraction`: 0.25 is 25 %. `percent`: 25 is 25 %. Default `fraction`. */
   basis?: 'fraction' | 'percent'
+  /** Default `field`. `min`, `max` and `step` count in percent as shown (25 is 25 %), whatever the `basis`. */
+  input?: Exclude<NumericFieldInput, 'rating'>
+  /** Default `number`. */
+  display?: PercentDisplay
 }
 
 /** The value is a number of minutes. */
@@ -233,6 +279,21 @@ export interface DateFieldDefinition<Row> extends FieldBase<Row> {
    * by `due`; today, this week and this month for any other.
    */
   filterChips?: DateFilterChip[]
+}
+
+/**
+ * The value is an instant in ISO 8601, e.g. `2026-05-20T14:30:00Z` or `2026-05-20T16:30:00+02:00`. It is shown,
+ * entered, filtered and grouped in the display zone: `timeZone`, else the user's (the `timeZone` of
+ * `UiI18nProvider`, else the runtime's). Sorting orders by the instant.
+ */
+export interface DateTimeFieldDefinition<Row> extends FieldBase<Row> {
+  type: 'datetime'
+  /** IANA name of the display zone, e.g. `Europe/Berlin`. Default: the user's. */
+  timeZone?: string
+  /** The tone of a value, shown as its text colour. `row` is `undefined` where a value stands without its row. */
+  tone?: (value: string, row: Row | undefined) => Tone | undefined
+  /** What a grouping by this field collects, by the days of the display zone; as `groupBy` of a `date` field. */
+  groupBy?: DateGroupBy
 }
 
 export interface SelectFieldDefinition<Row> extends FieldBase<Row> {
@@ -272,6 +333,17 @@ export interface ReferenceFieldDefinition<Row> extends FieldBase<Row> {
   loadOptions?: (query: string, context: Record<string, unknown>) => Promise<FieldReference[]>
   /** The candidates when they are few and known up front, e.g. the members of a team. A filter shown as chips offers them. */
   options?: FieldReference[]
+  /**
+   * How a candidate reads in the list of the input, e.g. with the dot of its status. It receives the record as
+   * `loadOptions` or `options` hold it, with every property of the app's own. Default: the label, a person with
+   * the avatar before it.
+   */
+  renderOption?: (reference: FieldReference) => ReactNode
+  /**
+   * How the chosen record reads in the closed input; as `renderOption`. Where the value only reads, the `display`
+   * of its place or the `cells` of a table decide.
+   */
+  renderValue?: (reference: FieldReference) => ReactNode
   /**
    * `chips` shows a pinned filter as one toggle per record: those of `options`, else those the rows carry. With
    * more than `MAX_FILTER_CHIPS` records the filter stays a pill.
@@ -326,6 +398,7 @@ export type FieldDefinition<Row> =
   | PercentFieldDefinition<Row>
   | DurationFieldDefinition<Row>
   | DateFieldDefinition<Row>
+  | DateTimeFieldDefinition<Row>
   | SelectFieldDefinition<Row>
   | ReferenceFieldDefinition<Row>
   | BooleanFieldDefinition<Row>
@@ -338,7 +411,7 @@ export type NumericFieldDefinition<Row> =
   | DurationFieldDefinition<Row>
 
 const NUMERIC_TYPES = new Set<FieldType>(['number', 'currency', 'percent', 'duration'])
-const GROUPABLE_TYPES = new Set<FieldType>(['select', 'reference', 'person', 'boolean', 'date', 'month'])
+const GROUPABLE_TYPES = new Set<FieldType>(['select', 'reference', 'person', 'boolean', 'date', 'datetime', 'month'])
 
 /** Identity helper that fixes the row type and checks for duplicate ids. */
 export function defineFields<Row>(fields: FieldDefinition<Row>[]): FieldDefinition<Row>[] {
@@ -367,6 +440,54 @@ export function wrapLinesOf<Row>(field: FieldDefinition<Row>): number {
   if ((field.type !== 'text' && field.type !== 'richText') || field.wrap === undefined || field.wrap === false) return 1
   if (field.wrap === true) return DEFAULT_WRAP_LINES
   return Number.isFinite(field.wrap) ? Math.min(MAX_WRAP_LINES, Math.max(1, Math.floor(field.wrap))) : 1
+}
+
+const DEFAULT_MULTILINE_ROWS = 3
+const MAX_MULTILINE_ROWS = 20
+
+/** The rows of the text area of a `multiline` text field; 0 for a field that is entered on one line. */
+export function multilineRowsOf<Row>(field: FieldDefinition<Row>): number {
+  if (field.type !== 'text' || field.multiline === undefined || field.multiline === false) return 0
+  if (field.multiline === true) return DEFAULT_MULTILINE_ROWS
+  return Number.isFinite(field.multiline) ? Math.min(MAX_MULTILINE_ROWS, Math.max(1, Math.floor(field.multiline))) : DEFAULT_MULTILINE_ROWS
+}
+
+/** How a `number` or `percent` field is entered: its `input`, `field` for every other field and for a percent rating. */
+export function numericInputOf<Row>(field: FieldDefinition<Row>): NumericFieldInput {
+  if (field.type === 'number') return field.input ?? 'field'
+  if (field.type === 'percent') return field.input === 'slider' ? 'slider' : 'field'
+  return 'field'
+}
+
+/** The bounds of a slider or a rating in the unit it shows, a percent in percent as shown. */
+export interface NumericBounds {
+  min: number
+  max: number
+  step: number
+}
+
+const DEFAULT_RATING_MAX = 5
+
+/**
+ * The bounds of the slider or the rating of a `number` or `percent` field: `min`, `max` and `step` of the field,
+ * else 0 to 100 in steps of 1, a rating 1 to 5. A percent field counts in percent as shown. `null` for a field
+ * whose `min` is not below its `max`, and for every other type.
+ */
+export function numericBoundsOf<Row>(field: FieldDefinition<Row>): NumericBounds | null {
+  if (field.type !== 'number' && field.type !== 'percent') return null
+  if (numericInputOf(field) === 'rating') {
+    const max = Math.floor(field.max ?? DEFAULT_RATING_MAX)
+    return Number.isFinite(max) && max >= 1 ? {min: 1, max, step: 1} : null
+  }
+  const min = field.min ?? 0
+  const max = field.max ?? 100
+  const step = field.step !== undefined && field.step > 0 ? field.step : 1
+  return Number.isFinite(min) && Number.isFinite(max) && min < max ? {min, max, step} : null
+}
+
+/** How a `percent` field reads: its `display`, `number` for every other field. */
+export function percentDisplayOf<Row>(field: FieldDefinition<Row>): PercentDisplay {
+  return field.type === 'percent' ? (field.display ?? 'number') : 'number'
 }
 
 /** The most chips a filter shows; a field with more values keeps the pill that opens its editor. */
@@ -423,9 +544,9 @@ export function hasAggregate<Row>(field: FieldDefinition<Row>): field is Numeric
   return isNumericField(field) && field.aggregate !== undefined
 }
 
-/** What a grouping by the field collects: `groupBy` of a `date` field, `null` for every other field. */
+/** What a grouping by the field collects: `groupBy` of a `date` or `datetime` field, `null` for every other field. */
 export function dateGroupByOf<Row>(field: FieldDefinition<Row>): DateGroupBy | null {
-  return field.type === 'date' ? (field.groupBy ?? 'day') : null
+  return field.type === 'date' || field.type === 'datetime' ? (field.groupBy ?? 'day') : null
 }
 
 export function isFieldEditable<Row>(field: FieldDefinition<Row>, row: Row): boolean {
@@ -457,14 +578,14 @@ export function getThresholdTone(thresholds: FieldThreshold[] | undefined, value
  * The tone of a value of the field: what the field's `tone` function returns,
  * else the tone of the matching threshold. `row` is `undefined` for a value
  * that stands without its row, e.g. an aggregate. Numeric fields take a
- * number, `date` and `month` fields their ISO string; every other value has no tone.
+ * number, `date`, `month` and `datetime` fields their ISO string; every other value has no tone.
  */
 export function getFieldTone<Row>(field: FieldDefinition<Row>, value: unknown, row: Row | undefined): Tone | undefined {
   if (isNumericField(field)) {
     if (typeof value !== 'number' || Number.isNaN(value)) return undefined
     return field.tone?.(value, row) ?? getThresholdTone(field.thresholds, value)
   }
-  if (field.type === 'date' || field.type === 'month') {
+  if (field.type === 'date' || field.type === 'month' || field.type === 'datetime') {
     return typeof value === 'string' && value !== '' ? field.tone?.(value, row) : undefined
   }
   return undefined

@@ -1,6 +1,8 @@
 // The toolbar of a list page. All stories share the invented service requests
 // of collection-story-data. Below 768 px the toolbar is the search and one
-// button that opens a sheet; switch the Storybook viewport to see it.
+// button that opens a sheet; switch the Storybook viewport to see it. A
+// toolbar narrower than its first row takes the same steps at any window
+// width; `FitsItsOwnWidth` shows them.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import type {Action} from '../lib/actions'
@@ -64,6 +66,21 @@ export const WithoutSearch: Story = {
 /** Pinned controls that do not fit into two rows are left out and stay reachable through the filter menu, whose button counts them. */
 export const Narrow: Story = {
   render: () => <Bar width={620} initialView="open" toolbar={{actions: ACTIONS.slice(0, 1)}} />,
+}
+
+/**
+ * The toolbar follows its own width, not the window's: from top to bottom the action buttons show their labels, then
+ * only their icons, named by the label that is also their tooltip, then move into the menu of actions, and last the
+ * toolbar takes its narrow form. Nothing sticks out of its frame.
+ */
+export const FitsItsOwnWidth: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      {[720, 560, 520, 420].map(width => (
+        <Bar key={width} width={width} toolbar={{actions: ACTIONS.slice(1)}} />
+      ))}
+    </div>
+  ),
 }
 
 /** A pinned field with `filterAs: 'chips'` stands as a row of toggles; "Team" does not ask for it and stays a pill. */

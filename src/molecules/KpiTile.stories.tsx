@@ -330,3 +330,29 @@ export const NarrowSublabel: Story = {
     delta: undefined,
   },
 }
+
+const shares = defineFields<{done: number; load: number; quota: number}>([
+  {id: 'done', label: 'Done', type: 'percent', display: 'bar', thresholds: [{from: 0.9, tone: 'success'}]},
+  {id: 'load', label: 'Team load', type: 'percent', display: 'bar', thresholds: [{from: 1, tone: 'destructive'}, {from: 0.85, to: 1, tone: 'warning'}]},
+  {id: 'quota', label: 'Billable share', type: 'percent', basis: 'percent', display: 'bar'},
+])
+const SHARES = {done: 0.94, load: 1.12, quota: 62}
+
+/** A `percent` field with `display: 'bar'` adds its bar under the value, filled by the share in the tone of the value. */
+export const PercentAsBar: Story = {
+  name: 'Percent field as a bar',
+  decorators: [
+    Story => (
+      <div className="w-[720px]">
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <Grid minItemWidth="12rem" fill="auto-fit" gap="md">
+      {shares.map(field => (
+        <KpiTile key={field.id} field={field} row={SHARES} />
+      ))}
+    </Grid>
+  ),
+}

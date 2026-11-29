@@ -1,12 +1,14 @@
 'use client'
 
 // TimeField — time of day as `HH:mm`, 24-hour, no seconds. Accepts `9`, `930`,
-// `9:30`, `09:30`, `9.30` and `9,30`.
+// `9:30`, `09:30`, `9.30` and `9,30`. Empty, it shows its placeholder (`hh:mm`)
+// muted and left-aligned like any input's.
 
 import {forwardRef} from 'react'
 import {useLabels} from '../i18n/context'
+import {cn} from '../lib/cn'
 import {NumericInput} from './internal/NumericInput'
-import {clamp, type NumericFieldBaseProps} from './internal/numeric'
+import {clamp, PLACEHOLDER_START, type NumericFieldBaseProps} from './internal/numeric'
 import {useNumericInput} from './internal/useNumericInput'
 
 export interface TimeFieldLabels {
@@ -46,7 +48,7 @@ function parseTime(text: string): string | null | undefined {
 }
 
 export const TimeField = forwardRef<HTMLInputElement, TimeFieldProps>(function TimeField(
-  {value, onChange, min, max, step = 15, labels, placeholder, invalid, onFocus, onBlur, onKeyDown, ...rest},
+  {value, onChange, min, max, step = 15, labels, placeholder, invalid, onFocus, onBlur, onKeyDown, className, ...rest},
   ref,
 ) {
   const l = useLabels('timeField', defaultLabels, labels)
@@ -66,5 +68,5 @@ export const TimeField = forwardRef<HTMLInputElement, TimeFieldProps>(function T
     onBlur,
     onKeyDown,
   })
-  return <NumericInput ref={ref} placeholder={placeholder ?? l.placeholder} {...rest} {...numeric} />
+  return <NumericInput ref={ref} placeholder={placeholder ?? l.placeholder} className={cn(PLACEHOLDER_START, className)} {...rest} {...numeric} />
 })

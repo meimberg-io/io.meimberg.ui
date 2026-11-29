@@ -6,6 +6,8 @@
 // their curve and the change since last week, the undertakings of the area as
 // tiles, and two columns of task panels.
 //
+// The task panels are framed sections, each a card around its title and rows.
+//
 // The outer component holds which area is shown, as a route would; the page
 // holds the tasks, since the example has no server. Every list on the page
 // is a collection of its own and keeps its sorting and grouping itself.
@@ -21,6 +23,7 @@ import {
   Stack,
   Text,
   formatDateValue,
+  formatRelativeTime,
   toast,
   useCollection,
   useDateLocale,
@@ -35,13 +38,13 @@ import type {Task} from '../aufgabenliste/fields'
 import {ContextGlyph} from '../ContextGlyph'
 import {CONTEXTS, contextOf, type ContextId} from '../contexts'
 import {dueState} from '../due'
-import {ExampleFrame} from '../frame'
+import {ExampleFrame, StaticLink} from '../frame'
 import {TODAY, TODAY_ISO} from '../today'
 import {undertakings} from '../vorhaben/data'
 import {getUndertakingId, undertakingFields, type Undertaking} from '../vorhaben/fields'
 import {UndertakingTile} from '../vorhaben/UndertakingTile'
 import {AreaSwitcher, type AreaCount} from './AreaSwitcher'
-import {AREA_FIGURES, curve, type FigureId} from './data'
+import {AREA_FIGURES, OVERVIEW_NOW, curve, type FigureId} from './data'
 import {taskFieldsByDay, weekDefaults} from './fields'
 import {TaskPanel} from './TaskPanel'
 
@@ -54,7 +57,8 @@ const AREA_ACTIONS: Action[] = [
   {id: 'refresh', label: 'Aktualisieren', icon: RefreshCw, run: () => void toast.success('Die Listen sind auf dem neuesten Stand.')},
 ]
 
-const NEW_UNDERTAKING: Action[] = [{id: 'create', label: 'Neues Vorhaben', icon: AddIcon, run: () => void toast('Hier öffnet das Formular für ein neues Vorhaben.')}]
+/** The action of the undertakings: a link to all of them. */
+const ALL_UNDERTAKINGS: Action[] = [{id: 'all', label: 'Alle anzeigen', href: '/vorhaben', link: true}]
 
 /** The change of a figure since last week; fewer is better for everything but finished tasks. */
 function change(now: number, before: number, moreIsBetter = false): KpiDelta {
@@ -148,7 +152,7 @@ function UebersichtPage({context, density, onContextChange}: UebersichtPageProps
     <Page
       title={contextOf(context).label}
       leading={<ContextGlyph context={context} size="lg" />}
-      description={`${format(TODAY, 'EEEE', {locale: dateLocale})}, ${formatDateValue(TODAY_ISO, locale)} · Stand: ${figures.synced}`}
+      description={`${format(TODAY, 'EEEE', {locale: dateLocale})}, ${formatDateValue(TODAY_ISO, locale)} · Stand: ${formatRelativeTime(figures.syncedAt, {locale, now: OVERVIEW_NOW})}`}
       actions={AREA_ACTIONS}
     >
       <Stack gap="lg">
@@ -171,7 +175,8 @@ function UebersichtPage({context, density, onContextChange}: UebersichtPageProps
               </Text>
             </>
           }
-          actions={NEW_UNDERTAKING}
+          actions={ALL_UNDERTAKINGS}
+          linkComponent={StaticLink}
           collection={undertakingCollection}
           footer={false}
         >

@@ -178,6 +178,26 @@ describe('Ticketliste', () => {
     await waitFor(() => expect(screen.queryByRole('region', {name: 'Detail'})).toBeNull())
   })
 
+  it('makes the title of a row a link to the record page, whose plain click opens the preview', async () => {
+    const user = userEvent.setup()
+    render(<Ticketliste rowHref={ticket => `/tickets/${ticket.id}`} />)
+    const ticket = mineOpen[0]!
+    const link = within(rowOf(ticket)).getByRole('link', {name: ticket.title})
+    expect(link).toHaveAttribute('href', `/tickets/${ticket.id}`)
+    await user.click(link)
+    const preview = await screen.findByRole('region', {name: 'Detail'})
+    expect(within(preview).getByRole('heading')).toHaveTextContent(ticket.title)
+  })
+
+  it('shows the progress of a row as a bar beside its value', () => {
+    render(<Ticketliste />)
+    const ticket = mineOpen.find(candidate => candidate.progress > 0)!
+    const column = header('progress')!
+    const cell = rowOf(ticket).children[Array.from(column.parentElement!.children).indexOf(column)] as HTMLElement
+    expect(cell.querySelector('[data-slot="percent-bar"]')).not.toBeNull()
+    expect(cell).toHaveTextContent(`${Math.round(ticket.progress * 100)} %`)
+  })
+
   it('sets the status from the preview, and the list follows', async () => {
     const user = userEvent.setup()
     const ticket = mineOpen[0]!

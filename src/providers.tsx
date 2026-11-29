@@ -34,6 +34,8 @@ export interface UiProvidersProps {
   locale?: string
   /** date-fns-Locale für Kalender und Datumsmuster. Default `enUS`. */
   dateLocale?: Locale
+  /** The user's time zone (IANA), for `datetime` fields; see `UiI18nProvider`. Default: the runtime's. */
+  timeZone?: string
   /** App-weite Label-Overrides, z. B. `de.messages` aus `@meimberg/ui/i18n/de`. */
   messages?: UiMessagesOverride
 }
@@ -55,11 +57,12 @@ export function UiProviders({
   tooltipDelayDuration = 300,
   locale,
   dateLocale,
+  timeZone,
   messages,
 }: UiProvidersProps) {
   return (
     <ThemeProvider attribute="class" {...DEFAULT_THEME} {...theme}>
-      <UiI18nProvider locale={locale} dateLocale={dateLocale} messages={messages}>
+      <UiI18nProvider locale={locale} dateLocale={dateLocale} timeZone={timeZone} messages={messages}>
         <TooltipProvider delayDuration={tooltipDelayDuration}>{children}</TooltipProvider>
       </UiI18nProvider>
     </ThemeProvider>

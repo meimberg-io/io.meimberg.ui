@@ -2,7 +2,7 @@
 // the locale as an argument, so a server, an export and a custom cell format
 // a value the way the table does.
 
-import {formatDateValue, formatMonthValue, formatTimeValue} from './datetime'
+import {formatDateTimeValue, formatDateValue, formatMonthValue, formatTimeValue, parseInstant, toInstantValue} from './datetime'
 import {getFieldReference, isNumericField} from './fields'
 import type {DateFieldDefinition, FieldDefinition, FieldFile, FieldOption} from './fields'
 import {EMPTY_VALUE, formatCurrency, formatDuration, formatNumber, formatPercent, type DurationDisplay} from './format'
@@ -138,6 +138,13 @@ export interface FieldFormatOptions {
   durationDisplay?: DurationDisplay
   /** Default: English. */
   labels?: Partial<FieldFormatLabels>
+  /** The user's time zone: where a `datetime` field without a `timeZone` of its own is shown. Default: the runtime's. */
+  timeZone?: string
+}
+
+/** The display zone of a `datetime` field: its own `timeZone`, else `timeZone` of the options. */
+export function displayTimeZoneOf<Row>(field: FieldDefinition<Row>, timeZone: string | undefined): string | undefined {
+  return field.type === 'datetime' ? (field.timeZone ?? timeZone) : timeZone
 }
 
 /** The option of a select value, if the field has it. */
@@ -184,7 +191,8 @@ function formatDateLike(field: DateFieldDefinition<unknown>, value: unknown, loc
 }
 
 /**
- * The plain text of a value as the table shows it. Missing values give `EMPTY_VALUE`. A `richText` value gives its
+ * The plain text of a value as the table shows it. Missing values give `EMPTY_VALUE`. A `datetime` value gives
+ * its date and time in the field's display zone. A `richText` value gives its
  * plain text in one line (`richTextPlainText`), a `files` value the names of its files, separated by commas.
  */
 export function formatFieldText<Row>(field: FieldDefinition<Row>, value: unknown, options: FieldFormatOptions): string {
@@ -204,6 +212,10 @@ export function formatFieldText<Row>(field: FieldDefinition<Row>, value: unknown
     case 'time':
     case 'dateRange':
       return formatDateLike(field as DateFieldDefinition<unknown>, value, options.locale)
+    case 'datetime': {
+      const instant = parseInstant(value)
+      return instant === null ? String(value) : formatDateTimeValue(toInstantValue(instant), options.locale, field.timeZone ?? options.timeZone)
+    }
     case 'select':
       return findFieldOption(field, value)?.label ?? String(value)
     case 'multiSelect':

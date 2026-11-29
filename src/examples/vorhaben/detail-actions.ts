@@ -1,5 +1,6 @@
 // The actions of the detail page of an undertaking as data: the four of the
-// header, those of the two sections and those of a row. An action changes
+// header, those of the two sections and those of a linked list's row; an
+// objective's progress and weight change in its row. An action changes
 // the undertaking through the handlers the page passes in; actions that ask
 // for something first carry their small form (R-18). Each one answers as a
 // save does, so a refused value shows at its field.
@@ -7,7 +8,7 @@
 import {z} from 'zod'
 import {actionInput, defineFields, type FormSaveResult} from '../../collection'
 import {toast, type Action, type RowActions} from '../../index'
-import {AddIcon, EditIcon, ExternalLink, Gauge, Inbox, Link2, ListPlus, RefreshCw, Scale, Unlink} from '../../particles/icons'
+import {AddIcon, EditIcon, ExternalLink, Inbox, ListPlus, RefreshCw, Unlink} from '../../particles/icons'
 import {CATEGORY_OPTIONS, STATUS_OPTIONS, type UndertakingCategory, type UndertakingStatus} from './fields'
 import {MAX_WEIGHT, SOURCE_OPTIONS, type Bucket, type BucketSource, type Objective, type UndertakingRecord} from './detail-fields'
 
@@ -16,6 +17,7 @@ export interface UndertakingDetailHandlers {
   update: (patch: Partial<UndertakingRecord>) => Promise<FormSaveResult>
   updateObjective: (id: string, patch: Pick<Partial<Objective>, 'progress' | 'weight'>) => Promise<FormSaveResult>
   addObjective: (objective: Pick<Objective, 'title' | 'description' | 'weight'>) => Promise<FormSaveResult>
+  keepObjectives: (ids: readonly string[]) => Promise<FormSaveResult>
   addTask: (task: TaskValues) => Promise<FormSaveResult>
   linkBucket: (bucket: Pick<Bucket, 'name' | 'source'>) => Promise<FormSaveResult>
   unlinkBucket: (id: string) => void
@@ -47,7 +49,7 @@ interface EditValues {
 
 const editFields = defineFields<EditValues>([
   {id: 'title', label: 'Titel', type: 'text'},
-  {id: 'description', label: 'Beschreibung', type: 'text'},
+  {id: 'description', label: 'Beschreibung', type: 'text', multiline: 3},
   {id: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS},
   {id: 'category', label: 'Kategorie', type: 'select', options: CATEGORY_OPTIONS},
   {id: 'due', label: 'Nächster Meilenstein', type: 'date'},
@@ -63,7 +65,6 @@ const editSchema = z.object({
   focus: z.boolean(),
 })
 
-const progressSchema = z.number({message: 'Gib den Fortschritt an.'}).min(0, 'Der Fortschritt liegt zwischen 0 und 100 %.').max(1, 'Der Fortschritt liegt zwischen 0 und 100 %.')
 const weightSchema = z
   .number({message: 'Gib eine Gewichtung an.'})
   .int(`Die Gewichtung ist eine ganze Zahl von 1 bis ${MAX_WEIGHT}.`)
@@ -155,20 +156,24 @@ export function undertakingHeaderActions(record: UndertakingRecord, handlers: Un
   return [capture, edit, sync, task]
 }
 
-/** The actions in the header of the objectives. */
-export function objectiveSectionActions(handlers: UndertakingDetailHandlers): Action[] {
+/**
+ * The actions in the header of the objectives, both as icons: a new objective, and the objectives that stay with
+ * the undertaking.
+ */
+export function objectiveSectionActions(objectives: readonly Objective[], handlers: UndertakingDetailHandlers): Action[] {
   return [
     {
       id: 'add-objective',
       label: 'Neues Ziel',
       icon: AddIcon,
+      iconOnly: true,
       input: actionInput<{title: string; description: string; weight: number}>({
         title: 'Neues Ziel',
         submitLabel: 'Anlegen',
         fields: defineFields<{title: string; description: string; weight: number}>([
           {id: 'title', label: 'Ziel', type: 'text'},
-          {id: 'description', label: 'Beschreibung', type: 'text'},
-          {id: 'weight', label: 'Gewichtung', type: 'number', decimals: 0, description: `1 bis ${MAX_WEIGHT}`},
+          {id: 'description', label: 'Beschreibung', type: 'text', multiline: 2},
+          {id: 'weight', label: 'Gewichtung', type: 'number', input: 'rating', max: MAX_WEIGHT},
         ]),
         schema: z.object({
           title: z.string().trim().min(3, 'Ein Ziel hat mindestens drei Zeichen.'),
@@ -179,38 +184,25 @@ export function objectiveSectionActions(handlers: UndertakingDetailHandlers): Ac
         submit: values => handlers.addObjective(values),
       }),
     },
+    {
+      id: 'edit-objectives',
+      label: 'Ziele bearbeiten',
+      icon: EditIcon,
+      iconOnly: true,
+      disabled: objectives.length === 0 ? 'Noch keine Ziele' : undefined,
+      input: actionInput<{keep: string[]}>({
+        title: 'Ziele bearbeiten',
+        description: 'Ein abgewähltes Ziel wird aus dem Vorhaben entfernt; der Fortschritt rechnet ohne es weiter.',
+        submitLabel: 'Speichern',
+        fields: defineFields<{keep: string[]}>([
+          {id: 'keep', label: 'Ziele', type: 'multiSelect', options: objectives.map(objective => ({value: objective.id, label: objective.title}))},
+        ]),
+        schema: z.object({keep: z.array(z.string())}),
+        defaultValues: () => ({keep: objectives.map(objective => objective.id)}),
+        submit: values => handlers.keepObjectives(values.keep),
+      }),
+    },
   ]
-}
-
-/** What a row of an objective offers: its progress and its weight, each on its own (R-18). */
-export function objectiveRowActions(objective: Objective, handlers: UndertakingDetailHandlers): RowActions {
-  const progress: Action = {
-    id: 'progress',
-    label: 'Fortschritt ändern',
-    icon: Gauge,
-    input: actionInput<{progress: number}>({
-      title: `Fortschritt: ${objective.title}`,
-      submitLabel: 'Speichern',
-      fields: defineFields<{progress: number}>([{id: 'progress', label: 'Fortschritt', type: 'percent'}]),
-      schema: z.object({progress: progressSchema}),
-      defaultValues: () => ({progress: objective.progress}),
-      submit: values => handlers.updateObjective(objective.id, values),
-    }),
-  }
-  const weight: Action = {
-    id: 'weight',
-    label: 'Gewichtung ändern',
-    icon: Scale,
-    input: actionInput<{weight: number}>({
-      title: `Gewichtung: ${objective.title}`,
-      submitLabel: 'Speichern',
-      fields: defineFields<{weight: number}>([{id: 'weight', label: 'Gewichtung', type: 'number', decimals: 0, description: `1 bis ${MAX_WEIGHT}`}]),
-      schema: z.object({weight: weightSchema}),
-      defaultValues: () => ({weight: objective.weight}),
-      submit: values => handlers.updateObjective(objective.id, values),
-    }),
-  }
-  return {primary: progress, menu: [weight]}
 }
 
 interface LinkValues {
@@ -218,13 +210,14 @@ interface LinkValues {
   source: BucketSource
 }
 
-/** The actions in the header of the linked lists. */
+/** The actions in the header of the linked lists, both as icons. */
 export function bucketSectionActions(handlers: UndertakingDetailHandlers): Action[] {
   return [
     {
       id: 'link',
       label: 'Liste verknüpfen',
-      icon: Link2,
+      icon: AddIcon,
+      iconOnly: true,
       input: actionInput<LinkValues>({
         title: 'Liste verknüpfen',
         description: 'Die offenen Aufgaben der Liste zählen ab dem nächsten Abgleich zum Vorhaben.',
@@ -245,6 +238,7 @@ export function bucketSectionActions(handlers: UndertakingDetailHandlers): Actio
       id: 'sync-all',
       label: 'Alle abgleichen',
       icon: RefreshCw,
+      iconOnly: true,
       run: async () => {
         await handlers.sync()
         toast.success('Alle verknüpften Listen sind abgeglichen.')

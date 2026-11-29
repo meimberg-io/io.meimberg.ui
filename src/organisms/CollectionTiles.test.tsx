@@ -2,8 +2,9 @@ import {describe, expect, it, vi} from 'vitest'
 import {act, fireEvent, render, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type {Collection} from '../hooks/use-collection'
-import {TicketCollection, tickets, type Ticket, type TicketCollectionProps} from '../internal/record-list/test-harness'
+import {TicketCollection, ticketFields, tickets, type Ticket, type TicketCollectionProps} from '../internal/record-list/test-harness'
 import type {RowActions} from '../lib/actions'
+import {RecordField} from '../molecules/RecordField'
 import {CollectionTiles, type CollectionTilesProps} from './CollectionTiles'
 
 function setup(props: Partial<CollectionTilesProps<Ticket>> = {}, harness: Omit<TicketCollectionProps, 'children' | 'onCollection'> = {}) {
@@ -228,5 +229,18 @@ describe('CollectionTiles', () => {
     const {container, collection} = setup()
     act(() => collection().setDensity('compact'))
     expect(container.querySelector('[data-slot="collection-tiles"]')).toHaveAttribute('data-density', 'compact')
+  })
+
+  it('saves a bound field of a tile as a field of its row (gap 63)', async () => {
+    const user = userEvent.setup()
+    const save = vi.fn(() => ({ok: true as const}))
+    const fields = ticketFields.map(field => (field.id === 'title' ? {...field, editable: true} : field))
+    setup({renderTile: () => <RecordField name="title" />, rowForm: {save}}, {options: {fields}})
+    const card = tile('Move phone')
+    await user.click(within(card).getByRole('button', {name: 'Edit Title'}))
+    await user.type(within(card).getByRole('textbox', {name: 'Title'}), ' line{Enter}')
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    expect((save.mock.calls[0] as unknown as [Ticket, {value: unknown}])[0].id).toBe('D')
+    expect((save.mock.calls[0] as unknown as [Ticket, {value: unknown}])[1].value).toBe('Move phone line')
   })
 })

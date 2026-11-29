@@ -277,8 +277,8 @@ export function RecordRows<Child extends object>({
           const own = rowActions?.(row, index) ?? []
           const moves: Action[] = canMove
             ? [
-                {id: 'move-up', label: l.moveUp, icon: ArrowUp, disabled: index <= 0, run: () => move(index, index - 1)},
-                {id: 'move-down', label: l.moveDown, icon: ArrowDown, disabled: index >= rows.length - 1, run: () => move(index, index + 1)},
+                {id: 'move-up', label: l.moveUp, icon: ArrowUp, shortcut: 'alt+arrowup', disabled: index <= 0, run: () => move(index, index - 1)},
+                {id: 'move-down', label: l.moveDown, icon: ArrowDown, shortcut: 'alt+arrowdown', disabled: index >= rows.length - 1, run: () => move(index, index + 1)},
               ]
             : []
           const deleteAction: Action = {

@@ -5,7 +5,7 @@ import {CURRENT_USER} from '../directory'
 import {expectDataOnly, expectNoOwnMechanics, tableRows} from '../test-support'
 import {TODAY_ISO} from '../today'
 import {tickets} from '../ticketliste/data'
-import {openTodos} from '../ticketliste/fields'
+import {STATUS_OPTIONS, openTodos} from '../ticketliste/fields'
 import {ticketRecords} from './data'
 import {CLOSED_RELEASE} from './fields'
 import {myOpenTicketIds} from './server'
@@ -18,6 +18,8 @@ const recordOf = (id: string) => ticketRecords.find(record => record.id === id)!
 const inWork = MY_OPEN.find(id => recordOf(id).release !== CLOSED_RELEASE && recordOf(id).status === 'active' && recordOf(id).bookings.length > 1)!
 const inClosedRelease = MY_OPEN.find(id => recordOf(id).release === CLOSED_RELEASE)!
 const withOpenTodos = MY_OPEN.find(id => openTodos(recordOf(id)) > 0)!
+const waiting = MY_OPEN.find(id => recordOf(id).dependsOn !== null)!
+const statusLabel = (id: string) => STATUS_OPTIONS.find(option => option.value === tickets.find(ticket => ticket.id === id)!.status)!.label
 /** Where the signed-in user's bookings of today end. */
 const dayEnd = ticketRecords
   .flatMap(record => record.bookings)
@@ -92,7 +94,43 @@ describe('Ticket', () => {
     expect(within(section('Bearbeitung')).getAllByRole('button', {name: 'Leeren'})).toHaveLength(2)
     const figures = section('Ticketdaten')
     expect(within(figures).queryByRole('textbox')).toBeNull()
-    expect(figures.querySelectorAll('[role="progressbar"]')).toHaveLength(3)
+    // Progress, booked against planned and the checklist read as bars of their fields.
+    expect(figures.querySelectorAll('[data-slot="percent-bar"]')).toHaveLength(3)
+    const ticket = recordOf(inWork)
+    expect(within(figures).getByText(ticket.checklist === 0 ? 'Keine Checkliste' : `${ticket.checklistDone} von ${ticket.checklist}`)).toBeInTheDocument()
+  })
+
+  it('shows another ticket behind the dot of its status, in the input and in its list of options', async () => {
+    const user = renderTicket(waiting)
+    const dependency = recordOf(waiting).dependsOn!
+    const input = within(section('Bearbeitung')).getByRole('combobox', {name: 'Abhängig von'})
+    expect(input).toHaveTextContent(dependency.label)
+    expect(input).toHaveTextContent(statusLabel(dependency.id))
+    await user.click(input)
+    await user.keyboard(dependency.id)
+    const option = await screen.findByRole('option', {name: new RegExp(dependency.id)})
+    expect(option).toHaveTextContent(statusLabel(dependency.id))
+  })
+
+  it('shows when and by whom the ticket was created, in the zone of Berlin', () => {
+    renderTicket(inWork)
+    const ticket = recordOf(inWork)
+    const created = new Date(ticket.createdAt)
+    const day = created.toLocaleDateString('de-DE', {timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric'})
+    const time = created.toLocaleTimeString('de-DE', {timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit'})
+    expect(section('Basisdaten')).toHaveTextContent(`${day}, ${time}`)
+    expect(section('Basisdaten')).toHaveTextContent(`· ${ticket.creator.label}`)
+  })
+
+  it('subscribes to the ticket through a toggle with the number of subscribers', async () => {
+    const user = renderTicket(inWork)
+    const ticket = recordOf(inWork)
+    const subscribed = ticket.subscribers.some(person => person.id === CURRENT_USER.id)
+    const toggle = screen.getByRole('button', {name: `Abonnieren ${ticket.subscribers.length}`})
+    expect(toggle).toHaveAttribute('aria-pressed', String(subscribed))
+    await user.click(toggle)
+    const count = ticket.subscribers.length + (subscribed ? -1 : 1)
+    await waitFor(() => expect(screen.getByRole('button', {name: `Abonnieren ${count}`})).toHaveAttribute('aria-pressed', String(!subscribed)))
   })
 
   it('shows the working times as a child collection with their sum', () => {
@@ -147,6 +185,7 @@ describe('Ticket', () => {
     expect(start).toBe(dayEnd)
     const end = `${String(Number(start.slice(0, 2)) + 1).padStart(2, '0')}:${start.slice(3)}`
     await user.type(booking.getByRole('textbox', {name: 'Bis'}), end)
+    expect(booking.getByRole('textbox', {name: 'Tätigkeit'}).tagName).toBe('TEXTAREA')
     await user.type(booking.getByRole('textbox', {name: 'Tätigkeit'}), 'Abstimmung mit dem Kunden')
     await user.click(booking.getByRole('button', {name: 'Buchen'}))
     await waitFor(() => expect(tableRows()).toHaveLength(recordOf(inWork).bookings.length + 1))
@@ -160,6 +199,24 @@ describe('Ticket', () => {
     await user.type(booking.getByRole('textbox', {name: 'Tätigkeit'}), 'Noch einmal')
     await user.click(booking.getByRole('button', {name: 'Buchen'}))
     expect(await booking.findAllByText(`Du hast von ${start} bis ${end} schon auf ${inWork} gebucht`)).not.toHaveLength(0)
+  })
+
+  it('says beside the remaining effort how much of the ticket is done with it', async () => {
+    const user = renderTicket(inWork)
+    const booking = within(section('Zeit buchen'))
+    const ticket = recordOf(inWork)
+    // As much left as booked so far: half of it is done.
+    const left = `${Math.floor(ticket.booked / 60)}:${String(ticket.booked % 60).padStart(2, '0')}`
+    await user.type(booking.getByRole('textbox', {name: /^Restaufwand/}), left)
+    await user.tab()
+    expect(section('Zeit buchen')).toHaveTextContent('50 % erledigt')
+  })
+
+  it('stands the workflow two thirds wide beside the booking', () => {
+    renderTicket(inWork)
+    const width = (id: string) => document.querySelector<HTMLElement>(`[data-section="${id}"]`)!.className
+    expect(width('workflow')).toMatch(/lg:col-span-8\b/)
+    expect(width('booking')).toMatch(/lg:col-span-4\b/)
   })
 
   it('sets the status through the workflow step and records it in the history', async () => {

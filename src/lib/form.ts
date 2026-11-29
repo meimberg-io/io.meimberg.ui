@@ -12,6 +12,7 @@
 import type {ReactNode} from 'react'
 import type {Action} from './actions'
 import {isoDay} from './date-presets'
+import {toInstantValue} from './datetime'
 import {isMissingFieldValue} from './field-format'
 import {getFieldValue, optionsForContext, type FieldDefinition, type FieldOption, type FieldType} from './fields'
 
@@ -348,8 +349,9 @@ function keptOptions<Row>(field: FieldDefinition<Row>, value: unknown[], context
 // --- Field actions (R-19) ----------------------------------------------------
 
 /**
- * Actions the library brings: `clear` empties the field; `now` sets today on a `date`, this month on a `month`
- * and the current time on a `time` field. Labels and icons come from the field renderer.
+ * Actions the library brings: `clear` empties the field; `now` sets today on a `date`, this month on a `month`,
+ * the current time on a `time` field and the current instant, to the minute, on a `datetime` field. Labels and icons
+ * come from the field renderer.
  */
 export type FieldActionPreset = 'clear' | 'now'
 
@@ -374,9 +376,9 @@ export type FieldEdgeActions = readonly [] | readonly [FieldActionEntry] | reado
 
 export const MAX_FIELD_EDGE_ACTIONS = 2
 
-/** Whether a preset applies to the field: `clear` to every field, `now` to `date`, `month` and `time`. */
+/** Whether a preset applies to the field: `clear` to every field, `now` to `date`, `datetime`, `month` and `time`. */
 export function isFieldActionPresetAvailable<Row>(preset: FieldActionPreset, field: FieldDefinition<Row>): boolean {
-  return preset === 'clear' || field.type === 'date' || field.type === 'month' || field.type === 'time'
+  return preset === 'clear' || field.type === 'date' || field.type === 'datetime' || field.type === 'month' || field.type === 'time'
 }
 
 /** The value a preset sets, relative to `now`; `undefined` when the preset does not apply to the field. */
@@ -389,6 +391,8 @@ export function fieldActionPresetValue<Row>(preset: FieldActionPreset, field: Fi
       return isoDay(now).slice(0, 7)
     case 'time':
       return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+    case 'datetime':
+      return toInstantValue(new Date(Math.floor(now.getTime() / 60_000) * 60_000))
     default:
       return undefined
   }
@@ -398,6 +402,12 @@ export function fieldActionPresetValue<Row>(preset: FieldActionPreset, field: Fi
 
 /** How a field stands: `field` as an input with its label, `chip` as a compact chip that opens a picker (a property row). */
 export type FieldAppearance = 'field' | 'chip'
+
+/**
+ * How an editable field shows itself. `control`: the input stands open. `quiet`: the value reads as text and becomes
+ * the input on click, Enter or F2. A switch, a file list and a rating stand open in both.
+ */
+export type FieldPresentation = 'control' | 'quiet'
 
 /** What a display override of a field receives. */
 export interface FieldDisplayContext<Row = unknown> {
@@ -449,6 +459,12 @@ export interface FieldPlacement {
   span?: 1 | 2 | 3 | 'full'
   /** Default `field`; a section with `layout: 'chips'` shows every field as `chip`. */
   appearance?: FieldAppearance
+  /**
+   * Wins over the presentation of the section or the fields around it, e.g. one long text that reads quietly with
+   * a pencil in a form whose inputs stand open. Default: what the section says, else `quiet` when the record saves
+   * per field and `control` when it saves explicitly.
+   */
+  presentation?: FieldPresentation
   /** At most two actions at the field's right edge (R-19). */
   actions?: FieldEdgeActions
   /** Further actions in a menu at the edge. */

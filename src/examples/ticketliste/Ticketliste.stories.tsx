@@ -2,10 +2,11 @@
 // differ in the state the collection starts with; each has its own collection
 // id, so views saved in one story do not appear in another. A click on a row
 // opens its preview beside the list; "Vollständig öffnen" and "Bearbeiten"
-// lead to the story of the ticket's record page.
+// lead to the story of the ticket's record page, and a Cmd-click on the title
+// opens that story in a new tab.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {TICKET_STORY, openStory} from '../ticket/story-links'
+import {TICKET_STORY, openStory, storyHref} from '../ticket/story-links'
 import {exampleArgTypes, startOptions, storyDensity, type ExampleStart, type ExampleStoryArgs} from '../story-support'
 import {CURRENT_USER} from '../directory'
 import {tickets} from './data'
@@ -23,6 +24,7 @@ export default meta
 type Story = StoryObj<ExampleStoryArgs>
 
 const openFull = (ticket: Ticket) => openStory(TICKET_STORY, {ticketId: ticket.id})
+const recordHref = (ticket: Ticket) => storyHref(TICKET_STORY, {ticketId: ticket.id})
 
 const startedWith =
   (id: string, start: ExampleStart = {}, defaultOpenId?: string): Story['render'] =>
@@ -34,6 +36,7 @@ const startedWith =
         options={startOptions<Ticket>(`story-tickets-${id}`, ticketDefaults, {...start, density})}
         defaultOpenId={defaultOpenId}
         onOpenFull={openFull}
+        rowHref={recordHref}
       />
     )
   }

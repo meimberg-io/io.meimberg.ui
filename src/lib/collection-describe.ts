@@ -105,7 +105,7 @@ const LIST_SEPARATOR = ', '
 function operatorLabel<Row>(condition: FilterCondition, field: FieldDefinition<Row>, labels: FilterOperatorLabels): string {
   const {operator, values} = condition
   const many = values.length > 1
-  const temporal = field.type === 'date' || field.type === 'month' || field.type === 'time'
+  const temporal = field.type === 'date' || field.type === 'datetime' || field.type === 'month' || field.type === 'time'
   switch (operator) {
     case 'in':
       if (field.type === 'multiSelect') return many ? labels.hasAny : labels.has
@@ -142,7 +142,8 @@ function valueText<Row>(value: string, field: FieldDefinition<Row>, options: Des
       return formatPercent(Number(value), {locale, decimals: field.decimals, basis: field.basis})
     case 'duration':
       return formatDuration(Number(value), {locale, display: field.display})
-    case 'date': {
+    case 'date':
+    case 'datetime': {
       const preset = datePresetId(value)
       return preset === null ? formatDateValue(value, locale) : (options.presetLabels?.[preset] ?? preset)
     }

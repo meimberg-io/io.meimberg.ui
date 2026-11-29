@@ -2,6 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import type {ReactNode} from 'react'
 import {z} from 'zod'
 import {useRecordForm} from '../hooks/use-record-form'
+import {formatPercent} from '../lib/format'
 import {defineFields, type FieldOption} from '../lib/fields'
 import type {FieldAction, FormSaveResult} from '../lib/form'
 import type {RecordSave} from '../lib/record-components'
@@ -9,6 +10,7 @@ import {Plus} from '../particles/icons'
 import {Form} from './Form'
 import {FormErrorSummary} from './FormErrorSummary'
 import {RecordField} from './RecordField'
+import {RecordFields} from './RecordFields'
 import {SaveBar} from './SaveBar'
 
 const meta: Meta<typeof RecordField> = {
@@ -202,5 +204,85 @@ export const Chips: Story = {
         <RecordField name="hours" appearance="chip" />
       </div>
     </TicketForm>
+  ),
+}
+
+interface Booking {
+  id: string
+  task: string
+  minutes: number | null
+  totalMinutes: number
+  progress: number | null
+  weight: number | null
+  summary: string
+}
+
+type BookingValues = Omit<Booking, 'id' | 'totalMinutes'>
+
+const bookingFields = defineFields<Booking>([
+  {id: 'task', label: 'Task', type: 'text', editable: true},
+  {
+    id: 'minutes',
+    label: 'Effort',
+    type: 'duration',
+    editable: true,
+    // The share of the effort in the total of the order, from the draft as the user types.
+    suffix: (value, row) => (typeof value === 'number' && row !== undefined ? `${formatPercent(value / row.totalMinutes, {locale: 'en-US'})} of the order` : null),
+  },
+  {id: 'progress', label: 'Progress', type: 'percent', input: 'slider', display: 'bar', step: 5, editable: true},
+  {id: 'weight', label: 'Weight', type: 'number', input: 'rating', editable: true},
+  {id: 'summary', label: 'Summary', type: 'text', multiline: 4, editable: true},
+])
+
+const booking: Booking = {
+  id: 'B-1',
+  task: 'Migrate the archive',
+  minutes: 150,
+  totalMinutes: 1200,
+  progress: 0.35,
+  weight: 4,
+  summary: 'Export done.\nImport waits for the new schema.',
+}
+
+function BookingForm({mode, children}: {mode: 'field' | 'explicit'; children: ReactNode}) {
+  const form = useRecordForm<Booking, BookingValues>({
+    fields: bookingFields,
+    record: booking,
+    save: mode === 'field' ? {mode: 'field', saveField: async () => wait(400)} : {mode: 'explicit', submit: async () => wait(400)},
+  })
+  return (
+    <div className="w-[560px] rounded-lg border border-border bg-card">
+      <Form form={form} className="flex flex-col gap-4 p-6">
+        {children}
+        {form.saveMode === 'explicit' && <SaveBar position="static" />}
+      </Form>
+    </div>
+  )
+}
+
+/**
+ * The inputs of gaps 61, 62, 71 and 72 at a record: a slider that reads as a bar, a rating that stands open, a text of several lines
+ * that keeps its breaks, and a passive `suffix` beside the effort that follows the draft.
+ */
+export const SliderRatingSuffix: Story = {
+  name: 'Slider, rating, several lines, suffix',
+  render: () => (
+    <BookingForm mode="field">
+      <RecordField name="task" />
+      <RecordField name="minutes" />
+      <RecordField name="progress" />
+      <RecordField name="weight" />
+      <RecordField name="summary" />
+    </BookingForm>
+  ),
+}
+
+/** Gap 75: in a form whose inputs stand open, one long text reads quietly with its pencil through `presentation` at its placement. */
+export const QuietFieldInExplicitForm: Story = {
+  name: 'One quiet field in an explicit form',
+  render: () => (
+    <BookingForm mode="explicit">
+      <RecordFields fields={['task', 'minutes', 'progress', {field: 'summary', presentation: 'quiet'}]} />
+    </BookingForm>
   ),
 }

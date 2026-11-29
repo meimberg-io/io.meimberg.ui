@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import type {Collection} from '../hooks/use-collection'
 import {TicketCollection, ticketFields, tickets, type Ticket, type TicketCollectionProps} from '../internal/record-list/test-harness'
 import type {RowActions} from '../lib/actions'
+import type {FormSaveResult} from '../lib/form'
+import {RecordField} from '../molecules/RecordField'
 import {CollectionList, type CollectionListProps} from './CollectionList'
 
 function setup(props: Partial<CollectionListProps<Ticket>> = {}, harness: Omit<TicketCollectionProps, 'children' | 'onCollection'> = {}) {
@@ -277,6 +279,78 @@ describe('CollectionList', () => {
       act(() => collection().setGrouping('status'))
       expect(groupLabels()).toEqual(['Done', 'New', 'In progress'])
       expect(within(groupHeader('Done')).getByText('Cost').nextElementSibling).toHaveTextContent('€500.00')
+    })
+  })
+
+  describe('bound fields in a row (gap 63)', () => {
+    const editable = ticketFields.map(field => (field.id === 'title' || field.id === 'status' ? {...field, editable: true} : field))
+    const boundRow = () => (
+      <>
+        <RecordField name="title" />
+        <RecordField name="estimate" />
+      </>
+    )
+
+    it('gives every row a form of its own: a field shows that row\'s value and saves that row', async () => {
+      const user = userEvent.setup()
+      const save = vi.fn((): FormSaveResult => ({ok: true}))
+      const onRowOpen = vi.fn()
+      setup({renderRow: boundRow, rowForm: {save}, onRowOpen}, {options: {fields: editable}})
+      const row = entry('Unlock account')
+      expect(within(row).getByText('2:00')).toBeInTheDocument()
+      expect(within(row).queryByRole('button', {name: 'Edit Estimate'})).toBeNull()
+      await user.click(within(row).getByRole('button', {name: 'Edit Title'}))
+      const input = within(row).getByRole('textbox', {name: 'Title'})
+      await user.clear(input)
+      await user.type(input, 'Unlock account now{Enter}')
+      await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+      const [savedRow, change] = save.mock.calls[0] as unknown as [Ticket, {name: string; value: unknown}]
+      expect(savedRow.id).toBe('B')
+      expect(change).toMatchObject({name: 'title', value: 'Unlock account now'})
+      expect(onRowOpen).not.toHaveBeenCalled()
+      expect(within(entry('Renew licence')).getByRole('button', {name: 'Edit Title'})).toHaveTextContent('Renew licence')
+    })
+
+    it('shows a failed save at the field of its row and keeps the attempted value', async () => {
+      const user = userEvent.setup()
+      const save = vi.fn((): FormSaveResult => ({ok: false, fieldErrors: {title: ['Name is taken']}}))
+      setup({renderRow: boundRow, rowForm: {save}}, {options: {fields: editable}})
+      const row = entry('Check backup')
+      await user.click(within(row).getByRole('button', {name: 'Edit Title'}))
+      await user.type(within(row).getByRole('textbox', {name: 'Title'}), '!{Enter}')
+      expect(await within(row).findByText('Name is taken')).toBeInTheDocument()
+      expect(within(entry('Renew licence')).queryByText('Name is taken')).toBeNull()
+    })
+
+    it('keeps Space and Enter in the field: the row is neither selected nor opened', async () => {
+      const user = userEvent.setup()
+      const onRowOpen = vi.fn()
+      const {collection} = setup({renderRow: boundRow, rowForm: {save: () => ({ok: true})}, onRowOpen, selectable: true}, {options: {fields: editable}})
+      const row = entry('Move phone')
+      await user.click(within(row).getByRole('button', {name: 'Edit Title'}))
+      await user.type(within(row).getByRole('textbox', {name: 'Title'}), ' x{Enter}')
+      expect(onRowOpen).not.toHaveBeenCalled()
+      expect(collection().selection).toEqual([])
+    })
+
+    it('takes the fields of `rowForm` over those of the collection', () => {
+      const own = ticketFields.map(field => (field.id === 'estimate' ? {...field, editable: true} : field))
+      setup({renderRow: boundRow, rowForm: {fields: own, save: () => ({ok: true})}}, {options: {fields: editable}})
+      const row = entry('Unlock account')
+      expect(within(row).getByRole('button', {name: 'Edit Estimate'})).toBeInTheDocument()
+      expect(within(row).queryByRole('button', {name: 'Edit Title'})).toBeNull()
+    })
+
+    it('holds forms only for the rows in view of a virtualised list', () => {
+      // jsdom lays nothing out: the scroll area reports 400 px and every row 40 px.
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40)
+      const many: Ticket[] = Array.from({length: 1000}, (_, index) => ({id: `T${index}`, title: `Ticket ${index}`, status: 'new', estimate: index, cost: 0}))
+      const {container} = setup({renderRow: () => <RecordField name="title" />, rowForm: {save: () => ({ok: true})}, maxHeight: 400}, {options: {rows: many, fields: editable}})
+      const shown = container.querySelectorAll('[data-slot="record-field"]').length
+      expect(shown).toBeGreaterThan(5)
+      expect(shown).toBeLessThan(60)
+      vi.restoreAllMocks()
     })
   })
 })

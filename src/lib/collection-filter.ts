@@ -5,7 +5,8 @@ import {ME_TOKEN} from './collection'
 import type {FilterCondition} from './collection'
 import {datePresetId, isFilterValid} from './collection-state'
 import {resolveDateRangePreset, type WeekStart} from './date-presets'
-import {fieldFilesOf, formatFieldText, richTextValueText} from './field-format'
+import {zonedDayOf} from './datetime'
+import {displayTimeZoneOf, fieldFilesOf, formatFieldText, richTextValueText} from './field-format'
 import {getFieldReference, getFieldValue, isSearchableField} from './fields'
 import type {FieldDefinition, FieldType} from './fields'
 
@@ -16,6 +17,8 @@ export interface ApplyFiltersOptions {
   weekStartsOn?: WeekStart
   /** Id of the current user: what `ME_TOKEN` stands for on `person` and `reference` fields. Without it the token names nobody. */
   me?: string
+  /** The user's time zone: whose days a `datetime` field without a `timeZone` of its own is filtered by. Default: the runtime's. */
+  timeZone?: string
 }
 
 type ValueTest = (value: unknown) => boolean
@@ -87,12 +90,14 @@ function dateRanges(condition: FilterCondition, options: ApplyFiltersOptions): D
   return ranges
 }
 
-function dateTest(condition: FilterCondition, options: ApplyFiltersOptions): ValueTest | null {
+/** The day of a `date` value: its first ten characters, so a time part does not count. */
+const dateDay = (value: unknown) => (typeof value === 'string' && value !== '' ? value.slice(0, 10) : null)
+
+function dateTest(condition: FilterCondition, options: ApplyFiltersOptions, day: (value: unknown) => string | null = dateDay): ValueTest | null {
   const ranges = dateRanges(condition, options)
   if (ranges === null || ranges.length === 0) return null
   const first = ranges[0]!
   const last = ranges[ranges.length - 1]!
-  const day = (value: unknown) => (typeof value === 'string' && value !== '' ? value.slice(0, 10) : null)
   switch (condition.operator) {
     case 'lt':
       return value => {
@@ -165,6 +170,8 @@ function valueTest(type: FieldType, condition: FilterCondition, options: ApplyFi
     }
     case 'date':
       return dateTest(condition, options)
+    case 'datetime':
+      return dateTest(condition, options, value => zonedDayOf(value, options.timeZone))
     case 'month':
       return value => typeof value === 'string' && value !== '' && compare(operator, value, values)
     case 'time':
@@ -197,6 +204,8 @@ function valueTest(type: FieldType, condition: FilterCondition, options: ApplyFi
  *   its start, `gt` the days after its end, `lte` the days up to its end and
  *   `gte` the days from its start on. `lte` and `gte` include the day or the
  *   period they name, `lt` and `gt` leave it out.
+ * - `datetime`: as `date`, on the day the instant falls on in the field's
+ *   display zone (`timeZone` of the field, else of the options).
  * - `select`, `reference`, `person`: `in` and `notIn` on the option value or
  *   the id of the one record the value holds. `multiSelect`: `in` needs at
  *   least one of the values. On `reference` and `person` the value `ME_TOKEN`
@@ -219,7 +228,7 @@ export function applyFilters<Row>(
   for (const condition of filters) {
     const field = fields.find(candidate => candidate.id === condition.field)
     if (field === undefined || !isFilterValid(condition, field)) continue
-    const test = valueTest(field.type, condition, options)
+    const test = valueTest(field.type, condition, {...options, timeZone: displayTimeZoneOf(field, options.timeZone)})
     if (test !== null) tests.push(row => test(getFieldValue(field, row)))
   }
   if (tests.length === 0) return rows as Row[]
@@ -245,7 +254,8 @@ const PRESET_OPERATORS = new Set<FilterCondition['operator']>(['eq', 'between', 
  * what `applyFilters` does with the same options: `eq` and `between` on a
  * preset become `between` its first and last day (`eq` for a single day),
  * `lt` and `gte` the day it starts, `gt` and `lte` the day it ends. A condition is returned as it
- * is when it holds no token, when `me` is missing or the preset is unknown.
+ * is when it holds no token, when `me` is missing or the preset is unknown. On a `datetime` field the days stay days:
+ * each stands for the whole day in the field's display zone, and `dayStartInstant` gives the instant it begins.
  */
 export function resolveFilterTokens(filters: readonly FilterCondition[], options: ResolveFilterTokensOptions = {}): FilterCondition[] {
   const types = options.fields ? new Map(options.fields.map(field => [field.id, field.type])) : null
@@ -257,7 +267,7 @@ export function resolveFilterTokens(filters: readonly FilterCondition[], options
       if (!references || options.me === undefined || !values.includes(ME_TOKEN)) return condition
       return {...condition, values: [...new Set(withMe(values, options.me))]}
     }
-    const dates = types === null || type === 'date'
+    const dates = types === null || type === 'date' || type === 'datetime'
     if (!dates || !PRESET_OPERATORS.has(operator) || !values.some(value => datePresetId(value) !== null)) return condition
     const ranges = dateRanges(condition, options)
     if (ranges === null) return condition
@@ -279,6 +289,8 @@ function plainTexts<Row>(field: FieldDefinition<Row>, value: unknown): string[] 
     case 'month':
     case 'time':
       return [String(value)]
+    case 'datetime':
+      return value instanceof Date ? [value.toISOString()] : [String(value)]
     case 'richText': {
       const text = richTextValueText(value)
       return text === '' ? [] : [text]
@@ -308,23 +320,25 @@ function plainTexts<Row>(field: FieldDefinition<Row>, value: unknown): string[] 
 }
 
 /** The fields whose text differs between the plain value and what a cell shows. */
-const FORMATTED_TYPES = new Set<FieldType>(['number', 'currency', 'percent', 'duration', 'date', 'month', 'time', 'dateRange'])
+const FORMATTED_TYPES = new Set<FieldType>(['number', 'currency', 'percent', 'duration', 'date', 'datetime', 'month', 'time', 'dateRange'])
 
 /**
  * The texts a search term is looked up in: the value in its plain form
  * (`1234.5`, `2026-05-06`) and, for numbers and dates, the text a cell shows
  * in the locale (`1.234,50 €`, `06.05.2026`).
  */
-function searchTexts<Row>(field: FieldDefinition<Row>, value: unknown, locale: string): string[] {
+function searchTexts<Row>(field: FieldDefinition<Row>, value: unknown, options: ApplySearchOptions): string[] {
   if (value == null || value === '') return []
   const texts = plainTexts(field, value)
-  if (texts.length > 0 && FORMATTED_TYPES.has(field.type)) texts.push(formatFieldText(field, value, {locale}))
+  if (texts.length > 0 && FORMATTED_TYPES.has(field.type)) texts.push(formatFieldText(field, value, options))
   return texts
 }
 
 export interface ApplySearchOptions {
   /** BCP-47 locale for folding case and for the text a number or a date is shown with. */
   locale: string
+  /** The user's time zone, in which a `datetime` field without a `timeZone` of its own is shown. Default: the runtime's. */
+  timeZone?: string
 }
 
 /**
@@ -343,7 +357,7 @@ export function applySearch<Row>(rows: readonly Row[], fields: readonly FieldDef
   const searchable = fields.filter(isSearchableField)
   return rows.filter(row => {
     // Terms hold no whitespace, so a line break keeps a term from matching across two fields.
-    const haystack = fold(searchable.flatMap(field => searchTexts(field, getFieldValue(field, row), options.locale)).join('\n'))
+    const haystack = fold(searchable.flatMap(field => searchTexts(field, getFieldValue(field, row), options)).join('\n'))
     return terms.every(term => haystack.includes(term))
   })
 }

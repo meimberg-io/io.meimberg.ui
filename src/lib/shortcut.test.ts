@@ -12,6 +12,13 @@ describe('formatShortcut', () => {
     expect(formatShortcut('shift+enter', false)).toBe('Shift+Enter')
   })
 
+  it('prints the arrow keys as arrows', () => {
+    expect(formatShortcut('alt+arrowup', true)).toBe('⌥↑')
+    expect(formatShortcut('alt+arrowdown', false)).toBe('Alt+↓')
+    expect(formatShortcut('arrowleft', false)).toBe('←')
+    expect(formatShortcut('ArrowRight', true)).toBe('→')
+  })
+
   it('upper-cases a single letter and keeps other names', () => {
     expect(formatShortcut('c', false)).toBe('C')
     expect(formatShortcut('F2', false)).toBe('F2')
@@ -31,5 +38,12 @@ describe('ariaKeyShortcuts', () => {
     expect(ariaKeyShortcuts('space', false)).toBe('Space')
     expect(ariaKeyShortcuts('a', false)).toBe('A')
     expect(ariaKeyShortcuts('F2', false)).toBe('F2')
+  })
+
+  it('names the arrow keys by their key values', () => {
+    expect(ariaKeyShortcuts('alt+arrowup', true)).toBe('Alt+ArrowUp')
+    expect(ariaKeyShortcuts('alt+arrowdown', false)).toBe('Alt+ArrowDown')
+    expect(ariaKeyShortcuts('arrowleft', false)).toBe('ArrowLeft')
+    expect(ariaKeyShortcuts('arrowright', false)).toBe('ArrowRight')
   })
 })

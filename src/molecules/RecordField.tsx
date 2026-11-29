@@ -9,7 +9,10 @@
 // reads as text and turns into the input on click, Enter or F2. The input
 // commits when the user is done with it, which saves the field, and turns back
 // into text; Escape restores the value it opened with. Control presentation
-// (default when the record saves explicitly): the input stands open.
+// (default when the record saves explicitly): the input stands open. A
+// placement's `presentation` sets it for one field.
+//
+// The field's `suffix` stands after the value and after the input, passive.
 //
 // One commit path: the input's `onCommit` calls `commitField`. The binding's
 // `onBlur`, which commits as well, is not wired.
@@ -36,7 +39,7 @@ import {fillLabel} from '../internal/collection/labels'
 import {editorKindOf} from '../internal/data-table/cell-edit'
 import {cn} from '../lib/cn'
 import {isMissingFieldValue} from '../lib/field-format'
-import {isFieldEditable, type FieldDefinition} from '../lib/fields'
+import {isFieldEditable, multilineRowsOf, numericInputOf, type FieldDefinition} from '../lib/fields'
 import type {FieldEditorContext, FieldPlacement} from '../lib/form'
 import type {FieldSaveStatus, FormFieldBinding, RecordFieldLabels, RecordFieldProps} from '../lib/record-components'
 import {Check, Loader2} from '../particles/icons'
@@ -92,10 +95,13 @@ function editsField(field: FieldDefinition<unknown>, record: unknown, scope: Rec
   return record === undefined ? field.editable !== undefined && field.editable !== false : isFieldEditable(field, record)
 }
 
-/** Types whose input reads well enough to stand open even in a quiet presentation: a switch and a file list. */
+/** Types whose input reads well enough to stand open even in a quiet presentation: a switch, a file list, a rating. */
 function hasQuietForm(field: FieldDefinition<unknown>): boolean {
-  return field.type !== 'boolean' && field.type !== 'files'
+  return field.type !== 'boolean' && field.type !== 'files' && numericInputOf(field) !== 'rating'
 }
+
+/** A text of several lines keeps its line breaks where it reads. */
+const LINE_BREAKS = 'whitespace-pre-line break-words'
 
 // --- Layout ----------------------------------------------------------------------
 
@@ -276,11 +282,14 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
       />
     ) : null
   const statusElement = fieldMode && editable ? <SaveStatus status={status} labels={l} /> : null
+  const suffix = <FieldSuffix field={field} value={value} record={form.record} />
+  const multiline = multilineRowsOf(field) > 0
 
   if (!editable) {
     return (
-      <div data-slot="record-field" data-state="read" id={id} ref={bindingRef} tabIndex={-1} className="flex min-h-field min-w-0 items-center outline-none">
-        <ReadValue field={field} value={value} record={form.record} placement={placement} />
+      <div data-slot="record-field" data-state="read" id={id} ref={bindingRef} tabIndex={-1} className="flex min-h-field min-w-0 items-center gap-2 outline-none">
+        <ReadValue field={field} value={value} record={form.record} placement={placement} />{' '}
+        {suffix}
       </div>
     )
   }
@@ -307,6 +316,7 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
           values={form.methods.getValues() as Record<string, unknown>}
           labels={l}
         />
+        {suffix}
         {statusElement}
       </div>
     )
@@ -388,7 +398,8 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
             aria-invalid={binding.invalid || undefined}
             disabled={binding.disabled}
             className={cn(
-              'flex min-h-field w-full min-w-0 cursor-text items-center rounded-md px-2 -mx-2 text-left outline-none',
+              'flex min-h-field w-full min-w-0 cursor-text rounded-md px-2 -mx-2 text-left outline-none',
+              multiline ? 'items-start py-2' : 'items-center',
               'hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring',
               'aria-invalid:ring-1 aria-invalid:ring-destructive',
               'disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent',
@@ -400,14 +411,18 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
               startEdit()
             }}
           >
-            <span id={valueId} className="min-w-0 truncate">
-              <QuietValue field={field} value={value} record={form.record} placement={placement} />
+            <span id={valueId} className="flex min-w-0 items-center gap-2">
+              <span className={cn('min-w-0', multiline ? LINE_BREAKS : 'truncate')}>
+                <QuietValue field={field} value={value} record={form.record} placement={placement} />
+              </span>{' '}
+              {suffix}
             </span>
           </button>
         ) : (
           input
         )}
       </div>
+      {!showsText && <div className="flex min-h-field shrink-0 items-center empty:hidden">{suffix}</div>}
       {(statusElement !== null || actions !== null) && (
         <div className="flex min-h-field shrink-0 items-center gap-1">
           {statusElement}
@@ -444,7 +459,7 @@ function ReadValue({field, value, record, placement}: ValueProps) {
       </Suspense>
     )
   }
-  return <FieldValue field={field} value={value} />
+  return <FieldValue field={field} value={value} className={multilineRowsOf(field) > 0 ? LINE_BREAKS : undefined} />
 }
 
 function QuietValue({field, value, record, placement}: ValueProps) {
@@ -453,6 +468,17 @@ function QuietValue({field, value, record, placement}: ValueProps) {
     return <span className="text-muted-foreground">{placement.placeholder}</span>
   }
   return <FieldValue field={field} value={value} />
+}
+
+/** The field's `suffix` for the value as it stands; nothing without one. */
+function FieldSuffix({field, value, record}: {field: FieldDefinition<unknown>; value: unknown; record: unknown}) {
+  const content = field.suffix?.(value, record)
+  if (content === undefined || content === null || content === false || content === '') return null
+  return (
+    <span data-slot="field-suffix" className="body-sm shrink-0 text-muted-foreground tabular-nums">
+      {content}
+    </span>
+  )
 }
 
 function SaveStatus({status, labels}: {status: FieldSaveStatus; labels: RecordFieldLabels}) {

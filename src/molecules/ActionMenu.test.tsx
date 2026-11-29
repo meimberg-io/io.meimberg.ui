@@ -212,4 +212,55 @@ describe('ActionMenu', () => {
       await vi.waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
     })
   })
+
+  describe('toggle with count (gap 74)', () => {
+    it('renders a pressed action as a checkbox item with its count', async () => {
+      const user = userEvent.setup()
+      const run = vi.fn()
+      render(
+        <ActionMenu
+          actions={[
+            {id: 'overdue', label: 'Overdue', pressed: true, count: 4, run},
+            {id: 'today', label: 'Today', pressed: false, count: 12, run: vi.fn()},
+            {id: 'plain', label: 'Plain', count: 2, run: vi.fn()},
+          ]}
+        />,
+      )
+      await user.click(screen.getByRole('button', {name: 'More actions'}))
+      const overdue = await screen.findByRole('menuitemcheckbox', {name: 'Overdue 4'})
+      expect(overdue).toHaveAttribute('aria-checked', 'true')
+      expect(overdue.querySelector('[data-slot="check"] svg')).not.toBeNull()
+      const today = screen.getByRole('menuitemcheckbox', {name: 'Today 12'})
+      expect(today).toHaveAttribute('aria-checked', 'false')
+      expect(today.querySelector('[data-slot="check"] svg')).toBeNull()
+      expect(screen.getByRole('menuitem', {name: 'Plain 2'})).toBeInTheDocument()
+      await user.click(overdue)
+      expect(run).toHaveBeenCalledTimes(1)
+    })
+
+    it('names the shortcut in aria-keyshortcuts and keeps its printed form out of the name', async () => {
+      vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel')
+      const user = userEvent.setup()
+      render(<ActionMenu actions={[{id: 'up', label: 'Move up', shortcut: 'alt+arrowup', run: vi.fn()}]} />)
+      await user.click(screen.getByRole('button', {name: 'More actions'}))
+      const item = await screen.findByRole('menuitem', {name: 'Move up'})
+      expect(item).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowUp')
+      expect(item).toHaveTextContent('⌥↑')
+      vi.restoreAllMocks()
+    })
+
+    it('shows the same checkbox item in a context menu', async () => {
+      render(
+        <ContextMenu>
+          <ContextMenuTrigger>Area</ContextMenuTrigger>
+          <ContextMenuContent>
+            <ActionMenuItems frame="context" actions={[{id: 'pin', label: 'Pinned', pressed: true}]} />
+          </ContextMenuContent>
+        </ContextMenu>,
+      )
+      const area = screen.getByText('Area')
+      area.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 10, clientY: 10}))
+      expect(await screen.findByRole('menuitemcheckbox', {name: 'Pinned'})).toHaveAttribute('aria-checked', 'true')
+    })
+  })
 })

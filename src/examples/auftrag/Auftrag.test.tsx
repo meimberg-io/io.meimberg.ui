@@ -57,20 +57,43 @@ describe('Auftrag', () => {
     expect(tile('utilisation')).toHaveAttribute('data-tone', 'neutral')
   })
 
-  it('shows the sections and the history', () => {
+  it('shows the order data in the property column beside the sections, the positions below both, and the history', () => {
     render(<Auftrag />)
-    for (const title of ['Auftragsdaten', 'Kunde', 'Vertrag', 'Positionen']) expect(screen.getByRole('heading', {name: title})).toBeInTheDocument()
+    for (const title of ['Kunde', 'Vertrag', 'Positionen']) expect(screen.getByRole('heading', {name: title})).toBeInTheDocument()
     const section = (id: string) => within(document.querySelector<HTMLElement>(`[data-section="${id}"]`)!)
-    expect(section('order').getByText('Verantwortlich')).toBeInTheDocument()
+    const properties = within(screen.getByRole('complementary', {name: 'Auftragsdaten'}))
+    for (const label of ['Auftragsart', 'Verantwortlich', 'Beauftragt am', 'Beginn', 'Ende']) expect(properties.getByText(label)).toBeInTheDocument()
     expect(section('customer').getByText('Ansprechpartner')).toBeInTheDocument()
     expect(section('contract').getByText('Zahlungsziel')).toBeInTheDocument()
+    // Below the main area and the property column, over the whole width of the page.
+    const positions = document.querySelector<HTMLElement>('[data-section="positions"]')!
+    expect(screen.getByRole('complementary', {name: 'Auftragsdaten'}).contains(positions)).toBe(false)
+    expect(document.querySelector('[data-section="customer"]')!.compareDocumentPosition(positions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByText('Aus dem Angebot angelegt')).toBeInTheDocument()
   })
 
-  it('shows the positions with their sum in the footer', () => {
+  it('shows the positions numbered, with their count and sum in the footer', () => {
     render(<Auftrag />)
     expect(positionRows()).toHaveLength(4)
-    expect(positionsTable().querySelector('tfoot')).toHaveTextContent(euro(32400))
+    expect(positionRows().map(row => row.querySelector('td')?.textContent)).toEqual(['1', '2', '3', '4'])
+    const footer = positionsTable().querySelector('tfoot')!
+    expect(footer).toHaveTextContent('4 Positionen')
+    expect(footer).toHaveTextContent(euro(32400))
+  })
+
+  it('moves a position down with Alt+Arrow down and saves the new order with the record', async () => {
+    const user = userEvent.setup()
+    render(<Auftrag />)
+    const [first, second] = order.positions
+    const title = (row: HTMLElement) => row.textContent ?? ''
+    positionRows()[0]!.focus()
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    await waitFor(() => expect(title(positionRows()[0]!)).toContain(second!.title))
+    expect(title(positionRows()[1]!)).toContain(first!.title)
+    const bar = screen.getByRole('region', {name: 'Ungespeicherte Änderungen'})
+    await user.click(within(bar).getByRole('button', {name: 'Speichern'}))
+    await waitFor(() => expect(screen.queryByRole('region', {name: 'Ungespeicherte Änderungen'})).not.toBeInTheDocument(), {timeout: 3000})
+    expect(title(positionRows()[0]!)).toContain(second!.title)
   })
 
   it('saves a deleted position with the record and takes the new value into the key figures', async () => {

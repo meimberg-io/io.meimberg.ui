@@ -4,6 +4,10 @@
 // them, below the page header, the detail area with the open entry. From `lg`
 // on the area stands beside the list at a fixed width, so opening an entry
 // never moves the list; below `lg` the open entry is a sheet from the right.
+// The list keeps a least width beside the area (`minListWidth`): where the
+// page is narrower than both together, e.g. beside the app's sidebar just
+// above `lg`, the entry opens as the sheet too. The page measures the width it
+// has, not the window's; it is the same whether the area is open or not.
 //
 // The open entry is its own state, not part of the collection's (`?open=`
 // with `useUrlDetail`): controlled with `openId` and `onOpenIdChange`, or the
@@ -62,6 +66,12 @@ const defaultLabels: ListDetailPageLabels = {
 
 const DEFAULT_PANEL_WIDTH = 420
 
+/**
+ * The least width of the list beside the area: the toolbar keeps search, filter, display and an action in one line,
+ * and a row keeps its title beside two or three properties.
+ */
+const DEFAULT_MIN_LIST_WIDTH = 480
+
 /** Tailwind `lg`: from here on the detail stands beside the list. */
 const WIDE_QUERY = '(min-width: 1024px)'
 
@@ -79,6 +89,29 @@ function readWide(): boolean {
 /** Whether the screen is wide enough for the detail beside the list. The server renders it beside; CSS hides it below `lg` until the client knows. */
 function useWide(): boolean {
   return useSyncExternalStore(subscribeWide, readWide, () => true)
+}
+
+/**
+ * Whether the row of list and area is wide enough for the list's least width beside the area: measured on the row,
+ * whose width does not change with the area beside the list or in a sheet. Without layout (no width) it is.
+ */
+function useRoom(content: HTMLElement | null, panelWidth: number, minListWidth: number): boolean {
+  const [roomy, setRoomy] = useState(true)
+  useLayoutEffect(() => {
+    const row = content?.closest<HTMLElement>('[data-slot="list-detail"]')
+    if (row == null) return
+    const measure = () => {
+      const width = row.clientWidth
+      const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0
+      setRoomy(width === 0 || width >= minListWidth + gap + panelWidth)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [content, panelWidth, minListWidth])
+  return roomy
 }
 
 /**
@@ -121,6 +154,7 @@ export function ListDetailPage<Row>({
   onOpenFull,
   workThrough = false,
   panelWidth = DEFAULT_PANEL_WIDTH,
+  minListWidth = DEFAULT_MIN_LIST_WIDTH,
   labels,
   ...list
 }: ListDetailPageProps<Row>) {
@@ -128,7 +162,9 @@ export function ListDetailPage<Row>({
   const panelLabels = useLabels('detailPanel', DEFAULT_DETAIL_PANEL_LABELS)
   const {collection} = list
   const fill = (list.layout ?? 'fill') === 'fill'
-  const wide = useWide()
+  const [contentElement, setContentElement] = useState<HTMLDivElement | null>(null)
+  const roomy = useRoom(contentElement, panelWidth, minListWidth)
+  const wide = useWide() && roomy
   const locale = useUiLocale()
 
   const [ownOpenId, setOwnOpenId] = useState<string | null>(defaultOpenId)
@@ -147,6 +183,7 @@ export function ListDetailPage<Row>({
   const contentRef = useRef<HTMLDivElement | null>(null)
   const setContent = useCallback((element: HTMLDivElement | null) => {
     contentRef.current = element
+    setContentElement(element)
   }, [])
   const panelRef = useRef<HTMLDivElement | null>(null)
   const pendingFocus = useRef<PendingFocus | null>(null)

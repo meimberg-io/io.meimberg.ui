@@ -3,7 +3,7 @@
 // so a server reads it with the same definitions.
 
 import {defineFields, type FieldOption} from '../../collection'
-import {CATEGORY_OPTIONS, STATUS_OPTIONS, type TaskCounts, type Undertaking} from './fields'
+import type {TaskCounts, Undertaking} from './fields'
 
 export type ObjectiveStatus = 'reached' | 'onTrack' | 'atRisk' | 'open'
 
@@ -21,6 +21,8 @@ export interface Objective {
   status: ObjectiveStatus
 }
 
+export const MAX_WEIGHT = 5
+
 export const OBJECTIVE_STATUS_OPTIONS: FieldOption[] = [
   {value: 'reached', label: 'Erreicht', tone: 'success'},
   {value: 'onTrack', label: 'Im Plan', tone: 'info'},
@@ -28,13 +30,11 @@ export const OBJECTIVE_STATUS_OPTIONS: FieldOption[] = [
   {value: 'open', label: 'Offen', tone: 'neutral'},
 ]
 
-export const MAX_WEIGHT = 5
-
 export const objectiveFields = defineFields<Objective>([
   {id: 'title', label: 'Ziel', type: 'text', primary: true},
   {id: 'description', label: 'Beschreibung', type: 'text', sortable: false},
-  {id: 'progress', label: 'Fortschritt', type: 'percent'},
-  {id: 'weight', label: 'Gewichtung', type: 'number', decimals: 0},
+  {id: 'progress', label: 'Fortschritt', type: 'percent', input: 'slider', display: 'bar', editable: true},
+  {id: 'weight', label: 'Gewichtung', type: 'number', input: 'rating', max: MAX_WEIGHT, editable: true},
   {id: 'open', label: 'Offene Aufgaben', type: 'number'},
   {id: 'status', label: 'Status', type: 'select', options: OBJECTIVE_STATUS_OPTIONS},
 ])
@@ -81,16 +81,6 @@ export interface UndertakingRecord extends Undertaking {
   /** Tasks finished in each of the last six weeks, oldest first. */
   done: number[]
 }
-
-/** The fields of the undertaking itself; the action "Bearbeiten" changes them. */
-export const undertakingRecordFields = defineFields<UndertakingRecord>([
-  {id: 'title', label: 'Titel', type: 'text', editable: true},
-  {id: 'description', label: 'Beschreibung', type: 'text', editable: true},
-  {id: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS, editable: true},
-  {id: 'category', label: 'Kategorie', type: 'select', options: CATEGORY_OPTIONS, editable: true},
-  {id: 'due', label: 'Nächster Meilenstein', type: 'date', editable: true},
-  {id: 'focus', label: 'Im Fokus', type: 'boolean', editable: true},
-])
 
 /** The progress of the undertaking: the progress of its objectives, each counted by its weight. */
 export function weightedProgress(objectives: readonly Objective[]): number {

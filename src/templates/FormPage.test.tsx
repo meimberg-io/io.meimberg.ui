@@ -102,6 +102,29 @@ describe('FormPage', () => {
     expect(document.querySelector('[data-section="positions"]')).toContainElement(screen.getByRole('region', {name: 'Order positions'}))
   })
 
+  it('reads the fields of a section quietly with its presentation; a placement keeps its own', () => {
+    function QuietPage() {
+      const form = useRecordForm<Order, OrderValues>({
+        fields,
+        record: order,
+        defaultValues: {customer: order.customer, reference: order.reference, note: order.note, positions: order.positions},
+        schema,
+        save: {mode: 'explicit', submit: () => ({ok: true})},
+      })
+      return (
+        <FormPage
+          form={form}
+          title="Order A-7"
+          sections={[{id: 'customer', title: 'Customer', presentation: 'quiet', fields: ['customer', {field: 'reference', presentation: 'control'}]}]}
+        />
+      )
+    }
+    render(<QuietPage />)
+    expect(screen.getByRole('button', {name: 'Edit Customer'})).toHaveTextContent('Northwind')
+    expect(screen.queryByRole('textbox', {name: 'Customer'})).toBeNull()
+    expect(textbox('Reference')).toHaveValue('PO-1')
+  })
+
   it('creates a record from empty fields, child rows included', async () => {
     const user = userEvent.setup()
     const submit = vi.fn((): FormSaveResult => ({ok: true}))

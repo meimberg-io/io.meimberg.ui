@@ -6,10 +6,10 @@
 // Data only, no React: a server action of a real app would hold the same code.
 
 import {
-  applyFilters,
   formErrorsFromIssues,
   formatDuration,
-  sortRows,
+  orderRows,
+  resolveViewState,
   validateSchema,
   type FormSaveResult,
   type RecordFieldChange,
@@ -28,13 +28,13 @@ import {bookingSchema, statusStepSchema, ticketSchema, type BookingOutput, type 
 export const EXAMPLE_NOW = new Date('2026-05-20T17:00:00+02:00')
 
 /**
- * The ids of "Meine offenen", the list's default view, in its order: what the server reads from the address of
- * the list the ticket was opened from.
+ * The ids of "Meine offenen", the list's default view, in the order the list shows them, group after group: what
+ * the server reads from the address of the list the ticket was opened from.
  */
 export function myOpenTicketIds(): string[] {
   const view = ticketViews.find(candidate => candidate.id === 'mine')!
-  const mine = applyFilters(tickets, ticketFields, view.state.filters ?? [], {me: CURRENT_USER.id, today: TODAY})
-  return sortRows(mine, ticketFields, ticketDefaults.sort ?? [], {locale: 'de-DE'}).map(ticket => ticket.id)
+  const state = resolveViewState(view, ticketDefaults, {fields: ticketFields})
+  return orderRows(tickets, ticketFields, state, {locale: 'de-DE', today: TODAY, me: CURRENT_USER.id}).map(ticket => ticket.id)
 }
 
 /** The fields a save records as a change in the history; text and files change too often to list. */
@@ -71,6 +71,8 @@ export interface TicketServer {
   book: (id: string, booking: BookingOutput) => Promise<FormSaveResult>
   /** Posts a message to the history. */
   post: (id: string, text: string) => Promise<FormSaveResult>
+  /** Subscribes the signed-in user to the messages of the ticket, or ends the subscription. */
+  subscribe: (id: string, on: boolean) => Promise<FormSaveResult>
   /** Where the signed-in user's last booking of today ends, on any ticket; `null` before the first. */
   dayEnd: () => string | null
 }
@@ -201,6 +203,14 @@ export function createTicketServer({latency = 500}: TicketServerOptions = {}): T
       if (current === undefined) return missing
       if (text.trim() === '') return {ok: false, message: 'Die Mitteilung ist leer'}
       return store({...current, history: [...current.history, entry({kind: 'message', text})]})
+    },
+
+    async subscribe(id, on) {
+      await answer()
+      const current = records.get(id)
+      if (current === undefined) return missing
+      const others = current.subscribers.filter(person => person.id !== CURRENT_USER.id)
+      return store({...current, subscribers: on ? [...others, CURRENT_USER] : others})
     },
   }
 }

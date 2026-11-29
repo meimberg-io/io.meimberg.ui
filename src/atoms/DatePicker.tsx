@@ -189,7 +189,7 @@ export function DatePicker({
       {/* The clear button is a sibling of the trigger: a button inside a button is not valid.
           `focus-ring` also applies to `[data-state="open"]` (Radix trigger) and
           replaces `focus:ring-*`. */}
-      <div className={cn('relative', size === 'sm' ? 'inline-flex' : 'flex')}>
+      <div className={cn('relative', size === 'sm' ? 'inline-flex max-w-full' : 'flex')}>
         <PopoverTrigger
           {...rest}
           id={ownId ?? contextId}

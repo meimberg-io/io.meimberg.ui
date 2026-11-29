@@ -16,13 +16,13 @@
 
 import {useMemo} from 'react'
 import {useCollectionContext} from '../hooks/collection-context'
-import {useLabels, useUiLocale} from '../i18n/context'
+import {useLabels, useUiLocale, useUiTimeZone} from '../i18n/context'
 import {filterWriter, referencesInRows} from '../internal/collection/filters'
 import {defaultCollectionBreakdownLabels, type CollectionBreakdownLabels} from '../internal/collection/labels'
 import {cn} from '../lib/cn'
 import {ME_TOKEN, resolveFilterTokens} from '../lib/collection'
 import type {ApplyFiltersOptions, FilterCondition, FilterOperator} from '../lib/collection'
-import {formatDateValue, formatMonthValue, formatTimeValue} from '../lib/datetime'
+import {formatDateValue, formatMonthValue, formatTimeValue, zonedDayOf} from '../lib/datetime'
 import {getFieldReference, getFieldValue, type FieldDefinition} from '../lib/fields'
 import {formatNumber} from '../lib/format'
 import type {Tone} from '../lib/variants'
@@ -69,6 +69,7 @@ function toggleOperator<Row>(field: FieldDefinition<Row>): FilterOperator | null
     case 'boolean':
       return 'is'
     case 'date':
+    case 'datetime':
     case 'month':
     case 'time':
     case 'text':
@@ -79,9 +80,19 @@ function toggleOperator<Row>(field: FieldDefinition<Row>): FilterOperator | null
 }
 
 /** The values one row counts under, with the label each is shown with. */
-function rowValues<Row>(field: FieldDefinition<Row>, row: Row, locale: string, labels: CollectionBreakdownLabels): {value: string; label: string; tone?: Tone}[] {
+function rowValues<Row>(
+  field: FieldDefinition<Row>,
+  row: Row,
+  locale: string,
+  labels: CollectionBreakdownLabels,
+  timeZone: string | undefined,
+): {value: string; label: string; tone?: Tone}[] {
   const raw = getFieldValue(field, row)
   switch (field.type) {
+    case 'datetime': {
+      const day = zonedDayOf(raw, field.timeZone ?? timeZone)
+      return day === null ? [] : [{value: day, label: formatDateValue(day, locale)}]
+    }
     case 'reference':
     case 'person': {
       const reference = getFieldReference(raw)
@@ -130,6 +141,7 @@ function describeValue<Row>(
     case 'boolean':
       return {label: value === 'true' ? (field.labels?.true ?? labels.yes) : (field.labels?.false ?? labels.no)}
     case 'date':
+    case 'datetime':
       return {label: formatDateValue(value, locale)}
     case 'month':
       return {label: formatMonthValue(value, locale)}
@@ -153,7 +165,7 @@ function namedValues<Row>(field: FieldDefinition<Row>, condition: FilterConditio
     const values = condition.values.flatMap(value => (value !== ME_TOKEN ? [value] : options.me === undefined ? [] : [options.me]))
     return [...new Set(values)]
   }
-  if (field.type === 'date') {
+  if (field.type === 'date' || field.type === 'datetime') {
     const [resolved] = resolveFilterTokens([condition], options)
     return resolved.operator === 'eq' ? resolved.values.filter(value => !value.startsWith('@')) : []
   }
@@ -164,6 +176,7 @@ export function CollectionBreakdown<Row>({field: fieldId, counts, className, lab
   const collection = useCollectionContext<Row>()
   const l = useLabels('collectionBreakdown', defaultCollectionBreakdownLabels, labels)
   const locale = useUiLocale()
+  const timeZone = useUiTimeZone()
   const field = collection.fields.find(candidate => candidate.id === fieldId)
   const {rowsIgnoringFilter, allRows, today, weekStartsOn} = collection
   const me = collection.currentUser?.id
@@ -192,7 +205,7 @@ export function CollectionBreakdown<Row>({field: fieldId, counts, className, lab
       }
     } else {
       for (const row of rows) {
-        const values = rowValues(field, row, locale, l)
+        const values = rowValues(field, row, locale, l, timeZone)
         if (values.length === 0) empty += 1
         for (const entry of values) {
           const bucket = found.get(entry.value)
@@ -210,7 +223,7 @@ export function CollectionBreakdown<Row>({field: fieldId, counts, className, lab
           ]
         : [...found.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, locale))
     return {buckets: ordered, withoutValue: empty}
-  }, [field, rows, counts, locale, l, referenceLabel])
+  }, [field, rows, counts, locale, l, referenceLabel, timeZone])
 
   if (field === undefined) return null
   const operator = toggleOperator(field)

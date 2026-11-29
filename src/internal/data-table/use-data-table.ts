@@ -5,7 +5,7 @@
 import {useMemo, useState} from 'react'
 import {sortRows} from '../../lib/collection-rows'
 import {hasAggregate, isColumnField, isNumericField, type FieldDefinition} from '../../lib/fields'
-import {useDateLocale, useLabels, useUiLocale} from '../../i18n/context'
+import {useDateLocale, useLabels, useUiLocale, useUiTimeZone} from '../../i18n/context'
 import {
   aggregateFields,
   buildClientGroups,
@@ -151,6 +151,7 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>, min
   const {hideGroupedColumn = true} = props
   const locale = useUiLocale()
   const weekStartsOn = useDateLocale().options?.weekStartsOn ?? 0
+  const timeZone = useUiTimeZone()
   const labels = useLabels('dataTable', defaultLabels, props.labels)
   const collator = useMemo(() => new Intl.Collator(locale), [locale])
   const todayTime = props.today?.getTime()
@@ -207,10 +208,10 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>, min
   const groupDirection = sort.find(entry => entry.field === grouping)?.direction ?? 'asc'
   const groups = useMemo(() => {
     if (groupField === null) return null
-    if (mode === 'server') return buildServerGroups(sortedRows, groupField, props.groups ?? NO_SERVER_GROUPS, {today, weekStartsOn})
-    const own = buildClientGroups(sortedRows, groupField, aggregateFieldList, {collator, direction: groupDirection, today, weekStartsOn})
+    if (mode === 'server') return buildServerGroups(sortedRows, groupField, props.groups ?? NO_SERVER_GROUPS, {today, weekStartsOn, timeZone})
+    const own = buildClientGroups(sortedRows, groupField, aggregateFieldList, {collator, direction: groupDirection, today, weekStartsOn, timeZone})
     return props.groups === undefined ? own : withGroupSummaries(own, props.groups)
-  }, [groupField, mode, sortedRows, props.groups, aggregateFieldList, collator, groupDirection, today, weekStartsOn])
+  }, [groupField, mode, sortedRows, props.groups, aggregateFieldList, collator, groupDirection, today, weekStartsOn, timeZone])
 
   const collapsedSet = useMemo(() => new Set(collapsed), [collapsed])
   const items = useMemo(() => flattenItems(sortedRows, groups, getRowId, collapsedSet), [sortedRows, groups, getRowId, collapsedSet])

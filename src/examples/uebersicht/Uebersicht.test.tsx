@@ -22,7 +22,7 @@ describe('Übersicht', () => {
   it('shows the first area with its head and its two actions', () => {
     render(<Uebersicht />)
     expect(screen.getByRole('heading', {level: 1, name: 'Kundenarbeit'})).toBeInTheDocument()
-    expect(screen.getByText(/Mittwoch, 20\.05\.2026/)).toHaveTextContent(`Stand: ${AREA_FIGURES.clients.synced}`)
+    expect(screen.getByText(/Mittwoch, 20\.05\.2026/)).toHaveTextContent('Stand: vor 5 Minuten')
     expect(screen.getByRole('button', {name: 'Aktualisieren'})).toBeInTheDocument()
     expect(screen.getByRole('button', {name: 'Neue Aufgabe'})).toBeInTheDocument()
   })
@@ -58,17 +58,26 @@ describe('Übersicht', () => {
     expect(figure('Offen').querySelector('svg')).not.toBeNull()
   })
 
-  it('shows the undertakings of the area as tiles in a section with a count and an action', () => {
+  it('shows the undertakings of the area as tiles in a section with a count and a link', () => {
     render(<Uebersicht />)
     const own = undertakings.filter(undertaking => undertaking.context === 'clients')
     const section = panel(`Vorhaben (${own.length})`)
     expect(listEntries(section)).toHaveLength(own.length)
     for (const undertaking of own) expect(within(section).getByRole('heading', {level: 3, name: undertaking.title})).toBeInTheDocument()
-    expect(within(section).getByRole('button', {name: 'Neues Vorhaben'})).toBeInTheDocument()
+    expect(within(section).getByRole('link', {name: 'Alle anzeigen'})).toHaveAttribute('href', '/vorhaben')
   })
 
-  it('shows the tasks of the area in four panels', () => {
+  it('says how fresh the lists of every area are', async () => {
+    const user = userEvent.setup()
+    render(<Uebersicht context="team" />)
+    expect(screen.getByText(/Mittwoch, 20\.05\.2026/)).toHaveTextContent('Stand: jetzt')
+    await user.click(areaTile('Verwaltung'))
+    expect(screen.getByText(/Mittwoch, 20\.05\.2026/)).toHaveTextContent('Stand: vor 1 Stunde')
+  })
+
+  it('shows the tasks of the area in four framed panels', () => {
     render(<Uebersicht />)
+    for (const name of ['Heute fällig', 'Diese Woche', 'Rückstand', 'Wartet']) expect(panel(name)).toHaveAttribute('data-framed')
     const open = openOf('clients')
     expect(listEntries(panel('Heute fällig'))).toHaveLength(open.filter(task => dueIn(task, -1000, 0)).length)
     expect(within(panel('Heute fällig')).getByRole('link', {name: 'Alle anzeigen'})).toHaveAttribute('href', '/aufgaben?view=today')

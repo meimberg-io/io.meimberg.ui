@@ -1,95 +1,156 @@
 'use client'
 
-// Gewichts-Skala als Dots (1..max, Default-Max 5). Domain-frei — Konsumenten
-// geben Wert + onChange.
-//
-// Die Farb-Tokens (bg-primary, bg-muted-foreground …) bleiben hier im Atom,
-// damit die ESLint-Regel gegen Tokens ausserhalb von atoms/ greifen kann.
+// WeightDots — a value from 1 to `max` (default 5) as a row of dots, filled up
+// to the value. With `onChange` it is a radio group as the radio pattern sets
+// it: one tab stop on the chosen dot (the first while there is none), the arrow
+// keys move and choose, Home and End choose the ends, a click chooses. Without
+// `onChange` or with `readOnly` it only reads: one image named by its value,
+// e.g. "3 of 5", not a group of disabled radios.
 
-import type {HTMLAttributes} from 'react'
-import {cn} from '../lib/cn'
+import {useRef, type HTMLAttributes, type KeyboardEvent} from 'react'
 import {useLabels} from '../i18n/context'
+import {fillLabel} from '../internal/collection/labels'
+import {cn} from '../lib/cn'
 
 const DEFAULT_MAX = 5
 
 export interface WeightDotsLabels {
-  /** Basis für die a11y-Labels: Gruppe „<label> 3 / 5", Dot „<label> 3". */
+  /** Name of the radio group while no `aria-label` is given, e.g. "Weight". */
   label: string
+  /** A value among the maximum: the name of a dot and of the read-only dots. `{value}` and `{max}`, e.g. "3 of 5". */
+  value: string
 }
 
 const defaultLabels: WeightDotsLabels = {
   label: 'Weight',
+  value: '{value} of {max}',
 }
 
-export interface WeightDotsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'children'> {
-  /** Aktueller Wert (1..max). */
-  value: number
-  /** Anzahl der Dots. Default 5. */
+export interface WeightDotsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'children' | 'role'> {
+  /** The value from 1 to `max`; `null` or 0 for none. */
+  value: number | null
+  /** The number of dots. Default 5. */
   max?: number
-  /** Klick auf einen Dot → neuer Wert. Nicht aufgerufen wenn `readOnly`. */
-  onChange?: (value: number) => void
-  /** Read-only-Modus: keine Klick-Handler, kein Cursor-Pointer. */
+  /** Chooses a value; `via` tells a click from the keyboard. Without it the dots only read. */
+  onChange?: (value: number, via: 'pointer' | 'keyboard') => void
+  /** The dots only read, also with `onChange`. */
   readOnly?: boolean
-  /** A11y-Label für die gesamte Gruppe (z. B. „Weight for project X"). Default aus `labels.label`. */
+  disabled?: boolean
+  invalid?: boolean
+  /** Name of the group; read-only, the name of the image. Default: `labels.label`, read-only `labels.value`. */
   'aria-label'?: string
+  'aria-labelledby'?: string
   labels?: Partial<WeightDotsLabels>
 }
 
-/**
- * Dots als Gewichts-Skala. Gefüllte Dots = aktueller Wert, ungefüllte =
- * Rest. Klick auf Dot `n` setzt den Wert auf `n`.
- *
- * - Filled-Tone: `bg-primary`.
- * - Empty-Tone: dezenter Border + transparenter Fill.
- * - Read-Only: deaktiviert Interaktion + Hover-Affordance.
- */
+const DOT = 'inline-flex size-3 shrink-0 rounded-full border'
+const FILLED = 'border-primary bg-primary'
+const EMPTY = 'border-muted-foreground/40 bg-transparent'
+
 export function WeightDots({
   value,
   max = DEFAULT_MAX,
   onChange,
-  readOnly,
+  readOnly = false,
+  disabled = false,
+  invalid = false,
   className,
   'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
   labels,
   ...rest
 }: WeightDotsProps) {
   const l = useLabels('weightDots', defaultLabels, labels)
-  const values = Array.from({length: max}, (_, i) => i + 1)
+  const dotsRef = useRef<HTMLDivElement>(null)
+  const count = Math.max(1, Math.floor(max))
+  const current = value !== null && value >= 1 && value <= count ? Math.round(value) : null
+  const steps = Array.from({length: count}, (_, index) => index + 1)
+  const nameOf = (n: number) => fillLabel(l.value, {value: n, max: count})
+
+  if (readOnly || onChange === undefined) {
+    return (
+      <div
+        role="img"
+        {...rest}
+        aria-label={ariaLabelledBy === undefined ? (ariaLabel ?? nameOf(current ?? 0)) : undefined}
+        aria-labelledby={ariaLabelledBy}
+        data-slot="weight-dots"
+        data-readonly=""
+        className={cn('inline-flex items-center gap-1', className)}
+      >
+        {steps.map(n => (
+          <span key={n} data-filled={current !== null && n <= current ? '' : undefined} className={cn(DOT, current !== null && n <= current ? FILLED : EMPTY)} />
+        ))}
+      </div>
+    )
+  }
+
+  const choose = (n: number, via: 'pointer' | 'keyboard') => {
+    const next = Math.min(count, Math.max(1, n))
+    dotsRef.current?.querySelector<HTMLElement>(`[data-value="${next}"]`)?.focus()
+    if (next !== current) onChange(next, via)
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (disabled) return
+    const from = current ?? 0
+    const next =
+      event.key === 'ArrowRight' || event.key === 'ArrowUp'
+        ? from + 1
+        : event.key === 'ArrowLeft' || event.key === 'ArrowDown'
+          ? Math.max(1, from - 1)
+          : event.key === 'Home'
+            ? 1
+            : event.key === 'End'
+              ? count
+              : null
+    if (next === null) return
+    event.preventDefault()
+    choose(next, 'keyboard')
+  }
+
+  const focusable = current ?? 1
   return (
     <div
-      role="group"
+      ref={dotsRef}
+      role="radiogroup"
       {...rest}
-      aria-label={ariaLabel ?? `${l.label} ${value} / ${max}`}
-      className={cn('inline-flex items-center gap-1', className)}
+      aria-label={ariaLabelledBy === undefined ? (ariaLabel ?? l.label) : undefined}
+      aria-labelledby={ariaLabelledBy}
+      aria-disabled={disabled || undefined}
+      aria-invalid={invalid || undefined}
+      data-slot="weight-dots"
+      className={cn('inline-flex items-center gap-0.5', className)}
+      onKeyDown={handleKeyDown}
     >
-      {values.map(n => {
-        const filled = n <= value
-        const interactive = !readOnly && !!onChange
-        return (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={n === value}
-            aria-label={`${l.label} ${n}`}
-            disabled={!interactive}
-            onClick={e => {
-              e.stopPropagation()
-              if (interactive) onChange(n)
-            }}
+      {steps.map(n => (
+        <button
+          key={n}
+          type="button"
+          role="radio"
+          data-value={n}
+          aria-checked={n === current}
+          aria-label={nameOf(n)}
+          tabIndex={n === focusable ? 0 : -1}
+          disabled={disabled}
+          onClick={event => {
+            event.stopPropagation()
+            choose(n, 'pointer')
+          }}
+          // The hit area is larger than the dot.
+          className="group/dot inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <span
+            aria-hidden
             className={cn(
-              'inline-flex items-center justify-center shrink-0',
-              'h-3 w-3 rounded-full border transition-[background-color,border-color,transform]',
-              interactive && 'cursor-pointer hover:scale-110',
-              !interactive && 'cursor-default disabled:opacity-100',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
-              filled
-                ? 'bg-primary border-primary'
-                : 'bg-transparent border-muted-foreground/40',
+              DOT,
+              'motion-move group-hover/dot:scale-110',
+              current !== null && n <= current ? FILLED : EMPTY,
+              invalid && current === null && 'border-destructive',
             )}
           />
-        )
-      })}
+        </button>
+      ))}
     </div>
   )
 }

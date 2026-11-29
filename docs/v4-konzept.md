@@ -592,28 +592,42 @@ Die Beispiele werden Zone für Zone mit Bildschirmfotos der Masken abgeglichen, 
 | 54 | Eine Kennzahl-Kachel kann einen Filter setzen, aber nicht „alle" bedeuten. Die Trefferzahl steht nur im Fuß. | Kachel, die den Filter ihres Felds leert; Trefferzahl wahlweise in der Werkzeugleiste. | offen |
 | 55 | `Grid` kennt höchstens vier Spalten. | Bis sechs Spalten. | offen |
 | 56 | `SelectableTile` hat keine zweite Zeile. | Unterzeile als Eigenschaft. | offen |
-| 57 | `CollectionSection` rahmt Titel, Unterzeile, Aktionen und Zeilen nicht gemeinsam; eine Aktion lässt sich nicht als Verweis zeigen. | Gerahmte Variante mit Unterzeile; Aktion in Verweis-Form. | offen |
+| 57 | `CollectionSection` rahmt Titel, Unterzeile, Aktionen und Zeilen nicht gemeinsam; eine Aktion lässt sich nicht als Verweis zeigen. | Gerahmte Variante mit Unterzeile; Aktion in Verweis-Form. | geschlossen |
 | 58 | Über dem Seitenkopf ist kein Platz für einen Umschalter des Kontexts. | Zone über dem Seitenkopf an `Page`. | offen |
 | 59 | Die Sortierung, die eine Ansicht selbst mitbringt, erscheint als Chip. | Die Filterzeile zeigt nur, was von der aktiven Ansicht abweicht. | geschlossen |
 | 60 | Navigation, Pfad, Benutzermenü und Aktionen nehmen je eine eigene Verweis-Komponente. | Eine Verweis-Komponente, einmal am Provider gesetzt; die Eigenschaft am Baustein bleibt als Ausnahme. | offen |
-| 61 | Ein Fortschritt lässt sich nicht per Schieberegler eingeben. | Eingabe `slider` für `percent` und `number` mit Grenzen, in `FieldInput` und als Zelle. | `S-04` |
-| 62 | Eine Gewichtung lässt sich nicht per Punkte-Wertung eingeben; `WeightDots` ist eine Gruppe deaktivierter Radios, wenn es nur liest. | Eingabe `rating` für ganze Zahlen; `WeightDots` als `radiogroup`, lesend als Text mit Bild. | `S-04` |
-| 63 | Eine eigene Zeile einer Liste kann ein Feld nicht an Ort und Stelle bearbeiten; `RecordRows` kann es, aber nur als Tabelle. | `renderRow` und `renderTile` bekommen gebundene Felder (`RecordField` je Zeile) für das Speichern je Feld. | `S-04` |
-| 64 | Ein Abschnitt kann nicht zwei Drittel breit sein. | Breite `twoThirds` an `RecordSection`. | `S-04` |
-| 65 | `CollectionSection` hat keine gerahmte Form, ihre Kopfaktionen keine Form nur mit Icon. | Gehört zu Lücke 57; dazu `iconOnly` an Aktionen im Abschnittskopf. | `S-04` |
-| 66 | Für relative Zeitangaben („vor 12 Minuten") gibt es keine öffentliche Formatfunktion. | `formatRelativeTime` in den Formaten, dieselbe wie im Verlauf. | `S-04` |
-| 67 | `RecordPage` verlangt ein Formular, auch wenn die Seite nur liest. | `form` wird optional; ohne Formular sind die Felder lesend. | `S-04` |
-| 68 | Ein Snapshot aus `onSnapshotChange` lässt sich nicht als `defaultSnapshot` zurückgeben (`view` ist einmal `null`, einmal `undefined`). | Beide Typen nehmen `null`. | `S-04` |
-| 69 | Die Eingabe eines Verweises zeigt nur das Label; ein Statuspunkt oder eine eigene Darstellung der Option fehlt. | `renderOption` und `renderValue` an Verweis und Person, wie `display` beim Lesen. | `S-04` |
-| 70 | Es gibt keinen Feldtyp für Datum mit Uhrzeit. | Feldtyp `datetime` mit Zeitzone, Eingabe, Format, Filter und Sortierung. | `S-04` |
-| 71 | Text hat keine mehrzeilige Form. | `multiline` am Textfeld mit Zeilenzahl, ohne Formatierung. | `S-04` |
-| 72 | Eine Dauer kann keinen Begleitwert wie einen Prozentanteil zeigen. | Passiver Inhalt `suffix` am Feld, aus Wert und Datensatz berechnet. | `S-04` |
-| 73 | Abschnitte haben keine Breite drei Viertel. | Gehört zu Lücke 64: `twoThirds` und `threeQuarters`. | `S-04` |
-| 74 | Eine Aktion kennt keinen gedrückten Zustand und keinen Zähler. | `pressed` und `count` an `Action`, gezeigt als Umschalter mit Zahl. | `S-04` |
-| 75 | Die Darstellung als ruhiger Text mit Stift lässt sich nicht für ein einzelnes Feld in einem ausdrücklichen Formular wählen. | `presentation` auch am Platz eines Felds und am Abschnitt. | `S-04` |
-| 76 | Ein Prozentfeld lässt sich nicht als Balken zeigen. | Anzeige `bar` für `percent`, lesend in Feld, Zelle und Kachel. | `S-04` |
-| 77 | Ist das Detail offen, bleibt der Liste knapp über `lg` zu wenig Breite; die Suche ragt unter das Detail. | Mindestbreite der Liste; darunter öffnet das Detail als Blatt. | `S-04` |
-| 78 | Ein leeres Dauerfeld zeigt den Platzhalter „0:00" und ist von null kaum zu unterscheiden. | Platzhalter „h:mm" in gedämpfter Schrift. | `S-04` |
+| 61 | Ein Fortschritt lässt sich nicht per Schieberegler eingeben. | Eingabe `slider` für `percent` und `number` mit Grenzen, in `FieldInput` und als Zelle. | geschlossen |
+| 62 | Eine Gewichtung lässt sich nicht per Punkte-Wertung eingeben; `WeightDots` ist eine Gruppe deaktivierter Radios, wenn es nur liest. | Eingabe `rating` für ganze Zahlen; `WeightDots` als `radiogroup`, lesend als Text mit Bild. | geschlossen |
+| 63 | Eine eigene Zeile einer Liste kann ein Feld nicht an Ort und Stelle bearbeiten; `RecordRows` kann es, aber nur als Tabelle. | `renderRow` und `renderTile` bekommen gebundene Felder (`RecordField` je Zeile) für das Speichern je Feld. | geschlossen |
+| 64 | Ein Abschnitt kann nicht zwei Drittel breit sein. | Breite `twoThirds` an `RecordSection`. | geschlossen |
+| 65 | `CollectionSection` hat keine gerahmte Form, ihre Kopfaktionen keine Form nur mit Icon. | Gehört zu Lücke 57; dazu `iconOnly` an Aktionen im Abschnittskopf. | geschlossen |
+| 66 | Für relative Zeitangaben („vor 12 Minuten") gibt es keine öffentliche Formatfunktion. | `formatRelativeTime` in den Formaten, dieselbe wie im Verlauf. | geschlossen |
+| 67 | `RecordPage` verlangt ein Formular, auch wenn die Seite nur liest. | `form` wird optional; ohne Formular sind die Felder lesend. | geschlossen |
+| 68 | Ein Snapshot aus `onSnapshotChange` lässt sich nicht als `defaultSnapshot` zurückgeben (`view` ist einmal `null`, einmal `undefined`). | Beide Typen nehmen `null`. | geschlossen |
+| 69 | Die Eingabe eines Verweises zeigt nur das Label; ein Statuspunkt oder eine eigene Darstellung der Option fehlt. | `renderOption` und `renderValue` an Verweis und Person, wie `display` beim Lesen. | geschlossen |
+| 70 | Es gibt keinen Feldtyp für Datum mit Uhrzeit. | Feldtyp `datetime` mit Zeitzone, Eingabe, Format, Filter und Sortierung. | geschlossen |
+| 71 | Text hat keine mehrzeilige Form. | `multiline` am Textfeld mit Zeilenzahl, ohne Formatierung. | geschlossen |
+| 72 | Eine Dauer kann keinen Begleitwert wie einen Prozentanteil zeigen. | Passiver Inhalt `suffix` am Feld, aus Wert und Datensatz berechnet. | geschlossen |
+| 73 | Abschnitte haben keine Breite drei Viertel. | Gehört zu Lücke 64: `twoThirds` und `threeQuarters`. | geschlossen |
+| 74 | Eine Aktion kennt keinen gedrückten Zustand und keinen Zähler. | `pressed` und `count` an `Action`, gezeigt als Umschalter mit Zahl. | geschlossen |
+| 75 | Die Darstellung als ruhiger Text mit Stift lässt sich nicht für ein einzelnes Feld in einem ausdrücklichen Formular wählen. | `presentation` auch am Platz eines Felds und am Abschnitt. | geschlossen |
+| 76 | Ein Prozentfeld lässt sich nicht als Balken zeigen. | Anzeige `bar` für `percent`, lesend in Feld, Zelle und Kachel. | geschlossen |
+| 77 | Ist das Detail offen, bleibt der Liste knapp über `lg` zu wenig Breite; die Suche ragt unter das Detail. | Mindestbreite der Liste; darunter öffnet das Detail als Blatt. | geschlossen |
+| 78 | Ein leeres Dauerfeld zeigt den Platzhalter „0:00" und ist von null kaum zu unterscheiden. | Platzhalter „h:mm" in gedämpfter Schrift. | geschlossen |
+| 79 | `RecordField` kann seine Beschriftung nicht sichtbar ausblenden; in einer Zeile mit Regler steht sie in jeder Zeile. | Beschriftung am Platz `hidden`: unsichtbar, bleibt zugänglicher Name. | `S-04` |
+| 80 | `Page` kann den Seitenkopf nicht als Panel rahmen. | `framed` am Seitenkopf. | `S-04` |
+| 81 | Im schmalen gerahmten Abschnitt bricht eine Link-Aktion unter Titel und Unterzeile um. | Aktionen bleiben oben rechts; nur der Titel bricht um. | `S-04` |
+| 82 | Eine Wertung in Chip-Form zeigt die Zahl statt der Punkte. | Chip zeigt die Punkte, klein. | `S-04` |
+| 83 | Wird die Werkzeugleiste schmal, verschwinden die angehefteten Filter vor den Beschriftungen der Aktionen. | Die Beschriftungen der Aktionen weichen zuerst; erst dann rücken angeheftete Filter hinter den Filter-Knopf. | `S-04` |
+| 84 | `headerEnd` eines Dialogs kann einem Formularwert nicht folgen; eine neue Aufgabe zeigt ihren Bereich erst im Formular. | Gebundene Lesedarstellung eines Felds (`RecordValue name`) für passive Plätze. | `S-04` |
+| 85 | `renderOption`, `renderValue` und `suffix` mit JSX stehen an der Felddefinition, die sonst ein Datenmodul ist, das auch der Server importiert. | Darstellung auch am Platz (`FieldPlacement`), dazu eine dokumentierte Erweiterung der Felder im Client. | `S-04` |
+| 86 | Neben dem Detail zeigt eine breite Tabelle bei 480 px kaum mehr als die angehefteten Spalten; der Titel ist kaum zu sehen. | Spalten mit `hideBesideDetail` treten neben dem Detail zurück; die Hauptspalte bleibt. | `S-04` |
+| 87 | Ein einzelner Verlaufseintrag lässt sich nicht in einem Abschnitt zeigen („letzte Mitteilung"). | `RecordHistory` mit `limit` und ohne Filter und Eingabe als kompakte Form. | `S-04` |
+| 88 | Der Auslöser von `DatePicker` hat eine größere Schrift als `Select` daneben. | Gleiche Schriftstufe für alle Feld-Auslöser. | `S-04` |
+| 89 | Die Aktion `clear` heißt am Datums-Chip „Datum löschen", am Feld „Leeren". | Ein Label für dieselbe Aktion. | `S-04` |
+| 90 | Ein `suffix` bricht nicht um, der Wert davor schon. | Wert und Begleitwert brechen als eine Zeile um. | `S-04` |
+| 91 | `ListDetailPage` hält ohne offenen Eintrag eine leere Detailfläche und nimmt der Tabelle Breite. | Ohne offenen Eintrag bekommt die Liste die ganze Breite; der Hinweis entfällt. | `S-04` |
+| 92 | `PercentBar` ist rein passiv; eine Fortschrittsanzeige als `progressbar` braucht weiter `ui/progress`. | `PercentBar` mit `role="progressbar"`, wenn sie allein steht; Lücke 52 damit geschlossen. | `S-04` |
 
 ## Was nicht dazugehört
 

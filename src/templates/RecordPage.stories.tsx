@@ -16,12 +16,12 @@ import type {Action} from '../lib/actions'
 import {defineFields} from '../lib/fields'
 import {actionInput, formValuesOf, type FormSaveResult} from '../lib/form'
 import {recordPaging, type RecordHistoryEntry, type RecordSection} from '../lib/record'
-import type {RecordPageProps, RecordSave} from '../lib/record-components'
+import type {RecordPageBaseProps, RecordSave} from '../lib/record-components'
 import {KpiTile} from '../molecules/KpiTile'
 import {CollectionSection} from '../organisms/CollectionSection'
 import {CollectionTable} from '../organisms/CollectionTable'
 import {RecordRows} from '../organisms/RecordRows'
-import {CheckCircle2, Clock, Timer, UserRoundPlus} from '../particles/icons'
+import {CheckCircle2, Clock, Plus, Timer, UserRoundPlus} from '../particles/icons'
 import {RecordPage} from './RecordPage'
 
 /** An area with a definite height that scrolls, as the main area of `AppShell` is. */
@@ -31,7 +31,7 @@ const inMainArea: Decorator = Story => (
   </div>
 )
 
-const meta: Meta<typeof RecordPage> = {
+const meta: Meta = {
   title: '05 Templates/RecordPage',
   component: RecordPage,
   parameters: {layout: 'fullscreen'},
@@ -39,7 +39,7 @@ const meta: Meta<typeof RecordPage> = {
 }
 export default meta
 
-type Story = StoryObj<typeof meta>
+type Story = StoryObj
 
 // --- Invented data ---------------------------------------------------------------
 
@@ -305,7 +305,7 @@ const kpis = (
   </div>
 )
 
-type PageOverrides = Partial<RecordPageProps<ServiceRequest, RequestValues, RequestValues>>
+type PageOverrides = Partial<RecordPageBaseProps<ServiceRequest>>
 
 interface RequestPageProps extends PageOverrides {
   save: RecordSave<RequestValues, RequestValues>
@@ -530,4 +530,67 @@ export const LoadError: Story = {
 /** The record does not exist; the user pages on or goes back to the list. */
 export const NotFound: Story = {
   render: () => <RequestPage save={{mode: 'field', saveField: saveFieldOnServer}} notFound title="" />,
+}
+
+/**
+ * Two thirds beside a third and three quarters beside a quarter (gaps 64 and 73), on twelve columns from `lg`. The
+ * work log is a framed collection section, its actions an icon and a link. Placed directly as content the page takes
+ * it as its frame; inside a component of the app, as here, the section says `framed: false`.
+ */
+function sectionsInThirds(): RecordSection[] {
+  return [
+    {id: 'request', title: 'Request', width: 'twoThirds', fields: ['description']},
+    {id: 'classification', title: 'Classification', width: 'third', fields: ['category', 'location']},
+    {id: 'work-log', title: 'Work log', width: 'threeQuarters', framed: false, content: <FramedWorkLog />},
+    {id: 'booking', title: 'Book time', width: 'quarter', action: bookTime},
+  ]
+}
+
+function FramedWorkLog() {
+  const collection = useWorkLog()
+  return (
+    <CollectionSection
+      framed
+      title="Work log"
+      description="Every booking on this request."
+      collection={collection}
+      actions={[
+        {id: 'all', label: 'Show all', href: '#work-log', link: true},
+        {id: 'add-time', label: 'Add booking', icon: Plus, iconOnly: true, run: () => {}},
+      ]}
+    >
+      <CollectionTable aria-label="Work log" />
+    </CollectionSection>
+  )
+}
+
+export const SectionsInThirdsAndQuarters: Story = {
+  render: () => <RequestPage save={{mode: 'field', saveField: saveFieldOnServer}} sectionsWith={sectionsInThirds} properties={undefined} kpis={undefined} />,
+}
+
+/**
+ * Without a form (gap 67) the page reads: every field shows its value, also those the definitions mark editable, the
+ * title is no input, and there is no save bar. Header actions, the pinned booking and the history work.
+ */
+export const ReadOnly: Story = {
+  render: () => (
+    <RecordPage
+      fields={requestFields}
+      record={serviceRequest}
+      identifier={serviceRequest.number}
+      title={serviceRequest.title}
+      titleField="title"
+      status={<Badge tone="info">In progress</Badge>}
+      actions={headerActions}
+      back={{label: 'Service requests', onClick: () => {}}}
+      sections={[
+        {id: 'request', title: 'Request', width: 'twoThirds', fields: ['description']},
+        {id: 'classification', title: 'Classification', width: 'third', fields: ['category', 'location']},
+        {id: 'purchasing', title: 'Purchasing', columns: 3, fields: ['costCentre', 'approver', 'supplier', 'orderNumber', 'warranty']},
+        {id: 'booking', title: 'Book time', action: bookTime},
+      ]}
+      properties={{fields: ['priority', 'owner', 'due', 'estimate', 'tags']}}
+      history={{entries: historyEntries, timeZone: 'Europe/Berlin', now}}
+    />
+  ),
 }

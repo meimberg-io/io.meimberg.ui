@@ -55,6 +55,15 @@ describe('IconUploadCropDialog', () => {
     expect(screen.getByRole('button', {name: 'Save'})).toBeInTheDocument()
   })
 
+  it('names the zoom slider by its visible label', async () => {
+    const {container, user} = renderWithUi(
+      <IconUploadCropDialog open onOpenChange={vi.fn()} onSubmit={vi.fn()} labels={{zoom: 'Enlarge'}} />,
+    )
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    await user.upload(input, new File(['x'], 'a.png', {type: 'image/png'}))
+    expect(await screen.findByRole('slider', {name: 'Enlarge'})).toHaveAttribute('aria-valuenow', '1')
+  })
+
   it('applies className to the dialog content', async () => {
     const {container, user} = renderWithUi(
       <IconUploadCropDialog open onOpenChange={vi.fn()} onSubmit={vi.fn()} className="custom-crop" />,

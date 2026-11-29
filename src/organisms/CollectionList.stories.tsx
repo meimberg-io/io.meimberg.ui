@@ -4,7 +4,7 @@
 
 import type {ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {RequestRow, requestGroupActions, requestRowActions} from '../internal/record-list/story-parts'
+import {EditableRequestRow, RequestRow, requestGroupActions, requestRowActions, useEditableRequests} from '../internal/record-list/story-parts'
 import {Badge} from '../atoms/Badge'
 import {CollectionList} from './CollectionList'
 import {StoryCollection, serviceRequests, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
@@ -116,4 +116,28 @@ export const GroupDescriptionAndSummary: Story = {
 // The rows stay and stay operable while the collection reloads; a thin line at the top edge of the frame says so.
 export const LoadingMore: Story = {
   render: () => <List collection={{loading: true}} />,
+}
+
+function EditableList() {
+  const {rows, rowForm, log} = useEditableRequests(FIRST_ROWS.slice(0, 8))
+  return (
+    <div className="flex flex-col gap-3">
+      <StoryCollection rows={rows}>
+        <CollectionList<ServiceRequest> aria-label="Service requests" renderRow={request => <EditableRequestRow request={request} />} rowForm={rowForm} rowActions={requestRowActions} />
+      </StoryCollection>
+      <ul aria-label="Saved" className="caption text-muted-foreground">
+        {log.map(entry => (
+          <li key={entry}>{entry}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/**
+ * Bound fields in the app's own row (gap 63): with `rowForm` every row has a form of its own, and status, priority
+ * and estimate are `RecordField`s as chips that save the field of their request.
+ */
+export const EditableCustomRow: Story = {
+  render: () => <EditableList />,
 }

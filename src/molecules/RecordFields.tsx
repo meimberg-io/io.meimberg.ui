@@ -3,7 +3,8 @@
 // RecordFields — several fields of the surrounding `Form` in one layout: label
 // above (`stacked`), label in a column beside (`inline`, a property column) or
 // a row of compact chips (`chips`, the property row of a dialog, gap 41). The
-// fields come as placements; an entry naming no field of the form throws.
+// fields come as placements; an entry naming no field of the form throws. A
+// placement's own `presentation` wins over the one of the fields.
 
 import {useResolvedRecordForm} from '../hooks/form-context'
 import {cn} from '../lib/cn'
@@ -35,7 +36,7 @@ export function RecordFields({fields: entries, layout = 'stacked', columns = 1, 
     return (
       <div data-slot="record-fields" data-layout="chips" className={cn('flex flex-wrap items-start gap-2', className)}>
         {resolved.map(({placement: {field, ...placement}}) => (
-          <RecordField key={field} name={field} {...placement} appearance="chip" mode={mode} presentation={presentation} />
+          <RecordField key={field} name={field} {...placement} appearance="chip" mode={mode} presentation={placement.presentation ?? presentation} />
         ))}
       </div>
     )
@@ -54,7 +55,7 @@ export function RecordFields({fields: entries, layout = 'stacked', columns = 1, 
           {...placement}
           layout={layout}
           mode={mode}
-          presentation={presentation}
+          presentation={placement.presentation ?? presentation}
           className={columns > 1 ? SPAN[span] : undefined}
         />
       ))}

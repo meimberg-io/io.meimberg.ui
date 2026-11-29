@@ -1,7 +1,8 @@
-import {beforeEach, describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {act, screen, waitFor, within} from '@testing-library/react'
 import {mockLayout, renderZone} from '../internal/collection/test-harness'
 import type {Action} from '../lib/actions'
+import {Download, Printer, RefreshCw} from '../particles/icons'
 import {chipServiceRequestFields, chipServiceRequestViews, serviceRequests} from './collection-story-data'
 import {Toolbar} from './Toolbar'
 
@@ -246,6 +247,131 @@ describe('Toolbar', () => {
       renderZone(<Toolbar actions={makeActions()} maxActions={4} />)
       const group = screen.getByRole('group', {name: 'Actions'})
       expect(within(group).getAllByRole('button').map(button => button.textContent)).toEqual(['Export', 'Refresh', 'Import', 'Print'])
+    })
+  })
+
+  describe('its own width', () => {
+    // The first row needs 80 + 80 for filter menu and display, 200 for the search, 100 per labelled button and 30
+    // per icon button: 590 with two labelled actions and the menu, 450 with icons, 420 with one icon, 390 with none.
+    let frameWidth = 0
+    let resize = () => {}
+    let restore: () => void = () => {}
+
+    function mockToolbarLayout(width: number) {
+      frameWidth = width
+      const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        let size = 0
+        if (this.dataset.slot === 'filter-menu' || this.dataset.slot === 'display') size = 80
+        if (this.dataset.slot === 'end') {
+          size = this.querySelector('[data-slot="search"]') === null ? 0 : 200
+          for (const button of this.querySelectorAll('[data-slot="actions"] button')) size += button.textContent === '' ? 30 : 100
+        }
+        return {width: size, height: 0, top: 0, left: 0, right: size, bottom: 0, x: 0, y: 0, toJSON: () => ({})}
+      })
+      const client = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) {
+        return this instanceof HTMLElement && this.dataset.slot === 'toolbar' ? frameWidth : 0
+      })
+      const observers = new Set<() => void>()
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          private readonly callback: () => void
+          constructor(callback: () => void) {
+            this.callback = callback
+          }
+          observe() {
+            observers.add(this.callback)
+          }
+          unobserve() {}
+          disconnect() {
+            observers.delete(this.callback)
+          }
+        },
+      )
+      resize = () => act(() => observers.forEach(callback => callback()))
+      restore = () => {
+        rect.mockRestore()
+        client.mockRestore()
+        vi.unstubAllGlobals()
+      }
+    }
+
+    afterEach(() => restore())
+
+    function iconActions(): Action[] {
+      return [
+        {id: 'export', label: 'Export', icon: Download, run: vi.fn()},
+        {id: 'refresh', label: 'Refresh', icon: RefreshCw, run: vi.fn()},
+        {id: 'print', label: 'Print', icon: Printer, run: vi.fn()},
+      ]
+    }
+
+    const actionsGroup = () => screen.getByRole('group', {name: 'Actions'})
+    const shownActions = () => within(actionsGroup()).getAllByRole('button').map(button => [button.getAttribute('aria-label') ?? button.textContent, button.textContent !== ''])
+
+    it('shows the labels while the first row fits', () => {
+      mockToolbarLayout(700)
+      renderZone(<Toolbar actions={iconActions()} />)
+      expect(shownActions()).toEqual([
+        ['Export', true],
+        ['Refresh', true],
+        ['More actions', false],
+      ])
+    })
+
+    it('shows the icons of the actions first, named by their label, which is also their tooltip', async () => {
+      mockToolbarLayout(500)
+      const actions = iconActions()
+      const {user} = renderZone(<Toolbar actions={actions} />)
+      expect(shownActions()).toEqual([
+        ['Export', false],
+        ['Refresh', false],
+        ['More actions', false],
+      ])
+      const exportButton = within(actionsGroup()).getByRole('button', {name: 'Export'})
+      expect(exportButton).toHaveAttribute('title', 'Export')
+      await user.click(exportButton)
+      expect(actions[0]!.run).toHaveBeenCalledTimes(1)
+    })
+
+    it('then moves the buttons into the menu, the last first', async () => {
+      mockToolbarLayout(430)
+      const {user} = renderZone(<Toolbar actions={iconActions()} />)
+      expect(shownActions()).toEqual([
+        ['Export', false],
+        ['More actions', false],
+      ])
+      await user.click(within(actionsGroup()).getByRole('button', {name: 'More actions'}))
+      expect((await screen.findAllByRole('menuitem')).map(item => item.textContent)).toEqual(['Refresh', 'Print'])
+    })
+
+    it('takes the narrow form when nothing else fits, and the wide one again once it has room', () => {
+      mockToolbarLayout(380)
+      const {container} = renderZone(<Toolbar actions={iconActions()} />)
+      expect(container.querySelector('[data-slot="filter-and-display"]')).toBeInTheDocument()
+      expect(screen.queryByRole('group', {name: 'Actions'})).not.toBeInTheDocument()
+
+      frameWidth = 700
+      resize()
+      expect(container.querySelector('[data-slot="filter-and-display"]')).not.toBeInTheDocument()
+      expect(shownActions()).toEqual([
+        ['Export', true],
+        ['Refresh', true],
+        ['More actions', false],
+      ])
+
+      frameWidth = 500
+      resize()
+      expect(shownActions().map(([, labelled]) => labelled)).toEqual([false, false, false])
+    })
+
+    it('keeps the labels of actions without an icon and moves them into the menu instead', () => {
+      mockToolbarLayout(500)
+      renderZone(<Toolbar actions={makeActions()} />)
+      expect(shownActions()).toEqual([
+        ['Export', true],
+        ['More actions', false],
+      ])
     })
   })
 

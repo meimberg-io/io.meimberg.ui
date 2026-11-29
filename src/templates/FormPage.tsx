@@ -47,6 +47,8 @@ const MAX_ACTION_BUTTONS = 2
 
 const WIDTH: Record<RecordSectionWidth, string> = {
   full: 'lg:col-span-12',
+  threeQuarters: 'lg:col-span-9',
+  twoThirds: 'lg:col-span-8',
   half: 'lg:col-span-6',
   third: 'lg:col-span-4',
   quarter: 'lg:col-span-3',
@@ -97,7 +99,7 @@ function SectionView({section, linkComponent}: {section: FormPageSection; linkCo
           </div>
         )}
       </header>
-      {section.fields !== undefined && <RecordFields fields={section.fields} columns={section.columns} layout={section.layout} />}
+      {section.fields !== undefined && <RecordFields fields={section.fields} columns={section.columns} layout={section.layout} presentation={section.presentation} />}
       {section.content}
     </section>
   )

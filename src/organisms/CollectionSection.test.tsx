@@ -9,6 +9,7 @@ import {getTicketId, ticketFields, tickets, type Ticket} from '../internal/recor
 import {CollectionList} from './CollectionList'
 import {CollectionSection, type CollectionSectionProps} from './CollectionSection'
 import {CollectionTable} from './CollectionTable'
+import {EditIcon} from '../particles/icons'
 
 vi.mock('../hooks/use-mobile', () => ({useIsMobile: () => false}))
 
@@ -145,6 +146,63 @@ describe('CollectionSection', () => {
       expect(within(footer).getByText('4 rows')).toBeInTheDocument()
       expect(within(footer).queryByText('€1,000.00')).toBeNull()
       expect(within(document.querySelector<HTMLElement>('tfoot')!).getByText('€1,000.00')).toBeInTheDocument()
+    })
+  })
+
+  describe('framed (gaps 57 and 65)', () => {
+    const list = <CollectionList<Ticket> aria-label="Tickets" renderRow={ticket => ticket.title} />
+
+    it('puts header, rows and footer into one card, the rows running to its edges', () => {
+      setup({framed: true, description: 'Tickets that refer to this order', children: list})
+      const section = screen.getByRole('region', {name: 'Linked tickets'})
+      expect(section).toHaveAttribute('data-framed')
+      const card = section.firstElementChild as HTMLElement
+      expect(card).toHaveClass('rounded-lg', 'border', 'bg-card')
+      const heading = within(card).getByRole('heading', {level: 2, name: 'Linked tickets'})
+      expect(heading).toHaveClass('heading-3')
+      expect(within(card).getByText('Tickets that refer to this order')).toBeInTheDocument()
+      const body = card.querySelector<HTMLElement>('[data-slot="section-body"]')!
+      expect(body).toHaveClass('border-t')
+      expect(body.className).toContain('[&_[data-slot=row-list]]:border-0')
+      expect(within(body).getAllByRole('listitem')).toHaveLength(4)
+      expect(card.querySelector('[data-slot="list-footer"]')).toHaveClass('border-t')
+    })
+
+    it('keeps the heading level and shows the toolbar inside the card', () => {
+      setup({framed: true, headingLevel: 3, toolbar: true})
+      const card = screen.getByRole('region', {name: 'Linked tickets'}).firstElementChild as HTMLElement
+      expect(within(card).getByRole('heading', {level: 3, name: 'Linked tickets'})).toHaveClass('heading-3')
+      expect(card.querySelector('[data-slot="toolbar"]')).not.toBeNull()
+    })
+
+    it('renders an action with `iconOnly` as an icon button named and titled by its label and one with `link` as a link', async () => {
+      const user = userEvent.setup()
+      const add = vi.fn()
+      setup({
+        framed: true,
+        actions: [
+          {id: 'add', label: 'Add ticket', icon: EditIcon, iconOnly: true, run: add},
+          {id: 'all', label: 'Show all', href: '/tickets', link: true},
+          {id: 'export', label: 'Export'},
+        ],
+      })
+      const area = slot('actions')!
+      const add_ = within(area).getByRole('button', {name: 'Add ticket'})
+      expect(add_).not.toHaveTextContent('Add ticket')
+      expect(add_).toHaveAttribute('title', 'Add ticket')
+      await user.click(add_)
+      expect(add).toHaveBeenCalledTimes(1)
+      const link = within(area).getByRole('link', {name: 'Show all'})
+      expect(link).toHaveAttribute('href', '/tickets')
+      expect(link.className).toContain('underline-offset-4')
+      expect(within(area).getByRole('button', {name: 'More actions'})).toBeInTheDocument()
+    })
+
+    it('leaves the section unframed by default', () => {
+      setup()
+      const section = screen.getByRole('region', {name: 'Linked tickets'})
+      expect(section).not.toHaveAttribute('data-framed')
+      expect(section.querySelector('[data-slot="section-body"]')).toBeNull()
     })
   })
 

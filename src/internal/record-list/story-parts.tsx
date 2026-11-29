@@ -2,12 +2,15 @@
 // content of a row, the content of a tile and the actions. The stories of the
 // row list, the tiles, the collection section and the list page share them.
 
+import {useMemo, useState} from 'react'
 import {Badge} from '../../atoms/Badge'
 import {useUiLocale} from '../../i18n/context'
 import type {Action, RowActions} from '../../lib/actions'
 import {formatDateValue} from '../../lib/datetime'
 import {formatCurrency, formatDuration} from '../../lib/format'
-import {PRIORITY_OPTIONS, STATUS_OPTIONS, type ServiceRequest} from '../../organisms/collection-story-data'
+import type {FormSaveResult} from '../../lib/form'
+import {RecordField} from '../../molecules/RecordField'
+import {PRIORITY_OPTIONS, STATUS_OPTIONS, serviceRequestFields, type ServiceRequest} from '../../organisms/collection-story-data'
 import {Archive, Check, DeleteIcon, ExternalLink, Plus, UserPlus} from '../../particles/icons'
 
 const statusOf = (request: ServiceRequest) => STATUS_OPTIONS.find(option => option.value === request.status)
@@ -62,6 +65,41 @@ export function RequestTile({request}: {request: ServiceRequest}) {
       </div>
     </div>
   )
+}
+
+/**
+ * One service request as a row whose status, priority and estimate are bound fields: each is a chip that edits and
+ * saves the field of this request (`rowForm` on the list).
+ */
+export function EditableRequestRow({request}: {request: ServiceRequest}) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="caption hidden w-16 shrink-0 text-muted-foreground tabular-nums sm:block">{request.id}</span>
+      <span className="min-w-0 flex-1 truncate font-medium">{request.title}</span>
+      <RecordField name="status" appearance="chip" />
+      <RecordField name="priority" appearance="chip" />
+      <RecordField name="estimate" appearance="chip" />
+    </div>
+  )
+}
+
+/** The requests as an app keeps them, a list's `rowForm` that saves a field after a moment, and the saved changes. */
+export function useEditableRequests(initial: ServiceRequest[]) {
+  const [rows, setRows] = useState(initial)
+  const [log, setLog] = useState<string[]>([])
+  const rowForm = useMemo(
+    () => ({
+      fields: serviceRequestFields.map(field => (['status', 'priority', 'estimate'].includes(field.id) ? {...field, editable: true} : field)),
+      save: async (row: ServiceRequest, change: {name: string; value: unknown}): Promise<FormSaveResult> => {
+        await new Promise(resolve => setTimeout(resolve, 400))
+        setRows(current => current.map(entry => (entry.id === row.id ? {...entry, [change.name]: change.value} : entry)))
+        setLog(current => [`${row.id} · ${change.name} = ${JSON.stringify(change.value)}`, ...current].slice(0, 5))
+        return {ok: true}
+      },
+    }),
+    [],
+  )
+  return {rows, rowForm, log}
 }
 
 /** One direct action and a menu per request (R-12). */

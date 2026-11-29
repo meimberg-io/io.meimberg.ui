@@ -79,17 +79,26 @@ describe('Vorhaben-Detail', () => {
     expect(within(section('progress')).getByRole('list', {name: 'Stufen'})).toHaveTextContent('Ein Viertel: erreicht')
   })
 
-  it('shows the objectives and the linked lists as two child collections', () => {
+  it('shows the objectives and the linked lists as two framed child collections, two thirds and one third wide', () => {
     render(<VorhabenDetail />)
     expect(listEntries(section('objectives'))).toHaveLength(record.objectives.length)
     expect(listEntries(section('buckets'))).toHaveLength(record.buckets.length)
+    // The framed collection section is the frame of the page section, with its count and its actions as icons.
+    for (const id of ['objectives', 'buckets']) expect(section(id).querySelector('[data-slot="collection-section"]')).toHaveAttribute('data-framed')
+    expect(within(section('objectives')).getByRole('heading', {level: 2})).toHaveTextContent(`Ziele (${record.objectives.length})`)
+    expect(within(section('objectives')).getByRole('button', {name: 'Neues Ziel'})).toBeInTheDocument()
+    expect(within(section('objectives')).getByRole('button', {name: 'Ziele bearbeiten'})).toBeInTheDocument()
+    expect(within(section('buckets')).getByRole('button', {name: 'Liste verknüpfen'})).toBeInTheDocument()
+    expect(within(section('buckets')).getByRole('button', {name: 'Alle abgleichen'})).toBeInTheDocument()
 
     const risk = rowOf('objectives', 'Risikoanalyse abgeschlossen')
     expect(risk).toHaveTextContent(record.objectives[1]!.description)
-    expect(within(risk).getByRole('progressbar')).toHaveAccessibleName(/^Fortschritt 65\s%$/)
-    expect(within(risk).getByRole('group', {name: 'Gewichtung 5 von 5'})).toBeInTheDocument()
+    expect(within(risk).getByRole('slider', {name: 'Fortschritt'})).toHaveAttribute('aria-valuetext', expect.stringMatching(/^65\s%$/))
+    expect(within(within(risk).getByRole('radiogroup', {name: 'Gewichtung'})).getByRole('radio', {checked: true})).toHaveAccessibleName('5 von 5')
     expect(risk).toHaveTextContent('4 offene Aufgaben')
     expect(risk).toHaveTextContent('Im Plan')
+    // The page edits nothing but the objectives' progress and weight: the rows of the linked lists only read.
+    expect(within(section('buckets')).queryByRole('slider')).toBeNull()
 
     const audit = rowOf('buckets', 'Audit-Vorbereitung')
     expect(audit).toHaveTextContent('Aufgabenliste · vor 12 Minuten')
@@ -97,38 +106,41 @@ describe('Vorhaben-Detail', () => {
     expect(section('buckets')).toHaveTextContent(`${record.buckets.reduce((total, bucket) => total + countTasks(bucket.tasks), 0)} offene Aufgaben`)
   })
 
-  it('changes the progress of an objective through its row: the status and the weighted progress follow', async () => {
+  it('changes the progress of an objective in its row: the status and the weighted progress follow', async () => {
     const user = userEvent.setup()
     render(<VorhabenDetail />)
-    await user.click(within(rowOf('objectives', 'Internes Audit')).getByRole('button', {name: 'Fortschritt ändern'}))
-    const dialog = await screen.findByRole('dialog', {name: 'Fortschritt: Internes Audit'})
-    const input = within(dialog).getByLabelText('Fortschritt')
-    await user.clear(input)
-    await user.type(input, '100')
-    await user.click(within(dialog).getByRole('button', {name: 'Speichern'}))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(rowOf('objectives', 'Internes Audit')).toHaveTextContent('Erreicht')
+    const slider = within(rowOf('objectives', 'Internes Audit')).getByRole('slider', {name: 'Fortschritt'})
+    slider.focus()
+    await user.keyboard('{End}{Enter}')
+    await waitFor(() => expect(rowOf('objectives', 'Internes Audit')).toHaveTextContent('Erreicht'))
     // 12,95 of 29 weighted points become 15,95.
     expect(section('progress').querySelector('[data-slot="weighted-progress"]')).toHaveTextContent('55 %')
   })
 
-  it('refuses a weight outside one to five at its field', async () => {
+  it('changes the weight of an objective in its row: the weighted progress follows', async () => {
     const user = userEvent.setup()
     render(<VorhabenDetail />)
-    const row = rowOf('objectives', 'Internes Audit')
-    await user.click(within(row).getByRole('button', {name: 'Weitere Aktionen'}))
-    await user.click(await screen.findByRole('menuitem', {name: 'Gewichtung ändern'}))
-    const dialog = await screen.findByRole('dialog', {name: 'Gewichtung: Internes Audit'})
-    const input = within(dialog).getByLabelText('Gewichtung')
-    await user.clear(input)
-    await user.type(input, '7')
-    await user.click(within(dialog).getByRole('button', {name: 'Speichern'}))
-    expect(await within(dialog).findAllByText('Die Gewichtung ist eine ganze Zahl von 1 bis 5.')).not.toHaveLength(0)
-    await user.clear(input)
-    await user.type(input, '1')
+    const weight = within(rowOf('objectives', 'Risikoanalyse abgeschlossen')).getByRole('radiogroup', {name: 'Gewichtung'})
+    await user.click(within(weight).getByRole('radio', {name: '1 von 5'}))
+    // 12,95 of 29 weighted points: 0,65 × 5 become 0,65 × 1, so 10,35 of 25.
+    await waitFor(() => expect(section('progress').querySelector('[data-slot="weighted-progress"]')).toHaveTextContent('41 %'))
+    expect(within(within(rowOf('objectives', 'Risikoanalyse abgeschlossen')).getByRole('radiogroup', {name: 'Gewichtung'})).getByRole('radio', {checked: true})).toHaveAccessibleName(
+      '1 von 5',
+    )
+  })
+
+  it('removes an objective through the pencil of its section', async () => {
+    const user = userEvent.setup()
+    render(<VorhabenDetail />)
+    await user.click(within(section('objectives')).getByRole('button', {name: 'Ziele bearbeiten'}))
+    const dialog = await screen.findByRole('dialog', {name: 'Ziele bearbeiten'})
+    await user.click(within(dialog).getByRole('combobox', {name: 'Ziele'}))
+    await user.click(await screen.findByRole('option', {name: 'Internes Audit'}))
+    await user.keyboard('{Escape}')
     await user.click(within(dialog).getByRole('button', {name: 'Speichern'}))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(within(rowOf('objectives', 'Internes Audit')).getByRole('group', {name: 'Gewichtung 1 von 5'})).toBeInTheDocument()
+    expect(listEntries(section('objectives'))).toHaveLength(record.objectives.length - 1)
+    expect(section('objectives')).not.toHaveTextContent('Internes Audit')
   })
 
   it('edits the undertaking through the action with input of the header', async () => {
@@ -148,7 +160,7 @@ describe('Vorhaben-Detail', () => {
     const user = userEvent.setup()
     render(<VorhabenDetail />)
     await user.click(within(rowOf('buckets', 'Schulungsplanung')).getByRole('button', {name: 'Abgleichen'}))
-    await waitFor(() => expect(rowOf('buckets', 'Schulungsplanung')).toHaveTextContent('Board · gerade eben'))
+    await waitFor(() => expect(rowOf('buckets', 'Schulungsplanung')).toHaveTextContent('Board · jetzt'))
   })
 
   it('goes back to the list through its back link', async () => {

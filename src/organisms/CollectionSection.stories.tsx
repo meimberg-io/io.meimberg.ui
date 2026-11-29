@@ -4,12 +4,13 @@
 
 import type {ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {RequestRow, requestRowActions} from '../internal/record-list/story-parts'
+import {EditableRequestRow, RequestRow, RequestTile, requestRowActions, useEditableRequests} from '../internal/record-list/story-parts'
 import type {Action} from '../lib/actions'
 import {Link2, Plus} from '../particles/icons'
 import {CollectionList} from './CollectionList'
 import {CollectionSection} from './CollectionSection'
 import {CollectionTable} from './CollectionTable'
+import {CollectionTiles} from './CollectionTiles'
 import {serviceRequests, useStoryCollection, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
 const meta: Meta<typeof CollectionSection> = {
@@ -84,4 +85,57 @@ export const Loading: Story = {
 
 export const Compact: Story = {
   render: () => <Section toolbar start={{defaults: {columns: COLUMNS, density: 'compact'}}} />,
+}
+
+const ICON_ACTIONS: Action[] = [
+  {id: 'all', label: 'Show all', href: '#requests', link: true},
+  {id: 'link', label: 'Link existing', icon: Link2, iconOnly: true, run: () => {}},
+  {id: 'add', label: 'Add request', icon: Plus, iconOnly: true, shortcut: 'n', run: () => {}},
+  {id: 'export', label: 'Export', run: () => {}},
+]
+
+/**
+ * Framed (gaps 57 and 65): heading, line under it, actions and rows in one card, the rows running to its edges.
+ * Two actions stand as icon buttons named by their label, which shows as a tooltip; "Show all" reads as a link.
+ */
+export const FramedWithIconActions: Story = {
+  render: () => (
+    <Section framed description="Service requests that name this site." actions={ICON_ACTIONS.slice(1)}>
+      <CollectionList<ServiceRequest> aria-label="Requests" renderRow={request => <RequestRow request={request} />} rowActions={requestRowActions} />
+    </Section>
+  ),
+}
+
+export const FramedWithLinkAndTable: Story = {
+  render: () => <Section framed headingLevel={3} description="The last eight requests." actions={ICON_ACTIONS.slice(0, 2)} />,
+}
+
+export const FramedWithToolbarAndFooter: Story = {
+  render: () => (
+    <Section framed toolbar actions={ICON_ACTIONS.slice(1, 3)} start={{rows: serviceRequests.slice(0, 20)}}>
+      <CollectionList<ServiceRequest> aria-label="Requests" renderRow={request => <RequestRow request={request} />} />
+    </Section>
+  ),
+}
+
+export const FramedTiles: Story = {
+  render: () => (
+    <Section framed actions={ICON_ACTIONS.slice(2, 3)} start={{rows: serviceRequests.slice(0, 6), viewTypes: ['tiles']}} footer={false}>
+      <CollectionTiles<ServiceRequest> aria-label="Requests" minTileWidth="16rem" renderTile={request => <RequestTile request={request} />} />
+    </Section>
+  ),
+}
+
+function EditableSection() {
+  const {rows, rowForm} = useEditableRequests(ROWS.slice(0, 5))
+  return (
+    <Section framed actions={ICON_ACTIONS.slice(2, 3)} start={{rows}} footer={false}>
+      <CollectionList<ServiceRequest> aria-label="Requests" renderRow={request => <EditableRequestRow request={request} />} rowForm={rowForm} />
+    </Section>
+  )
+}
+
+/** A framed section whose rows edit their status, priority and estimate in place (gap 63). */
+export const FramedWithEditableRows: Story = {
+  render: () => <EditableSection />,
 }

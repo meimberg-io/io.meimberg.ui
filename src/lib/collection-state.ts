@@ -152,7 +152,8 @@ function valuePattern(field: FieldDefinition<never>): RegExp | null {
  * number and notation that operator needs for the field's type. Option values
  * and reference ids are not looked up: a value nothing carries matches no row.
  * `ME_TOKEN` is a value like any other id of a `person` or `reference` field.
- * A date value `@<id>` is valid only for one of `DATE_RANGE_PRESET_IDS`.
+ * A date value `@<id>` is valid only for one of `DATE_RANGE_PRESET_IDS`. A `datetime` field takes the values of a
+ * `date` field: days (`YYYY-MM-DD`) and presets, each the whole day in the field's display zone.
  */
 export function isFilterValid<Row>(condition: FilterCondition, field: FieldDefinition<Row>): boolean {
   const plain = field as unknown as FieldDefinition<never>
@@ -173,7 +174,7 @@ export function isFilterValid<Row>(condition: FilterCondition, field: FieldDefin
     default:
       break
   }
-  if (plain.type === 'date') {
+  if (plain.type === 'date' || plain.type === 'datetime') {
     const preset = (value: string) => PRESET_TOKEN.test(value) && isDateRangePresetId(value.slice(1))
     const dateOrPreset = (value: string) => ISO_DATE.test(value) || preset(value)
     if (operator === 'between') {

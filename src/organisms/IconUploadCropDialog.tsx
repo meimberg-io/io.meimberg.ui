@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Cropper, { type Area } from 'react-easy-crop'
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription,
@@ -57,6 +57,7 @@ export interface IconUploadCropDialogProps {
  */
 export function IconUploadCropDialog({ open, onOpenChange, onSubmit, title, className, labels }: IconUploadCropDialogProps) {
   const l = useLabels('iconUploadCropDialog', defaultLabels, labels)
+  const zoomLabelId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [pickedFile, setPickedFile] = useState<File | null>(null)
   const [imageSrc, setImageSrc] = useState<string | null>(null)
@@ -174,8 +175,9 @@ export function IconUploadCropDialog({ open, onOpenChange, onSubmit, title, clas
                 />
               </div>
               <div className='space-y-2'>
-                <label className='caption text-muted-foreground'>{l.zoom}</label>
+                <span id={zoomLabelId} className='caption block text-muted-foreground'>{l.zoom}</span>
                 <Slider
+                  aria-labelledby={zoomLabelId}
                   value={[zoom]}
                   onValueChange={([v]) => setZoom(v)}
                   min={1}

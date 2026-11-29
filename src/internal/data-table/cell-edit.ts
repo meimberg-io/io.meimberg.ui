@@ -2,7 +2,7 @@
 // type gets, when a value counts as changed, where the focus goes after an
 // edit.
 
-import {isFieldEditable, type FieldDefinition, type FieldReference} from '../../lib/fields'
+import {isFieldEditable, numericInputOf, type FieldDefinition, type FieldReference} from '../../lib/fields'
 import {isMissingValue} from './cell-format'
 import type {ColumnView} from './use-data-table'
 
@@ -25,6 +25,7 @@ export function editorKindOf<Row>(field: FieldDefinition<Row>): EditorKind | nul
     case 'time':
       return 'input'
     case 'date':
+    case 'datetime':
     case 'month':
     case 'select':
     case 'reference':
@@ -41,9 +42,9 @@ export function editorKindOf<Row>(field: FieldDefinition<Row>): EditorKind | nul
   }
 }
 
-/** Whether typing a character into the focused cell starts an edit that replaces the value. */
+/** Whether typing a character into the focused cell starts an edit that replaces the value; a slider and a rating take no text. */
 export function acceptsTypedStart<Row>(field: FieldDefinition<Row>): boolean {
-  return editorKindOf(field) === 'input'
+  return editorKindOf(field) === 'input' && numericInputOf(field) === 'field'
 }
 
 /** Editing is on, the record may be changed, the field has no dependencies and an editor exists for its type. */

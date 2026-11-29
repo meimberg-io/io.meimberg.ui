@@ -23,11 +23,7 @@ export const taskSchema = z
     description: z.string(),
     note: z.string().max(2000, 'Die Notiz ist länger als 2000 Zeichen.'),
     context: z.enum(CONTEXT_IDS),
-    // A select of the library may report a cleared goal as an empty string; both mean "no goal".
-    goal: z
-      .string()
-      .nullable()
-      .transform(goal => (goal === '' ? null : goal)),
+    goal: z.string().nullable(),
     done: z.boolean(),
     priority: z.enum(['p1', 'p2', 'p3', 'p4']),
     due: z.string().nullable(),

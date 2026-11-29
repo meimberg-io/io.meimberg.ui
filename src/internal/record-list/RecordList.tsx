@@ -34,6 +34,7 @@ import {useRowSelection, type RowSelection} from '../data-table/use-row-selectio
 import {useVirtualRows} from '../data-table/virtual'
 import {DefaultRowLink, followRowLink, ROW_LINK_SLOT, rowLinkClick} from '../row-link'
 import type {RowListLabels} from './labels'
+import {RowFormScope} from './RowFormScope'
 import type {RecordListBaseProps, RowListGroup, RowListItemContext} from './types'
 
 const SKELETON_ENTRIES = 6
@@ -123,7 +124,17 @@ interface EntryShared<Row> {
   onActivate: (key: string) => void
   props: Pick<
     RecordListProps<Row>,
-    'rowActions' | 'onRowOpen' | 'rowHref' | 'linkComponent' | 'renderItem' | 'getRowId' | 'groupLabel' | 'groupDescription' | 'groupSummary' | 'groupActions'
+    | 'rowActions'
+    | 'onRowOpen'
+    | 'rowHref'
+    | 'linkComponent'
+    | 'renderItem'
+    | 'getRowId'
+    | 'groupLabel'
+    | 'groupDescription'
+    | 'groupSummary'
+    | 'groupActions'
+    | 'rowForm'
   >
 }
 
@@ -140,7 +151,7 @@ interface EntryProps<Row> extends EntryShared<Row> {
 }
 
 function Entry<Row>({item, index, active, current, focused, group, gapBefore, layout, labels, selectable, selection, measureRef, onActivate, props}: EntryProps<Row>) {
-  const {rowActions, onRowOpen, renderItem, linkComponent: Link = DefaultRowLink} = props
+  const {rowActions, onRowOpen, renderItem, rowForm, linkComponent: Link = DefaultRowLink} = props
   const contentId = useId()
   const href = props.rowHref?.(item.row)
   const linked = href !== undefined
@@ -187,7 +198,13 @@ function Entry<Row>({item, index, active, current, focused, group, gapBefore, la
         />
       )}
       <div id={contentId} data-slot="content" className="min-w-0 flex-1">
-        {renderItem(item.row, {selected, focused, group})}
+        {rowForm ? (
+          <RowFormScope row={item.row} id={item.id} spec={rowForm}>
+            {renderItem(item.row, {selected, focused, group})}
+          </RowFormScope>
+        ) : (
+          renderItem(item.row, {selected, focused, group})
+        )}
       </div>
       {actions && (primary || actions.menu) && (
         <div data-slot="actions" className={cn('flex shrink-0 items-center gap-1', layout === 'tiles' && 'flex-col')}>

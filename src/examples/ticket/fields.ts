@@ -44,6 +44,8 @@ export interface TicketRecord extends Ticket {
   sprint: string | null
   bookings: TimeBooking[]
   history: RecordHistoryEntry[]
+  /** Who gets the messages of the ticket. */
+  subscribers: FieldReference[]
 }
 
 export const SOURCE_OPTIONS: FieldOption[] = [
@@ -137,6 +139,7 @@ function recordField(field: FieldDefinition<Ticket>): FieldDefinition<TicketReco
     }
   }
   if (field.type === 'multiSelect' && field.id === 'tags') return {...field, editable: true, create: createTag}
+  if (field.type === 'percent' && field.id === 'bookedShare') return {...field, display: 'bar'}
   return EDITABLE.has(field.id) ? {...field, editable: true} : field
 }
 
@@ -148,7 +151,7 @@ export const ticketRecordFields = defineFields<TicketRecord>([
   {id: 'source', label: 'Eingang', type: 'select', options: SOURCE_OPTIONS, editable: true},
   {id: 'externalId', label: 'Kundenreferenz', type: 'text', editable: true},
   {id: 'contact', label: 'Ansprechpartner', type: 'text', editable: true},
-  {id: 'createdAt', label: 'Erzeugt', type: 'text'},
+  {id: 'createdAt', label: 'Erzeugt', type: 'datetime', timeZone: 'Europe/Berlin', suffix: (_, ticket) => (ticket === undefined ? null : `· ${ticket.creator.label}`)},
   {id: 'quoted', label: 'Aufwand angeboten', shortLabel: 'Angebot', type: 'duration', editable: true},
   {id: 'sprint', label: 'Sprint', type: 'select', options: SPRINT_OPTIONS, editable: true},
   {
@@ -157,6 +160,15 @@ export const ticketRecordFields = defineFields<TicketRecord>([
     description: 'Gebuchter Aufwand, der dem Kunden berechnet wird.',
     type: 'duration',
     value: ticket => (ticket.billing === 'effort' || ticket.billing === 'fixed' ? ticket.booked : 0),
+  },
+  {
+    id: 'todoShare',
+    label: 'Todos erledigt',
+    description: 'Erledigte Einträge der Checkliste.',
+    type: 'percent',
+    display: 'bar',
+    value: ticket => (ticket.checklist === 0 ? null : ticket.checklistDone / ticket.checklist),
+    suffix: (_, ticket) => (ticket === undefined ? null : ticket.checklist === 0 ? 'Keine Checkliste' : `${ticket.checklistDone} von ${ticket.checklist}`),
   },
 ])
 

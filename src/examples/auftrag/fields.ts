@@ -72,7 +72,7 @@ export const positionsHours = (positions: readonly OrderPosition[]): number =>
 export const utilisation = (order: Order): number | null => (order.hoursSold > 0 ? order.hoursBooked / order.hoursSold : null)
 
 export const positionFields = defineFields<OrderPosition>([
-  {id: 'title', label: 'Leistung', type: 'text', primary: true, editable: true, width: 320, wrap: true},
+  {id: 'title', label: 'Leistung', type: 'text', primary: true, editable: true, width: 272, wrap: true},
   {id: 'unit', label: 'Einheit', type: 'select', options: UNIT_OPTIONS, editable: true, width: 120},
   {id: 'quantity', label: 'Menge', type: 'number', decimals: 2, editable: true, width: 104},
   {id: 'price', label: 'Einzelpreis', type: 'currency', currency: 'EUR', decimals: 2, editable: true, width: 128},

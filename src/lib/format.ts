@@ -89,6 +89,55 @@ export function formatDuration(minutes: number | null | undefined, {locale, disp
   return `${sign}${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
+export interface RelativeTimeFormatOptions {
+  locale: string
+  /** The moment the time is relative to. Default: the clock of the runtime. */
+  now?: Date
+  /** `auto` writes "yesterday" and "now" where the locale has a word for them, `always` "1 day ago". Default `auto`. */
+  numeric?: 'auto' | 'always'
+}
+
+const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>()
+
+const MINUTE = 60
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+const WEEK = 7 * DAY
+const MONTH = 30.436875 * DAY
+const YEAR = 365 * DAY
+
+/** From how many seconds on a unit is used, largest first; below a minute the time is "now". */
+const RELATIVE_UNITS: readonly [Intl.RelativeTimeFormatUnit, number, number][] = [
+  ['year', YEAR, YEAR],
+  ['month', 30 * DAY, MONTH],
+  ['week', WEEK, WEEK],
+  ['day', DAY, DAY],
+  ['hour', HOUR, HOUR],
+  ['minute', MINUTE, MINUTE],
+]
+
+/**
+ * `date` relative to `now` in the largest unit it fills: "12 minutes ago", "in 3 days", "2 months ago". Under a
+ * minute either way it is "now" (with `numeric: 'always'` "in 0 seconds"). Units count whole elapsed spans, not
+ * calendar days: 23 hours ago is "23 hours ago", not "yesterday"; from 30 days on months, from 365 days years.
+ * `date` is a `Date`, an ISO string or milliseconds; anything that is no time gives `EMPTY_VALUE`.
+ */
+export function formatRelativeTime(date: Date | string | number, {locale, now, numeric = 'auto'}: RelativeTimeFormatOptions): string {
+  const time = date instanceof Date ? date.getTime() : typeof date === 'number' ? date : Date.parse(date)
+  if (!Number.isFinite(time)) return EMPTY_VALUE
+  const key = `${locale}|${numeric}`
+  let formatter = relativeFormatters.get(key)
+  if (formatter === undefined) {
+    formatter = new Intl.RelativeTimeFormat(locale, {numeric})
+    relativeFormatters.set(key, formatter)
+  }
+  const seconds = (time - (now ?? new Date()).getTime()) / 1000
+  for (const [unit, from, size] of RELATIVE_UNITS) {
+    if (Math.abs(seconds) >= from) return formatter.format(Math.trunc(seconds / size) || Math.sign(seconds), unit)
+  }
+  return formatter.format(0, 'second')
+}
+
 /** The symbol of a currency in the locale's notation (`€`, `$`), or the ISO code when there is none. */
 export function getCurrencySymbol(locale: string, currency: string): string {
   const parts = numberFormat(locale, {style: 'currency', currency}).formatToParts(0)

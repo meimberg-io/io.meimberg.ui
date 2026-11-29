@@ -14,7 +14,7 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-// Nine objectives and four linked lists; progress and weight of an objective change through the actions of its row.
+// Nine objectives and four linked lists; progress and weight of an objective change in its row, by slider and dots.
 export const Default: Story = {
   args: {undertakingId: 'v-01'},
 }

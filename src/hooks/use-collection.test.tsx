@@ -1,4 +1,4 @@
-import {describe, expect, it, vi} from 'vitest'
+import {describe, expect, expectTypeOf, it, vi} from 'vitest'
 import {act, renderHook} from '@testing-library/react'
 import {useState, type ReactNode} from 'react'
 import {enUS} from 'date-fns/locale'
@@ -8,7 +8,7 @@ import {applyFilters, DEFAULT_COLLECTION_STATE, orderRows, resolveFilterTokens, 
 import type {CollectionSnapshot, CollectionView, WeekStart} from '../lib/collection'
 import {defineFields} from '../lib/fields'
 import {CollectionProvider, useCollectionContext} from './collection-context'
-import {useCollection, type UseCollectionOptions} from './use-collection'
+import {useCollection, type CollectionStart, type UseCollectionOptions} from './use-collection'
 
 interface Task {
   id: string
@@ -659,6 +659,24 @@ describe('useCollection: start state', () => {
     const {result} = setup({defaultSnapshot: {view: 'gone', state: {grouping: 'status'}}, defaultView: 'open'})
     expect(result.current.snapshot).toEqual({view: 'open', state: {...DEFAULT_COLLECTION_STATE, ...views[1]!.state, grouping: 'status'}, page: 1})
     expect(setup({defaultSnapshot: {state: {viewType: 'list'}}}).result.current.snapshot.view).toBe('all')
+  })
+
+  it('takes a snapshot from onSnapshotChange as its start, also of a collection without views (gap 68)', () => {
+    expectTypeOf<CollectionSnapshot>().toExtend<CollectionStart>()
+    expectTypeOf<CollectionStart['view']>().toEqualTypeOf<string | null | undefined>()
+    let last: CollectionSnapshot | undefined
+    const first = renderHook(() =>
+      useCollection<Task>({id: 'plain', fields, rows, getRowId, onSnapshotChange: snapshot => (last = snapshot)}),
+    )
+    act(() => first.result.current.setSearch('printer'))
+    expect(last?.view).toBeNull()
+    const saved = last as CollectionSnapshot
+    const again = renderHook(() => useCollection<Task>({id: 'plain', fields, rows, getRowId, defaultSnapshot: saved}))
+    expect(again.result.current.snapshot.view).toBeNull()
+    expect(again.result.current.state.search).toBe('printer')
+    const withViews = setup({defaultSnapshot: {view: null, state: {search: 'router'}}, defaultView: 'open'})
+    expect(withViews.result.current.snapshot.view).toBe('open')
+    expect(withViews.result.current.state.search).toBe('router')
   })
 
   it('reads the start once and yields to a controlled snapshot', () => {

@@ -6,7 +6,7 @@
 import {useCallback, useMemo, type ReactNode} from 'react'
 import {useCollectionContext} from '../../hooks/collection-context'
 import {useListPageContext} from '../../hooks/list-page-context'
-import {useLabels, useUiLocale} from '../../i18n/context'
+import {useLabels, useUiLocale, useUiTimeZone} from '../../i18n/context'
 import type {Action, RowActions} from '../../lib/actions'
 import type {CollectionDensity} from '../../lib/collection'
 import type {GroupKeyOptions} from '../../lib/collection-rows'
@@ -96,6 +96,7 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
   const collection = useCollectionContext<Row>()
   const page = useListPageContext<Row>()
   const locale = useUiLocale()
+  const timeZone = useUiTimeZone()
   const labels = useLabels('dataTable', tableLabels)
   const collator = useMemo(() => new Intl.Collator(locale), [locale])
   const {fields, rows, mode, state, setSelection, today, weekStartsOn} = collection
@@ -117,12 +118,12 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
     let models: GroupModel<Row>[]
     if (mode !== 'server') {
       const direction = state.sort.find(entry => entry.field === groupField.id)?.direction ?? 'asc'
-      const own = buildClientGroups(sorted, groupField, withAggregate, {collator, direction, today, weekStartsOn})
+      const own = buildClientGroups(sorted, groupField, withAggregate, {collator, direction, today, weekStartsOn, timeZone})
       models = summaryGroups === undefined ? own : withGroupSummaries(own, summaryGroups)
     } else if (serverGroups !== undefined) {
-      models = buildServerGroups(sorted, groupField, serverGroups, {today, weekStartsOn})
+      models = buildServerGroups(sorted, groupField, serverGroups, {today, weekStartsOn, timeZone})
     } else {
-      models = groupsInArrivalOrder(sorted, groupField, withAggregate, {today, weekStartsOn})
+      models = groupsInArrivalOrder(sorted, groupField, withAggregate, {today, weekStartsOn, timeZone})
     }
     return models.map(model => ({
       key: model.key,
@@ -137,7 +138,7 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
           tone: getAggregateTone(field, model.aggregates[field.id]),
         })),
     }))
-  }, [groupField, state.columns, state.sort, fields, mode, sorted, serverGroups, summaryGroups, collator, locale, durationDisplay, labels, today, weekStartsOn])
+  }, [groupField, state.columns, state.sort, fields, mode, sorted, serverGroups, summaryGroups, collator, locale, durationDisplay, labels, today, weekStartsOn, timeZone])
 
   // The callers' renderers are called per header at render; the groups above do not depend on them.
   const {groupLabel, groupDescription, groupSummary, groupActions} = options

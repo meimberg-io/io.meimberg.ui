@@ -5,6 +5,7 @@ import {format} from 'date-fns'
 import {de} from 'date-fns/locale'
 import {validateSchema} from '../../collection'
 import {CUSTOMERS} from '../directory'
+import {TODAY} from '../today'
 import {tickets} from '../ticketliste/data'
 import {isOpen} from '../ticketliste/fields'
 import {expectDataOnly, expectNoOwnMechanics} from '../test-support'
@@ -179,12 +180,17 @@ describe('Ticket anlegen', () => {
     expect(await screen.findByText('„Ein viel zu langer Name für ein Schlagwort“ konnte nicht angelegt werden.')).toBeInTheDocument()
   })
 
-  it('sets the deadline to today and clears it from the edge of the field', async () => {
+  it('shows "Wählen…" in every empty select without a placeholder of its own', () => {
+    renderPage()
+    for (const name of ['Art', 'Kunde', 'Projekt', 'Disziplin']) expect(combobox(name)).toHaveTextContent('Wählen…')
+  })
+
+  it("sets the deadline to the example's today and clears it from the edge of the field", async () => {
     const user = renderPage()
     const planning = section('Planung')
     await user.click(within(planning).getAllByRole('button', {name: 'Heute'})[0]!)
     const deadline = screen.getByRole('button', {name: /^Deadline/})
-    await waitFor(() => expect(deadline).toHaveTextContent(format(new Date(), 'PPP', {locale: de})))
+    await waitFor(() => expect(deadline).toHaveTextContent(format(TODAY, 'PPP', {locale: de})))
     await user.click(within(planning).getAllByRole('button', {name: 'Leeren'})[0]!)
     await waitFor(() => expect(deadline).toHaveTextContent('Datum wählen…'))
   })

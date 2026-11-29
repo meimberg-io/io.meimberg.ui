@@ -35,6 +35,8 @@ const ACTIONS_COLUMN_SIZE_COARSE = 104
 const DEFAULT_COLUMN_SIZE = 176
 const DEFAULT_NUMERIC_SIZE = 128
 const DEFAULT_PRIMARY_SIZE = 280
+/** Room for the editor of a `datetime` cell: the day with its month spelled out beside the time. */
+const DEFAULT_DATETIME_SIZE = 224
 export const DEFAULT_MIN_COLUMN_SIZE = 64
 /** The widest a column grows by resizing, in px. */
 export const MAX_COLUMN_SIZE = 1200
@@ -51,6 +53,7 @@ export type TableInstance<Row extends object> = ReactTable<Features, Row>
 function defaultSize<Row>(field: FieldDefinition<Row>): number {
   if (field.width !== undefined) return field.width
   if (field.type === 'text' && field.primary) return DEFAULT_PRIMARY_SIZE
+  if (field.type === 'datetime') return DEFAULT_DATETIME_SIZE
   return isNumericField(field) ? DEFAULT_NUMERIC_SIZE : DEFAULT_COLUMN_SIZE
 }
 

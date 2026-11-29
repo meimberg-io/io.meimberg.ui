@@ -19,6 +19,12 @@ export interface NumericFieldBaseProps<V, B = V>
   invalid?: boolean
 }
 
+/**
+ * For a clock or a duration, whose placeholder (`h:mm`) looks like a value: it starts where other inputs'
+ * placeholders start, a typed value stays right-aligned.
+ */
+export const PLACEHOLDER_START = 'placeholder:text-left'
+
 export function clamp(value: number, min?: number, max?: number): number {
   let result = value
   if (min !== undefined && result < min) result = min

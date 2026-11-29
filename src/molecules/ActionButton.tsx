@@ -1,7 +1,10 @@
 'use client'
 
 // ActionButton — renders one `Action` (see `lib/actions`) as a button. With
-// `iconOnly` it is an `IconButton` named by the label. An action with `href`
+// `iconOnly` (the prop, else the action's) it is an `IconButton` named by the
+// label, which also shows as its tooltip (`title`) with the shortcut. An action with `pressed` is a
+// toggle (`aria-pressed`), its `count` stands after the label or the icon. An
+// action with `link` and `href` reads as a text link. An action with `href`
 // renders through the app's `linkComponent` and navigates; otherwise `run`
 // executes and a returned promise shows the busy state until it settles. An
 // action with `children` opens a menu of its sub-actions instead, and an action
@@ -14,7 +17,10 @@ import {Button, type ButtonTone, type ButtonVariant} from '../atoms/Button'
 import {IconButton, type IconButtonTone, type IconButtonVariant} from '../atoms/IconButton'
 import {openActionInput, opensActionInput, useActionInputHost} from '../hooks/action-input-context'
 import {isActionDisabled, subActions, type Action} from '../lib/actions'
-import {ariaKeyShortcuts} from '../lib/shortcut'
+import {useUiLocale} from '../i18n/context'
+import {cn} from '../lib/cn'
+import {formatNumber} from '../lib/format'
+import {ariaKeyShortcuts, formatShortcut} from '../lib/shortcut'
 import type {ControlSize, Tone} from '../lib/variants'
 import {ChevronDown} from '../particles/icons'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger} from '../ui/dropdown-menu'
@@ -49,6 +55,9 @@ const ICON_TONE: Record<Tone, IconButtonTone> = {
   destructive: 'destructive',
   info: 'primary',
 }
+
+/** A toggle that is on keeps the tone of a selected control also at rest. */
+const PRESSED_CLASS = 'aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-primary-text aria-pressed:hover:bg-primary/15'
 
 function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
   return typeof value === 'object' && value !== null && typeof (value as PromiseLike<unknown>).then === 'function'
@@ -93,9 +102,12 @@ export interface ActionButtonProps {
   action: Action
   /** Control scale. Default `md`, or `sm` with `iconOnly`. */
   size?: ControlSize
-  /** Default `outline`, or `quiet` with `iconOnly`. */
+  /** Default `outline`, or `quiet` with `iconOnly`; an action with `link` and `href` is a text link. */
   variant?: ButtonVariant
-  /** Only the icon is shown; the label names the button. Without an icon the label is shown. */
+  /**
+   * Only the icon is shown; the label names the button and shows as its tooltip. Without an icon the label is shown.
+   * Default: the action's `iconOnly`.
+   */
   iconOnly?: boolean
   /** Renders `href` actions; default a plain anchor. */
   linkComponent?: ActionLinkComponent
@@ -111,7 +123,7 @@ export function ActionButton({
   action,
   size,
   variant,
-  iconOnly = false,
+  iconOnly: iconOnlyProp,
   linkComponent: Link = DefaultLink,
   menuAlign = 'start',
   onDone,
@@ -119,23 +131,39 @@ export function ActionButton({
   tabIndex,
 }: ActionButtonProps) {
   const {busy, run} = useActionRunner(action, onDone)
+  const locale = useUiLocale()
   const disabled = isActionDisabled(action)
   const reason = typeof action.disabled === 'string' ? action.disabled : undefined
   const Icon = action.icon
   const children = subActions(action)
   const asLink = action.href !== undefined && !disabled && children === null && !opensActionInput(action)
+  const iconOnly = (iconOnlyProp ?? action.iconOnly ?? false) && Icon !== undefined
+  // A link navigates and has no state; only a button is a toggle.
+  const pressed = asLink || children !== null ? undefined : action.pressed
+  const count = action.count === undefined ? null : formatNumber(action.count, {locale})
   const keyShortcuts = action.shortcut === undefined ? undefined : ariaKeyShortcuts(action.shortcut)
+  // The tooltip of an icon: the label, with the shortcut as it prints. A disabled action shows its reason instead.
+  const tip = !iconOnly || reason !== undefined ? undefined : action.shortcut === undefined ? action.label : `${action.label} (${formatShortcut(action.shortcut)})`
   const onClick = asLink ? undefined : (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
     if (children === null) run()
   }
+  // The space separates label and count in the accessible name; a flex container renders no box for it.
+  const countNode = count !== null && (
+    <>
+      {' '}
+      <span data-slot="count" className="tabular-nums text-muted-foreground group-aria-pressed/action:text-current">
+        {count}
+      </span>
+    </>
+  )
 
   let control
-  if (iconOnly && Icon) {
+  if (iconOnly && count === null) {
     const iconVariant = variant ? ICON_VARIANT[variant] : 'quiet'
     const tone = ICON_TONE[action.tone ?? 'neutral']
     control = asLink ? (
-      <IconButton asChild size={size ?? 'sm'} variant={iconVariant} tone={tone} className={className} aria-label={action.label} aria-keyshortcuts={keyShortcuts} title={action.label} tabIndex={tabIndex}>
+      <IconButton asChild size={size ?? 'sm'} variant={iconVariant} tone={tone} className={className} aria-label={action.label} aria-keyshortcuts={keyShortcuts} title={tip} tabIndex={tabIndex}>
         <Link href={action.href as string}>
           <Icon aria-hidden />
         </Link>
@@ -145,12 +173,13 @@ export function ActionButton({
         size={size ?? 'sm'}
         variant={iconVariant}
         tone={tone}
+        pressed={pressed}
         busy={busy}
         disabled={disabled}
         className={className}
         aria-label={action.label}
         aria-keyshortcuts={keyShortcuts}
-        title={reason ? undefined : action.label}
+        title={tip}
         tabIndex={tabIndex}
         onClick={onClick}
       >
@@ -158,33 +187,49 @@ export function ActionButton({
       </IconButton>
     )
   } else {
+    const shownVariant = action.link === true && asLink ? 'link' : (variant ?? (iconOnly ? 'ghost' : 'outline'))
     const tone = action.tone ? BUTTON_TONE[action.tone] : undefined
+    // With `iconOnly` and a count the label is read, not shown: the icon and the number stand for it.
+    const label = iconOnly ? <span className="sr-only">{action.label}</span> : action.label
+    const classes = cn(
+      'group/action',
+      pressed !== undefined && PRESSED_CLASS,
+      shownVariant === 'link' && 'h-auto px-0',
+      iconOnly && (size === 'xs' ? 'px-1.5' : 'px-2'),
+      className,
+    )
     control = asLink ? (
-      <Button asChild size={size} variant={variant ?? 'outline'} tone={tone} icon={Icon} className={className} aria-keyshortcuts={keyShortcuts} tabIndex={tabIndex}>
-        <Link href={action.href as string}>{action.label}</Link>
+      <Button asChild size={size} variant={shownVariant} tone={tone} icon={Icon} className={classes} aria-keyshortcuts={keyShortcuts} title={tip} tabIndex={tabIndex}>
+        <Link href={action.href as string}>
+          {label}
+          {countNode}
+        </Link>
       </Button>
     ) : (
       <Button
         type="button"
         size={size}
-        variant={variant ?? 'outline'}
+        variant={shownVariant}
         tone={tone}
         icon={Icon}
         busy={busy}
         disabled={disabled}
-        className={className}
+        className={classes}
+        aria-pressed={pressed}
         aria-keyshortcuts={keyShortcuts}
+        title={tip}
         tabIndex={tabIndex}
         onClick={onClick}
       >
-        {action.label}
+        {label}
+        {countNode}
         {children !== null && <ChevronDown aria-hidden />}
       </Button>
     )
   }
 
   if (children !== null && !disabled) {
-    return (
+    control = (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>{control}</DropdownMenuTrigger>
         <DropdownMenuContent align={menuAlign}>
@@ -199,6 +244,7 @@ export function ActionButton({
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
+          {/* A disabled button takes no focus and no pointer events; the wrapper holds them for the reason. */}
           <span className="inline-flex" tabIndex={tabIndex ?? 0}>
             {control}
           </span>

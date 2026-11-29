@@ -5,7 +5,8 @@
 // API notes:
 //   • `value: string | number` — strings for pre-formatted values
 //     (e.g. `'12h'`, `'87 %'`). With `field` the value is raw and the field
-//     gives label, format and tone, as a column of the list does.
+//     gives label, format and tone, as a column of the list does; a
+//     `percent` field with `display: 'bar'` adds its bar under the value.
 //   • `sparklineValues` and `delta` are optional and independent.
 //   • `icon` (component reference, rendered at 12 px) sits in a 20px tone chip
 //     top-left; `accent` is a free ReactNode slot in the same chip and wins
@@ -27,11 +28,12 @@
 import type {HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode} from 'react'
 import {useOptionalCollectionContext} from '../hooks/collection-context'
 import {filterWriter} from '../internal/collection/filters'
+import {PercentBar} from '../atoms/PercentBar'
 import {Sparkline} from '../atoms/Sparkline'
 import {ArrowDown, ArrowRight, ArrowUp} from '../particles/icons'
 import {cn} from '../lib/cn'
 import {formatFieldText} from '../lib/field-format'
-import {getFieldTone, getFieldValue, type FieldDefinition} from '../lib/fields'
+import {getFieldTone, getFieldValue, percentDisplayOf, type FieldDefinition} from '../lib/fields'
 import type {IconComponent, Tone} from '../lib/variants'
 import {useLabels, useUiLocale} from '../i18n/context'
 
@@ -153,12 +155,20 @@ export function KpiTile<Row = unknown>(props: KpiTileProps<Row>) {
   const {field, row, value, label, tone, ...rest} = props
   if (field === undefined) return <KpiTileView {...rest} label={label} text={value} tone={tone ?? 'neutral'} />
   const raw = value !== undefined || row === undefined ? value : getFieldValue(field, row)
+  const shown = tone ?? getFieldTone(field, raw, row)
+  const share =
+    field.type === 'percent' && percentDisplayOf(field) === 'bar' && typeof raw === 'number' && !Number.isNaN(raw)
+      ? (field.basis ?? 'fraction') === 'fraction'
+        ? raw
+        : raw / 100
+      : null
   return (
     <KpiTileView
       {...rest}
       label={label ?? field.label}
       text={formatFieldText(field, raw, {locale})}
-      tone={tone ?? getFieldTone(field, raw, row) ?? 'neutral'}
+      tone={shown ?? 'neutral'}
+      bar={share === null ? undefined : <PercentBar data-slot="bar" share={share} tone={shown} />}
     />
   )
 }
@@ -167,6 +177,8 @@ interface KpiTileViewProps extends Omit<KpiTileBaseProps, 'tone'> {
   label: string
   text: string | number
   tone: KpiTone
+  /** The bar of a percent field shown as a bar; passive, the value above names it. */
+  bar?: ReactNode
 }
 
 function KpiTileView({
@@ -181,6 +193,7 @@ function KpiTileView({
   variant = 'default',
   accentBar = false,
   children,
+  bar,
   filter,
   className,
   labels,
@@ -287,6 +300,7 @@ function KpiTileView({
           <span data-slot="sublabel" className="min-w-0 text-sm text-muted-foreground break-words">{sublabel}</span>
         )}
       </div>
+      {bar}
       {delta && <DeltaRow delta={delta} tone={tone} comparison={l.comparison} />}
       {children != null && <div data-slot="content">{children}</div>}
     </div>

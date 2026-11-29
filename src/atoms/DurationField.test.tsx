@@ -78,7 +78,28 @@ describe('DurationField', () => {
 
   it('has the placeholder from the labels', () => {
     render(<Harness />)
-    expect(field()).toHaveAttribute('placeholder', '0:00')
+    expect(field()).toHaveAttribute('placeholder', 'h:mm')
+  })
+
+  it('tells an empty field from zero: the placeholder h:mm stands left-aligned, the value 0:00 right-aligned', () => {
+    const {unmount} = render(<Harness />)
+    expect(field().value).toBe('')
+    expect(field()).toHaveAttribute('placeholder', 'h:mm')
+    expect(field()).toHaveClass('placeholder:text-left', 'text-right')
+    unmount()
+    render(<Harness initial={0} />)
+    expect(field().value).toBe('0:00')
+    expect(field().value).not.toBe(field().placeholder)
+  })
+
+  it('keeps the placeholder start next to a class of the caller', () => {
+    render(<Harness className="w-24" />)
+    expect(field()).toHaveClass('placeholder:text-left', 'w-24')
+  })
+
+  it('has the German placeholder h:mm', () => {
+    render(<Harness />, {wrapper: germanProvider})
+    expect(field()).toHaveAttribute('placeholder', 'h:mm')
   })
 
   it.each([

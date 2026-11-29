@@ -5,16 +5,20 @@
 // dropdown or a context menu frame, so both show the same actions the same way.
 // An action with `children` is a submenu of its sub-actions in either frame; an
 // action with `input` opens its small form through the page's host (R-18).
+// An action with `pressed` is a checkbox item, its `count` stands after the
+// label. The shortcut is named in `aria-keyshortcuts`; its printed form is not
+// part of the item's name.
 
 import {Fragment} from 'react'
 import {IconButton} from '../atoms/IconButton'
 import {openActionInput, opensActionInput, useActionInputHost} from '../hooks/action-input-context'
 import {isActionDisabled, subActions, visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
-import {formatShortcut} from '../lib/shortcut'
+import {ariaKeyShortcuts, formatShortcut} from '../lib/shortcut'
 import type {ControlSize} from '../lib/variants'
-import {MoreVertical} from '../particles/icons'
-import {useLabels} from '../i18n/context'
+import {MoreVertical, SaveIcon as CheckIcon} from '../particles/icons'
+import {useLabels, useUiLocale} from '../i18n/context'
+import {formatNumber} from '../lib/format'
 import {ContextMenuItem, ContextMenuPortal, ContextMenuShortcut, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger} from '../ui/context-menu'
 import {
   DropdownMenu,
@@ -79,6 +83,7 @@ function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
 export function ActionMenuItems({actions, frame = 'dropdown', linkComponent: Link = DefaultLink, onDone}: ActionMenuItemsProps) {
   const {Item, Shortcut, Sub, SubTrigger, SubContent, Portal} = MENU_PARTS[frame]
   const host = useActionInputHost()
+  const locale = useUiLocale()
   const choose = (action: Action) => {
     if (opensActionInput(action)) {
       openActionInput(host, action, onDone)
@@ -96,17 +101,38 @@ export function ActionMenuItems({actions, frame = 'dropdown', linkComponent: Lin
         const reason = typeof action.disabled === 'string' ? action.disabled : undefined
         const Icon = action.icon
         const children = subActions(action)
+        const toggle = action.pressed !== undefined && children === null
+        const shortcut = action.shortcut !== undefined && children === null ? action.shortcut : undefined
         const content = (
           <Fragment>
+            {toggle && (
+              <span aria-hidden data-slot="check" className="mr-2 flex size-4 shrink-0 items-center justify-center">
+                {action.pressed && <CheckIcon className="size-4" />}
+              </span>
+            )}
             {Icon && <Icon aria-hidden className="mr-2 size-4 shrink-0" />}
             <span className="flex min-w-0 flex-col">
               <span className="truncate">{action.label}</span>
               {reason && <span className="caption text-muted-foreground">{reason}</span>}
             </span>
-            {action.shortcut && children === null && <Shortcut className="pl-4">{formatShortcut(action.shortcut)}</Shortcut>}
+            {action.count !== undefined && ' '}
+            {action.count !== undefined && (
+              <span data-slot="count" className="ml-auto pl-4 caption tabular-nums text-muted-foreground">
+                {formatNumber(action.count, {locale})}
+              </span>
+            )}
+            {shortcut && (
+              <Shortcut aria-hidden className={cn('pl-4', action.count !== undefined && 'ml-0')}>
+                {formatShortcut(shortcut)}
+              </Shortcut>
+            )}
           </Fragment>
         )
         const className = cn(action.tone === 'destructive' && ITEM_TONE_CLASS)
+        const itemProps = {
+          'aria-keyshortcuts': shortcut === undefined ? undefined : ariaKeyShortcuts(shortcut),
+          ...(toggle ? {role: 'menuitemcheckbox', 'aria-checked': action.pressed, 'data-state': action.pressed ? 'checked' : 'unchecked'} : {}),
+        }
         if (children !== null) {
           return (
             <Sub key={action.id}>
@@ -123,7 +149,7 @@ export function ActionMenuItems({actions, frame = 'dropdown', linkComponent: Lin
         }
         if (action.href !== undefined && !disabled && !opensActionInput(action)) {
           return (
-            <Item key={action.id} asChild className={className}>
+            <Item key={action.id} asChild className={className} {...itemProps}>
               <Link href={action.href}>{content}</Link>
             </Item>
           )
@@ -133,6 +159,7 @@ export function ActionMenuItems({actions, frame = 'dropdown', linkComponent: Lin
             key={action.id}
             disabled={disabled}
             className={className}
+            {...itemProps}
             onSelect={() => choose(action)}
           >
             {content}

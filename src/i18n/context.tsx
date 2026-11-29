@@ -22,25 +22,32 @@ export type UiMessagesOverride = {[K in keyof UiMessages]?: Partial<UiMessages[K
 interface UiI18n {
   locale: string
   dateLocale: Locale
+  timeZone: string | undefined
   messages: Partial<Record<string, object>>
 }
 
 const DEFAULT_LOCALE = 'en-US'
 
-const UiI18nContext = createContext<UiI18n>({locale: DEFAULT_LOCALE, dateLocale: enUS, messages: {}})
+const UiI18nContext = createContext<UiI18n>({locale: DEFAULT_LOCALE, dateLocale: enUS, timeZone: undefined, messages: {}})
 
 export interface UiI18nProviderProps {
   /** BCP-47-Locale für Intl-Formatierung (Zahlen, Daten). Default `en-US`. */
   locale?: string
   /** date-fns-Locale für Kalender und Datumsmuster. Default `enUS`. */
   dateLocale?: Locale
+  /**
+   * The user's time zone as an IANA name, e.g. `Europe/Berlin`: where `datetime` fields without a zone of their own
+   * are shown, entered, filtered and grouped. Default: the zone of the runtime. An app that renders on the server
+   * sets it, so server and browser show the same day and time.
+   */
+  timeZone?: string
   /** App-weite Label-Overrides, z. B. `de.messages` aus `@meimberg/ui/i18n/de`. */
   messages?: UiMessagesOverride
   children: ReactNode
 }
 
-export function UiI18nProvider({locale = DEFAULT_LOCALE, dateLocale = enUS, messages, children}: UiI18nProviderProps) {
-  const value = useMemo(() => ({locale, dateLocale, messages: messages ?? {}}), [locale, dateLocale, messages])
+export function UiI18nProvider({locale = DEFAULT_LOCALE, dateLocale = enUS, timeZone, messages, children}: UiI18nProviderProps) {
+  const value = useMemo(() => ({locale, dateLocale, timeZone, messages: messages ?? {}}), [locale, dateLocale, timeZone, messages])
   return <UiI18nContext.Provider value={value}>{children}</UiI18nContext.Provider>
 }
 
@@ -50,6 +57,11 @@ export function useUiLocale(): string {
 
 export function useDateLocale(): Locale {
   return useContext(UiI18nContext).dateLocale
+}
+
+/** The user's time zone from `UiI18nProvider`; `undefined` for the zone of the runtime. */
+export function useUiTimeZone(): string | undefined {
+  return useContext(UiI18nContext).timeZone
 }
 
 /**

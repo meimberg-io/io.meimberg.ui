@@ -17,16 +17,25 @@
 // toggles instead of a pill. A chip group wider than a row breaks between its
 // chips and takes whole rows; it is left out as one item.
 //
+// The toolbar fits its own width, not the window's: when the groups of the
+// first row do not fit, the labels of the action buttons give way to their
+// icons first (named by the label, which also shows as their tooltip), then
+// the buttons move one by one, the last first, into the menu of actions, and
+// last the toolbar takes its narrow form. The pinned filters take what the
+// first row leaves; they do not count here. Without layout (server render,
+// jsdom) the full form stands.
+//
 // Below `md` the toolbar is the search and one button that opens a sheet with
 // the filter and display settings (R-26); the actions move into a menu. The
 // button shows its icon and the number of filters; its label appears from
 // `sm`, so the search keeps its width on a phone. The pinned filters that are
-// chips stand at the top of the sheet.
+// chips stand at the top of the sheet. A toolbar narrower than its first row
+// takes the same form at any window width.
 //
 // Padding and gaps follow the density of the collection's state; the controls
 // keep their size.
 
-import {useState} from 'react'
+import {useCallback, useLayoutEffect, useRef, useState} from 'react'
 import {Badge} from '../atoms/Badge'
 import {Button} from '../atoms/Button'
 import {IconButton} from '../atoms/IconButton'
@@ -81,9 +90,114 @@ export interface ToolbarProps {
   labels?: Partial<ToolbarLabels>
 }
 
+/** How the wide toolbar shows its actions: with or without the labels of the buttons, and how many stay buttons. */
+interface WideFit {
+  iconOnly: boolean
+  buttons: number
+}
+
+/** The forms of the wide toolbar from the widest on; the narrow form comes after the last. */
+function wideFitsOf(direct: readonly Action[]): WideFit[] {
+  const fits: WideFit[] = [{iconOnly: false, buttons: direct.length}]
+  if (direct.some(action => action.icon !== undefined && action.iconOnly !== true)) fits.push({iconOnly: true, buttons: direct.length})
+  for (let buttons = direct.length - 1; buttons >= 0; buttons -= 1) fits.push({iconOnly: true, buttons})
+  return fits
+}
+
+/** Width the groups of the first row take side by side, without the pinned filters, which give way. */
+function firstRowWidth(frame: HTMLElement): number {
+  const style = getComputedStyle(frame)
+  const gap = parseFloat(style.columnGap) || 0
+  let width = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+  const groups = [...frame.children].filter(child => child instanceof HTMLElement)
+  for (const group of groups) {
+    if (group.dataset.slot !== 'filters') width += group.getBoundingClientRect().width
+  }
+  return width + gap * Math.max(0, groups.length - 1)
+}
+
+/** Below this much the measured width counts as equal: sub-pixel rounding never moves a form. */
+const FIT_TOLERANCE = 0.5
+
+/**
+ * The form the toolbar takes in its own width: an index into `forms` wide forms, `forms` for the narrow one. Each
+ * wide form is measured once it renders; the toolbar takes the widest form known to fit and renders a form not yet
+ * measured to learn its width. `signature` changes with anything that changes the widths of the forms.
+ */
+function useToolbarFit(forms: number, signature: string) {
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null)
+  const [form, setForm] = useState(0)
+  const cache = useRef({signature, widths: new Map<number, number>()})
+
+  const measure = useCallback(() => {
+    if (frame === null) return
+    if (cache.current.signature !== signature) {
+      cache.current = {signature, widths: new Map()}
+      if (form !== 0) {
+        setForm(0)
+        return
+      }
+    }
+    const room = frame.clientWidth
+    // Not laid out: the full form stands.
+    if (room <= 0) return
+    const widths = cache.current.widths
+    if (form < forms) widths.set(form, firstRowWidth(frame))
+    let next = forms
+    for (let index = 0; index < forms; index += 1) {
+      const width = widths.get(index)
+      if (width === undefined || width <= room + FIT_TOLERANCE) {
+        next = index
+        break
+      }
+    }
+    setForm(current => (current === next ? current : next))
+  }, [frame, form, forms, signature])
+
+  // Every render may change a width, such as the count on the filter menu.
+  useLayoutEffect(() => {
+    measure()
+  })
+
+  useLayoutEffect(() => {
+    if (frame === null || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => measure())
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [frame, measure])
+
+  return {ref: setFrame, form: Math.min(form, forms)}
+}
+
 export function Toolbar(props: ToolbarProps) {
   const isMobile = useIsMobile()
-  return isMobile ? <NarrowToolbar {...props} /> : <WideToolbar {...props} />
+  const collection = useCollectionContext()
+  const {aside} = useListPageContext()
+  const shown = visibleActions(props.actions)
+  const direct = shown.slice(0, Math.max(0, props.maxActions ?? 2))
+  const fits = wideFitsOf(direct)
+  const signature = [
+    shown.map(action => `${action.id}:${action.label}:${action.icon === undefined ? '' : 'icon'}:${action.iconOnly === true ? 'only' : ''}:${action.count ?? ''}`).join(','),
+    direct.length,
+    collection.state.density,
+    collection.state.filters.length,
+    props.search === false ? 'no-search' : 'search',
+    props.searchPlaceholder ?? '',
+    aside === undefined ? '' : aside.title,
+    JSON.stringify(props.labels ?? {}),
+  ].join('\n')
+  const fit = useToolbarFit(fits.length, signature)
+  // On a phone the narrow form stands whatever the width; its frame takes no part in the measurement.
+  if (isMobile) return <NarrowToolbar {...props} frameRef={noFrame} />
+  if (fit.form === fits.length) return <NarrowToolbar {...props} frameRef={fit.ref} />
+  return <WideToolbar {...props} fit={fits[fit.form]!} frameRef={fit.ref} />
+}
+
+const noFrame = () => {}
+
+interface FrameProps {
+  /** Receives the frame, whose width decides the form. */
+  frameRef: (frame: HTMLDivElement | null) => void
 }
 
 function WideToolbar({
@@ -92,11 +206,12 @@ function WideToolbar({
   displayOptions,
   searchPlaceholder,
   search = true,
-  maxActions = 2,
   linkComponent,
   className,
   labels,
-}: ToolbarProps) {
+  fit,
+  frameRef,
+}: ToolbarProps & FrameProps & {fit: WideFit}) {
   const collection = useCollectionContext()
   const l = useLabels('toolbar', defaultToolbarLabels, labels)
   const {density} = collection.state
@@ -107,7 +222,7 @@ function WideToolbar({
   // What one row of pinned controls may take: the inner width of the toolbar without the other groups.
   const {containerRef, visible, hidden} = useOverflow<HTMLDivElement>({
     count: pinned.length,
-    signature: `${pinned.join('\n')}\n${JSON.stringify(collection.state.filters)}\n${density}\n${collection.total}`,
+    signature: `${pinned.join('\n')}\n${JSON.stringify(collection.state.filters)}\n${density}\n${collection.total}\n${fit.iconOnly}:${fit.buttons}`,
     // The filter menu is always there and holds every field: nothing is added when a control is left out.
     more: false,
     rows: FILTER_ROWS,
@@ -128,13 +243,20 @@ function WideToolbar({
   useReportShownFilterFields(visible === null ? pinned : pinned.filter((_, index) => visible.includes(index)))
 
   const shown = visibleActions(actions)
-  const direct = shown.slice(0, Math.max(0, maxActions))
+  const direct = shown.slice(0, fit.buttons)
   const rest = shown.slice(direct.length)
   const {aside} = useListPageContext()
+  const setFrame = useCallback(
+    (frame: HTMLDivElement | null) => {
+      containerRef.current = frame
+      frameRef(frame)
+    },
+    [containerRef, frameRef],
+  )
 
   return (
     // The groups align at the top, so display, search and actions stay on the first row when the filters take two.
-    <div ref={containerRef} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-start', FRAME_DENSITY[density], className)}>
+    <div ref={setFrame} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-start', FRAME_DENSITY[density], className)}>
       {pinned.length > 0 && (
         <div role="group" aria-label={l.filters} data-slot="filters" data-overflow-list className="flex min-w-0 flex-wrap items-center gap-2">
           {pinned.map((fieldId, index) =>
@@ -175,7 +297,7 @@ function WideToolbar({
           {shown.length > 0 && (
             <div role="group" aria-label={l.actions} data-slot="actions" className="flex items-center gap-2">
               {direct.map(action => (
-                <ActionButton key={action.id} action={action} size="xs" variant="ghost" linkComponent={linkComponent} />
+                <ActionButton key={action.id} action={action} size="xs" variant="ghost" iconOnly={fit.iconOnly || undefined} linkComponent={linkComponent} />
               ))}
               <ActionMenu actions={rest} size="xs" linkComponent={linkComponent} />
             </div>
@@ -192,7 +314,7 @@ function WideToolbar({
   )
 }
 
-function NarrowToolbar({actions, viewTypes, displayOptions, searchPlaceholder, search = true, linkComponent, className, labels}: ToolbarProps) {
+function NarrowToolbar({actions, viewTypes, displayOptions, searchPlaceholder, search = true, linkComponent, className, labels, frameRef}: ToolbarProps & FrameProps) {
   const collection = useCollectionContext()
   const l = useLabels('toolbar', defaultToolbarLabels, labels)
   const filterLabels = useLabels('filterMenu', defaultFilterMenuLabels)
@@ -205,7 +327,7 @@ function NarrowToolbar({actions, viewTypes, displayOptions, searchPlaceholder, s
     return field !== undefined && filterPresentationOf(field) === 'chips' ? [field] : []
   })
   return (
-    <div data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-center', FRAME_DENSITY[density], className)}>
+    <div ref={frameRef} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-center', FRAME_DENSITY[density], className)}>
       {search && (
         <div role="search" data-slot="search" className="min-w-0 flex-1">
           <SearchInput

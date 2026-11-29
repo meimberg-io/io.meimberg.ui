@@ -1,5 +1,9 @@
 import type {ReactNode} from 'react'
+import type {FieldValues} from 'react-hook-form'
 import type {Action, RowActions} from '../../lib/actions'
+import type {FieldDefinition} from '../../lib/fields'
+import type {FormSaveResult, StandardSchema} from '../../lib/form'
+import type {FieldChange} from '../../lib/record-components'
 import type {Tone} from '../../lib/variants'
 import type {ActionLinkComponent} from '../../molecules/ActionButton'
 
@@ -27,6 +31,23 @@ export interface RowListItemContext<Row = unknown> {
   focused: boolean
   /** The group the entry stands in; `null` in a list without grouping. An entry may look different from group to group. */
   group: RowListGroup<Row> | null
+}
+
+/**
+ * Bound fields in the app's own rows and tiles (R-30): every entry the list renders gets a form of its own, so a
+ * `RecordField` inside `renderRow` or `renderTile` shows that row's value and saves that row's field. What the
+ * definitions mark `editable` edits, quiet as on a record page; the rest reads.
+ */
+export interface RowFormSpec<Row, Values extends FieldValues = FieldValues, Output = Values> {
+  /** The definitions the fields in a row come from. Default in `CollectionList` and `CollectionTiles`: the collection's. */
+  fields?: readonly FieldDefinition<Row>[]
+  /** Checks a row's values before a field saves, as a record's form does. */
+  schema?: StandardSchema<Values, Output>
+  /**
+   * Saves one field of one row once the user is done with it, e.g. through a server action. It answers as every save
+   * does (`FormSaveResult`); a failed result shows its message at the field and keeps the attempted value.
+   */
+  save(row: Row, change: FieldChange<Values>): FormSaveResult | Promise<FormSaveResult>
 }
 
 export interface RowListError {
@@ -83,5 +104,7 @@ export interface RecordListBaseProps<Row> {
   error?: RowListError | null
   /** Replaces the default empty state. */
   empty?: ReactNode
+  /** Bound fields in the rows, each row with a form of its own that saves per field. */
+  rowForm?: RowFormSpec<Row> & {fields: readonly FieldDefinition<Row>[]}
   className?: string
 }

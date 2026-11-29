@@ -48,6 +48,12 @@ describe('TimeField', () => {
     expect(field()).toHaveAttribute('placeholder', 'hh:mm')
   })
 
+  it('shows its placeholder left-aligned while empty and a time right-aligned', () => {
+    render(<Harness />)
+    expect(field().value).toBe('')
+    expect(field()).toHaveClass('placeholder:text-left', 'text-right')
+  })
+
   it.each([
     ['9', '09:00'],
     ['930', '09:30'],

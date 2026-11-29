@@ -56,3 +56,17 @@ export const Empty: Story = {
   name: 'Empty list renders nothing',
   args: {actions: []},
 }
+
+/** Toggles in a menu are checkbox items with their count; the shortcut of an arrow key prints as an arrow. */
+export const TogglesWithCount: Story = {
+  name: 'Toggles with count and arrow shortcuts',
+  args: {
+    actions: [
+      {id: 'overdue', label: 'Overdue', pressed: true, count: 4, run: () => undefined},
+      {id: 'today', label: 'Due today', pressed: false, count: 12, run: () => undefined},
+      {id: 'mine', label: 'Assigned to me', pressed: false, count: 1240, run: () => undefined},
+      {id: 'up', label: 'Move up', shortcut: 'alt+arrowup', run: () => undefined},
+      {id: 'down', label: 'Move down', shortcut: 'alt+arrowdown', run: () => undefined},
+    ],
+  },
+}

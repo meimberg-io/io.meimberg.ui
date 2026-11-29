@@ -38,10 +38,10 @@ import {
   ticketHeaderActions,
   type TicketStepHandlers,
 } from './actions'
-import {CLOSED_RELEASE, bookingFields, getBookingId, ticketRecordFields, type TicketRecord} from './fields'
+import {CLOSED_RELEASE, bookingFields, getBookingId, type TicketRecord} from './fields'
 import {ticketSchema, type TicketOutput, type TicketValues} from './schema'
 import {EXAMPLE_NOW, createTicketServer, myOpenTicketIds, type TicketServer} from './server'
-import {CreatedValue, FollowUpValue, StatusBadge, TicketFigures} from './TicketParts'
+import {StatusBadge, ticketPageFields} from './TicketParts'
 
 export interface TicketProps {
   /** The ticket the page opens with. Default: the first of "Meine offenen". */
@@ -98,7 +98,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
   }, [])
 
   const form = useRecordForm<TicketRecord, TicketValues, TicketOutput>({
-    fields: ticketRecordFields,
+    fields: ticketPageFields,
     record: ticket,
     recordKey: id,
     schema: ticketSchema,
@@ -112,18 +112,24 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
     defaults: {density: 'compact', sort: [{field: 'date', direction: 'desc'}, {field: 'from', direction: 'desc'}]},
   })
 
-  const sections = useMemo<RecordSection[]>(() => {
-    if (ticket === undefined) return []
-    const handlers: TicketStepHandlers = {
+  const handlers = useMemo<TicketStepHandlers>(
+    () => ({
       setStatus: step => keep(server.setStatus(id, step)),
       book: booking => keep(server.book(id, booking)),
-    }
+      subscribe: on => keep(server.subscribe(id, on)),
+    }),
+    [id, server, keep],
+  )
+
+  const sections = useMemo<RecordSection[]>(() => {
+    if (ticket === undefined) return []
     return [
       {
         id: 'ticket',
         title: 'Ticket',
         layout: 'inline',
-        fields: ['title', {field: 'followUpOf', display: ({value}) => <FollowUpValue value={value} />}, 'text', 'files', 'tags'],
+        // The long text reads as rendered Markdown and turns into the editor through its pencil.
+        fields: ['title', 'followUpOf', {field: 'text', presentation: 'quiet'}, 'files', 'tags'],
       },
       {
         id: 'base',
@@ -137,7 +143,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
           'source',
           {field: 'externalId', placeholder: 'AB-12345'},
           'contact',
-          {field: 'createdAt', display: ({record}) => <CreatedValue record={record as TicketRecord | undefined} />},
+          'createdAt',
           'internal',
         ],
       },
@@ -160,23 +166,23 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
         title: 'Ticketdaten',
         description: 'Aus den gebuchten Zeiten, gilt für den gespeicherten Stand.',
         columns: 4,
-        fields: ['booked', 'open', 'billable', 'value'],
-        content: <TicketFigures record={ticket} fields={ticketRecordFields} />,
+        fields: [{field: 'progress', span: 'full'}, 'booked', 'open', 'billable', 'value', {field: 'bookedShare', span: 2}, {field: 'todoShare', span: 2}],
       },
-      {id: 'workflow', title: 'Workflow', width: 'half', action: statusStepAction(ticket, handlers)},
-      {id: 'booking', title: 'Zeit buchen', width: 'half', action: bookTimeAction(ticket, handlers, server.dayEnd())},
+      // The steps and the working times stand below the property column, over the width of the page.
+      {id: 'workflow', title: 'Workflow', placement: 'below', width: 'twoThirds', action: statusStepAction(ticket, handlers)},
+      {id: 'booking', title: 'Zeit buchen', placement: 'below', width: 'third', action: bookTimeAction(ticket, handlers, server.dayEnd())},
       {
         id: 'bookings',
         title: 'Arbeitszeiten',
-        framed: false,
+        placement: 'below',
         content: (
-          <CollectionSection title="Arbeitszeiten" description="Alle Buchungen auf dieses Ticket." collection={bookings}>
+          <CollectionSection framed title="Arbeitszeiten" description="Alle Buchungen auf dieses Ticket." collection={bookings}>
             <CollectionTable aria-label="Arbeitszeiten" />
           </CollectionSection>
         ),
       },
     ]
-  }, [ticket, bookings, id, server, keep])
+  }, [ticket, bookings, handlers, server])
 
   return (
     <RecordPage<TicketRecord, TicketValues, TicketOutput>
@@ -185,7 +191,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
       title={ticket?.title ?? ''}
       status={ticket === undefined ? undefined : <StatusBadge status={ticket.status} />}
       description={ticket === undefined ? undefined : `${ticket.customer.label} · ${ticket.project.label}`}
-      actions={ticket === undefined ? undefined : ticketHeaderActions(ticket)}
+      actions={ticket === undefined ? undefined : ticketHeaderActions(ticket, handlers)}
       back={{label: 'Tickets', onClick: onBack}}
       paging={paging}
       banner={

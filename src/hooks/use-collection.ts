@@ -13,7 +13,7 @@
 // `selection` and `onSelectionChange`.
 
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
-import {useDateLocale, useLabels, useUiLocale} from '../i18n/context'
+import {useDateLocale, useLabels, useUiLocale, useUiTimeZone} from '../i18n/context'
 import {defaultLabels as tableLabels} from '../internal/data-table/labels'
 import type {DataTableServerGroup, DataTableTotals} from '../internal/data-table/types'
 import {
@@ -49,8 +49,11 @@ export interface CollectionError {
 
 /** Where an uncontrolled collection starts: a view and what deviates from it. */
 export interface CollectionStart {
-  /** Id of the view. Default: `defaultView`, else the first view. An unknown id falls back to that default. */
-  view?: string
+  /**
+   * Id of the view. Default: `defaultView`, else the first view. An unknown id and `null`, which a snapshot of a
+   * collection without views carries, fall back to that default; a snapshot from `onSnapshotChange` is a start.
+   */
+  view?: string | null
   /** The part of the state that deviates from the view at the start. */
   state?: Partial<CollectionState>
   /** 1-based page. Default 1. */
@@ -283,6 +286,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
   const allRows = options.rows as Row[]
   const locale = useUiLocale()
   const weekStartsOn: WeekStart = weekStartOf(useDateLocale())
+  const timeZone = useUiTimeZone()
   const groupLabels = useLabels('dataTable', tableLabels)
 
   const shippedViews = useStableData(options.views ?? NO_VIEWS)
@@ -335,8 +339,8 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
   const search = state.search
   const filteredRows = useMemo(() => {
     if (mode === 'server') return allRows
-    return matchRows(allRows, fields, {filters, search}, {locale, today: resolvedToday, weekStartsOn, me})
-  }, [mode, allRows, fields, filters, search, resolvedToday, weekStartsOn, me, locale])
+    return matchRows(allRows, fields, {filters, search}, {locale, today: resolvedToday, weekStartsOn, me, timeZone})
+  }, [mode, allRows, fields, filters, search, resolvedToday, weekStartsOn, me, locale, timeZone])
   const total = mode === 'server' ? (options.total ?? allRows.length) : filteredRows.length
   const pageSize = options.pageSize !== undefined && Number.isFinite(options.pageSize) && options.pageSize >= 1 ? Math.floor(options.pageSize) : undefined
   const pageCount = pageCountOf(total, pageSize)
@@ -516,9 +520,9 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
     (fieldId: string) => {
       if (mode === 'server' || !state.filters.some(condition => condition.field === fieldId)) return filteredRows
       const others = state.filters.filter(condition => condition.field !== fieldId)
-      return matchRows(allRows, fields, {filters: others, search: state.search}, {locale, today: resolvedToday, weekStartsOn, me})
+      return matchRows(allRows, fields, {filters: others, search: state.search}, {locale, today: resolvedToday, weekStartsOn, me, timeZone})
     },
-    [mode, filteredRows, allRows, fields, state.filters, state.search, resolvedToday, weekStartsOn, me, locale],
+    [mode, filteredRows, allRows, fields, state.filters, state.search, resolvedToday, weekStartsOn, me, locale, timeZone],
   )
 
   // Each view against all rows: the work depends on rows and views, not on the state, so typing and filtering reuse it.
@@ -529,10 +533,10 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
     const counts: Record<string, number> = {}
     for (const view of views) {
       const viewState = resolveViewState(view, defaults, {fields})
-      counts[view.id] = matchRows(allRows, fields, viewState, {locale, today: resolvedToday, weekStartsOn, me}).length
+      counts[view.id] = matchRows(allRows, fields, viewState, {locale, today: resolvedToday, weekStartsOn, me, timeZone}).length
     }
     return counts
-  }, [givenViewCounts, mode, views, defaults, allRows, fields, resolvedToday, weekStartsOn, me, locale])
+  }, [givenViewCounts, mode, views, defaults, allRows, fields, resolvedToday, weekStartsOn, me, locale, timeZone])
   // Counting in the client needs all rows; the rows of server mode are one page.
   const countsInClient = givenFilterCounts === true && mode !== 'server'
   const filterCounts = typeof givenFilterCounts === 'object' ? givenFilterCounts : countsInClient ? true : undefined
@@ -542,14 +546,14 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
   // A page is cut from the rows in the order the content shows them, so the hook orders them itself while it pages.
   const ordered = useMemo(() => {
     if (!paged) return null
-    const {rows: arranged, groups} = arrangeRows(filteredRows, fields, {sort, grouping}, {locale, today: resolvedToday, weekStartsOn, labels: groupLabels})
+    const {rows: arranged, groups} = arrangeRows(filteredRows, fields, {sort, grouping}, {locale, today: resolvedToday, weekStartsOn, labels: groupLabels, timeZone})
     const totals: DataTableTotals = {count: filteredRows.length, aggregates: aggregateRows(filteredRows, fields)}
     if (groups.length === 0) return {rows: arranged, summary: {totals}}
     return {
       rows: arranged,
       summary: {totals, groups: groups.map(({key, label, count, aggregates}) => ({key, label, count, aggregates}))},
     }
-  }, [paged, filteredRows, fields, sort, grouping, locale, resolvedToday, weekStartsOn, groupLabels])
+  }, [paged, filteredRows, fields, sort, grouping, locale, resolvedToday, weekStartsOn, groupLabels, timeZone])
   const rows = useMemo(
     () => (ordered === null || pageSize === undefined ? filteredRows : pageRows(ordered.rows, snapshot.page, pageSize)),
     [ordered, filteredRows, snapshot.page, pageSize],

@@ -1,13 +1,15 @@
 'use client'
 
 // DurationField — duration input; the value is a number of minutes. Accepts
-// `1:30`, `1h 30m`, `90m` and decimal hours.
+// `1:30`, `1h 30m`, `90m` and decimal hours. Empty, it shows its placeholder
+// (`h:mm`) muted and left-aligned like any input's, so it never reads as `0:00`.
 
 import {forwardRef} from 'react'
 import {useLabels, useUiLocale} from '../i18n/context'
+import {cn} from '../lib/cn'
 import {formatDuration, parseDuration} from '../lib/format'
 import {NumericInput} from './internal/NumericInput'
-import {clamp, type NumericFieldBaseProps} from './internal/numeric'
+import {clamp, PLACEHOLDER_START, type NumericFieldBaseProps} from './internal/numeric'
 import {useNumericInput} from './internal/useNumericInput'
 
 export interface DurationFieldLabels {
@@ -17,7 +19,7 @@ export interface DurationFieldLabels {
 }
 
 const defaultLabels: DurationFieldLabels = {
-  placeholder: '0:00',
+  placeholder: 'h:mm',
   hoursUnit: 'h',
 }
 
@@ -28,7 +30,7 @@ export interface DurationFieldProps extends NumericFieldBaseProps<number> {
 }
 
 export const DurationField = forwardRef<HTMLInputElement, DurationFieldProps>(function DurationField(
-  {value, onChange, min, max, display = 'hm', labels, placeholder, invalid, onFocus, onBlur, onKeyDown, ...rest},
+  {value, onChange, min, max, display = 'hm', labels, placeholder, invalid, onFocus, onBlur, onKeyDown, className, ...rest},
   ref,
 ) {
   const l = useLabels('durationField', defaultLabels, labels)
@@ -55,6 +57,7 @@ export const DurationField = forwardRef<HTMLInputElement, DurationFieldProps>(fu
       ref={ref}
       trailing={display === 'decimal' ? l.hoursUnit : undefined}
       placeholder={placeholder ?? l.placeholder}
+      className={cn(PLACEHOLDER_START, className)}
       {...rest}
       {...numeric}
     />

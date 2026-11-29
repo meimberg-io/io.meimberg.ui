@@ -8,13 +8,11 @@
 import {useMemo} from 'react'
 import {FormPage, InfoBanner, toast, useRecordForm, type FormPageSection, type FormSaveResult} from '../../index'
 import {ExampleFrame, StaticLink} from '../frame'
+import {TODAY} from '../today'
 import {EMPTY_TICKET} from './data'
 import {newTicketFields, type NewTicket} from './fields'
 import {newTicketSchema} from './schema'
 import {createTicketServer, MAX_TAG_LENGTH, type TicketServer} from './server'
-
-/** What an empty select shows, as the inputs for persons and references do. */
-const CHOOSE = 'Wählen…'
 
 export const SECTIONS: FormPageSection[] = [
   {
@@ -24,7 +22,7 @@ export const SECTIONS: FormPageSection[] = [
     layout: 'inline',
     fields: [
       {field: 'title', required: true, placeholder: 'Kurz und eindeutig, etwa „Export: Seitenzahlen fehlen“'},
-      {field: 'type', required: true, placeholder: CHOOSE},
+      {field: 'type', required: true},
       {field: 'description', placeholder: 'Was passiert, was wird erwartet, wie lässt es sich nachstellen?'},
       {field: 'attachments', description: 'Bilder, PDF, Text und ZIP, bis 10 MB je Datei.'},
       {field: 'tags', description: `Eingabe legt ein neues Schlagwort an, bis ${MAX_TAG_LENGTH} Zeichen.`},
@@ -35,8 +33,8 @@ export const SECTIONS: FormPageSection[] = [
     title: 'Einordnung',
     width: 'half',
     fields: [
-      {field: 'customer', required: true, placeholder: CHOOSE},
-      {field: 'project', required: true, placeholder: CHOOSE},
+      {field: 'customer', required: true},
+      {field: 'project', required: true},
       {field: 'dependsOn', description: 'Ein offenes Ticket desselben Projekts, das vorher fertig sein muss.'},
       'assignee',
     ],
@@ -47,7 +45,7 @@ export const SECTIONS: FormPageSection[] = [
     width: 'half',
     fields: [
       {field: 'priority', required: true},
-      {field: 'discipline', placeholder: CHOOSE},
+      'discipline',
       {field: 'deadline', actions: ['now', 'clear']},
       {field: 'delivery', actions: ['clear']},
       {field: 'planned', hint: 'Stunden:Minuten'},
@@ -81,6 +79,8 @@ export function TicketAnlegen({draft = EMPTY_TICKET, server = SERVER}: TicketAnl
   const form = useRecordForm<NewTicket, NewTicket>({
     fields,
     defaultValues: draft,
+    // "Heute" at the dates and their calendars count the example's day.
+    today: TODAY,
     schema: newTicketSchema,
     save: {
       mode: 'explicit',

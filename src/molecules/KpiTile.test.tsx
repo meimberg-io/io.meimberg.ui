@@ -397,3 +397,32 @@ describe('KpiTile figure', () => {
     expect(sublabel.parentElement).toHaveClass('flex-wrap')
   })
 })
+
+describe('KpiTile of a percent field shown as a bar', () => {
+  const figures = defineFields<{share: number; load: number}>([
+    {id: 'share', label: 'Done', type: 'percent', display: 'bar', thresholds: [{from: 0.9, tone: 'success'}]},
+    {id: 'load', label: 'Load', type: 'percent', basis: 'percent', display: 'bar'},
+  ])
+
+  it('shows the bar under the value, filled by the share in the tone of the value', () => {
+    const {container} = render(<KpiTile field={figures[0]!} row={{share: 0.95, load: 0}} />)
+    expect(container.querySelector('[data-slot="value"]')).toHaveTextContent('95%')
+    const bar = container.querySelector<HTMLElement>('[data-slot="bar"]')!
+    expect(bar.querySelector<HTMLElement>('[data-slot="percent-bar-fill"]')!.style.width).toBe('95%')
+    expect(bar.querySelector('[data-slot="percent-bar-fill"]')).toHaveClass('bg-success')
+    expect(bar.querySelector('[data-slot="percent-bar-track"]')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('reads a percent of basis percent and stays full above 100 %', () => {
+    const {container} = render(<KpiTile field={figures[1]!} value={130} />)
+    expect(container.querySelector<HTMLElement>('[data-slot="percent-bar-fill"]')!.style.width).toBe('100%')
+  })
+
+  it('shows no bar for a percent field without display bar or without a value', () => {
+    const plain = defineFields<{share: number}>([{id: 'share', label: 'Done', type: 'percent'}])[0]!
+    const {container, rerender} = render(<KpiTile field={plain} value={0.5} />)
+    expect(container.querySelector('[data-slot="bar"]')).toBeNull()
+    rerender(<KpiTile field={figures[0]!} value={null} />)
+    expect(container.querySelector('[data-slot="bar"]')).toBeNull()
+  })
+})

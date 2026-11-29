@@ -9,8 +9,8 @@ import {addDays, addWeeks, endOfWeek, format, startOfWeek} from 'date-fns'
 import type {CollectionSort, CollectionState} from './collection'
 import {applyFilters, applySearch} from './collection-filter'
 import type {WeekStart} from './date-presets'
-import {formatDateValue, formatMonthValue} from './datetime'
-import {fieldFilesOf, formatFieldText, richTextValueText, type FieldFormatLabels, type FieldFormatOptions} from './field-format'
+import {formatDateValue, formatMonthValue, parseInstant, zonedDayOf} from './datetime'
+import {displayTimeZoneOf, fieldFilesOf, formatFieldText, richTextValueText, type FieldFormatLabels, type FieldFormatOptions} from './field-format'
 import {aggregateField, dateGroupByOf, getFieldReference, getFieldValue, hasAggregate} from './fields'
 import type {FieldDateRange, FieldDefinition} from './fields'
 
@@ -47,7 +47,7 @@ function optionIndex<Row>(field: FieldDefinition<Row>, value: unknown): number |
 /**
  * The value a field is ordered by: numbers numerically, text by label, rich text by its plain text, dates
  * chronologically, select by option order, a record by its label, files by their number. A date may carry a time
- * part; it then orders within its day.
+ * part; it then orders within its day. A `datetime` orders by its instant, whatever offset it is written with.
  */
 export function getSortValue<Row>(field: FieldDefinition<Row>, value: unknown): SortValue {
   if (value == null) return undefined
@@ -69,6 +69,8 @@ export function getSortValue<Row>(field: FieldDefinition<Row>, value: unknown): 
       return typeof value === 'number' && !Number.isNaN(value) ? value : undefined
     case 'date':
       return typeof value === 'string' ? dateMillis(value) : undefined
+    case 'datetime':
+      return parseInstant(value)?.getTime()
     case 'month':
       return typeof value === 'string' ? dateMillis(`${value}-01`) : undefined
     case 'time':
@@ -158,6 +160,8 @@ export interface GroupKeyOptions {
   today?: Date
   /** First day of the week for `week` and `due` groups (0 Sunday … 6 Saturday). Default Monday. */
   weekStartsOn?: WeekStart
+  /** The user's time zone: whose days a `datetime` field without a `timeZone` of its own groups by. Default: the runtime's. */
+  timeZone?: string
 }
 
 const ISO_DAY = 'yyyy-MM-dd'
@@ -192,10 +196,16 @@ export function groupKeyReader<Row>(field: FieldDefinition<Row>, options: GroupK
       return day <= endOfNextWeek ? 'nextWeek' : 'later'
     }
   }
+  const timeZone = displayTimeZoneOf(field, options.timeZone)
   return row => {
     const value = getFieldValue(field, row)
     if (value == null || value === '' || (typeof value === 'number' && Number.isNaN(value))) return NO_GROUP_KEY
     if (field.type === 'reference' || field.type === 'person') return getFieldReference(value)?.id ?? NO_GROUP_KEY
+    if (field.type === 'datetime') {
+      const day = zonedDayOf(value, timeZone)
+      if (day === null) return NO_GROUP_KEY
+      return dateKey === null ? day : dateKey(day, parseDay(day)!)
+    }
     if (field.type === 'dateRange') return (value as {from: string | null}).from ?? NO_GROUP_KEY
     // Rich text groups by what it reads: two values that differ only in their marks share a group.
     if (field.type === 'richText') return richTextValueText(value) || NO_GROUP_KEY
@@ -214,7 +224,9 @@ export function groupKeyReader<Row>(field: FieldDefinition<Row>, options: GroupK
  * The group key of a row: the option value, the reference id, `true` or
  * `false`, the plain text of rich text, the value as text; `NO_GROUP_KEY` when the value is missing. A
  * `date` field gives the day (`YYYY-MM-DD`), with `groupBy` the first day of
- * the week (`YYYY-MM-DD`), the month (`YYYY-MM`) or one of `DUE_GROUP_KEYS`.
+ * the week (`YYYY-MM-DD`), the month (`YYYY-MM`) or one of `DUE_GROUP_KEYS`. A
+ * `datetime` field gives the same keys for the day its instant falls on in the
+ * display zone; a value that is no instant has none.
  */
 export function getGroupKey<Row>(field: FieldDefinition<Row>, row: Row, options?: GroupKeyOptions): string {
   return groupKeyReader(field, options)(row)
@@ -272,6 +284,7 @@ export function formatGroupLabel<Row>(field: FieldDefinition<Row>, key: string, 
     if (first !== null) return `${formatDateValue(key, options.locale)} – ${formatDateValue(format(addDays(first, 6), ISO_DAY), options.locale)}`
   }
   if (groupBy === 'month' && /^\d{4}-\d{2}$/.test(key)) return formatMonthValue(key, options.locale)
+  if (field.type === 'datetime' && ISO_DAY_PREFIX.test(key)) return formatDateValue(key, options.locale)
   if (rows.length === 0) return label('noValue')
   return formatFieldText(field, getFieldValue(field, rows[0]!), options)
 }
@@ -330,8 +343,8 @@ export function groupRows<Row>(
   const keys = [...buckets.keys()].sort((a, b) => {
     if (a === NO_GROUP_KEY || b === NO_GROUP_KEY) return a === b ? 0 : a === NO_GROUP_KEY ? 1 : -1
     if (groupBy === 'due') return sign * (dueIndex(a) - dueIndex(b))
-    // Week and month keys are ISO strings: their text order is the order of time.
-    if (groupBy === 'week' || groupBy === 'month') return sign * (a < b ? -1 : a > b ? 1 : 0)
+    // Week and month keys, and the day keys of a `datetime`, are ISO strings: their text order is the order of time.
+    if (groupBy === 'week' || groupBy === 'month' || field.type === 'datetime') return sign * (a < b ? -1 : a > b ? 1 : 0)
     return sign * compareSortValues(sortValue(a), sortValue(b), collator)
   })
   return keys.map(key => {
@@ -382,8 +395,8 @@ export function matchRows<Row>(
   state: Pick<CollectionState, 'filters' | 'search'>,
   options: OrderRowsOptions,
 ): Row[] {
-  const {today, weekStartsOn, me, locale} = options
-  return applySearch(applyFilters(rows, fields, state.filters, {today, weekStartsOn, me}), fields, state.search, {locale})
+  const {today, weekStartsOn, me, locale, timeZone} = options
+  return applySearch(applyFilters(rows, fields, state.filters, {today, weekStartsOn, me, timeZone}), fields, state.search, {locale, timeZone})
 }
 
 /**
@@ -396,10 +409,10 @@ export function arrangeRows<Row>(
   state: Pick<CollectionState, 'sort' | 'grouping'>,
   options: OrderRowsOptions,
 ): {rows: Row[]; groups: RowGroup<Row>[]} {
-  const {locale, today, weekStartsOn, labels} = options
+  const {locale, today, weekStartsOn, labels, timeZone} = options
   const sorted = sortRows(rows, fields, state.sort, {locale})
   const direction = state.sort.find(entry => entry.field === state.grouping)?.direction
-  const groups = groupRows(sorted, fields, state.grouping, {locale, today, weekStartsOn, direction, labels})
+  const groups = groupRows(sorted, fields, state.grouping, {locale, today, weekStartsOn, direction, labels, timeZone})
   return {rows: groups.length === 0 ? sorted : groups.flatMap(group => group.rows), groups}
 }
 

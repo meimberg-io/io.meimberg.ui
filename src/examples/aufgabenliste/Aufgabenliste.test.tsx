@@ -247,7 +247,7 @@ describe('Aufgabenliste', () => {
 
     it('shows the area in its head, the two formatted texts, area and goal, and the property row of chips', async () => {
       const dialog = await openDialog()
-      expect(screen.getByRole('dialog', {name: edited.title})).toHaveTextContent(contextOf(edited.context).label)
+      expect(document.querySelector('[data-slot="header-end"]')).toHaveTextContent(contextOf(edited.context).label)
       const texts = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="form-dialog-body"] label')).map(label => label.textContent)
       expect(texts.slice(0, 5)).toEqual(['Titel', 'Beschreibung', 'Eigene Notiz', 'Bereich', 'Ziel'])
       expect(dialog.getByRole('combobox', {name: 'Ziel'})).toHaveTextContent(GOALS.find(goal => goal.value === edited.goal)!.label)
@@ -270,8 +270,32 @@ describe('Aufgabenliste', () => {
       await user.click(dialog.getByRole('combobox', {name: 'Bereich'}))
       await user.click(await screen.findByRole('option', {name: 'Team'}))
       expect(dialog.getByRole('combobox', {name: 'Ziel'})).toHaveTextContent('Ohne Ziel')
+      expect(dialog.getByText('Geleert, weil sich Bereich geändert hat')).toBeInTheDocument()
       await user.click(dialog.getByRole('combobox', {name: 'Ziel'}))
       expect((await screen.findAllByRole('option')).map(option => option.textContent)).toEqual(GOALS.filter(goal => goal.context === 'team').map(goal => goal.label))
+    })
+
+    it('saves the task once the change of the area has cleared its goal', async () => {
+      const user = userEvent.setup()
+      const dialog = await openDialog()
+      await user.click(dialog.getByRole('combobox', {name: 'Bereich'}))
+      await user.click(await screen.findByRole('option', {name: 'Team'}))
+      await user.click(dialog.getByRole('button', {name: 'Speichern'}))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    })
+
+    it('offers the priorities with the dot of their tone and clears the date from its chip', async () => {
+      const user = userEvent.setup()
+      await openDialog()
+      const chips = within(document.querySelector<HTMLElement>('[data-layout="chips"]')!)
+      await user.click(chips.getByRole('combobox', {name: /^Priorität/}))
+      const options = await screen.findAllByRole('option')
+      expect(options.map(option => option.querySelector('.rounded-full') !== null)).toEqual(options.map(() => true))
+      await user.keyboard('{Escape}')
+      expect(edited.due).not.toBeNull()
+      await user.click(chips.getByRole('button', {name: 'Datum löschen'}))
+      expect(chips.getByRole('button', {name: /^Termin/})).toHaveTextContent('Termin')
+      expect(chips.queryByRole('button', {name: 'Datum löschen'})).toBeNull()
     })
 
     it('shows a refusal of the server at the field and in the overview and keeps the dialog open', async () => {

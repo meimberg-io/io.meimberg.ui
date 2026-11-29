@@ -60,10 +60,10 @@ export function buildClientGroups<Row>(
   rows: readonly Row[],
   field: FieldDefinition<Row>,
   aggregateFieldsOf: readonly FieldDefinition<Row>[],
-  {collator, direction, today, weekStartsOn}: ClientGroupOptions,
+  {collator, direction, today, weekStartsOn, timeZone}: ClientGroupOptions,
 ): GroupModel<Row>[] {
   const fields = [field, ...aggregateFieldsOf.filter(candidate => candidate.id !== field.id)]
-  const groups = groupRows(rows, fields, field.id, {locale: collator.resolvedOptions().locale, direction, today, weekStartsOn})
+  const groups = groupRows(rows, fields, field.id, {locale: collator.resolvedOptions().locale, direction, today, weekStartsOn, timeZone})
   const own = aggregateFieldsOf.some(candidate => candidate.id === field.id)
   return groups.map(group => ({
     key: group.key,

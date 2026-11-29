@@ -22,6 +22,7 @@ import type {
   FieldEdgeActions,
   FieldEntry,
   FieldPlacement,
+  FieldPresentation,
   FormErrorEntry,
   FormSaveResult,
   StandardSchema,
@@ -357,11 +358,6 @@ export interface RecordFieldProps extends Omit<FieldPlacement, 'field'> {
   mode?: 'auto' | 'read' | 'edit'
   /** `stacked` (default): label above. `inline`: label in a column beside, as in a property column. */
   layout?: 'stacked' | 'inline'
-  /**
-   * `control`: the input stands open. `quiet`: the value reads as text and becomes the input on click, Enter or F2.
-   * Default: `quiet` in field mode, `control` in explicit mode.
-   */
-  presentation?: 'control' | 'quiet'
   className?: string
   labels?: Partial<RecordFieldLabels>
 }
@@ -374,7 +370,8 @@ export interface RecordFieldsProps {
   /** Grid columns from `md` on; ignored by `chips`. Default 1. */
   columns?: 1 | 2 | 3 | 4
   mode?: RecordFieldProps['mode']
-  presentation?: RecordFieldProps['presentation']
+  /** The presentation of every field; a placement's own `presentation` wins. */
+  presentation?: FieldPresentation
   className?: string
 }
 
@@ -726,14 +723,8 @@ export interface RecordProperties {
   content?: ReactNode
 }
 
-/**
- * The page type ST-03. Zones from top to bottom: back link and paging, record header (identifier, title, status,
- * meta, actions), banner, KPI tiles, then the main area in sections (tabs from the eighth, R-16) beside the property
- * column, then the history. Explicit mode adds the error overview above the sections and the save bar. Slots only.
- */
-export interface RecordPageProps<Row, Values extends FieldValues, Output>
-  extends Omit<PageProps, 'children' | 'title' | 'actions'> {
-  form: RecordForm<Row, Values, Output>
+/** What `RecordPage` takes besides the form or the fields of a page that only reads. */
+export interface RecordPageBaseProps<Row> extends Omit<PageProps, 'children' | 'title' | 'actions'> {
   title: ReactNode
   /** The field the title shows; with it the title is edited in place as that field. */
   titleField?: string
@@ -764,6 +755,27 @@ export interface RecordPageProps<Row, Values extends FieldValues, Output>
   error?: CollectionError | null
   labels?: Partial<RecordPageLabels>
 }
+
+/**
+ * The page type ST-03. Zones from top to bottom: back link and paging, record header (identifier, title, status,
+ * meta, actions), banner, KPI tiles, then the main area in sections (tabs from the eighth, R-16) beside the property
+ * column, then the history. Explicit mode adds the error overview above the sections and the save bar. Slots only.
+ *
+ * With `form` the page edits and saves (R-17). Without it the page only reads: every field shows its value from
+ * `record` through `fields`, the title is not edited, and there is no save bar and no error overview; actions, pinned
+ * actions with input and the history work as with a form.
+ */
+export type RecordPageProps<Row, Values extends FieldValues, Output> = RecordPageBaseProps<Row> &
+  (
+    | {form: RecordForm<Row, Values, Output>; fields?: never; record?: never}
+    | {
+        form?: never
+        /** The definitions of the fields the sections and the property column place. Default none. */
+        fields?: readonly FieldDefinition<Row>[]
+        /** The record the fields read. */
+        record?: Row
+      }
+  )
 
 // --- ST-04 Form page and dialog ----------------------------------------------
 
@@ -856,8 +868,8 @@ export interface ListDetailPageLabels {
 }
 
 /**
- * The page type ST-02: every zone of `ListPage`, and beside the content a panel with the open entry; below `lg` the
- * panel is a sheet. Clicking a row or Enter opens it, Escape closes it. With several entries selected the panel
+ * The page type ST-02: every zone of `ListPage`, and beside the content a panel with the open entry; below `lg`, and
+ * where the list would get narrower than `minListWidth` beside it, the panel is a sheet. Clicking a row or Enter opens it, Escape closes it. With several entries selected the panel
  * shows a hint and no fields.
  */
 export interface ListDetailPageProps<Row> extends Omit<ListPageProps<Row>, 'onRowOpen' | 'labels'> {
@@ -883,6 +895,11 @@ export interface ListDetailPageProps<Row> extends Omit<ListPageProps<Row>, 'onRo
   workThrough?: boolean
   /** Width of the panel in px from `lg` on. Default 420. */
   panelWidth?: number
+  /**
+   * The narrowest the list gets beside the panel, in px. Where the page cannot give the list this width beside the
+   * panel, e.g. at 1040 px with the app's sidebar, the panel opens as a sheet, also from `lg` on. Default 480.
+   */
+  minListWidth?: number
   labels?: Partial<ListPageLabels & ListDetailPageLabels>
 }
 

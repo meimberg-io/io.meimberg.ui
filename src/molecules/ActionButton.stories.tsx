@@ -1,3 +1,4 @@
+import {useState} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {ActionButton} from './ActionButton'
 import {DeleteIcon, EditIcon, ExternalLink} from '../particles/icons'
@@ -54,6 +55,36 @@ export const WithSubActions: Story = {
       <ActionButton action={{id: 'status', label: 'Set status', children: STATUS_CHILDREN}} />
       <ActionButton iconOnly action={{id: 'status-icon', label: 'Set status', icon: EditIcon, children: STATUS_CHILDREN}} />
       <ActionButton action={{id: 'status-off', label: 'Set status', disabled: 'Select a row first', children: STATUS_CHILDREN}} />
+    </div>
+  ),
+}
+
+/** A toggle with a count, e.g. a quick filter: `pressed` is its state, `run` switches it. */
+function Toggles() {
+  const [on, setOn] = useState<string[]>(['overdue'])
+  const toggle = (id: string) => () => setOn(current => (current.includes(id) ? current.filter(entry => entry !== id) : [...current, id]))
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <ActionButton action={{id: 'overdue', label: 'Overdue', pressed: on.includes('overdue'), count: 4, run: toggle('overdue')}} size="sm" />
+      <ActionButton action={{id: 'today', label: 'Due today', pressed: on.includes('today'), count: 12, run: toggle('today')}} size="sm" />
+      <ActionButton action={{id: 'notes', label: 'Comments', icon: EditIcon, pressed: on.includes('notes'), count: 1240, run: toggle('notes')}} iconOnly size="sm" />
+      <ActionButton action={{id: 'pin', label: 'Pinned only', icon: EditIcon, pressed: on.includes('pin'), run: toggle('pin')}} iconOnly variant="ghost" />
+    </div>
+  )
+}
+
+export const ToggleWithCount: Story = {
+  name: 'Toggle with count',
+  render: () => <Toggles />,
+}
+
+/** Header actions as data: `iconOnly` shows the icon with the label as its tooltip, `link` reads as a text link. */
+export const IconOnlyAndLinkAsData: Story = {
+  render: () => (
+    <div className="flex items-center gap-2">
+      <ActionButton action={{id: 'all', label: 'Show all', href: '#all', link: true}} size="sm" variant="outline" />
+      <ActionButton action={{id: 'add', label: 'Add position', icon: EditIcon, iconOnly: true, shortcut: 'n', run: () => undefined}} size="sm" />
+      <ActionButton action={{id: 'delete', label: 'Delete', icon: DeleteIcon, iconOnly: true, tone: 'destructive', run: () => undefined}} size="sm" />
     </div>
   ),
 }

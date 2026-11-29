@@ -12,6 +12,10 @@ const KEY_NAMES: Record<string, {mac: string; other: string}> = {
   backspace: {mac: '⌫', other: 'Backspace'},
   delete: {mac: '⌦', other: 'Del'},
   space: {mac: 'Space', other: 'Space'},
+  arrowup: {mac: '↑', other: '↑'},
+  arrowdown: {mac: '↓', other: '↓'},
+  arrowleft: {mac: '←', other: '←'},
+  arrowright: {mac: '→', other: '→'},
 }
 
 /** Whether the shortcut notation of the running platform is the Mac one. */
@@ -19,7 +23,7 @@ export function isMacPlatform(): boolean {
   return typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 }
 
-/** `mod+k` prints as `⌘K` on macOS and as `Ctrl+K` elsewhere. */
+/** `mod+k` prints as `⌘K` on macOS and as `Ctrl+K` elsewhere; `alt+arrowup` as `⌥↑` and `Alt+↑`. */
 export function formatShortcut(shortcut: string, mac: boolean = isMacPlatform()): string {
   const keys = shortcut
     .split('+')

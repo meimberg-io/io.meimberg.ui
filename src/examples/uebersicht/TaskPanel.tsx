@@ -1,8 +1,8 @@
 'use client'
 
-// One panel of the overview: a heading with an optional line under it and a
-// link, and the tasks as rows. The panel is a collection of its own (R-20),
-// so its rows sort and group like those of the task list.
+// One panel of the overview: a card with a heading, an optional line under it
+// and a link, and the tasks as rows. The panel is a collection of its own
+// (R-20), so its rows sort and group like those of the task list.
 
 import {format, parseISO} from 'date-fns'
 import {useCallback, useMemo} from 'react'
@@ -58,9 +58,9 @@ export function TaskPanel({id, title, description, tasks, fields = taskFields, d
     },
     [dateLocale],
   )
-  const actions: Action[] = allHref === undefined ? [] : [{id: 'all', label: 'Alle anzeigen', href: allHref}]
+  const actions: Action[] = allHref === undefined ? [] : [{id: 'all', label: 'Alle anzeigen', href: allHref, link: true}]
   return (
-    <CollectionSection<Task> title={title} description={description} actions={actions} linkComponent={StaticLink} collection={collection} headingLevel={2} footer={false}>
+    <CollectionSection<Task> framed title={title} description={description} actions={actions} linkComponent={StaticLink} collection={collection} headingLevel={2} footer={false}>
       <CollectionList<Task>
         aria-label={title}
         renderRow={task => <TaskRow task={task} onToggleDone={onToggleDone} showContext={false} />}

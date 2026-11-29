@@ -5,6 +5,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {Badge} from '../atoms/Badge'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
+import {defineFields} from '../lib/fields'
 import {getWorkOrderId, reportWorkOrderFields, workOrderFields, workOrders, type WorkOrder} from '../internal/data-table/story-data'
 import {DataTable} from '../organisms/DataTable'
 import {FieldValue} from './FieldValue'
@@ -90,5 +91,49 @@ export const GermanLocale: Story = {
     <UiI18nProvider {...de}>
       <FieldList order={ORDER} />
     </UiI18nProvider>
+  ),
+}
+
+interface Objective {
+  id: string
+  title: string
+  progress: number
+  weight: number
+  notes: string
+}
+
+const objectiveFields = defineFields<Objective>([
+  {id: 'title', label: 'Objective', type: 'text', primary: true},
+  {id: 'progress', label: 'Progress', type: 'percent', display: 'bar', thresholds: [{from: 1, tone: 'success'}], width: 160},
+  {id: 'weight', label: 'Weight', type: 'number', input: 'rating', width: 120},
+  {id: 'notes', label: 'Notes', type: 'text', multiline: true, wrap: 3},
+])
+
+const OBJECTIVES: Objective[] = [
+  {id: 'o-1', title: 'Migrate the archive', progress: 0.35, weight: 4, notes: 'Export done.\nImport waits for the new schema.'},
+  {id: 'o-2', title: 'Train the support team', progress: 1, weight: 2, notes: 'Two sessions held.'},
+  {id: 'o-3', title: 'Retire the old portal', progress: 0.8, weight: 5, notes: 'Redirects in place.\nDNS in two weeks.\nThen shut down.'},
+]
+
+/**
+ * A `percent` field with `display: 'bar'` reads as a bar beside its value, in the tone of the value; a `number` field with
+ * `input: 'rating'` reads as its dots, named "4 of 5"; a `multiline` text keeps its breaks where it wraps.
+ */
+export const BarRatingAndLines: Story = {
+  name: 'Percent as a bar, rating, several lines',
+  render: () => (
+    <div className="flex flex-col gap-6">
+      <dl className="grid max-w-md grid-cols-[8rem_1fr] items-center gap-x-4 gap-y-2">
+        {objectiveFields.map(field => (
+          <div key={field.id} className="contents">
+            <dt className="caption text-muted-foreground">{field.label}</dt>
+            <dd className="body min-w-0">
+              <FieldValue field={field} row={OBJECTIVES[0]} wrap />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <DataTable fields={objectiveFields} rows={OBJECTIVES} getRowId={row => row.id} />
+    </div>
   ),
 }

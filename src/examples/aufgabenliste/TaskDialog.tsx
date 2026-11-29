@@ -18,11 +18,11 @@ const TEXT_FIELDS: FieldEntry[] = ['title', 'description', 'note']
 /** The goal of the task: first the area, then a goal of that area. */
 const GOAL_FIELDS: FieldEntry[] = ['context', {field: 'goal', placeholder: 'Ohne Ziel'}]
 
-/** The property row: status, priority, date, effort, waiting and tags as compact chips. */
+/** The property row: status, priority, date, effort, waiting and tags as compact chips; the date clears from its chip. */
 const PROPERTY_CHIPS: FieldEntry[] = [
   'done',
   'priority',
-  {field: 'due', placeholder: 'Termin'},
+  {field: 'due', placeholder: 'Termin', actions: ['clear']},
   {field: 'effort', placeholder: 'Aufwand'},
   'waiting',
   {field: 'tags', placeholder: 'Tag hinzufügen'},
@@ -60,14 +60,15 @@ export function TaskDialog({task, onSave, handlers, onClose}: TaskDialogProps) {
           if (!open) onClose()
         }}
         form={form}
-        caption={
-          area === null ? (
-            'Neue Aufgabe'
-          ) : (
-            <span className="inline-flex items-center gap-1.5">
+        headerEnd={
+          area === null ? undefined : (
+            <>
+              {/* The glyph names the area for assistive technology. */}
+              <span aria-hidden className="body-sm">
+                {area.label}
+              </span>
               <ContextGlyph context={area.value} />
-              {area.label}
-            </span>
+            </>
           )
         }
         title={task === null ? 'Aufgabe anlegen' : task.title}

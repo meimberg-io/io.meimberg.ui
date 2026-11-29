@@ -158,7 +158,7 @@ export const ticketFields = defineFields<Ticket>([
   {id: 'tags', label: 'Tags', type: 'multiSelect', options: TAG_OPTIONS, width: 200},
   {id: 'billing', label: 'Berechnung', type: 'select', options: BILLING_OPTIONS, width: 140},
   {id: 'booked', label: 'Aufwand gebucht', shortLabel: 'Zeit', type: 'duration', aggregate: 'sum', width: 96},
-  {id: 'progress', label: 'Fortschritt', type: 'percent', width: 136},
+  {id: 'progress', label: 'Fortschritt', type: 'percent', display: 'bar', width: 136},
   {id: 'open', label: 'Aufwand offen', type: 'duration', aggregate: 'sum', value: openEffort, width: 152},
 
   {id: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS, width: 132},

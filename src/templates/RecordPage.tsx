@@ -17,13 +17,16 @@
 // Saving follows the form (R-17). Per field: no save bar. Explicitly: the
 // error overview above the sections and the save bar at the bottom of the
 // scrolling area. Leaving with unsaved changes asks, by link, by the
-// shortcuts and through `onClick`/`onNavigate` targets.
+// shortcuts and through `onClick`/`onNavigate` targets. Without a form the
+// page reads: its fields come from `fields` and `record` through a form that
+// never saves and edits nothing, and no `<form>` element stands around them.
 //
 // Shortcuts: J next and K previous record, Escape back to the list. They act
 // only while the focus is not in an input, a grid or an open layer, and go
 // through the same link or button a click would.
 
 import {
+  isValidElement,
   useCallback,
   useEffect,
   useId,
@@ -39,7 +42,8 @@ import {useController, type FieldValues} from 'react-hook-form'
 import {Button} from '../atoms/Button'
 import {IconButton} from '../atoms/IconButton'
 import {TextField} from '../atoms/TextField'
-import {recordFormShared, useRecordFormSections, type AnyRecordForm} from '../hooks/form-context'
+import {RecordFormProvider, recordFormShared, useRecordFormSections, type AnyRecordForm} from '../hooks/form-context'
+import {useRecordForm} from '../hooks/use-record-form'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {fillLabel} from '../internal/collection/labels'
 import {visibleActions, type Action} from '../lib/actions'
@@ -59,7 +63,7 @@ import {
   type RecordSectionWidth,
   type RecordTab,
 } from '../lib/record'
-import type {RecordFieldLabels, RecordPageLabels, RecordPageProps, RecordProperties} from '../lib/record-components'
+import type {RecordFieldLabels, RecordPageBaseProps, RecordPageLabels, RecordPageProps, RecordProperties, RecordSave} from '../lib/record-components'
 import {formatShortcut} from '../lib/shortcut'
 import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
 import {ActionMenu} from '../molecules/ActionMenu'
@@ -70,6 +74,7 @@ import {DEFAULT_RECORD_FIELD_LABELS, RecordFieldScope} from '../molecules/Record
 import {RecordFields} from '../molecules/RecordFields'
 import {SaveBar} from '../molecules/SaveBar'
 import {ActionInputForm} from '../organisms/ActionInputForm'
+import {CollectionSection} from '../organisms/CollectionSection'
 import {RecordHistory} from '../organisms/RecordHistory'
 import {PageContainer} from '../particles/PageContainer'
 import {AlertTriangle, ArrowLeft, ChevronDown, ChevronUp, FileQuestion} from '../particles/icons'
@@ -79,7 +84,7 @@ import {DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuR
 import {Skeleton} from '../ui/skeleton'
 import {Page} from './Page'
 
-export type {RecordPageLabels, RecordPageProps, RecordProperties} from '../lib/record-components'
+export type {RecordPageBaseProps, RecordPageLabels, RecordPageProps, RecordProperties} from '../lib/record-components'
 
 export const DEFAULT_RECORD_PAGE_LABELS: RecordPageLabels = {
   back: 'Back',
@@ -103,6 +108,8 @@ const MAX_SECTION_ACTIONS = 2
 
 const SECTION_WIDTH: Record<RecordSectionWidth, string> = {
   full: 'lg:col-span-12',
+  threeQuarters: 'lg:col-span-9',
+  twoThirds: 'lg:col-span-8',
   half: 'lg:col-span-6',
   third: 'lg:col-span-4',
   quarter: 'lg:col-span-3',
@@ -124,8 +131,38 @@ const TAB_CLASS =
 
 type PageState = 'error' | 'not-found' | 'loading' | null
 
-export function RecordPage<Row, Values extends FieldValues, Output>({
-  form: givenForm,
+export function RecordPage<Row, Values extends FieldValues, Output>(props: RecordPageProps<Row, Values, Output>) {
+  const {form, fields, record, ...rest} = props
+  if (form !== undefined) return <RecordPageView {...rest} form={form as unknown as AnyRecordForm} readOnly={false} />
+  return <ReadOnlyRecordPage<Row> {...rest} fields={fields} record={record} />
+}
+
+/** The read view saves nothing; the form only carries the record's values to the fields. */
+const NO_SAVE: RecordSave<FieldValues, FieldValues> = {mode: 'field', saveField: () => ({ok: true})}
+
+const NO_FIELDS: readonly FieldDefinition<never>[] = []
+
+interface ReadOnlyRecordPageProps<Row> extends RecordPageBaseProps<Row> {
+  fields: readonly FieldDefinition<Row>[] | undefined
+  record: Row | undefined
+}
+
+/** A page without a form: its fields read through a form that never saves and in which no field is editable. */
+function ReadOnlyRecordPage<Row>({fields = NO_FIELDS as readonly FieldDefinition<Row>[], record, ...rest}: ReadOnlyRecordPageProps<Row>) {
+  const readFields = useMemo(() => fields.map(field => ({...field, editable: false})), [fields])
+  const form = useRecordForm<Row, FieldValues>({fields: readFields, record, save: NO_SAVE, leaveGuard: false})
+  return <RecordPageView<Row> {...rest} form={form as unknown as AnyRecordForm} readOnly />
+}
+
+interface RecordPageViewProps<Row> extends RecordPageBaseProps<Row> {
+  form: AnyRecordForm
+  /** No form was given: no `<form>`, no leave guard, no error overview and no save bar. */
+  readOnly: boolean
+}
+
+function RecordPageView<Row>({
+  form,
+  readOnly,
   title,
   titleField,
   identifier,
@@ -151,10 +188,9 @@ export function RecordPage<Row, Values extends FieldValues, Output>({
   contained = true,
   className,
   ...rest
-}: RecordPageProps<Row, Values, Output>) {
+}: RecordPageViewProps<Row>) {
   const l = useLabels('recordPage', DEFAULT_RECORD_PAGE_LABELS, labels)
   const fieldLabels = useLabels('recordField', DEFAULT_RECORD_FIELD_LABELS)
-  const form = givenForm as unknown as AnyRecordForm
   const layout = useMemo(() => recordSectionLayout(sections), [sections])
   useRecordFormSections(form, sections, layout)
   const state: PageState = error !== null ? 'error' : notFound ? 'not-found' : loading ? 'loading' : null
@@ -219,6 +255,19 @@ export function RecordPage<Row, Values extends FieldValues, Output>({
     )
   const hasMeta = (status != null && status !== false) || (meta != null && meta !== false)
 
+  const recordBody = (
+    <RecordBody
+      sections={sections}
+      tabs={tabs}
+      activeTab={activeTab}
+      errorTabs={errorTabs}
+      onSelectTab={selectTab}
+      properties={properties}
+      history={history === undefined ? null : <RecordHistory {...history} />}
+      linkComponent={linkComponent}
+      labels={l}
+    />
+  )
   const hasNavigation = back !== undefined || paging !== null
   const body = (
     <>
@@ -242,23 +291,19 @@ export function RecordPage<Row, Values extends FieldValues, Output>({
                 {kpis}
               </div>
             )}
-            <Form form={givenForm} className="flex flex-col gap-6">
-              <RecordFieldScope edits="editable">
-                {form.saveMode === 'explicit' && <FormErrorSummary />}
-                <RecordBody
-                  sections={sections}
-                  tabs={tabs}
-                  activeTab={activeTab}
-                  errorTabs={errorTabs}
-                  onSelectTab={selectTab}
-                  properties={properties}
-                  history={history === undefined ? null : <RecordHistory {...history} />}
-                  linkComponent={linkComponent}
-                  labels={l}
-                />
-                {form.saveMode === 'explicit' && <SaveBar />}
-              </RecordFieldScope>
-            </Form>
+            {readOnly ? (
+              <RecordFormProvider form={form}>
+                <RecordFieldScope edits="editable">{recordBody}</RecordFieldScope>
+              </RecordFormProvider>
+            ) : (
+              <Form form={form} className="flex flex-col gap-6">
+                <RecordFieldScope edits="editable">
+                  {form.saveMode === 'explicit' && <FormErrorSummary />}
+                  {recordBody}
+                  {form.saveMode === 'explicit' && <SaveBar />}
+                </RecordFieldScope>
+              </Form>
+            )}
           </div>
         ) : (
           <RecordState state={state} error={error} hasProperties={properties !== undefined} labels={l} />
@@ -810,6 +855,11 @@ function SectionTabs({tabs, activeTab, errorTabs, onSelect, labels: l, children}
   )
 }
 
+/** A framed `CollectionSection` is a card with heading and actions itself; the page does not frame it again. */
+function framesItself(content: ReactNode): boolean {
+  return isValidElement<{framed?: boolean}>(content) && content.type === CollectionSection && content.props.framed === true
+}
+
 function SectionView({section, linkComponent}: {section: RecordSection; linkComponent: ActionLinkComponent | undefined}) {
   const width = SECTION_WIDTH[section.width ?? 'full']
   if (section.action !== undefined) {
@@ -822,12 +872,12 @@ function SectionView({section, linkComponent}: {section: RecordSection; linkComp
   if (section.fields !== undefined) {
     return (
       <SectionFrame section={section} width={width} linkComponent={linkComponent}>
-        <RecordFields fields={section.fields} columns={section.columns} layout={section.layout} />
+        <RecordFields fields={section.fields} columns={section.columns} layout={section.layout} presentation={section.presentation} />
         {section.content}
       </SectionFrame>
     )
   }
-  if (section.framed === false) {
+  if (section.framed === false || framesItself(section.content)) {
     return (
       <div id={section.id} data-slot="record-section" data-section={section.id} className={cn('min-w-0', width)}>
         {section.content}
@@ -866,7 +916,7 @@ function SectionFrame({section, width, linkComponent, children}: SectionFramePro
           {shown.length > 0 && (
             <div data-slot="actions" className="flex shrink-0 items-center gap-2">
               {buttons.map(action => (
-                <ActionButton key={action.id} action={action} size="sm" variant="outline" linkComponent={linkComponent} />
+                <ActionButton key={action.id} action={action} size="sm" variant={action.iconOnly ? undefined : 'outline'} linkComponent={linkComponent} />
               ))}
               <ActionMenu actions={overflow} linkComponent={linkComponent} />
             </div>

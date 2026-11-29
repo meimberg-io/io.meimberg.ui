@@ -5,6 +5,7 @@ import {
   formatDuration,
   formatNumber,
   formatPercent,
+  formatRelativeTime,
   getCurrencySymbol,
   parseDuration,
   parseNumber,
@@ -149,5 +150,55 @@ describe('getCurrencySymbol', () => {
   it('follows the locale for currencies it writes differently', () => {
     expect(getCurrencySymbol('de-DE', 'USD')).toBe('$')
     expect(getCurrencySymbol('en-US', 'CHF')).toBe('CHF')
+  })
+})
+
+describe('formatRelativeTime', () => {
+  const now = new Date('2026-11-29T10:00:00Z')
+  const ago = (seconds: number) => new Date(now.getTime() - seconds * 1000)
+  const en = {locale: 'en-US', now}
+  const de = {locale: 'de-DE', now}
+
+  it('writes minutes, hours and days in German', () => {
+    expect(formatRelativeTime(ago(12 * 60), de)).toBe('vor 12 Minuten')
+    expect(formatRelativeTime(ago(-3 * 24 * 3600), de)).toBe('in 3 Tagen')
+    expect(formatRelativeTime(ago(2 * 3600), de)).toBe('vor 2 Stunden')
+  })
+
+  it('takes the largest unit the span fills, cut to whole units', () => {
+    expect(formatRelativeTime(ago(59 * 60 + 59), en)).toBe('59 minutes ago')
+    expect(formatRelativeTime(ago(3600), en)).toBe('1 hour ago')
+    expect(formatRelativeTime(ago(23 * 3600), en)).toBe('23 hours ago')
+    expect(formatRelativeTime(ago(6 * 24 * 3600), en)).toBe('6 days ago')
+    expect(formatRelativeTime(ago(14 * 24 * 3600), en)).toBe('2 weeks ago')
+    expect(formatRelativeTime(ago(29 * 24 * 3600), en)).toBe('4 weeks ago')
+    expect(formatRelativeTime(ago(30 * 24 * 3600), en)).toBe('last month')
+    expect(formatRelativeTime(ago(75 * 24 * 3600), en)).toBe('2 months ago')
+    expect(formatRelativeTime(ago(364 * 24 * 3600), en)).toBe('11 months ago')
+    expect(formatRelativeTime(ago(365 * 24 * 3600), en)).toBe('last year')
+    expect(formatRelativeTime(ago(3 * 365 * 24 * 3600), en)).toBe('3 years ago')
+  })
+
+  it('is "now" within a minute either way', () => {
+    expect(formatRelativeTime(ago(59), en)).toBe('now')
+    expect(formatRelativeTime(ago(-30), en)).toBe('now')
+    expect(formatRelativeTime(ago(0), de)).toBe('jetzt')
+  })
+
+  it('names the day before and after where the locale has a word, unless numeric is always', () => {
+    expect(formatRelativeTime(ago(26 * 3600), en)).toBe('yesterday')
+    expect(formatRelativeTime(ago(-26 * 3600), de)).toBe('morgen')
+    expect(formatRelativeTime(ago(26 * 3600), {...en, numeric: 'always'})).toBe('1 day ago')
+  })
+
+  it('takes a Date, an ISO string or milliseconds; anything else is no time', () => {
+    expect(formatRelativeTime('2026-11-29T09:48:00Z', en)).toBe('12 minutes ago')
+    expect(formatRelativeTime(now.getTime() + 5 * 60_000, en)).toBe('in 5 minutes')
+    expect(formatRelativeTime('soon', en)).toBe(EMPTY_VALUE)
+    expect(formatRelativeTime(Number.NaN, en)).toBe(EMPTY_VALUE)
+  })
+
+  it('measures against the clock without now', () => {
+    expect(formatRelativeTime(new Date(Date.now() - 3 * 60_000), {locale: 'en-US'})).toBe('3 minutes ago')
   })
 })

@@ -31,5 +31,5 @@
 export * from './lib/fields'
 export * from './lib/collection'
 export * from './lib/format'
-export {formatDateValue, formatMonthValue, formatTimeValue} from './lib/datetime'
+export {dayStartInstant, formatDateTimeValue, formatDateValue, formatMonthValue, formatTimeValue, zonedDayOf, zonedInstantOf, zonedTimeOf} from './lib/datetime'
 export * from './exports/record-data'

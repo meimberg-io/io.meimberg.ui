@@ -2,6 +2,7 @@ import {describe, expect, it, vi} from 'vitest'
 import {act, render, screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {ActionInputHostContext} from '../hooks/action-input-context'
+import {UiI18nProvider} from '../i18n/context'
 import type {Action} from '../lib/actions'
 import {actionInput} from '../lib/form'
 import {EditIcon} from '../particles/icons'
@@ -184,5 +185,97 @@ describe('ActionButton', () => {
     expect(screen.getByRole('link', {name: 'Open'})).toHaveAttribute('aria-keyshortcuts', 'Shift+Enter')
     expect(screen.getByRole('button', {name: 'Plain'})).not.toHaveAttribute('aria-keyshortcuts')
     vi.restoreAllMocks()
+  })
+
+  describe('toggle with count (gap 74)', () => {
+    it('renders a pressed action as a toggle button with aria-pressed', async () => {
+      const user = userEvent.setup()
+      const run = vi.fn()
+      const {rerender} = render(<ActionButton action={{id: 'overdue', label: 'Overdue', pressed: false, run}} />)
+      const button = screen.getByRole('button', {name: 'Overdue'})
+      expect(button).toHaveAttribute('aria-pressed', 'false')
+      await user.click(button)
+      expect(run).toHaveBeenCalledTimes(1)
+      rerender(<ActionButton action={{id: 'overdue', label: 'Overdue', pressed: true, run}} />)
+      expect(screen.getByRole('button', {name: 'Overdue'})).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    it('leaves aria-pressed off an action without the state', () => {
+      render(<ActionButton action={{id: 'save', label: 'Save'}} />)
+      expect(screen.getByRole('button', {name: 'Save'})).not.toHaveAttribute('aria-pressed')
+    })
+
+    it('shows the count after the label, formatted in the locale and part of the name', () => {
+      render(
+        <UiI18nProvider locale="de">
+          <ActionButton action={{id: 'all', label: 'Open', pressed: true, count: 1240}} />
+        </UiI18nProvider>,
+      )
+      const button = screen.getByRole('button', {name: 'Open 1.240'})
+      expect(button).toHaveAttribute('aria-pressed', 'true')
+      expect(button.querySelector('[data-slot="count"]')).toHaveTextContent('1.240')
+    })
+
+    it('keeps the count beside the icon of an icon-only toggle and reads the label', () => {
+      render(<ActionButton action={{id: 'comments', label: 'Comments', icon: EditIcon, pressed: false, count: 3}} iconOnly />)
+      const button = screen.getByRole('button', {name: 'Comments 3'})
+      expect(button).toHaveAttribute('aria-pressed', 'false')
+      expect(button.querySelector('.sr-only')).toHaveTextContent('Comments')
+    })
+
+    it('renders an icon-only toggle without count as a pressed icon button', () => {
+      render(<ActionButton action={{id: 'pin', label: 'Pin', icon: EditIcon, pressed: true}} iconOnly />)
+      const button = screen.getByRole('button', {name: 'Pin'})
+      expect(button).toHaveAttribute('aria-pressed', 'true')
+      expect(button).toHaveAttribute('data-state', 'on')
+    })
+
+    it('is no toggle when it navigates', () => {
+      render(<ActionButton action={{id: 'go', label: 'Go', href: '/there', pressed: true}} />)
+      expect(screen.getByRole('link', {name: 'Go'})).not.toHaveAttribute('aria-pressed')
+    })
+  })
+
+  describe('as data in a header (gaps 57 and 65)', () => {
+    it('takes `iconOnly` from the action, the prop winning', () => {
+      render(
+        <>
+          <ActionButton action={{id: 'add', label: 'Add', icon: EditIcon, iconOnly: true}} />
+          <ActionButton action={{id: 'edit', label: 'Edit', icon: EditIcon, iconOnly: true}} iconOnly={false} />
+        </>,
+      )
+      expect(screen.getByRole('button', {name: 'Add'})).not.toHaveTextContent('Add')
+      expect(screen.getByRole('button', {name: 'Edit'})).toHaveTextContent('Edit')
+    })
+
+    it('shows the label of an icon button as its tooltip, with the shortcut, and the reason of a disabled one instead', () => {
+      vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32')
+      render(
+        <>
+          <ActionButton action={{id: 'add', label: 'Add position', icon: EditIcon, shortcut: 'n'}} iconOnly />
+          <ActionButton action={{id: 'open', label: 'Open', icon: EditIcon, href: '/orders/1'}} iconOnly />
+          <ActionButton action={{id: 'lock', label: 'Lock', icon: EditIcon, disabled: 'Already locked'}} iconOnly />
+          <ActionButton action={{id: 'save', label: 'Save'}} />
+        </>,
+      )
+      expect(screen.getByRole('button', {name: 'Add position'})).toHaveAttribute('title', 'Add position (N)')
+      expect(screen.getByRole('link', {name: 'Open'})).toHaveAttribute('title', 'Open')
+      expect(screen.getByRole('button', {name: 'Lock'})).not.toHaveAttribute('title')
+      expect(screen.getByRole('button', {name: 'Save'})).not.toHaveAttribute('title')
+      vi.restoreAllMocks()
+    })
+
+    it('renders an action with `link` and `href` as a text link', () => {
+      render(<ActionButton action={{id: 'all', label: 'Show all', href: '/tasks', link: true}} variant="outline" />)
+      const link = screen.getByRole('link', {name: 'Show all'})
+      expect(link).toHaveAttribute('href', '/tasks')
+      expect(link.className).toContain('underline-offset-4')
+      expect(link.className).not.toContain('border')
+    })
+
+    it('keeps an action with `link` but without `href` a button', () => {
+      render(<ActionButton action={{id: 'sync', label: 'Sync', link: true}} />)
+      expect(screen.getByRole('button', {name: 'Sync'}).className).toContain('border')
+    })
   })
 })

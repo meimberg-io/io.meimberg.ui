@@ -8,12 +8,15 @@
 import type {ReactNode} from 'react'
 import type {Action} from './actions'
 import type {FieldReference} from './fields'
-import {fieldPlacementOf, isWithin, type FieldEntry} from './form'
+import {fieldPlacementOf, isWithin, type FieldEntry, type FieldPresentation} from './form'
 
 // --- Sections (R-16) ---------------------------------------------------------
 
-/** The share of the main area's width a section takes from `lg` on; narrower screens stack every section. */
-export type RecordSectionWidth = 'full' | 'half' | 'third' | 'quarter'
+/**
+ * The share of the main area's width a section takes from `lg` on, on a grid of twelve columns: `twoThirds` and
+ * `third`, or `threeQuarters` and `quarter`, fill a row together. Narrower screens stack every section.
+ */
+export type RecordSectionWidth = 'full' | 'threeQuarters' | 'twoThirds' | 'half' | 'third' | 'quarter'
 
 /**
  * Where a section stands. `main`: in the main area, beside the property column. `below`: under the main area and
@@ -50,6 +53,11 @@ export interface RecordFieldsSection extends RecordSectionBase {
   columns?: 1 | 2 | 3 | 4
   /** Default `stacked`. */
   layout?: RecordFieldsLayout
+  /**
+   * How the editable fields of this section show themselves; a placement's own `presentation` wins. Default: `quiet`
+   * when the record saves per field, `control` when it saves explicitly.
+   */
+  presentation?: FieldPresentation
   /** Domain content after the fields (R-30), e.g. a progress bar. */
   content?: ReactNode
   action?: never
@@ -63,7 +71,8 @@ export interface RecordContentSection extends RecordSectionBase {
   content: ReactNode
   /**
    * Default true: the page renders the section's heading and actions around the content. `false` for content that
-   * is a section itself, such as a `CollectionSection`; `title` then still names its tab.
+   * is a section itself, such as a `CollectionSection`; `title` then still names its tab. A `CollectionSection` with
+   * `framed` placed directly as `content` is its own frame without it; inside a component of the app it needs it.
    */
   framed?: boolean
   fields?: never

@@ -7,8 +7,10 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {expect, fireEvent, userEvent, waitFor} from 'storybook/test'
 import {Badge, BadgeDot} from '../atoms/Badge'
 import {Button} from '../atoms/Button'
+import {SegmentedControl} from '../atoms/SegmentedControl'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
+import {applyFilters, type FilterCondition} from '../lib/collection'
 import {defineFields, getFieldValue} from '../lib/fields'
 import {formatCurrency} from '../lib/format'
 import type {Action, RowActions as RowActionsOf} from '../lib/actions'
@@ -541,4 +543,124 @@ export const ControlColumns: Story = {
 export const NarrowCards: Story = {
   name: 'Card list on a narrow screen (10,000 rows)',
   render: () => <SelectableTable fields={wrappingFields(true)} rows={WRAPPING_BULK_ROWS} maxHeight={480} grouping="status" rowActions={rowActions} />,
+}
+
+interface Appointment {
+  id: string
+  title: string
+  starts: string | null
+  ends: string | null
+}
+
+const APPOINTMENT_FIELDS = defineFields<Appointment>([
+  {id: 'title', label: 'Termin', type: 'text', primary: true},
+  {id: 'starts', label: 'Beginn', type: 'datetime', editable: true},
+  {id: 'ends', label: 'Ende (New York)', type: 'datetime', timeZone: 'America/New_York'},
+])
+
+const APPOINTMENTS: Appointment[] = [
+  {id: 'A-1', title: 'Abnahme Pumpenhalle', starts: '2026-05-19T21:30:00Z', ends: '2026-05-19T23:00:00Z'},
+  {id: 'A-2', title: 'Kick-off Dachsanierung', starts: '2026-05-19T22:30:00Z', ends: '2026-05-20T00:00:00Z'},
+  {id: 'A-3', title: 'Lieferung Ersatzteile', starts: '2026-05-20T12:00:00+02:00', ends: '2026-05-20T11:00:00Z'},
+  {id: 'A-4', title: 'Wartung Tor 3', starts: '2026-05-21T06:15:00Z', ends: '2026-05-21T08:00:00Z'},
+  {id: 'A-5', title: 'Begehung Parkhaus', starts: '2026-05-27T07:00:00Z', ends: '2026-05-27T09:30:00Z'},
+  {id: 'A-6', title: 'Offener Termin', starts: null, ends: null},
+]
+
+type AppointmentFilter = 'all' | 'today' | 'thisWeek'
+
+// A fixed "today" so the filter does not follow the clock.
+const APPOINTMENTS_TODAY = new Date(2026, 4, 20)
+
+function AppointmentTable() {
+  const [filter, setFilter] = useState<AppointmentFilter>('today')
+  const [rows, setRows] = useState(APPOINTMENTS)
+  const conditions: FilterCondition[] = filter === 'all' ? [] : [{field: 'starts', operator: 'eq', values: [`@${filter}`]}]
+  const shown = applyFilters(rows, APPOINTMENT_FIELDS, conditions, {today: APPOINTMENTS_TODAY, timeZone: 'Europe/Berlin'})
+  return (
+    <UiI18nProvider {...de} timeZone="Europe/Berlin">
+      <div className="flex flex-col gap-3">
+        <SegmentedControl<AppointmentFilter>
+          size="xs"
+          className="self-start"
+          aria-label="Beginn"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            {value: 'all', label: 'Alle'},
+            {value: 'today', label: 'Heute'},
+            {value: 'thisWeek', label: 'Diese Woche'},
+          ]}
+        />
+        <DataTable<Appointment>
+          fields={APPOINTMENT_FIELDS}
+          rows={shown}
+          getRowId={row => row.id}
+          sort={[{field: 'starts', direction: 'asc'}]}
+          onCellCommit={({row, value}) => setRows(current => current.map(entry => (entry.id === row.id ? {...entry, starts: value as string | null} : entry)))}
+        />
+      </div>
+    </UiI18nProvider>
+  )
+}
+
+/**
+ * A `datetime` column in the zone of the provider (Europe/Berlin), the end in the zone of its field (New York). The
+ * filter "today" takes the whole day of 20 May in Berlin: 00:30 on the 20th is in, 23:30 on the 19th is not, though
+ * both are the 19th in UTC. A cell edits day and time; Tab moves from the day to the time.
+ */
+export const DateTimeColumn: Story = {
+  render: () => <AppointmentTable />,
+}
+
+/** Grouped by a `datetime` field: one group per day in the display zone. */
+export const DateTimeGroupedByDay: Story = {
+  render: () => (
+    <UiI18nProvider {...de} timeZone="Europe/Berlin">
+      <DataTable<Appointment> fields={APPOINTMENT_FIELDS} rows={APPOINTMENTS} getRowId={row => row.id} grouping="starts" sort={[{field: 'starts', direction: 'asc'}]} />
+    </UiI18nProvider>
+  ),
+}
+
+interface Objective {
+  id: string
+  title: string
+  progress: number | null
+  weight: number | null
+  notes: string
+}
+
+const OBJECTIVE_FIELDS = defineFields<Objective>([
+  {id: 'title', label: 'Objective', type: 'text', primary: true, editable: true, width: 200},
+  {id: 'progress', label: 'Progress', type: 'percent', input: 'slider', display: 'bar', step: 5, editable: true, width: 180},
+  {id: 'weight', label: 'Weight', type: 'number', input: 'rating', editable: true, width: 140},
+  {id: 'notes', label: 'Notes', type: 'text', multiline: true, wrap: 2, editable: true, width: 260},
+])
+
+const OBJECTIVES: Objective[] = [
+  {id: 'o-1', title: 'Migrate the archive', progress: 0.35, weight: 4, notes: 'Export done.\nImport waits for the new schema.'},
+  {id: 'o-2', title: 'Train the support team', progress: 1, weight: 2, notes: 'Two sessions held.'},
+  {id: 'o-3', title: 'Retire the old portal', progress: 0.8, weight: 5, notes: 'Redirects in place.\nDNS in two weeks.'},
+]
+
+function ObjectiveTable() {
+  const [rows, setRows] = useState(OBJECTIVES)
+  return (
+    <DataTable<Objective>
+      fields={OBJECTIVE_FIELDS}
+      rows={rows}
+      getRowId={row => row.id}
+      onCellCommit={({row, field, value}) => setRows(current => current.map(entry => (entry.id === row.id ? {...entry, [field.id]: value} : entry)))}
+    />
+  )
+}
+
+/**
+ * Editing a slider, a rating and a text of several lines in the cell. Enter opens; a slider moves under the arrow keys and saves
+ * on Enter or when the pointer lets go, a rating saves a click at once, the text area breaks lines on Enter and saves on Cmd+Enter.
+ * A typed character opens only the text.
+ */
+export const EditingSliderRatingLines: Story = {
+  name: 'Editing a slider, a rating, several lines',
+  render: () => <ObjectiveTable />,
 }

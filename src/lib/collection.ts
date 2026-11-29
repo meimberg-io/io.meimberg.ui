@@ -121,6 +121,7 @@ export const FILTER_OPERATORS: Record<FieldType, readonly FilterOperator[]> = {
   percent: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'empty', 'notEmpty'],
   duration: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'empty', 'notEmpty'],
   date: ['between', 'eq', 'lt', 'lte', 'gt', 'gte', 'empty', 'notEmpty'],
+  datetime: ['between', 'eq', 'lt', 'lte', 'gt', 'gte', 'empty', 'notEmpty'],
   month: ['eq', 'lt', 'lte', 'gt', 'gte', 'between', 'empty', 'notEmpty'],
   time: ['eq', 'lt', 'lte', 'gt', 'gte', 'between', 'empty', 'notEmpty'],
   dateRange: ['empty', 'notEmpty'],
