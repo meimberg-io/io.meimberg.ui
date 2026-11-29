@@ -152,7 +152,7 @@ Fasst Kennzahlen und Ausschnitte zusammen.
 
 ### ST-07 Arbeitsfläche
 
-Erklärte Ausnahme für Editoren, Zeichenflächen, Regel-Baukästen und Auswertungen mit frei wählbaren Achsen. Der Rahmen und ein Seitenkopf sind fest, der Inhalt ist frei. Jede Nutzung wird im Abgleich der Anwendung einzeln genannt. So bleibt sichtbar, wie viel einer Anwendung außerhalb des Katalogs liegt.
+Erklärte Ausnahme für Editoren, Zeichenflächen, Regel-Baukästen und Auswertungen mit frei wählbaren Achsen. Der Rahmen und ein Seitenkopf sind fest, der Inhalt ist frei. Jede Nutzung wird im Abgleich der Anwendung einzeln genannt. So bleibt sichtbar, wie viel einer Anwendung außerhalb des Katalogs liegt. In `@meimberg/ui` ist eine Arbeitsfläche eine `Page` mit eigenen Bereichen; eigene Tasten meldet sie mit `useShortcuts` an.
 
 ### ST-08 Inhaltsseite
 

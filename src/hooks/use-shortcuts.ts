@@ -51,7 +51,7 @@ export function useShortcutScope(content: () => ShortcutScopeContent, {ref, enab
 }
 
 /**
- * Keys of the app's own, e.g. on a `WorkspacePage`: each runs while its scope is in front and the shortcut
+ * Keys of the app's own, e.g. on a page of its own built on `Page`: each runs while its scope is in front and the shortcut
  * overview lists it. A key without Cmd, Ctrl or Alt does not run while the focus is in a text field or a menu.
  */
 export function useShortcuts(shortcuts: readonly Shortcut[], options?: ShortcutScopeOptions): void {

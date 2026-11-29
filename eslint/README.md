@@ -1,0 +1,9 @@
+---
+validity: living
+---
+
+# eslint
+
+Die ESLint-Regeln für Anwendungen unter `@meimberg/ui/eslint`, ohne Build-Schritt. `index.mjs` exportiert die Listen für `no-restricted-imports` und `no-restricted-syntax`, das Plugin `plugin` mit den eigenen Regeln (`meimberg/<regel>`), die Konfigurationsblöcke `recommended`, `pageComposition`, `serverComponentRules`, `motionRules`, `colorRules`, `listRules` und `zoneRules`. Je Regel liegt ein Test `<regel>.test.mjs` daneben, `config-blocks.test.mjs` prüft die Blöcke.
+
+Ändern: Eine Regel kommt mit ihrem Test, mit ihrer Zeile im README unter „ESLint-Regeln für Apps“ und mit ihrer Zeile im Konzept unter „Durchsetzung“. Das Repository wendet sie in `eslint.config.mjs` an: Bewegung, Ton und Zahlformat auf `src/`, die Listen- und Zonenregeln auf `src/examples/`.

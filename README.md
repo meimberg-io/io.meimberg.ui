@@ -6,7 +6,7 @@ Produktneutrales Design-System (Komponenten) auf Basis von `@meimberg/ui/tokens`
 
 ## Struktur
 
-Sieben Ebenen, geschnitten nach **Zusammensetzung**: Die Ebene eines Bausteins folgt daraus, woraus er gebaut ist, nicht aus seiner Bindung an Daten (Entscheidung `E-07` im [Konzept](docs/v4-konzept.md#e-07-ebenen)). Was eine Maske daraus macht, legt der [Pattern-Katalog](docs/patterns/katalog.md) fest.
+Sieben Ebenen, geschnitten nach der **Rolle** eines Bausteins nach Atomic Design, nicht nach seiner Bindung an Daten (Entscheidung `E-07` im [Konzept](docs/v4-konzept.md#e-07-ebenen)). Was eine Maske daraus macht, legt der [Pattern-Katalog](docs/patterns/katalog.md) fest.
 
 | Ebene | Ordner | Regel | Inhalt |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ Sieben Ebenen, geschnitten nach **Zusammensetzung**: Die Ebene eines Bausteins f
 | Organisms | `src/organisms/` | Ein eigenständiger Bereich aus Atoms, Molecules und Organisms, etwa das ganze Formular | `Form`, `TileGrid`, `FormSection`, `RecordFields`, `RichTextField`, `IconPicker`, `MetaRow`, `PageHeader`, `FormDialog`, `ActionInputDialog`, `ActionInputForm`, `DataTable`, `RowList`, `CollectionTable`, `CollectionList`, `CollectionTiles`, `CollectionSection`, `Toolbar`, `DisplayMenu`, `BulkActionBar`, `ListAside`, `RecordRows`, `RecordHistory`, `DetailPanel`, `Dashlet`, `AppSidebar`, `CommandPalette`, `ShortcutOverview`, `IconUploadCropDialog`, `markdown-editor`, … |
 | Templates | `src/templates/` | Rahmen, Seitentypen und die Zustände einer Route | `AppShell`, `SubNavLayout`, `Page`, `ListPage`, `ListPageSkeleton`, `ListDetailPage`, `RecordPage`, `FormPage`, `SingleCardPage`, `NotFoundState`, `NoAccessState`, `RouteErrorState` |
 
-Im Storybook stehen die Ebenen in dieser Reihenfolge von „01 Tokens" bis „07 Templates", die Beispiele unter „08 Beispiele". Bausteine, deren Zusammensetzung von der Regel abweicht, stehen mit dem Grund im Konzept unter „Zuordnung alt nach neu".
+Im Storybook stehen die Ebenen in dieser Reihenfolge von „01 Tokens" bis „07 Templates", die Beispiele unter „08 Beispiele". Wohin ein Baustein aus v3 umgezogen ist, steht im Konzept unter „Zuordnung alt nach neu".
 
 `src/ui/` ist keine Ebene. Dort liegen nur die unveränderten shadcn- und Radix-Primitives (Dialog, Popover, Sheet, Sidebar, Card, …). Eigenbauten liegen nie dort; Abweichungen von Upstream stehen unter „Vendor-Änderungen".
 
@@ -49,7 +49,7 @@ Voraussetzungen: Next.js (App Router), React 19, Tailwind CSS v4. Eine lauffähi
 ```jsonc
 // package.json der App
 "dependencies": {
-  "@meimberg/ui": "github:meimberg-io/io.meimberg.ui#v1.3.0",
+  "@meimberg/ui": "github:meimberg-io/io.meimberg.ui#vX.Y.Z", // Tag eines Release
   "next-themes": "^0.4.6",
   "sonner": "^1.7.4",
   "react-hook-form": "^7.61",
@@ -254,7 +254,7 @@ Die Label-Typen heißen `<Komponente>Labels` (z. B. `DatePickerLabels`), der Ges
 
 ## Felder, Formate, Aktionen, Tabelle
 
-**Felddefinition.** Eine Sammlung beschreibt ihre Felder einmal mit `defineFields`. Aus derselben Definition entstehen die Tabellenspalte und, mit den folgenden Scheiben von v4, Filter, Eigenschaftsfeld und Formularfeld. Das Modul enthält nur Daten und Typen und lässt sich auf dem Server wie im Client importieren. Wie ein Feld an einer Stelle aussieht, wird dort gesetzt, in der Tabelle über `cells`.
+**Felddefinition.** Eine Sammlung beschreibt ihre Felder einmal mit `defineFields`. Aus derselben Definition entstehen Tabellenspalte, Filter, Gruppierung, Suche, Eigenschaftsfeld und Formularfeld. Das Modul enthält nur Daten und Typen und lässt sich auf dem Server wie im Client importieren. Wie ein Feld an einer Stelle aussieht, wird dort gesetzt, in der Tabelle über `cells`.
 
 ```ts
 import {defineFields} from '@meimberg/ui'
@@ -777,13 +777,13 @@ Ein `CommandRecord` hat `id`, `label`, wahlweise `description`, `icon`, `group` 
 
 **Übersicht der Kürzel.** `?` öffnet `ShortcutOverview`. Sie listet die Tasten, die dort gelten, wo der Fokus steht, in drei Gruppen: „Diese Seite" mit den festen Tasten des Seitentyps, „Aktionen" mit den Kürzeln der Anwendung und „Allgemein". Eine Taste, die zwei Bereiche nennen, steht einmal, als die, die gewinnt.
 
-**Eigene Tasten.** Wo kein Seitentyp passt, etwa auf einer `WorkspacePage`, meldet `useShortcuts(shortcuts, {ref})` eigene Tasten an: Jedes `Shortcut` hat `id`, `shortcut`, `label`, wahlweise `group`, `run` (gibt es `false` zurück, geht die Taste weiter), `disabled`, `repeat` und `whileTyping` (gilt die Taste auch beim Tippen; Vorgabe: ja mit Cmd, Strg oder Alt, sonst nein). Ein Eintrag ohne `run` steht nur in der Übersicht, für eine Taste, die ein Bedienelement selbst behandelt. `useActionShortcuts(actions, {ref, label})` macht dasselbe für Aktionen eines eigenen Bereichs und bietet sie in der Palette unter `label` an; die Knöpfe des Bereichs tragen `data-action-id`, wie `ActionButton` es setzt. `ref` ist das Element des Bereichs; ohne `ref` gehört der Bereich zum ganzen Dokument. `Kbd` zeigt ein Kürzel als Tastenkappen in der Schreibweise der Plattform; `formatShortcut`, `shortcutKeys`, `ariaKeyShortcuts`, `parseShortcut` und `matchesShortcut` sind die reinen Funktionen dazu.
+**Eigene Tasten.** Wo kein Seitentyp passt, etwa auf einer freien Arbeitsfläche aus `Page` mit eigenen Bereichen, meldet `useShortcuts(shortcuts, {ref})` eigene Tasten an: Jedes `Shortcut` hat `id`, `shortcut`, `label`, wahlweise `group`, `run` (gibt es `false` zurück, geht die Taste weiter), `disabled`, `repeat` und `whileTyping` (gilt die Taste auch beim Tippen; Vorgabe: ja mit Cmd, Strg oder Alt, sonst nein). Ein Eintrag ohne `run` steht nur in der Übersicht, für eine Taste, die ein Bedienelement selbst behandelt. `useActionShortcuts(actions, {ref, label})` macht dasselbe für Aktionen eines eigenen Bereichs und bietet sie in der Palette unter `label` an; die Knöpfe des Bereichs tragen `data-action-id`, wie `ActionButton` es setzt. `ref` ist das Element des Bereichs; ohne `ref` gehört der Bereich zum ganzen Dokument. `Kbd` zeigt ein Kürzel als Tastenkappen in der Schreibweise der Plattform; `formatShortcut`, `shortcutKeys`, `ariaKeyShortcuts`, `parseShortcut` und `matchesShortcut` sind die reinen Funktionen dazu.
 
 **Texte.** Die Beschriftungen stehen unter `commandPalette`, `shortcutOverview` und `shortcuts` (was die festen Tasten tun, die Überschriften der Aktionen in der Palette); das deutsche Paket liefert sie.
 
 ## Themes, Dichte, Bewegung
 
-**Theme.** Ein Theme ist eine CSS-Datei, die nach `@meimberg/ui/tokens` importiert wird und die Tokens aus `brand.css` unter einer Klasse auf `<html>` setzt: Farben in Hell und Dunkel, Radius, Schatten und Schriftfamilie. Typo-Skala, Abstände, Dichte und Bewegung gehören zum System und setzt ein Theme nicht. Das neutrale Theme ist die Vorgabe ohne Klasse. `@meimberg/ui/themes/demo` ist ein erfundenes zweites Theme unter `.theme-demo`; es setzt jeden Farb-Token, nutzt halbtransparente Linien und dient als Vorlage. Die Screenshot-Vergleiche rendern Organisms und Templates zusätzlich darin, damit auffällt, wenn eine Komponente einen Token umgeht. Marken-Themes gehören zur jeweiligen Anwendung und nicht in dieses Repository.
+**Theme.** Ein Theme ist eine CSS-Datei, die nach `@meimberg/ui/tokens` importiert wird und die Tokens aus `brand.css` unter einer Klasse auf `<html>` setzt; welche Tokens das sind, steht unter „4. Eigene Marke und Produkt-Tokens“. Das neutrale Theme ist die Vorgabe ohne Klasse. `@meimberg/ui/themes/demo` ist ein erfundenes zweites Theme unter `.theme-demo`; es setzt jeden Farb-Token, nutzt halbtransparente Linien und dient als Vorlage. Die Screenshot-Vergleiche rendern Organisms und Templates zusätzlich darin, damit auffällt, wenn eine Komponente einen Token umgeht. Marken-Themes gehören zur jeweiligen Anwendung und nicht in dieses Repository.
 
 **Dichte.** Zwei Stufen, bequem und dicht. `data-density="compact"` an einem beliebigen Element schaltet alles darin um, `data-density="comfortable"` schaltet innerhalb zurück. Die Stufe verschiebt Rollen auf eine vorhandene Größe und erzeugt keine Zwischengrößen: Feld und Zeile gehen von 40 auf 32 px. Eine ausdrücklich gesetzte `size` bleibt.
 
