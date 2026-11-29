@@ -11,6 +11,7 @@ import {Slot, Slottable} from '@radix-ui/react-slot'
 import {cva} from 'class-variance-authority'
 import {cn} from '../lib/cn'
 import {CONTROL_SIZE, type ControlSize, type IconComponent, type Tone} from '../lib/variants'
+import {Spinner} from '../particles/Spinner'
 
 export type ButtonTone = Extract<Tone, 'primary' | 'neutral' | 'success' | 'destructive'>
 export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'link'
@@ -76,7 +77,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: ControlSize
   /** Führendes Icon; der Button setzt die Größe. */
   icon?: IconComponent
-  /** Laufende Aktion: `aria-busy`, Klicks ignoriert, Icon dreht. */
+  /** Running action: `aria-busy`, clicks ignored, a `Spinner` in place of the icon. */
   busy?: boolean
   /** Rendert das einzige Kind (z. B. einen Link) mit Button-Optik. */
   asChild?: boolean
@@ -111,7 +112,7 @@ export function Button({
       onClick={handleClick}
       {...rest}
     >
-      {IconCmp && <IconCmp aria-hidden className={cn(busy && 'animate-spin')} />}
+      {IconCmp && (busy ? <Spinner /> : <IconCmp aria-hidden />)}
       <Slottable>{children}</Slottable>
     </Comp>
   )

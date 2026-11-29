@@ -68,14 +68,14 @@ import {cn} from '../lib/cn'
 import type {CollectionDensity} from '../lib/collection'
 import {filterPresentationOf, isSearchableField} from '../lib/fields'
 import {formatNumber} from '../lib/format'
-import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
-import {ActionMenu} from '../molecules/ActionMenu'
+import {ActionButton, type ActionLinkComponent} from '../atoms/ActionButton'
+import {ActionMenu} from '../atoms/ActionMenu'
 import {ChevronDown, PanelRight, SlidersHorizontal} from '../particles/icons'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger} from '../ui/sheet'
 import {DisplayMenu, type DisplayOption, type DisplayViewType} from './DisplayMenu'
-import {FilterChips} from './FilterChips'
-import {FilterControl, FilterMenu} from './FilterMenu'
+import {FilterChips} from '../molecules/FilterChips'
+import {FilterControl, FilterMenu} from '../molecules/FilterMenu'
 
 export type {ToolbarLabels}
 

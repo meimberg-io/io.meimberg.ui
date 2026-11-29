@@ -8,14 +8,14 @@ import {defineFields, type FieldOption} from '../lib/fields'
 import type {FieldAction, FormSaveResult} from '../lib/form'
 import type {RecordSave} from '../lib/record-components'
 import {Bot, Check, Cog, Factory, Plus} from '../particles/icons'
-import {Form} from './Form'
+import {Form} from '../organisms/Form'
 import {FormErrorSummary} from './FormErrorSummary'
 import {RecordField} from './RecordField'
-import {RecordFields} from './RecordFields'
+import {RecordFields} from '../organisms/RecordFields'
 import {SaveBar} from './SaveBar'
 
 const meta: Meta<typeof RecordField> = {
-  title: '03 Molecules/RecordField',
+  title: '05 Molecules/RecordField',
   component: RecordField,
   parameters: {layout: 'padded'},
 }

@@ -3,7 +3,7 @@ import {useState} from 'react'
 import {MonthPicker} from './MonthPicker'
 
 const meta: Meta<typeof MonthPicker> = {
-  title: '02 Atoms/MonthPicker',
+  title: '04 Atoms/MonthPicker',
   component: MonthPicker,
   parameters: {
     layout: 'centered',

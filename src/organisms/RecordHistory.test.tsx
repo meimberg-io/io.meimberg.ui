@@ -7,7 +7,7 @@ import {de} from '../i18n/de'
 import {defineFields} from '../lib/fields'
 import type {FormSaveResult} from '../lib/form'
 import type {RecordHistoryEntry} from '../lib/record'
-import {Form} from '../molecules/Form'
+import {Form} from './Form'
 import {RecordHistory} from './RecordHistory'
 
 interface Ticket {

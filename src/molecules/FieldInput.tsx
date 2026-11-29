@@ -33,16 +33,16 @@
 
 import {lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
 import {Avatar} from '../atoms/Avatar'
-import {BadgeDot} from '../atoms/Badge'
+import {BadgeDot} from '../particles/BadgeDot'
 import {Button} from '../atoms/Button'
 import {Checkbox} from '../atoms/Checkbox'
 import {Combobox, type ComboboxItem} from '../atoms/Combobox'
 import {CurrencyField} from '../atoms/CurrencyField'
 import {DatePicker} from '../atoms/DatePicker'
 import {DateRangePicker} from '../atoms/DateRangePicker'
-import {DateTimePicker} from '../atoms/DateTimePicker'
+import {DateTimePicker} from './DateTimePicker'
 import {DurationField} from '../atoms/DurationField'
-import {FileField} from '../atoms/FileField'
+import {FileField} from './FileField'
 import {IconButton} from '../atoms/IconButton'
 import {ChipButton, ChipText} from '../internal/field-chip'
 import {MonthPicker} from '../atoms/MonthPicker'
@@ -52,14 +52,14 @@ import {PercentField} from '../atoms/PercentField'
 import {SegmentedControl} from '../atoms/SegmentedControl'
 import {Select} from '../atoms/Select'
 import {Switch} from '../atoms/Switch'
-import {TagInput} from '../atoms/TagInput'
+import {TagInput} from './TagInput'
 import {TextField} from '../atoms/TextField'
 import {TimeField} from '../atoms/TimeField'
 import {WeightDots, type WeightDotsLabels} from '../atoms/WeightDots'
 import {useCreatedOptions, useFieldOptionLoads, useLoadedOptions, useRecordFormContext} from '../hooks/form-context'
 import {useLabels, useUiLocale, useUiTimeZone} from '../i18n/context'
 import {editorKindOf} from '../internal/data-table/cell-edit'
-import {contextKeyOf, namesUnknownOption, type FieldOptionLoads} from '../internal/field-option-loads'
+import {contextKeyOf, namesUnknownOption, withCreatedOptions, type FieldOptionLoads} from '../internal/field-option-loads'
 import {FieldStepInput, isStepInput} from '../internal/field-step-input'
 import {useFocusLeave} from '../internal/focus-leave'
 import {fillLabel} from '../internal/collection/labels'
@@ -109,12 +109,12 @@ import {
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Skeleton} from '../ui/skeleton'
 import {AddIcon, CalendarCheck, CalendarDays, Check, Clock, CloseIcon, Eye, EyeOff, RotateCcw} from '../particles/icons'
-import {ActionMenu} from './ActionMenu'
-import {useFormFieldId, useFormFieldLabelId} from './FormField'
+import {ActionMenu} from '../atoms/ActionMenu'
+import {useFormFieldId, useFormFieldLabelId} from '../hooks/form-field-context'
 
 export type {FieldActionsLabels, FieldActionsProps, FieldInputLabels, FieldInputProps} from '../lib/record-components'
 
-const RichTextField = lazy(() => import('./RichTextField').then(module => ({default: module.RichTextField})))
+const RichTextField = lazy(() => import('../organisms/RichTextField').then(module => ({default: module.RichTextField})))
 
 // --- When an input commits -----------------------------------------------------
 
@@ -296,14 +296,6 @@ function useOptionLoader<Row>(field: FieldDefinition<Row>, name: string, value: 
 /** `now` of the field's actions: `today` on a date or month, the current moment on a time and a date with time. */
 export function fieldActionNow<Row>(field: FieldDefinition<Row>, today: Date | undefined): (() => Date) | undefined {
   return today === undefined || field.type === 'time' || field.type === 'datetime' ? undefined : () => today
-}
-
-/** `field` with the options it created through `create` or loaded through `loadOptionsFor`, so its values read by their labels. */
-export function withCreatedOptions<Row>(field: FieldDefinition<Row>, created: readonly FieldOption[]): FieldDefinition<Row> {
-  if ((field.type !== 'multiSelect' && field.type !== 'select') || created.length === 0) return field
-  const known = new Set(field.options.map(option => option.value))
-  const extra = created.filter(option => !known.has(option.value))
-  return extra.length === 0 ? field : {...field, options: [...field.options, ...extra]}
 }
 
 const defaultInputLabels: FieldInputLabels = {

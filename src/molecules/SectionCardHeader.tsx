@@ -2,7 +2,7 @@
 // Aktionen rechts, als Daten wie im Seitenkopf (E-08).
 //
 // Title-Größen-Variants:
-//   - `heading-3` (Default) — Sections in einer DashboardCard.
+//   - `heading-3` (default) — sections in a card (`ui/card`).
 //   - `base` — eingebettete Sections ohne eigene Card.
 //
 // Page-Title (heading-1) gehört in <PageHeader>, nicht hier.
@@ -10,8 +10,8 @@
 import type {HTMLAttributes, ReactNode} from 'react'
 import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
-import {ActionButton, type ActionLinkComponent} from './ActionButton'
-import {ActionMenu} from './ActionMenu'
+import {ActionButton, type ActionLinkComponent} from '../atoms/ActionButton'
+import {ActionMenu} from '../atoms/ActionMenu'
 
 const TITLE_CLASSES = {
   'heading-3': 'heading-3 text-foreground',
@@ -30,7 +30,7 @@ export interface SectionCardHeaderProps
   /**
    * Title-Größen-Variante.
    * - `heading-3` (Default): `heading-3 text-foreground` — Standard für
-   *   Section-Header in einer DashboardCard.
+   *   section headers in a card.
    * - `base`: `text-base font-semibold text-foreground` — kompakter, für
    *   eingebettete Sections ohne eigene Card.
    */

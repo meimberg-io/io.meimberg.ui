@@ -4,11 +4,11 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {defineFields} from '../lib/fields'
 import {CollectionBreakdown} from './CollectionBreakdown'
-import {ViewTabs} from './ViewTabs'
+import {ViewTabs} from '../molecules/ViewTabs'
 import {serviceRequestFields, serviceRequests, StoryCollection, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
 const meta: Meta<typeof CollectionBreakdown> = {
-  title: '04 Organisms/CollectionBreakdown',
+  title: '06 Organisms/CollectionBreakdown',
   component: CollectionBreakdown,
   parameters: {layout: 'padded'},
 }

@@ -6,7 +6,7 @@
 // A failed load is not kept as a result: the next request loads again. An
 // aborted load leaves no trace.
 
-import type {FieldOption} from '../lib/fields'
+import type {FieldDefinition, FieldOption} from '../lib/fields'
 import type {FieldOptionsStatus} from '../lib/record-components'
 
 interface LoadEntry {
@@ -142,4 +142,12 @@ export class FieldOptionLoads {
     this.version += 1
     for (const listener of [...this.listeners]) listener()
   }
+}
+
+/** `field` with the options it created through `create` or loaded through `loadOptionsFor`, so its values read by their labels. */
+export function withCreatedOptions<Row>(field: FieldDefinition<Row>, created: readonly FieldOption[]): FieldDefinition<Row> {
+  if ((field.type !== 'multiSelect' && field.type !== 'select') || created.length === 0) return field
+  const known = new Set(field.options.map(option => option.value))
+  const extra = created.filter(option => !known.has(option.value))
+  return extra.length === 0 ? field : {...field, options: [...field.options, ...extra]}
 }

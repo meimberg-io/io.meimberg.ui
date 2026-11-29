@@ -11,7 +11,7 @@ import {defineFields} from '../lib/fields'
 import {STORY_TODAY, StoryCollection, serviceRequestFields, serviceRequests, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
 const meta: Meta<typeof CollectionTable> = {
-  title: '04 Organisms/CollectionTable',
+  title: '06 Organisms/CollectionTable',
   component: CollectionTable,
   parameters: {layout: 'padded'},
 }

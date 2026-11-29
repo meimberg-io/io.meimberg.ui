@@ -10,10 +10,10 @@ import {renderWithUi} from '../testing'
 import {defineFields, type FieldDefinition, type FieldOption} from '../lib/fields'
 import type {FieldEntry} from '../lib/form'
 import type {RecordForm, RecordSave} from '../lib/record-components'
-import {Form} from '../molecules/Form'
+import {Form} from '../organisms/Form'
 import {RecordFieldScope} from '../molecules/RecordField'
-import {RecordFields} from '../molecules/RecordFields'
-import {RecordValue} from '../molecules/RecordValue'
+import {RecordFields} from '../organisms/RecordFields'
+import {RecordValue} from '../atoms/RecordValue'
 import {useRecordForm} from './use-record-form'
 
 type Values = Record<string, unknown>

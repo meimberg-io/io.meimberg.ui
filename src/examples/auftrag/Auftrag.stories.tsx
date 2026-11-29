@@ -8,7 +8,7 @@ import {Auftrag} from './Auftrag'
 import {orderWithFaultyPositions} from './data'
 
 const meta: Meta<typeof Auftrag> = {
-  title: '06 Beispiele/Auftrag',
+  title: '08 Beispiele/Auftrag',
   component: Auftrag,
   parameters: {layout: 'fullscreen'},
 }

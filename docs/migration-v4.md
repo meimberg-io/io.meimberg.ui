@@ -280,3 +280,40 @@ Die Angaben eines Datensatzes in Zeile, Kachel und Kopf sind Beschreibungen stat
 | `SelectableTile` hat als Props eine Vereinigung: mit `onClick` ein Schalter, mit `href` ein Verweis (`aria-current="page"` für `active`). Story-Typen mit `StoryObj<typeof meta>` brauchen bei einer solchen Komponente `StoryObj` ohne Typ. | Nichts zu tun für Kacheln mit `onClick`. Eigene Umschalter aus Pills durch `SelectableTile href` ersetzen. |
 
 Neu ohne Bruch: `KpiTile href` (die ganze Kachel ist ein Verweis, eine Kachel filtert oder verweist), `Dashlet` als Behälter für die Karten einer Übersichtsseite mit Kopf aus `title`, `count`, `description`, `meta`, `actions`, `allHref`, mit `loading`, `empty` und `flush`, neue Labels `dashlet.showAll` und `dashlet.loading`. Pulse stellt seine Dashlets von Vendor-`Card`, `DashboardCard` mit `SectionCardHeader` und eigenen Köpfen darauf um.
+
+## Ebenen (`S-08`)
+
+Die Bausteine liegen nach der Regel aus `E-07` in sieben Ebenen, siehe [Konzept](v4-konzept.md#ebenen). Das Root-Barrel `@meimberg/ui` exportiert dieselben Namen wie vorher, bis auf die vier entfallenen Bausteine; `@meimberg/ui/ui/*`, `@meimberg/ui/icons`, `@meimberg/ui/tokens` und `@meimberg/ui/themes/demo` bleiben. Eine Anwendung, die nur aus diesen Pfaden importiert, stellt nur die Zeilen unten um.
+
+### Unterpfade
+
+| Bisher | Künftig | Anmerkung |
+| --- | --- | --- |
+| `@meimberg/ui/atoms/icons` | `@meimberg/ui/icons` | Entfällt ohne Weiterleitung. Pulse importiert die Icons heute über diesen Pfad. |
+| `@meimberg/ui/molecules/rich-text-field` | `@meimberg/ui/organisms/rich-text-field` | Entfällt ohne Weiterleitung; `RichTextField` ist ein Organism. |
+| `@meimberg/ui/molecules/markdown-renderer` | `@meimberg/ui/atoms/markdown-renderer` | Der alte Pfad entfällt. |
+| `@meimberg/ui/molecules/icon-picker` | `@meimberg/ui/organisms/icon-picker` | Der alte Pfad entfällt. |
+| `@meimberg/ui/tokens` | `@meimberg/ui/tokens` | Unverändert; zeigt auf `src/tokens/index.css`. |
+
+### Entfallene Bausteine
+
+| Baustein | Ersatz | Umstellung |
+| --- | --- | --- |
+| `ItemActionsMenu` (Labels `itemActionsMenu`) | `ActionMenu` | Die Einträge als `Action[]` an `actions`; in einer Zeile oder Kachel gehören sie in `rowActions`. |
+| `DetailField` | `RecordField` mit `readOnly` | `<DetailField label="Erstellt">…</DetailField>` → ein Feld mit `readOnly` in `RecordFields layout="inline"`, ein nicht gespeicherter Wert als Feld mit `value: row => …`. Beide stehen in denselben Spalten. |
+| `DetailDialogWrapper` (`detail-dialog-wrapper`) | `DetailPanel` neben der Liste, `FormDialog` als Dialog | `FormDialog` nimmt `form` und `titleField` wie bisher der Wrapper; die Breite steht in `size` (`sm` bis `xl`), das Icon in `icon` mit `iconTone`, die Zeile über dem Titel in `caption`, ein passiver Teil am Ende der Titelzeile in `headerEnd`. |
+| `DashboardCard` | `Dashlet` | `<DashboardCard><SectionCardHeader title="Heute" actions={…} />…</DashboardCard>` → `<Dashlet title="Heute" actions={…}>…</Dashlet>`; eine Fläche ohne Kopf bleibt `Card` aus `@meimberg/ui/ui/card`. Die Lint-Meldung zum Inline-Card-Frame nennt jetzt `Dashlet` und `Card`. |
+
+### Themes und Tokens
+
+| Bruch | Umstellung |
+| --- | --- |
+| Ein Theme setzt nur noch die Tokens aus `brand.css`: Farben in Hell und Dunkel, `--radius`, `--elev-*` und die Schriftfamilie. Die Typo-Skala (`--type-*`) gehört zum System. | Ein eigenes Theme, das `--type-*` überschreibt, nimmt diese Zeilen heraus. Das Demo-Theme setzt seine Überschriften nicht mehr eigen. |
+
+### Weiteres
+
+- `BadgeDot` hat eine eigene Datei; der Export aus `@meimberg/ui` bleibt.
+- `Spinner` ist neu als Particle. `Button` und `IconButton` zeigen bei `busy` den Spinner an Stelle des Icons, statt das eigene Icon zu drehen.
+- Die Lint-Regel `no-own-buttons-in-zones` prüft `meta` an den Seitenköpfen und `status` an `DetailPanel` nicht mehr: Beide nehmen seit `S-07` Einträge einer `MetaRow` und keine Elemente.
+- Story-Titel im Storybook der Bibliothek beginnen jetzt mit „01 Tokens“ bis „08 Beispiele“; ein Verweis auf eine Story der Bibliothek ändert seine Kennung, etwa `06-beispiele-ticket--ticket` zu `08-beispiele-ticket--ticket`.
+- `meimberg-ui-check-stories` prüft ohne `--layers` jetzt auch den Ordner `layout/`.

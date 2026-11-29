@@ -14,6 +14,7 @@ import {Slot} from '@radix-ui/react-slot'
 import {cva} from 'class-variance-authority'
 import {cn} from '../lib/cn'
 import {CONTROL_SIZE, type ControlSize, type Tone} from '../lib/variants'
+import {Spinner} from '../particles/Spinner'
 
 export type IconButtonVariant = 'quiet' | 'ghost' | 'outline' | 'solid'
 export type IconButtonTone = Extract<Tone, 'neutral' | 'primary' | 'success' | 'warning' | 'destructive'>
@@ -100,7 +101,7 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
    * `data-state="on"`).
    */
   pressed?: boolean
-  /** Laufende Aktion: `aria-busy`, Klicks ignoriert, Icon dreht. */
+  /** Running action: `aria-busy`, clicks ignored, a `Spinner` in place of the icon. */
   busy?: boolean
   /** Rendert das einzige Kind (z. B. einen Link) mit IconButton-Optik. */
   asChild?: boolean
@@ -118,6 +119,7 @@ export function IconButton({
   type = 'button',
   className,
   onClick,
+  children,
   ...rest
 }: IconButtonProps) {
   const Comp = asChild ? Slot : 'button'
@@ -130,7 +132,6 @@ export function IconButton({
       type={asChild ? undefined : type}
       className={cn(
         iconButtonCva({variant, tone, size, shape, pressed: pressed ?? false}),
-        busy && '[&_svg]:animate-spin',
         className,
       )}
       aria-pressed={isToggle ? pressed : undefined}
@@ -139,6 +140,8 @@ export function IconButton({
       data-busy={busy || undefined}
       onClick={handleClick}
       {...rest}
-    />
+    >
+      {busy && !asChild ? <Spinner /> : children}
+    </Comp>
   )
 }

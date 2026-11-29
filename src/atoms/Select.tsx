@@ -21,7 +21,7 @@ import {createContext, useContext, type ComponentPropsWithoutRef, type ReactNode
 import * as SelectPrimitive from '@radix-ui/react-select'
 import {Check, ChevronDown, X} from '../particles/icons'
 import {Tooltip, TooltipContent, TooltipTrigger} from '../ui/tooltip'
-import {useFormFieldId} from '../molecules/FormField'
+import {useFormFieldId} from '../hooks/form-field-context'
 import {cn} from '../lib/cn'
 import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
 import {CONTROL_SIZE, SHOW_FROM, type Breakpoint, type ControlSize} from '../lib/variants'

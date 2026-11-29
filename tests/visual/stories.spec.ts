@@ -20,7 +20,7 @@ const SCHEMES = ['light', 'dark'] as const
 
 // Compositions also render in the demo theme: that is where a component that
 // ignores a token shows.
-const THEMED_LAYERS = ['04 Organisms/', '05 Templates/']
+const THEMED_LAYERS = ['06 Organisms/', '07 Templates/']
 // Components whose size follows the density tier also render compact.
 const COMPACT_COMPONENTS = new Set([
   'TextField',
@@ -43,7 +43,7 @@ const DEMO_SCHEMES = [
 // The examples are whole pages. Besides the two shots every story gets, each
 // renders in both themes, light and dark, in both density tiers, and once on
 // a narrow screen.
-const EXAMPLES = '06 Beispiele/'
+const EXAMPLES = '08 Beispiele/'
 const EXAMPLE_SCHEMES = [
   {suffix: 'light', theme: 'light'},
   {suffix: 'dark', theme: 'dark'},

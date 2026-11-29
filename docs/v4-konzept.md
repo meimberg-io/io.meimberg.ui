@@ -99,7 +99,7 @@ Die erste Fassung dieses Konzepts sah vor, dass ein Designer die Referenzmasken 
 - **Particles:** das Material der Atoms, ohne Bedienung und ohne eigenen Textzusammenhang: `Icon`, `IconByName`, `Text`, `Heading`, `Logo`, `BadgeDot`, `Spinner`, `Kbd`, `Sparkline`, `PercentBar`, `FormHelpText`.
 - **Atoms:** aus Particles und Vendor gebaut. Ein Atom darf genau ein anderes Atom spezialisieren (gleiche Gestalt, andere Herkunft der Werte), sonst setzt es keine Atoms zusammen.
 - **Molecules:** setzen Atoms zusammen. **Organisms:** setzen Molecules zusammen; ein Formularfeld ist ein Molecule, das ganze Formular ein Organism. **Templates:** unverändert.
-- **Entfallen mit v4:** `ItemActionsMenu` (dafür `ActionMenu`), `DetailField` (dafür `RecordField` lesend), `detail-dialog-wrapper` (dafür `DetailPanel` und `FormDialog`). Die Unterpfade `atoms/icons` und `molecules/rich-text-field` brechen ohne Weiterleitung; das Root-Barrel bleibt.
+- **Entfallen mit v4:** `ItemActionsMenu` (dafür `ActionMenu`), `DetailField` (dafür `RecordField` lesend), `detail-dialog-wrapper` (dafür `DetailPanel` und `FormDialog`), nachgetragen nach der Runde der fehlenden Bausteine `DashboardCard` (dafür `Dashlet`). Die Unterpfade `atoms/icons` und `molecules/rich-text-field` brechen ohne Weiterleitung; das Root-Barrel bleibt.
 
 ### E-08 Der Behälter bestimmt die Form seiner Einträge
 
@@ -125,7 +125,7 @@ Die Bibliothek ist mächtiger als v3, sieht aber aus wie vorher: eine saubere St
 Diese Punkte stehen seit dem 27.11.2026 fest und werden hier nicht neu gestellt.
 
 1. `@meimberg/ui` ist die eine Bibliothek für Anwendungen. Eine Marke bekommt ein Theme und keine eigene Bibliothek.
-2. Die Bibliothek hat fünf Ebenen: `particles`, `atoms`, `molecules`, `organisms`, `templates`.
+2. Die Bibliothek hat fünf Ebenen: `particles`, `atoms`, `molecules`, `organisms`, `templates`. `E-07` stellt am 29.11.2026 Tokens und Layout als eigene Ebenen davor.
 3. Radix bleibt der Unterbau. Dazu kommen TanStack Table für das Grid und react-hook-form mit zod für Formulare.
 4. Maßstab für das Aussehen sind vier Referenzmasken aus zwei bestehenden Anwendungen. Nach `E-02` liegen sie als neutral benannte Beispiel-Stories im Storybook und nicht im Starter; nach `E-06` beurteilt sie kein Designer.
 
@@ -147,34 +147,68 @@ Technische Festlegungen, die aus den Entscheidungen folgen. Sie werden mit dem K
 
 ## Ebenen
 
-| Ebene | Inhalt | Ordner |
-| --- | --- | --- |
-| Particles | Tokens und Grundelemente ohne Bedienung | `src/particles` |
-| Atoms | Ein Bedienelement oder ein Anzeigeelement | `src/atoms` |
-| Molecules | Komposition aus mehreren Elementen | `src/molecules` |
-| Organisms | Große Kompositionen, die eine Zone füllen | `src/organisms` |
-| Templates | Rahmen und Seitentypen | `src/templates` |
+Stand nach `S-08`, nach der Regel aus `E-07`: Die Ebene folgt aus der Zusammensetzung.
 
-`src/ui` bleibt die Ablage der unveränderten Radix- und shadcn-Bausteine und ist keine Ebene.
+| Ebene | Inhalt | Ordner | Storybook |
+| --- | --- | --- | --- |
+| Tokens | Nur CSS, keine Bausteine. `brand.css` hält Farben, Radius, Schatten und Schriftfamilie und ist das Einzige, was ein Theme setzt; `system.css` hält Typo-Skala, benannte Abstände, die Brücke zu Tailwind, Varianten, Animationen, Base und Utilities; dazu `density.css`, `motion.css` und `themes/demo.css`. Einstieg ist `index.css` unter `@meimberg/ui/tokens`. | `src/tokens` | „01 Tokens“ (Stories in `src/foundations`) |
+| Layout | Anordnung ohne Bedienung | `src/layout` | „02 Layout“ |
+| Particles | Material der Atoms, ohne Bedienung und ohne eigenen Textzusammenhang | `src/particles` | „03 Particles“ |
+| Atoms | Aus Particles und Vendor gebaut; ein Atom spezialisiert höchstens ein anderes | `src/atoms` | „04 Atoms“ |
+| Molecules | Setzen Atoms zusammen; ein Formularfeld ist ein Molecule | `src/molecules` | „05 Molecules“ |
+| Organisms | Setzen Molecules zusammen; das ganze Formular ist ein Organism | `src/organisms` | „06 Organisms“ |
+| Templates | Rahmen, Seitentypen und die Zustände einer Route | `src/templates` | „07 Templates“ |
+
+`src/ui` bleibt die Ablage der unveränderten Radix- und shadcn-Bausteine und ist keine Ebene, ebenso `src/internal` mit Teilen ohne eigenen Export. Die Beispiele stehen im Storybook unter „08 Beispiele“. Der Story-Check prüft die Ordner von Layout bis Templates; die Tokens haben keine Komponenten.
 
 ### Zuordnung alt nach neu
 
-Was hier nicht steht, bleibt in seiner Ebene. Das gilt auch für `FormDialog`: Er bleibt ein Organism.
+Was hier nicht steht, bleibt in seiner Ebene. „Bisher“ nennt den Ort in v3, für Bausteine, die erst in v4 entstanden, den Ort vor `S-08`.
 
-| Heute | Künftig | Anmerkung |
+| Bisher | Künftig | Anmerkung |
 | --- | --- | --- |
-| `src/tokens/theme.css` | `src/particles/tokens/` | Aufgeteilt in Farbe, Typografie, Bewegung, Dichte, Themes. Der Import `@meimberg/ui/tokens` bleibt. |
-| `atoms/Icon`, `atoms/IconByName`, `atoms/icons.ts` | `particles/` | Neuer Pfad `@meimberg/ui/icons`. Der alte Pfad `@meimberg/ui/atoms/icons` bleibt als Alias. |
-| `atoms/PageContainer`, `atoms/ScrollableContent` | `particles/` | Layout ohne Bedienung. |
-| neu | `particles/Text`, `Heading`, `Surface`, `Stack`, `Grid`, `Logo` | Ersetzen frei gesetzte Typografie- und Flächenklassen. `Logo` nimmt die Marke der Anwendung auf und bringt keine eigene mit. |
-| `atoms/EditableInlineHeading`, `atoms/EditableSection` | `molecules/` | Beide sind Kompositionen. |
+| `src/tokens/theme.css` | `src/tokens/index.css` mit `brand.css`, `system.css`, `density.css`, `motion.css`, `themes/demo.css` | Der Import `@meimberg/ui/tokens` bleibt. Ein Theme setzt nur noch die Tokens aus `brand.css`; das Demo-Theme setzt keine Typo-Skala mehr. |
+| `atoms/Icon`, `atoms/IconByName`, `atoms/icons.ts` | `particles/` | Pfad `@meimberg/ui/icons`. Der alte Pfad `@meimberg/ui/atoms/icons` entfällt ohne Weiterleitung. |
+| `atoms/PageContainer`, `atoms/ScrollableContent` | `layout/` | Anordnung ohne Bedienung. |
+| neu | `particles/Text`, `Heading`, `Logo`; `layout/Surface`, `Stack`, `Grid` | Ersetzen frei gesetzte Typografie- und Flächenklassen. `Logo` nimmt die Marke der Anwendung auf und bringt keine eigene mit. |
+| `BadgeDot` in `atoms/Badge.tsx` | `particles/BadgeDot` | Eigene Datei, derselbe Export. |
+| drehendes Icon in `Button`, `IconButton`, `FileField`, Tabellenzelle, Titel eines Datensatzes und Zielauswahl | `particles/Spinner` | `busy` zeigt den Spinner an Stelle des Icons. |
+| `atoms/Kbd`, `atoms/Sparkline`, `atoms/PercentBar`, `molecules/FormHelpText` | `particles/` | |
+| `molecules/TileGrid`, `molecules/FormRow` | `layout/` | |
+| `molecules/ActionButton`, `ActionMenu`, `FieldValue`, `RecordValue`, `SelectableTile`, `markdown-renderer` | `atoms/` | Unterpfad `@meimberg/ui/atoms/markdown-renderer`; `molecules/markdown-renderer` entfällt. |
+| `atoms/EditableInlineHeading` | `atoms/` | In `S-01` zu den Molecules gezogen, mit `S-08` zurück. |
+| `atoms/EditableSection` | `molecules/` | Eine Komposition. |
+| `atoms/DateTimePicker`, `FileField`, `TagInput`, `InfoBanner` | `molecules/` | `InfoBanner` setzt `ActionButton`, `ActionMenu` und `IconButton` zusammen. |
+| `organisms/Breadcrumbs`, `UserMenu`, `ViewTabs`, `FilterMenu`, `FilterChips`, `FilterRow`, `ListFooter`, `TargetPicker` | `molecules/` | `FilterMenu` und `TargetPicker` setzen nur Atoms zusammen; `FilterChips` nutzt `FilterControl` aus `FilterMenu`. |
+| `molecules/Form`, `FormSection`, `RecordFields`, `IconPicker`, `RichTextField`, `MetaRow`, `PageHeader` | `organisms/` | Unterpfade `@meimberg/ui/organisms/rich-text-field` (bricht `molecules/rich-text-field`) und `@meimberg/ui/organisms/icon-picker` (bricht `molecules/icon-picker`). `MetaRow` setzt `RecordField` zusammen, `PageHeader` die `MetaRow`. |
+| `organisms/route-error-state`, `NotFoundState`, `NoAccessState` | `templates/` | Stehen mit `standalone` als `SingleCardPage`, also als eigene Seite. |
 | `molecules/FilterBar` | entfällt | Nachfolger ist der Organism `Toolbar`. |
 | `organisms/DataTable` | `organisms/DataTable` auf TanStack Table | Die alte Fassung entfällt. |
 | `organisms/Page`, `organisms/ListPage` | `templates/` | `ListPage` bekommt die Zonen aus `ST-01`. Die alte Fassung mit freien Slots entfällt. |
 | `organisms/AppShell`, `organisms/SubNavLayout` | `templates/` | Rahmen und Unterrahmen. |
 | neu | `templates/ListDetailPage`, `RecordPage`, `FormPage`, `WorkspacePage` | `ST-02`, `ST-03`, `ST-04` und die erklärte Ausnahme `ST-07`. |
+| `molecules/ItemActionsMenu` | entfällt | Nachfolger ist `ActionMenu` mit Aktionen als Daten. |
+| `molecules/DetailField` | entfällt | Nachfolger ist `RecordField` mit `readOnly`, auch in `RecordFields`. |
+| `organisms/detail-dialog-wrapper` (`DetailDialogWrapper`) | entfällt | Nachfolger sind `DetailPanel` und `FormDialog`, der `form` und `titleField` ebenso nimmt. |
+| `molecules/DashboardCard` | entfällt | Nachfolger ist der Organism `Dashlet`; eine freie Fläche bleibt `Card` aus `@meimberg/ui/ui/card`. |
 
-**Die Umsortierung bricht keinen Import.** Pulse importiert aus dem Root-Barrel, aus `@meimberg/ui/atoms/icons` und aus `@meimberg/ui/ui/*`. Alle drei bleiben, ebenso die Unterpfade für Markdown-Editor, Markdown-Renderer und Icon-Auswahl. Der Story-Check und die Storybook-Gliederung bekommen die fünf Ebenen.
+**Abweichungen von der Regel.** Diese Bausteine stehen, wo `E-07` sie nennt oder wo sie standen, obwohl ihre Zusammensetzung etwas anderes ergäbe. Wo eine Abweichung eine Entscheidung braucht, steht sie unter „Offene Punkte aus der Lieferung“.
+
+| Baustein | Ebene | Zusammensetzung | Grund |
+| --- | --- | --- | --- |
+| `ActionButton` | Atom | `Button` oder `IconButton`, dazu die Einträge von `ActionMenu` für eine geteilte Aktion | `E-07` nennt es Atom; es spezialisiert `Button` mit Werten aus einer `Action`. |
+| `EditableInlineHeading` | Atom | `IconButton` und `TextField` | `E-07` nennt es Atom. |
+| `FieldValue` | Atom | `Avatar`, `Badge`, `WeightDots`, `PercentBar` je Feldtyp | `E-07` nennt es Atom; es zeigt einen Wert, je Typ mit einem anderen Atom. |
+| `MultiSelect` | Atom | `Combobox` und `Chip` | Spezialisiert `Combobox`; `Chip` zeigt die gewählten Werte. |
+| `TileGrid` | Layout | `SelectableTile` | `E-07` nennt es Layout. |
+| `FieldInput`, `RecordField` | Molecule | `DateTimePicker`, `FileField`, `TagInput` (Molecules); `RichTextField` (Organism) erst bei einem Feld `richText` nachgeladen | Ein Formularfeld ist nach `E-07` ein Molecule. |
+| `FilterChips` | Molecule | `FilterControl` aus `FilterMenu` (Molecule) | Die Chips eines angehefteten Filters sind dessen Steuerung. |
+| `ListFooter`, `SaveBar` | Molecule | `EmptyState` beziehungsweise `FormActions` (Molecules) | `E-07` nennt `ListFooter` Molecule; `SaveBar` stand dort. |
+| `Form`, `FormSection`, `IconPicker`, `markdown-editor` | Organism | `Form` und `FormSection` setzen keinen Baustein zusammen, `IconPicker` und der Editor nur Atoms | `E-07`: Das ganze Formular ist ein Organism; Editor und Icon-Auswahl standen dort. |
+| `AppSidebar`, `CommandPalette`, `ShortcutOverview`, `BulkActionBar`, `CollectionBreakdown`, `ListAside`, `IconUploadCropDialog` | Organism | Vendor-Bausteine, Particles oder nur Atoms | Standen dort und füllen eine Zone; `E-07` behält `AppSidebar` als Organism, die übrigen folgen ihr. |
+| `Breadcrumbs`, `CollapsibleSection`, `KpiTile`, `FormErrorSummary`, `FormField` | Molecule | Vendor-Bausteine und Particles, keine Atoms | `E-07` nennt `Breadcrumbs` Molecule, die übrigen standen dort. |
+
+**Was bricht.** Das Root-Barrel bleibt, ebenso `@meimberg/ui/ui/*`. Es entfallen die Unterpfade `@meimberg/ui/atoms/icons` (dafür `@meimberg/ui/icons`) und `@meimberg/ui/molecules/rich-text-field` (dafür `@meimberg/ui/organisms/rich-text-field`), die vier Bausteine oben und die Typo-Skala in einem Theme. Einzelheiten und Ersatz stehen in [migration-v4.md](migration-v4.md).
 
 **Slots und freier Inhalt.** `ListPage`, `ListDetailPage`, `RecordPage` und `FormPage` haben nur Slots. `Page` behält freien Inhalt, weil `ST-06 Übersicht` und `ST-08 Inhaltsseite` ihn brauchen; `WorkspacePage` ebenso. Eine Sammlung auf einer `Page` ist damit weiter möglich und wird vom Linter gemeldet, siehe „Durchsetzung".
 
@@ -323,7 +357,7 @@ Stubs der Komponenten gibt es nicht: Der Story-Check verlangt zu jeder `.tsx` in
 | `SaveBar` | Molecule | Speicherleiste des ausdrücklichen Speicherns: geändert, Fehlerzahl, Verwerfen, Speichern. |
 | `useLeaveGuard` | Hook | Fragt bei `beforeunload` und bei Klicks auf Verweise der eigenen Anwendung. |
 | `FieldInput` | Molecule | Eingabe eines Felds nach Typ, gesteuert, ohne Beschriftung; Form `field` oder `chip`. |
-| `RichTextField` | Molecule, Unterpfad `@meimberg/ui/molecules/rich-text-field` | Formatierter Text mit Lese- und Bearbeitungszustand (Lücke 37). |
+| `RichTextField` | Organism (seit `S-08`), Unterpfad `@meimberg/ui/organisms/rich-text-field` | Formatierter Text mit Lese- und Bearbeitungszustand (Lücke 37). |
 | `FileField` | Atom | Dateien mit Liste, Entfernen, Hinzufügen und Ablegen; Hochladen über die Anwendung (Lücke 38). |
 | `TagInput` | Atom | Schlagwörter mit Vorschlägen und neuen Werten (Lücke 39). |
 | `RecordField` | Molecule | Ein Feld aus seiner Definition mit Beschriftung, Wert oder Eingabe, Fehler, Speicherzustand und Aktionen am Rand. |
@@ -443,7 +477,7 @@ const form = useRecordForm({
 
 - **Bewegung.** Tokens für vier Dauern und drei Kurven, dazu benannte Rollen: Rückmeldung auf Zeiger und Druck, Erscheinen und Verschwinden von Menüs und Dialogen, Ein- und Ausfahren von Blättern und Bereichen, Umbau von Layout. Regeln: Bewegt werden nur Deckkraft und Lage. Verschwinden ist schneller als Erscheinen. Nichts im Arbeitsfluss dauert länger als 300 ms. Daten erscheinen ohne Effekt. Die heutigen `duration-*` in den Komponenten weichen den Rollen. `prefers-reduced-motion` bleibt berücksichtigt.
 - **Dichte.** Zwei Stufen, bequem und dicht, als Attribut `data-density` an jedem Bereich setzbar. Die Stufe gehört nach `R-22` zur Ansicht. Die Größenskala mit 26, 32, 36 und 40 px bleibt ohne Zwischengrößen. Dichte verschiebt Rollen auf eine vorhandene Stufe: Feldhöhe und Zeilenhöhe von 40 auf 32 px, dazu engere Zellabstände und Abstände zwischen Abschnitten. Technisch lesen Feld, Zeile und Abschnitt ihre Maße aus Rollen-Tokens. Eine ausdrücklich gesetzte Prop `size` gewinnt. Bequem entspricht den heutigen Maßen.
-- **Themes.** Das neutrale Theme bleibt Vorgabe. Ein Theme ist eine CSS-Datei, die Farben, Radien, Typografie und Schrift setzt, in Hell und Dunkel. Das erfundene Demo-Theme im Storybook wird zum vollwertigen zweiten Theme: dunkel als Ausgangspunkt, halbtransparente Linien, eigene Typografie. Es prüft, dass jeder Baustein einem fremden Theme folgt. Marken-Themes liegen nach `E-02` außerhalb.
+- **Themes.** Das neutrale Theme bleibt Vorgabe. Ein Theme ist eine CSS-Datei, die nach `E-07` nur die Tokens aus `brand.css` setzt: Farben, Radien, Schatten und Schriftfamilie, in Hell und Dunkel. Das erfundene Demo-Theme im Storybook wird zum vollwertigen zweiten Theme: dunkel als Ausgangspunkt, halbtransparente Linien, eigener Radius; seit `S-08` ohne eigene Typo-Skala. Es prüft, dass jeder Baustein einem fremden Theme folgt. Marken-Themes liegen nach `E-02` außerhalb.
 
 **Startwerte:** Die Werte für Dichte, Bewegung, Tabellenschrift und Zustandsfarben setzt v4 selbst und begründet sie in den Token-Dateien. `S-06` prüft sie an den Beispielen noch einmal.
 
@@ -486,7 +520,7 @@ Neue Regeln unter `@meimberg/ui/eslint`. `recommended` setzt sie auf `warn`; `li
 
 ### Referenzmasken
 
-Die Referenzmasken liegen als Beispiel-Stories unter `src/examples/` und erscheinen im Storybook im Abschnitt „06 Beispiele". Jede ist eine vollständige Seite im Rahmen der Anwendung, mit festen erfundenen Daten und festem Tagesdatum.
+Die Referenzmasken liegen als Beispiel-Stories unter `src/examples/` und erscheinen im Storybook im Abschnitt „08 Beispiele". Jede ist eine vollständige Seite im Rahmen der Anwendung, mit festen erfundenen Daten und festem Tagesdatum.
 
 | Beispiel | Seitentyp | Was es prüft |
 | --- | --- | --- |
@@ -534,7 +568,7 @@ Die vier Masken aus der Entscheidung sind Ticketliste, Ticket, Auftragsliste und
 | `S-04` | Datensatz und Formular | Formularzustand mit Prüfung und Bindung der Felder. `FormPage`, `RecordPage`, `ListDetailPage` mit allen Zonen. Bearbeitbare Kind-Zeilen. Beispiele Ticket, Auftrag und „Ticket anlegen", dazu die Vorschau an der Ticketliste. Datensatzseite und Formular im Starter. | Tests für beide Arten zu speichern: je Feld mit Fehlerfall; ausdrücklich mit Speicherleiste, Fehlern vom Server und Abfrage beim Verlassen. Dazu abhängige Felder und Blättern im Listenkontext. Formulare gegen zod 3 und zod 4. | geliefert am 29.11.2026 als `v4.0.0-next.2` |
 | `S-05` | Bedienung | Command-Palette, feste Kürzel der Seitentypen, Listen ohne Maus, Kürzel-Übersicht. | Jedes Beispiel wird in einem Playwright-Test einmal vollständig ohne Maus bedient: filtern, auswählen, Sammelaktion, öffnen, blättern, Feld ändern. | geliefert am 29.11.2026; die Prüfung ohne Maus folgt |
 | `S-07` | Behälter bestimmen Form | Regel aus `E-08`: Schnellfilter ohne Operator, Vorgabe angehefteter Filter, Chip-Familie, Anatomie der Kachel, Rich Text lesend in eigener Fläche, Aktionszonen nur aus Aktionen, Lint-Regeln. | Stories je Behälter mit allen Eintragsarten; Test, dass eine Eingabe der Anwendung die Form des Behälters bekommt. | geliefert am 29.11.2026: Schnellfilter ohne Operator mit Überlauf „Weitere Filter“ und Vorgabe an der Sammlung, Chip-Familie mit Tags als Chip-Feld, Rich Text lesend in eigener Fläche, Feldformen in einer Reihe, Anatomie von Kachel und Zeile, Aktionszonen nur aus Aktionen mit `Action.confirm`, Dialog-Stufen, Kopfleiste als Zone, zwei Lint-Regeln. Dazu geliefert: Meta-Reihe `MetaRow` für Zeile, Kachel und Köpfe (Audit A-13), Zeichen im Gruppenkopf (A-06), `KpiTile href` und `SelectableTile href` (A-22), `Dashlet` (A-48), `InfoBanner.actions` als `Action[]`, Zielauswahl in Gruppen (`reference` mit `groups`, `TargetPicker`), `SingleCardPage` mit `NotFoundState`, `NoAccessState` und `RouteErrorState standalone`, HTML im `MarkdownRenderer` mit gedämpfter Typografie, `loading` und `collapsed` am Platz; Lücken 147–156. |
-| `S-08` | Ebenen | Umsortierung nach `E-07`, Tokens geteilt in Brand und System, Story-Titel, `check-stories`, Changeset major. | `make check` ohne geändertes Verhalten. | offen |
+| `S-08` | Ebenen | Umsortierung nach `E-07`, Tokens geteilt in Brand und System, Story-Titel, `check-stories`, Changeset major. | `make check` ohne geändertes Verhalten. | geliefert am 29.11.2026: Ebenen Tokens und Layout, neue Particles `BadgeDot` und `Spinner`, 131 Dateien verschoben, `ItemActionsMenu`, `DetailField`, `DetailDialogWrapper` und `DashboardCard` entfernt, Storybook von „01 Tokens“ bis „08 Beispiele“, Unterpfade `atoms/icons` und `molecules/rich-text-field` gebrochen; Abweichungen unter „Zuordnung alt nach neu“. |
 | `S-09` | Gestaltung | Schliff nach `E-10`. | Abnahme der Richtung durch den Inhaber vor der Übertragung. | offen |
 | `S-06` | Durchsetzung und Release | Restliche Lint-Regeln mit der Probe an Pulse. Feinschliff an den Referenzmasken. README für v4, Migrationsdokument für Pulse mit der Abdeckung je Maske, Katalog mit aktuellem Stand. v4.0.0 nach dem Release-Ablauf. | Die Beispiele unter `/next/` als Grundlage für die Abnahme durch den Inhaber. Lint-Lauf über Pulse dokumentiert. | offen |
 
@@ -562,6 +596,11 @@ Was beim Umsetzen auffällt und nicht sofort behoben wird, steht hier, bis es er
 | Die Seitenleiste des Vendor-Bausteins schaltet mit Cmd+B oder Strg+B auch, während der Fokus in einem Textfeld oder im Markdown-Editor steht, wo Strg+B fett setzen würde. | `S-05` | Erledigt in `S-05`. `AppShell` schaltet den eigenen Listener der Seitenleiste ab (`keyboardShortcut={false}`) und meldet Cmd+B in der Ablage der Kürzel an, mit `whileTyping: false`: Im Textfeld und im Editor bleibt die Taste beim Feld. |
 | Neue Stories von `S-05` (Command-Palette, Übersicht, `Kbd`) haben noch keine Vergleichsbilder. | `S-05` | Erledigt in `S-05`, aufgenommen samt axe-Liste. Der axe-Lauf fand dabei zwei Fehler der Palette, beide behoben: Lade- und Fehlerzeile der Suche standen in der Listbox, und nach dem Öffnen von Unteraktionen zeigte `aria-activedescendant` auf den Eintrag, der sie geöffnet hatte. Mit der Schrift, die die Vorschau jetzt vor dem Render lädt, messen Ansichts-Tabs und Werkzeugleiste mit der echten Breite; in der schmalen Auftragsliste rückt deshalb „Alle laufenden“ ins Menü „Mehr“ und in „Toolbar › Fits Its Own Width“ ein Icon ins Aktionsmenü. Beide Grenzfälle passten vorher nur, weil mit der schmaleren Ersatzschrift gemessen wurde. |
 | Farbverläufe weichen seit der Umstellung der Farb-Tokens um höchstens eine von 255 Stufen je Kanal ab, weil der Build Farbwerte auf Hex rundet. Flächenfarben sind unverändert. | `S-01` | Kein Handlungsbedarf. |
+| Zu entscheiden: 26 Bausteine stehen anders, als ihre Zusammensetzung nach `E-07` ergäbe, etwa `ActionButton` und `EditableInlineHeading` als Atom aus zwei Atoms, `FieldInput` als Molecule mit nachgeladenem Organism `RichTextField`, `CommandPalette` als Organism ohne Molecule (Tabelle unter „Zuordnung alt nach neu“). | `S-08` | So lassen und die Tabelle als die erklärten Ausnahmen führen. Sonst zöge die Regel streng angewandt etwa `FieldInput`, `RecordField` und `ListFooter` zu den Organisms und `CommandPalette` zu den Atoms. |
+| `@meimberg/ui/molecules/markdown-renderer` und `@meimberg/ui/molecules/icon-picker` zeigten nach `S-08` zunächst weiter auf ihr Atom und ihren Organism. | `S-08` | Entschieden am 29.11.2026: Sie brechen mit v4.0.0 ohne Weiterleitung, damit jeder Unterpfad seine Ebene nennt. |
+| `system.css` hält keine Tokens für die Stapelung (`z-index`); `E-07` nennt „Ebenen“ als Teil des Systems. Die Bausteine setzen die Stapelung mit Tailwind-Klassen wie `z-50`. | `S-08` | In `S-09` Stapel-Tokens einführen, falls der Schliff eigene Ebenen braucht; bis dahin kein Handlungsbedarf. |
+| `pnpm check:record` im Starter scheiterte in einem von sechs Läufen im Schritt der Command-Palette mit `page.waitForURL: Timeout 15000ms exceeded`, die übrigen fünf liefen durch. Ob der Schritt schon vor `S-08` so wackelte, ist nicht geprüft. | `S-08` | Beim nächsten Fehlschlag die Wartezeit des Schritts gegen die erste Übersetzung der Seite durch den Server prüfen. |
+| Zwei sichtbare Änderungen aus `S-08` für den Bildabgleich nach `E-09`: Das Demo-Theme setzt keine Typo-Skala mehr, seine Überschriften stehen in der Skala des Systems (26 auf 24 px, 21 auf 20 px). Ein Knopf mit `busy` zeigt den `Spinner` an Stelle seines Icons, statt das eigene Icon zu drehen. | `S-08` | Die Vergleichsbilder der betroffenen Stories im Demo-Theme und der Stories mit `busy` beim Abgleich neu schreiben. |
 
 ## Lücken aus den Beispielen
 

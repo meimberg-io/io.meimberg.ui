@@ -18,7 +18,7 @@ import {useRecordForm} from '../hooks/use-record-form'
 import type {Action} from '../lib/actions'
 import {formValuesOf, normalizeSaveResult, type ActionInput, type FieldEntry} from '../lib/form'
 import type {ActionInputDialogProps, ActionInputHost, RecordForm} from '../lib/record-components'
-import {RecordFields} from '../molecules/RecordFields'
+import {RecordFields} from './RecordFields'
 import {FormDialog} from './FormDialog'
 
 export type {ActionInputDialogProps, ActionInputHost} from '../lib/record-components'

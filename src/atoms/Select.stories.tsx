@@ -6,7 +6,7 @@ import {Archive, Building2, FileText, Folder, ListTodo, Tag, Users} from '../par
 import type {ControlSize} from '../lib/variants'
 
 const meta: Meta<typeof Select> = {
-  title: '02 Atoms/Select',
+  title: '04 Atoms/Select',
   parameters: {
     docs: {
       description: {

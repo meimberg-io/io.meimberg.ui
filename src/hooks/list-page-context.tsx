@@ -11,7 +11,7 @@
 
 import {createContext, useContext, type ReactNode} from 'react'
 import type {Action, RowActions} from '../lib/actions'
-import type {ActionLinkComponent} from '../molecules/ActionButton'
+import type {ActionLinkComponent} from '../atoms/ActionButton'
 
 export interface ListPageContextValue<Row> {
   rowActions?: (row: Row) => RowActions

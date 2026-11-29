@@ -5,7 +5,7 @@ import {de} from '../i18n/de'
 import {NumberField} from './NumberField'
 
 const meta: Meta<typeof NumberField> = {
-  title: '02 Atoms/NumberField',
+  title: '04 Atoms/NumberField',
   component: NumberField,
   parameters: {layout: 'padded'},
 }

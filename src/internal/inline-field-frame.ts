@@ -1,5 +1,5 @@
-// The columns of a field whose label stands beside it: `RecordField` with `layout="inline"` and `DetailField`
-// share them, so read-only rows and fields stand in one line. The label column is up to 40 % wide and at least
+// The columns of a field whose label stands beside it, `RecordField` with `layout="inline"`, read-only or
+// editable, so read-only rows and fields stand in one line. The label column is up to 40 % wide and at least
 // 6rem; label and value each stand in the height of a field. Narrower than 28rem, e.g. on a phone, the label
 // stacks above the value (R-26); the container the width is read from is the frame's wrapper.
 

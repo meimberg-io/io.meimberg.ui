@@ -6,8 +6,7 @@ import {useRecordForm} from '../hooks/use-record-form'
 import type {Action} from '../lib/actions'
 import {defineFields} from '../lib/fields'
 import type {FormSaveResult} from '../lib/form'
-import {RecordFields} from '../molecules/RecordFields'
-import {DetailDialogWrapper} from './detail-dialog-wrapper'
+import {RecordFields} from './RecordFields'
 import {FormDialog} from './FormDialog'
 
 type Target = {name: string; url: string}
@@ -157,36 +156,5 @@ describe('FormDialog headerActions', () => {
     expect(link).toHaveAccessibleName('Open in tracker (opens in a new tab)')
     const close = screen.getByRole('button', {name: 'Close dialog'})
     expect(link.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  })
-})
-
-describe('DetailDialogWrapper with a form', () => {
-  function Detail({saveField, onOpenChange = () => {}}: {saveField: () => FormSaveResult; onOpenChange?: (open: boolean) => void}) {
-    const form = useRecordForm<Target, Target>({fields, record, schema, save: {mode: 'field', saveField}})
-    return (
-      <DetailDialogWrapper open onOpenChange={onOpenChange} title="Target" titleField="name" form={form}>
-        <RecordFields fields={['url']} />
-      </DetailDialogWrapper>
-    )
-  }
-
-  it('edits the title as its field and binds the body to the form', async () => {
-    const saveField = vi.fn(() => ({ok: true}) as const)
-    render(<Detail saveField={saveField} />)
-    expect(document.querySelector('form')).not.toBeNull()
-    await userEvent.click(screen.getByRole('heading', {name: 'Hook'}).querySelector('button') as HTMLButtonElement)
-    await userEvent.type(screen.getByRole('textbox', {name: 'Name'}), ' 2{Enter}')
-    await waitFor(() => expect(saveField).toHaveBeenCalledWith(expect.objectContaining({name: 'name', value: 'Hook 2'})))
-  })
-
-  it('saves what is not saved yet before it closes', async () => {
-    const saveField = vi.fn(() => ({ok: true}) as const)
-    const onOpenChange = vi.fn()
-    render(<Detail saveField={saveField} onOpenChange={onOpenChange} />)
-    await userEvent.click(screen.getByRole('button', {name: /Edit Address/}))
-    fireEvent.change(screen.getByRole('textbox', {name: 'Address'}), {target: {value: 'https://example.test/b'}})
-    fireEvent.click(screen.getByRole('button', {name: 'Close'}))
-    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
-    expect(saveField).toHaveBeenCalledWith(expect.objectContaining({name: 'url', value: 'https://example.test/b'}))
   })
 })

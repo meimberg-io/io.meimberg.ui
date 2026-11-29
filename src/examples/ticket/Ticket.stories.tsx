@@ -23,7 +23,7 @@ const inClosedRelease = (id: string) => recordOf(id).release === CLOSED_RELEASE
 const inWork = (id: string) => !inClosedRelease(id) && recordOf(id).status === 'active' && recordOf(id).bookings.length > 1
 
 const meta: Meta<TicketStoryArgs> = {
-  title: '06 Beispiele/Ticket',
+  title: '08 Beispiele/Ticket',
   parameters: {layout: 'fullscreen'},
   argTypes: {
     ticketId: {control: 'text', description: 'Number of the ticket the page opens with, e.g. TK-4105.'},

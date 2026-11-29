@@ -1,14 +1,14 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {KpiTile} from './KpiTile'
 import {Euro, Gauge, Hourglass, Inbox, ListChecks, ListTodo, Radio, Timer} from '../particles/icons'
-import {Grid} from '../particles/Grid'
+import {Grid} from '../layout/Grid'
 import {defineFields} from '../lib/fields'
-import {FilterRow} from '../organisms/FilterRow'
+import {FilterRow} from './FilterRow'
 import {StoryCollection, type ServiceRequest} from '../organisms/collection-story-data'
 import {useCollectionContext} from '../hooks/collection-context'
 
 const meta: Meta<typeof KpiTile> = {
-  title: '03 Molecules/KpiTile',
+  title: '05 Molecules/KpiTile',
   component: KpiTile,
   args: {
     label: 'Completed this week',

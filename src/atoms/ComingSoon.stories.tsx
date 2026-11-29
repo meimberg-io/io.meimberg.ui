@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {ComingSoon} from './ComingSoon'
 
 const meta: Meta<typeof ComingSoon> = {
-  title: '02 Atoms/ComingSoon',
+  title: '04 Atoms/ComingSoon',
   component: ComingSoon,
   parameters: {layout: 'padded'},
   args: {title: 'Activity feed'},

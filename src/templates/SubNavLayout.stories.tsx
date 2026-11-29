@@ -4,7 +4,7 @@ import {SubNavLayout, type SubNavItem} from './SubNavLayout'
 import {Bell, KeyRound, User, Users} from '../particles/icons'
 
 const meta: Meta<typeof SubNavLayout> = {
-  title: '05 Templates/SubNavLayout',
+  title: '07 Templates/SubNavLayout',
   component: SubNavLayout,
   parameters: {layout: 'padded'},
 }

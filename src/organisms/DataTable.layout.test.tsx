@@ -9,7 +9,7 @@ import {Badge} from '../atoms/Badge'
 import {findScrollParent} from '../internal/data-table/CardWindow'
 import {getWorkOrderId, makeWorkOrder, makeWorkOrders, workOrderFields, type WorkOrder} from '../internal/data-table/story-data'
 import type {FieldDefinition} from '../lib/fields'
-import {FieldValue} from '../molecules/FieldValue'
+import {FieldValue} from '../atoms/FieldValue'
 import {DataTable, type DataTableProps} from './DataTable'
 
 const isMobile = vi.hoisted(() => ({value: false}))

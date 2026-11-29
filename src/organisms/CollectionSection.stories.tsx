@@ -14,7 +14,7 @@ import {CollectionTiles} from './CollectionTiles'
 import {serviceRequests, useStoryCollection, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
 const meta: Meta<typeof CollectionSection> = {
-  title: '04 Organisms/CollectionSection',
+  title: '06 Organisms/CollectionSection',
   component: CollectionSection,
   parameters: {layout: 'padded'},
 }

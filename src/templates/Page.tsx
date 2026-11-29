@@ -16,11 +16,11 @@
 
 import type {HTMLAttributes, ReactNode} from 'react'
 import type {Action} from '../lib/actions'
-import type {ActionLinkComponent} from '../molecules/ActionButton'
-import type {MetaRowProps} from '../molecules/MetaRow'
-import {PageHeader} from '../molecules/PageHeader'
+import type {ActionLinkComponent} from '../atoms/ActionButton'
+import type {MetaRowProps} from '../organisms/MetaRow'
+import {PageHeader} from '../organisms/PageHeader'
 import {ActionInputHostProvider} from '../organisms/ActionInputDialog'
-import {PageContainer} from '../particles/PageContainer'
+import {PageContainer} from '../layout/PageContainer'
 
 export interface PageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
   title: ReactNode

@@ -3,7 +3,7 @@ import {Icon} from './Icon'
 import {Inbox, Sparkles, Check, X} from './icons'
 
 const meta: Meta<typeof Icon> = {
-  title: '01 Particles/Icon',
+  title: '03 Particles/Icon',
   component: Icon,
   args: {
     icon: Inbox,

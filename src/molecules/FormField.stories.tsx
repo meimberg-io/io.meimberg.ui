@@ -1,14 +1,14 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {z} from 'zod'
 import {FormField} from './FormField'
-import {Form} from './Form'
+import {Form} from '../organisms/Form'
 import {TextField} from '../atoms/TextField'
 import {Button} from '../atoms/Button'
 import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields} from '../lib/fields'
 
 const meta: Meta<typeof FormField> = {
-  title: '03 Molecules/FormField',
+  title: '05 Molecules/FormField',
   component: FormField,
   parameters: {layout: 'padded'},
 }

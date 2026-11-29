@@ -3,7 +3,7 @@ import {useState} from 'react'
 import {EditableSection} from './EditableSection'
 
 const meta: Meta<typeof EditableSection> = {
-  title: '03 Molecules/EditableSection',
+  title: '05 Molecules/EditableSection',
   component: EditableSection,
   parameters: {layout: 'padded'},
 }

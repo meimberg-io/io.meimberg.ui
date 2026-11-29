@@ -4,7 +4,7 @@ import {Switch, type SwitchProps} from './Switch'
 import {FormField} from '../molecules/FormField'
 
 const meta: Meta<typeof Switch> = {
-  title: '02 Atoms/Switch',
+  title: '04 Atoms/Switch',
   component: Switch,
   parameters: {layout: 'padded'},
 }

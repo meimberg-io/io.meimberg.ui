@@ -12,8 +12,8 @@ import {useActionInputHost} from '../hooks/action-input-context'
 import {actionScopeContent, useShortcutScope} from '../hooks/use-shortcuts'
 import {useLabels} from '../i18n/context'
 import {visibleActions, type Action} from '../lib/actions'
-import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
-import {ActionMenu} from '../molecules/ActionMenu'
+import {ActionButton, type ActionLinkComponent} from '../atoms/ActionButton'
+import {ActionMenu} from '../atoms/ActionMenu'
 import {DEFAULT_SHORTCUT_LABELS} from './keyboard/labels'
 
 /** Actions shown as buttons beside the primary one; the rest moves into the menu. */

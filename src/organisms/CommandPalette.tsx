@@ -20,7 +20,7 @@
 import {useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode} from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import {Command, defaultFilter} from 'cmdk'
-import {Kbd} from '../atoms/Kbd'
+import {Kbd} from '../particles/Kbd'
 import {useShortcuts} from '../hooks/use-shortcuts'
 import {useLabels} from '../i18n/context'
 import {useAsyncItems} from '../atoms/internal/useAsyncItems'

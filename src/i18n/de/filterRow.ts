@@ -1,4 +1,4 @@
-import type {FilterRowLabels} from '../../organisms/FilterRow'
+import type {FilterRowLabels} from '../../molecules/FilterRow'
 
 export const filterRow: FilterRowLabels = {
   region: 'Aktive Filter',

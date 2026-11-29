@@ -3,7 +3,7 @@ import {EmptyState} from './EmptyState'
 import {Inbox, Plus, Search, FolderKanban, Zap} from '../particles/icons'
 
 const meta: Meta<typeof EmptyState> = {
-  title: '03 Molecules/EmptyState',
+  title: '05 Molecules/EmptyState',
   component: EmptyState,
   parameters: {layout: 'fullscreen'},
   args: {

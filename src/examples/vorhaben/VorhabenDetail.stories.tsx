@@ -6,7 +6,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {VorhabenDetail} from './VorhabenDetail'
 
 const meta: Meta<typeof VorhabenDetail> = {
-  title: '06 Beispiele/Vorhaben-Detail',
+  title: '08 Beispiele/Vorhaben-Detail',
   component: VorhabenDetail,
   parameters: {layout: 'fullscreen'},
 }

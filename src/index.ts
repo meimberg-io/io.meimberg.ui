@@ -1,10 +1,11 @@
 // @meimberg/ui — Root-Barrel.
 //
-// Layers: particles/ (tokens-level building blocks: text, layout, icons) ·
-// atoms/ (one element: controls and display) · molecules/ (compositions of
-// 2+ elements) · organisms/ (app shell and large compositions, modals, heavy
-// parts) · templates/ (page-level layouts). Vendor primitives live in ui/
-// (subpath @meimberg/ui/ui/*).
+// Layers (E-07): tokens/ (CSS only, @meimberg/ui/tokens) · layout/ (arrangement
+// without controls) · particles/ (the material of atoms: icons, text, dots,
+// spinner, key caps) · atoms/ (built from particles and vendor parts) ·
+// molecules/ (compose atoms) · organisms/ (compose molecules) · templates/
+// (frame and page types). Vendor primitives live in ui/ (subpath
+// @meimberg/ui/ui/*).
 //
 // Die Exporte sind nach Bereichen in `./exports/*` gebündelt; neue
 // Komponenten tragen sich im Barrel ihres Bereichs ein, nicht hier.

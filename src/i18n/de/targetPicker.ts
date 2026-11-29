@@ -1,4 +1,4 @@
-import type {TargetPickerLabels} from '../../organisms/TargetPicker'
+import type {TargetPickerLabels} from '../../molecules/TargetPicker'
 
 export const targetPicker: TargetPickerLabels = {
   search: 'Ziele filtern…',

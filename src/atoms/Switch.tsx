@@ -17,7 +17,7 @@ import {forwardRef, useId} from 'react'
 import type {ComponentPropsWithoutRef, ReactNode} from 'react'
 import {Switch as SwitchPrimitive} from '../ui/switch'
 import {cn} from '../lib/cn'
-import {useFormFieldId} from '../molecules/FormField'
+import {useFormFieldId} from '../hooks/form-field-context'
 
 /** `md` (default) 24 × 44 px, `sm` 20 × 36 px for dense rows. */
 export type SwitchSize = 'sm' | 'md'

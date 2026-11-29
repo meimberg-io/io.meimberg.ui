@@ -11,9 +11,9 @@ import {useRecordForm} from '../hooks/use-record-form'
 import {de} from '../i18n/de'
 import {defineFields, type FieldOption} from '../lib/fields'
 import type {FieldEntry} from '../lib/form'
-import {Form} from './Form'
+import {Form} from '../organisms/Form'
 import {RecordField} from './RecordField'
-import {RecordFields} from './RecordFields'
+import {RecordFields} from '../organisms/RecordFields'
 
 interface Task {
   id: string

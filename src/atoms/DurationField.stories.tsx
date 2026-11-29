@@ -5,7 +5,7 @@ import {de} from '../i18n/de'
 import {DurationField} from './DurationField'
 
 const meta: Meta<typeof DurationField> = {
-  title: '02 Atoms/DurationField',
+  title: '04 Atoms/DurationField',
   component: DurationField,
   parameters: {layout: 'padded'},
 }

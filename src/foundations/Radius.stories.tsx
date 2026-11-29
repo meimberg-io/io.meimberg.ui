@@ -1,12 +1,12 @@
 // Foundations/Radius — border radius scale. Every step derives from
-// `--radius` (src/particles/tokens/theme.css), so changing that one token rescales
+// `--radius` (src/tokens/brand.css), so changing that one token rescales
 // the whole UI.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {PageHeader} from './_Swatch'
 
 const meta = {
-  title: '01 Particles/Tokens/Radius',
+  title: '01 Tokens/Radius',
   parameters: {layout: 'padded'},
 } satisfies Meta
 

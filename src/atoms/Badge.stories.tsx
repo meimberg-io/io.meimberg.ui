@@ -1,9 +1,10 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {Badge, BadgeDot} from './Badge'
+import {Badge} from './Badge'
+import {BadgeDot} from '../particles/BadgeDot'
 import {ExternalLink, FileText, Globe} from '../particles/icons'
 
 const meta: Meta<typeof Badge> = {
-  title: '02 Atoms/Badge',
+  title: '04 Atoms/Badge',
   component: Badge,
   args: {children: 'Badge'},
   argTypes: {

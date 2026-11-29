@@ -1,4 +1,4 @@
-import type {NoAccessStateLabels} from '../../organisms/NoAccessState'
+import type {NoAccessStateLabels} from '../../templates/NoAccessState'
 
 export const noAccessState: NoAccessStateLabels = {
   title: 'Kein Zugriff',

@@ -19,7 +19,7 @@ import {serviceRequests, STATUS_OPTIONS, useStoryCollection, type ServiceRequest
 import {CommandPalette, type CommandPaletteProps, type CommandRecord, type CommandSearch} from './CommandPalette'
 
 const meta: Meta<typeof CommandPalette> = {
-  title: '04 Organisms/CommandPalette',
+  title: '06 Organisms/CommandPalette',
   component: CommandPalette,
   parameters: {layout: 'fullscreen'},
 }

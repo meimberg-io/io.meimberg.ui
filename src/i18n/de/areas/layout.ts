@@ -8,7 +8,6 @@ import {breadcrumbs} from '../breadcrumbs'
 import {dashlet} from '../dashlet'
 import {dataTable} from '../dataTable'
 import {infoBanner} from '../infoBanner'
-import {itemActionsMenu} from '../itemActionsMenu'
 import {kpiTile} from '../kpiTile'
 import {listPage} from '../listPage'
 import {routeErrorState} from '../routeErrorState'
@@ -42,7 +41,6 @@ export const layoutMessages: LayoutMessages = {
   dashlet,
   dataTable,
   infoBanner,
-  itemActionsMenu,
   kpiTile,
   listPage,
   routeErrorState,

@@ -8,7 +8,7 @@
 // Keys print in the notation of the platform.
 
 import {useCallback, useEffect, useId, useRef, useState} from 'react'
-import {Kbd} from '../atoms/Kbd'
+import {Kbd} from '../particles/Kbd'
 import {useShortcuts} from '../hooks/use-shortcuts'
 import {useLabels} from '../i18n/context'
 import {DEFAULT_SHORTCUT_LABELS} from '../internal/keyboard/labels'

@@ -12,7 +12,7 @@ import {RowList, type RowListGroup} from './RowList'
 import {STATUS_OPTIONS, getServiceRequestId, serviceRequests, type ServiceRequest} from './collection-story-data'
 
 const meta: Meta<typeof RowList> = {
-  title: '04 Organisms/RowList',
+  title: '06 Organisms/RowList',
   component: RowList,
   parameters: {layout: 'padded'},
 }

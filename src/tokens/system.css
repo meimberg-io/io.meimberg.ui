@@ -1,0 +1,390 @@
+/* ============================================================================
+ * System tokens — the part of the tokens every theme shares: the type scale,
+ * named spacing, the bridge that makes every token a Tailwind utility, the
+ * custom variants, animations, reduced motion, base resets and the shared
+ * utilities of the components. A theme does not override this file; what a
+ * theme sets lives in brand.css.
+ * =========================================================================*/
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Pointer-Fine-Geräte (Maus/Trackpad). Wird verwendet, um
+ * Hover-only-Affordances (z. B. ausgeblendete Action-Icons in ActionCards)
+ * NICHT auf Touch-Geräten wie iPad permanent unsichtbar zu lassen — dort
+ * gibt es kein Hover, also müssen sie ohne Pointer-Fine sichtbar sein. */
+@custom-variant pointer-fine (@media (pointer: fine));
+
+/* Gegenstück zu pointer-fine — greift auf
+ * Touch-Geräten (grober Zeiger, kein Hover). Heimat des 44-px-Tap-Target-Standards:
+ * interaktive Atoms heben ihre Trefferfläche NUR hier an (z. B.
+ * `pointer-coarse:min-h-tap pointer-coarse:min-w-tap`), damit die Desktop-Dichte
+ * (Maus/Trackpad) unverändert bleibt. */
+@custom-variant pointer-coarse (@media (pointer: coarse));
+
+/* Type scale: size and line height per role. */
+:root {
+  --type-heading-1-size: 24px;
+  --type-heading-1-leading: 32px;
+  --type-heading-2-size: 20px;
+  --type-heading-2-leading: 28px;
+  --type-heading-3-size: 17px;
+  --type-heading-3-leading: 24px;
+  --type-body-size: 15px;
+  --type-body-leading: 22px;
+  --type-body-sm-size: 13px;
+  --type-body-sm-leading: 20px;
+  --type-caption-size: 12px;
+  --type-caption-leading: 16px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-text: var(--primary-text);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-text: var(--destructive-text);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Produkt-eigene Farb-Tokens definiert die App in einer eigenen Datei mit
+   * eigenem `@theme inline` (siehe README § Eigene Marke und Produkt-Tokens). */
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-text: var(--success-text);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-text: var(--warning-text);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-text: var(--info-text);
+
+  --shadow-card: var(--elev-card);
+  --shadow-floating: var(--elev-floating);
+  --shadow-modal: var(--elev-modal);
+
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+
+  --color-sidebar: var(--sidebar-background);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  /* Tap-Target-Token = 44 px (WCAG-Mindest-
+   * Trefferfläche für Touch). Named-Spacing in der Tailwind-v4-`--spacing-*`-
+   * Bridge → erzeugt `min-h-tap` / `min-w-tap` / `size-tap` / `h-tap` / `w-tap`.
+   * Verwendung NUR über die `pointer-coarse:`-Variant (s. oben), damit die
+   * Desktop-Dichte unangetastet bleibt. */
+  --spacing-tap: 2.75rem;
+
+  --animate-fade-in: fade-in var(--motion-duration-slow) var(--motion-ease-out);
+  --animate-pulse-glow: pulse-glow 2s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* A11y — Animationen und Transitions effektiv abschalten,
+ * wenn das OS „Reduce Motion" gesetzt hat. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--surface-0);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--surface-3);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--muted-foreground);
+  }
+}
+
+/* ============================================================================
+ * Geteilte Primitive-Utilities.
+ *
+ * Utilities, die `@meimberg/ui`-Komponenten brauchen (Pills, Form-Shells,
+ * Typografie, Hover-Affordances) und die Apps ebenfalls nutzen dürfen.
+ * ==========================================================================*/
+
+/* Hover-Reveal — Aktionen, die erst beim Hover auf der Karte/Zeile erscheinen.
+ *
+ * Der Gate ist der **Zeiger**, nicht der Viewport: `@media (hover: none)` zeigt
+ * die Aktionen dauerhaft. Eine Viewport-Variante (`md:opacity-0`) greift auf
+ * einem iPad nicht — das Gerät ist breiter als `md` und hat trotzdem keinen
+ * Hover, die Aktionen blieben unsichtbar.
+ *
+ * Reveal-Trigger auf Hover-Geräten: Hover ODER Fokus im `group`-Container (die
+ * Keyboard-Route darf nicht schlechter sein als die Maus-Route) sowie Fokus im
+ * Element selbst, falls es keinen `group`-Vorfahren gibt.
+ *
+ * Nur die Sichtbarkeit — Trefferfläche bleibt Sache des Buttons
+ * (`IconButton`/`Button` tragen `pointer-coarse:min-h-tap`). */
+@utility hover-reveal {
+  opacity: 0;
+  transition: opacity var(--motion-duration-base) var(--motion-ease-in-out);
+
+  &:focus-within {
+    opacity: 1;
+  }
+
+  :where(.group):hover &,
+  :where(.group):focus-within & {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+}
+
+/* Vereinheitlichter Active-State-Cue auf Form-Triggern.
+ *   `:focus-visible` — Tastatur-Fokus · `[data-state="open"]` — Radix-Trigger
+ *   · `[data-open="true"]` — eigene Trigger. */
+@utility focus-ring {
+  &:focus-visible,
+  &[data-state="open"],
+  &[data-open="true"] {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
+  }
+}
+
+/* Form-field shell — shared geometry for inputs, rich-select triggers and tag
+ * triggers; the height follows the density tier. */
+@utility field-shell {
+  width: 100%;
+  height: var(--density-field-height);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Longhand statt Shorthand — `<TextField leading/trailing>` setzen
+   * `padding-left/right` per inline style; Shorthand würde das resetten. */
+  padding-block: 0;
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: var(--radius);
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: var(--type-body-sm-size);
+  line-height: 1.4;
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-in-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-in-out),
+    background-color var(--motion-duration-fast) var(--motion-ease-in-out);
+  text-align: left;
+  &:hover { border-color: color-mix(in srgb, var(--muted-foreground) 40%, transparent); }
+  &::placeholder { color: var(--muted-foreground); }
+  &:is(textarea) {
+    height: auto;
+    min-height: 72px;
+    align-items: flex-start;
+    padding: 9px 12px;
+    resize: none;
+    font-family: inherit;
+  }
+}
+
+/* Form-Dialog-Shell + Section-Header + Required-Asterisk. */
+@utility form-field-required {
+  /* Required-Asterisk via ::after — bewusst NICHT als JSX-Span, sonst matched
+   * `getByLabelText('Title')` (textContent) gegen "Title*". */
+  &::after {
+    content: ' *';
+    color: var(--destructive-text);
+    font-weight: 600;
+  }
+}
+@utility dlg-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+}
+@utility form-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--foreground) 40%, transparent);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 80px 16px;
+  z-index: 50;
+  /* Kein backdrop-filter — würde einen Stacking-Context erzeugen, in dem das
+   * Portal-Popover (Select-/Combobox-Liste an document.body) event-mäßig hinter
+   * dem Dialog-Footer läge. Solide Background-Tönung genügt. */
+  animation: dlg-fade-in var(--motion-duration-base) var(--motion-ease-out);
+}
+@utility form-dialog-shell {
+  background: var(--card);
+  border-radius: calc(var(--radius) + 6px);
+  box-shadow:
+    0 24px 48px color-mix(in srgb, var(--foreground) 25%, transparent),
+    0 4px 12px color-mix(in srgb, var(--foreground) 10%, transparent);
+  width: 100%;
+  max-height: calc(100vh - 160px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: dlg-pop var(--motion-duration-base) var(--motion-ease-out);
+}
+@utility form-dialog-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* FormRow-Grid — kollabiert auf `< md` auf eine
+ * Spalte, nimmt ab `md` das Template aus `--form-row-cols` (inline gesetzt). */
+@utility form-row-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  @media (min-width: 768px) {
+    grid-template-columns: var(--form-row-cols, 1fr);
+  }
+}
+
+/* Typografische Rollen. Verbindlich; Tailwind text-xs/sm/base/lg/xl dürfen
+ * nicht direkt verwendet werden. Bewusst ohne `text-`-Präfix, um Kollisionen
+ * mit Tailwind `text-{color}` zu vermeiden (tailwind-merge würde sonst die Rolle
+ * deduplizieren). Als `@utility`, damit Varianten greifen (`max-sm:body-sm`). */
+@utility heading-1 { font-size: var(--type-heading-1-size); line-height: var(--type-heading-1-leading); font-weight: 600; }
+@utility heading-2 { font-size: var(--type-heading-2-size); line-height: var(--type-heading-2-leading); font-weight: 600; }
+@utility heading-3 { font-size: var(--type-heading-3-size); line-height: var(--type-heading-3-leading); font-weight: 600; }
+@utility body { font-size: var(--type-body-size); line-height: var(--type-body-leading); font-weight: 400; }
+@utility body-sm { font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-leading); font-weight: 400; }
+@utility caption { font-size: var(--type-caption-size); line-height: var(--type-caption-leading); font-weight: 400; }
+
+/* Pill-Shell: zentrale Geometrie für alle Badge-Varianten. */
+@utility pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  border-width: 1px;
+  border-style: solid;
+  padding: 0.125rem 0.5rem;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-weight: 400;
+  transition-property: color, background-color, border-color;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-in-out);
+}
+
+/* Brightness-Hover für Pills mit dynamischen Inline-Farben. */
+@utility pill-hover {
+  transition:
+    filter var(--motion-duration-fast) var(--motion-ease-in-out),
+    background-color var(--motion-duration-fast) var(--motion-ease-in-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-in-out);
+  &:hover { filter: brightness(.96); }
+  :where(.dark) &:hover { filter: brightness(1.12); }
+}
+
+/* Hover-Card-Akzent — Border-Shift + Shadow, keine Translation. */
+@utility hover-card {
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-in-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-in-out);
+  &:hover {
+    border-color: color-mix(in srgb, var(--foreground) 20%, transparent);
+    box-shadow: var(--elev-floating);
+  }
+}
+
+/* Loading-Shimmer-Sweep für Skeletons. */
+@utility skeleton-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    var(--muted) 0%,
+    var(--surface-3) 50%,
+    var(--muted) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+/* Keyframes für form-dialog-overlay/-shell. */
+@keyframes dlg-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes dlg-pop {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to   { opacity: 1; transform: none; }
+}

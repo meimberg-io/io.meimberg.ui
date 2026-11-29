@@ -16,7 +16,7 @@ import {Vorhaben} from './Vorhaben'
 import {VorhabenDetail} from './VorhabenDetail'
 
 const meta: Meta<ExampleStoryArgs> = {
-  title: '06 Beispiele/Vorhaben',
+  title: '08 Beispiele/Vorhaben',
   parameters: {layout: 'fullscreen'},
   argTypes: exampleArgTypes,
 }

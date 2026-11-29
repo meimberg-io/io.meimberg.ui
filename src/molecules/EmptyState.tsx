@@ -10,7 +10,7 @@ import { useEffect, type HTMLAttributes } from 'react';
 import { actionDoesSomething, type Action } from '../lib/actions';
 import { cn } from '../lib/cn';
 import type { IconComponent } from '../lib/variants';
-import { ActionButton, type ActionLinkComponent } from './ActionButton';
+import { ActionButton, type ActionLinkComponent } from '../atoms/ActionButton';
 
 export type EmptyStateVariant = 'plain' | 'dashed';
 

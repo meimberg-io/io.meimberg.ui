@@ -23,7 +23,7 @@ const INDEX_FILE = process.env.STORY_INDEX ?? path.join(ROOT, 'storybook-static/
 const index = JSON.parse(readFileSync(INDEX_FILE, 'utf8')) as {entries: Record<string, StoryEntry>}
 const stories = Object.values(index.entries).filter(entry => entry.type === 'story')
 
-const TITLE = '04 Organisms/DataTable'
+const TITLE = '06 Organisms/DataTable'
 
 function kebab(name: string): string {
   return name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
@@ -405,7 +405,7 @@ test.describe('layout', () => {
 })
 
 test.describe('app frame', () => {
-  const pages = stories.filter(story => story.title.startsWith('06 Beispiele/') && story.id.endsWith('--default'))
+  const pages = stories.filter(story => story.title.startsWith('08 Beispiele/') && story.id.endsWith('--default'))
   const VIEWPORTS = [
     {width: 1280, height: 800},
     {width: 390, height: 844},
@@ -450,7 +450,7 @@ test.describe('app frame', () => {
   }
 
   test('a filling list page keeps 320 px for its content in a low window and lets the main area scroll', async ({page}) => {
-    const ticketList = stories.find(story => story.title === '06 Beispiele/Ticketliste' && story.id.endsWith('--default'))!
+    const ticketList = stories.find(story => story.title === '08 Beispiele/Ticketliste' && story.id.endsWith('--default'))!
     const open = async (height: number) => {
       await page.setViewportSize({width: 1280, height})
       await page.goto(`/iframe.html?id=${encodeURIComponent(ticketList.id)}&viewMode=story`)
@@ -490,7 +490,7 @@ test.describe('focus in a virtualised list', () => {
   })
 
   test('RowList, virtualised: the focused entry keeps the focus when the wheel scrolls it out of the window', async ({page}) => {
-    await openStory(page, 'Virtualised', '04 Organisms/RowList')
+    await openStory(page, 'Virtualised', '06 Organisms/RowList')
     const entries = page.locator('[data-slot="entry"]')
     await entries.first().focus()
     await page.keyboard.press('ArrowDown')
@@ -509,7 +509,7 @@ test.describe('focus in a virtualised list', () => {
 
 test.describe('list page zones', () => {
   test('WithBulkActions: "Clear selection" gives the focus back to the active row', async ({page}) => {
-    await openStory(page, 'WithBulkActions', '05 Templates/ListPage')
+    await openStory(page, 'WithBulkActions', '07 Templates/ListPage')
     const row = page.locator('tbody tr[data-key^="row:"]').first()
     await row.focus()
     await page.keyboard.press(' ')
@@ -524,7 +524,7 @@ test.describe('list page zones', () => {
     await page.setViewportSize({width: 460, height: 844})
     const unsettled: number[] = []
     const loops = await updateLoops(page, async () => {
-      await openStory(page, 'WithBulkActions', '05 Templates/ListPage')
+      await openStory(page, 'WithBulkActions', '07 Templates/ListPage')
       await page.getByRole('checkbox', {name: 'Select row'}).first().click()
       const bar = page.locator('[data-slot="bulk-action-bar"]')
       await expect(bar).toBeVisible()
@@ -541,7 +541,7 @@ test.describe('list page zones', () => {
 
   test('BulkActionBar, selected, at 390 px: the bar renders and leaves out what does not fit', async ({page}) => {
     await page.setViewportSize({width: 390, height: 844})
-    const loops = await updateLoops(page, () => openStory(page, 'Selected', '04 Organisms/BulkActionBar'))
+    const loops = await updateLoops(page, () => openStory(page, 'Selected', '06 Organisms/BulkActionBar'))
     expect(loops).toEqual([])
     const bar = page.locator('[data-slot="bulk-action-bar"]')
     await expect(bar).toBeVisible()
@@ -563,12 +563,12 @@ test.describe('list page zones', () => {
     })
 
   test('PinnedFiltersInTwoRows: three groups of chips share two rows beside the first row of the other groups', async ({page}) => {
-    await openStory(page, 'PinnedFiltersInTwoRows', '04 Organisms/Toolbar')
+    await openStory(page, 'PinnedFiltersInTwoRows', '06 Organisms/Toolbar')
     expect(await toolbarLayout(page)).toEqual({items: 3, lines: 2, overlap: false, hidden: null})
   })
 
   test('ChipGroupWiderThanARow: a chip group wider than a row breaks into two rows and the rest moves behind the menu', async ({page}) => {
-    await openStory(page, 'ChipGroupWiderThanARow', '04 Organisms/Toolbar')
+    await openStory(page, 'ChipGroupWiderThanARow', '06 Organisms/Toolbar')
     const layout = await toolbarLayout(page)
     expect(layout).toMatchObject({items: 1, lines: 2, overlap: false})
     expect(layout.hidden).toContain('2')
@@ -581,7 +581,7 @@ test.describe('rows and headers', () => {
     ['Compact', 32],
   ] as const) {
     test(`CollectionTable, ${density}: a row with row actions keeps the ${height} px of its tier`, async ({page}) => {
-      await openStory(page, density === 'Default' ? 'RowActions' : 'Compact', '04 Organisms/CollectionTable')
+      await openStory(page, density === 'Default' ? 'RowActions' : 'Compact', '06 Organisms/CollectionTable')
       const rows = page.locator('tbody tr[data-key^="row:"]')
       await expect(rows.first().locator('[data-slot="row-actions"] button').first()).toBeAttached()
       const heights = await rows.evaluateAll(elements => [...new Set(elements.map(element => Math.round(element.getBoundingClientRect().height)))])

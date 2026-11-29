@@ -2,13 +2,13 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {expect, userEvent, within} from 'storybook/test'
 import {useState} from 'react'
 import {Badge} from '../atoms/Badge'
-import {InfoBanner} from '../atoms/InfoBanner'
-import {Stack} from '../particles/Stack'
+import {InfoBanner} from './InfoBanner'
+import {Stack} from '../layout/Stack'
 import {Text} from '../particles/Text'
 import {CollapsibleSection} from './CollapsibleSection'
 
 const meta: Meta<typeof CollapsibleSection> = {
-  title: '03 Molecules/CollapsibleSection',
+  title: '05 Molecules/CollapsibleSection',
   component: CollapsibleSection,
   parameters: {
     layout: 'padded',

@@ -14,7 +14,7 @@ const MusterwerkGlyph = () => (
 const logo = {mark: <MusterwerkGlyph />, wordmark: 'Musterwerk'}
 
 const meta: Meta<typeof SingleCardPage> = {
-  title: '05 Templates/SingleCardPage',
+  title: '07 Templates/SingleCardPage',
   component: SingleCardPage,
   parameters: {
     layout: 'fullscreen',

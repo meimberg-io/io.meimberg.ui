@@ -2,7 +2,7 @@
 // it has beside a list. Inside a `ListDetailPage` it closes, opens fully and
 // moves to the next entry through the page; see the stories of that page.
 
-import type {MetaItem} from '../molecules/MetaRow'
+import type {MetaItem} from './MetaRow'
 import type {ReactNode} from 'react'
 import type {Decorator, Meta, StoryObj} from '@storybook/react-vite'
 import {useRecordForm} from '../hooks/use-record-form'
@@ -23,7 +23,7 @@ const inDetailArea: Decorator = Story => (
 
 // The props are a union of form and fields with record, so the stories render and take no args.
 const meta: Meta = {
-  title: '04 Organisms/DetailPanel',
+  title: '06 Organisms/DetailPanel',
   component: DetailPanel,
   parameters: {layout: 'padded'},
   decorators: [inDetailArea],

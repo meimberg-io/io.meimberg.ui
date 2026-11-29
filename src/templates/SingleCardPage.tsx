@@ -14,12 +14,12 @@
 // An action marked `primary` is the solid button; the others are outlined.
 
 import type {HTMLAttributes, ReactNode} from 'react'
-import {InfoBanner, type InfoBannerTone} from '../atoms/InfoBanner'
+import {InfoBanner, type InfoBannerTone} from '../molecules/InfoBanner'
 import {RouteStateIcon, type RouteStateTone} from '../internal/route-state'
 import type {Action} from '../lib/actions'
 import {cn} from '../lib/cn'
 import type {IconComponent} from '../lib/variants'
-import {ActionButton} from '../molecules/ActionButton'
+import {ActionButton} from '../atoms/ActionButton'
 import {Logo, type LogoProps} from '../particles/Logo'
 
 /** A notice on the card, e.g. why signing in failed. */

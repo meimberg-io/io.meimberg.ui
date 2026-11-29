@@ -6,7 +6,7 @@ import {IconButton} from './IconButton'
 import {MoreVertical, SlidersHorizontal} from '../particles/icons'
 
 const meta: Meta<typeof SearchInput> = {
-  title: '02 Atoms/SearchInput',
+  title: '04 Atoms/SearchInput',
   component: SearchInput,
   parameters: {layout: 'padded'},
 }

@@ -21,7 +21,7 @@ import {Checkbox as CheckboxPrimitive} from '../ui/checkbox'
 import {Minus} from '../particles/icons'
 import {cn} from '../lib/cn'
 import type {Tone} from '../lib/variants'
-import {useFormFieldId} from '../molecules/FormField'
+import {useFormFieldId} from '../hooks/form-field-context'
 
 // Top margin that centres the 16 px box on the 22 px first line of the label.
 const LABEL_OFFSET = 'mt-[3px]'

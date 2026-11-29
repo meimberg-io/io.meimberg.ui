@@ -21,9 +21,10 @@
 // that point their `aria-describedby` at `useFormFieldMessageId` are
 // described by it.
 
-import {Children, Fragment, cloneElement, createContext, isValidElement, useCallback, useContext, useId} from 'react'
+import {Children, Fragment, cloneElement, isValidElement, useCallback, useId} from 'react'
 import type {ReactElement, ReactNode} from 'react'
 import {useController} from 'react-hook-form'
+import {FormFieldContext} from '../hooks/form-field-context'
 import {recordFormShared, useRecordFormContext, type AnyRecordForm} from '../hooks/form-context'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {cn} from '../lib/cn'
@@ -33,31 +34,7 @@ import type {FormFieldBinding, FormFieldBindingProps, RecordFieldLabels} from '.
 
 export type {FormFieldBinding, FormFieldBindingProps} from '../lib/record-components'
 
-interface FormFieldContextValue {
-  id: string
-  labelId: string
-  /** Id of the error or note under the control while one stands. */
-  messageId: string | undefined
-}
-const FormFieldContext = createContext<FormFieldContextValue | null>(null)
-
-/** Field id of the surrounding `<FormField>`; controls set it as their `id` when they have none of their own. */
-export function useFormFieldId(): string | undefined {
-  return useContext(FormFieldContext)?.id
-}
-
-/**
- * Id of the label of the surrounding `<FormField>`, for controls that are not a labelable element (such as
- * `div role="combobox"`) and take their name through `aria-labelledby`.
- */
-export function useFormFieldLabelId(): string | undefined {
-  return useContext(FormFieldContext)?.labelId
-}
-
-/** Id of the error or the note under the control of the surrounding `<FormField>` while one stands, for `aria-describedby`. */
-export function useFormFieldMessageId(): string | undefined {
-  return useContext(FormFieldContext)?.messageId
-}
+export {useFormFieldId, useFormFieldLabelId, useFormFieldMessageId} from '../hooks/form-field-context'
 
 /** Elements a `<label for>` activates itself; the label moves the focus to anything else. */
 const LABELABLE = 'input, select, textarea, button, meter, output, progress'

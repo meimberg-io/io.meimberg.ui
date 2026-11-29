@@ -3,7 +3,7 @@ import {CardActions} from './CardActions'
 import {Archive, DeleteIcon, EditIcon} from '../particles/icons'
 
 const meta: Meta<typeof CardActions> = {
-  title: '03 Molecules/CardActions',
+  title: '05 Molecules/CardActions',
   component: CardActions,
   parameters: {layout: 'centered'},
 }

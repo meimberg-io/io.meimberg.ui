@@ -5,7 +5,8 @@
 import {useRef, useState, type ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {expect, fireEvent, userEvent, waitFor} from 'storybook/test'
-import {Badge, BadgeDot} from '../atoms/Badge'
+import {Badge} from '../atoms/Badge'
+import {BadgeDot} from '../particles/BadgeDot'
 import {Button} from '../atoms/Button'
 import {SegmentedControl} from '../atoms/SegmentedControl'
 import {UiI18nProvider} from '../i18n/context'
@@ -31,7 +32,7 @@ import {
 } from '../internal/data-table/story-data'
 
 const meta: Meta<typeof DataTable> = {
-  title: '04 Organisms/DataTable',
+  title: '06 Organisms/DataTable',
   component: DataTable,
   parameters: {layout: 'padded'},
 }

@@ -7,7 +7,7 @@
 import {useEffect, useRef} from 'react'
 import type {Decorator, Meta, StoryObj} from '@storybook/react-vite'
 import {z} from 'zod'
-import {InfoBanner} from '../atoms/InfoBanner'
+import {InfoBanner} from '../molecules/InfoBanner'
 import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields, type FieldOption} from '../lib/fields'
 import type {FormSaveResult} from '../lib/form'
@@ -24,7 +24,7 @@ const inMainArea: Decorator = Story => (
 )
 
 const meta: Meta<typeof FormPage> = {
-  title: '05 Templates/FormPage',
+  title: '07 Templates/FormPage',
   component: FormPage,
   parameters: {layout: 'fullscreen'},
   decorators: [inMainArea],

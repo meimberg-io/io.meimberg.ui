@@ -9,12 +9,12 @@
 import type {ReactNode} from 'react'
 import type {Decorator, Meta, StoryObj} from '@storybook/react-vite'
 import {expect, userEvent, within} from 'storybook/test'
-import {InfoBanner} from '../atoms/InfoBanner'
+import {InfoBanner} from '../molecules/InfoBanner'
 import {requestRow, requestBulkActions, requestRowActions, requestTile} from '../internal/record-list/story-parts'
 import type {Action} from '../lib/actions'
 import {KpiTile} from '../molecules/KpiTile'
 import {AppSidebar, type SidebarNavGroup} from '../organisms/AppSidebar'
-import {Breadcrumbs} from '../organisms/Breadcrumbs'
+import {Breadcrumbs} from '../molecules/Breadcrumbs'
 import {CollectionBreakdown} from '../organisms/CollectionBreakdown'
 import {CollectionList} from '../organisms/CollectionList'
 import {CollectionTable} from '../organisms/CollectionTable'
@@ -41,7 +41,7 @@ const inMainArea: Decorator = Story => (
 )
 
 const meta: Meta<typeof ListPage> = {
-  title: '05 Templates/ListPage',
+  title: '07 Templates/ListPage',
   component: ListPage,
   parameters: {layout: 'fullscreen'},
   decorators: [inMainArea],

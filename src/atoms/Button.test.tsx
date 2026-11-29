@@ -54,14 +54,15 @@ describe('Button', () => {
     expect(container.querySelector('svg')).toBeTruthy()
   })
 
-  it('busy sets aria-busy/data-busy, spins the icon and ignores clicks without disabling', async () => {
+  it('busy sets aria-busy/data-busy, shows a spinner in place of the icon and ignores clicks without disabling', async () => {
     const onClick = vi.fn()
     const {container} = render(<Button busy icon={AddIcon} onClick={onClick}>Add</Button>)
     const button = screen.getByRole('button')
     expect(button).toHaveAttribute('aria-busy', 'true')
     expect(button).toHaveAttribute('data-busy', 'true')
     expect(button).not.toBeDisabled()
-    expect(container.querySelector('svg')?.getAttribute('class')).toContain('animate-spin')
+    expect(container.querySelectorAll('svg')).toHaveLength(1)
+    expect(container.querySelector('svg[data-slot="spinner"]')?.getAttribute('class')).toContain('animate-spin')
     await userEvent.click(button)
     expect(onClick).not.toHaveBeenCalled()
   })

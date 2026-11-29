@@ -1,6 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {Logo} from './Logo'
-import {Stack} from './Stack'
+import {Stack} from '../layout/Stack'
 
 const AcmeGlyph = () => (
   <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -10,7 +10,7 @@ const AcmeGlyph = () => (
 )
 
 const meta: Meta<typeof Logo> = {
-  title: '01 Particles/Logo',
+  title: '03 Particles/Logo',
   component: Logo,
   args: {mark: <AcmeGlyph />, wordmark: 'Acme', size: 'md'},
   argTypes: {

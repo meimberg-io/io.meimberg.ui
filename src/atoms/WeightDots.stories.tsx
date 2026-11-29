@@ -3,7 +3,7 @@ import {useState} from 'react'
 import {WeightDots} from './WeightDots'
 
 const meta: Meta<typeof WeightDots> = {
-  title: '02 Atoms/WeightDots',
+  title: '04 Atoms/WeightDots',
   component: WeightDots,
   parameters: {
     docs: {

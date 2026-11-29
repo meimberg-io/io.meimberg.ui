@@ -28,7 +28,7 @@ import {isCompactPicker, pickerTriggerClass} from './internal/pickerTrigger'
 import {usePickerTriggerName} from './internal/pickerTriggerName'
 import type {IconComponent} from '../lib/variants'
 import {formatAbsoluteDate} from '../lib/datetime'
-import {useFormFieldId} from '../molecules/FormField'
+import {useFormFieldId} from '../hooks/form-field-context'
 import {useDateLocale, useLabels, useUiLocale} from '../i18n/context'
 
 /**

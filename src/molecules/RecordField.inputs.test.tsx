@@ -6,9 +6,9 @@ import {formatPercent} from '../lib/format'
 import {defineFields} from '../lib/fields'
 import type {RecordSave} from '../lib/record-components'
 import {renderWithUi} from '../testing'
-import {Form} from './Form'
+import {Form} from '../organisms/Form'
 import {RecordField} from './RecordField'
-import {RecordFields} from './RecordFields'
+import {RecordFields} from '../organisms/RecordFields'
 
 interface Task {
   id: string

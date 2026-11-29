@@ -1,13 +1,13 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
-import {BadgeDot} from '../atoms/Badge'
+import {BadgeDot} from '../particles/BadgeDot'
 import {defineFields, type FieldFile, type FieldOption, type FieldReference} from '../lib/fields'
 import {fieldOptionsFor, type FieldEdgeActions} from '../lib/form'
 import {FieldActions, FieldInput} from './FieldInput'
 import {FormField} from './FormField'
 
 const meta: Meta<typeof FieldInput> = {
-  title: '03 Molecules/FieldInput',
+  title: '05 Molecules/FieldInput',
   parameters: {
     docs: {
       description: {

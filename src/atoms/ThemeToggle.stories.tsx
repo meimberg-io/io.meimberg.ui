@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {ThemeToggle} from './ThemeToggle'
 
 const meta: Meta<typeof ThemeToggle> = {
-  title: '02 Atoms/ThemeToggle',
+  title: '04 Atoms/ThemeToggle',
   component: ThemeToggle,
   parameters: {layout: 'padded'},
 }

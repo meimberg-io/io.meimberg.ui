@@ -1,6 +1,6 @@
 import {render, screen} from '@testing-library/react'
 import {describe, expect, it} from 'vitest'
-import {Badge, BadgeDot} from './Badge'
+import {Badge} from './Badge'
 
 describe('Badge', () => {
   it('renders a span with pill geometry, soft neutral by default', () => {
@@ -76,15 +76,5 @@ describe('Badge', () => {
     const badge = screen.getByText('x').parentElement as HTMLElement
     expect(badge.className).toContain('text-sky-600')
     expect(badge.className).not.toContain('text-foreground')
-  })
-})
-
-describe('BadgeDot', () => {
-  it('renders a decorative current-color dot', () => {
-    const {container} = render(<BadgeDot className="extra" />)
-    const dot = container.firstElementChild as HTMLElement
-    expect(dot).toHaveAttribute('aria-hidden')
-    expect(dot.className).toContain('bg-current')
-    expect(dot.className).toContain('extra')
   })
 })

@@ -8,7 +8,7 @@ import {BulkActionBar} from './BulkActionBar'
 import {PRIORITY_OPTIONS, StoryCollection, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
 const meta: Meta<typeof BulkActionBar> = {
-  title: '04 Organisms/BulkActionBar',
+  title: '06 Organisms/BulkActionBar',
   component: BulkActionBar,
   parameters: {layout: 'padded'},
 }

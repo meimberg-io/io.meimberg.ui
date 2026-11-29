@@ -66,14 +66,16 @@ import {Button} from '../atoms/Button'
 import {AddIcon} from '../particles/icons'
 import {Skeleton} from '../ui/skeleton'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/tooltip'
-import {FieldActions, FieldInput, FieldValueChips, SelectedOption, fieldActionNow, hasOwnClear, withCreatedOptions} from './FieldInput'
-import {FieldValue} from './FieldValue'
+import {FieldActions, FieldInput, FieldValueChips, SelectedOption, fieldActionNow, hasOwnClear} from './FieldInput'
+import {withCreatedOptions} from '../internal/field-option-loads'
+import {FieldValue} from '../atoms/FieldValue'
 import {recordFormShared} from '../hooks/form-context'
-import {FormField, useFormFieldId, useFormFieldMessageId} from './FormField'
+import {FormField} from './FormField'
+import {useFormFieldId, useFormFieldMessageId} from '../hooks/form-field-context'
 
 export type {RecordFieldLabels, RecordFieldProps} from '../lib/record-components'
 
-const RichTextField = lazy(() => import('./RichTextField').then(module => ({default: module.RichTextField})))
+const RichTextField = lazy(() => import('../organisms/RichTextField').then(module => ({default: module.RichTextField})))
 
 export const DEFAULT_RECORD_FIELD_LABELS: RecordFieldLabels = {
   ...DEFAULT_RECORD_TITLE_LABELS,
@@ -136,7 +138,7 @@ const LINE_BREAKS = 'whitespace-pre-line break-words'
 
 // The label in a column beside label-less rows: description, control and message stand in the second column. A
 // field narrower than 28rem, e.g. on a phone, stacks its label above the input (R-26); the frame around it is the
-// container the width is read from. `DetailField` stands in the same columns.
+// container the width is read from.
 // A chip names itself; its label stays for assistive technology.
 const CHIP_FRAME = 'inline-flex max-w-full flex-col [&>label]:sr-only'
 // A hidden label stays the accessible name; it takes no space, so the input stands where the label stood.

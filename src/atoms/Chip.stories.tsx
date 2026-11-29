@@ -1,11 +1,11 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
 import {Chip} from './Chip'
-import {BadgeDot} from './Badge'
+import {BadgeDot} from '../particles/BadgeDot'
 import {Check, Flame, Folder} from '../particles/icons'
 
 const meta: Meta<typeof Chip> = {
-  title: '02 Atoms/Chip',
+  title: '04 Atoms/Chip',
   component: Chip,
   args: {children: 'Today'},
   argTypes: {

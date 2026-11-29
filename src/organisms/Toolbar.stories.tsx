@@ -19,7 +19,7 @@ import {
 import {Toolbar, type ToolbarProps} from './Toolbar'
 
 const meta: Meta<typeof Toolbar> = {
-  title: '04 Organisms/Toolbar',
+  title: '06 Organisms/Toolbar',
   component: Toolbar,
   parameters: {layout: 'padded'},
 }

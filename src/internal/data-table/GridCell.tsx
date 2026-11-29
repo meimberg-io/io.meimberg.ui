@@ -7,7 +7,8 @@
 import {useId, type MutableRefObject} from 'react'
 import {cn} from '../../lib/cn'
 import {getFieldValue, type FieldDefinition} from '../../lib/fields'
-import {EditIcon, LoaderCircle} from '../../particles/icons'
+import {EditIcon} from '../../particles/icons'
+import {Spinner} from '../../particles/Spinner'
 import {cellId, editorKindOf, isCellEditable} from './cell-edit'
 import {CellEditor, type EditMove, type EditResult} from './CellEditor'
 import {FieldCell} from './cells'
@@ -117,7 +118,7 @@ export function GridCell<Row extends object>({view, field, item, rowActive, ctx,
           />
           {pending && (
             <>
-              <LoaderCircle aria-hidden className={cn(AFFORDANCE, side, 'animate-spin text-muted-foreground')} />
+              <Spinner className={cn(AFFORDANCE, side, 'text-muted-foreground')} />
               <span className="sr-only">{labels.saving}</span>
             </>
           )}

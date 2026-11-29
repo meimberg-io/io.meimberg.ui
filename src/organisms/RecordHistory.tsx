@@ -54,13 +54,13 @@ import {normalizeSaveResult, saveFailure, type NormalizedSaveResult} from '../li
 import {historyDays, type RecordFieldChange, type RecordHistoryEntry} from '../lib/record'
 import type {RecordHistoryCompose, RecordHistoryFilter, RecordHistoryLabels, RecordHistoryProps} from '../lib/record-components'
 import {formatShortcut} from '../lib/shortcut'
-import {MarkdownRenderer} from '../molecules/markdown-renderer'
+import {MarkdownRenderer} from '../atoms/markdown-renderer'
 import {AlertTriangle, Send} from '../particles/icons'
 import {Skeleton} from '../ui/skeleton'
 
 export type {RecordHistoryCompose, RecordHistoryFilter, RecordHistoryLabels, RecordHistoryProps} from '../lib/record-components'
 
-const RichTextField = lazy(() => import('../molecules/RichTextField').then(module => ({default: module.RichTextField})))
+const RichTextField = lazy(() => import('./RichTextField').then(module => ({default: module.RichTextField})))
 
 const defaultLabels: RecordHistoryLabels = {
   title: 'History',

@@ -4,12 +4,12 @@ import {TextField} from '../atoms/TextField'
 import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields} from '../lib/fields'
 import type {FormErrorSummaryLabels} from '../lib/record-components'
-import {Form} from './Form'
+import {Form} from '../organisms/Form'
 import {FormErrorSummary} from './FormErrorSummary'
 import {FormField} from './FormField'
 
 const meta: Meta<typeof FormErrorSummary> = {
-  title: '03 Molecules/FormErrorSummary',
+  title: '05 Molecules/FormErrorSummary',
   component: FormErrorSummary,
   parameters: {layout: 'padded'},
 }

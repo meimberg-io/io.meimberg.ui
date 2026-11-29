@@ -2,7 +2,7 @@ import type {ReactNode} from 'react'
 import type {Action, RowActions} from '../../lib/actions'
 import type {FieldDefinition} from '../../lib/fields'
 import type {DurationDisplay} from '../../lib/format'
-import type {ActionLinkComponent} from '../../molecules/ActionButton'
+import type {ActionLinkComponent} from '../../atoms/ActionButton'
 import type {DataTableLabels} from './labels'
 import type {AlwaysGroups} from './list-model'
 

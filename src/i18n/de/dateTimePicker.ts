@@ -1,4 +1,4 @@
-import type {DateTimePickerLabels} from '../../atoms/DateTimePicker'
+import type {DateTimePickerLabels} from '../../molecules/DateTimePicker'
 
 export const dateTimePicker: DateTimePickerLabels = {
   time: 'Uhrzeit',

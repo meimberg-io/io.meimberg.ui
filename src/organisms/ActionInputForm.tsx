@@ -19,7 +19,7 @@ import type {ActionInput} from '../lib/form'
 import type {ActionInputFormProps} from '../lib/record-components'
 import {FormErrorSummary} from '../molecules/FormErrorSummary'
 import {RecordFieldScope} from '../molecules/RecordField'
-import {RecordFields} from '../molecules/RecordFields'
+import {RecordFields} from './RecordFields'
 import {actionInputEntries, useActionInputForm} from './ActionInputDialog'
 
 export type {ActionInputFormProps} from '../lib/record-components'

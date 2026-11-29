@@ -30,11 +30,13 @@ Der Katalog ergänzt Atomic Design um die oberste Ebene und um Regeln. Atomic De
 
 | Ebene | Inhalt | Ort in `@meimberg/ui` |
 | --- | --- | --- |
-| Particles | Tokens für Farbe, Abstand, Schrift, Bewegung und Dichte, dazu Grundelemente ohne Bedienung: Text, Überschrift, Icon, Logo, Fläche, Raster | `src/particles`, Tokens unter `src/particles/tokens` |
-| Atoms | Ein Bedienelement oder ein Anzeigeelement | `src/atoms` |
-| Molecules | Komposition aus mehreren Elementen | `src/molecules` |
-| Organisms | Große Kompositionen, die eine Zone füllen | `src/organisms` |
-| Templates | Rahmen und Seitentypen mit festen Zonen | `src/templates` |
+| Tokens | Farbe, Radius, Schatten und Schrift einer Marke; Typo-Skala, Abstände, Bewegung und Dichte des Systems | `src/tokens` |
+| Layout | Anordnung ohne Bedienung: Fläche, Stapel, Raster, Seitenbreite, Feldreihe | `src/layout` |
+| Particles | Material der Atoms ohne Bedienung: Text, Überschrift, Icon, Logo, Punkt, Spinner, Tastenkappe | `src/particles` |
+| Atoms | Aus Particles gebaut, ein Bedienelement oder ein Anzeigeelement | `src/atoms` |
+| Molecules | Setzen Atoms zusammen, etwa ein Formularfeld | `src/molecules` |
+| Organisms | Setzen Molecules zusammen und füllen eine Zone, etwa ein ganzes Formular | `src/organisms` |
+| Templates | Rahmen, Seitentypen mit festen Zonen und die Zustände einer Route | `src/templates` |
 
 **Nicht Teil des Katalogs:** Datenhaltung, Abgleich mit dem Server und sofortige Rückmeldung vor der Serverantwort. Das entscheidet die Architektur der Anwendung. Der Katalog setzt nur voraus, dass eine Änderung sofort sichtbar ist.
 

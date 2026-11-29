@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {DragHandle} from './DragHandle'
 
 const meta: Meta<typeof DragHandle> = {
-  title: '02 Atoms/DragHandle',
+  title: '04 Atoms/DragHandle',
   component: DragHandle,
   parameters: {layout: 'padded'},
 }

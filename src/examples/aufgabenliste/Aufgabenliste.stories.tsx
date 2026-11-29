@@ -11,7 +11,7 @@ import type {Task} from './fields'
 import {taskDefaults} from './views'
 
 const meta: Meta<ExampleStoryArgs> = {
-  title: '06 Beispiele/Aufgabenliste',
+  title: '08 Beispiele/Aufgabenliste',
   parameters: {layout: 'fullscreen'},
   argTypes: exampleArgTypes,
 }

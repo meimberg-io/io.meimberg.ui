@@ -3,7 +3,7 @@ import {SelectedItemsBar} from './SelectedItemsBar'
 import {Badge} from '../index'
 
 const meta: Meta<typeof SelectedItemsBar> = {
-  title: '03 Molecules/SelectedItemsBar',
+  title: '05 Molecules/SelectedItemsBar',
   component: SelectedItemsBar,
   args: {
     onClearAll: () => {},

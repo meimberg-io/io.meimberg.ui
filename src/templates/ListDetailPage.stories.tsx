@@ -5,7 +5,7 @@
 // Every story stands in an area with the height of the viewport, like the
 // main area of the app frame: the page fills it, list and detail scroll inside.
 
-import type {MetaItem} from '../molecules/MetaRow'
+import type {MetaItem} from '../organisms/MetaRow'
 import {useState} from 'react'
 import type {Decorator, Meta, StoryObj} from '@storybook/react-vite'
 import {useRecordForm} from '../hooks/use-record-form'
@@ -36,7 +36,7 @@ const inMainArea: Decorator = Story => (
 )
 
 const meta: Meta<typeof ListDetailPage> = {
-  title: '05 Templates/ListDetailPage',
+  title: '07 Templates/ListDetailPage',
   component: ListDetailPage,
   parameters: {layout: 'fullscreen'},
   decorators: [inMainArea],

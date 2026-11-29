@@ -1,4 +1,4 @@
-import type {ListFooterLabels} from '../../organisms/ListFooter'
+import type {ListFooterLabels} from '../../molecules/ListFooter'
 
 export const listFooter: ListFooterLabels = {
   rowCount: '{count} Zeilen',

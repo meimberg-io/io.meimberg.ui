@@ -7,7 +7,7 @@ import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
 import {defineFields} from '../lib/fields'
 import type {FormErrorSummaryLabels} from '../lib/record-components'
-import {Form} from './Form'
+import {Form} from '../organisms/Form'
 import {FormErrorSummary} from './FormErrorSummary'
 import {FormField} from './FormField'
 

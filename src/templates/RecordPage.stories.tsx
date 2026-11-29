@@ -31,7 +31,7 @@ const inMainArea: Decorator = Story => (
 )
 
 const meta: Meta = {
-  title: '05 Templates/RecordPage',
+  title: '07 Templates/RecordPage',
   component: RecordPage,
   parameters: {layout: 'fullscreen'},
   decorators: [inMainArea],

@@ -4,7 +4,7 @@ import {formatPercent} from '../lib/format'
 import {SliderField} from './SliderField'
 
 const meta: Meta<typeof SliderField> = {
-  title: '02 Atoms/SliderField',
+  title: '04 Atoms/SliderField',
   component: SliderField,
   parameters: {
     docs: {

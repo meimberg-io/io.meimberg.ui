@@ -3,7 +3,7 @@ import {render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type {Action} from '../lib/actions'
 import {actionInput} from '../lib/form'
-import {ActionButton} from '../molecules/ActionButton'
+import {ActionButton} from '../atoms/ActionButton'
 import {Page} from './Page'
 
 const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)

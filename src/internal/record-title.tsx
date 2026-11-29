@@ -15,7 +15,8 @@ import {recordFormShared, type AnyRecordForm} from '../hooks/form-context'
 import {cn} from '../lib/cn'
 import {fieldPlaceholderOf, isFieldEditable, type FieldDefinition} from '../lib/fields'
 import type {FieldSaveStatus, RecordFieldLabels} from '../lib/record-components'
-import {Check, Loader2} from '../particles/icons'
+import {Check} from '../particles/icons'
+import {Spinner} from '../particles/Spinner'
 import {fillLabel} from './collection/labels'
 
 /** The labels a title takes from `recordField`. */
@@ -176,7 +177,7 @@ export function SaveStatus({status, labels}: {status: FieldSaveStatus; labels: P
   const text = status === 'saving' ? labels.saving : status === 'saved' ? labels.saved : ''
   return (
     <span role="status" data-slot="field-status" data-status={status} title={text || undefined} className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground empty:size-0">
-      {status === 'saving' && <Loader2 aria-hidden className="size-3.5 animate-spin" />}
+      {status === 'saving' && <Spinner className="size-3.5" />}
       {status === 'saved' && <Check aria-hidden className="size-3.5 text-success-text" />}
       {text !== '' && <span className="sr-only">{text}</span>}
     </span>

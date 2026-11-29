@@ -4,7 +4,7 @@ import {DateRangePicker} from './DateRangePicker'
 import type {FieldDateRange} from '../lib/fields'
 
 const meta: Meta<typeof DateRangePicker> = {
-  title: '02 Atoms/DateRangePicker',
+  title: '04 Atoms/DateRangePicker',
   component: DateRangePicker,
   parameters: {
     layout: 'centered',

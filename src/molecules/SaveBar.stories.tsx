@@ -5,13 +5,13 @@ import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields} from '../lib/fields'
 import type {FormSaveResult} from '../lib/form'
 import type {SaveBarProps} from '../lib/record-components'
-import {Form} from './Form'
+import {Form} from '../organisms/Form'
 import {FormErrorSummary} from './FormErrorSummary'
 import {FormField} from './FormField'
 import {SaveBar} from './SaveBar'
 
 const meta: Meta<typeof SaveBar> = {
-  title: '03 Molecules/SaveBar',
+  title: '05 Molecules/SaveBar',
   component: SaveBar,
   parameters: {layout: 'padded'},
 }

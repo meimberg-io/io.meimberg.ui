@@ -9,8 +9,8 @@
 import type { SyntheticEvent } from 'react'
 import { visibleActions, type RowActions } from '../lib/actions'
 import { cn } from '../lib/cn'
-import { ActionButton, type ActionLinkComponent } from './ActionButton'
-import { ActionMenu } from './ActionMenu'
+import { ActionButton, type ActionLinkComponent } from '../atoms/ActionButton'
+import { ActionMenu } from '../atoms/ActionMenu'
 
 type Position = 'top-right' | 'inline'
 

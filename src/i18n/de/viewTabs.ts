@@ -1,4 +1,4 @@
-import type {ViewTabsLabels} from '../../organisms/ViewTabs'
+import type {ViewTabsLabels} from '../../molecules/ViewTabs'
 
 export const viewTabs: ViewTabsLabels = {
   tabs: 'Ansichten',

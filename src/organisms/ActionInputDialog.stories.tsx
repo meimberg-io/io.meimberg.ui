@@ -5,12 +5,12 @@ import {Button} from '../atoms/Button'
 import type {Action} from '../lib/actions'
 import {defineFields} from '../lib/fields'
 import {actionInput, type FormSaveResult} from '../lib/form'
-import {ActionMenu} from '../molecules/ActionMenu'
+import {ActionMenu} from '../atoms/ActionMenu'
 import {Page} from '../templates/Page'
 import {ActionInputDialog} from './ActionInputDialog'
 
 const meta: Meta<typeof ActionInputDialog> = {
-  title: '04 Organisms/ActionInputDialog',
+  title: '06 Organisms/ActionInputDialog',
   component: ActionInputDialog,
   parameters: {layout: 'fullscreen'},
 }

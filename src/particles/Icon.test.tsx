@@ -40,7 +40,7 @@ describe('Icon atom', () => {
     expect(container.querySelector('svg')?.getAttribute('class')).toContain('text-primary')
   })
 
-  it('re-exports Lucide icon components from atoms/icons', () => {
+  it('re-exports Lucide icon components from the icons barrel', () => {
     expect(Inbox).toBeTypeOf('object')
     expect(Radio).toBeTypeOf('object')
   })

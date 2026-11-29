@@ -4,7 +4,7 @@ import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields} from '../lib/fields'
 import type {FormSaveResult} from '../lib/form'
 import type {RecordRowChange, RecordRowsProps, RecordSave} from '../lib/record-components'
-import {Form} from '../molecules/Form'
+import {Form} from './Form'
 import {FormErrorSummary} from '../molecules/FormErrorSummary'
 import {RecordField} from '../molecules/RecordField'
 import {SaveBar} from '../molecules/SaveBar'
@@ -12,7 +12,7 @@ import {CopyIcon} from '../particles/icons'
 import {RecordRows} from './RecordRows'
 
 const meta: Meta<typeof RecordRows> = {
-  title: '04 Organisms/RecordRows',
+  title: '06 Organisms/RecordRows',
   component: RecordRows,
   parameters: {layout: 'padded'},
 }

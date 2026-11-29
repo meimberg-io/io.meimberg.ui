@@ -8,7 +8,7 @@ import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields} from '../lib/fields'
 import type {FormSaveResult} from '../lib/form'
 import type {RecordSave} from '../lib/record-components'
-import {Form} from './Form'
+import {Form} from '../organisms/Form'
 import {RecordField, RecordFieldScope} from './RecordField'
 import {SaveBar} from './SaveBar'
 

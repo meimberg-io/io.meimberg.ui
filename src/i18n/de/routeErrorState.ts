@@ -1,4 +1,4 @@
-import type {RouteErrorStateLabels} from '../../organisms/route-error-state'
+import type {RouteErrorStateLabels} from '../../templates/route-error-state'
 
 export const routeErrorState: RouteErrorStateLabels = {
   title: 'Etwas ist schiefgegangen',

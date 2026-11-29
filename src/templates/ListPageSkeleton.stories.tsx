@@ -13,7 +13,7 @@ const inMainArea: Decorator = Story => (
 )
 
 const meta: Meta<typeof ListPageSkeleton> = {
-  title: '05 Templates/ListPageSkeleton',
+  title: '07 Templates/ListPageSkeleton',
   component: ListPageSkeleton,
   parameters: {layout: 'fullscreen'},
   decorators: [inMainArea],

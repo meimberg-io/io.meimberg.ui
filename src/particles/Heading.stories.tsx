@@ -1,9 +1,9 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {Heading} from './Heading'
-import {Stack} from './Stack'
+import {Stack} from '../layout/Stack'
 
 const meta: Meta<typeof Heading> = {
-  title: '01 Particles/Heading',
+  title: '03 Particles/Heading',
   component: Heading,
   args: {level: 1, children: 'Project overview'},
   argTypes: {

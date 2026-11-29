@@ -1,25 +1,25 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {within} from 'storybook/test'
 import {FormField} from '../molecules/FormField'
-import {RichTextField} from '../molecules/RichTextField'
+import {RichTextField} from '../organisms/RichTextField'
 import {Search, Loader2} from '../particles/icons'
 import {Combobox} from './Combobox'
 import {CurrencyField} from './CurrencyField'
 import {DatePicker} from './DatePicker'
 import {DateRangePicker} from './DateRangePicker'
 import {DurationField} from './DurationField'
-import {FileField} from './FileField'
+import {FileField} from '../molecules/FileField'
 import {MonthPicker} from './MonthPicker'
 import {MultiSelect} from './MultiSelect'
 import {NumberField} from './NumberField'
 import {PercentField} from './PercentField'
 import {Select} from './Select'
-import {TagInput} from './TagInput'
+import {TagInput} from '../molecules/TagInput'
 import {TextField} from './TextField'
 import {TimeField} from './TimeField'
 
 const meta: Meta<typeof TextField> = {
-  title: '02 Atoms/TextField',
+  title: '04 Atoms/TextField',
   component: TextField,
   parameters: {layout: 'padded'},
 }

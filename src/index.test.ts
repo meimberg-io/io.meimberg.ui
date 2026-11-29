@@ -173,7 +173,7 @@ describe('@meimberg/ui', () => {
     const {files, packages} = runtimeModules(path.join(SOURCE, 'index.ts'))
     const relative = files.map(file => path.relative(SOURCE, file))
     expect(relative).toContain('molecules/FieldInput.tsx')
-    for (const heavy of ['molecules/RichTextField.tsx', 'organisms/markdown-editor.tsx', 'molecules/IconPicker.tsx']) {
+    for (const heavy of ['organisms/RichTextField.tsx', 'organisms/markdown-editor.tsx', 'organisms/IconPicker.tsx']) {
       expect(relative, heavy).not.toContain(heavy)
     }
     expect(packages.filter(name => name.startsWith('@tiptap/') || name.startsWith('tiptap-') || name === 'next' || name.startsWith('next/'))).toEqual([])

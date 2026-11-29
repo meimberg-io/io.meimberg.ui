@@ -7,7 +7,7 @@ import {Heading} from '../particles/Heading'
 import {ActionInputForm} from './ActionInputForm'
 
 const meta: Meta<typeof ActionInputForm> = {
-  title: '04 Organisms/ActionInputForm',
+  title: '06 Organisms/ActionInputForm',
   component: ActionInputForm,
   parameters: {layout: 'padded'},
 }

@@ -21,7 +21,7 @@ import type {ComponentPropsWithoutRef, KeyboardEvent, MouseEvent, ReactNode} fro
 import * as PopoverPrimitive from '@radix-ui/react-popover'
 import {Check, ChevronDown, CloseIcon, Search} from '../particles/icons'
 import {Skeleton} from '../ui/skeleton'
-import {useFormFieldId, useFormFieldLabelId} from '../molecules/FormField'
+import {useFormFieldId, useFormFieldLabelId} from '../hooks/form-field-context'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
 import {Chip} from './Chip'

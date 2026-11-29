@@ -3,7 +3,7 @@ import {useState} from 'react'
 import {MarkdownEditor} from './markdown-editor'
 
 const meta: Meta<typeof MarkdownEditor> = {
-  title: '04 Organisms/MarkdownEditor',
+  title: '06 Organisms/MarkdownEditor',
   component: MarkdownEditor,
   parameters: {layout: 'padded'},
 }

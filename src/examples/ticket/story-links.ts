@@ -5,8 +5,8 @@
 
 import {addons} from 'storybook/preview-api'
 
-export const TICKET_STORY = '06-beispiele-ticket--ticket'
-export const TICKET_LIST_STORY = '06-beispiele-ticketliste--with-preview'
+export const TICKET_STORY = '08-beispiele-ticket--ticket'
+export const TICKET_LIST_STORY = '08-beispiele-ticketliste--with-preview'
 
 /**
  * The address of a story with `args` in the Storybook around the preview, relative to the frame of the preview, so

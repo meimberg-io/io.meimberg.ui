@@ -4,7 +4,7 @@ import {SegmentedControl, type SegmentedControlOption, type SegmentedControlSize
 import {LayoutGrid, List, Monitor, Moon, Sun} from '../particles/icons'
 
 const meta: Meta<typeof SegmentedControl> = {
-  title: '02 Atoms/SegmentedControl',
+  title: '04 Atoms/SegmentedControl',
   component: SegmentedControl,
   parameters: {layout: 'padded'},
 }

@@ -1,34 +1,33 @@
 // Owned by area layout — add keys of components in this area here.
 
 import type {DashletLabels} from '../../organisms/Dashlet'
-import type {ActionMenuLabels} from '../../molecules/ActionMenu'
+import type {ActionMenuLabels} from '../../atoms/ActionMenu'
 import type {AppShellLabels} from '../../templates/AppShell'
 import type {BreadcrumbLabels} from '../../ui/breadcrumb'
-import type {BreadcrumbsLabels} from '../../organisms/Breadcrumbs'
+import type {BreadcrumbsLabels} from '../../molecules/Breadcrumbs'
 import type {DataTableLabels} from '../../organisms/DataTable'
-import type {InfoBannerLabels} from '../../atoms/InfoBanner'
-import type {ItemActionsMenuLabels} from '../../molecules/ItemActionsMenu'
+import type {InfoBannerLabels} from '../../molecules/InfoBanner'
 import type {KpiTileLabels} from '../../molecules/KpiTile'
 import type {ListPageLabels} from '../../templates/ListPage'
-import type {RouteErrorStateLabels} from '../../organisms/route-error-state'
-import type {NotFoundStateLabels} from '../../organisms/NotFoundState'
-import type {NoAccessStateLabels} from '../../organisms/NoAccessState'
+import type {RouteErrorStateLabels} from '../../templates/route-error-state'
+import type {NotFoundStateLabels} from '../../templates/NotFoundState'
+import type {NoAccessStateLabels} from '../../templates/NoAccessState'
 import type {RowListLabels} from '../../organisms/RowList'
 import type {SearchInputLabels} from '../../atoms/SearchInput'
 import type {SelectedItemsBarLabels} from '../../molecules/SelectedItemsBar'
 import type {SidebarLabels} from '../../ui/sidebar'
 import type {SubNavLayoutLabels} from '../../templates/SubNavLayout'
-import type {UserMenuLabels} from '../../organisms/UserMenu'
+import type {UserMenuLabels} from '../../molecules/UserMenu'
 import type {BulkActionBarLabels} from '../../organisms/BulkActionBar'
 import type {CollectionBreakdownLabels} from '../../organisms/CollectionBreakdown'
 import type {DisplayMenuLabels} from '../../organisms/DisplayMenu'
-import type {FilterMenuLabels} from '../../organisms/FilterMenu'
+import type {FilterMenuLabels} from '../../molecules/FilterMenu'
 import type {FilterOperatorLabels} from '../../lib/collection'
-import type {FilterRowLabels} from '../../organisms/FilterRow'
+import type {FilterRowLabels} from '../../molecules/FilterRow'
 import type {ListAsideLabels} from '../../organisms/ListAside'
-import type {ListFooterLabels} from '../../organisms/ListFooter'
+import type {ListFooterLabels} from '../../molecules/ListFooter'
 import type {ToolbarLabels} from '../../organisms/Toolbar'
-import type {ViewTabsLabels} from '../../organisms/ViewTabs'
+import type {ViewTabsLabels} from '../../molecules/ViewTabs'
 import type {CommandPaletteLabels} from '../../organisms/CommandPalette'
 import type {ShortcutOverviewLabels} from '../../organisms/ShortcutOverview'
 import type {ShortcutLabels} from '../../internal/keyboard/labels'
@@ -41,7 +40,6 @@ export interface LayoutMessages {
   dashlet: DashletLabels
   dataTable: DataTableLabels
   infoBanner: InfoBannerLabels
-  itemActionsMenu: ItemActionsMenuLabels
   kpiTile: KpiTileLabels
   listPage: ListPageLabels
   routeErrorState: RouteErrorStateLabels

@@ -1,7 +1,7 @@
 // The contract of slice S-04 "record and form": the hooks and components that
 // bind a form to field definitions and carry the page types ST-02, ST-03 and
 // ST-04, as types. Each component file re-exports its props from here
-// (`export type {RecordPageProps} from '../lib/record-components'`), so the
+// (`export type {RecordPageProps} from './record-components'`), so the
 // contract stays one place that the work packages implement against.
 //
 // Types only. The data and pure functions they build on live in `form.ts`,
@@ -10,8 +10,8 @@
 import type {FormHTMLAttributes, ReactNode, Ref, RefCallback} from 'react'
 import type {DefaultValues, FieldValues, Resolver, UseFormReturn} from 'react-hook-form'
 import type {CollectionError} from '../hooks/use-collection'
-import type {ActionLinkComponent} from '../molecules/ActionButton'
-import type {MetaRowProps} from '../molecules/MetaRow'
+import type {ActionLinkComponent} from '../atoms/ActionButton'
+import type {MetaRowProps} from '../organisms/MetaRow'
 import type {ListPageLabels, ListPageProps} from '../templates/ListPage'
 import type {PageProps} from '../templates/Page'
 import type {Action} from './actions'
@@ -523,7 +523,7 @@ export interface RichTextFieldLabels {
 
 /**
  * Formatted text as one field (gap 37): reads as rendered Markdown and edits in the Markdown editor. Heavy (TipTap),
- * so it lives on the subpath `@meimberg/ui/molecules/rich-text-field`; `FieldInput` loads it lazily.
+ * so it lives on the subpath `@meimberg/ui/organisms/rich-text-field`; `FieldInput` loads it lazily.
  */
 export interface RichTextFieldProps {
   /** Markdown, or HTML with `format="html"`. */

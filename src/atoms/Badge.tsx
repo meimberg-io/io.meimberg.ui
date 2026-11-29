@@ -140,12 +140,3 @@ export function Badge({
     </span>
   )
 }
-
-export interface BadgeDotProps {
-  className?: string
-}
-
-/** 6-px-Punkt in der Textfarbe des Badges (`bg-current`) — für `leading`. */
-export function BadgeDot({className}: BadgeDotProps) {
-  return <span aria-hidden className={cn('inline-block size-1.5 shrink-0 rounded-full bg-current', className)} />
-}

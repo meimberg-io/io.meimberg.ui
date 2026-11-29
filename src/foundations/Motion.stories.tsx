@@ -1,11 +1,11 @@
 // Foundations/Motion — durations, curves and roles
-// (src/particles/tokens/motion.css).
+// (src/tokens/motion.css).
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {PageHeader, Section} from './_Swatch'
 
 const meta = {
-  title: '01 Particles/Tokens/Motion',
+  title: '01 Tokens/Motion',
   parameters: {layout: 'padded'},
 } satisfies Meta
 

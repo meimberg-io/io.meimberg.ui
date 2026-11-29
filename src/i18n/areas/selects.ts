@@ -2,7 +2,7 @@
 
 import type {ComboboxLabels} from '../../atoms/Combobox'
 import type {MultiSelectLabels} from '../../atoms/MultiSelect'
-import type {TargetPickerLabels} from '../../organisms/TargetPicker'
+import type {TargetPickerLabels} from '../../molecules/TargetPicker'
 
 export interface SelectsMessages {
   combobox: ComboboxLabels

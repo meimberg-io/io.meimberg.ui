@@ -1,0 +1,24 @@
+/* ============================================================================
+ * @meimberg/ui/tokens — the token layer (Tailwind v4 preset)
+ *
+ *   brand.css    colours, radius, shadows, font family: what a theme overrides
+ *   system.css   type scale, named spacing, the Tailwind bridge, variants,
+ *                animations, base resets and shared utilities
+ *   motion.css   durations, curves and motion roles
+ *   density.css  the two density tiers
+ *
+ * No component CSS and no product-specific content; those stay in the app.
+ * Consume with `@import "@meimberg/ui/tokens";` AFTER `@import "tailwindcss";`
+ * in the app's globals.css, and a theme after it.
+ * ==========================================================================*/
+
+@import "./motion.css";
+@import "./density.css";
+@import "./brand.css";
+@import "./system.css";
+
+/* Tailwind v4 does not scan `node_modules`. Without this line the consuming
+ * app lacks every utility class that only occurs in @meimberg/ui components.
+ * The path is relative to this file (src/tokens/ to src/), so it works
+ * regardless of the app's node-linker. */
+@source "../";

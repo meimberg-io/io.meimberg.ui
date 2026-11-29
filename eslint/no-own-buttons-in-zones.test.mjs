@@ -37,9 +37,9 @@ export default () => (
 )`,
     ),
     tsx(
-      'page actions as data, a passive meta row',
-      `import {Badge, Page} from '@meimberg/ui'
-export default () => <Page title="Order" meta={<Badge>Open</Badge>} actions={[{id: 'edit', label: 'Edit', run: edit}]} />`,
+      'page actions as data',
+      `import {Page} from '@meimberg/ui'
+export default () => <Page title="Order" actions={[{id: 'edit', label: 'Edit', run: edit}]} />`,
     ),
     tsx(
       'dialog head: passive end, actions as data',
@@ -118,10 +118,10 @@ export const B = () => <RowList rows={rows} renderRow={task => <span><button>x</
       ...tsx(
         'buttons in the passive parts of a page header',
         `import {Button, IconButton, ListPage, PageHeader} from '@meimberg/ui'
-export const A = () => <ListPage title="Todo" collection={collection} content={content} meta={<><Badge /><Button>Sync</Button></>} />
+export const A = () => <ListPage title="Todo" collection={collection} content={content} leading={<Button>Sync</Button>} />
 export const B = () => <PageHeader title="Todo" description={<span>3 open <IconButton aria-label="Refresh" /></span>} />`,
       ),
-      errors: [passive('Button', 'ListPage', 'meta', 'actions'), passive('IconButton', 'PageHeader', 'description', 'actions')],
+      errors: [passive('Button', 'ListPage', 'leading', 'actions'), passive('IconButton', 'PageHeader', 'description', 'actions')],
     },
     {
       ...tsx(
@@ -134,11 +134,11 @@ export default () => <FormDialog open title="Task" headerEnd={end}>body</FormDia
     },
     {
       ...tsx(
-        'a button in the status of a detail panel, through a namespace import',
+        'a button in the identifier of a detail panel, through a namespace import',
         `import * as UI from '@meimberg/ui'
-export default () => <UI.DetailPanel title="Order" status={<UI.Button>Reopen</UI.Button>} fields={fields} record={record} />`,
+export default () => <UI.DetailPanel title="Order" identifier={<UI.Button>Copy</UI.Button>} fields={fields} record={record} />`,
       ),
-      errors: [passive('UI.Button', 'UI.DetailPanel', 'status', 'actions')],
+      errors: [passive('UI.Button', 'UI.DetailPanel', 'identifier', 'actions')],
     },
     {
       ...tsx(

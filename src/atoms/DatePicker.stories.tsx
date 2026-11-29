@@ -5,7 +5,7 @@ import {Select} from './Select'
 import {FormField} from '../molecules/FormField'
 
 const meta: Meta<typeof DatePicker> = {
-  title: '02 Atoms/DatePicker',
+  title: '04 Atoms/DatePicker',
   component: DatePicker,
   parameters: {layout: 'centered'},
 }

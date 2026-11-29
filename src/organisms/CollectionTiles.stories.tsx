@@ -19,7 +19,7 @@ import {StoryCollection, serviceRequests, type ServiceRequest, type StoryCollect
 
 // The props of the tiles are a union of grid and flow, which the args of a story cannot express.
 const meta: Meta = {
-  title: '04 Organisms/CollectionTiles',
+  title: '06 Organisms/CollectionTiles',
   component: CollectionTiles,
   parameters: {layout: 'padded'},
 }

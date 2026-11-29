@@ -7,8 +7,8 @@
 
 import {useCallback, useId} from 'react'
 import {Badge} from '../../atoms/Badge'
-import {ActionButton} from '../../molecules/ActionButton'
-import {ActionMenu} from '../../molecules/ActionMenu'
+import {ActionButton} from '../../atoms/ActionButton'
+import {ActionMenu} from '../../atoms/ActionMenu'
 import {visibleActions} from '../../lib/actions'
 import {cn} from '../../lib/cn'
 import {getAggregateTone, getFieldValue, wrapLinesOf, type FieldDefinition} from '../../lib/fields'

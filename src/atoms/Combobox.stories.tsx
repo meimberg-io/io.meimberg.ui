@@ -8,7 +8,7 @@ import {Button} from './Button'
 import {Boxes, Globe, Inbox, Mail, MessageSquare, Target, Users} from '../particles/icons'
 
 const meta: Meta<typeof Combobox> = {
-  title: '02 Atoms/Combobox',
+  title: '04 Atoms/Combobox',
   parameters: {
     docs: {
       description: {

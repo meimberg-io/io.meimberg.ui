@@ -9,7 +9,7 @@ import {DRAFT_WITH_ERRORS} from './data'
 import {TicketAnlegen} from './TicketAnlegen'
 
 const meta: Meta<typeof TicketAnlegen> = {
-  title: '06 Beispiele/Ticket anlegen',
+  title: '08 Beispiele/Ticket anlegen',
   component: TicketAnlegen,
   parameters: {layout: 'fullscreen'},
 }

@@ -18,8 +18,8 @@ import {defaultBulkActionBarLabels, fillLabel, type BulkActionBarLabels} from '.
 import {useOverflow} from '../internal/collection/use-overflow'
 import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
-import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
-import {ActionMenu} from '../molecules/ActionMenu'
+import {ActionButton, type ActionLinkComponent} from '../atoms/ActionButton'
+import {ActionMenu} from '../atoms/ActionMenu'
 
 export type {BulkActionBarLabels}
 

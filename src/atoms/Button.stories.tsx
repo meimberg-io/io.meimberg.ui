@@ -3,7 +3,7 @@ import {Button} from './Button'
 import {AddIcon, Loader2, RefreshCw, SaveIcon} from '../particles/icons'
 
 const meta: Meta<typeof Button> = {
-  title: '02 Atoms/Button',
+  title: '04 Atoms/Button',
   component: Button,
   args: {children: 'Button'},
   argTypes: {

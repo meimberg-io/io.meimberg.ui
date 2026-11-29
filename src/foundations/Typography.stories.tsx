@@ -1,5 +1,5 @@
 // Foundations/Typography — typographic roles. Size and line height come from
-// the `--type-*` variables in src/particles/tokens/theme.css; the roles are `@utility`
+// the `--type-*` variables in src/tokens/system.css; the roles are `@utility`
 // classes, so variants work (`max-sm:body-sm`). They deliberately have no
 // `text-` prefix so tailwind-merge doesn't dedupe them against colour classes.
 
@@ -7,7 +7,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {PageHeader} from './_Swatch'
 
 const meta = {
-  title: '01 Particles/Tokens/Typography',
+  title: '01 Tokens/Typography',
   parameters: {layout: 'padded'},
 } satisfies Meta
 

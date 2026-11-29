@@ -5,7 +5,7 @@ import {de} from '../i18n/de'
 import {CurrencyField} from './CurrencyField'
 
 const meta: Meta<typeof CurrencyField> = {
-  title: '02 Atoms/CurrencyField',
+  title: '04 Atoms/CurrencyField',
   component: CurrencyField,
   parameters: {layout: 'padded'},
 }

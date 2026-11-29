@@ -41,13 +41,14 @@ describe('IconButton', () => {
     expect(screen.getByRole('button').className).toContain('text-destructive-text')
   })
 
-  it('busy sets aria-busy, spins the icon and ignores clicks', async () => {
+  it('busy sets aria-busy, shows a spinner in place of the icon and ignores clicks', async () => {
     const onClick = vi.fn()
     render(<IconButton busy onClick={onClick} aria-label="Sync"><EditIcon /></IconButton>)
     const button = screen.getByRole('button')
     expect(button).toHaveAttribute('aria-busy', 'true')
     expect(button).toHaveAttribute('data-busy', 'true')
-    expect(button.className).toContain('[&_svg]:animate-spin')
+    expect(button.querySelectorAll('svg')).toHaveLength(1)
+    expect(button.querySelector('svg[data-slot="spinner"]')?.getAttribute('class')).toContain('animate-spin')
     expect(button).not.toBeDisabled()
     await userEvent.click(button)
     expect(onClick).not.toHaveBeenCalled()

@@ -9,7 +9,7 @@ import type {Order} from './fields'
 import {orderDefaults} from './views'
 
 const meta: Meta<ExampleStoryArgs> = {
-  title: '06 Beispiele/Auftragsliste',
+  title: '08 Beispiele/Auftragsliste',
   parameters: {layout: 'fullscreen'},
   argTypes: exampleArgTypes,
 }

@@ -56,7 +56,7 @@ export default tseslint.config(
       '@typescript-eslint/no-empty-object-type': 'off',
     },
   },
-  // Motion roles instead of raw timings (see src/particles/tokens/motion.css).
+  // Motion roles instead of raw timings (see src/tokens/motion.css).
   ...motionRules(['src/**/*.{ts,tsx}']),
   // Numbers have one format (R-14). `src/lib/format.ts` is the one place that
   // constructs `Intl.NumberFormat`; the rule looks at component files only.

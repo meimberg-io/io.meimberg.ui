@@ -6,7 +6,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {PageHeader} from './_Swatch'
 
 const meta = {
-  title: '01 Particles/Tokens/Responsive',
+  title: '01 Tokens/Responsive',
   parameters: {layout: 'padded'},
 } satisfies Meta
 

@@ -100,12 +100,12 @@ export const restrictedSyntax = [
     selector:
       'Literal[value=/\\bbg-card\\b(?=[^"]*\\bborder\\b)(?=[^"]*\\brounded-lg\\b)(?=[^"]*\\bshadow-card\\b)/]',
     message:
-      'Inline card frame (bg-card + border + rounded-lg + shadow-card) is not allowed. Use `<DashboardCard>` from `@meimberg/ui` (padding="dashboard" | "compact" | "none") or `<Card>` from `@meimberg/ui/ui/card`.',
+      'Inline card frame (bg-card + border + rounded-lg + shadow-card) is not allowed. Use `<Dashlet>` from `@meimberg/ui` for a card of an overview page or `<Card>` from `@meimberg/ui/ui/card`.',
   },
   {
     selector: 'Literal[value=/\\bhover-lift\\b/]',
     message:
-      '`hover-lift` is not part of the DS (no movement on hover). Use `<Card interactive>` or `<DashboardCard interactive>` from `@meimberg/ui`.',
+      '`hover-lift` is not part of the DS (no movement on hover). Use `<Card interactive>` from `@meimberg/ui/ui/card`.',
   },
   {
     selector: "CallExpression[callee.name='setTheme']",
@@ -773,7 +773,7 @@ const toolbarOnlyInList = {
 // actions. A rule reads one file: a part that comes from a helper declared in
 // it is followed, one from another file is not.
 const BUTTON_ELEMENTS = new Set(['button'])
-const BUTTON_COMPONENTS = new Set(['Button', 'IconButton', 'ActionButton', 'ActionMenu', 'ItemActionsMenu'])
+const BUTTON_COMPONENTS = new Set(['Button', 'IconButton', 'ActionButton', 'ActionMenu'])
 
 /** Where an action of each zone goes instead, by component and prop. */
 const RENDER_ZONES = new Map([
@@ -784,7 +784,6 @@ const RENDER_ZONES = new Map([
 const HEADER_PASSIVE = new Map([
   ['description', 'actions'],
   ['leading', 'actions'],
-  ['meta', 'actions'],
 ])
 const PASSIVE_ZONES = new Map([
   ['Page', HEADER_PASSIVE],
@@ -794,7 +793,7 @@ const PASSIVE_ZONES = new Map([
   ['RecordPage', HEADER_PASSIVE],
   ['FormPage', HEADER_PASSIVE],
   ['FormDialog', new Map([['headerEnd', 'headerActions'], ['caption', 'headerActions']])],
-  ['DetailPanel', new Map([['status', 'actions'], ['identifier', 'actions']])],
+  ['DetailPanel', new Map([['identifier', 'actions']])],
   ['SectionCardHeader', new Map([['title', 'actions'], ['subtitle', 'actions']])],
   ...['CollectionTiles', 'CollectionList', 'RowList', 'CollectionTable', 'DataTable'].map(component => [
     component,

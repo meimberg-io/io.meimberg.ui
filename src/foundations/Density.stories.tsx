@@ -1,5 +1,5 @@
 // Foundations/Density — the two tiers, comfortable and compact
-// (src/particles/tokens/density.css). The same markup renders in both; only
+// (src/tokens/density.css). The same markup renders in both; only
 // `data-density` on a parent differs.
 
 import {useState} from 'react'
@@ -11,7 +11,7 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '../
 import {PageHeader, Section} from './_Swatch'
 
 const meta = {
-  title: '01 Particles/Tokens/Density',
+  title: '01 Tokens/Density',
   parameters: {layout: 'padded'},
 } satisfies Meta
 

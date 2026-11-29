@@ -1,8 +1,8 @@
 'use client'
 
 import {useId, type MouseEvent, type ReactNode} from 'react'
-import {ActionButton} from '../../molecules/ActionButton'
-import {ActionMenu, ActionMenuItems} from '../../molecules/ActionMenu'
+import {ActionButton} from '../../atoms/ActionButton'
+import {ActionMenu, ActionMenuItems} from '../../atoms/ActionMenu'
 import {Badge} from '../../atoms/Badge'
 import {visibleActions, type Action} from '../../lib/actions'
 import {cn} from '../../lib/cn'

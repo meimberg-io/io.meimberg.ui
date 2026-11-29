@@ -7,7 +7,7 @@ import type {Action} from '../lib/actions'
 import {defineFields} from '../lib/fields'
 import {actionInput, type FormSaveResult} from '../lib/form'
 import type {RecordSave} from '../lib/record-components'
-import {Form} from '../molecules/Form'
+import {Form} from './Form'
 import {RecordField} from '../molecules/RecordField'
 import {ActionInputForm} from './ActionInputForm'
 

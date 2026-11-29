@@ -1,4 +1,4 @@
-import type {FilterMenuLabels} from '../../organisms/FilterMenu'
+import type {FilterMenuLabels} from '../../molecules/FilterMenu'
 
 export const filterMenu: FilterMenuLabels = {
   trigger: 'Filter',

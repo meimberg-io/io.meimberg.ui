@@ -6,7 +6,7 @@ import {renderWithUi} from '../testing'
 import {defineFields} from '../lib/fields'
 import type {FieldInputProps} from '../lib/record-components'
 import {FieldInput} from './FieldInput'
-import {Form} from './Form'
+import {Form} from '../organisms/Form'
 import {FormField} from './FormField'
 import {RecordField} from './RecordField'
 

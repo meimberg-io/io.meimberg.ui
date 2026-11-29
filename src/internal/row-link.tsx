@@ -8,7 +8,7 @@
 // click while the link keeps everything else a link offers.
 
 import type {MouseEvent} from 'react'
-import type {ActionLinkComponent} from '../molecules/ActionButton'
+import type {ActionLinkComponent} from '../atoms/ActionButton'
 
 export const ROW_LINK_SLOT = 'row-link'
 

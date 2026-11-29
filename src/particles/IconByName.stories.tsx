@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {IconByName} from './IconByName'
 
 const meta: Meta<typeof IconByName> = {
-  title: '01 Particles/IconByName',
+  title: '03 Particles/IconByName',
   component: IconByName,
   args: {name: 'flask-conical', size: 'md'},
   argTypes: {

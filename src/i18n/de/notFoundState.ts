@@ -1,4 +1,4 @@
-import type {NotFoundStateLabels} from '../../organisms/NotFoundState'
+import type {NotFoundStateLabels} from '../../templates/NotFoundState'
 
 export const notFoundState: NotFoundStateLabels = {
   title: 'Seite nicht gefunden',

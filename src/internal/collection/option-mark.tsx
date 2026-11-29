@@ -4,7 +4,7 @@
 // show the same mark.
 
 import type {ReactNode} from 'react'
-import {BadgeDot} from '../../atoms/Badge'
+import {BadgeDot} from '../../particles/BadgeDot'
 import {cn} from '../../lib/cn'
 import type {IconComponent, Tone} from '../../lib/variants'
 

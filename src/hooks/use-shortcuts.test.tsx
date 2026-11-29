@@ -3,7 +3,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 import {fireEvent, render, screen} from '@testing-library/react'
 import {registerNavigator, shortcutsFor} from '../internal/keyboard/registry'
 import type {Action} from '../lib/actions'
-import {ActionButton} from '../molecules/ActionButton'
+import {ActionButton} from '../atoms/ActionButton'
 import {useActionShortcuts, useShortcuts, type Shortcut} from './use-shortcuts'
 
 afterEach(() => vi.restoreAllMocks())

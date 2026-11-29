@@ -7,7 +7,7 @@ import {StoryCollection} from './collection-story-data'
 import {ListAside} from './ListAside'
 
 const meta: Meta<typeof ListAside> = {
-  title: '04 Organisms/ListAside',
+  title: '06 Organisms/ListAside',
   component: ListAside,
   parameters: {layout: 'padded'},
 }

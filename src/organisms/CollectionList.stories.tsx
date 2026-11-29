@@ -18,7 +18,7 @@ import {CollectionList} from './CollectionList'
 import {STATUS_OPTIONS, StoryCollection, serviceRequests, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
 const meta: Meta<typeof CollectionList> = {
-  title: '04 Organisms/CollectionList',
+  title: '06 Organisms/CollectionList',
   component: CollectionList,
   parameters: {layout: 'padded'},
 }

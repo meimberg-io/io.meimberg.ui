@@ -7,7 +7,7 @@ import {Badge} from '../atoms/Badge'
 import {House, FolderKanban, ListTodo, Settings} from '../particles/icons'
 
 const meta: Meta<typeof AppSidebar> = {
-  title: '04 Organisms/AppSidebar',
+  title: '06 Organisms/AppSidebar',
   component: AppSidebar,
   parameters: {layout: 'fullscreen'},
   decorators: [

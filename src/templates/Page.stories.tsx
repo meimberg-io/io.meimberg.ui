@@ -1,17 +1,17 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
 import {Page} from './Page'
-import {TileGrid} from '../molecules/TileGrid'
+import {TileGrid} from '../layout/TileGrid'
 import {SubNavLayout} from './SubNavLayout'
 import {Avatar} from '../atoms/Avatar'
-import {InfoBanner} from '../atoms/InfoBanner'
+import {InfoBanner} from '../molecules/InfoBanner'
 import type {Action} from '../lib/actions'
-import {PageContainer} from '../particles/PageContainer'
-import {DashboardCard} from '../molecules/DashboardCard'
+import {PageContainer} from '../layout/PageContainer'
+import {Dashlet} from '../organisms/Dashlet'
 import {Archive, Bell, Download, Plus, Settings, Upload, User} from '../particles/icons'
 
 const meta: Meta<typeof Page> = {
-  title: '05 Templates/Page',
+  title: '07 Templates/Page',
   component: Page,
   parameters: {layout: 'fullscreen'},
 }
@@ -26,7 +26,7 @@ export const Default: Story = {
       description="Overview of your active projects."
       actions={[{id: 'new', label: 'New project', icon: Plus, create: true, run: () => {}}]}
     >
-      <DashboardCard>Page content</DashboardCard>
+      <Dashlet title="Overview">Page content</Dashlet>
     </Page>
   ),
 }
@@ -46,7 +46,7 @@ export const WithLeadingAndMeta: Story = {
         {id: 'message', label: 'Message', run: () => {}},
       ]}
     >
-      <DashboardCard>Profile details</DashboardCard>
+      <Dashlet title="Profile">Profile details</Dashlet>
     </Page>
   ),
 }
@@ -64,7 +64,7 @@ const requestActions: Action[] = [
 export const WithActionData: Story = {
   render: () => (
     <Page title="Service requests" description="Requests of all teams." actions={requestActions}>
-      <DashboardCard>Page content</DashboardCard>
+      <Dashlet title="Overview">Page content</Dashlet>
     </Page>
   ),
 }
@@ -72,7 +72,7 @@ export const WithActionData: Story = {
 export const WithSingleAction: Story = {
   render: () => (
     <Page title="Service requests" actions={requestActions.slice(0, 1)}>
-      <DashboardCard>Page content</DashboardCard>
+      <Dashlet title="Overview">Page content</Dashlet>
     </Page>
   ),
 }
@@ -86,7 +86,7 @@ export const WithBanner: Story = {
       actions={requestActions.slice(0, 2)}
       banner={<InfoBanner italic={false}>The list is read only during the inventory until Friday.</InfoBanner>}
     >
-      <DashboardCard>Page content</DashboardCard>
+      <Dashlet title="Overview">Page content</Dashlet>
     </Page>
   ),
 }
@@ -112,7 +112,7 @@ function AreaPage() {
       framedHeader
       actions={requestActions.slice(0, 2)}
     >
-      <DashboardCard>Page content</DashboardCard>
+      <Dashlet title="Overview">Page content</Dashlet>
     </Page>
   )
 }
@@ -135,7 +135,7 @@ export const NotContained: Story = {
         ]}
       >
         <Page title="Profile" description="How others see you." contained={false}>
-          <DashboardCard>Profile form</DashboardCard>
+          <Dashlet title="Profile">Profile form</Dashlet>
         </Page>
       </SubNavLayout>
     </PageContainer>

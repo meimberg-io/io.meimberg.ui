@@ -8,9 +8,9 @@ import {defineFields} from '../lib/fields'
 import type {FieldEntry} from '../lib/form'
 import type {RecordSaveMode} from '../lib/record-components'
 import {FieldInput} from './FieldInput'
-import {Form} from './Form'
+import {Form} from '../organisms/Form'
 import {RecordFieldScope} from './RecordField'
-import {RecordFields} from './RecordFields'
+import {RecordFields} from '../organisms/RecordFields'
 
 interface Machine {
   label: string

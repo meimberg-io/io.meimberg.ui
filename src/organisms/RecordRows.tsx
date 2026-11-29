@@ -27,7 +27,7 @@ import {rowItemKey} from '../internal/data-table/list-model'
 import type {Action, RowActions} from '../lib/actions'
 import type {FieldDefinition} from '../lib/fields'
 import type {RecordRowsLabels, RecordRowsProps} from '../lib/record-components'
-import {FieldValue} from '../molecules/FieldValue'
+import {FieldValue} from '../atoms/FieldValue'
 import {ArrowDown, ArrowUp, Plus, Trash2} from '../particles/icons'
 import {
   AlertDialog,

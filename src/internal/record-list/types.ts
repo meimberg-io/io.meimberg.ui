@@ -5,8 +5,8 @@ import type {FieldDefinition, FieldReference} from '../../lib/fields'
 import type {FormSaveResult, StandardSchema} from '../../lib/form'
 import type {FieldChange} from '../../lib/record-components'
 import type {IconComponent, Tone} from '../../lib/variants'
-import type {ActionLinkComponent} from '../../molecules/ActionButton'
-import type {MetaRowProps} from '../../molecules/MetaRow'
+import type {ActionLinkComponent} from '../../atoms/ActionButton'
+import type {MetaRowProps} from '../../organisms/MetaRow'
 
 /**
  * What stands before the label of a group header (E-08): the icon of an option in its tone, else the dot of its

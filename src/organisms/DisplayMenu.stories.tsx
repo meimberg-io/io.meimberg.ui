@@ -8,7 +8,7 @@ import {StoryCollection, type StoryCollectionOptions} from './collection-story-d
 import {DisplayMenu, type DisplayMenuProps} from './DisplayMenu'
 
 const meta: Meta<typeof DisplayMenu> = {
-  title: '04 Organisms/DisplayMenu',
+  title: '06 Organisms/DisplayMenu',
   component: DisplayMenu,
   parameters: {layout: 'padded'},
 }

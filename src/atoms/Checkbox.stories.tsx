@@ -5,7 +5,7 @@ import {FormField} from '../molecules/FormField'
 import type {Tone} from '../lib/variants'
 
 const meta: Meta<typeof Checkbox> = {
-  title: '02 Atoms/Checkbox',
+  title: '04 Atoms/Checkbox',
   component: Checkbox,
   parameters: {layout: 'padded'},
 }

@@ -108,7 +108,7 @@ const older: RecordHistoryEntry[] = [
 const all = [...recent, ...older]
 
 const meta: Meta<typeof RecordHistory<ServiceRequest>> = {
-  title: '04 Organisms/RecordHistory',
+  title: '06 Organisms/RecordHistory',
   component: RecordHistory,
   parameters: {layout: 'padded'},
   args: {entries: all, fields, timeZone: 'Europe/Berlin', now},

@@ -3,7 +3,7 @@
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {requestRow, requestRowActions} from '../internal/record-list/story-parts'
-import {Grid} from '../particles/Grid'
+import {Grid} from '../layout/Grid'
 import {Inbox, ListPlus, Plus, RefreshCw} from '../particles/icons'
 import {KpiTile} from '../molecules/KpiTile'
 import {Dashlet} from './Dashlet'
@@ -11,7 +11,7 @@ import {RowList} from './RowList'
 import {getServiceRequestId, serviceRequests} from './collection-story-data'
 
 const meta: Meta<typeof Dashlet> = {
-  title: '04 Organisms/Dashlet',
+  title: '06 Organisms/Dashlet',
   component: Dashlet,
   parameters: {layout: 'padded'},
 }

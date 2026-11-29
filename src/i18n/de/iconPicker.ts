@@ -1,4 +1,4 @@
-import type {IconPickerLabels} from '../../molecules/IconPicker'
+import type {IconPickerLabels} from '../../organisms/IconPicker'
 
 export const iconPicker: IconPickerLabels = {
   trigger: 'Icon auswählen…',

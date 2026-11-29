@@ -13,7 +13,7 @@
 import {forwardRef, useCallback, useLayoutEffect, useRef} from 'react'
 import type {InputHTMLAttributes, ReactNode, TextareaHTMLAttributes} from 'react'
 import {cn} from '../lib/cn'
-import {useFormFieldId} from '../molecules/FormField'
+import {useFormFieldId} from '../hooks/form-field-context'
 import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
 
 type CommonProps = {

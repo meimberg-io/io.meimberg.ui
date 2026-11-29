@@ -15,7 +15,7 @@ import {Ticketliste} from './Ticketliste'
 import {ticketDefaults} from './views'
 
 const meta: Meta<ExampleStoryArgs> = {
-  title: '06 Beispiele/Ticketliste',
+  title: '08 Beispiele/Ticketliste',
   parameters: {layout: 'fullscreen'},
   argTypes: exampleArgTypes,
 }

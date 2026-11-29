@@ -11,8 +11,8 @@ import {de} from '../i18n/de'
 import {defineFields, type FieldOption} from '../lib/fields'
 import type {FieldEntry} from '../lib/form'
 import type {RecordSave} from '../lib/record-components'
-import {Form} from './Form'
-import {RecordFields} from './RecordFields'
+import {Form} from '../organisms/Form'
+import {RecordFields} from '../organisms/RecordFields'
 
 type Values = Record<string, unknown>
 

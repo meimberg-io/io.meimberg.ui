@@ -1,10 +1,10 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useEffect, useRef, useState, type ReactNode} from 'react'
 import {FormDialog, type FormDialogPurpose, type FormDialogSize} from './FormDialog'
-import {FormSection} from '../molecules/FormSection'
-import {FormRow} from '../molecules/FormRow'
+import {FormSection} from './FormSection'
+import {FormRow} from '../layout/FormRow'
 import {FormField} from '../molecules/FormField'
-import {FormHelpText} from '../molecules/FormHelpText'
+import {FormHelpText} from '../particles/FormHelpText'
 import {TextField} from '../atoms/TextField'
 import {SegmentedControl, type SegmentedControlOption} from '../atoms/SegmentedControl'
 import {Button} from '../atoms/Button'
@@ -15,10 +15,10 @@ import {z} from 'zod'
 import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields, type FieldOption} from '../lib/fields'
 import type {FormSaveResult} from '../lib/form'
-import {RecordFields} from '../molecules/RecordFields'
+import {RecordFields} from './RecordFields'
 
 const meta: Meta<typeof FormDialog> = {
-  title: '04 Organisms/FormDialog',
+  title: '06 Organisms/FormDialog',
   component: FormDialog,
   parameters: {layout: 'fullscreen'},
 }

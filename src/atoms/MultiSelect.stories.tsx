@@ -6,7 +6,7 @@ import type {ComboboxItem} from './Combobox'
 import {FormField} from '../molecules/FormField'
 
 const meta: Meta<typeof MultiSelect> = {
-  title: '02 Atoms/MultiSelect',
+  title: '04 Atoms/MultiSelect',
   parameters: {
     docs: {
       description: {

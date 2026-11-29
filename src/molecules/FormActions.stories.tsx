@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {CancelButton, FormActions, SaveButton} from './FormActions'
 
 const meta: Meta<typeof FormActions> = {
-  title: '03 Molecules/FormActions',
+  title: '05 Molecules/FormActions',
   component: FormActions,
   parameters: {layout: 'centered'},
 }

@@ -1,4 +1,4 @@
-import type {BreadcrumbsLabels} from '../../organisms/Breadcrumbs'
+import type {BreadcrumbsLabels} from '../../molecules/Breadcrumbs'
 
 export const breadcrumbs: BreadcrumbsLabels = {
   navigation: 'Pfadnavigation',

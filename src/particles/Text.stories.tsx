@@ -1,9 +1,9 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {Stack} from './Stack'
+import {Stack} from '../layout/Stack'
 import {Text} from './Text'
 
 const meta: Meta<typeof Text> = {
-  title: '01 Particles/Text',
+  title: '03 Particles/Text',
   component: Text,
   args: {children: 'The quick brown fox jumps over the lazy dog.'},
   argTypes: {

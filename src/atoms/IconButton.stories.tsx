@@ -7,7 +7,7 @@ const VARIANTS: IconButtonVariant[] = ['quiet', 'ghost', 'outline', 'solid']
 const TONES: IconButtonTone[] = ['neutral', 'primary', 'success', 'warning', 'destructive']
 
 const meta: Meta<typeof IconButton> = {
-  title: '02 Atoms/IconButton',
+  title: '04 Atoms/IconButton',
   component: IconButton,
   args: {'aria-label': 'Edit', children: <EditIcon />},
   argTypes: {

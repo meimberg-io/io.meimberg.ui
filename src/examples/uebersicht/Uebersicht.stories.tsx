@@ -7,7 +7,7 @@ import {exampleArgTypes, storyDensity, type ExampleStoryArgs} from '../story-sup
 import {Uebersicht} from './Uebersicht'
 
 const meta: Meta<ExampleStoryArgs> = {
-  title: '06 Beispiele/Übersicht',
+  title: '08 Beispiele/Übersicht',
   parameters: {layout: 'fullscreen'},
   argTypes: exampleArgTypes,
 }

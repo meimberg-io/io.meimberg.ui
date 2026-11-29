@@ -3,19 +3,19 @@ import path from 'node:path'
 import {describe, expect, it} from 'vitest'
 import type {ReactElement} from 'react'
 import {renderWithUi} from '../../testing'
-import {RichTextField} from '../../molecules/RichTextField'
+import {RichTextField} from '../../organisms/RichTextField'
 import {Combobox} from '../Combobox'
 import {CurrencyField} from '../CurrencyField'
 import {DatePicker} from '../DatePicker'
 import {DateRangePicker} from '../DateRangePicker'
 import {DurationField} from '../DurationField'
-import {FileField} from '../FileField'
+import {FileField} from '../../molecules/FileField'
 import {MonthPicker} from '../MonthPicker'
 import {MultiSelect} from '../MultiSelect'
 import {NumberField} from '../NumberField'
 import {PercentField} from '../PercentField'
 import {Select} from '../Select'
-import {TagInput} from '../TagInput'
+import {TagInput} from '../../molecules/TagInput'
 import {TextField} from '../TextField'
 import {TimeField} from '../TimeField'
 import {FIELD_INVALID_CLASS, FIELD_INVALID_FRAME_CLASS} from './fieldInvalid'
@@ -107,10 +107,10 @@ function tokensOf(css: string, selector: string): Record<string, string> {
   return Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(match => [match[1], match[2].trim()]))
 }
 
-const TOKENS = path.resolve(process.cwd(), 'src/particles/tokens')
-const theme = readFileSync(path.join(TOKENS, 'theme.css'), 'utf8')
+const TOKENS = path.resolve(process.cwd(), 'src/tokens')
+const theme = readFileSync(path.join(TOKENS, 'brand.css'), 'utf8')
 const demo = readFileSync(path.join(TOKENS, 'themes/demo.css'), 'utf8')
-/** The colour rules of theme.css: the second `:root` holds the colours, the first typography and radius. */
+/** The colour rules of brand.css: the second `:root` holds the colours, the first the radius. */
 const neutralLight = (() => {
   const second = theme.indexOf(':root {', theme.indexOf(':root {') + 1)
   return tokensOf(theme.slice(second - 1), ':root')

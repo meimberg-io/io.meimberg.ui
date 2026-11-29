@@ -5,7 +5,7 @@ import {de} from '../i18n/de'
 import {PercentField} from './PercentField'
 
 const meta: Meta<typeof PercentField> = {
-  title: '02 Atoms/PercentField',
+  title: '04 Atoms/PercentField',
   component: PercentField,
   parameters: {layout: 'padded'},
 }

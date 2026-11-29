@@ -18,7 +18,7 @@ import {DetailPanel} from './DetailPanel'
 import {ShortcutOverview} from './ShortcutOverview'
 
 const meta: Meta<typeof ShortcutOverview> = {
-  title: '04 Organisms/ShortcutOverview',
+  title: '06 Organisms/ShortcutOverview',
   component: ShortcutOverview,
   parameters: {layout: 'fullscreen'},
 }

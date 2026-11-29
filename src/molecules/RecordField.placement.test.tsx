@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event'
 import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields, type FieldReference} from '../lib/fields'
 import type {FieldEntry} from '../lib/form'
-import {Form} from './Form'
-import {RecordFields} from './RecordFields'
+import {Form} from '../organisms/Form'
+import {RecordFields} from '../organisms/RecordFields'
 
 // Gap 85: the rendering of a field at its place, so the definitions stay a data module the server imports.
 

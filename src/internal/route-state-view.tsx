@@ -6,7 +6,7 @@
 import type {ReactNode} from 'react'
 import type {Action} from '../lib/actions'
 import type {IconComponent} from '../lib/variants'
-import {ActionButton} from '../molecules/ActionButton'
+import {ActionButton} from '../atoms/ActionButton'
 import {SingleCardPage} from '../templates/SingleCardPage'
 import {RouteStateBody, type RouteStateTone} from './route-state'
 

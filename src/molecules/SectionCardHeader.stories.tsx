@@ -4,7 +4,7 @@ import {Plus} from '../particles/icons'
 import {SectionCardHeader} from './SectionCardHeader'
 
 const meta: Meta<typeof SectionCardHeader> = {
-  title: '03 Molecules/SectionCardHeader',
+  title: '05 Molecules/SectionCardHeader',
   component: SectionCardHeader,
   parameters: {layout: 'padded'},
 }
@@ -13,8 +13,7 @@ export default meta
 type Story = StoryObj<typeof SectionCardHeader>
 
 // Header in isolation inside a fixed-width box (so the `action` slot shows its
-// `justify-between` layout). No DashboardCard around it on purpose — the
-// DashboardCard story "In context" shows the combination.
+// `justify-between` layout), without a card around it.
 const Frame = ({children}: {children: ReactNode}) => (
   <div style={{width: 480}}>{children}</div>
 )
