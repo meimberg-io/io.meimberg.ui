@@ -12,7 +12,7 @@
 import {useEffect, useId, useMemo, useRef, useState} from 'react'
 import type {ComponentPropsWithoutRef, KeyboardEvent, ReactNode} from 'react'
 import * as PopoverPrimitive from '@radix-ui/react-popover'
-import {ChevronDown, Search} from '../particles/icons'
+import {ChevronDown, Search, X} from '../particles/icons'
 import {Skeleton} from '../ui/skeleton'
 import {useFormFieldId} from '../molecules/FormField'
 import {useLabels} from '../i18n/context'
@@ -41,6 +41,8 @@ export interface ComboboxLabels {
   narrow: string
   /** Accessible name of the popover and its list. */
   options: string
+  /** Accessible name of the button that clears the choice (`onClear`). */
+  clear: string
 }
 
 const defaultLabels: ComboboxLabels = {
@@ -53,6 +55,7 @@ const defaultLabels: ComboboxLabels = {
   retry: 'Retry',
   narrow: 'Type to narrow the results',
   options: 'Options',
+  clear: 'Clear',
 }
 
 export interface ComboboxItem {
@@ -97,6 +100,10 @@ export interface ComboboxProps<T extends ComboboxItem>
   placeholder?: ReactNode
   /** Hat Vorrang vor `labels.searchPlaceholder`. */
   searchPlaceholder?: string
+  /** An X button beside the trigger clears the choice while one is selected. */
+  onClear?: () => void
+  /** Content below the list, e.g. the actions of a field; `close` closes the popover. Tab from the list reaches it. */
+  footer?: (close: () => void) => ReactNode
   disabled?: boolean
   /** Default: ID aus dem umgebenden `FormField`. */
   id?: string
@@ -123,6 +130,8 @@ export function Combobox<T extends ComboboxItem>({
   id,
   className,
   labels,
+  onClear,
+  footer,
   onKeyDown: onTriggerKeyDown,
   ...rest
 }: ComboboxProps<T>) {
@@ -137,6 +146,7 @@ export function Combobox<T extends ComboboxItem>({
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
+  const footerRef = useRef<HTMLDivElement>(null)
 
   const remote = loadItems !== undefined
   const isSearchable = searchable || remote
@@ -215,11 +225,14 @@ export function Combobox<T extends ComboboxItem>({
         if (item) choose(item)
         break
       }
-      case 'Tab':
-        // Schließt; Radix gibt den Fokus an den Trigger zurück.
+      case 'Tab': {
         event.preventDefault()
-        handleOpenChange(false)
+        const first = event.shiftKey ? null : footerRef.current?.querySelector<HTMLElement>('button:not([disabled]), [href], [tabindex="0"]')
+        // Into the footer, else closing; Radix hands the focus back to the trigger.
+        if (first) first.focus()
+        else handleOpenChange(false)
         break
+      }
     }
   }
 
@@ -241,42 +254,49 @@ export function Combobox<T extends ComboboxItem>({
     // modal: eigener Scroll-Lock am Popup. Ohne ihn blockiert der Scroll-Lock
     // eines umgebenden Dialogs das Mausrad in der (portalisierten) Liste.
     <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange} modal>
-      <PopoverPrimitive.Trigger asChild>
-        <button
-          type="button"
-          id={id ?? contextId}
-          disabled={disabled}
-          role="combobox"
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-controls={listId}
-          data-slot="combobox-trigger"
-          className={cn(
-            'field-shell focus-ring cursor-pointer hover:bg-accent/40 disabled:cursor-not-allowed disabled:opacity-50',
-            FIELD_INVALID_CLASS,
-            className,
-          )}
-          onKeyDown={event => {
-            onTriggerKeyDown?.(event)
-            if (event.defaultPrevented) return
-            if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-              event.preventDefault()
-              handleOpenChange(true)
-            }
-          }}
-          {...rest}
-        >
-          {selected ? (
-            (renderSelected ?? defaultRenderSelected)(selected)
-          ) : (
-            <>
-              {leading}
-              <span className="body-sm text-muted-foreground flex-1 truncate">{placeholder ?? l.placeholder}</span>
-            </>
-          )}
-          <ChevronDown className="size-[13px] text-muted-foreground shrink-0" />
-        </button>
-      </PopoverPrimitive.Trigger>
+      {/* The clear button is a sibling of the trigger: a button inside a button is not valid. */}
+      <ClearFrame onClear={onClear} visible={selected !== null && !disabled} label={l.clear}>
+        <PopoverPrimitive.Trigger asChild>
+          <button
+            type="button"
+            id={id ?? contextId}
+            disabled={disabled}
+            role="combobox"
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            aria-controls={listId}
+            data-slot="combobox-trigger"
+            className={cn(
+              'field-shell focus-ring cursor-pointer hover:bg-accent/40 disabled:cursor-not-allowed disabled:opacity-50',
+              FIELD_INVALID_CLASS,
+              onClear && selected !== null && !disabled && 'pr-9',
+              className,
+            )}
+            onKeyDown={event => {
+              onTriggerKeyDown?.(event)
+              if (event.defaultPrevented) return
+              if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+                event.preventDefault()
+                handleOpenChange(true)
+              }
+            }}
+            {...rest}
+          >
+            {selected ? (
+              // Whatever `renderSelected` returns fills the trigger, so the chevron stands at its right edge.
+              <span data-slot="combobox-value" className="flex min-w-0 flex-1 items-center">
+                {(renderSelected ?? defaultRenderSelected)(selected)}
+              </span>
+            ) : (
+              <>
+                {leading}
+                <span className="body-sm text-muted-foreground flex-1 truncate">{placeholder ?? l.placeholder}</span>
+              </>
+            )}
+            {!(onClear && selected !== null && !disabled) && <ChevronDown className="size-[13px] text-muted-foreground shrink-0" />}
+          </button>
+        </PopoverPrimitive.Trigger>
+      </ClearFrame>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           ref={contentRef}
@@ -375,9 +395,34 @@ export function Combobox<T extends ComboboxItem>({
             </div>
           )}
           {showNarrow && <div className="shrink-0 border-t border-border px-3 py-2 caption text-muted-foreground">{l.narrow}</div>}
+          {footer && (
+            <div ref={footerRef} data-slot="combobox-footer" className="shrink-0 border-t border-border p-1.5">
+              {footer(() => handleOpenChange(false))}
+            </div>
+          )}
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </PopoverPrimitive.Root>
+  )
+}
+
+/** With `onClear`, a frame that holds the trigger and the clear button beside it; without, the trigger alone. */
+function ClearFrame({onClear, visible, label, children}: {onClear: (() => void) | undefined; visible: boolean; label: string; children: ReactNode}) {
+  if (onClear === undefined) return <>{children}</>
+  return (
+    <div data-slot="combobox-frame" className="relative flex min-w-0 max-w-full">
+      {children}
+      {visible && (
+        <button
+          type="button"
+          aria-label={label}
+          onClick={onClear}
+          className="absolute top-1/2 right-[11px] inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X width={14} height={14} aria-hidden="true" />
+        </button>
+      )}
+    </div>
   )
 }
 

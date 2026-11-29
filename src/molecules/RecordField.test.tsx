@@ -2,6 +2,7 @@ import {describe, expect, it, vi} from 'vitest'
 import {render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type {ReactNode} from 'react'
+import {useWatch} from 'react-hook-form'
 import {z} from 'zod'
 import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields} from '../lib/fields'
@@ -83,6 +84,33 @@ function Harness({save, record = ticket, children}: {save: RecordSave<TicketValu
 const fieldStatus = () => document.querySelector('[data-slot="field-status"]')
 
 const fieldSave = (saveField: () => FormSaveResult = vi.fn(() => ({ok: true as const}))) => ({mode: 'field' as const, saveField})
+
+function DependentHarness({save}: {save: RecordSave<TicketValues, TicketValues>}) {
+  const form = useRecordForm<Ticket, TicketValues>({fields, record: ticket, schema, save})
+  const list = useWatch({control: form.methods.control, name: 'list'})
+  return (
+    <Form form={form} aria-label="Ticket">
+      <RecordField name="area" presentation="control" />
+      <RecordField name="list" presentation="control" />
+      <output data-testid="list">{JSON.stringify(list)}</output>
+    </Form>
+  )
+}
+
+describe('RecordField with an open dependent select (R-27)', () => {
+  it.each([
+    ['explicitly', {mode: 'explicit', submit: () => undefined}],
+    ['per field', {mode: 'field', saveField: () => ({ok: true})}],
+  ] as const)('clears it to null and says why when the record saves %s', async (_, save) => {
+    const user = userEvent.setup()
+    render(<DependentHarness save={save as RecordSave<TicketValues, TicketValues>} />)
+    expect(screen.getByRole('combobox', {name: 'List'})).toHaveTextContent('Printers')
+    await user.click(screen.getByRole('combobox', {name: 'Area'}))
+    await user.click(await screen.findByRole('option', {name: 'HR'}))
+    expect(await screen.findByText('Cleared because Area changed')).toBeInTheDocument()
+    expect(screen.getByTestId('list')).toHaveTextContent('null')
+  })
+})
 
 describe('RecordField saving per field', () => {
   it('reads quietly as text and turns into its input on click', async () => {

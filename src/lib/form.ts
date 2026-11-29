@@ -13,7 +13,7 @@ import type {ReactNode} from 'react'
 import type {Action} from './actions'
 import {isoDay} from './date-presets'
 import {isMissingFieldValue} from './field-format'
-import {getFieldValue, optionsForContext, type FieldDefinition, type FieldOption} from './fields'
+import {getFieldValue, optionsForContext, type FieldDefinition, type FieldOption, type FieldType} from './fields'
 
 // --- Standard Schema ---------------------------------------------------------
 
@@ -158,12 +158,12 @@ function isNestedError(value: unknown): value is NestedFieldError {
  * Plain data only, so a Next server action returns it as it is: an error thrown in a server action reaches the
  * client without its message in production.
  */
-export type FormSaveResult =
-  | void
-  | undefined
-  | {ok: true; record?: unknown}
-  | ({ok: false; message?: string} & Partial<FormErrors>)
+export type FormSaveResult = void | undefined | {ok: true; record?: unknown} | FormSaveFailure
 
+/** A failed `FormSaveResult`: `message` and `formErrors` about the values as a whole, `fieldErrors` by field. */
+export type FormSaveFailure = {ok: false; message?: string} & Partial<FormErrors>
+
+/** A `FormSaveResult` in the one shape the form reads; internal to the form, never sent. */
 export type NormalizedSaveResult = {ok: true; record?: unknown} | {ok: false; errors: FormErrors}
 
 /** A `FormSaveResult` in one shape: success with the stored record, or failure with every message. */
@@ -174,10 +174,12 @@ export function normalizeSaveResult(result: FormSaveResult): NormalizedSaveResul
   return {ok: false, errors: {formErrors, fieldErrors: {...result.fieldErrors}}}
 }
 
-/** A save that threw, as a failed result: the error's message about the form, else `fallback`. */
-export function saveFailure(error: unknown, fallback: string): NormalizedSaveResult {
-  const message = error instanceof Error && error.message !== '' ? error.message : fallback
-  return {ok: false, errors: {formErrors: [message], fieldErrors: {}}}
+/**
+ * A save that threw, as the failed `FormSaveResult` a server action returns: the error's message about the form,
+ * else `fallback`.
+ */
+export function saveFailure(error: unknown, fallback: string): FormSaveFailure {
+  return {ok: false, message: error instanceof Error && error.message !== '' ? error.message : fallback}
 }
 
 /** One line of the error overview: `name` is `null` for a message about the values as a whole. */
@@ -208,11 +210,18 @@ export function orderFormErrors(errors: FormErrors, order: readonly string[], la
 // --- Values ------------------------------------------------------------------
 
 /**
+ * The values of a form over the fields of `Row`: by field id, typed as the record's own values where a field id is
+ * a key of `Row`. Like react-hook-form's start values they are partial, and a value the record lacks is its field's
+ * empty value, so a schema still reports what is missing.
+ */
+export type FormValues<Row> = Partial<Row> & Record<string, unknown>
+
+/**
  * The form values of a record: each field's value by its id, read as the table reads it (`value` of the field,
  * else `row[id]`). `names` limits it to those fields; a missing value becomes the field's empty value, so every
  * input starts controlled.
  */
-export function formValuesOf<Row>(fields: readonly FieldDefinition<Row>[], record: Row | undefined, names?: readonly string[]): Record<string, unknown> {
+export function formValuesOf<Row>(fields: readonly FieldDefinition<Row>[], record: Row | undefined, names?: readonly string[]): FormValues<Row> {
   const wanted = names === undefined ? null : new Set(names)
   const values: Record<string, unknown> = {}
   for (const field of fields) {
@@ -220,15 +229,30 @@ export function formValuesOf<Row>(fields: readonly FieldDefinition<Row>[], recor
     const value = record === undefined ? undefined : getFieldValue(field, record)
     values[field.id] = value === undefined ? emptyFieldValue(field) : value
   }
-  return values
+  return values as FormValues<Row>
 }
+
+/** The value a field of type `Type` holds when it holds nothing; see `emptyFieldValue`. */
+export type EmptyFieldValue<Type extends FieldType> = Type extends 'text' | 'richText'
+  ? ''
+  : Type extends 'multiSelect' | 'files'
+    ? never[]
+    : Type extends 'boolean'
+      ? false
+      : Type extends 'dateRange'
+        ? {from: null; to: null}
+        : null
 
 /**
  * The value of a field that holds nothing: `''` for text, `[]` for lists, `false` for a boolean, a range without
  * ends for `dateRange`, `null` for every other type. "Clear" sets it.
  */
-export function emptyFieldValue<Row>(field: FieldDefinition<Row>): unknown {
-  switch (field.type) {
+export function emptyFieldValue<Type extends FieldType>(field: {readonly type: Type}): EmptyFieldValue<Type> {
+  return emptyValueOfType(field.type) as EmptyFieldValue<Type>
+}
+
+function emptyValueOfType(type: FieldType): unknown {
+  switch (type) {
     case 'text':
     case 'richText':
       return ''

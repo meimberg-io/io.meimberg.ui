@@ -35,6 +35,13 @@ const titles: Record<string, string> = {
   '/settings': 'Settings',
 }
 
+/** The trail to the current page; a request and the form that creates one stand below the list. */
+function crumbsOf(path: string): BreadcrumbEntry[] {
+  const request = /^\/requests\/([^/]+)$/.exec(path)
+  if (request === null) return [{ label: titles[path] ?? path }]
+  return [{ label: titles['/requests'], href: '/requests' }, { label: request[1] === 'new' ? 'Anfrage anlegen' : decodeURIComponent(request[1]) }]
+}
+
 export interface ShellNotification {
   id: string
   title: string
@@ -42,7 +49,7 @@ export interface ShellNotification {
 
 export function Shell({ notifications, children }: { notifications: ShellNotification[]; children: ReactNode }) {
   const path = usePathname()
-  const crumbs: BreadcrumbEntry[] = [{ label: titles[path] ?? path }]
+  const crumbs = crumbsOf(path)
 
   return (
     <AppShell

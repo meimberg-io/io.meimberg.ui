@@ -11,4 +11,5 @@ export const recordField: RecordFieldLabels = {
   today: 'Heute',
   thisMonth: 'Dieser Monat',
   now: 'Jetzt',
+  choose: 'Wählen…',
 }

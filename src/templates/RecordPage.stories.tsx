@@ -47,6 +47,9 @@ interface Part {
   item: string
   quantity: number | null
   price: number | null
+  articleNumber?: string
+  unit?: string
+  delivery?: string | null
 }
 
 interface ServiceRequest {
@@ -150,8 +153,9 @@ const serviceRequest: ServiceRequest = {
   orderNumber: 'PO-58122',
   warranty: true,
   parts: [
-    {item: 'Fuser unit', quantity: 1, price: 189},
-    {item: 'Pickup roller', quantity: 2, price: 24},
+    {item: 'Fuser unit', quantity: 1, price: 189, articleNumber: 'FU-4410-02', unit: 'piece', delivery: '2026-12-01'},
+    {item: 'Pickup roller', quantity: 2, price: 24, articleNumber: 'PR-0112', unit: 'piece', delivery: '2026-12-01'},
+    {item: 'Service call, flat rate', quantity: 1, price: 95, articleNumber: 'SV-FLAT', unit: 'flat', delivery: null},
   ],
 }
 
@@ -175,6 +179,9 @@ const requestSchema = z.object({
       item: z.string().min(1, 'Name the item'),
       quantity: z.number({message: 'Enter a quantity'}).positive('Enter a quantity above zero'),
       price: z.number({message: 'Enter a price'}).min(0, 'A price cannot be negative'),
+      articleNumber: z.string().optional(),
+      unit: z.string().optional(),
+      delivery: z.string().nullable().optional(),
     }),
   ),
 })
@@ -382,6 +389,63 @@ function defaultSections(workLogSection: RecordSection): RecordSection[] {
   ]
 }
 
+/** The parts with every column: too wide for the main area beside the property column. */
+const widePartFields = defineFields<Part>([
+  {id: 'item', label: 'Item', type: 'text', editable: true, width: 260, wrap: true},
+  {id: 'articleNumber', label: 'Article number', type: 'text', editable: true, width: 150},
+  {
+    id: 'unit',
+    label: 'Unit',
+    type: 'select',
+    editable: true,
+    width: 120,
+    options: [
+      {value: 'piece', label: 'Piece'},
+      {value: 'flat', label: 'Flat rate'},
+    ],
+  },
+  {id: 'quantity', label: 'Quantity', type: 'number', editable: true, width: 110},
+  {id: 'price', label: 'Unit price', type: 'currency', currency: 'EUR', decimals: 2, editable: true, width: 130},
+  {
+    id: 'amount',
+    label: 'Amount',
+    type: 'currency',
+    currency: 'EUR',
+    decimals: 2,
+    width: 130,
+    aggregate: 'sum',
+    value: part => (part.quantity === null || part.price === null ? null : part.quantity * part.price),
+  },
+  {id: 'delivery', label: 'Delivery', type: 'date', editable: true, width: 140},
+])
+
+/** The parts as a wide child table under the main area and the property column, numbered and reorderable. */
+function sectionsWithWideParts(workLogSection: RecordSection): RecordSection[] {
+  return [
+    {id: 'request', title: 'Request', fields: ['description']},
+    {id: 'classification', title: 'Classification', columns: 2, fields: ['category', 'location']},
+    {
+      id: 'parts',
+      title: 'Spare parts',
+      description: 'The sum of the parts is charged with the request.',
+      placement: 'below',
+      content: (
+        <RecordRows<Part>
+          name="parts"
+          fields={widePartFields}
+          createRow={() => ({item: '', quantity: 1, price: 0, articleNumber: '', unit: 'piece', delivery: null})}
+          rowLabel={(row, index) => row.item || `Part ${index + 1}`}
+          numbered
+          reorderable
+          aria-label="Spare parts"
+          labels={{add: 'Add part', delete: 'Delete part', rowCount: '{count} parts', rowCountOne: '{count} part'}}
+        />
+      ),
+    },
+    {...workLogSection, placement: 'below'},
+  ]
+}
+
 /** Nine sections: the page groups them into tabs, the two purchasing sections share one. */
 function nineSections(workLogSection: RecordSection): RecordSection[] {
   return [
@@ -435,6 +499,16 @@ export const WithTabs: Story = {
 export const WithTabsNarrow: Story = {
   globals: {viewport: {value: 'mobile1', isRotated: false}},
   render: () => <RequestPage save={{mode: 'explicit', submit: submitOnServer}} sectionsWith={nineSections} kpis={undefined} />,
+}
+
+/**
+ * A section with `placement: 'below'` stands under the main area and the property column across the whole width of
+ * the page, so a wide child table shows its columns instead of scrolling beside the property column. Below `lg` it
+ * follows the property column.
+ */
+export const WideChildTable: Story = {
+  name: 'Wide child table below',
+  render: () => <RequestPage save={{mode: 'explicit', submit: submitOnServer}} sectionsWith={sectionsWithWideParts} />,
 }
 
 /** Below `lg` every section takes the full width and the property column stands under the main area. */

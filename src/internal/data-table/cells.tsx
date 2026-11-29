@@ -14,6 +14,8 @@ import type {Tone} from '../../lib/variants'
 import {Check, Paperclip} from '../../particles/icons'
 import {fieldFilesOf, findOption, formatFieldText, initialsOf, isMissingValue, richTextValueText, type CellFormatOptions} from './cell-format'
 import {lineClampStyle} from './table-styles'
+import type {ActionLinkComponent} from '../../molecules/ActionButton'
+import {DefaultRowLink, ROW_LINK_SLOT, rowLinkClick} from '../row-link'
 import type {DataTableCellContext} from './types'
 
 export const TONE_TEXT: Record<Tone, string> = {
@@ -33,6 +35,9 @@ export interface FieldCellProps<Row> {
   override?: (context: DataTableCellContext<Row>) => ReactNode
   /** Opens the row; set when the table has `onRowOpen`. Only the primary text cell uses it. */
   onOpen?: () => void
+  /** The row's address (`rowHref`): the primary text cell is a link to it. */
+  href?: string
+  linkComponent?: ActionLinkComponent
   /** Whether controls inside the cell are part of the tab order. */
   tabbable: boolean
   /** A text breaks into lines: up to this many, or `all` of them. Default: one line, cut off. */
@@ -43,9 +48,9 @@ function MissingValue() {
   return <span className="text-muted-foreground">{EMPTY_VALUE}</span>
 }
 
-export function FieldCell<Row>({field, row, value, format, override, onOpen, tabbable, lines}: FieldCellProps<Row>): ReactNode {
+export function FieldCell<Row>({field, row, value, format, override, onOpen, href, linkComponent, tabbable, lines}: FieldCellProps<Row>): ReactNode {
   if (override) return override({row, value, field})
-  return <FieldValueContent field={field} row={row} value={value} format={format} onOpen={onOpen} tabbable={tabbable} lines={lines} />
+  return <FieldValueContent field={field} row={row} value={value} format={format} onOpen={onOpen} href={href} linkComponent={linkComponent} tabbable={tabbable} lines={lines} />
 }
 
 export interface FieldValueContentProps<Row> {
@@ -55,6 +60,9 @@ export interface FieldValueContentProps<Row> {
   value: unknown
   format: CellFormatOptions
   onOpen?: () => void
+  /** The row's address: the primary text is a link to it; a plain click runs `onOpen` instead when given. */
+  href?: string
+  linkComponent?: ActionLinkComponent
   tabbable: boolean
   /** A text breaks into lines: up to this many, or `all` of them. Default: one line, cut off where the place is too narrow. */
   lines?: number | 'all'
@@ -64,7 +72,7 @@ export interface FieldValueContentProps<Row> {
  * What a field shows for a value: the default content of a table cell. A number stays inline: the place around it
  * aligns it and cuts it off with an ellipsis.
  */
-export function FieldValueContent<Row>({field, row, value, format, onOpen, tabbable, lines}: FieldValueContentProps<Row>): ReactNode {
+export function FieldValueContent<Row>({field, row, value, format, onOpen, href, linkComponent: Link = DefaultRowLink, tabbable, lines}: FieldValueContentProps<Row>): ReactNode {
   if (isMissingValue(value)) return <MissingValue />
   const tone = getFieldTone(field, value, row)
 
@@ -84,6 +92,26 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, tabba
           </span>
         )
       }
+      const controlClass = cn(
+        'max-w-full cursor-pointer rounded-sm text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        // A block: an inline control would sit on the baseline of its line and make the line higher than its text.
+        wraps ? 'block break-words whitespace-normal' : 'truncate',
+      )
+      // The clamp sits on a child: a control does not lay its own content out as a line box.
+      const label = wraps ? (
+        <span data-lines={lines} style={clamp}>
+          {text}
+        </span>
+      ) : (
+        text
+      )
+      if (href !== undefined) {
+        return (
+          <Link href={href} data-slot={ROW_LINK_SLOT} tabIndex={tabbable ? 0 : -1} className={cn(controlClass, !wraps && 'inline-block')} onClick={rowLinkClick(onOpen)}>
+            {label}
+          </Link>
+        )
+      }
       if (!onOpen) {
         return (
           <span data-lines={wraps ? lines : undefined} className={cn('font-medium', wraps && 'break-words')} style={clamp}>
@@ -95,24 +123,13 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, tabba
         <button
           type="button"
           tabIndex={tabbable ? 0 : -1}
-          className={cn(
-            'max-w-full cursor-pointer rounded-sm text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            // A block: an inline button would sit on the baseline of its line and make the line higher than its text.
-            wraps ? 'block break-words whitespace-normal' : 'truncate',
-          )}
+          className={controlClass}
           onClick={event => {
             event.stopPropagation()
             onOpen()
           }}
         >
-          {/* The clamp sits on a child: a button does not lay its own content out as a line box. */}
-          {wraps ? (
-            <span data-lines={lines} style={clamp}>
-              {text}
-            </span>
-          ) : (
-            text
-          )}
+          {label}
         </button>
       )
     }

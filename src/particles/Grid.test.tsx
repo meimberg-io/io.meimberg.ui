@@ -37,6 +37,11 @@ describe('Grid particle', () => {
     expect(el.className).not.toContain('grid-cols')
   })
 
+  it('lets the items fill the row with fill auto-fit', () => {
+    const {getByTestId} = renderWithUi(<Grid minItemWidth="9.5rem" fill="auto-fit" data-testid="g" />)
+    expect(getByTestId('g').style.gridTemplateColumns).toBe('repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr))')
+  })
+
   it('maps its column table to literal class names', () => {
     expect(GRID_COLUMNS).toEqual({
       1: 'grid-cols-1',

@@ -1,105 +1,83 @@
 'use client'
 
-// Creating and editing a task in a dialog (ST-04 as a dialog). The dialog
-// holds the draft; the page gets the finished task on submit.
+// Creating and editing a task in a dialog (ST-04 as a dialog). The form state
+// is the library's: `useRecordForm` holds the values, checks them against the
+// schema and saves them explicitly; the dialog asks before it drops changes.
+// The dialog only places fields and names its side action.
 
-import {useState} from 'react'
-import {DatePicker, DurationField, FormDialog, FormField, FormRow, FormSection, Select, Switch, TextField} from '../../index'
-import {CONTEXTS} from '../contexts'
-import {TODAY} from '../today'
-import {LISTS, PRIORITY_OPTIONS, type Task, type TaskPriority} from './fields'
+import {ActionInputHostProvider, FormDialog, RecordFields, useRecordForm, type FieldEntry, type FormSaveResult} from '../../index'
+import {ContextGlyph} from '../ContextGlyph'
+import {contextOf} from '../contexts'
+import {taskMoveAction, type TaskHandlers} from './actions'
+import type {Task} from './fields'
+import {NEW_TASK, taskFormFields, taskSchema, type TaskValues} from './form'
 
-/** What the form edits: a task without its id and its done state. */
-export type TaskDraft = Omit<Task, 'id' | 'done'>
+/** Title and the two texts, one under the other. */
+const TEXT_FIELDS: FieldEntry[] = ['title', 'description', 'note']
 
-export const EMPTY_DRAFT: TaskDraft = {
-  title: '',
-  description: '',
-  context: 'clients',
-  list: 'relaunch',
-  priority: 'p3',
-  due: null,
-  effort: null,
-  waiting: false,
-  tags: [],
-  note: '',
-}
+/** The goal of the task: first the area, then a goal of that area. */
+const GOAL_FIELDS: FieldEntry[] = ['context', {field: 'goal', placeholder: 'Ohne Ziel'}]
 
-const CONTEXT_CHOICES = CONTEXTS.map(({value, label}) => ({value, label}))
-const PRIORITY_CHOICES = PRIORITY_OPTIONS.map(option => ({value: option.value as TaskPriority, label: option.label}))
+/** The property row: status, priority, date, effort, waiting and tags as compact chips. */
+const PROPERTY_CHIPS: FieldEntry[] = [
+  'done',
+  'priority',
+  {field: 'due', placeholder: 'Termin'},
+  {field: 'effort', placeholder: 'Aufwand'},
+  'waiting',
+  {field: 'tags', placeholder: 'Tag hinzufügen'},
+]
 
 export interface TaskDialogProps {
   /** The task to edit, or `null` for a new one. */
   task: Task | null
-  onSave: (draft: TaskDraft) => void
+  /** Saves the values; answers like a server action. */
+  onSave: (values: TaskValues) => FormSaveResult | Promise<FormSaveResult>
+  /** Runs the side action "In Liste verschieben". */
+  handlers: TaskHandlers
   onClose: () => void
 }
 
-export function TaskDialog({task, onSave, onClose}: TaskDialogProps) {
-  const [draft, setDraft] = useState<TaskDraft>(task ?? EMPTY_DRAFT)
-  const change = (patch: Partial<TaskDraft>) => setDraft(current => ({...current, ...patch}))
-  const lists = LISTS.filter(list => list.context === draft.context)
-  const title = draft.title.trim()
+export function TaskDialog({task, onSave, handlers, onClose}: TaskDialogProps) {
+  const form = useRecordForm<Task, TaskValues>({
+    fields: taskFormFields,
+    record: task ?? undefined,
+    recordKey: task?.id ?? 'new',
+    defaultValues: task === null ? NEW_TASK : undefined,
+    schema: taskSchema,
+    save: {mode: 'explicit', submit: onSave},
+  })
+  const area = task === null ? null : contextOf(task.context)
+  // A move saves on its own; it waits until the changes in the dialog are saved or dropped.
+  const move = task === null ? undefined : [taskMoveAction(task, handlers, form.dirty ? 'Erst speichern oder verwerfen' : undefined)]
 
   return (
-    <FormDialog
-      open
-      onOpenChange={open => {
-        if (!open) onClose()
-      }}
-      caption={task === null ? 'Neue Aufgabe' : 'Aufgabe bearbeiten'}
-      title={title === '' ? 'Ohne Titel' : title}
-      submitLabel={task === null ? 'Anlegen' : 'Speichern'}
-      submitDisabled={title === ''}
-      onSubmit={() => onSave({...draft, title})}
-      onCancel={onClose}
-    >
-      <FormSection title="Aufgabe">
-        <FormField label="Titel" required>
-          <TextField value={draft.title} onChange={event => change({title: event.target.value})} placeholder="Was ist zu tun?" />
-        </FormField>
-        <FormField label="Beschreibung">
-          <TextField as="textarea" rows={2} value={draft.description} onChange={event => change({description: event.target.value})} />
-        </FormField>
-      </FormSection>
-
-      <FormSection title="Einordnung">
-        <FormRow cols={2}>
-          <FormField label="Bereich">
-            <Select
-              value={draft.context}
-              options={CONTEXT_CHOICES}
-              // The list belongs to the area: a new area takes its first list.
-              onChange={context => change({context, list: LISTS.find(list => list.context === context)?.value ?? draft.list})}
-            />
-          </FormField>
-          <FormField label="Liste">
-            <Select value={draft.list} options={lists} onChange={list => change({list})} />
-          </FormField>
-        </FormRow>
-        <FormRow cols={2}>
-          <FormField label="Priorität">
-            <Select value={draft.priority} options={PRIORITY_CHOICES} onChange={priority => change({priority})} />
-          </FormField>
-          <FormField label="Termin">
-            <DatePicker value={draft.due} onChange={due => change({due})} referenceDate={TODAY} />
-          </FormField>
-        </FormRow>
-        <FormRow cols={2}>
-          <FormField label="Aufwand" hint="Stunden:Minuten">
-            <DurationField value={draft.effort} onChange={effort => change({effort})} min={0} />
-          </FormField>
-          <FormField label="Wartet auf Antwort">
-            <Switch checked={draft.waiting} onChange={waiting => change({waiting})} />
-          </FormField>
-        </FormRow>
-      </FormSection>
-
-      <FormSection title="Notiz">
-        <FormField label="Eigene Notiz">
-          <TextField as="textarea" rows={2} value={draft.note} onChange={event => change({note: event.target.value})} />
-        </FormField>
-      </FormSection>
-    </FormDialog>
+    // The dialog stands outside the page, so it brings the host that opens the input of its side action.
+    <ActionInputHostProvider>
+      <FormDialog
+        open
+        onOpenChange={open => {
+          if (!open) onClose()
+        }}
+        form={form}
+        caption={
+          area === null ? (
+            'Neue Aufgabe'
+          ) : (
+            <span className="inline-flex items-center gap-1.5">
+              <ContextGlyph context={area.value} />
+              {area.label}
+            </span>
+          )
+        }
+        title={task === null ? 'Aufgabe anlegen' : task.title}
+        submitLabel={task === null ? 'Anlegen' : 'Speichern'}
+        secondaryActions={move}
+      >
+        <RecordFields fields={TEXT_FIELDS} />
+        <RecordFields fields={GOAL_FIELDS} columns={2} />
+        <RecordFields fields={PROPERTY_CHIPS} layout="chips" />
+      </FormDialog>
+    </ActionInputHostProvider>
   )
 }

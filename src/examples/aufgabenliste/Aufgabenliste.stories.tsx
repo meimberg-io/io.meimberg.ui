@@ -3,8 +3,10 @@
 // views saved in one story do not appear in another.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
+import {expect, fireEvent, userEvent, within} from 'storybook/test'
 import {exampleArgTypes, startOptions, storyDensity, type ExampleStart, type ExampleStoryArgs} from '../story-support'
 import {Aufgabenliste, type TaskDialogTarget} from './Aufgabenliste'
+import {tasks} from './data'
 import type {Task} from './fields'
 import {taskDefaults} from './views'
 
@@ -48,7 +50,26 @@ export const Alle: Story = {
   render: startedWith('alle', {view: 'all'}),
 }
 
-// Editing a task in the dialog (ST-04 as a dialog).
+// Editing a task in the dialog (ST-04 as a dialog): title, two formatted texts, area and goal, the property row
+// of chips, and "In Liste verschieben" beside cancel and save.
 export const DialogOpen: Story = {
-  render: startedWith('dialog', {}, {kind: 'edit', id: 'task-03'}),
+  render: startedWith('dialog', {}, {kind: 'edit', id: 'task-33'}),
+}
+
+const edited = tasks.find(task => task.id === 'task-33')!
+const sibling = tasks.find(task => task.list === edited.list && task.id !== edited.id)!
+
+// A save that failed: the server refuses a title another task of the list carries already. The message stands at
+// the field and in the overview at the top of the dialog, and the move waits for the changes.
+export const DialogWithErrors: Story = {
+  render: startedWith('dialog-errors', {}, {kind: 'edit', id: 'task-33'}),
+  play: async () => {
+    const dialog = within(await within(document.body).findByRole('dialog', {name: edited.title}))
+    // `userEvent.type` does not reach a controlled input in the browser of Storybook; the value comes as an input event.
+    fireEvent.input(dialog.getByRole('textbox', {name: 'Titel'}), {target: {value: sibling.title}})
+    await userEvent.click(dialog.getByRole('button', {name: 'Speichern'}))
+    const message = 'In dieser Liste gibt es schon eine Aufgabe mit diesem Titel.'
+    await expect(await dialog.findByText(message)).toBeInTheDocument()
+    await expect(dialog.getByRole('button', {name: `Titel: ${message}`})).toBeInTheDocument()
+  },
 }

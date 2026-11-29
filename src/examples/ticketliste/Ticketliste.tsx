@@ -1,21 +1,22 @@
 'use client'
 
-// Ticketliste — a list page (ST-01) with a dense table (AA-01): grouped by
-// the day of the deadline with sums under the columns, shipped and saved
-// views, pinned filters and the rest behind "Filter", column choice, row and
-// bulk actions, a banner and a breakdown in the side panel.
+// Ticketliste — a list with detail (ST-02) with a dense table (AA-01):
+// grouped by the day of the deadline with sums under the columns, shipped and
+// saved views, pinned filters and the rest behind "Filter", column choice, row
+// and bulk actions, a banner, and the open ticket as a preview beside the list
+// with "Vollständig öffnen" to its record page.
 //
 // The page holds the tickets, since the example has no server, and nothing
 // about the list: views, filters, search, sorting, grouping, columns, column
-// widths, density and selection are the collection's.
+// widths, density and selection are the collection's, the open ticket the
+// page type's.
 
 import {format, parseISO} from 'date-fns'
 import {useCallback, useMemo, useState} from 'react'
 import {
-  CollectionBreakdown,
   CollectionTable,
   InfoBanner,
-  ListPage,
+  ListDetailPage,
   useCollection,
   useDateLocale,
   useLocalStorageViews,
@@ -37,6 +38,7 @@ import {
 import {tickets} from './data'
 import {getTicketId, ticketFields, type Ticket} from './fields'
 import {ProgressCell, TicketNumberCell, TodosCell} from './TicketCells'
+import {TicketPreview} from './TicketPreview'
 import {ticketDefaults, ticketViews} from './views'
 
 const CELLS = {id: TicketNumberCell, todos: TodosCell, progress: ProgressCell}
@@ -44,6 +46,10 @@ const CELLS = {id: TicketNumberCell, todos: TodosCell, progress: ProgressCell}
 export interface TicketlisteProps {
   /** Overrides options of the collection, e.g. the snapshot kept in the address or the id its saved views are stored under. */
   options?: Partial<UseCollectionOptions<Ticket>>
+  /** The ticket whose preview is open at the start. */
+  defaultOpenId?: string
+  /** Opens a ticket on its record page, from the preview, from "Bearbeiten" and with Cmd+Enter. Default: a toast says where it would lead. */
+  onOpenFull?: (ticket: Ticket) => void
 }
 
 /** The page in the frame of the application. The frame provides language and tooltips, so the page reads them like a page of an app does. */
@@ -55,7 +61,7 @@ export function Ticketliste(props: TicketlisteProps) {
   )
 }
 
-function TicketlistePage({options}: TicketlisteProps) {
+function TicketlistePage({options, defaultOpenId, onOpenFull = openTicket}: TicketlisteProps) {
   const [rows, setRows] = useState(tickets)
   const collectionId = options?.id ?? 'tickets'
   const [userViews, setUserViews] = useLocalStorageViews(collectionId)
@@ -78,8 +84,9 @@ function TicketlistePage({options}: TicketlisteProps) {
     () => ({
       assignToMe: changed => setRows(current => patchTickets(current, changed, {assignee: CURRENT_USER})),
       setStatus: (changed, status) => setRows(current => patchTickets(current, changed, {status})),
+      openFull: onOpenFull,
     }),
-    [],
+    [onOpenFull],
   )
   const {clearSelection} = collection
   const dateLocale = useDateLocale()
@@ -110,8 +117,10 @@ function TicketlistePage({options}: TicketlisteProps) {
   const rowActions = useCallback((ticket: Ticket) => ticketRowActions(ticket, handlers), [handlers])
   const bulkActions = useCallback((selected: Ticket[]) => ticketBulkActions(selected, handlers, clearSelection), [handlers, clearSelection])
 
+  const detail = useCallback((ticket: Ticket) => <TicketPreview ticket={ticket} handlers={handlers} />, [handlers])
+
   return (
-    <ListPage<Ticket>
+    <ListDetailPage<Ticket>
       title="Tickets"
       description="Die Tickets aller Kundenprojekte."
       actions={ticketPageActions}
@@ -124,11 +133,11 @@ function TicketlistePage({options}: TicketlisteProps) {
       content={content}
       toolbarActions={ticketToolbarActions}
       rowActions={rowActions}
-      onRowOpen={openTicket}
       bulkActions={bulkActions}
-      aside={<CollectionBreakdown field="status" />}
-      asideTitle="Nach Status"
       searchPlaceholder="Tickets durchsuchen"
+      detail={detail}
+      defaultOpenId={defaultOpenId}
+      onOpenFull={onOpenFull}
     />
   )
 }

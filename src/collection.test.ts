@@ -105,7 +105,8 @@ describe('@meimberg/ui/collection', () => {
 
     expect(collection.normalizeSaveResult(await saveField('title', ''))).toEqual({ok: false, errors: {formErrors: [], fieldErrors: {title: ['Titel fehlt']}}})
     expect(collection.normalizeSaveResult(await saveField('hours', 45))).toEqual({ok: true, record: {id: 'r-1', title: 'Drucker', hours: 45}})
-    expect(collection.saveFailure(new Error('Gesperrt'), 'Speichern fehlgeschlagen')).toEqual({ok: false, errors: {formErrors: ['Gesperrt'], fieldErrors: {}}})
+    const failed: collection.FormSaveResult = collection.saveFailure(new Error('Gesperrt'), 'Speichern fehlgeschlagen')
+    expect(collection.normalizeSaveResult(failed)).toEqual({ok: false, errors: {formErrors: ['Gesperrt'], fieldErrors: {}}})
   })
 
   it('pages through the list a record was opened from', () => {

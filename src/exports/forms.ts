@@ -50,7 +50,7 @@ export * from '../molecules/Form'
 export * from '../molecules/FormErrorSummary'
 export * from '../molecules/SaveBar'
 export {FieldActions, FieldInput} from '../molecules/FieldInput'
-export type {FieldActionsLabels, FieldActionsProps, FieldInputProps} from '../molecules/FieldInput'
+export type {FieldActionsLabels, FieldActionsProps, FieldInputLabels, FieldInputProps} from '../molecules/FieldInput'
 // RichTextField loads TipTap — only per subpath `@meimberg/ui/molecules/rich-text-field`;
 // `FieldInput` and `RecordField` load it lazily for a `richText` field.
 export type {RichTextFieldLabels, RichTextFieldProps} from '../molecules/RichTextField'

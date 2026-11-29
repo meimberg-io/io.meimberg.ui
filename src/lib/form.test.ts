@@ -23,6 +23,7 @@ import {
   saveFailure,
   validateSchema,
   type FieldEdgeActions,
+  type FormSaveResult,
   type SchemaInput,
   type SchemaOutput,
   type StandardSchema,
@@ -169,9 +170,12 @@ describe('issues and errors', () => {
     expect(normalizeSaveResult({ok: false, message: 'Gesperrt', formErrors: ['Gesperrt']})).toEqual({ok: false, errors: {formErrors: ['Gesperrt'], fieldErrors: {}}})
   })
 
-  it('turns a thrown save into a failure about the form', () => {
-    expect(saveFailure(new Error('Offline'), 'Fehler')).toEqual({ok: false, errors: {formErrors: ['Offline'], fieldErrors: {}}})
-    expect(saveFailure('boom', 'Fehler')).toEqual({ok: false, errors: {formErrors: ['Fehler'], fieldErrors: {}}})
+  it('turns a thrown save into the failed result a server action returns', () => {
+    const failure: FormSaveResult = saveFailure(new Error('Offline'), 'Fehler')
+    expect(failure).toEqual({ok: false, message: 'Offline'})
+    expect(saveFailure('boom', 'Fehler')).toEqual({ok: false, message: 'Fehler'})
+    // Through the wire as plain data, the form reads the message about the form.
+    expect(normalizeSaveResult(structuredClone(failure))).toEqual({ok: false, errors: {formErrors: ['Offline'], fieldErrors: {}}})
   })
 
   it('orders the overview: form messages, then fields in page order, unknown names last', () => {
@@ -212,6 +216,21 @@ describe('values', () => {
     expect(empty({id: 'a', label: 'a', type: 'boolean'})).toBe(false)
     expect(empty({id: 'a', label: 'a', type: 'dateRange'})).toEqual({from: null, to: null})
     expect(empty({id: 'a', label: 'a', type: 'date'})).toBeNull()
+  })
+
+  it('types the values so a form and a schema take them without a cast', async () => {
+    const schema = z.object({area: z.string().nullable(), tags: z.array(z.string()), amount: z.number().nullable(), note: z.string()})
+    const start: Partial<SchemaInput<typeof schema>> = formValuesOf(fields, order)
+    const created: Partial<SchemaInput<typeof schema>> = {...formValuesOf(fields, undefined), note: 'neu'}
+    expect((await validateSchema(schema, start)).ok).toBe(true)
+    expect(created.note).toBe('neu')
+    expectTypeOf(formValuesOf(fields, order).amount).toEqualTypeOf<number | null | undefined>()
+    expectTypeOf(formValuesOf(fields, order)['other']).toEqualTypeOf<unknown>()
+    expectTypeOf(emptyFieldValue({type: 'text'})).toEqualTypeOf<''>()
+    expectTypeOf(emptyFieldValue({type: 'files'})).toEqualTypeOf<never[]>()
+    expectTypeOf(emptyFieldValue({type: 'boolean'})).toEqualTypeOf<false>()
+    expectTypeOf(emptyFieldValue({type: 'currency'})).toEqualTypeOf<null>()
+    expectTypeOf(emptyFieldValue(fields[0]!)).toEqualTypeOf<'' | never[] | false | {from: null; to: null} | null>()
   })
 })
 

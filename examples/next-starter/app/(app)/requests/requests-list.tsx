@@ -4,7 +4,14 @@
 // rows, the collection filters, sorts and groups them, and `useUrlCollection`
 // keeps view, filters, search, sorting and display in the query string. A
 // reload or a copied link opens the same list.
+//
+// A row is a link to the record page (`rowHref`): a click opens it, Cmd/Ctrl-
+// click or the middle button in a new tab. The link carries the list's address
+// in `from`, so the record page pages through the list as it stands and leads
+// back to it.
 
+import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import {
   CollectionList,
   CollectionTable,
@@ -17,9 +24,9 @@ import {
 } from '@meimberg/ui'
 import { Check, List, Plus, Table2 } from '@meimberg/ui/icons'
 import { useUrlCollection } from '@meimberg/ui/next'
-import { REQUEST_VIEW_TYPES, TODAY, getRequestId, requestDefaults, requestFields, requestViews, requests, type ServiceRequest } from './requests'
+import { REQUEST_VIEW_TYPES, TODAY, getRequestId, requestDefaults, requestFields, requestViews, type ServiceRequest } from './requests'
 
-const pageActions: Action[] = [{ id: 'create', label: 'Neue Anfrage', icon: Plus, run: () => void toast('Hier öffnet das Formular.') }]
+const pageActions: Action[] = [{ id: 'create', label: 'Neue Anfrage', icon: Plus, href: '/requests/new' }]
 
 function rowActions(request: ServiceRequest): RowActions {
   return {
@@ -37,7 +44,9 @@ function bulkActions(selected: ServiceRequest[]): Action[] {
   return [{ id: 'done', label: 'Erledigen', icon: Check, run: () => void toast.success(`${selected.length} Anfragen erledigt`) }]
 }
 
-export function RequestsList() {
+export function RequestsList({ rows }: { rows: ServiceRequest[] }) {
+  const query = useSearchParams()?.toString() ?? ''
+  const requestHref = (request: ServiceRequest) => `/requests/${request.id}?from=${encodeURIComponent(query)}`
   const [userViews, setUserViews] = useLocalStorageViews('requests')
   // Both hooks read one configuration, so they resolve the same views with the same defaults.
   const config = { fields: requestFields, views: requestViews, userViews, defaults: requestDefaults, viewTypes: REQUEST_VIEW_TYPES }
@@ -45,7 +54,7 @@ export function RequestsList() {
   const collection = useCollection({
     ...config,
     id: 'requests',
-    rows: requests,
+    rows,
     getRowId: getRequestId,
     onUserViewsChange: setUserViews,
     today: TODAY,
@@ -55,9 +64,11 @@ export function RequestsList() {
   return (
     <ListPage
       title="Anfragen"
-      description="Client-Betrieb: Ansicht, Filter, Suche und Sortierung stehen in der Adresse."
+      description="Client-Betrieb: Ansicht, Filter, Suche und Sortierung stehen in der Adresse. Eine Zeile ist ein Verweis auf die Anfrage."
       actions={pageActions}
+      linkComponent={Link}
       collection={collection}
+      rowHref={requestHref}
       viewTypes={[
         { key: 'table', label: 'Tabelle', icon: Table2 },
         { key: 'list', label: 'Liste', icon: List },

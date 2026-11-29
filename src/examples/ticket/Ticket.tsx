@@ -1,0 +1,213 @@
+'use client'
+
+// Ticket — a record page (ST-03) that saves explicitly: header with number,
+// title, status and actions, paging through "Meine offenen" (R-15), seven
+// sections without tabs (R-16), the property column, the history with the
+// message composer, the save bar with the errors of a simulated server, two
+// steps with input (R-18) and the working times as a child collection (R-20).
+//
+// The page holds which ticket it shows, in place of the address, and the
+// ticket as the simulated server last answered with it. Values, changes,
+// errors, saving and leaving are the form's; the working times are the
+// collection's.
+
+import {useCallback, useMemo, useState} from 'react'
+import {
+  CollectionSection,
+  CollectionTable,
+  InfoBanner,
+  RecordPage,
+  toast,
+  useCollection,
+  useRecordForm,
+  type FieldEntry,
+  type FormSaveResult,
+  type RecordPaging,
+  type RecordSection,
+} from '../../index'
+import {recordPaging} from '../../collection'
+import {ExampleFrame} from '../frame'
+import {isOpen} from '../ticketliste/fields'
+import {
+  bookTimeAction,
+  createCustomer,
+  createDependency,
+  deadlineNextWeek,
+  openProject,
+  statusStepAction,
+  ticketHeaderActions,
+  type TicketStepHandlers,
+} from './actions'
+import {CLOSED_RELEASE, bookingFields, getBookingId, ticketRecordFields, type TicketRecord} from './fields'
+import {ticketSchema, type TicketOutput, type TicketValues} from './schema'
+import {EXAMPLE_NOW, createTicketServer, myOpenTicketIds, type TicketServer} from './server'
+import {CreatedValue, FollowUpValue, StatusBadge, TicketFigures} from './TicketParts'
+
+export interface TicketProps {
+  /** The ticket the page opens with. Default: the first of "Meine offenen". */
+  ticketId?: string
+  /** Milliseconds every answer of the simulated server takes. Default 500. */
+  latency?: number
+  /** Back to the list; without it the page says where it would lead. */
+  onBack?: () => void
+}
+
+const PROPERTIES: FieldEntry[] = [
+  {field: 'status', display: ({value}) => <StatusBadge status={value as TicketRecord['status']} />},
+  'assignee',
+  'billing',
+  'rate',
+  'sprint',
+]
+
+/** The page in the frame of the application. */
+export function Ticket({ticketId, latency, onBack}: TicketProps) {
+  const ids = useMemo(() => myOpenTicketIds(), [])
+  const server = useMemo(() => createTicketServer({latency}), [latency])
+  const [currentId, setCurrentId] = useState(ticketId ?? ids[0]!)
+  const paging = recordPaging(ids, currentId)
+  return (
+    <ExampleFrame currentPath="/tickets" crumbs={[{label: 'Tickets', href: '/tickets'}, {label: currentId}]}>
+      <TicketRecordPage
+        // Another ticket is another page: its form starts from that ticket.
+        key={currentId}
+        id={currentId}
+        server={server}
+        paging={paging === null ? null : {...paging, onNavigate: setCurrentId}}
+        onBack={onBack ?? (() => void toast('Hier geht es zurück zur Ticketliste.'))}
+      />
+    </ExampleFrame>
+  )
+}
+
+interface TicketRecordPageProps {
+  id: string
+  server: TicketServer
+  paging: RecordPaging | null
+  onBack: () => void
+}
+
+function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
+  const [ticket, setTicket] = useState(() => server.load(id))
+
+  /** Keeps the ticket a successful answer carries, so header, figures, working times and history show it. */
+  const keep = useCallback(async (answer: Promise<FormSaveResult>): Promise<FormSaveResult> => {
+    const result = await answer
+    if (result?.ok && result.record !== undefined) setTicket(result.record as TicketRecord)
+    return result
+  }, [])
+
+  const form = useRecordForm<TicketRecord, TicketValues, TicketOutput>({
+    fields: ticketRecordFields,
+    record: ticket,
+    recordKey: id,
+    schema: ticketSchema,
+    save: {mode: 'explicit', submit: values => keep(server.save(id, values))},
+  })
+  const bookings = useCollection({
+    id: `ticket-bookings-${id}`,
+    fields: bookingFields,
+    rows: ticket?.bookings ?? [],
+    getRowId: getBookingId,
+    defaults: {density: 'compact', sort: [{field: 'date', direction: 'desc'}, {field: 'from', direction: 'desc'}]},
+  })
+
+  const sections = useMemo<RecordSection[]>(() => {
+    if (ticket === undefined) return []
+    const handlers: TicketStepHandlers = {
+      setStatus: step => keep(server.setStatus(id, step)),
+      book: booking => keep(server.book(id, booking)),
+    }
+    return [
+      {
+        id: 'ticket',
+        title: 'Ticket',
+        layout: 'inline',
+        fields: ['title', {field: 'followUpOf', display: ({value}) => <FollowUpValue value={value} />}, 'text', 'files', 'tags'],
+      },
+      {
+        id: 'base',
+        title: 'Basisdaten',
+        width: 'half',
+        fields: [
+          {field: 'customer', actions: [createCustomer]},
+          {field: 'project', actions: [openProject]},
+          'type',
+          'discipline',
+          'source',
+          {field: 'externalId', placeholder: 'AB-12345'},
+          'contact',
+          {field: 'createdAt', display: ({record}) => <CreatedValue record={record as TicketRecord | undefined} />},
+          'internal',
+        ],
+      },
+      {
+        id: 'work',
+        title: 'Bearbeitung',
+        width: 'half',
+        fields: [
+          'priority',
+          'release',
+          'planned',
+          'quoted',
+          {field: 'deadline', actions: ['now', 'clear'], menuActions: [deadlineNextWeek]},
+          {field: 'delivery', actions: ['clear']},
+          {field: 'dependsOn', actions: [createDependency]},
+        ],
+      },
+      {
+        id: 'figures',
+        title: 'Ticketdaten',
+        description: 'Aus den gebuchten Zeiten, gilt für den gespeicherten Stand.',
+        columns: 4,
+        fields: ['booked', 'open', 'billable', 'value'],
+        content: <TicketFigures record={ticket} fields={ticketRecordFields} />,
+      },
+      {id: 'workflow', title: 'Workflow', width: 'half', action: statusStepAction(ticket, handlers)},
+      {id: 'booking', title: 'Zeit buchen', width: 'half', action: bookTimeAction(ticket, handlers, server.dayEnd())},
+      {
+        id: 'bookings',
+        title: 'Arbeitszeiten',
+        framed: false,
+        content: (
+          <CollectionSection title="Arbeitszeiten" description="Alle Buchungen auf dieses Ticket." collection={bookings}>
+            <CollectionTable aria-label="Arbeitszeiten" />
+          </CollectionSection>
+        ),
+      },
+    ]
+  }, [ticket, bookings, id, server, keep])
+
+  return (
+    <RecordPage<TicketRecord, TicketValues, TicketOutput>
+      form={form}
+      identifier={id}
+      title={ticket?.title ?? ''}
+      status={ticket === undefined ? undefined : <StatusBadge status={ticket.status} />}
+      description={ticket === undefined ? undefined : `${ticket.customer.label} · ${ticket.project.label}`}
+      actions={ticket === undefined ? undefined : ticketHeaderActions(ticket)}
+      back={{label: 'Tickets', onClick: onBack}}
+      paging={paging}
+      banner={
+        ticket !== undefined && ticket.release === CLOSED_RELEASE && isOpen(ticket) ? (
+          <InfoBanner tone="warning" title={`Das Release ${CLOSED_RELEASE} ist abgeschlossen`}>
+            Das Ticket ist noch offen. Wähle ein späteres Release, damit es sich speichern lässt.
+          </InfoBanner>
+        ) : undefined
+      }
+      notFound={ticket === undefined}
+      sections={sections}
+      properties={{fields: PROPERTIES}}
+      history={
+        ticket === undefined
+          ? undefined
+          : {
+              entries: ticket.history,
+              timeZone: 'Europe/Berlin',
+              now: () => EXAMPLE_NOW,
+              compose: {richText: true, placeholder: 'Mitteilung an das Team…', submit: text => keep(server.post(id, text))},
+            }
+      }
+    />
+  )
+}

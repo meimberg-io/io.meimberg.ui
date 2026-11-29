@@ -109,6 +109,8 @@ export interface DateRangePickerProps
   size?: DateRangePickerSize
   /** Opens the popover on mount. */
   defaultOpen?: boolean
+  /** Content below the picker, e.g. the actions of a field; `close` closes the popover. */
+  footer?: (close: () => void) => ReactNode
   labels?: Partial<DateRangePickerLabels>
 }
 
@@ -136,6 +138,7 @@ export function DateRangePicker({
   disabled,
   size,
   defaultOpen = false,
+  footer,
   labels,
   className,
   id: ownId,
@@ -220,55 +223,62 @@ export function DateRangePicker({
       <PopoverContent
         align="start"
         aria-label={l.dialog}
-        className={cn('w-auto p-0 flex', isMobile ? 'flex-col' : 'flex-row')}
+        className="flex w-auto flex-col p-0"
       >
-        {list.length > 0 && (
-          <div
-            role="group"
-            aria-label={l.presets}
-            className={cn(
-              'gap-1 p-2',
-              isMobile ? 'grid grid-cols-2 border-b border-border' : 'flex w-44 shrink-0 flex-col border-r border-border',
-            )}
-          >
-            {list.map(preset => {
-              const range = preset.range(today)
-              const presetDisabled = outOfBounds(range)
-              const active = matching?.id === preset.id
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  disabled={presetDisabled}
-                  aria-pressed={active}
-                  onClick={() => choosePreset(preset)}
-                  className={cn(
-                    'rounded-md px-2 py-1.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    'hover:bg-accent disabled:pointer-events-none disabled:opacity-40',
-                    !presetDisabled && 'cursor-pointer',
-                    active && 'bg-accent font-medium',
-                  )}
-                >
-                  {preset.label}
-                </button>
-              )
-            })}
+        <div className={cn('flex', isMobile ? 'flex-col' : 'flex-row')}>
+          {list.length > 0 && (
+            <div
+              role="group"
+              aria-label={l.presets}
+              className={cn(
+                'gap-1 p-2',
+                isMobile ? 'grid grid-cols-2 border-b border-border' : 'flex w-44 shrink-0 flex-col border-r border-border',
+              )}
+            >
+              {list.map(preset => {
+                const range = preset.range(today)
+                const presetDisabled = outOfBounds(range)
+                const active = matching?.id === preset.id
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    disabled={presetDisabled}
+                    aria-pressed={active}
+                    onClick={() => choosePreset(preset)}
+                    className={cn(
+                      'rounded-md px-2 py-1.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'hover:bg-accent disabled:pointer-events-none disabled:opacity-40',
+                      !presetDisabled && 'cursor-pointer',
+                      active && 'bg-accent font-medium',
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          <Calendar
+            mode="range"
+            selected={from ? {from, to} : undefined}
+            // The value alone decides what is highlighted: with an `onSelect` the calendar keeps no range of its own.
+            // The click handler below turns the click into the next value.
+            onSelect={noop}
+            dayWords={{today: l.today, selected: l.selected}}
+            defaultMonth={from ?? today}
+            numberOfMonths={isMobile ? 1 : 2}
+            today={today}
+            onDayClick={handleDayClick}
+            locale={dateLocale}
+            disabled={[...(minDate ? [{before: minDate}] : []), ...(maxDate ? [{after: maxDate}] : [])]}
+          />
+        </div>
+        {footer && (
+          <div data-slot="picker-footer" className="border-t border-border p-1.5">
+            {footer(() => setOpen(false))}
           </div>
         )}
-        <Calendar
-          mode="range"
-          selected={from ? {from, to} : undefined}
-          // The value alone decides what is highlighted: with an `onSelect` the calendar keeps no range of its own.
-          // The click handler below turns the click into the next value.
-          onSelect={noop}
-          dayWords={{today: l.today, selected: l.selected}}
-          defaultMonth={from ?? today}
-          numberOfMonths={isMobile ? 1 : 2}
-          today={today}
-          onDayClick={handleDayClick}
-          locale={dateLocale}
-          disabled={[...(minDate ? [{before: minDate}] : []), ...(maxDate ? [{after: maxDate}] : [])]}
-        />
       </PopoverContent>
     </Popover>
   )

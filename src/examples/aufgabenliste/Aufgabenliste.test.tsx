@@ -1,12 +1,14 @@
+import {readFileSync} from 'node:fs'
+import path from 'node:path'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {CONTEXTS} from '../contexts'
+import {CONTEXTS, contextOf} from '../contexts'
 import {daysUntil} from '../due'
 import {expectDataOnly, expectNoOwnMechanics, footerCount, listEntries, listGroupLabels, toolbar} from '../test-support'
 import {Aufgabenliste} from './Aufgabenliste'
 import {tasks} from './data'
-import type {Task} from './fields'
+import {GOALS, type Task} from './fields'
 
 vi.mock('../../hooks/use-mobile', () => ({useIsMobile: () => false}))
 
@@ -190,14 +192,19 @@ describe('Aufgabenliste', () => {
     expect(tile(context.label)).toHaveTextContent(`${context.label}${before - 1}`)
   })
 
-  it('creates a task in the dialog', async () => {
+  it('creates a task in the dialog and checks it before it saves', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
     await user.click(screen.getByRole('button', {name: 'Neue Aufgabe'}))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByRole('button', {name: 'Anlegen'})).toBeDisabled()
+    const dialog = await screen.findByRole('dialog', {name: 'Aufgabe anlegen'})
+    expect(within(dialog).queryByRole('button', {name: 'In Liste verschieben'})).toBeNull()
+
+    await user.click(within(dialog).getByRole('button', {name: 'Anlegen'}))
+    expect(await within(dialog).findAllByText('Gib einen Titel ein.')).not.toHaveLength(0)
+    expect(screen.getByRole('dialog', {name: 'Aufgabe anlegen'})).toBeInTheDocument()
+
     await user.type(within(dialog).getByRole('textbox', {name: 'Titel'}), 'Blumen für den Empfang bestellen')
-    await user.click(within(dialog).getByRole('switch', {name: 'Wartet auf Antwort'}))
+    await user.click(within(dialog).getByRole('button', {name: 'Wartet'}))
     await user.click(within(dialog).getByRole('button', {name: 'Anlegen'}))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
@@ -207,14 +214,14 @@ describe('Aufgabenliste', () => {
     expect(footerCount()).toBe(`${open.length + 1} von 51 Zeilen`)
   })
 
-  it('edits a task from the menu of its row', async () => {
+  it('edits a task from the menu of its row and saves it explicitly', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
     const first = listEntries()[0]!
     const task = current.find(entry => first.textContent?.includes(entry.title))!
     await user.click(within(first).getByRole('button', {name: 'Weitere Aktionen'}))
     await user.click(await screen.findByRole('menuitem', {name: 'Bearbeiten'}))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('dialog', {name: task.title})
     const title = within(dialog).getByRole('textbox', {name: 'Titel'})
     expect(title).toHaveValue(task.title)
     await user.clear(title)
@@ -227,16 +234,116 @@ describe('Aufgabenliste', () => {
 
   it('opens with a dialog when it is given one', async () => {
     render(<Aufgabenliste dialog={{kind: 'edit', id: tasks[2]!.id}} />)
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('dialog', {name: tasks[2]!.title})
     expect(within(dialog).getByRole('textbox', {name: 'Titel'})).toHaveValue(tasks[2]!.title)
   })
 
-  it('keeps fields, views and data free of React, so a server imports them', () => {
-    for (const file of ['fields.ts', 'views.ts', 'data.ts']) expectDataOnly(`src/examples/aufgabenliste/${file}`)
+  describe('the task dialog', () => {
+    const edited = tasks.find(task => task.id === 'task-33')!
+    const openDialog = async () => {
+      render(<Aufgabenliste dialog={{kind: 'edit', id: edited.id}} />)
+      return within(await screen.findByRole('dialog', {name: edited.title}))
+    }
+
+    it('shows the area in its head, the two formatted texts, area and goal, and the property row of chips', async () => {
+      const dialog = await openDialog()
+      expect(screen.getByRole('dialog', {name: edited.title})).toHaveTextContent(contextOf(edited.context).label)
+      const texts = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="form-dialog-body"] label')).map(label => label.textContent)
+      expect(texts.slice(0, 5)).toEqual(['Titel', 'Beschreibung', 'Eigene Notiz', 'Bereich', 'Ziel'])
+      expect(dialog.getByRole('combobox', {name: 'Ziel'})).toHaveTextContent(GOALS.find(goal => goal.value === edited.goal)!.label)
+
+      const chips = document.querySelector<HTMLElement>('[data-layout="chips"]')!
+      expect(within(chips).getByRole('button', {name: 'Erledigt'})).toBeInTheDocument()
+      expect(within(chips).getByRole('combobox', {name: /^Priorität/})).toBeInTheDocument()
+      expect(within(chips).getByRole('button', {name: 'Wartet'})).toBeInTheDocument()
+      expect(within(chips).getByRole('button', {name: 'Tags'})).toHaveTextContent('Tag hinzufügen')
+    })
+
+    it('offers the goals of the chosen area and clears the goal when the area changes', async () => {
+      const user = userEvent.setup()
+      const dialog = await openDialog()
+      await user.click(dialog.getByRole('combobox', {name: 'Ziel'}))
+      const own = GOALS.filter(goal => goal.context === edited.context).map(goal => goal.label)
+      expect((await screen.findAllByRole('option')).map(option => option.textContent)).toEqual(own)
+      await user.keyboard('{Escape}')
+
+      await user.click(dialog.getByRole('combobox', {name: 'Bereich'}))
+      await user.click(await screen.findByRole('option', {name: 'Team'}))
+      expect(dialog.getByRole('combobox', {name: 'Ziel'})).toHaveTextContent('Ohne Ziel')
+      await user.click(dialog.getByRole('combobox', {name: 'Ziel'}))
+      expect((await screen.findAllByRole('option')).map(option => option.textContent)).toEqual(GOALS.filter(goal => goal.context === 'team').map(goal => goal.label))
+    })
+
+    it('shows a refusal of the server at the field and in the overview and keeps the dialog open', async () => {
+      const user = userEvent.setup()
+      const dialog = await openDialog()
+      const sibling = tasks.find(task => task.list === edited.list && task.id !== edited.id)!
+      const title = dialog.getByRole('textbox', {name: 'Titel'})
+      await user.clear(title)
+      await user.type(title, sibling.title)
+      await user.click(dialog.getByRole('button', {name: 'Speichern'}))
+      const message = 'In dieser Liste gibt es schon eine Aufgabe mit diesem Titel.'
+      expect(await dialog.findByText(message)).toBeInTheDocument()
+      expect(dialog.getByRole('button', {name: `Titel: ${message}`})).toBeInTheDocument()
+      expect(dialog.getByRole('textbox', {name: 'Titel'})).toHaveValue(sibling.title)
+      expect(dialog.getByRole('textbox', {name: 'Titel'})).toHaveFocus()
+    })
+
+    it('asks before it drops changes, and keeps the task as it was', async () => {
+      const user = userEvent.setup()
+      const dialog = await openDialog()
+      await user.type(dialog.getByRole('textbox', {name: 'Titel'}), ' bis Freitag')
+      await user.keyboard('{Escape}')
+      const question = await screen.findByRole('alertdialog', {name: 'Änderungen verwerfen?'})
+      await user.click(within(question).getByRole('button', {name: 'Verwerfen'}))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await user.click(viewTab('Alle'))
+      expect(screen.getByText(edited.title)).toBeInTheDocument()
+      expect(screen.queryByText(`${edited.title} bis Freitag`)).toBeNull()
+    })
+
+    it('moves the task into another list through the side action, which waits for unsaved changes', async () => {
+      const user = userEvent.setup()
+      const dialog = await openDialog()
+      const move = () => dialog.getByRole('button', {name: 'In Liste verschieben'})
+      await user.type(dialog.getByRole('textbox', {name: 'Titel'}), '!')
+      expect(move()).toBeDisabled()
+      await user.type(dialog.getByRole('textbox', {name: 'Titel'}), '{Backspace}')
+      expect(move()).toBeEnabled()
+
+      await user.click(move())
+      const input = within(await screen.findByRole('dialog', {name: 'In Liste verschieben'}))
+      await user.click(input.getByRole('combobox', {name: 'Bereich'}))
+      await user.click(await screen.findByRole('option', {name: 'Team'}))
+      await user.click(input.getByRole('combobox', {name: 'Liste'}))
+      await user.click(await screen.findByRole('option', {name: 'Weiterbildung'}))
+      await user.click(input.getByRole('button', {name: 'Verschieben'}))
+      await waitFor(() => expect(screen.queryByRole('dialog', {name: 'In Liste verschieben'})).toBeNull())
+
+      // The task dialog stays open on the moved task: its area changed and the goal of the old one went.
+      const moved = screen.getByRole('dialog', {name: edited.title})
+      expect(moved).toHaveTextContent('Team')
+      expect(within(moved).getByRole('combobox', {name: 'Bereich'})).toHaveTextContent('Team')
+      expect(within(moved).getByRole('combobox', {name: 'Ziel'})).toHaveTextContent('Ohne Ziel')
+    })
   })
 
-  it('holds no list mechanics of its own', () => {
+  it('keeps fields, views and data free of React, so a server imports them', () => {
+    for (const file of ['fields.ts', 'views.ts', 'data.ts', 'form.ts']) expectDataOnly(`src/examples/aufgabenliste/${file}`)
+  })
+
+  it('holds no list or form mechanics of its own', () => {
     // `tasks` are the tasks of the example, which has no server; `dialog` says which dialog is open.
     expectNoOwnMechanics('src/examples/aufgabenliste', 'Aufgabenliste.tsx', ['tasks', 'dialog'])
+    // The dialog keeps no state: values, checks, saving and the question before leaving are the form's.
+    expectNoOwnMechanics('src/examples/aufgabenliste', 'TaskDialog.tsx', [])
+    for (const file of ['Aufgabenliste.tsx', 'TaskDialog.tsx']) {
+      const source = readFileSync(path.resolve(process.cwd(), 'src/examples/aufgabenliste', file), 'utf8')
+      expect(source, file).not.toMatch(/react-hook-form|\buse(Form|Watch|Controller|Effect)\b|setFieldValue|submitDisabled|onSubmit=|useLeaveGuard|requestLeave/)
+    }
+    const dialog = readFileSync(path.resolve(process.cwd(), 'src/examples/aufgabenliste/TaskDialog.tsx'), 'utf8')
+    expect(dialog).toMatch(/useRecordForm<[^>]*>\(/)
+    expect(dialog).toMatch(/form=\{form\}/)
+    expect(dialog).toMatch(/mode: 'explicit'/)
   })
 })

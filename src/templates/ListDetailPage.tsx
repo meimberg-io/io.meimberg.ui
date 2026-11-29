@@ -38,8 +38,8 @@ import {ListDetailProvider, ListPageDetailProvider, type ListPageDetail} from '.
 import type {Collection} from '../hooks/use-collection'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {fillLabel} from '../internal/collection/labels'
-import {buildClientGroups, rowItemKey} from '../internal/data-table/list-model'
-import {sortRows} from '../lib/collection-rows'
+import {rowItemKey} from '../internal/data-table/list-model'
+import {arrangeRows} from '../lib/collection-rows'
 import {cn} from '../lib/cn'
 import {requestLeave} from '../lib/leave-guard'
 import {idAfter} from '../lib/record'
@@ -88,17 +88,7 @@ function useWide(): boolean {
 function displayOrder<Row>(collection: Collection<Row>, locale: string): string[] {
   const {rows, fields, state, getRowId} = collection
   if (collection.mode === 'server' || collection.pageSize !== undefined) return rows.map(getRowId)
-  const sorted = sortRows(rows, fields, state.sort, {locale})
-  const groupField = state.grouping === null ? undefined : fields.find(field => field.id === state.grouping)
-  if (groupField === undefined) return sorted.map(getRowId)
-  const direction = state.sort.find(entry => entry.field === groupField.id)?.direction ?? 'asc'
-  const groups = buildClientGroups(sorted, groupField, [], {
-    collator: new Intl.Collator(locale),
-    direction,
-    today: collection.today,
-    weekStartsOn: collection.weekStartsOn,
-  })
-  return groups.flatMap(group => group.rows.map(getRowId))
+  return arrangeRows(rows, fields, state, {locale, today: collection.today, weekStartsOn: collection.weekStartsOn}).rows.map(getRowId)
 }
 
 /** What a click inside a row belongs to rather than to the row. */

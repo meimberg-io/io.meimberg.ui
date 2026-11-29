@@ -61,6 +61,8 @@ function RowCard<Row extends object>({item, model, props, format}: MobileListPro
       format={format}
       override={props.cells?.[field.id]}
       onOpen={onOpen}
+      href={props.rowHref?.(item.row)}
+      linkComponent={props.linkComponent}
       tabbable
       // A card has the room a table cell lacks: a wrapping field shows its whole text.
       lines={wrapLinesOf(field) > 1 ? 'all' : undefined}

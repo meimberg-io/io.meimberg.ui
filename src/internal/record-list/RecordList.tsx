@@ -32,6 +32,7 @@ import {EmptyBlock, ErrorBlock} from '../data-table/StateBlocks'
 import {useControllable} from '../data-table/useControllable'
 import {useRowSelection, type RowSelection} from '../data-table/use-row-selection'
 import {useVirtualRows} from '../data-table/virtual'
+import {DefaultRowLink, followRowLink, ROW_LINK_SLOT, rowLinkClick} from '../row-link'
 import type {RowListLabels} from './labels'
 import type {RecordListBaseProps, RowListGroup, RowListItemContext} from './types'
 
@@ -120,7 +121,10 @@ interface EntryShared<Row> {
   selection: RowSelection
   measureRef?: (element: Element | null) => void
   onActivate: (key: string) => void
-  props: Pick<RecordListProps<Row>, 'rowActions' | 'onRowOpen' | 'renderItem' | 'getRowId' | 'groupLabel' | 'groupDescription' | 'groupSummary' | 'groupActions'>
+  props: Pick<
+    RecordListProps<Row>,
+    'rowActions' | 'onRowOpen' | 'rowHref' | 'linkComponent' | 'renderItem' | 'getRowId' | 'groupLabel' | 'groupDescription' | 'groupSummary' | 'groupActions'
+  >
 }
 
 interface EntryProps<Row> extends EntryShared<Row> {
@@ -136,7 +140,10 @@ interface EntryProps<Row> extends EntryShared<Row> {
 }
 
 function Entry<Row>({item, index, active, current, focused, group, gapBefore, layout, labels, selectable, selection, measureRef, onActivate, props}: EntryProps<Row>) {
-  const {rowActions, onRowOpen, renderItem} = props
+  const {rowActions, onRowOpen, renderItem, linkComponent: Link = DefaultRowLink} = props
+  const contentId = useId()
+  const href = props.rowHref?.(item.row)
+  const linked = href !== undefined
   const selected = selection.isSelected(item.id)
   const actions = rowActions?.(item.row)
   const primary = actions?.primary && !actions.primary.hidden ? actions.primary : undefined
@@ -153,7 +160,7 @@ function Entry<Row>({item, index, active, current, focused, group, gapBefore, la
     : undefined
 
   const primaryButton = primary && (
-    <span className="hover-reveal inline-flex">
+    <span className={cn('hover-reveal inline-flex', linked && 'relative z-1')}>
       <ActionButton action={primary} iconOnly size="sm" tabIndex={active ? 0 : -1} />
     </span>
   )
@@ -164,17 +171,32 @@ function Entry<Row>({item, index, active, current, focused, group, gapBefore, la
           state={selected}
           label={labels.selectRow}
           tabbable={false}
-          className={layout === 'tiles' ? 'mt-0.5 shrink-0' : 'shrink-0'}
+          className={cn(layout === 'tiles' ? 'mt-0.5 shrink-0' : 'shrink-0', linked && 'relative z-1')}
           onToggle={range => selection.toggleRow(item.id, range)}
         />
       )}
-      <div data-slot="content" className="min-w-0 flex-1">
+      {/* With an address the whole entry is the link: it lies over the content, below the controls. */}
+      {linked && (
+        <Link
+          href={href}
+          data-slot={ROW_LINK_SLOT}
+          tabIndex={-1}
+          aria-labelledby={contentId}
+          className="absolute inset-0 rounded-[inherit] outline-none"
+          onClick={rowLinkClick(onRowOpen === undefined ? undefined : () => onRowOpen(item.row))}
+        />
+      )}
+      <div id={contentId} data-slot="content" className="min-w-0 flex-1">
         {renderItem(item.row, {selected, focused, group})}
       </div>
       {actions && (primary || actions.menu) && (
         <div data-slot="actions" className={cn('flex shrink-0 items-center gap-1', layout === 'tiles' && 'flex-col')}>
           {layout === 'rows' && primaryButton}
-          {actions.menu && <ActionMenu actions={actions.menu} label={labels.moreActions} tabIndex={active ? 0 : -1} />}
+          {actions.menu && (
+            <span className={cn('inline-flex', linked && 'relative z-1')}>
+              <ActionMenu actions={actions.menu} label={labels.moreActions} tabIndex={active ? 0 : -1} />
+            </span>
+          )}
           {/* In a tile the two controls stand above each other, the menu first: the content keeps its width. */}
           {layout === 'tiles' && primaryButton}
         </div>
@@ -203,7 +225,7 @@ function Entry<Row>({item, index, active, current, focused, group, gapBefore, la
         className={cn(
           'group relative flex h-full items-start gap-3 p-4 transition-colors hover:border-muted-foreground/40 data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
           ITEM_FOCUS,
-          onRowOpen && 'cursor-pointer',
+          (onRowOpen || linked) && 'cursor-pointer',
         )}
       >
         {content}
@@ -214,7 +236,7 @@ function Entry<Row>({item, index, active, current, focused, group, gapBefore, la
         className={cn(
           'group relative flex min-h-row items-center gap-3 border-b px-cell-x py-1.5 hover:bg-surface-2 data-[selected]:bg-surface-2 data-[current]:bg-surface-3',
           ITEM_FOCUS,
-          onRowOpen && 'cursor-pointer',
+          (onRowOpen || linked) && 'cursor-pointer',
         )}
       >
         {content}
@@ -504,6 +526,8 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
     } else if (event.key === 'Enter' && props.onRowOpen) {
       event.preventDefault()
       props.onRowOpen(item.row)
+    } else if (event.key === 'Enter' && props.rowHref && followRowLink(event.target as Element)) {
+      event.preventDefault()
     } else if (event.key === ' ' && selectable) {
       event.preventDefault()
       selection.toggleRow(item.id, event.shiftKey)

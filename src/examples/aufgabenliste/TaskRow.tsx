@@ -2,17 +2,18 @@
 
 // One task as a row: a checkbox for "done", a dot in the tone of the
 // priority, the title with markers for a note and for waiting, one line of
-// description, then date, list and area. What a task looks like is the
+// description as plain text, then date, list and area. What a task looks like is the
 // application's (R-30); the frame around the row (menu, context menu, focus,
 // grouping) is the list's.
 
-import {Badge, BadgeDot, Checkbox, Text, cn, formatDateValue, getFieldTone, useUiLocale} from '../../index'
+import {Badge, BadgeDot, Checkbox, Text, cn, formatDateValue, formatFieldText, getFieldTone, useUiLocale} from '../../index'
 import {Clock, Hourglass, StickyNote} from '../../particles/icons'
 import {ContextGlyph} from '../ContextGlyph'
 import {daysUntil} from '../due'
 import {LISTS, PRIORITY_OPTIONS, taskFields, type Task} from './fields'
 
 const DUE_FIELD = taskFields.find(field => field.id === 'due')!
+const DESCRIPTION_FIELD = taskFields.find(field => field.id === 'description')!
 
 /** The date in words while it is near, as a date otherwise. */
 function dueText(due: string, locale: string): string {
@@ -50,6 +51,7 @@ export interface TaskRowProps {
 export function TaskRow({task, onToggleDone, showContext = true}: TaskRowProps) {
   const priority = PRIORITY_OPTIONS.find(option => option.value === task.priority)
   const list = LISTS.find(entry => entry.value === task.list)
+  const locale = useUiLocale()
   return (
     // The row is a container: what it shows beside the title follows its own width, not that of the screen.
     <div className="@container min-w-0">
@@ -77,7 +79,7 @@ export function TaskRow({task, onToggleDone, showContext = true}: TaskRowProps) 
           </div>
           {task.description !== '' && (
             <Text variant="caption" tone="neutral" truncate>
-              {task.description}
+              {formatFieldText(DESCRIPTION_FIELD, task.description, {locale})}
             </Text>
           )}
           {/* On a narrow row date and list stand under the title. */}

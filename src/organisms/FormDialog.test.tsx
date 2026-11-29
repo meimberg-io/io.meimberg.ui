@@ -33,6 +33,34 @@ describe('FormDialog', () => {
     expect(screen.getByText('Body content')).toBeInTheDocument()
   })
 
+  it('shows passive content at the end of the title line, before the close button', () => {
+    render(
+      <FormDialog open onOpenChange={() => {}} title="Configure project" headerEnd={<span>Acme Corp</span>}>
+        body
+      </FormDialog>,
+    )
+    const end = document.querySelector('[data-slot="header-end"]') as HTMLElement
+    expect(end).toHaveTextContent('Acme Corp')
+    const titleBlock = screen.getByRole('heading', {name: 'Configure project'}).parentElement as HTMLElement
+    const line = end.parentElement as HTMLElement
+    expect(titleBlock.parentElement).toBe(line)
+    // Under the title in a narrow dialog, beside it from the container width `md` on.
+    expect(line).toHaveClass('flex-col', '@md/dialog-header:flex-row')
+    expect(line.parentElement).toHaveClass('@container/dialog-header')
+    const close = screen.getByRole('button', {name: 'Close dialog'})
+    expect(line.parentElement!.nextElementSibling).toBe(close)
+    expect(end.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('renders no header end without content', () => {
+    render(
+      <FormDialog open onOpenChange={() => {}} title="Configure project">
+        body
+      </FormDialog>,
+    )
+    expect(document.querySelector('[data-slot="header-end"]')).toBeNull()
+  })
+
   it('renders submit + cancel buttons in form mode', () => {
     render(
       <FormDialog

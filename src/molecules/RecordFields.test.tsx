@@ -88,7 +88,13 @@ describe.each(saves)('RecordFields saving %s', (_mode, makeSave) => {
     render(<Harness save={makeSave()} entries={['status', 'priority']} layout="inline" />)
     const grid = document.querySelector('[data-slot="record-fields"]') as HTMLElement
     expect(grid).toHaveAttribute('data-layout', 'inline')
-    for (const child of grid.children) expect(child.className).toContain('grid-cols-[minmax(6rem,40%)_minmax(0,1fr)]')
+    for (const child of grid.children) {
+      // Each field is the container its own width is read from: from 28rem the label stands beside, below above (R-26).
+      expect(child).toHaveClass('@container')
+      const frame = child.firstElementChild as HTMLElement
+      expect(frame.className).toContain('@min-[28rem]:grid-cols-[minmax(6rem,40%)_minmax(0,1fr)]')
+      expect(frame).not.toHaveClass('grid')
+    }
   })
 
   it('shows a property row of chips that each change their field', async () => {

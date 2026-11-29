@@ -45,11 +45,15 @@ export interface FieldChange<Values> {
   values: Values
 }
 
-/** One change to a child row of a field-wise save (`RecordRows`); `name` is the form field that holds the rows. */
+/**
+ * One change to a child row of a field-wise save (`RecordRows`); `name` is the form field that holds the rows.
+ * `move` takes the row from the place `from` to the place `index`; the rows between shift by one.
+ */
 export type RecordRowChange =
   | {action: 'create'; name: string; index: number; row: Record<string, unknown>}
   | {action: 'update'; name: string; index: number; row: Record<string, unknown>; field: string; value: unknown}
   | {action: 'delete'; name: string; index: number; row: Record<string, unknown>}
+  | {action: 'move'; name: string; from: number; index: number; row: Record<string, unknown>}
 
 export interface FieldSave<Values> {
   mode: 'field'
@@ -92,7 +96,11 @@ export interface UseRecordFormOptions<Row, Values extends FieldValues, Output = 
    * the form starts over when `record` is another object and the form holds no changes.
    */
   recordKey?: string
-  /** The values the form starts with. Default: `formValuesOf(fields, record)`. */
+  /**
+   * The values the form starts with. With `record`, the record's values win, as after a save: every defined field
+   * through `formValuesOf`, and each further name listed here that the record has as a key, e.g. child rows
+   * (`{positions: []}`). Without `record`, the values a new record starts from. Default: `formValuesOf(fields, record)`.
+   */
   defaultValues?: DefaultValues<Values>
   /** Validates on the client; the server checks again on save. */
   schema?: StandardSchema<Values, Output>
@@ -101,6 +109,11 @@ export interface UseRecordFormOptions<Row, Values extends FieldValues, Output = 
   save: RecordSave<Values, Output>
   /** Asks before leaving unsaved changes (R-17). Default true. */
   leaveGuard?: boolean
+  /**
+   * The day that counts as today in the form's inputs: the pickers' today and `now` of a field action on a date or
+   * month. Default: the runtime's today. An app that renders on a server passes the user's day.
+   */
+  today?: Date
 }
 
 /**
@@ -151,6 +164,8 @@ export interface RecordForm<Row, Values extends FieldValues = FieldValues, Outpu
   isLocked: (name: string) => boolean
   /** The field was cleared because the field it depends on changed, by the id of that field; `null` otherwise. */
   clearedBy: (name: string) => string | null
+  /** `UseRecordFormOptions.today`: the day the form's inputs count as today; `undefined` for the runtime's today. */
+  today: Date | undefined
 }
 
 /** The hook `useRecordForm` in `src/hooks/use-record-form.ts`. */
@@ -285,7 +300,27 @@ export interface FieldInputProps<Row> {
   className?: string
   /** The field's element; its `focus()` moves the focus to the input, e.g. for `FormFieldBinding.ref`. */
   ref?: Ref<HTMLDivElement>
+  /**
+   * Name of the field in the surrounding `Form`; what the field keeps with the form, such as options created through
+   * `create`, is kept under it. Default: the field's id.
+   */
+  name?: string
+  /** The day that counts as today: the pickers' today and `now` of an action on a date or month. Default: the runtime's today. */
+  today?: Date
+  /**
+   * The chip form's actions (R-19). `clear` becomes the picker's clear control (date, month, date range, select,
+   * person, reference); the others stand in the footer of the chip's popover, beside the chip for a select and a
+   * switch. The field form leaves actions to the caller, e.g. `FieldActions` beside the input as `RecordField` does.
+   */
+  actions?: FieldEdgeActions
+  menuActions?: readonly FieldActionEntry[]
+  /** Every value of the form, for an app's action in the chip form. Default: the field's own value by its name. */
+  values?: Readonly<Record<string, unknown>>
+  labels?: Partial<FieldInputLabels>
 }
+
+/** The words of `FieldInput`; app-wide they come from `recordField`. */
+export type FieldInputLabels = Pick<RecordFieldLabels, 'choose'> & FieldActionsLabels
 
 export interface RecordFieldLabels {
   saving: string
@@ -304,6 +339,8 @@ export interface RecordFieldLabels {
   thisMonth: string
   /** `now` on a `time` field. */
   now: string
+  /** Placeholder of an empty `select`. */
+  choose: string
 }
 
 /**
@@ -533,12 +570,20 @@ export interface RecordRowsLabels {
   deleteCancel: string
   /** A row in an error message; `{position}` is its 1-based place. */
   row: string
+  /** Header of the position column of `numbered`. */
+  position: string
+  moveUp: string
+  moveDown: string
+  /** The count in the sum footer; `{count}` is the number of rows. Used for every count except one. */
+  rowCount: string
+  /** The count in the sum footer for exactly one row, e.g. "{count} position". */
+  rowCountOne: string
 }
 
 /**
  * Rows that belong to the record itself, e.g. the positions of an order, as an editable table bound to the array
- * field `name` of the surrounding `Form`: add, edit in the cell, delete, sums in the footer. In explicit mode the
- * rows save with the record; in field mode each change saves at once through `FieldSave.saveRow`.
+ * field `name` of the surrounding `Form`: add, edit in the cell, move, delete, sums in the footer. In explicit mode
+ * the rows save with the record; in field mode each change saves at once through `FieldSave.saveRow`.
  */
 export interface RecordRowsProps<Child> {
   /** The form field that holds the rows. */
@@ -556,6 +601,13 @@ export interface RecordRowsProps<Child> {
   rowActions?: (row: Child, index: number) => Action[]
   /** Names a row in its error messages, e.g. by its title. Default `labels.row` with the row's position. */
   rowLabel?: (row: Child, index: number) => string
+  /** A first column with the 1-based place of each row (`labels.position`), following the order of the rows. */
+  numbered?: boolean
+  /**
+   * The rows can change their order: "Move up" and "Move down" in the row menu, Alt+ArrowUp and Alt+ArrowDown on a
+   * focused row or cell. A move saves as any change does; in field mode as a `move` change.
+   */
+  reorderable?: boolean
   empty?: ReactNode
   'aria-label'?: string
   labels?: Partial<RecordRowsLabels>
@@ -619,9 +671,16 @@ export interface RecordHistoryProps<Row> {
   compose?: RecordHistoryCompose
   /** Default `newest`. */
   order?: 'newest' | 'oldest'
-  /** IANA time zone the days are formed in. */
+  /**
+   * IANA time zone the days and times are formed in. Default: the time zone of the browser. The server and the first
+   * render in the browser use UTC until the history is mounted, so the server HTML hydrates in any time zone.
+   */
   timeZone?: string
-  /** The moment "today" and the relative times read. Default: the current time. */
+  /**
+   * The moment "today" and the relative times read. Default: the current time. Without it the server and the first
+   * render in the browser show each time as date and time and no "today" or "yesterday"; the relative times follow
+   * once the history is mounted.
+   */
   now?: () => Date
   hasMore?: boolean
   onLoadMore?: () => void

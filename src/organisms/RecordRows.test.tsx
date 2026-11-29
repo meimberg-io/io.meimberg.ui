@@ -5,7 +5,7 @@ import {z} from 'zod'
 import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields} from '../lib/fields'
 import type {FormSaveResult} from '../lib/form'
-import type {RecordRowChange, RecordSave} from '../lib/record-components'
+import type {RecordRowChange, RecordRowsProps, RecordSave} from '../lib/record-components'
 import {Form} from '../molecules/Form'
 import {SaveBar} from '../molecules/SaveBar'
 import {RecordRows} from './RecordRows'
@@ -62,9 +62,10 @@ const schema = z.object({
 interface HarnessProps {
   save: RecordSave<OrderValues, OrderValues>
   rowLabel?: (row: Position, index: number) => string
+  rows?: Partial<RecordRowsProps<Position>>
 }
 
-function Harness({save, rowLabel}: HarnessProps) {
+function Harness({save, rowLabel, rows}: HarnessProps) {
   const form = useRecordForm<Order, OrderValues>({
     fields: orderFields,
     record: order,
@@ -80,6 +81,7 @@ function Harness({save, rowLabel}: HarnessProps) {
         createRow={() => ({description: 'New position', quantity: 1, amount: 10})}
         rowLabel={rowLabel}
         aria-label="Positions"
+        {...rows}
       />
       <output data-testid="dirty">{String(form.dirty)}</output>
       <SaveBar position="static" />
@@ -248,5 +250,96 @@ describe('RecordRows saving per field', () => {
     expect(within(bodyRows()[0]!).queryByRole('button', {name: 'More actions'})).not.toBeInTheDocument()
     await user.dblClick(cell(0, 'amount'))
     expect(screen.queryByRole('textbox', {name: 'Edit Amount'})).not.toBeInTheDocument()
+  })
+})
+
+describe('RecordRows in their own order', () => {
+  const explicit = (submit: (values: OrderValues) => FormSaveResult = vi.fn(() => ({ok: true as const}))) => ({mode: 'explicit' as const, submit})
+  const descriptions = () => bodyRows().map(row => row.querySelector('td[data-column="description"]')?.textContent)
+  const openMenu = async (user: ReturnType<typeof userEvent.setup>, rowIndex: number) =>
+    user.click(within(bodyRows()[rowIndex]!).getByRole('button', {name: 'More actions'}))
+
+  it('numbers the rows in a first column that follows their order', async () => {
+    const user = userEvent.setup()
+    render(<Harness save={explicit()} rows={{numbered: true, reorderable: true}} />)
+    const headers = screen.getAllByRole('columnheader').map(header => header.textContent)
+    expect(headers[0]).toBe('No.')
+    expect(bodyRows().map(row => row.querySelector('td[data-column="#position"]')?.textContent)).toEqual(['1', '2'])
+    await openMenu(user, 0)
+    await user.click(await screen.findByRole('menuitem', {name: 'Move down'}))
+    await waitFor(() => expect(descriptions()).toEqual(['Truck', 'Boxes']))
+    expect(bodyRows().map(row => row.querySelector('td[data-column="#position"]')?.textContent)).toEqual(['1', '2'])
+  })
+
+  it('puts the position column first also with columns and pinned columns of its own', () => {
+    render(<Harness save={explicit()} rows={{numbered: true, columns: ['amount', 'description'], pinned: ['amount']}} />)
+    expect(screen.getAllByRole('columnheader').map(header => header.textContent).slice(0, 3)).toEqual(['No.', 'Amount', 'Description'])
+  })
+
+  it('does not sort a numbered or reorderable table by its headers', () => {
+    render(<Harness save={explicit()} rows={{reorderable: true}} />)
+    for (const header of screen.getAllByRole('columnheader')) expect(header).not.toHaveAttribute('aria-sort')
+  })
+
+  it('moves a row through its menu and saves the new order with the record', async () => {
+    const user = userEvent.setup()
+    const submit = vi.fn<(values: OrderValues) => FormSaveResult>(() => ({ok: true as const}))
+    render(<Harness save={explicit(submit)} rows={{reorderable: true}} />)
+    await openMenu(user, 0)
+    expect(await screen.findByRole('menuitem', {name: 'Move up'})).toHaveAttribute('aria-disabled', 'true')
+    await user.click(screen.getByRole('menuitem', {name: 'Move down'}))
+    await waitFor(() => expect(descriptions()).toEqual(['Truck', 'Boxes']))
+    expect(screen.getByTestId('dirty')).toHaveTextContent('true')
+    await user.click(screen.getByRole('button', {name: 'Save'}))
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
+    expect(submit.mock.calls[0]![0].positions.map(position => position.description)).toEqual(['Truck', 'Boxes'])
+  })
+
+  it('moves the focused row with Alt+ArrowUp and Alt+ArrowDown and keeps the focus on its cell', async () => {
+    const user = userEvent.setup()
+    render(<Harness save={explicit()} rows={{reorderable: true}} />)
+    cell(0, 'amount').focus()
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    await waitFor(() => expect(descriptions()).toEqual(['Truck', 'Boxes']))
+    await waitFor(() => expect(document.activeElement).toBe(cell(1, 'amount')))
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    expect(descriptions()).toEqual(['Truck', 'Boxes'])
+    expect(document.activeElement).toBe(cell(1, 'amount'))
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}')
+    await waitFor(() => expect(descriptions()).toEqual(['Boxes', 'Truck']))
+    await waitFor(() => expect(document.activeElement).toBe(cell(0, 'amount')))
+  })
+
+  it('offers no move and ignores the keys without reorderable', async () => {
+    const user = userEvent.setup()
+    render(<Harness save={explicit()} />)
+    cell(0, 'amount').focus()
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    expect(descriptions()).toEqual(['Boxes', 'Truck'])
+    await openMenu(user, 0)
+    expect(await screen.findByRole('menuitem', {name: 'Delete row'})).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', {name: 'Move down'})).not.toBeInTheDocument()
+  })
+
+  it('saves a move at once as a move change in field mode', async () => {
+    const user = userEvent.setup()
+    const saveRow = vi.fn<(change: RecordRowChange) => FormSaveResult>(() => ({ok: true as const}))
+    render(<Harness save={{mode: 'field', saveField: vi.fn(() => ({ok: true as const})), saveRow}} rows={{reorderable: true}} />)
+    await openMenu(user, 1)
+    await user.click(await screen.findByRole('menuitem', {name: 'Move up'}))
+    await waitFor(() =>
+      expect(saveRow).toHaveBeenCalledWith({action: 'move', name: 'positions', from: 1, index: 0, row: {description: 'Truck', quantity: 1, amount: 250}}),
+    )
+    expect(descriptions()).toEqual(['Truck', 'Boxes'])
+  })
+
+  it('counts the rows in the sum footer with the labels of the rows, singular for one', async () => {
+    const user = userEvent.setup()
+    render(<Harness save={explicit()} rows={{labels: {rowCount: '{count} positions', rowCountOne: '{count} position'}}} />)
+    expect(footer()).toHaveTextContent('2 positions')
+    await deleteRow(user, 0)
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', {name: 'Delete'}))
+    await waitFor(() => expect(footer()).toHaveTextContent('1 position'))
+    expect(footer()).not.toHaveTextContent('positions')
   })
 })

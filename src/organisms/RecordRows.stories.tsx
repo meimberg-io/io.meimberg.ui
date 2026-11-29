@@ -3,7 +3,7 @@ import {z} from 'zod'
 import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields} from '../lib/fields'
 import type {FormSaveResult} from '../lib/form'
-import type {RecordRowChange, RecordSave} from '../lib/record-components'
+import type {RecordRowChange, RecordRowsProps, RecordSave} from '../lib/record-components'
 import {Form} from '../molecules/Form'
 import {FormErrorSummary} from '../molecules/FormErrorSummary'
 import {RecordField} from '../molecules/RecordField'
@@ -86,7 +86,7 @@ async function saveRow(change: RecordRowChange): Promise<FormSaveResult> {
   return {ok: true}
 }
 
-function OrderForm({save}: {save: RecordSave<OrderValues, OrderValues>}) {
+function OrderForm({save, rows}: {save: RecordSave<OrderValues, OrderValues>; rows?: Partial<RecordRowsProps<Position>>}) {
   const form = useRecordForm<Order, OrderValues>({
     fields: orderFields,
     record: order,
@@ -106,6 +106,7 @@ function OrderForm({save}: {save: RecordSave<OrderValues, OrderValues>}) {
           rowLabel={(row, index) => row.description || `Position ${index + 1}`}
           rowActions={row => [{id: 'duplicate', label: 'Duplicate', icon: CopyIcon, run: () => form.setFieldValue('positions', [...form.methods.getValues('positions'), {...row}])}]}
           aria-label="Positions"
+          {...rows}
         />
         {form.saveMode === 'explicit' && <SaveBar position="static" />}
       </Form>
@@ -126,4 +127,25 @@ export const PerRow: Story = {
 /** A record that saves per field without `saveRow` shows its rows read only. */
 export const ReadOnly: Story = {
   render: () => <OrderForm save={{mode: 'field', saveField: () => wait(400)}} />,
+}
+
+/**
+ * `numbered` puts the place of each row in a first column, `reorderable` moves rows through "Move up" and "Move
+ * down" in the row menu or with Alt+ArrowUp and Alt+ArrowDown on a focused cell. Both keep the rows in their own
+ * order, so the headers do not sort. The footer counts with `labels.rowCount` and `labels.rowCountOne`.
+ */
+export const NumberedAndReorderable: Story = {
+  name: 'Numbered and reorderable',
+  render: () => (
+    <OrderForm
+      save={{mode: 'explicit', submit: submitOrder}}
+      rows={{numbered: true, reorderable: true, labels: {rowCount: '{count} positions', rowCountOne: '{count} position'}}}
+    />
+  ),
+}
+
+/** In field mode a move saves at once as a `move` change. */
+export const ReorderablePerRow: Story = {
+  name: 'Reorderable, per row',
+  render: () => <OrderForm save={{mode: 'field', saveField: () => wait(400), saveRow}} rows={{numbered: true, reorderable: true}} />,
 }

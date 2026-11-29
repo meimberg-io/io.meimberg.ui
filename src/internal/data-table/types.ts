@@ -2,6 +2,7 @@ import type {ReactNode} from 'react'
 import type {RowActions} from '../../lib/actions'
 import type {FieldDefinition} from '../../lib/fields'
 import type {DurationDisplay} from '../../lib/format'
+import type {ActionLinkComponent} from '../../molecules/ActionButton'
 import type {DataTableLabels} from './labels'
 
 export interface DataTableSort {
@@ -131,8 +132,16 @@ export interface DataTableProps<Row> {
   empty?: ReactNode
 
   rowActions?: (row: Row) => RowActions
-  /** Click on the primary cell, Enter on a focused row. */
+  /** Click on the primary cell, Enter on a focused row. With `rowHref` it takes the plain click on the row's link. */
   onRowOpen?: (row: Row) => void
+  /**
+   * The address of a row: the primary text cell becomes a real link (`linkComponent`), so Cmd/Ctrl-click and the
+   * middle button open the row in a new tab. A plain click navigates, Enter on a focused row as well; with
+   * `onRowOpen` both run `onRowOpen` instead.
+   */
+  rowHref?: (row: Row) => string
+  /** The app's link, e.g. `next/link`, for `rowHref`. Default: a plain `<a>`. */
+  linkComponent?: ActionLinkComponent
   /**
    * Id of the row open elsewhere, e.g. in a detail panel beside the table: marked with `aria-current`, scrolled into
    * view when it changes and the row the Tab key enters the table on.

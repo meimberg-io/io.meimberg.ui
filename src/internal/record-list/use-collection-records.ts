@@ -12,6 +12,7 @@ import type {CollectionDensity} from '../../lib/collection'
 import type {GroupKeyOptions} from '../../lib/collection-rows'
 import {getAggregateTone, hasAggregate, isColumnField, type FieldDefinition} from '../../lib/fields'
 import type {DurationDisplay} from '../../lib/format'
+import type {ActionLinkComponent} from '../../molecules/ActionButton'
 import {formatAggregate, type CellFormatOptions} from '../data-table/cell-format'
 import {defaultGroupLabel} from '../data-table/group-label'
 import {defaultLabels as tableLabels} from '../data-table/labels'
@@ -65,6 +66,8 @@ export interface CollectionRecordsOptions<Row> {
   rowActions?: (row: Row) => RowActions
   /** Overrides how the list page opens a row. */
   onRowOpen?: (row: Row) => void
+  /** Overrides the address of a row the list page gives. */
+  rowHref?: (row: Row) => string
   /** Offers selection also without bulk actions on the list page. */
   selectable?: boolean
 }
@@ -81,6 +84,8 @@ export interface CollectionRecords<Row> {
   onSelectionChange: ((ids: string[]) => void) | undefined
   rowActions: ((row: Row) => RowActions) | undefined
   onRowOpen: ((row: Row) => void) | undefined
+  rowHref: ((row: Row) => string) | undefined
+  linkComponent: ActionLinkComponent | undefined
   currentRowId: string | null | undefined
   loading: boolean
   error: RowListError | null
@@ -152,6 +157,8 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
     onSelectionChange: selectable ? onSelectionChange : undefined,
     rowActions: options.rowActions ?? page.rowActions,
     onRowOpen: options.onRowOpen ?? page.onRowOpen,
+    rowHref: options.rowHref ?? page.rowHref,
+    linkComponent: page.linkComponent,
     currentRowId: page.openRowId,
     loading: collection.loading,
     error: collection.error,

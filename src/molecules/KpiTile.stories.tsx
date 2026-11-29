@@ -1,6 +1,8 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {KpiTile} from './KpiTile'
-import {Inbox, ListTodo, Radio} from '../particles/icons'
+import {Euro, Gauge, Hourglass, Inbox, ListChecks, ListTodo, Radio, Timer} from '../particles/icons'
+import {Grid} from '../particles/Grid'
+import {defineFields} from '../lib/fields'
 import {FilterRow} from '../organisms/FilterRow'
 import {StoryCollection, type ServiceRequest} from '../organisms/collection-story-data'
 import {useCollectionContext} from '../hooks/collection-context'
@@ -250,4 +252,81 @@ export const AsFilter: Story = {
       </div>
     </StoryCollection>
   ),
+}
+
+interface OrderFigures {
+  hoursSold: number
+  hoursPlanned: number
+  hoursBooked: number
+  value: number
+}
+
+const ORDER: OrderFigures = {hoursSold: 7200, hoursPlanned: 7800, hoursBooked: 6900, value: 84000}
+
+/** Hours are minutes; the tones follow from the definitions as in a column of the order list. */
+const ORDER_FIGURES = defineFields<OrderFigures>([
+  {id: 'hoursPlanned', label: 'Hours planned', type: 'duration', tone: (value, order) => (order !== undefined && value > order.hoursSold ? 'warning' : undefined)},
+  {id: 'hoursBooked', label: 'Hours booked', type: 'duration'},
+  {id: 'hoursLeft', label: 'Hours left', type: 'duration', value: order => order.hoursSold - order.hoursBooked, thresholds: [{to: 0, tone: 'destructive'}]},
+  {id: 'value', label: 'Order value', type: 'currency', currency: 'EUR', decimals: 0},
+  {
+    id: 'utilisation',
+    label: 'Utilisation',
+    type: 'percent',
+    value: order => order.hoursBooked / order.hoursSold,
+    thresholds: [
+      {from: 0.9, to: 1, tone: 'warning'},
+      {from: 1, tone: 'destructive'},
+    ],
+  },
+])
+
+const figure = (id: string) => ORDER_FIGURES.find(field => field.id === id)!
+
+/**
+ * With `field` the tile takes label, format and tone from the field definition and its value from `row`: the app
+ * needs no switch of its own. A tone colours the value and, with `accentBar`, the bar. `Grid` with `fill="auto-fit"`
+ * lets five tiles fill the row.
+ */
+export const FromFieldDefinition: Story = {
+  name: 'From a field definition',
+  decorators: [
+    Story => (
+      <div className="w-[1000px]">
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <Grid minItemWidth="9.5rem" fill="auto-fit" gap="md">
+      <KpiTile field={figure('hoursPlanned')} row={ORDER} icon={ListChecks} sublabel="of 120:00 sold" accentBar />
+      <KpiTile field={figure('hoursBooked')} row={ORDER} icon={Timer} />
+      <KpiTile field={figure('hoursLeft')} row={ORDER} icon={Hourglass} />
+      <KpiTile field={figure('value')} row={ORDER} icon={Euro} />
+      <KpiTile field={figure('utilisation')} row={ORDER} icon={Gauge} accentBar />
+    </Grid>
+  ),
+}
+
+/** In a narrow tile the sublabel moves below the value and keeps its whole text. */
+export const NarrowSublabel: Story = {
+  name: 'Sublabel in a narrow tile',
+  decorators: [
+    Story => (
+      <div className="flex gap-3">
+        <div className="w-[152px]">
+          <Story />
+        </div>
+      </div>
+    ),
+  ],
+  args: {
+    label: 'Hours planned',
+    value: '130:00',
+    sublabel: 'of 120:00 sold',
+    tone: 'warning',
+    accentBar: true,
+    sparklineValues: undefined,
+    delta: undefined,
+  },
 }

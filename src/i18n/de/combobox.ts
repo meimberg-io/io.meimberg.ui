@@ -10,4 +10,5 @@ export const combobox: ComboboxLabels = {
   retry: 'Erneut versuchen',
   narrow: 'Suchbegriff eingrenzen, um weitere Treffer zu sehen',
   options: 'Optionen',
+  clear: 'Leeren',
 }

@@ -47,7 +47,10 @@ Voraussetzungen: Next.js (App Router), React 19, Tailwind CSS v4. Eine lauffähi
 "dependencies": {
   "@meimberg/ui": "github:meimberg-io/io.meimberg.ui#v1.3.0",
   "next-themes": "^0.4.6",
-  "sonner": "^1.7.4"
+  "sonner": "^1.7.4",
+  "react-hook-form": "^7.61",
+  "zod": "^4",                       // optional: Schemas für Formulare
+  "@hookform/resolvers": "^5"        // optional: eigener Resolver wie zodResolver
 },
 "devDependencies": {
   "tailwindcss": "^4",
@@ -57,7 +60,7 @@ Voraussetzungen: Next.js (App Router), React 19, Tailwind CSS v4. Eine lauffähi
 }
 ```
 
-`next-themes` und `sonner` sind Peers: Die App installiert sie selbst, damit es genau eine Instanz von Theme-Context und Toast-Store gibt. Das Tag immer auf ein Release pinnen, siehe [CHANGELOG](CHANGELOG.md).
+`next-themes`, `sonner` und `react-hook-form` sind Peers: Die App installiert sie selbst, damit es genau eine Instanz von Theme-Context, Toast-Store und Formularzustand gibt. Alle drei sind Pflicht; an `react-hook-form` binden `useRecordForm` und die Bausteine aus „Datensatz und Formular". Optional sind `zod` (3.25 oder 4) für Schemas, die die Bibliothek über Standard Schema prüft, und `@hookform/resolvers`, wenn die App einen eigenen Resolver wie `zodResolver` übergibt. Das Tag immer auf ein Release pinnen, siehe [CHANGELOG](CHANGELOG.md).
 
 ### 2. Next- und PostCSS-Konfiguration
 
@@ -326,7 +329,8 @@ const setStatus: Action = {
   selection={selection}
   onSelectionChange={setSelection}
   rowActions={order => ({primary: openOrder(order), menu: [assign(order), archive(order)]})}
-  onRowOpen={order => router.push(`/orders/${order.id}`)}
+  rowHref={order => `/orders/${order.id}`}
+  linkComponent={Link}
   maxHeight={640}
 />
 ```
@@ -343,6 +347,7 @@ const setStatus: Action = {
 | Server-Betrieb | `mode="server"`: Die Zeilen kommen sortiert, `groups` und `totals` liefern Anzahl und Summen. Einen Kopf bekommt nur eine Gruppe, die auf der geladenen Seite Zeilen hat, oder eine mit `always: true` |
 | Eine Seite im Client | Sind `rows` nur eine Seite einer längeren Liste, ersetzen `groups` und `totals` auch im Client-Betrieb Anzahl und Summen, damit Gruppenkopf und Summenzeile für die ganze Liste sprechen |
 | Zeilenaktionen | `rowActions`: eine direkte Aktion und ein Menü; dieselben Einträge öffnen sich als Kontextmenü per Rechtsklick, Kontextmenü-Taste oder Umschalt+F10 |
+| Zeilen als Verweise | `rowHref` macht die Hauptzelle zu einem echten `<a>` über `linkComponent` (etwa `next/link`); in `RowList` und in Kacheln ist es der ganze Eintrag. Ein Klick und Eingabe auf der Zeile folgen dem Verweis, Cmd- oder Strg-Klick, Umschalt-Klick und die mittlere Taste überlässt die Tabelle dem Browser, also etwa einem neuen Tab. Ist zusätzlich `onRowOpen` gesetzt, nimmt es den einfachen Klick und Eingabe, der Verweis bleibt für alles andere: so öffnet `ListDetailPage` das Detail und ein neuer Tab den Datensatz. `ListPage`, `ListDetailPage`, `CollectionTable`, `CollectionList` und `CollectionTiles` reichen `rowHref` und das `linkComponent` der Seite weiter |
 | Zustände | `loading`, `error`, `empty`; beim Nachladen bleiben die Zeilen stehen |
 | Bearbeiten in der Zelle | `onCellCommit` schaltet es für Felder mit `editable` ein; Eingabe, F2, Doppelklick oder ein getipptes Zeichen öffnen den Editor des Feldtyps, Eingabe speichert und geht eine Zeile tiefer, Tab zur nächsten bearbeitbaren Zelle, Escape verwirft; `editors` ersetzt den Editor je Feld |
 | Tastatur | Pfeile, Pos1 und Ende wechseln die Zeile, Eingabe öffnet, Leertaste wählt aus; mit Bearbeiten wechseln Pfeil links und rechts die Zelle |
@@ -384,17 +389,20 @@ Eine gespeicherte Ansicht, die eine Bedingung auf ein Feld trägt, das die Samml
 const snapshot = parseCollection(await searchParams, {fields, views, viewTypes})
 const days = {today, weekStartsOn: weekStartOf(dateLocale)}
 const filters = resolveFilterTokens(snapshot.state.filters, {fields, me: user.id, ...days})
-const sorted = sortRows(await query(filters), fields, snapshot.state.sort, {locale})
+const ordered = orderRows(await query(filters), fields, {...snapshot.state, filters: []}, {locale, ...days})
 const direction = snapshot.state.sort.find(entry => entry.field === snapshot.state.grouping)?.direction
-const groups = groupRows(sorted, fields, snapshot.state.grouping, {locale, ...days, direction})
-const rows = pageRows(groups.length > 0 ? groups.flatMap(group => group.rows) : sorted, snapshot.page, pageSize)
-const totals = {count: sorted.length, aggregates: aggregateRows(sorted, fields)}
+const groups = groupRows(ordered, fields, snapshot.state.grouping, {locale, ...days, direction})
+const rows = pageRows(ordered, snapshot.page, pageSize)
+const totals = {count: ordered.length, aggregates: aggregateRows(ordered, fields)}
 ```
+
+Hier filtert die Datenbank, `orderRows` sucht, sortiert und ordnet nach Gruppen. Hält der Server die Zeilen selbst, filtert `orderRows` auch, mit `me` für `@me`: `orderRows(rows, fields, snapshot.state, {locale, ...days, me: user.id})`.
 
 Zwei Dinge liest der Client aus seiner Umgebung, der Server bekommt sie übergeben. `today` ist der Tag des Benutzers. `weekStartsOn` ist der Wochenanfang seiner Datums-Locale: Die Sammlung liest ihn aus der Locale des `UiI18nProvider` (`de`: Montag, ohne Sprachpaket `enUS`: Sonntag), die reinen Funktionen beginnen die Woche ohne Angabe am Montag. `weekStartOf(dateLocale)` liefert den Wert der Locale; ein Server, der ihn weglässt, filtert bei `@thisWeek` und `@nextWeek` andere Tage, als Chips, Zähler und die Gruppen von `groupBy: 'week'` und `'due'` im Client zeigen.
 
 | Funktion | Ergebnis |
 | --- | --- |
+| `orderRows(rows, fields, state, {locale, today, weekStartsOn, me})` | Die Zeilen, die die Liste für `state` zeigt, in ihrer Reihenfolge: Filter mit `@me` und Datums-Kürzeln, Suche, Sortierung, Gruppe nach Gruppe in der Richtung der Sortierung, die Gruppe ohne Wert zuletzt. `useCollection` ordnet mit denselben Funktionen |
 | `sortRows(rows, fields, sort, {locale})` | Die Zeilen in der Reihenfolge der Tabelle: stabil, fehlende Werte zuletzt |
 | `groupRows(rows, fields, grouping, {locale, today, weekStartsOn, direction})` | Gruppen mit `key`, `label`, `rows`, `count` und `aggregates`, in der Reihenfolge der Tabelle. `key` ist der Schlüssel, den `groups` der Tabelle erwartet. Ein Datum mit Zeitanteil zählt zu seinem Tag, wie im Filter |
 | `aggregateRows(rows, fields)` | Die Summe jedes Feldes mit `aggregate`, nach Kennung |
@@ -446,7 +454,8 @@ const form = useRecordForm({
 | `fields` | Die Felder des Datensatzes; ihre Kennungen sind die Namen der Werte. |
 | `record` | Der gespeicherte Datensatz. Ohne ihn legt das Formular einen an. |
 | `recordKey` | Kennung des Datensatzes. Ändert sie sich, beginnt das Formular neu aus `record` und verwirft, was es hält. Ohne sie beginnt es neu, wenn `record` ein anderes Objekt ist und das Formular keine Änderungen hält. |
-| `defaultValues` | Startwerte; Vorgabe `formValuesOf(fields, record)`. |
+| `defaultValues` | Startwerte. Mit `record` gilt dieselbe Regel wie nach einem Speichern: Jedes Feld mit Definition kommt über `formValuesOf` aus dem Datensatz, jeder weitere Name, den `defaultValues` nennt, aus `record[name]`, wenn der Datensatz ihn hat. Kind-Zeilen stehen so mit `defaultValues: {positions: []}` im Formular, ohne Umwandlung. Ohne `record` sind es die Werte, mit denen ein neuer Datensatz beginnt; Vorgabe `formValuesOf(fields, record)`. `formValuesOf` ist nach den Feldern typisiert und passt ohne `as` zu den Werten des Schemas. |
+| `today` | Der Tag, den die Eingaben des Formulars als heute lesen: das Heute der Datums- und Monatsauswahl und `now` an einem Datum oder Monat. Ohne die Option der Tag der Laufzeit; eine Anwendung, die auf dem Server rendert, übergibt den Tag des Benutzers. Datensatzseite, Formularseite, Dialog und Detail lesen ihn aus dem Formular. |
 | `schema` | Ein Standard Schema. Ein- und Ausgabetyp leiten sich daraus ab; der Server prüft beim Speichern noch einmal. |
 | `resolver` | Ein Resolver von react-hook-form statt `schema`, etwa `zodResolver` mit eigenen Optionen. |
 | `save` | `{mode: 'field', saveField, saveRow?}` oder `{mode: 'explicit', submit}`, siehe unten. |
@@ -464,15 +473,21 @@ Eine Server-Aktion prüft mit denselben Funktionen aus `@meimberg/ui/collection`
 ```ts
 'use server'
 
-import {formErrorsFor, formErrorsFromIssues, formValuesOf, validateSchema, type FormSaveResult} from '@meimberg/ui/collection'
+import {formErrorsFor, formErrorsFromIssues, formValuesOf, saveFailure, validateSchema, type FormSaveResult} from '@meimberg/ui/collection'
 
 export async function saveRequestField(id: string, name: string, value: unknown): Promise<FormSaveResult> {
-  const current = await loadRequest(id)
-  const parsed = await validateSchema(requestSchema, {...formValuesOf(requestFields, current), [name]: value})
-  if (!parsed.ok) return {ok: false, ...formErrorsFor(formErrorsFromIssues(parsed.issues), name)}
-  return {ok: true, record: await updateRequest(id, {[name]: value})}
+  try {
+    const current = await loadRequest(id)
+    const parsed = await validateSchema(requestSchema, {...formValuesOf(requestFields, current), [name]: value})
+    if (!parsed.ok) return {ok: false, ...formErrorsFor(formErrorsFromIssues(parsed.issues), name)}
+    return {ok: true, record: await updateRequest(id, {[name]: value})}
+  } catch (error) {
+    return saveFailure(error, 'Die Anfrage ließ sich nicht speichern.')
+  }
 }
 ```
+
+`saveFailure(error, fallback)` macht aus einem Wurf die Antwort, die die Aktion so zurückgibt (`{ok: false, message}`): die Meldung des Fehlers, sonst `fallback`.
 
 Ausdrücklich prüft sie den ganzen Datensatz:
 
@@ -508,13 +523,13 @@ const form = useRecordForm({fields: orderFields, record: order, recordKey: order
 
 Grenze: Die Zurück-Taste des Browsers innerhalb der Anwendung fragt nicht. Der App Router von Next meldet keinen Wechsel, bevor er geschieht; abfangen ließe sie sich nur über manipulierte Einträge im Verlauf.
 
-**Eingabe eines Felds.** `FieldInput` wählt die Eingabe nach dem Feldtyp, gesteuert und ohne Beschriftung: `value`, `onChange`, dazu `onCommit`, sobald der Benutzer fertig ist (Text und Zahl mit Eingabe und beim Verlassen, eine Auswahl beim Wählen, Mehrfachauswahl und Schlagwörter beim Verlassen der Liste, ein Schalter beim Umschalten, Dateien nach jedem Hochladen und Entfernen, formatierter Text beim Verlassen des Editors). `appearance="chip"` zeigt das Feld als kompakten Chip, dessen Popover die Eingabe hält: Schließen übernimmt, Escape stellt den Wert beim Öffnen wieder her. `RecordField` setzt `FieldInput` an seinen Platz; eine eigene Maske nutzt es direkt.
+**Eingabe eines Felds.** `FieldInput` wählt die Eingabe nach dem Feldtyp, gesteuert und ohne Beschriftung: `value`, `onChange`, dazu `onCommit`, sobald der Benutzer fertig ist (Text und Zahl mit Eingabe und beim Verlassen, eine Auswahl beim Wählen, Mehrfachauswahl und Schlagwörter beim Verlassen der Liste, ein Schalter beim Umschalten, Dateien nach jedem Hochladen und Entfernen, formatierter Text beim Verlassen des Editors). `appearance="chip"` zeigt das Feld als kompakten Chip, dessen Popover die Eingabe hält: Schließen übernimmt, Escape stellt den Wert beim Öffnen wieder her. Die Aktionen am Rand (`actions`, `menuActions`) stehen im Chip so: `clear` ist das Leeren der Auswahl selbst (X am Datum, an Monat, Zeitraum, Person und Verweis, die Zeile „Leeren" in der Liste einer Auswahl), die übrigen stehen im Fuß des Popovers, bei einer Auswahl und einem Schalter neben dem Chip. Eine Auswahl ohne Wert zeigt „Wählen…" (`recordField.choose`), eine Option mit `tone` einen Punkt in diesem Ton davor, in der Liste und im Feld. `today` setzt den Tag, den Datums- und Monatsauswahl als heute lesen. `RecordField` setzt `FieldInput` an seinen Platz und reicht `today` des Formulars weiter; eine eigene Maske nutzt es direkt.
 
 | Feld | Eingabe |
 | --- | --- |
 | `richText` | `RichTextField`: liest sich als gerenderter Markdown und bearbeitet im Markdown-Editor. Es lädt TipTap und steht deshalb nur unter `@meimberg/ui/molecules/rich-text-field`; `FieldInput` lädt es nach, wenn ein solches Feld erscheint. |
 | `files` | `FileField`: Liste mit Name, Größe und Entfernen, dazu ein Knopf und eine Fläche zum Ablegen. Das Hochladen gehört der Anwendung: `upload(files, {onProgress, signal})` an der Felddefinition wird je Datei gerufen und gibt die gespeicherten `FieldFile` zurück. Jede Datei zeigt ihren Fortschritt, lässt sich abbrechen (`signal`) und zeigt ihren Fehler mit „Erneut versuchen". `accept`, `maxSize` und `multiple` (Vorgabe `true`) prüft das Feld vor dem Hochladen. Ohne `upload` listet und entfernt es nur. |
-| `multiSelect` mit `create` | `TagInput`: Schlagwörter mit Vorschlägen aus `options`; Eingabe auf einem Text ohne passende Option legt über `create(label)` eine an. `null` oder eine Ablehnung zeigt die Meldung und behält den Text. `input: 'tags'` wählt die Eingabe auch ohne `create`, `input: 'list'` die Liste mit Kästchen. |
+| `multiSelect` mit `create` | `TagInput`: Schlagwörter mit Vorschlägen aus `options`; Eingabe auf einem Text ohne passende Option legt über `create(label)` eine an. `null` oder eine Ablehnung zeigt die Meldung und behält den Text. Innerhalb eines `Form` behält das Formular die angelegten Optionen je Feld, so nennt eine Eingabe, die neu erscheint, und der Wert als Text sie weiter; die Anwendung nimmt sie trotzdem in ihre eigenen Daten auf, damit `options` sie beim nächsten Laden enthält. `input: 'tags'` wählt die Eingabe auch ohne `create`, `input: 'list'` die Liste mit Kästchen. |
 
 **Abhängige Felder** (`R-27`). Ein Feld mit `dependsOn` wartet auf das andere: Es ist gesperrt und sagt warum, bis das andere einen Wert hat. `optionsFor(context)` liefert die Optionen zum Wert des anderen Felds, `loadOptions(query, context)` an einem Verweis bekommt ihn ebenso. Ändert sich das andere Feld, prüft das Formular den abhängigen Wert: mit `isValidFor(value, context)`, sonst behält eine Auswahl ihre Optionen aus `optionsFor` und jedes andere Feld wird geleert. Das Leeren setzt sich über weitere abhängige Felder fort, und das Feld zeigt einen Hinweis, wodurch es geleert wurde. `resolveDependentChange(fields, values, changed)` rechnet dasselbe ohne React.
 
@@ -524,7 +539,7 @@ Grenze: Die Zurück-Taste des Browsers innerhalb der Anwendung fragt nicht. Der 
 | --- | --- |
 | `mode` an `RecordField` und `RecordFields` | `auto` (Vorgabe): eine Eingabe, wo das Feld bearbeitet werden darf, sonst der Wert. `read` zeigt immer den Wert, `edit` immer die Eingabe. |
 | `presentation` | `quiet`: Der Wert liest sich als Text und wird auf Klick, Eingabe oder F2 zur Eingabe; Escape stellt den Wert beim Öffnen wieder her. `control`: Die Eingabe steht offen. Vorgabe `quiet` je Feld, `control` ausdrücklich. |
-| `layout` an `RecordField` | `stacked` (Vorgabe), `inline` mit der Beschriftung in einer Spalte daneben. |
+| `layout` an `RecordField` | `stacked` (Vorgabe), `inline` mit der Beschriftung in einer Spalte daneben (`R-26`). Ist das Feld schmaler als 28rem, etwa auf dem Telefon, steht die Beschriftung über der Eingabe; gemessen wird per Container Query am Feld selbst. |
 | `layout` an `RecordFields` | `stacked`, `inline` oder `chips`, die Eigenschaftenzeile eines Dialogs (Status, Priorität, Termin, Schlagwörter); `columns` setzt ab `md` ein Raster aus bis zu vier Spalten. |
 
 Was bearbeitet wird: Datensatzseite und Detail bearbeiten, was die Definition `editable` nennt, ein Formular jedes Feld, das es platziert; `readOnly` am Platz geht beidem vor. `RecordFieldScope edits="editable" | "placed"` setzt die Regel für eigene Masken.
@@ -549,19 +564,33 @@ const reject: Action = {
 }
 ```
 
-**Kind-Zeilen** (`R-20`). `RecordRows` bearbeitet Zeilen, die zum Datensatz gehören, etwa die Positionen eines Auftrags, als Tabelle am Feld `name` des Formulars: anlegen (`createRow`), in der Zelle ändern, nach Rückfrage löschen (`deletable`), Summen der Felder mit `aggregate` im Fuß. Ausdrücklich speichern die Zeilen mit dem Datensatz, je Feld geht jede Änderung sofort an `saveRow`. Fehler einer Zeile markieren ihre Zelle und stehen unter der Tabelle mit dem Namen der Zeile (`rowLabel`). Auf einer Seite steht sie als Abschnitt mit `content`.
+**Kind-Zeilen** (`R-20`). `RecordRows` bearbeitet Zeilen, die zum Datensatz gehören, etwa die Positionen eines Auftrags, als Tabelle am Feld `name` des Formulars: anlegen (`createRow`), in der Zelle ändern, nach Rückfrage löschen (`deletable`), Summen der Felder mit `aggregate` im Fuß. Ausdrücklich speichern die Zeilen mit dem Datensatz, je Feld geht jede Änderung sofort an `saveRow`. Fehler einer Zeile markieren ihre Zelle und stehen unter der Tabelle mit dem Namen der Zeile (`rowLabel`). `numbered` setzt eine erste Spalte „Pos." mit der Stelle jeder Zeile, die der Reihenfolge folgt. Mit `reorderable` wandert eine Zeile über „Nach oben" und „Nach unten" im Zeilenmenü oder mit Alt+Pfeil hoch und Alt+Pfeil runter auf einer Zeile oder Zelle mit Fokus; der Fokus geht mit. Eine Verschiebung speichert wie jede Änderung, je Feld als Änderung `{action: 'move', from, index}` an `saveRow`. Eine nummerierte oder verschiebbare Tabelle zeigt die Zeilen in ihrer eigenen Reihenfolge, ihre Spaltenköpfe sortieren nicht. Die Anzahl im Summenfuß schreiben `labels.rowCount` und `labels.rowCountOne` (Einzahl), etwa „4 Positionen". Auf einer Seite steht sie als Abschnitt mit `content`, eine breite Tabelle mit `placement: 'below'` unter der Eigenschaftenspalte.
 
 ```tsx
-{id: 'positions', title: 'Positionen', content: <RecordRows name="positions" fields={positionFields} createRow={() => ({title: '', quantity: 1, amount: null})} />}
+{
+  id: 'positions',
+  title: 'Positionen',
+  placement: 'below',
+  content: (
+    <RecordRows
+      name="positions"
+      fields={positionFields}
+      createRow={() => ({title: '', quantity: 1, amount: null})}
+      numbered
+      reorderable
+      labels={{rowCount: '{count} Positionen', rowCountOne: '{count} Position'}}
+    />
+  ),
+}
 ```
 
-**Verlauf.** `RecordHistory` zeigt `entries` (`RecordHistoryEntry`: Mitteilung, Änderung oder Ereignis mit `at`, `author`, `text`, `changes`) nach Tagen in der Zeitzone `timeZone`, mit dem Filter Alles, Mitteilungen, Änderungen. Änderungen formatiert er mit den Feldern des Formulars der Seite oder mit `fields`. `compose: {submit, richText?}` öffnet die Eingabe einer Mitteilung, `hasMore` und `onLoadMore` laden ältere Einträge, dazu `loading` und `error`. `historyDays` bildet die Tage ohne React.
+**Verlauf.** `RecordHistory` zeigt `entries` (`RecordHistoryEntry`: Mitteilung, Änderung oder Ereignis mit `at`, `author`, `text`, `changes`) nach Tagen in der Zeitzone `timeZone`, mit dem Filter Alles, Mitteilungen, Änderungen. Server und Browser lesen verschiedene Uhren und Zeitzonen; bis der Verlauf im Browser steht, zeigt er deshalb, was beide gleich rechnen: Datum und Uhrzeit statt relativer Zeiten, Tage und Zeiten in UTC, wenn `timeZone` fehlt, und „Heute" und „Gestern" nur mit `now`. Danach folgen die relativen Zeiten und die Zeitzone des Browsers. Mit `now` und `timeZone` rendert schon der Server relativ. Änderungen formatiert er mit den Feldern des Formulars der Seite oder mit `fields`. `compose: {submit, richText?}` öffnet die Eingabe einer Mitteilung, `hasMore` und `onLoadMore` laden ältere Einträge, dazu `loading` und `error`. `historyDays` bildet die Tage ohne React.
 
-**Datensatzseite.** `RecordPage` ist der Seitentyp `ST-03`. Zonen von oben: Zurück und Blättern, Kopf mit Kennung (`identifier`), Titel, Status und Aktionen, Banner, Kennzahlen (`kpis`), dann die Abschnitte neben der Eigenschaftenspalte (`properties`), darunter der Verlauf (`history`). Unter `lg` steht die Eigenschaftenspalte unter den Abschnitten. Mit `titleField` wird der Titel an Ort und Stelle als dieses Feld bearbeitet. Ausdrücklich stehen Fehlerübersicht und Speicherleiste dazu, je Feld keine Speicherleiste.
+**Datensatzseite.** `RecordPage` ist der Seitentyp `ST-03`. Zonen von oben: Zurück und Blättern, Kopf mit Kennung (`identifier`), Titel, Status und Aktionen, Banner, Kennzahlen (`kpis`), dann die Abschnitte neben der Eigenschaftenspalte (`properties`), darunter die Abschnitte mit `placement: 'below'` über die ganze Breite und der Verlauf (`history`). Unter `lg` steht die Eigenschaftenspalte unter den Abschnitten des Hauptbereichs. Mit `titleField` wird der Titel an Ort und Stelle als dieses Feld bearbeitet. Ausdrücklich stehen Fehlerübersicht und Speicherleiste dazu, je Feld keine Speicherleiste.
 
 | Prop | Inhalt |
 | --- | --- |
-| `sections` | Abschnitte mit genau einem Inhalt: Felder (`fields`, `columns`, `layout`, optional `content` danach), eigener Inhalt (`content`, `framed: false` für eine `CollectionSection`) oder eine angeheftete Aktion mit Eingabe (`action`). `width` (`full`, `half`, `third`, `quarter`) ordnet sie ab `lg` nebeneinander. Ab acht Abschnitten werden sie Tabs; Abschnitte mit gleichem `tab` teilen einen. `tab` und `onTabChange` steuern den offenen Tab, etwa aus der Adresse. |
+| `sections` | Abschnitte mit genau einem Inhalt: Felder (`fields`, `columns`, `layout`, optional `content` danach), eigener Inhalt (`content`, `framed: false` für eine `CollectionSection`) oder eine angeheftete Aktion mit Eingabe (`action`). `width` (`full`, `half`, `third`, `quarter`) ordnet sie ab `lg` nebeneinander. `placement: 'below'` stellt einen Abschnitt unter Hauptbereich und Eigenschaftenspalte über die Breite der Seite, etwa eine breite Kind-Tabelle; `width` gilt dort als Anteil dieser Breite. In Tabs steht er dort, solange sein Tab offen ist. Ab acht Abschnitten werden sie Tabs; Abschnitte mit gleichem `tab` teilen einen. `tab` und `onTabChange` steuern den offenen Tab, etwa aus der Adresse. |
 | `paging` | `RecordPaging` aus `recordPaging(ids, id, {href})`: „6 / 49" und die Nachbarn in der Liste, aus der der Datensatz geöffnet wurde (`R-15`). J und K blättern, wenn der Fokus nicht in einer Eingabe steht. Ein Ziel ohne `href` ruft `onNavigate(id)`. |
 | `back` | `{label?, href?, onClick?}`: zurück zur Liste in ihrem Zustand; Escape tut dasselbe. |
 | `loading`, `notFound`, `error` | Die Zustände anstelle der Zonen unter dem Kopf (`R-25`); Zurück, Blättern, Kennung und Titel bleiben. |
@@ -569,14 +598,15 @@ const reject: Action = {
 ```tsx
 // page.tsx, Server-Komponente: der Verweis aus der Liste trägt deren Adresse in `from`
 const snapshot = parseCollection(new URLSearchParams(from), {fields: requestFields, views})
-const paging = recordPaging(await requestIds(snapshot), id, {href: other => `/requests/${other}?from=${encodeURIComponent(from)}`})
+const ids = orderRows(await loadRequests(), requestFields, snapshot.state, {locale, today, weekStartsOn, me: user.id}).map(request => request.id)
+const paging = recordPaging(ids, id, {href: other => `/requests/${other}?from=${encodeURIComponent(from)}`})
 return <RequestRecord request={await loadRequest(id)} paging={paging} back={{href: `/requests?${from}`}} />
 
 // request-record.tsx, Client
 <RecordPage form={form} identifier={request.number} title={request.title} titleField="title" paging={paging} back={back} sections={sections} properties={{fields: ['status', 'owner', 'due']}} history={{entries}} />
 ```
 
-**Formularseite und Dialog.** `FormPage` ist `ST-04` als Seite: Kopf, Banner, Fehlerübersicht, Abschnitte und ein Fuß mit Speichern und Abbrechen, der sichtbar bleibt. Sie speichert immer ausdrücklich; `cancel` (`{href}` oder `{onClick}`) fragt bei Änderungen und verwirft sie danach, `footerActions` stehen links daneben. `FormDialog` mit `form` ist dasselbe als Dialog: Der Inhalt steht in `Form`, Speichern ruft `form.submit` und schließt nach dem Erfolg, Abbrechen, Escape und ein Klick daneben fragen bei Änderungen, `secondaryActions` stehen links im Fuß. Beide bearbeiten jedes Feld, das sie platzieren, und setzen den Fokus nach einem fehlgeschlagenen Speichern in das erste Feld mit Fehler. Ein Dialog gibt den Fokus beim Schließen dem Element zurück, das ihn beim Öffnen hatte.
+**Formularseite und Dialog.** `FormPage` ist `ST-04` als Seite: Kopf, Banner, Fehlerübersicht, Abschnitte und ein Fuß mit Speichern und Abbrechen, der sichtbar bleibt. Sie speichert immer ausdrücklich; `cancel` (`{href}` oder `{onClick}`) fragt bei Änderungen und verwirft sie danach, `footerActions` stehen links daneben. `FormDialog` mit `form` ist dasselbe als Dialog: Der Inhalt steht in `Form`, Speichern ruft `form.submit` und schließt nach dem Erfolg, Abbrechen, Escape und ein Klick daneben fragen bei Änderungen, `secondaryActions` stehen links im Fuß. `headerEnd` ist passiver Inhalt am Ende der Titelzeile vor dem Schließen-Knopf, etwa der Kontext mit seinem Icon: im breiten Dialog neben dem Titel, im schmalen darunter. Beide bearbeiten jedes Feld, das sie platzieren, und setzen den Fokus nach einem fehlgeschlagenen Speichern in das erste Feld mit Fehler. Ein Dialog gibt den Fokus beim Schließen dem Element zurück, das ihn beim Öffnen hatte.
 
 ```tsx
 <FormDialog open={open} onOpenChange={setOpen} title="Aufgabe bearbeiten" form={form} secondaryActions={[deleteTask]}>
@@ -608,7 +638,7 @@ function TicketDetail({ticket}: {ticket: Ticket}) {
 }
 ```
 
-**Reine Funktionen.** Neben `validateSchema`, `formErrorsFromIssues`, `formErrorsFor`, `normalizeSaveResult`, `saveFailure`, `formValuesOf`, `recordPaging` und `idAfter` stehen unter `@meimberg/ui/collection` und im Root-Barrel `nestFieldErrors` (Feldfehler als verschachteltes Objekt für `setError`), `orderFormErrors`, `emptyFieldValue`, `isFieldLocked`, `fieldOptionsFor`, `resolveDependentChange`, `fieldActionPresetValue`, `resolveFieldEntries`, `recordSectionLayout`, `sectionOfField`, `historyDays` und `actionInput`. `requestLeave` gibt es nur im Root-Barrel, weil es die Abfragen der Seite im Browser fragt.
+**Reine Funktionen.** Neben `validateSchema`, `formErrorsFromIssues`, `formErrorsFor`, `normalizeSaveResult`, `saveFailure`, `formValuesOf`, `orderRows`, `recordPaging` und `idAfter` stehen unter `@meimberg/ui/collection` und im Root-Barrel `nestFieldErrors` (Feldfehler als verschachteltes Objekt für `setError`), `orderFormErrors`, `emptyFieldValue`, `isFieldLocked`, `fieldOptionsFor`, `resolveDependentChange`, `fieldActionPresetValue`, `resolveFieldEntries`, `recordSectionLayout`, `sectionOfField`, `historyDays` und `actionInput`. `requestLeave` gibt es nur im Root-Barrel, weil es die Abfragen der Seite im Browser fragt.
 
 ## Themes, Dichte, Bewegung
 
@@ -763,9 +793,16 @@ Eigene Skalen haben nur Anzeige-Elemente: `Icon` (`xs`–`lg`, 12–20 px), `Ava
 
 - **`Checkbox`, `Switch`:** `checked` + `onChange(next: boolean)`. `label` steht als klickbare Beschriftung neben dem Control, `description` darunter; `disabled`, `invalid`, an `Checkbox` zusätzlich `indeterminate`, an `Switch` `size` (`sm` | `md`). Ohne `label` steht das Control allein und bekommt seinen Namen von außen: In einem `FormField` benennt und schaltet es die Beschriftung des Felds, sonst `aria-label`. Apps importieren beide aus dem Root-Barrel statt aus `@meimberg/ui/ui/checkbox` und `@meimberg/ui/ui/switch`.
 - **`DatePicker`:** `referenceDate` ist der Tag, der als heute gilt (Vorgabe `new Date()`): Er bestimmt die Schnellauswahl, die Heute-Markierung und den Monat eines leeren Felds. `MonthPicker` und `DateRangePicker` haben dieselbe Prop. Stories und Tests setzen ein festes Datum.
-- **`Grid`:** `columns` nimmt eine Zahl oder eine Zahl je Breakpoint, etwa `columns={{base: 2, lg: 4}}` (Schlüssel `base`, `sm`, `md`, `lg`, `xl`). `minItemWidth` füllt stattdessen so viele Spalten, wie passen.
+- **`Grid`:** `columns` nimmt eine Zahl oder eine Zahl je Breakpoint, etwa `columns={{base: 2, lg: 4}}` (Schlüssel `base`, `sm`, `md`, `lg`, `xl`). `minItemWidth` füllt stattdessen so viele Spalten, wie passen. `fill` legt fest, wie: `auto-fill` (Vorgabe) hält leere Spalten frei, sodass wenige Elemente ihre Breite behalten; `auto-fit` lässt sie die Zeile füllen, etwa fünf Kennzahlen in einer Reihe.
 - **`InfoBanner`:** `tone` (`neutral` | `info` | `success` | `warning` | `destructive`) tönt die Fläche und bringt ein Icon mit; der Text bleibt in der Vordergrundfarbe. `icon` ersetzt das Icon, `icon={null}` lässt es weg. Dazu `title`, `actions` am Ende und `onDismiss` für den Schließen-Knopf. Die Rolle ist `status`; `role="alert"` nur für eine Warnung oder einen Fehler, der erscheint, während jemand arbeitet. `neutral` ohne Zusätze ist der graue, kursive Hinweis mit `variant` `muted` | `subtle`.
-- **`KpiTile`:** Die Beschriftung bricht in eine zweite Zeile um, bevor sie abschneidet; die Sparkline gibt zuerst Breite ab (von 70 bis 40 px) und entfällt in einer Kachel, deren Inhalt schmaler als 8rem ist. `children` ist der Platz für eigenen, passiven Inhalt unter Wert und Vergleich, etwa ein segmentierter Balken. `tone` färbt Icon-Chip, Sparkline und Vergleich, mit `accentBar` zusätzlich eine schmale Leiste an der Vorderkante. Die Bindung `filter` bleibt davon unberührt.
+- **`KpiTile`:** Die Beschriftung bricht in eine zweite Zeile um, bevor sie abschneidet; die Sparkline gibt zuerst Breite ab (von 70 bis 40 px) und entfällt in einer Kachel, deren Inhalt schmaler als 8rem ist. `children` ist der Platz für eigenen, passiven Inhalt unter Wert und Vergleich, etwa ein segmentierter Balken. `tone` färbt den Wert in der lesbaren Textfarbe des Tons (`text-<tone>-text`), Icon-Chip, Sparkline und Vergleich, mit `accentBar` zusätzlich eine schmale Leiste an der Vorderkante. Ein `sublabel`, das nicht neben den Wert passt, bricht unter ihn um und behält seinen ganzen Text. Mit `field` kommen Beschriftung, Format und Ton aus der Felddefinition, wie in der Spalte der Liste: `value` ist dann der Rohwert in der Einheit des Felds, ohne `value` der Wert des Felds an `row`, und eine Ton-Funktion bekommt `row` mit. `label` und `tone` überschreiben die Definition. Wer den Text eines Werts anderswo braucht, nimmt `formatFieldText`. Die Bindung `filter` bleibt davon unberührt.
+
+```tsx
+<Grid minItemWidth="9.5rem" fill="auto-fit">
+  <KpiTile field={figure('hoursLeft')} row={order} icon={Hourglass} accentBar />
+  <KpiTile field={figure('value')} row={order} icon={Euro} />
+</Grid>
+```
 - **`UserMenu`:** `placement="sidebar"` (Vorgabe) füllt den Fuß der Seitenleiste und öffnet zur Seite. `placement="header"` ist die kompakte Form für das Ende der Kopfzeile: Avatar, ab `md` der Name, Farben der Seite, das Menü öffnet nach unten. `collapsed` zeigt in beiden Formen nur den Avatar. Der Name des Auslösers besteht aus dem Namen der Person und dem Label `trigger`.
 - **`Breadcrumbs`:** Unter `md` zeigen sie einen Zurück-Link zur übergeordneten Seite und die aktuelle Seite, ab `md` den ganzen Pfad. Die Kopfzeile braucht dafür kein `hidden md:block` mehr; mit `className="flex-1"` gibt der Pfad dort vor den Aktionen nach und kürzt lange Namen mit Auslassungspunkten.
 - **`SearchInput`:** `size="xs"` ist ab `md` 200 px breit. Darunter füllt die Suche ihren Platz und behält in einer Flex-Zeile eine Inhaltsbreite von 9rem, solange Platz frei ist; ein Container mit `min-w-0` darf sie weiter stauchen.

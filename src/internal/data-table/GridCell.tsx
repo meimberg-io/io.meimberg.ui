@@ -109,6 +109,8 @@ export function GridCell<Row extends object>({view, field, item, rowActive, ctx,
             format={ctx.format}
             override={ctx.props.cells?.[field.id]}
             onOpen={onOpen}
+            href={ctx.props.rowHref?.(item.row)}
+            linkComponent={ctx.props.linkComponent}
             tabbable={false}
             lines={wrapLinesOfView(view)}
           />

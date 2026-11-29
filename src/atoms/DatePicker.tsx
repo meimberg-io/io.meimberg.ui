@@ -24,8 +24,8 @@ import {CalendarDays, X, Sun, Armchair, CalendarClock, Ban} from '../particles/i
 import {Calendar} from '../ui/calendar'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {cn} from '../lib/cn'
-import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
-import {CONTROL_SIZE, type IconComponent} from '../lib/variants'
+import {pickerTriggerClass} from './internal/pickerTrigger'
+import type {IconComponent} from '../lib/variants'
 import {formatAbsoluteDate} from '../lib/datetime'
 import {useFormFieldId} from '../molecules/FormField'
 import {useDateLocale, useLabels, useUiLocale} from '../i18n/context'
@@ -38,14 +38,6 @@ import {useDateLocale, useLabels, useUiLocale} from '../i18n/context'
  *     `<Chip size="sm">` / `<Select size="sm">`.
  */
 export type DatePickerSize = 'sm' | 'lg'
-
-const SIZE_CLASS: Record<DatePickerSize, string> = {
-  sm: cn(CONTROL_SIZE.sm.height, CONTROL_SIZE.sm.text, 'w-auto gap-1.5 px-2.5'),
-  lg: cn(CONTROL_SIZE.lg.height, CONTROL_SIZE.lg.text, 'w-full gap-2 px-3'),
-}
-
-// Default size: the height follows the density tier instead of a fixed step.
-const DEFAULT_SIZE_CLASS = cn('h-field', CONTROL_SIZE.lg.text, 'w-full gap-2 px-3')
 
 export interface DatePickerLabels {
   placeholder: string
@@ -97,6 +89,8 @@ export interface DatePickerProps
   /** Trigger-Größe. Default `lg` (40 px). `sm` (32 px) für Property-Bars.
    *  Weitere Größen hier ergänzen, **nicht** per className-Override. */
   size?: DatePickerSize
+  /** Content below the picker, e.g. the actions of a field; `close` closes the popover. */
+  footer?: (close: () => void) => ReactNode
   labels?: Partial<DatePickerLabels>
 }
 
@@ -157,6 +151,7 @@ export function DatePicker({
   allowClear,
   showShortcuts = true,
   size,
+  footer,
   labels,
   className,
   id: ownId,
@@ -200,15 +195,7 @@ export function DatePicker({
           id={ownId ?? contextId}
           type="button"
           disabled={disabled}
-          className={cn(
-            'focus-ring inline-flex items-center rounded-md border border-input bg-background text-left transition-colors cursor-pointer',
-            size === undefined ? DEFAULT_SIZE_CLASS : SIZE_CLASS[size],
-            'hover:bg-accent/50 focus:outline-none',
-            'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-background',
-            FIELD_INVALID_CLASS,
-            showClear && (size === 'sm' ? 'pr-[30px]' : 'pr-[34px]'),
-            className,
-          )}
+          className={pickerTriggerClass(size, cn(showClear && (size === 'sm' ? 'pr-[30px]' : 'pr-[34px]'), className))}
         >
           <CalendarDays
             width={14}
@@ -285,6 +272,11 @@ export function DatePicker({
             return false
           }}
         />
+        {footer && (
+          <div data-slot="picker-footer" className="border-t border-border p-1.5">
+            {footer(() => setOpen(false))}
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   )

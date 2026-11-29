@@ -71,7 +71,7 @@ const INLINE_ELEMENTS: ReadonlySet<TextElement> = new Set(['span', 'label'])
  *
  * @example
  *   <Text>Plain paragraph</Text>
- *   <Text as="span" variant="caption" tone="muted">Updated</Text>
+ *   <Text as="span" variant="caption" tone="neutral">Updated</Text>
  */
 export const Text = forwardRef<HTMLElement, TextProps>(function Text(
   {as = 'p', variant = 'body', tone, weight, align, truncate, numeric, className, ...rest},

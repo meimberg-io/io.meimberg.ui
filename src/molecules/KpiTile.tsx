@@ -4,14 +4,15 @@
 //
 // API notes:
 //   • `value: string | number` — strings for pre-formatted values
-//     (e.g. `'12h'`, `'87 %'`).
+//     (e.g. `'12h'`, `'87 %'`). With `field` the value is raw and the field
+//     gives label, format and tone, as a column of the list does.
 //   • `sparklineValues` and `delta` are optional and independent.
 //   • `icon` (component reference, rendered at 12 px) sits in a 20px tone chip
 //     top-left; `accent` is a free ReactNode slot in the same chip and wins
 //     over `icon`.
 //   • No test ids are wired: `data-*`/`aria-*` pass through to the root; the
 //     delta row carries `data-slot="delta"`.
-//   • `tone` drives sparkline, delta and chip colour semantically; with
+//   • `tone` colours the value, sparkline, delta and chip semantically; with
 //     `accentBar` it also colours a thin bar on the leading edge.
 //   • `children` is the app's own passive content under value and delta, e.g.
 //     a segmented bar. A bound tile is one button: no controls in there.
@@ -29,8 +30,10 @@ import {filterWriter} from '../internal/collection/filters'
 import {Sparkline} from '../atoms/Sparkline'
 import {ArrowDown, ArrowRight, ArrowUp} from '../particles/icons'
 import {cn} from '../lib/cn'
+import {formatFieldText} from '../lib/field-format'
+import {getFieldTone, getFieldValue, type FieldDefinition} from '../lib/fields'
 import type {IconComponent, Tone} from '../lib/variants'
-import {useLabels} from '../i18n/context'
+import {useLabels, useUiLocale} from '../i18n/context'
 
 export type KpiTone = Tone
 export type KpiVariant = 'default' | 'emphasis' | 'muted'
@@ -64,13 +67,12 @@ const defaultLabels: KpiTileLabels = {
   comparison: 'vs. previous period',
 }
 
-export interface KpiTileProps extends HTMLAttributes<HTMLDivElement> {
-  label: string
-  value: string | number
+interface KpiTileBaseProps extends HTMLAttributes<HTMLDivElement> {
   sublabel?: string
   /** Sparkline values, ideally ≤14. Fewer than 2 values or `undefined` → no sparkline. */
   sparklineValues?: number[]
   delta?: KpiDelta
+  /** Colours the value, sparkline, delta and chip. With `field` the default is the field's tone of the value. */
   tone?: KpiTone
   /** Icon — rendered at 12 px in a 20px tone chip top-left. */
   icon?: IconComponent
@@ -85,6 +87,30 @@ export interface KpiTileProps extends HTMLAttributes<HTMLDivElement> {
   filter?: KpiTileFilter
   labels?: Partial<KpiTileLabels>
 }
+
+/** A tile whose value the app formats itself. */
+export interface KpiTileValueProps extends KpiTileBaseProps {
+  label: string
+  value: string | number
+  field?: undefined
+  row?: never
+}
+
+/**
+ * A tile of one figure with its field definition: the label, the format (`duration`, `currency`, `percent`,
+ * `number` and every other type, as `formatFieldText` writes it) and the tone (`getFieldTone`) come from `field`.
+ */
+export interface KpiTileFieldProps<Row> extends KpiTileBaseProps {
+  field: FieldDefinition<Row>
+  /** The record the figure belongs to; `value` defaults to the field's value of it, and a `tone` function receives it. */
+  row?: Row
+  /** The raw value in the unit of the field, e.g. minutes for `duration`. Default: the field's value of `row`. */
+  value?: unknown
+  /** Default: the field's label. */
+  label?: string
+}
+
+export type KpiTileProps<Row = unknown> = KpiTileValueProps | KpiTileFieldProps<Row>
 
 const TONE_TEXT: Record<KpiTone, string> = {
   neutral: 'text-foreground',
@@ -122,13 +148,34 @@ const TONE_BAR: Record<KpiTone, string> = {
   destructive: 'bg-destructive',
 }
 
-export function KpiTile({
+export function KpiTile<Row = unknown>(props: KpiTileProps<Row>) {
+  const locale = useUiLocale()
+  const {field, row, value, label, tone, ...rest} = props
+  if (field === undefined) return <KpiTileView {...rest} label={label} text={value} tone={tone ?? 'neutral'} />
+  const raw = value !== undefined || row === undefined ? value : getFieldValue(field, row)
+  return (
+    <KpiTileView
+      {...rest}
+      label={label ?? field.label}
+      text={formatFieldText(field, raw, {locale})}
+      tone={tone ?? getFieldTone(field, raw, row) ?? 'neutral'}
+    />
+  )
+}
+
+interface KpiTileViewProps extends Omit<KpiTileBaseProps, 'tone'> {
+  label: string
+  text: string | number
+  tone: KpiTone
+}
+
+function KpiTileView({
   label,
-  value,
+  text,
   sublabel,
   sparklineValues,
   delta,
-  tone = 'neutral',
+  tone,
   icon: IconCmp,
   accent,
   variant = 'default',
@@ -140,7 +187,7 @@ export function KpiTile({
   onClick,
   onKeyDown,
   ...rest
-}: KpiTileProps) {
+}: KpiTileViewProps) {
   const l = useLabels('kpiTile', defaultLabels, labels)
   const collection = useOptionalCollectionContext()
   const filterField = filter === undefined ? undefined : collection?.fields.find(field => field.id === filter.field)
@@ -225,17 +272,19 @@ export function KpiTile({
           </div>
         )}
       </div>
-      <div className="flex items-baseline gap-2">
+      {/* A sublabel that does not fit beside the value wraps below it and keeps its whole text. */}
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span
+          data-slot="value"
           className={cn(
             'text-3xl font-semibold tabular-nums leading-none',
-            isMuted ? 'text-muted-foreground' : 'text-foreground',
+            isMuted ? 'text-muted-foreground' : TONE_TEXT[tone],
           )}
         >
-          {value}
+          {text}
         </span>
         {sublabel && (
-          <span className="text-sm text-muted-foreground truncate">{sublabel}</span>
+          <span data-slot="sublabel" className="min-w-0 text-sm text-muted-foreground break-words">{sublabel}</span>
         )}
       </div>
       {delta && <DeltaRow delta={delta} tone={tone} comparison={l.comparison} />}

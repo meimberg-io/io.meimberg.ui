@@ -11,10 +11,15 @@
 
 import {createContext, useContext, type ReactNode} from 'react'
 import type {Action, RowActions} from '../lib/actions'
+import type {ActionLinkComponent} from '../molecules/ActionButton'
 
 export interface ListPageContextValue<Row> {
   rowActions?: (row: Row) => RowActions
   onRowOpen?: (row: Row) => void
+  /** The address of a row: the content renders the row as a link to it. */
+  rowHref?: (row: Row) => string
+  /** The app's link component the content renders row links with. */
+  linkComponent?: ActionLinkComponent
   /** With bulk actions the content offers selection (R-11). */
   bulkActions?: (rows: Row[]) => Action[]
   /** Server mode: the sums of the whole result by field id, for the content component that shows them. */

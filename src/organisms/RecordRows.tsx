@@ -13,18 +13,22 @@
 //
 // Errors of a row, from the schema or the server, mark their cell and stand
 // below the table with the row's name, so a message says which row it means.
+//
+// A table that numbers or moves its rows shows them in their own order: its
+// columns do not sort.
 
-import {useCallback, useEffect, useMemo, useState, type ReactNode} from 'react'
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
 import {useFormState, useWatch} from 'react-hook-form'
 import {Button} from '../atoms/Button'
 import {recordFormShared, registerFormLabel, useResolvedRecordForm} from '../hooks/form-context'
 import {useLabels} from '../i18n/context'
 import {fillLabel} from '../internal/collection/labels'
+import {rowItemKey} from '../internal/data-table/list-model'
 import type {Action, RowActions} from '../lib/actions'
 import type {FieldDefinition} from '../lib/fields'
 import type {RecordRowsLabels, RecordRowsProps} from '../lib/record-components'
 import {FieldValue} from '../molecules/FieldValue'
-import {Plus, Trash2} from '../particles/icons'
+import {ArrowDown, ArrowUp, Plus, Trash2} from '../particles/icons'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -48,9 +52,17 @@ export const DEFAULT_RECORD_ROWS_LABELS: RecordRowsLabels = {
   deleteConfirm: 'Delete',
   deleteCancel: 'Cancel',
   row: 'Row {position}',
+  position: 'No.',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  rowCount: '{count} rows',
+  rowCountOne: '{count} row',
 }
 
 const NO_ROWS: never[] = []
+
+/** Id of the position column of `numbered`; no field of the rows can be a column under it. */
+const POSITION_COLUMN = '#position'
 
 /** The node of react-hook-form's errors at a dotted name. */
 function errorNodeAt(errors: unknown, name: string): unknown {
@@ -106,6 +118,8 @@ export function RecordRows<Child extends object>({
   pinned,
   rowActions,
   rowLabel,
+  numbered = false,
+  reorderable = false,
   empty,
   'aria-label': ariaLabel,
   labels,
@@ -151,14 +165,28 @@ export function RecordRows<Child extends object>({
   const rowErrors = rowErrorsOf(node, fields)
   const errorOfCell = new Map(rowErrors.map(error => [`${error.index}.${error.field}`, error.message]))
 
-  const tableFields = useMemo(() => [...fields], [fields])
-  const tableRowId = useCallback(
-    (row: Child) => {
-      const index = indexOf.get(row) ?? -1
-      return getRowId ? getRowId(row, index) : (ownIdOf(row) ?? String(index))
-    },
-    [indexOf, getRowId],
+  const ownOrder = numbered || reorderable
+  const tableFields = useMemo<FieldDefinition<Child>[]>(() => {
+    const own = ownOrder ? fields.map(field => ({...field, sortable: false})) : [...fields]
+    if (!numbered) return own
+    const position: FieldDefinition<Child> = {
+      id: POSITION_COLUMN,
+      label: l.position,
+      type: 'number',
+      decimals: 0,
+      sortable: false,
+      width: 64,
+      value: row => (indexOf.get(row) ?? -1) + 1,
+    }
+    return [position, ...own]
+  }, [fields, ownOrder, numbered, l.position, indexOf])
+  const tableColumns = numbered && columns !== undefined ? [POSITION_COLUMN, ...columns] : columns
+  const tablePinned = numbered && pinned !== undefined && pinned.length > 0 ? [POSITION_COLUMN, ...pinned] : pinned
+  const rowIdAt = useCallback(
+    (row: Child, index: number) => (getRowId ? getRowId(row, index) : (ownIdOf(row) ?? String(index))),
+    [getRowId],
   )
+  const tableRowId = useCallback((row: Child) => rowIdAt(row, indexOf.get(row) ?? -1), [indexOf, rowIdAt])
 
   const commitCell = async ({row, field, value}: DataTableCellCommitContext<Child>) => {
     const index = indexOf.get(row)
@@ -193,15 +221,66 @@ export function RecordRows<Child extends object>({
     if (fieldMode && commitRow !== null) await commitRow({action: 'delete', name, index, row: row as Record<string, unknown>})
   }
 
+  const canMove = writable && reorderable
+
+  const move = async (from: number, to: number) => {
+    const current = currentRows()
+    const row = current[from]
+    if (row === undefined || to < 0 || to >= current.length || to === from) return
+    const next = current.filter((_, position) => position !== from)
+    next.splice(to, 0, row)
+    // Errors kept by position would point at the wrong rows once the rows change places.
+    methods.clearErrors(name as never)
+    form.setFieldValue(name, next)
+    if (fieldMode && commitRow !== null) await commitRow({action: 'move', name, from, index: to, row: row as Record<string, unknown>})
+  }
+
+  // After a move by key the focus goes with the row, to the cell it was on.
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const pendingFocus = useRef<{key: string; column: string | undefined} | null>(null)
+  useLayoutEffect(() => {
+    const target = pendingFocus.current
+    if (target === null || containerRef.current === null) return
+    const rowElement = Array.from(containerRef.current.querySelectorAll<HTMLElement>('tr[data-key]')).find(element => element.dataset.key === target.key)
+    if (rowElement === undefined) return
+    pendingFocus.current = null
+    const cell = Array.from(rowElement.children).find(child => child instanceof HTMLElement && child.dataset.column === target.column)
+    ;((cell as HTMLElement | undefined) ?? rowElement).focus()
+  })
+
+  const moveByKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!canMove || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+    const target = event.target as HTMLElement
+    // In a cell editor the keys belong to the editor, e.g. Alt+ArrowDown opens a select.
+    if (target.tagName !== 'TR' && target.tagName !== 'TD') return
+    const key = target.closest<HTMLElement>('tr[data-key]')?.dataset.key
+    const current = currentRows()
+    const from = current.findIndex((row, index) => rowItemKey(rowIdAt(row, index)) === key)
+    if (from < 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    const to = from + (event.key === 'ArrowUp' ? -1 : 1)
+    if (to < 0 || to >= current.length) return
+    pendingFocus.current = {key: rowItemKey(rowIdAt(current[from]!, to)), column: target.tagName === 'TD' ? target.dataset.column : undefined}
+    void move(from, to)
+  }
+
   const canDelete = (row: Child) =>
     writable && (typeof deletable === 'function' ? deletable(row) : (deletable ?? createRow !== undefined))
 
   const offersDelete = writable && (deletable === undefined ? createRow !== undefined : deletable !== false)
   const tableRowActions =
-    rowActions !== undefined || offersDelete
+    rowActions !== undefined || offersDelete || canMove
       ? (row: Child): RowActions => {
           const index = indexOf.get(row) ?? -1
           const own = rowActions?.(row, index) ?? []
+          const moves: Action[] = canMove
+            ? [
+                {id: 'move-up', label: l.moveUp, icon: ArrowUp, disabled: index <= 0, run: () => move(index, index - 1)},
+                {id: 'move-down', label: l.moveDown, icon: ArrowDown, disabled: index >= rows.length - 1, run: () => move(index, index + 1)},
+              ]
+            : []
           const deleteAction: Action = {
             id: 'delete',
             label: l.delete,
@@ -209,7 +288,7 @@ export function RecordRows<Child extends object>({
             tone: 'destructive',
             run: () => setPendingDelete({index, row}),
           }
-          return {menu: canDelete(row) ? [...own, deleteAction] : own}
+          return {menu: canDelete(row) ? [...own, ...moves, deleteAction] : [...own, ...moves]}
         }
       : undefined
 
@@ -222,6 +301,7 @@ export function RecordRows<Child extends object>({
 
   const register = useCallback(
     (element: HTMLDivElement | null) => {
+      containerRef.current = element
       const elements = recordFormShared(form).elements
       if (element === null) elements.delete(name)
       else elements.set(name, element)
@@ -229,19 +309,22 @@ export function RecordRows<Child extends object>({
     [form, name],
   )
 
+  const tableLabels = useMemo(() => ({rowCount: l.rowCount, rowCountOne: l.rowCountOne}), [l.rowCount, l.rowCountOne])
+
   return (
-    <div ref={register} tabIndex={-1} data-slot="record-rows" className="flex min-w-0 flex-col gap-2 outline-none">
+    <div ref={register} tabIndex={-1} data-slot="record-rows" className="flex min-w-0 flex-col gap-2 outline-none" onKeyDownCapture={moveByKey}>
       <DataTable<Child>
         aria-label={ariaLabel}
         fields={tableFields}
         rows={rows}
         getRowId={tableRowId}
-        columns={columns}
-        pinned={pinned}
+        columns={tableColumns}
+        pinned={tablePinned}
         rowActions={tableRowActions}
         onCellCommit={writable ? commitCell : undefined}
         cells={cells}
         empty={empty ?? <p className="body-sm px-4 py-6 text-center text-muted-foreground">{l.empty}</p>}
+        labels={tableLabels}
       />
       {(rowsMessage !== undefined || rowErrors.length > 0) && (
         <ul data-slot="row-errors" className="caption flex flex-col gap-0.5 text-destructive-text">

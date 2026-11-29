@@ -4,7 +4,7 @@ import {useState, type ReactNode} from 'react'
 import {enUS} from 'date-fns/locale'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
-import {applyFilters, DEFAULT_COLLECTION_STATE, resolveFilterTokens, weekStartOf} from '../lib/collection'
+import {applyFilters, DEFAULT_COLLECTION_STATE, orderRows, resolveFilterTokens, weekStartOf} from '../lib/collection'
 import type {CollectionSnapshot, CollectionView, WeekStart} from '../lib/collection'
 import {defineFields} from '../lib/fields'
 import {CollectionProvider, useCollectionContext} from './collection-context'
@@ -737,6 +737,21 @@ describe('useCollection: paging in the client', () => {
     expect(result.current.pageCount).toBe(1)
     expect(result.current.rows).toBe(result.current.filteredRows)
     expect(result.current.summary).toBeUndefined()
+  })
+
+  it('pages in the order `orderRows` gives a server, grouped in the direction of the sort', () => {
+    const today = new Date(2026, 4, 14)
+    const state = {
+      ...DEFAULT_COLLECTION_STATE,
+      filters: [{field: 'due', operator: 'gte' as const, values: ['@today']}],
+      search: 'task',
+      sort: [{field: 'status', direction: 'desc' as const}, {field: 'due', direction: 'desc' as const}],
+      grouping: 'status',
+    }
+    const {result} = setup({rows: many, pageSize: 100, today, defaultSnapshot: {state}})
+    const server = orderRows(many, fields, state, {locale: 'en-US', today, weekStartsOn: weekStartOf(enUS)})
+    expect(ids(result.current.rows)).toEqual(ids(server))
+    expect(ids(server)).toEqual(['6', '5', '7'])
   })
 
   it('cuts the rows to the page and keeps the count of all rows that match', () => {

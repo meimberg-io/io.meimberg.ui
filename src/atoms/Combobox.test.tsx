@@ -19,6 +19,15 @@ function activeOption(owner: HTMLElement): HTMLElement | null {
 }
 
 describe('Combobox', () => {
+  it('lets a custom selected value fill the trigger, so the chevron stands at the right edge', () => {
+    renderWithUi(<Combobox items={items} value="a" onChange={() => {}} renderSelected={item => <span>{item.label}</span>} data-testid="picker" />)
+    const trigger = screen.getByTestId('picker')
+    const value = trigger.querySelector('[data-slot="combobox-value"]')
+    expect(value).toHaveClass('flex-1')
+    expect(value).toHaveTextContent('Alpha')
+    expect(trigger.lastElementChild?.tagName.toLowerCase()).toBe('svg')
+  })
+
   it('renders the trigger as a combobox with listbox popup and the default placeholder', () => {
     renderWithUi(<Combobox items={items} value={null} onChange={() => {}} data-testid="picker" />)
     const trigger = screen.getByTestId('picker')

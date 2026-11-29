@@ -162,6 +162,47 @@ describe('Ticketliste', () => {
     }
   })
 
+  it('opens the ticket of a clicked row as a preview beside the list', async () => {
+    const user = userEvent.setup()
+    render(<Ticketliste />)
+    const ticket = mineOpen[0]!
+    await user.click(within(rowOf(ticket)).getByText(ticket.title))
+    const preview = await screen.findByRole('region', {name: 'Detail'})
+    expect(within(preview).getByRole('heading')).toHaveTextContent(ticket.title)
+    expect(preview).toHaveTextContent(ticket.id)
+    expect(preview).toHaveTextContent(ticket.customer.label)
+    // Read only: the ticket saves explicitly and is edited on its record page.
+    expect(within(preview).queryByRole('textbox')).toBeNull()
+    expect(within(preview).queryByRole('combobox')).toBeNull()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('region', {name: 'Detail'})).toBeNull())
+  })
+
+  it('sets the status from the preview, and the list follows', async () => {
+    const user = userEvent.setup()
+    const ticket = mineOpen[0]!
+    render(<Ticketliste defaultOpenId={ticket.id} />)
+    const preview = await screen.findByRole('region', {name: 'Detail'})
+    await user.click(within(preview).getByRole('button', {name: 'Status setzen'}))
+    await user.click(await screen.findByRole('menuitem', {name: 'Erledigt'}))
+    await waitFor(() => expect(tableRows()).toHaveLength(mineOpen.length - 1))
+  })
+
+  it('opens the ticket fully from the preview and from "Bearbeiten"', async () => {
+    const user = userEvent.setup()
+    const onOpenFull = vi.fn()
+    const ticket = mineOpen[0]!
+    render(<Ticketliste defaultOpenId={ticket.id} onOpenFull={onOpenFull} />)
+    const preview = await screen.findByRole('region', {name: 'Detail'})
+    await user.click(within(preview).getByRole('button', {name: 'Vollständig öffnen'}))
+    expect(onOpenFull).toHaveBeenLastCalledWith(ticket)
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('region', {name: 'Detail'})).toBeNull())
+    const other = mineOpen[1]!
+    await user.click(within(rowOf(other)).getByRole('button', {name: 'Bearbeiten'}))
+    expect(onOpenFull).toHaveBeenLastCalledWith(other)
+  })
+
   it('keeps fields, views and data free of React, so a server imports them', () => {
     for (const file of ['fields.ts', 'views.ts', 'data.ts']) expectDataOnly(`src/examples/ticketliste/${file}`)
   })

@@ -140,7 +140,7 @@ function labelOfName<Row>(fields: readonly FieldDefinition<Row>[], shared: Recor
  * not have is left out, so it keeps its value.
  */
 function recordValues<Row>(fields: readonly FieldDefinition<Row>[], record: Row, names: readonly string[]): Record<string, unknown> {
-  const values = formValuesOf(fields, record)
+  const values: Record<string, unknown> = formValuesOf(fields, record)
   if (typeof record !== 'object' || record === null) return values
   for (const name of names) {
     if (name in values || !Object.prototype.hasOwnProperty.call(record, name)) continue
@@ -210,13 +210,19 @@ function inPageOrder(entries: readonly FormErrorEntry[], shared: RecordFormShare
   return merged
 }
 
-/** The values a form starts with: `defaultValues` when asked for and given, else the values of `record`. */
+/**
+ * The values a form starts with, by the rule a stored record follows (`recordValues`): with a record, the record's
+ * values for every defined field and for each further name `defaultValues` lists that the record has, over
+ * `defaultValues`; without one, `defaultValues`, else every field empty. `useDefaults: false` ignores `defaultValues`.
+ */
 function startValues<Row, Values extends FieldValues, Output>(
   options: UseRecordFormOptions<Row, Values, Output>,
   record: Row | undefined,
   useDefaults: boolean,
 ): DefaultValues<Values> {
-  return ((useDefaults ? options.defaultValues : undefined) ?? formValuesOf(options.fields, record)) as DefaultValues<Values>
+  const defaults = useDefaults ? (options.defaultValues as Record<string, unknown> | undefined) : undefined
+  if (record === undefined) return (defaults ?? formValuesOf(options.fields, undefined)) as DefaultValues<Values>
+  return {...defaults, ...recordValues(options.fields, record, Object.keys(defaults ?? {}))} as DefaultValues<Values>
 }
 
 export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
@@ -301,7 +307,7 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
       try {
         return normalizeSaveResult((await call()) as Parameters<typeof normalizeSaveResult>[0])
       } catch (error) {
-        return saveFailure(error, failureLabel())
+        return normalizeSaveResult(saveFailure(error, failureLabel()))
       }
     },
     [failureLabel],
@@ -648,6 +654,9 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
     // `rhfErrors` is mutated in place by react-hook-form; `formState` changes identity with every update.
   }, [rhfErrors, formState, isPending])
 
+  const todayTime = options.today?.getTime()
+  const today = useMemo(() => (todayTime === undefined ? undefined : new Date(todayTime)), [todayTime])
+
   const currentRecord = stored !== null && stored.base === options.record ? stored.record : options.record
   const anyFieldBusy = Object.values(statuses).some(status => status === 'saving')
   const anyFieldPendingError = Object.values(statuses).some(status => status === 'error')
@@ -674,6 +683,7 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
       registerReveal,
       isLocked,
       clearedBy,
+      today,
     }),
     [
       methods,
@@ -695,6 +705,7 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
       registerReveal,
       isLocked,
       clearedBy,
+      today,
     ],
   )
 }

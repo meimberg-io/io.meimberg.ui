@@ -35,6 +35,8 @@ export interface CollectionTilesProps<Row> {
   rowActions?: (row: Row) => RowActions
   /** Overrides how the list page opens a row. */
   onRowOpen?: (row: Row) => void
+  /** Overrides the address of a row the list page gives (`ListPageProps.rowHref`). */
+  rowHref?: (row: Row) => string
   /** Offers selection also when the list page has no bulk actions. */
   selectable?: boolean
   /** Server mode: the groups of the answer with their counts and sums. */
@@ -56,6 +58,7 @@ export function CollectionTiles<Row>({
   groupActions,
   rowActions,
   onRowOpen,
+  rowHref,
   selectable,
   groups,
   empty,
@@ -63,7 +66,7 @@ export function CollectionTiles<Row>({
   labels,
   ...name
 }: CollectionTilesProps<Row>) {
-  const {density, ...records} = useCollectionRecords<Row>({groups, groupLabel, groupDescription, groupSummary, groupActions, rowActions, onRowOpen, selectable})
+  const {density, ...records} = useCollectionRecords<Row>({groups, groupLabel, groupDescription, groupSummary, groupActions, rowActions, onRowOpen, rowHref, selectable})
   const l = useLabels('rowList', defaultRowListLabels, labels)
   return (
     <div data-slot="collection-tiles" data-density={density} className={className}>

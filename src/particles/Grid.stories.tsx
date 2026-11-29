@@ -51,6 +51,19 @@ export const MinItemWidth: Story = {
   render: () => <Grid minItemWidth="10rem">{cells(7)}</Grid>,
 }
 
+/** `auto-fit` collapses the empty tracks: five items share a row that has room for more. */
+export const MinItemWidthAutoFit: Story = {
+  name: 'Min item width, auto-fit',
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <Grid minItemWidth="8rem">{cells(5)}</Grid>
+      <Grid minItemWidth="8rem" fill="auto-fit">
+        {cells(5)}
+      </Grid>
+    </div>
+  ),
+}
+
 export const Gaps: Story = {
   render: () => (
     <Stack gap="lg">

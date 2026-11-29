@@ -8,6 +8,11 @@ export type GridGap = StackGap
 export type GridBreakpoint = 'base' | 'sm' | 'md' | 'lg' | 'xl'
 /** Column count per breakpoint, e.g. `{base: 2, lg: 4}`. */
 export type GridResponsiveColumns = Partial<Record<GridBreakpoint, GridColumns>>
+/**
+ * How `minItemWidth` repeats its tracks. `auto-fill` keeps empty tracks, so items keep their width in a row they
+ * do not fill; `auto-fit` collapses them, so the items share the whole row.
+ */
+export type GridFill = 'auto-fill' | 'auto-fit'
 
 export const GRID_COLUMNS: Record<GridColumns, string> = {
   1: 'grid-cols-1',
@@ -77,33 +82,37 @@ interface GridColumnsProps extends GridBaseProps {
   /** Number of equal columns: one count, or a count per breakpoint. */
   columns?: GridColumns | GridResponsiveColumns
   minItemWidth?: never
+  fill?: never
 }
 
 interface GridAutoProps extends GridBaseProps {
   columns?: never
   /** CSS length, e.g. `16rem`; as many columns as fit, each at least this wide. */
   minItemWidth: string
+  /** Default `auto-fill`; `auto-fit` lets fewer items than fit fill the row, e.g. a row of five KPI tiles. */
+  fill?: GridFill
 }
 
 export type GridProps = GridColumnsProps | GridAutoProps
 
 /**
- * Two-dimensional layout (CSS grid) with fixed columns, columns per breakpoint or an auto-fill minimum width.
+ * Two-dimensional layout (CSS grid) with fixed columns, columns per breakpoint or an automatic minimum width.
  *
  * @example
  *   <Grid columns={3} gap="lg">…</Grid>
  *   <Grid columns={{base: 2, lg: 4}}>…</Grid>
  *   <Grid minItemWidth="16rem">…</Grid>
+ *   <Grid minItemWidth="9.5rem" fill="auto-fit">…</Grid>
  */
 export const Grid = forwardRef<HTMLElement, GridProps>(function Grid(
-  {as = 'div', columns, minItemWidth, gap = 'md', className, style, ...rest},
+  {as = 'div', columns, minItemWidth, fill = 'auto-fill', gap = 'md', className, style, ...rest},
   ref,
 ) {
   // The one inline style: the track size is a runtime value Tailwind cannot scan.
   const autoStyle: CSSProperties | undefined =
     minItemWidth === undefined
       ? undefined
-      : {gridTemplateColumns: `repeat(auto-fill, minmax(min(${minItemWidth}, 100%), 1fr))`}
+      : {gridTemplateColumns: `repeat(${fill}, minmax(min(${minItemWidth}, 100%), 1fr))`}
   return createElement(as, {
     ref,
     'data-slot': 'grid',

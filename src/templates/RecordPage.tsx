@@ -3,9 +3,9 @@
 // RecordPage — the page type ST-03: one record in full. Zones from top to
 // bottom: back link and paging in the list context (R-15), the record header
 // (identifier, title, status, meta, actions), banner, KPI tiles, then the main
-// area in sections beside the property column, then the history. Below `lg`
-// the property column stands under the main area and above the history
-// (R-26). Slots only.
+// area in sections beside the property column, the sections placed `below`
+// across the width of the page, then the history. Below `lg` the property
+// column stands under the main area and above the history (R-26). Slots only.
 //
 // Sections (R-16) stand one below the other up to seven; from the eighth they
 // are grouped into tabs, sections with the same `tab` in one. Panels of
@@ -627,6 +627,8 @@ function RecordBody({sections, tabs, activeTab, errorTabs, onSelectTab, properti
   const propertiesId = useId()
   const aside = properties !== undefined
   const byId = new Map(sections.map(section => [section.id, section]))
+  const isBelow = (id: string) => byId.get(id)?.placement === 'below'
+  const below = sections.some(section => section.placement === 'below')
   const grid = (ids: readonly string[]) => (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       {ids.map(id => {
@@ -635,19 +637,25 @@ function RecordBody({sections, tabs, activeTab, errorTabs, onSelectTab, properti
       })}
     </div>
   )
+  const mainOf = (ids: readonly string[]) => ids.filter(id => !isBelow(id))
+  const belowOf = (ids: readonly string[]) => ids.filter(isBelow)
 
   return (
     <div
       data-slot="record-body"
       data-properties={aside || undefined}
-      className={cn('grid grid-cols-1 gap-6', aside && 'lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_24rem]')}
+      className={cn(
+        'grid grid-cols-1 gap-6',
+        aside && 'lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]',
+        aside && (below ? 'lg:grid-rows-[auto_auto_1fr]' : 'lg:grid-rows-[auto_1fr]'),
+      )}
     >
       <div data-slot="record-main" className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
         {tabs === null ? (
-          grid(sections.map(section => section.id))
+          grid(mainOf(sections.map(section => section.id)))
         ) : (
           <SectionTabs tabs={tabs} activeTab={activeTab as string} errorTabs={errorTabs} onSelect={onSelectTab} labels={l}>
-            {current => grid(current.sectionIds)}
+            {current => grid(mainOf(current.sectionIds))}
           </SectionTabs>
         )}
       </div>
@@ -655,7 +663,7 @@ function RecordBody({sections, tabs, activeTab, errorTabs, onSelectTab, properti
         <aside
           data-slot="record-properties"
           aria-labelledby={propertiesId}
-          className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
+          className={cn('min-w-0 lg:col-start-2 lg:row-start-1 lg:self-start', !below && 'lg:row-span-2')}
         >
           <Card className="flex flex-col gap-4 p-4 md:p-5">
             <h2 id={propertiesId} className="heading-3 text-foreground">
@@ -666,8 +674,22 @@ function RecordBody({sections, tabs, activeTab, errorTabs, onSelectTab, properti
           </Card>
         </aside>
       )}
+      {below && (
+        <div data-slot="record-below" className="min-w-0 lg:col-span-full lg:col-start-1 lg:row-start-2">
+          {tabs === null
+            ? grid(belowOf(sections.map(section => section.id)))
+            : tabs.map(current => {
+                const ids = belowOf(current.sectionIds)
+                return ids.length === 0 ? null : (
+                  <div key={current.id} data-record-tab={current.id} hidden={current.id !== activeTab}>
+                    {grid(ids)}
+                  </div>
+                )
+              })}
+        </div>
+      )}
       {history !== null && (
-        <div data-slot="record-history-zone" className="min-w-0 pt-2 lg:col-start-1 lg:row-start-2">
+        <div data-slot="record-history-zone" className={cn('min-w-0 pt-2 lg:col-start-1', below ? 'lg:row-start-3' : 'lg:row-start-2')}>
           {history}
         </div>
       )}

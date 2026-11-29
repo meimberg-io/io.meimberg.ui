@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs'
+import path from 'node:path'
 import {createRef} from 'react'
 import {describe, expect, it} from 'vitest'
 import {renderWithUi} from '../testing'
@@ -102,5 +104,12 @@ describe('Text particle', () => {
     expect(el).toHaveAttribute('data-testid', 't')
     expect(el).toHaveAttribute('aria-live', 'polite')
     expect(ref.current).toBe(el)
+  })
+
+  it('documents only tones that exist', () => {
+    const source = readFileSync(path.resolve(process.cwd(), 'src/particles/Text.tsx'), 'utf8')
+    const documented = [...source.matchAll(/^\s*\*.*tone="(\w+)"/gm)].map(match => match[1])
+    expect(documented.length).toBeGreaterThan(0)
+    for (const tone of documented) expect(Object.keys(TEXT_TONE)).toContain(tone)
   })
 })

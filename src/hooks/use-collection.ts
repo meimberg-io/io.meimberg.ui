@@ -18,19 +18,16 @@ import {defaultLabels as tableLabels} from '../internal/data-table/labels'
 import type {DataTableServerGroup, DataTableTotals} from '../internal/data-table/types'
 import {
   aggregateRows,
-  applyFilters,
-  applySearch,
   DEFAULT_COLLECTION_STATE,
   defaultViewId,
-  groupRows,
   isStateDirty,
   pageCountOf,
   pageRows,
   resolveViewState,
-  sortRows,
   toggleFilterValue as toggleValue,
   weekStartOf,
 } from '../lib/collection'
+import {arrangeRows, matchRows} from '../lib/collection-rows'
 import type {
   CollectionDensity,
   CollectionSnapshot,
@@ -334,10 +331,12 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
   const day = isoDay(today ?? new Date())
   const resolvedToday = useMemo(() => today ?? startOfIsoDay(day), [today, day])
   const me = currentUser?.id
+  const filters = state.filters
+  const search = state.search
   const filteredRows = useMemo(() => {
     if (mode === 'server') return allRows
-    return applySearch(applyFilters(allRows, fields, state.filters, {today: resolvedToday, weekStartsOn, me}), fields, state.search, {locale})
-  }, [mode, allRows, fields, state.filters, state.search, resolvedToday, weekStartsOn, me, locale])
+    return matchRows(allRows, fields, {filters, search}, {locale, today: resolvedToday, weekStartsOn, me})
+  }, [mode, allRows, fields, filters, search, resolvedToday, weekStartsOn, me, locale])
   const total = mode === 'server' ? (options.total ?? allRows.length) : filteredRows.length
   const pageSize = options.pageSize !== undefined && Number.isFinite(options.pageSize) && options.pageSize >= 1 ? Math.floor(options.pageSize) : undefined
   const pageCount = pageCountOf(total, pageSize)
@@ -517,7 +516,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
     (fieldId: string) => {
       if (mode === 'server' || !state.filters.some(condition => condition.field === fieldId)) return filteredRows
       const others = state.filters.filter(condition => condition.field !== fieldId)
-      return applySearch(applyFilters(allRows, fields, others, {today: resolvedToday, weekStartsOn, me}), fields, state.search, {locale})
+      return matchRows(allRows, fields, {filters: others, search: state.search}, {locale, today: resolvedToday, weekStartsOn, me})
     },
     [mode, filteredRows, allRows, fields, state.filters, state.search, resolvedToday, weekStartsOn, me, locale],
   )
@@ -530,8 +529,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
     const counts: Record<string, number> = {}
     for (const view of views) {
       const viewState = resolveViewState(view, defaults, {fields})
-      const matching = applyFilters(allRows, fields, viewState.filters, {today: resolvedToday, weekStartsOn, me})
-      counts[view.id] = applySearch(matching, fields, viewState.search, {locale}).length
+      counts[view.id] = matchRows(allRows, fields, viewState, {locale, today: resolvedToday, weekStartsOn, me}).length
     }
     return counts
   }, [givenViewCounts, mode, views, defaults, allRows, fields, resolvedToday, weekStartsOn, me, locale])
@@ -540,19 +538,18 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
   const filterCounts = typeof givenFilterCounts === 'object' ? givenFilterCounts : countsInClient ? true : undefined
 
   const paged = mode === 'client' && pageSize !== undefined
+  const {sort, grouping} = state
   // A page is cut from the rows in the order the content shows them, so the hook orders them itself while it pages.
   const ordered = useMemo(() => {
     if (!paged) return null
-    const sorted = sortRows(filteredRows, fields, state.sort, {locale})
-    const direction = state.sort.find(entry => entry.field === state.grouping)?.direction
-    const groups = groupRows(sorted, fields, state.grouping, {locale, today: resolvedToday, weekStartsOn, direction, labels: groupLabels})
+    const {rows: arranged, groups} = arrangeRows(filteredRows, fields, {sort, grouping}, {locale, today: resolvedToday, weekStartsOn, labels: groupLabels})
     const totals: DataTableTotals = {count: filteredRows.length, aggregates: aggregateRows(filteredRows, fields)}
-    if (groups.length === 0) return {rows: sorted, summary: {totals}}
+    if (groups.length === 0) return {rows: arranged, summary: {totals}}
     return {
-      rows: groups.flatMap(group => group.rows),
+      rows: arranged,
       summary: {totals, groups: groups.map(({key, label, count, aggregates}) => ({key, label, count, aggregates}))},
     }
-  }, [paged, filteredRows, fields, state.sort, state.grouping, locale, resolvedToday, weekStartsOn, groupLabels])
+  }, [paged, filteredRows, fields, sort, grouping, locale, resolvedToday, weekStartsOn, groupLabels])
   const rows = useMemo(
     () => (ordered === null || pageSize === undefined ? filteredRows : pageRows(ordered.rows, snapshot.page, pageSize)),
     [ordered, filteredRows, snapshot.page, pageSize],

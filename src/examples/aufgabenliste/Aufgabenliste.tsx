@@ -18,9 +18,10 @@ import {ExampleFrame} from '../frame'
 import {TODAY} from '../today'
 import {taskPageActions, taskRowActions, type TaskHandlers} from './actions'
 import {tasks as initialTasks} from './data'
-import {PRIORITY_OPTIONS, getTaskId, taskFields, type Task} from './fields'
+import {LISTS, PRIORITY_OPTIONS, getTaskId, taskFields, type Task} from './fields'
 import {SegmentBar} from './SegmentBar'
-import {TaskDialog, type TaskDraft} from './TaskDialog'
+import {checkTaskSave, listFor, type TaskValues} from './form'
+import {TaskDialog} from './TaskDialog'
 import {TaskRow} from './TaskRow'
 import {taskDefaults, taskViews} from './views'
 
@@ -97,6 +98,12 @@ function AufgabenlistePage({options, dialog: initialDialog}: AufgabenlisteProps)
       edit: task => setDialog({kind: 'edit', id: task.id}),
       update: (task, patch) => setTasks(current => current.map(entry => (entry.id === task.id ? {...entry, ...patch} : entry))),
       remove: task => setTasks(current => current.filter(entry => entry.id !== task.id)),
+      move: (task, list) => {
+        const context = LISTS.find(entry => entry.value === list)!.context
+        // A task that changes its area loses the goal of the old one.
+        const patch = {list, context, goal: context === task.context ? task.goal : null}
+        setTasks(current => current.map(entry => (entry.id === task.id ? {...entry, ...patch} : entry)))
+      },
     }),
     [],
   )
@@ -118,10 +125,14 @@ function AufgabenlistePage({options, dialog: initialDialog}: AufgabenlisteProps)
   )
 
   const editing = dialog?.kind === 'edit' ? (tasks.find(task => task.id === dialog.id) ?? null) : null
-  const save = (draft: TaskDraft) => {
-    if (editing) handlers.update(editing, draft)
-    else setTasks(current => [...current, {...draft, id: `task-${current.length + 1}-new`, done: false}])
-    setDialog(null)
+  // Stands in for a server action: it checks again and answers with data; the dialog closes once it went through.
+  const save = async (values: TaskValues) => {
+    const list = listFor(values, editing)
+    const result = await checkTaskSave(values, list, tasks, editing?.id ?? null)
+    if (!result.ok) return result
+    if (editing) handlers.update(editing, {...values, list})
+    else setTasks(current => [...current, {...values, list, id: `task-${current.length + 1}-new`}])
+    return {ok: true as const}
   }
 
   // Header line and tiles count all open tasks, whatever the list is filtered by.
@@ -170,7 +181,7 @@ function AufgabenlistePage({options, dialog: initialDialog}: AufgabenlisteProps)
         onRowOpen={handlers.edit}
         searchPlaceholder="Aufgaben durchsuchen"
       />
-      {dialog !== null && <TaskDialog key={dialog.kind === 'edit' ? dialog.id : 'new'} task={editing} onSave={save} onClose={() => setDialog(null)} />}
+      {dialog !== null && <TaskDialog key={dialog.kind === 'edit' ? dialog.id : 'new'} task={editing} onSave={save} handlers={handlers} onClose={() => setDialog(null)} />}
     </>
   )
 }

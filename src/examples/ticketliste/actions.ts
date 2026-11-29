@@ -1,7 +1,7 @@
 // The actions of the ticket list as data: page header, toolbar, row menu,
-// context menu and bulk bar render them from here. An action changes the
-// tickets through the handlers the page passes in, or shows a toast where the
-// example has no place to go to.
+// context menu, bulk bar and the preview render them from here. An action
+// changes the tickets through the handlers the page passes in, or shows a
+// toast where the example has no place to go to.
 
 import {toast} from '../../index'
 import type {Action, RowActions} from '../../index'
@@ -13,6 +13,8 @@ import {STATUS_OPTIONS, isOpen, type Ticket, type TicketStatus} from './fields'
 export interface TicketHandlers {
   assignToMe: (tickets: Ticket[]) => void
   setStatus: (tickets: Ticket[], status: TicketStatus) => void
+  /** Opens the ticket on its record page. */
+  openFull: (ticket: Ticket) => void
 }
 
 /** `tickets` with `patch` applied to the ones in `changed`. */
@@ -55,34 +57,47 @@ function setStatusAction(tickets: Ticket[], handlers: TicketHandlers, done?: () 
   }
 }
 
-/** One direct action and a menu per ticket (R-12); the jumps to related lists sit in the same menu. */
-export function ticketRowActions(ticket: Ticket, handlers: TicketHandlers): RowActions {
+function bookAction(ticket: Ticket): Action {
+  return {
+    id: 'book',
+    label: 'Zeit buchen',
+    icon: Clock,
+    disabled: isOpen(ticket) ? false : 'Auf ein erledigtes Ticket wird nicht gebucht',
+    run: () => void toast(`Hier öffnet die Zeitbuchung für ${ticket.id}.`),
+  }
+}
+
+function assignAction(ticket: Ticket, handlers: TicketHandlers): Action {
   const mine = ticket.assignee?.id === CURRENT_USER.id
   return {
-    primary: {id: 'edit', label: 'Bearbeiten', icon: EditIcon, run: () => openTicket(ticket)},
+    id: 'assign',
+    label: 'Mir zuweisen',
+    icon: UserPlus,
+    disabled: mine ? 'Das Ticket ist dir schon zugewiesen' : false,
+    run: () => {
+      handlers.assignToMe([ticket])
+      toast.success(`${ticket.id} ist dir zugewiesen.`)
+    },
+  }
+}
+
+/** One direct action and a menu per ticket (R-12); the jumps to related lists sit in the same menu. */
+export function ticketRowActions(ticket: Ticket, handlers: TicketHandlers): RowActions {
+  return {
+    primary: {id: 'edit', label: 'Bearbeiten', icon: EditIcon, run: () => handlers.openFull(ticket)},
     menu: [
-      {
-        id: 'book',
-        label: 'Zeit buchen',
-        icon: Clock,
-        disabled: isOpen(ticket) ? false : 'Auf ein erledigtes Ticket wird nicht gebucht',
-        run: () => void toast(`Hier öffnet die Zeitbuchung für ${ticket.id}.`),
-      },
-      {
-        id: 'assign',
-        label: 'Mir zuweisen',
-        icon: UserPlus,
-        disabled: mine ? 'Das Ticket ist dir schon zugewiesen' : false,
-        run: () => {
-          handlers.assignToMe([ticket])
-          toast.success(`${ticket.id} ist dir zugewiesen.`)
-        },
-      },
+      bookAction(ticket),
+      assignAction(ticket, handlers),
       setStatusAction([ticket], handlers),
       {id: 'times', label: 'Zeitbuchungen anzeigen', icon: History, run: () => void toast(`Hier öffnen die Zeitbuchungen zu ${ticket.id}.`)},
       {id: 'order', label: 'Auftrag anzeigen', icon: ReceiptText, run: () => void toast(`Hier öffnet der Auftrag zu ${ticket.id}.`)},
     ],
   }
+}
+
+/** The actions of the preview: the same as in the row's menu, without the jumps to other lists. */
+export function ticketDetailActions(ticket: Ticket, handlers: TicketHandlers): Action[] {
+  return [assignAction(ticket, handlers), setStatusAction([ticket], handlers), bookAction(ticket)]
 }
 
 /** What can be done with several tickets at once (R-11). `done` runs after an action that changed them. */

@@ -60,6 +60,8 @@ export interface MonthPickerProps
   referenceDate?: Date
   /** Opens the popover on mount. */
   defaultOpen?: boolean
+  /** Content below the picker, e.g. the actions of a field; `close` closes the popover. */
+  footer?: (close: () => void) => ReactNode
   labels?: Partial<MonthPickerLabels>
 }
 
@@ -97,6 +99,7 @@ export function MonthPicker({
   size,
   referenceDate,
   defaultOpen = false,
+  footer,
   labels,
   className,
   id: ownId,
@@ -252,6 +255,11 @@ export function MonthPicker({
             </div>
           ))}
         </div>
+        {footer && (
+          <div data-slot="picker-footer" className="-mx-3 -mb-3 mt-3 border-t border-border p-1.5">
+            {footer(() => setOpen(false))}
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   )

@@ -71,6 +71,11 @@ export interface FormDialogProps<Row = unknown, Values extends FieldValues = Fie
   caption?: ReactNode
   /** Heading in the hero. */
   title: ReactNode
+  /**
+   * Passive content at the end of the title line, before the close button, e.g. the context name with its icon.
+   * It stands beside the title in a wide dialog and under it in a narrow one; no controls in there.
+   */
+  headerEnd?: ReactNode
   /** Any CSS colour, e.g. `"hsl(4 55% 50%)"` or `"var(--primary)"` — renders
    *  the radial gradient at the top right of the hero. */
   heroTint?: string | null
@@ -168,6 +173,7 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
   onOpenChange,
   caption,
   title,
+  headerEnd,
   heroTint,
   hero,
   maxWidth = 620,
@@ -362,11 +368,20 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
             style={heroStyle}
           >
             <div className="flex items-start justify-between gap-4 mb-4">
-              <div className="min-w-0 flex-1">
-                {caption && <div className="caption text-muted-foreground mb-1">{caption}</div>}
-                <DialogPrimitive.Title className="heading-2 text-foreground truncate">
-                  {title}
-                </DialogPrimitive.Title>
+              <div className="@container/dialog-header min-w-0 flex-1">
+                <div className="flex flex-col gap-2 @md/dialog-header:flex-row @md/dialog-header:items-end @md/dialog-header:gap-4">
+                  <div className="min-w-0 flex-1">
+                    {caption && <div className="caption text-muted-foreground mb-1">{caption}</div>}
+                    <DialogPrimitive.Title className="heading-2 text-foreground truncate">
+                      {title}
+                    </DialogPrimitive.Title>
+                  </div>
+                  {headerEnd != null && (
+                    <div data-slot="header-end" className="flex max-w-full shrink-0 items-center gap-2 text-muted-foreground">
+                      {headerEnd}
+                    </div>
+                  )}
+                </div>
               </div>
               {form === undefined ? <DialogPrimitive.Close asChild>{closeButton}</DialogPrimitive.Close> : closeButton}
             </div>

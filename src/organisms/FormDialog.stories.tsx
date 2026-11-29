@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {useEffect, useRef, useState} from 'react'
+import {useEffect, useRef, useState, type ReactNode} from 'react'
 import {FormDialog} from './FormDialog'
 import {FormSection} from '../molecules/FormSection'
 import {FormRow} from '../molecules/FormRow'
@@ -8,7 +8,7 @@ import {FormHelpText} from '../molecules/FormHelpText'
 import {TextField} from '../atoms/TextField'
 import {SegmentedControl, type SegmentedControlOption} from '../atoms/SegmentedControl'
 import {Button, type ButtonTone} from '../atoms/Button'
-import {Star, Trash2} from '../particles/icons'
+import {FolderKanban, Star, Trash2} from '../particles/icons'
 import type {IconComponent} from '../lib/variants'
 import {expect, userEvent, waitFor, within} from 'storybook/test'
 import {z} from 'zod'
@@ -47,6 +47,8 @@ function SimpleDialog({
   submitIcon,
   viewOnly = false,
   footerInfo,
+  headerEnd,
+  maxWidth,
 }: {
   submitTone?: ButtonTone
   submitBusy?: boolean
@@ -54,6 +56,8 @@ function SimpleDialog({
   submitIcon?: IconComponent
   viewOnly?: boolean
   footerInfo?: string
+  headerEnd?: ReactNode
+  maxWidth?: number
 }) {
   const [open, setOpen] = useState(true)
   const [name, setName] = useState('Website relaunch')
@@ -66,6 +70,8 @@ function SimpleDialog({
         onOpenChange={setOpen}
         caption="New project"
         title="Configure project"
+        headerEnd={headerEnd}
+        maxWidth={maxWidth}
         submitLabel={viewOnly ? undefined : 'Create project'}
         submitTone={submitTone}
         submitBusy={submitBusy}
@@ -95,6 +101,29 @@ function SimpleDialog({
 
 export const Default: Story = {
   render: () => <SimpleDialog footerInfo="Members are notified after creation" />,
+}
+
+/** The context of the dialog. */
+const projectContext = (
+  <>
+    <FolderKanban className="size-4" aria-hidden />
+    <span className="body-sm">Acme Corp · Website</span>
+  </>
+)
+
+/**
+ * `headerEnd` holds passive content at the end of the title line, before the close button, e.g. the context the
+ * dialog acts in. In a wide dialog it stands beside the title.
+ */
+export const WithHeaderEnd: Story = {
+  name: 'Header end',
+  render: () => <SimpleDialog headerEnd={projectContext} />,
+}
+
+/** In a narrow dialog, and in the bottom sheet below `md`, the content of `headerEnd` moves under the title. */
+export const WithHeaderEndNarrow: Story = {
+  name: 'Header end, narrow',
+  render: () => <SimpleDialog headerEnd={projectContext} maxWidth={380} />,
 }
 
 export const SuccessTone: Story = {

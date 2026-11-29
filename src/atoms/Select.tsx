@@ -77,7 +77,12 @@ function SelectRoot({value, onValueChange, disabled, children}: SelectRootProps)
   return (
     <SelectPrimitive.Root
       value={value ?? CLEAR_VALUE}
-      onValueChange={next => onValueChange(next === CLEAR_VALUE ? null : next)}
+      onValueChange={next => {
+        // Inside a <form>, Radix's hidden native <select> reports '' when the value moves to one it holds no option
+        // for, e.g. to `null` from outside. No item can carry '', so it is never a choice of the user.
+        if (next === '') return
+        onValueChange(next === CLEAR_VALUE ? null : next)
+      }}
       disabled={disabled}
     >
       {children}
@@ -351,7 +356,7 @@ type SelectBase<T extends string> = {
   variant?: SelectVariant
   /** Default: `field` → `lg`, `pill` → `xs`. */
   size?: ControlSize
-  /** Trigger-Inhalt ohne Auswahl (ohne `clearLabel`). */
+  /** Content of the trigger without a selection; without it `clearLabel`. */
   placeholder?: ReactNode
   /** Nur `pill`: blendet das Label unterhalb des Breakpoints aus. */
   compactBelow?: Breakpoint
@@ -396,7 +401,7 @@ export function Select<T extends string>(props: SelectProps<T>) {
       ? <span className="inline-flex shrink-0 items-center pl-2.5">{selected.leading}</span>
       : <span className="inline-flex shrink-0 items-center">{selected.leading}</span>
 
-  const emptyContent = clearLabel ?? placeholder
+  const emptyContent = placeholder ?? clearLabel
   const triggerContent = selected
     ? selected.label
     : variant === 'field'

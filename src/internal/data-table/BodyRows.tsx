@@ -118,6 +118,8 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
               format={ctx.format}
               override={props.cells?.[view.field.id]}
               onOpen={onOpen}
+              href={props.rowHref?.(item.row)}
+              linkComponent={props.linkComponent}
               tabbable={active}
               lines={wrapLinesOfView(view)}
             />

@@ -13,6 +13,7 @@ import {HeaderCell} from './HeaderCell'
 import {indexItemsByKey, rowItemKey} from './list-model'
 import {isNavigationKey, nextIndex} from './keyboard'
 import {LoadingLine} from './LoadingLine'
+import {followRowLink} from '../row-link'
 import {EmptyBlock, ErrorBlock} from './StateBlocks'
 import type {DataTableProps} from './types'
 import {useCellEditing} from './use-cell-editing'
@@ -262,6 +263,8 @@ export function DesktopTable<Row extends object>({model, props, format, onSumWid
       } else if (event.key === 'Enter' && props.onRowOpen && !pending) {
         event.preventDefault()
         props.onRowOpen(row)
+      } else if (event.key === 'Enter' && props.rowHref && !pending && followRowLink((event.target as HTMLElement).closest('tr'))) {
+        event.preventDefault()
       }
     } else if (event.key === 'Escape') {
       if (saves[cellId(rowKey, columnId)]) cellEditing.revert(rowKey, columnId)
@@ -317,6 +320,8 @@ export function DesktopTable<Row extends object>({model, props, format, onSumWid
     if (event.key === 'Enter' && props.onRowOpen) {
       event.preventDefault()
       props.onRowOpen(item.row)
+    } else if (event.key === 'Enter' && props.rowHref && followRowLink(rowElement)) {
+      event.preventDefault()
     } else if (event.key === ' ' && model.selectable) {
       event.preventDefault()
       model.toggleRow(item.id, event.shiftKey)

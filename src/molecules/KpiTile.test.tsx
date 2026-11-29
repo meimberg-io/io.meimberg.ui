@@ -2,6 +2,7 @@ import {describe, expect, it, vi} from 'vitest'
 import {render, screen} from '@testing-library/react'
 import {renderZone} from '../internal/collection/test-harness'
 import {dependentServiceRequestFields} from '../organisms/collection-story-data'
+import {defineFields} from '../lib/fields'
 import {KpiTile, type KpiTone} from './KpiTile'
 import {Inbox} from '../particles/icons'
 import {UiI18nProvider} from '../i18n/context'
@@ -302,3 +303,97 @@ describe('KpiTile as a filter (R-06)', () => {
   })
 })
 
+describe('KpiTile figure', () => {
+  describe('with a field definition', () => {
+    interface Order {
+      hoursSold: number
+      hoursBooked: number
+      value: number
+    }
+    const figures = defineFields<Order>([
+      {
+        id: 'hoursLeft',
+        label: 'Hours left',
+        type: 'duration',
+        value: order => order.hoursSold - order.hoursBooked,
+        thresholds: [{to: 0, tone: 'destructive'}],
+      },
+      {id: 'value', label: 'Order value', type: 'currency', currency: 'EUR', decimals: 0},
+      {id: 'utilisation', label: 'Utilisation', type: 'percent', thresholds: [{from: 0.9, tone: 'warning'}]},
+      {id: 'hoursBooked', label: 'Hours booked', type: 'number', tone: (value, order) => (order !== undefined && value > order.hoursSold ? 'destructive' : undefined)},
+    ])
+    const figure = (id: string) => figures.find(field => field.id === id)!
+    const order: Order = {hoursSold: 600, hoursBooked: 690, value: 48000}
+    const valueOf = (container: HTMLElement) => container.querySelector('[data-slot="value"]') as HTMLElement
+
+    it('takes label, format and tone from the field and the value from the row', () => {
+      const {container} = render(<KpiTile field={figure('hoursLeft')} row={order} data-testid="kpi" />)
+      expect(screen.getByText('Hours left')).toBeInTheDocument()
+      expect(valueOf(container)).toHaveTextContent('-1:30')
+      expect(screen.getByTestId('kpi')).toHaveAttribute('data-tone', 'destructive')
+      expect(valueOf(container)).toHaveClass('text-destructive-text')
+    })
+
+    it('formats currency and percent in the locale of the provider', () => {
+      const {container: currency} = render(
+        <UiI18nProvider locale="de-DE">
+          <KpiTile field={figure('value')} value={48000} />
+        </UiI18nProvider>,
+      )
+      expect(valueOf(currency).textContent).toBe('48.000\u00a0€')
+      const {container: percent} = render(
+        <UiI18nProvider locale="de-DE">
+          <KpiTile field={figure('utilisation')} value={0.95} data-testid="share" />
+        </UiI18nProvider>,
+      )
+      expect(valueOf(percent).textContent).toMatch(/^95\s?%$/)
+      expect(screen.getByTestId('share')).toHaveAttribute('data-tone', 'warning')
+    })
+
+    it('hands the row to a tone function of the field', () => {
+      render(<KpiTile field={figure('hoursBooked')} row={order} data-testid="kpi" />)
+      expect(screen.getByTestId('kpi')).toHaveAttribute('data-tone', 'destructive')
+    })
+
+    it('lets an explicit label and tone win over the field', () => {
+      const {container} = render(<KpiTile field={figure('hoursLeft')} row={order} label="Left" tone="info" data-testid="kpi" />)
+      expect(screen.getByText('Left')).toBeInTheDocument()
+      expect(screen.getByTestId('kpi')).toHaveAttribute('data-tone', 'info')
+      expect(valueOf(container)).toHaveClass('text-info-text')
+    })
+
+    it('stays neutral and shows the empty mark without a value', () => {
+      const {container} = render(<KpiTile field={figure('value')} value={null} data-testid="kpi" />)
+      expect(valueOf(container)).toHaveTextContent('–')
+      expect(screen.getByTestId('kpi')).toHaveAttribute('data-tone', 'neutral')
+      expect(valueOf(container)).toHaveClass('text-foreground')
+    })
+  })
+
+  it('colours the value in the readable text colour of its tone', () => {
+    const tones: [KpiTone, string][] = [
+      ['neutral', 'text-foreground'],
+      ['primary', 'text-primary-text'],
+      ['success', 'text-success-text'],
+      ['warning', 'text-warning-text'],
+      ['info', 'text-info-text'],
+      ['destructive', 'text-destructive-text'],
+    ]
+    for (const [tone, token] of tones) {
+      const {container, unmount} = render(<KpiTile label="Open" value={3} tone={tone} />)
+      expect(container.querySelector('[data-slot="value"]')).toHaveClass(token)
+      unmount()
+    }
+    const {container} = render(<KpiTile label="Open" value={3} tone="warning" variant="muted" />)
+    expect(container.querySelector('[data-slot="value"]')).toHaveClass('text-muted-foreground')
+  })
+
+  it('wraps a sublabel that does not fit below the value instead of cutting it', () => {
+    const {container} = render(<KpiTile label="Planned" value="120:00" sublabel="of 140:00 sold" />)
+    const sublabel = container.querySelector('[data-slot="sublabel"]') as HTMLElement
+    expect(sublabel).toHaveTextContent('of 140:00 sold')
+    expect(sublabel).not.toHaveClass('truncate')
+    expect(sublabel).toHaveClass('min-w-0', 'break-words')
+    expect(sublabel.parentElement).toHaveClass('flex-wrap')
+  })
+})

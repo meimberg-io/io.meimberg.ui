@@ -2,11 +2,13 @@
 // menu render them from here. An action changes the tasks through the
 // handlers the page passes in.
 
-import {toast} from '../../index'
+import {z} from 'zod'
+import {actionInput, defineFields, toast} from '../../index'
 import type {Action, RowActions} from '../../index'
-import {AddIcon, CalendarClock, DeleteIcon, EditIcon, Hourglass, RefreshCw} from '../../particles/icons'
+import {AddIcon, CalendarClock, DeleteIcon, EditIcon, FolderInput, Hourglass, RefreshCw} from '../../particles/icons'
+import {CONTEXTS, type ContextId} from '../contexts'
 import {dayFromToday} from '../today'
-import type {Task} from './fields'
+import {LISTS, type Task} from './fields'
 
 /** What the actions change; the page owns the tasks and the dialog. */
 export interface TaskHandlers {
@@ -14,6 +16,57 @@ export interface TaskHandlers {
   edit: (task: Task) => void
   update: (task: Task, patch: Partial<Task>) => void
   remove: (task: Task) => void
+  /** Moves the task into the list, and with it into the area of the list. */
+  move: (task: Task, list: string) => void
+}
+
+interface MoveValues {
+  context: ContextId
+  list: string | null
+}
+
+const moveFields = defineFields<MoveValues>([
+  {id: 'context', label: 'Bereich', type: 'select', options: CONTEXTS.map(({value, label}) => ({value, label}))},
+  {
+    id: 'list',
+    label: 'Liste',
+    type: 'select',
+    options: LISTS.map(({value, label}) => ({value, label})),
+    dependsOn: 'context',
+    optionsFor: ({context}) => LISTS.filter(list => list.context === context).map(({value, label}) => ({value, label})),
+  },
+])
+
+const moveSchema = z.object({
+  context: z.enum(CONTEXTS.map(context => context.value) as [ContextId, ...ContextId[]]),
+  list: z.string({error: 'Wähle eine Liste.'}).min(1, 'Wähle eine Liste.'),
+})
+
+/**
+ * The side action of the task dialog: moves the task into another list, of its area or of another one, and saves
+ * the move on its own. `blocked` is the reason it waits, e.g. changes in the dialog that are not saved yet.
+ */
+export function taskMoveAction(task: Task, handlers: TaskHandlers, blocked?: string): Action {
+  return {
+    id: 'move',
+    label: 'In Liste verschieben',
+    icon: FolderInput,
+    disabled: blocked,
+    input: actionInput<MoveValues, z.output<typeof moveSchema>>({
+      title: 'In Liste verschieben',
+      description: 'Ändert sich der Bereich, verliert die Aufgabe ihr Ziel.',
+      submitLabel: 'Verschieben',
+      fields: moveFields,
+      schema: moveSchema,
+      defaultValues: () => ({context: task.context, list: task.list}),
+      submit: ({list}) => {
+        if (list === task.list) return {ok: false, fieldErrors: {list: ['Die Aufgabe steht schon in dieser Liste.']}}
+        handlers.move(task, list)
+        toast.success(`In „${LISTS.find(entry => entry.value === list)?.label}" verschoben.`)
+        return {ok: true}
+      },
+    }),
+  }
 }
 
 export function taskPageActions(handlers: TaskHandlers): Action[] {

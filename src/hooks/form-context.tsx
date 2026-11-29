@@ -5,8 +5,9 @@
 // and what those components share about one form without being part of its
 // public type.
 
-import {createContext, useContext, useLayoutEffect, type ReactNode} from 'react'
+import {createContext, useCallback, useContext, useLayoutEffect, useReducer, useState, type ReactNode} from 'react'
 import type {FieldValues} from 'react-hook-form'
+import type {FieldOption} from '../lib/fields'
 import {recordSectionLayout, type RecordSection, type RecordSectionLayout} from '../lib/record'
 import type {FormLabels, RecordForm} from '../lib/record-components'
 
@@ -58,6 +59,8 @@ export interface RecordFormShared {
    * Escape. Asks only while the guard is active; resolves `true` to leave. `null` while no `Form` shows the form.
    */
   confirmLeave: (() => Promise<boolean>) | null
+  /** Options a field created through `create`, by the field's name, so an input mounted again still names them. */
+  createdOptions: Map<string, FieldOption[]>
 }
 
 /** Names a field inside a prefix for the error overview, e.g. `positions.1.price`; `undefined` leaves it to others. */
@@ -74,7 +77,7 @@ export function recordFormShared(form: {readonly methods: {readonly control: obj
   const key = form.methods.control
   let entry = shared.get(key)
   if (entry === undefined) {
-    entry = {summary: null, elements: new Map(), sections: null, labels: new Map(), confirmLeave: null}
+    entry = {summary: null, elements: new Map(), sections: null, labels: new Map(), confirmLeave: null, createdOptions: new Map()}
     shared.set(key, entry)
   }
   return entry
@@ -128,3 +131,35 @@ export function registerFormLabel(
   }
 }
 
+/** The options a field created through `create` and how it keeps one more. */
+export interface CreatedOptions {
+  options: readonly FieldOption[]
+  remember: (option: FieldOption) => void
+}
+
+const NO_OPTIONS: readonly FieldOption[] = []
+
+/**
+ * The options the field `name` created: kept with the form while there is one, so they outlive the input that
+ * created them; without a form, kept by the calling component.
+ */
+export function useCreatedOptions(form: {readonly methods: {readonly control: object}} | null, name: string): CreatedOptions {
+  const [own, setOwn] = useState<readonly FieldOption[]>(NO_OPTIONS)
+  const [, rerender] = useReducer((count: number) => count + 1, 0)
+  const control = form?.methods.control ?? null
+  const options = control === null ? own : (recordFormShared({methods: {control}}).createdOptions.get(name) ?? NO_OPTIONS)
+  const remember = useCallback(
+    (option: FieldOption) => {
+      const add = (list: readonly FieldOption[]) => [...list.filter(entry => entry.value !== option.value), option]
+      if (control === null) {
+        setOwn(add)
+        return
+      }
+      const created = recordFormShared({methods: {control}}).createdOptions
+      created.set(name, add(created.get(name) ?? NO_OPTIONS))
+      rerender()
+    },
+    [control, name],
+  )
+  return {options, remember}
+}

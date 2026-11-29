@@ -6,6 +6,7 @@
 import { parseCollection } from '@meimberg/ui/collection'
 import { queryRequests } from '../requests/query'
 import { SERVER_REQUEST_VIEW_TYPES, requestDefaults, requestFields, requestViews } from '../requests/requests'
+import { listRequests } from '../requests/store'
 import { ServerRequestsList } from './server-requests-list'
 
 interface ServerRequestsPageProps {
@@ -19,6 +20,6 @@ export default async function ServerRequestsPage({ searchParams }: ServerRequest
     defaults: requestDefaults,
     viewTypes: SERVER_REQUEST_VIEW_TYPES,
   })
-  const answer = queryRequests(snapshot)
+  const answer = queryRequests(listRequests(), snapshot)
   return <ServerRequestsList answered={snapshot} {...answer} />
 }

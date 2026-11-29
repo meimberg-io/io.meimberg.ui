@@ -1,10 +1,13 @@
 // Sorting, grouping, aggregating and paging the rows of a collection. Pure
 // functions: the table and the collection hook order rows with them in the
 // client, and a server that answers a snapshot itself uses the same ones, so
-// order, group keys, labels and sums agree on both sides.
+// order, group keys, labels and sums agree on both sides. `orderRows` is the
+// whole way from a state to the order a list shows, e.g. for the paging of a
+// record page on the server.
 
 import {addDays, addWeeks, endOfWeek, format, startOfWeek} from 'date-fns'
-import type {CollectionSort} from './collection'
+import type {CollectionSort, CollectionState} from './collection'
+import {applyFilters, applySearch} from './collection-filter'
 import type {WeekStart} from './date-presets'
 import {formatDateValue, formatMonthValue} from './datetime'
 import {fieldFilesOf, formatFieldText, richTextValueText, type FieldFormatLabels, type FieldFormatOptions} from './field-format'
@@ -358,4 +361,60 @@ export function pageRows<Row>(rows: readonly Row[], page: number, pageSize: numb
   const size = Math.floor(pageSize)
   const current = Math.min(Math.max(1, Number.isFinite(page) ? Math.floor(page) : 1), pageCountOf(rows.length, size))
   return rows.slice((current - 1) * size, current * size)
+}
+
+export interface OrderRowsOptions extends GroupKeyOptions {
+  /** BCP-47 locale text is searched and collated in. */
+  locale: string
+  /** Id of the current user: what `@me` stands for on `person` and `reference` fields. */
+  me?: string
+  /** The words of the group labels; see `groupRows`. */
+  labels?: GroupRowsOptions['labels']
+}
+
+/**
+ * The rows that match the filters and the search of `state`, in the order of `rows`: date tokens such as
+ * `@thisWeek` against `today` and `weekStartsOn`, `@me` against `me`. What a collection counts and pages over.
+ */
+export function matchRows<Row>(
+  rows: readonly Row[],
+  fields: readonly FieldDefinition<Row>[],
+  state: Pick<CollectionState, 'filters' | 'search'>,
+  options: OrderRowsOptions,
+): Row[] {
+  const {today, weekStartsOn, me, locale} = options
+  return applySearch(applyFilters(rows, fields, state.filters, {today, weekStartsOn, me}), fields, state.search, {locale})
+}
+
+/**
+ * `rows` sorted by `state.sort` and, with `state.grouping`, group after group: groups in the direction the grouping
+ * field is sorted by, the group without a value last. `groups` is empty without a grouping.
+ */
+export function arrangeRows<Row>(
+  rows: readonly Row[],
+  fields: readonly FieldDefinition<Row>[],
+  state: Pick<CollectionState, 'sort' | 'grouping'>,
+  options: OrderRowsOptions,
+): {rows: Row[]; groups: RowGroup<Row>[]} {
+  const {locale, today, weekStartsOn, labels} = options
+  const sorted = sortRows(rows, fields, state.sort, {locale})
+  const direction = state.sort.find(entry => entry.field === state.grouping)?.direction
+  const groups = groupRows(sorted, fields, state.grouping, {locale, today, weekStartsOn, direction, labels})
+  return {rows: groups.length === 0 ? sorted : groups.flatMap(group => group.rows), groups}
+}
+
+/**
+ * The rows a list shows for `state`, in the order it shows them: filtered (with `@me` and date tokens), searched,
+ * sorted, and group after group. The collection orders its rows with the same functions, so a server that pages a
+ * record page through the list it was opened from (`recordPaging`) gets the list's own order:
+ *
+ *   const ids = orderRows(rows, fields, snapshot.state, {locale, today, weekStartsOn, me}).map(row => row.id)
+ */
+export function orderRows<Row>(
+  rows: readonly Row[],
+  fields: readonly FieldDefinition<Row>[],
+  state: Pick<CollectionState, 'filters' | 'search' | 'sort' | 'grouping'>,
+  options: OrderRowsOptions,
+): Row[] {
+  return arrangeRows(matchRows(rows, fields, state, options), fields, state, options).rows
 }

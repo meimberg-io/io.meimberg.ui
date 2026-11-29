@@ -7,6 +7,7 @@ import {
   getGroupKey,
   groupRows,
   NO_GROUP_KEY,
+  orderRows,
   pageCountOf,
   pageRows,
   sortRows,
@@ -66,6 +67,31 @@ const rows: Task[] = [
 const ids = (list: Task[]) => list.map(row => row.id)
 const field = (id: string) => fields.find(entry => entry.id === id)!
 const en = {locale: 'en-US'}
+
+describe('orderRows', () => {
+  const days = {today: new Date(2026, 4, 21), weekStartsOn: 1 as const}
+
+  it('orders as a list shows: @me and date tokens, search, sort, groups in their direction, the empty group last', () => {
+    const state = {
+      filters: [
+        {field: 'owner', operator: 'in' as const, values: ['@me', 'u2']},
+        {field: 'due', operator: 'eq' as const, values: ['@thisMonth']},
+      ],
+      search: '',
+      sort: [
+        {field: 'status', direction: 'desc' as const},
+        {field: 'due', direction: 'asc' as const},
+      ],
+      grouping: 'status',
+    }
+    expect(ids(orderRows(rows, fields, state, {...en, ...days, me: 'u1'}))).toEqual(['1', '5', '2'])
+    // Without the current user `@me` names nobody.
+    expect(ids(orderRows(rows, fields, state, {...en, ...days}))).toEqual(['1', '5'])
+    const all = {filters: [], search: '', sort: [{field: 'status', direction: 'desc' as const}], grouping: 'status'}
+    expect(ids(orderRows(rows, fields, all, {...en, ...days}))).toEqual(['3', '1', '5', '2', '4'])
+    expect(ids(orderRows(rows, fields, {...all, search: 'filter'}, {...en, ...days}))).toEqual(['2'])
+  })
+})
 
 describe('sortRows', () => {
   it('orders by option order, numbers and dates, with missing values last in both directions', () => {

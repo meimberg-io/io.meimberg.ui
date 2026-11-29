@@ -1,5 +1,5 @@
-// Trigger geometry shared by the popover pickers (`MonthPicker`, `DateRangePicker`);
-// the same steps as `DatePicker`.
+// Trigger geometry and surface shared by the popover pickers (`DatePicker`,
+// `MonthPicker`, `DateRangePicker`).
 
 import {cn} from '../../lib/cn'
 import {CONTROL_SIZE} from '../../lib/variants'
@@ -16,12 +16,23 @@ const SIZE_CLASS: Record<PickerSize, string> = {
 // Default size: the height follows the density tier instead of a fixed step.
 const DEFAULT_SIZE_CLASS = cn('h-field', CONTROL_SIZE.lg.text, 'w-full gap-2 px-3')
 
+/**
+ * The surface of a trigger: as a field (`lg` and the default) the surface of `Select` and `TextField` (`field-shell`:
+ * card, 1.5 px border), as a chip (`sm`) the surface of a `Select` pill in a property row.
+ */
+export function pickerSurfaceClass(size: PickerSize | undefined): string {
+  return size === 'sm'
+    ? 'border border-input bg-background hover:bg-accent/50 disabled:hover:bg-background'
+    : 'border-[1.5px] border-border bg-card hover:bg-accent/40 disabled:hover:bg-card'
+}
+
 export function pickerTriggerClass(size: PickerSize | undefined, className: string | undefined): string {
   return cn(
-    'focus-ring inline-flex items-center rounded-md border border-input bg-background text-left transition-colors cursor-pointer',
+    'focus-ring inline-flex items-center rounded-md text-left transition-colors cursor-pointer',
+    pickerSurfaceClass(size),
     size === undefined ? DEFAULT_SIZE_CLASS : SIZE_CLASS[size],
-    'hover:bg-accent/50 focus:outline-none',
-    'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-background',
+    'focus:outline-none',
+    'disabled:cursor-not-allowed disabled:opacity-50',
     FIELD_INVALID_CLASS,
     className,
   )

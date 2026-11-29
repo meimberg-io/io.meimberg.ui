@@ -1,9 +1,13 @@
 // The ticket list in the frame of the invented application. The stories
 // differ in the state the collection starts with; each has its own collection
-// id, so views saved in one story do not appear in another.
+// id, so views saved in one story do not appear in another. A click on a row
+// opens its preview beside the list; "Vollständig öffnen" and "Bearbeiten"
+// lead to the story of the ticket's record page.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
+import {TICKET_STORY, openStory} from '../ticket/story-links'
 import {exampleArgTypes, startOptions, storyDensity, type ExampleStart, type ExampleStoryArgs} from '../story-support'
+import {CURRENT_USER} from '../directory'
 import {tickets} from './data'
 import {isOpen, type Ticket} from './fields'
 import {Ticketliste} from './Ticketliste'
@@ -18,16 +22,31 @@ export default meta
 
 type Story = StoryObj<ExampleStoryArgs>
 
+const openFull = (ticket: Ticket) => openStory(TICKET_STORY, {ticketId: ticket.id})
+
 const startedWith =
-  (id: string, start: ExampleStart = {}): Story['render'] =>
+  (id: string, start: ExampleStart = {}, defaultOpenId?: string): Story['render'] =>
   (args, {globals}) => {
     const density = storyDensity(args, globals)
-    return <Ticketliste key={density ?? 'own'} options={startOptions<Ticket>(`story-tickets-${id}`, ticketDefaults, {...start, density})} />
+    return (
+      <Ticketliste
+        key={density ?? 'own'}
+        options={startOptions<Ticket>(`story-tickets-${id}`, ticketDefaults, {...start, density})}
+        defaultOpenId={defaultOpenId}
+        onOpenFull={openFull}
+      />
+    )
   }
 
 // The default view: my open tickets, grouped by the day of the deadline, compact.
 export const Default: Story = {
   render: startedWith('default'),
+}
+
+// The first of my open tickets as a preview beside the list (ST-02): its fields read only, the actions of its row,
+// "Vollständig öffnen" to its record page. Another row opens in its place; Escape closes it.
+export const WithPreview: Story = {
+  render: startedWith('preview', {}, tickets.find(ticket => isOpen(ticket) && ticket.assignee?.id === CURRENT_USER.id)?.id),
 }
 
 // Every open ticket by customer, with sums per group. The state deviates from the view (R-07).

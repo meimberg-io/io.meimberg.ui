@@ -15,6 +15,13 @@ import {fieldPlacementOf, isWithin, type FieldEntry} from './form'
 /** The share of the main area's width a section takes from `lg` on; narrower screens stack every section. */
 export type RecordSectionWidth = 'full' | 'half' | 'third' | 'quarter'
 
+/**
+ * Where a section stands. `main`: in the main area, beside the property column. `below`: under the main area and
+ * the property column, across the whole width of the page, e.g. for a wide child table. Without a property column
+ * both stand in the one column, `below` after `main`.
+ */
+export type RecordSectionPlacement = 'main' | 'below'
+
 /** How the fields of a section stand: label above (`stacked`), label beside (`inline`) or as a row of chips. */
 export type RecordFieldsLayout = 'stacked' | 'inline' | 'chips'
 
@@ -30,8 +37,10 @@ interface RecordSectionBase {
    * on). Sections with the same label share a tab; a section without one is a tab of its own, named by its title.
    */
   tab?: string
-  /** Default `full`. */
+  /** Default `full`; with `placement: 'below'` the share of the page's width. */
   width?: RecordSectionWidth
+  /** Default `main`. In tabs a `below` section shows under the property column while its tab is open. */
+  placement?: RecordSectionPlacement
 }
 
 /** Fields from the form's definitions, optionally followed by content of the app. */

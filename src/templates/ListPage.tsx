@@ -74,7 +74,14 @@ export interface ListPageProps<Row> extends Omit<PageProps, 'children' | 'conten
   displayOptions?: DisplayOption[]
   /** At most one direct action per row, the rest in the menu (R-12). */
   rowActions?: (row: Row) => RowActions
+  /** Opens a row on the page itself; with `rowHref` it takes the plain click on the row's link. */
   onRowOpen?: (row: Row) => void
+  /**
+   * The address of a row. Table, row list and tiles render the row as a real link through `linkComponent`: the
+   * primary cell of a table row, the whole entry of a row list or tile. Cmd/Ctrl-click and the middle button open
+   * it in a new tab; a plain click and Enter navigate, or run `onRowOpen` when given.
+   */
+  rowHref?: (row: Row) => string
   /** With bulk actions the content offers selection and the bulk action bar appears on a selection (R-11). */
   bulkActions?: (rows: Row[]) => Action[]
   /** Content of the side panel, e.g. `<CollectionBreakdown field="status" />`. */
@@ -105,6 +112,7 @@ export function ListPage<Row>({
   displayOptions,
   rowActions,
   onRowOpen,
+  rowHref,
   bulkActions,
   aside,
   asideTitle,
@@ -128,14 +136,14 @@ export function ListPage<Row>({
   const title = asideTitle ?? l.aside
   const [asideOpen, setAsideOpen] = useState(false)
   const asideState = useMemo(() => (hasAside ? {title, open: asideOpen, setOpen: setAsideOpen} : undefined), [hasAside, title, asideOpen])
+  const {linkComponent} = page
   const context = useMemo<ListPageContextValue<Row>>(
-    () => ({rowActions, onRowOpen, bulkActions, totals, fill: contentFills, sumsInContent, claimSums, aside: asideState, openRowId}),
-    [rowActions, onRowOpen, bulkActions, totals, contentFills, sumsInContent, claimSums, asideState, openRowId],
+    () => ({rowActions, onRowOpen, rowHref, linkComponent, bulkActions, totals, fill: contentFills, sumsInContent, claimSums, aside: asideState, openRowId}),
+    [rowActions, onRowOpen, rowHref, linkComponent, bulkActions, totals, contentFills, sumsInContent, claimSums, asideState, openRowId],
   )
   const {viewType, density} = collection.state
   const compact = density === 'compact'
   const activeKey = Object.hasOwn(content, viewType) ? viewType : Object.keys(content)[0]
-  const {linkComponent} = page
 
   const frameRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)

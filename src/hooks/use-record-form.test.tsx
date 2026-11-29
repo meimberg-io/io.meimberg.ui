@@ -49,6 +49,20 @@ describe('useRecordForm', () => {
     expect(result.current.commitRow).toBeNull()
   })
 
+  it('starts with child rows from the record for every name the start values list, as after a save', () => {
+    const withRows = {...order, positions: [{amount: 10}, {amount: 20}]}
+    const {result} = renderHook(() =>
+      useRecordForm({
+        fields,
+        record: withRows,
+        defaultValues: {positions: [], note: 'kept'},
+        save: {mode: 'explicit', submit: () => undefined},
+      }),
+    )
+    expect(result.current.methods.getValues()).toEqual({title: 'Office move', budget: 1000, spent: 200, positions: [{amount: 10}, {amount: 20}], note: 'kept'})
+    expect(result.current.dirty).toBe(false)
+  })
+
   it('starts over when the record key changes and drops what it holds', () => {
     const {result, rerender} = setup({recordKey: 'A-1', save: {mode: 'explicit', submit: () => undefined}})
     act(() => result.current.setFieldValue('title', 'Draft'))

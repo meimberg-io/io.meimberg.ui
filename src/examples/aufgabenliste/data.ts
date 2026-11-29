@@ -1,10 +1,11 @@
 // 50 invented tasks. The titles are written out per list; a seeded generator
 // adds priority, date, effort and markers, so every run shows the same list.
-// All dates are relative to `TODAY`.
+// Goals follow the position of a task in its list, outside the generator, so
+// they leave its sequence alone. All dates are relative to `TODAY`.
 
 import {createRandom} from '../random'
 import {dayFromToday} from '../today'
-import {LISTS, TAG_OPTIONS, type Task, type TaskPriority} from './fields'
+import {GOALS, LISTS, TAG_OPTIONS, type Task, type TaskPriority} from './fields'
 
 const TITLES: Record<string, string[]> = {
   relaunch: [
@@ -76,8 +77,8 @@ const TITLES: Record<string, string[]> = {
 }
 
 const DESCRIPTIONS = [
-  'Vorher kurz mit dem Team abstimmen.',
-  'Die Unterlagen liegen in der Ablage.',
+  'Vorher **kurz mit dem Team** abstimmen.',
+  'Die Unterlagen liegen in der Ablage:\n\n- Entwurf\n- Protokoll der letzten Runde',
   'Rückmeldung bis Ende der Woche zugesagt.',
   'Angefragt, Antwort steht aus.',
   'Vorlage vom letzten Jahr verwenden.',
@@ -90,7 +91,8 @@ function makeTasks(): Task[] {
   const random = createRandom(50260520)
   const tasks: Task[] = []
   for (const list of LISTS) {
-    for (const title of TITLES[list.value] ?? []) {
+    const goals = GOALS.filter(goal => goal.context === list.context)
+    for (const [position, title] of (TITLES[list.value] ?? []).entries()) {
       const done = random.chance(0.12)
       let due: string | null
       if (done) due = dayFromToday(-random.int(0, 6))
@@ -105,6 +107,8 @@ function makeTasks(): Task[] {
         title,
         description: random.chance(0.4) ? random.pick(DESCRIPTIONS) : '',
         context: list.context,
+        // Every third task serves no goal.
+        goal: position % 3 === 2 ? null : (goals[position % goals.length]?.value ?? null),
         list: list.value,
         priority: random.pick(PRIORITIES),
         due,
@@ -112,7 +116,7 @@ function makeTasks(): Task[] {
         waiting: !done && random.chance(0.16),
         done,
         tags: TAG_OPTIONS.filter(() => random.chance(0.15)).map(option => option.value),
-        note: random.chance(0.2) ? 'Beim nächsten Termin ansprechen.' : '',
+        note: random.chance(0.2) ? 'Beim nächsten Termin *ansprechen*.' : '',
       })
     }
   }

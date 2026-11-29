@@ -14,6 +14,11 @@
 // With `order: 'newest'` the composer stands above and older entries load
 // below; with `oldest` the other way round, as in a conversation. When the
 // button that loaded them is gone, the focus moves to the first entry loaded.
+//
+// The server and the browser read different clocks and time zones. Until the
+// history is mounted it therefore renders what both agree on: times as date and
+// time, days and times in UTC unless `timeZone` is given, and "today" and
+// relative times only when `now` is given.
 
 import {
   Fragment,
@@ -24,6 +29,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
@@ -112,12 +118,15 @@ function dayBefore(day: string): string {
   return new Date(Date.UTC(year!, month! - 1, date! - 1)).toISOString().slice(0, 10)
 }
 
-/** The heading of a day: today, yesterday, else the date with weekday; the year only when it is not the current one. */
-function dayHeading(day: string, today: string, labels: RecordHistoryLabels, locale: string): string {
+/**
+ * The heading of a day: today, yesterday, else the date with weekday; the year only when it is not the current one.
+ * Without `today` the date with weekday and year.
+ */
+function dayHeading(day: string, today: string | null, labels: RecordHistoryLabels, locale: string): string {
   if (day === today) return labels.today
-  if (day === dayBefore(today)) return labels.yesterday
+  if (today !== null && day === dayBefore(today)) return labels.yesterday
   const [year, month, date] = day.split('-').map(Number)
-  const withYear = day.slice(0, 4) !== today.slice(0, 4)
+  const withYear = today === null || day.slice(0, 4) !== today.slice(0, 4)
   const format = cached(`heading|${locale}|${withYear}`, () =>
     new Intl.DateTimeFormat(locale, {weekday: 'long', day: 'numeric', month: 'long', year: withYear ? 'numeric' : undefined, timeZone: 'UTC'}),
   )
@@ -178,12 +187,23 @@ function fillNodes(template: string, values: Record<string, ReactNode>): ReactNo
 
 // --- Component ---------------------------------------------------------------
 
+const subscribeNothing = () => () => {}
+
+/** `false` on the server and while the browser hydrates, `true` from then on and in a render that does not hydrate. */
+function useMounted(): boolean {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  )
+}
+
 export function RecordHistory<Row>({
   entries,
   fields: givenFields,
   compose,
   order = 'newest',
-  timeZone,
+  timeZone: givenTimeZone,
   now,
   hasMore = false,
   onLoadMore,
@@ -203,6 +223,8 @@ export function RecordHistory<Row>({
   const articles = useRef(new Map<string, HTMLElement>())
   const loadRequest = useRef<{entries: readonly RecordHistoryEntry[]; ids: Set<string>} | null>(null)
 
+  const mounted = useMounted()
+  const timeZone = givenTimeZone ?? (mounted ? undefined : 'UTC')
   const fields = (givenFields ?? form?.fields) as readonly FieldDefinition<unknown>[] | undefined
   const fieldsById = useMemo(() => new Map((fields ?? []).map(field => [field.id, field])), [fields])
 
@@ -215,9 +237,9 @@ export function RecordHistory<Row>({
   )
   const days = useMemo(() => historyDays(visible, {order, timeZone}), [visible, order, timeZone])
 
-  const moment = now?.() ?? new Date()
-  const nowTime = moment.getTime()
-  const today = dayKeyOf(moment, timeZone)
+  const moment = now !== undefined ? now() : mounted ? new Date() : null
+  const nowTime = moment?.getTime() ?? null
+  const today = moment === null ? null : dayKeyOf(moment, timeZone)
 
   const canLoadMore = hasMore && onLoadMore !== undefined
   const requestMore = () => {
@@ -266,7 +288,7 @@ export function RecordHistory<Row>({
     }
     const timeNode = timed ? (
       <time dateTime={entry.at} title={absolute} className="caption whitespace-nowrap text-muted-foreground">
-        {relativeTimeText(time, nowTime, locale)}
+        {nowTime === null ? absolute : relativeTimeText(time, nowTime, locale)}
       </time>
     ) : null
     const article = (content: ReactNode) => (
@@ -513,7 +535,7 @@ function HistoryComposer({compose, labels: l}: {compose: RecordHistoryCompose; l
     try {
       result = normalizeSaveResult(await compose.submit(draft))
     } catch (thrown) {
-      result = saveFailure(thrown, l.sendFailed)
+      result = normalizeSaveResult(saveFailure(thrown, l.sendFailed))
     }
     if (!mounted.current) return
     setSending(false)

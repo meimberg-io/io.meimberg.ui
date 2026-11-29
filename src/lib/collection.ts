@@ -168,11 +168,21 @@ export {
   formatGroupLabel,
   getGroupKey,
   groupRows,
+  orderRows,
   pageCountOf,
   pageRows,
   sortRows,
 } from './collection-rows'
-export type {DueGroupKey, GroupKeyOptions, GroupLabelOptions, GroupRowsLabels, GroupRowsOptions, RowGroup, SortRowsOptions} from './collection-rows'
+export type {
+  DueGroupKey,
+  GroupKeyOptions,
+  GroupLabelOptions,
+  GroupRowsLabels,
+  GroupRowsOptions,
+  OrderRowsOptions,
+  RowGroup,
+  SortRowsOptions,
+} from './collection-rows'
 export {DATE_RANGE_PRESET_IDS, dateRangePresetRanges, resolveDateRangePreset, weekStartOf} from './date-presets'
 export type {DateRangePresetId, DateRangePresetRange, WeekStart} from './date-presets'
 export {defaultFieldFormatLabels, findFieldOption, formatFieldAggregate, formatFieldText} from './field-format'

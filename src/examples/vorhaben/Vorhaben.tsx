@@ -66,6 +66,8 @@ function statusSummary({rows}: DataTableGroupLabelContext<Undertaking>) {
 export interface VorhabenProps {
   /** Overrides options of the collection, e.g. the snapshot kept in the address or the id its saved views are stored under. */
   options?: Partial<UseCollectionOptions<Undertaking>>
+  /** Opens an undertaking, from a click on its tile. Default: a toast that names it. */
+  onOpen?: (undertaking: Undertaking) => void
 }
 
 /** The page in the frame of the application. The frame provides language and tooltips, so the page reads them like a page of an app does. */
@@ -77,7 +79,7 @@ export function Vorhaben(props: VorhabenProps) {
   )
 }
 
-function VorhabenPage({options}: VorhabenProps) {
+function VorhabenPage({options, onOpen = openUndertaking}: VorhabenProps) {
   const [items, setItems] = useState(initialUndertakings)
   const locale = useUiLocale()
   const collectionId = options?.id ?? 'undertakings'
@@ -157,7 +159,7 @@ function VorhabenPage({options}: VorhabenProps) {
       }
       content={content}
       rowActions={rowActions}
-      onRowOpen={openUndertaking}
+      onRowOpen={onOpen}
       searchPlaceholder="Vorhaben durchsuchen"
     />
   )

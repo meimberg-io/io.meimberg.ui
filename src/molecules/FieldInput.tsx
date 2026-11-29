@@ -10,10 +10,14 @@
 // switch on toggling, files after each upload and removal, formatted text when
 // the focus leaves the editor. In the form `chip` every field is a compact
 // trigger whose popover holds the input; closing it commits, Escape restores
-// the value the popover opened with.
+// the value the popover opened with. The chip form also places the field's
+// actions: `clear` as the picker's own clear control, the others in the
+// footer of the chip's popover, or beside the chip where the picker has no
+// footer (a select's list, a switch).
 
 import {lazy, Suspense, useMemo, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
 import {Avatar} from '../atoms/Avatar'
+import {BadgeDot} from '../atoms/Badge'
 import {Button} from '../atoms/Button'
 import {Checkbox} from '../atoms/Checkbox'
 import {Chip} from '../atoms/Chip'
@@ -24,7 +28,7 @@ import {DateRangePicker} from '../atoms/DateRangePicker'
 import {DurationField} from '../atoms/DurationField'
 import {FileField} from '../atoms/FileField'
 import {IconButton} from '../atoms/IconButton'
-import {pickerTriggerClass} from '../atoms/internal/pickerTrigger'
+import {pickerSurfaceClass, pickerTriggerClass} from '../atoms/internal/pickerTrigger'
 import {MonthPicker} from '../atoms/MonthPicker'
 import {MultiSelect} from '../atoms/MultiSelect'
 import {NumberField} from '../atoms/NumberField'
@@ -34,6 +38,7 @@ import {Switch} from '../atoms/Switch'
 import {TagInput} from '../atoms/TagInput'
 import {TextField} from '../atoms/TextField'
 import {TimeField} from '../atoms/TimeField'
+import {useCreatedOptions, useRecordFormContext} from '../hooks/form-context'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {editorKindOf} from '../internal/data-table/cell-edit'
 import {useFocusLeave} from '../internal/focus-leave'
@@ -49,6 +54,7 @@ import {
   getFieldReference,
 } from '../lib/fields'
 import {
+  emptyFieldValue,
   fieldActionPresetValue,
   fieldOptionsFor,
   isFieldActionPresetAvailable,
@@ -57,16 +63,17 @@ import {
   type FieldActionContext,
   type FieldActionEntry,
   type FieldActionPreset,
+  type FieldEdgeActions,
 } from '../lib/form'
-import type {FieldActionsLabels, FieldActionsProps, FieldInputProps} from '../lib/record-components'
-import {CONTROL_SIZE, type ControlSize, type IconComponent} from '../lib/variants'
+import type {FieldActionsLabels, FieldActionsProps, FieldInputLabels, FieldInputProps} from '../lib/record-components'
+import {CONTROL_SIZE, type ControlSize, type IconComponent, type Tone} from '../lib/variants'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Skeleton} from '../ui/skeleton'
 import {CalendarCheck, CalendarDays, Clock, CloseIcon} from '../particles/icons'
 import {ActionMenu} from './ActionMenu'
 import {useFormFieldId} from './FormField'
 
-export type {FieldActionsLabels, FieldActionsProps, FieldInputProps} from '../lib/record-components'
+export type {FieldActionsLabels, FieldActionsProps, FieldInputLabels, FieldInputProps} from '../lib/record-components'
 
 const RichTextField = lazy(() => import('./RichTextField').then(module => ({default: module.RichTextField})))
 
@@ -98,6 +105,12 @@ function commitMomentOf<Row>(field: FieldDefinition<Row>): CommitMoment {
 export function multiSelectInputOf<Row>(field: FieldDefinition<Row>): 'list' | 'tags' {
   if (field.type !== 'multiSelect') return 'list'
   return field.input ?? (field.create ? 'tags' : 'list')
+}
+
+/** `options`, then each of `extra` they do not hold. */
+function withMissing(options: readonly FieldOption[], extra: readonly FieldOption[]): FieldOption[] {
+  const known = new Set(options.map(option => option.value))
+  return [...options, ...extra.filter(option => !known.has(option.value))]
 }
 
 function isCompleteRange(range: FieldDateRange): boolean {
@@ -136,6 +149,46 @@ function pickerSize(size: ControlSize | undefined): 'sm' | 'lg' | undefined {
   return size === 'xs' || size === 'sm' ? 'sm' : 'lg'
 }
 
+const TONE_DOT: Record<Tone, string> = {
+  neutral: 'text-muted-foreground',
+  primary: 'text-primary-text',
+  success: 'text-success-text',
+  warning: 'text-warning-text',
+  info: 'text-info-text',
+  destructive: 'text-destructive-text',
+}
+
+/** The options of a select as `Select` takes them: an option with a tone leads with a dot in that tone. */
+function selectOptionsOf(options: readonly FieldOption[]) {
+  return options.map(option => ({
+    value: option.value,
+    label: option.label,
+    leading: option.tone === undefined ? undefined : <BadgeDot className={TONE_DOT[option.tone]} />,
+  }))
+}
+
+/** `now` of the field's actions: `today` on a date or month, the current moment on a time. */
+export function fieldActionNow<Row>(field: FieldDefinition<Row>, today: Date | undefined): (() => Date) | undefined {
+  return today === undefined || field.type === 'time' ? undefined : () => today
+}
+
+/** `field` with the options it created through `create`, so its values read by their labels. */
+export function withCreatedOptions<Row>(field: FieldDefinition<Row>, created: readonly FieldOption[]): FieldDefinition<Row> {
+  if (field.type !== 'multiSelect' || created.length === 0) return field
+  const known = new Set(field.options.map(option => option.value))
+  const extra = created.filter(option => !known.has(option.value))
+  return extra.length === 0 ? field : {...field, options: [...field.options, ...extra]}
+}
+
+const defaultInputLabels: FieldInputLabels = {
+  choose: 'Choose…',
+  clear: 'Clear',
+  today: 'Today',
+  thisMonth: 'This month',
+  now: 'Now',
+  moreActions: 'More actions',
+}
+
 // --- FieldInput ----------------------------------------------------------------
 
 // The control a field's `focus()` reaches: an input first, so tags and files skip their chips' and rows' buttons.
@@ -156,7 +209,7 @@ function focusControl(root: HTMLElement) {
 }
 
 export function FieldInput<Row>({
-  field,
+  field: givenField,
   value,
   onChange,
   onCommit,
@@ -173,8 +226,19 @@ export function FieldInput<Row>({
   'aria-describedby': ariaDescribedBy,
   className,
   ref,
+  name,
+  today,
+  actions = [],
+  menuActions = [],
+  values,
+  labels,
 }: FieldInputProps<Row>) {
   const contextId = useFormFieldId()
+  const l = useLabels('recordField', defaultInputLabels, labels)
+  const form = useRecordFormContext()
+  const fieldName = name ?? givenField.id
+  const created = useCreatedOptions(form, fieldName)
+  const field = withCreatedOptions(givenField, created.options)
   const moment = commitMomentOf(field)
   // An Enter committed and nothing changed since: leaving the field does not commit again.
   const enterCommitted = useRef(false)
@@ -205,6 +269,16 @@ export function FieldInput<Row>({
     })
   }
 
+  const create = givenField.type === 'multiSelect' ? givenField.create : undefined
+  const onCreate =
+    create === undefined
+      ? undefined
+      : async (label: string) => {
+          const option = await create(label)
+          if (option !== null && option !== undefined) created.remember(option)
+          return option
+        }
+
   const common: ControlProps<Row> = {
     field,
     value,
@@ -219,6 +293,11 @@ export function FieldInput<Row>({
     id: id ?? contextId,
     ariaLabel,
     ariaDescribedBy,
+    today,
+    labels: l,
+    onCreate,
+    created: created.options,
+    edge: {name: fieldName, actions, menuActions, values},
   }
 
   return (
@@ -256,10 +335,17 @@ interface ControlProps<Row> {
   id: string | undefined
   ariaLabel: string | undefined
   ariaDescribedBy: string | undefined
+  today: Date | undefined
+  labels: FieldInputLabels
+  onCreate: ((label: string) => Promise<FieldOption | null>) | undefined
+  /** Options the field created through `create`. */
+  created: readonly FieldOption[]
+  /** The chip form's actions. */
+  edge: {name: string; actions: FieldEdgeActions; menuActions: readonly FieldActionEntry[]; values: Readonly<Record<string, unknown>> | undefined}
 }
 
 function FieldControl<Row>(props: ControlProps<Row>) {
-  const {field, value, change, commit, context, size, disabled, invalid, placeholder, durationDisplay, id, ariaLabel, ariaDescribedBy} = props
+  const {field, value, change, commit, context, size, disabled, invalid, placeholder, durationDisplay, id, ariaLabel, ariaDescribedBy, today, labels: l, onCreate} = props
   const a11y = {id, 'aria-label': ariaLabel, 'aria-describedby': ariaDescribedBy}
   const choose = (next: unknown) => {
     change(next)
@@ -290,15 +376,16 @@ function FieldControl<Row>(props: ControlProps<Row>) {
     case 'time':
       return <TimeField {...a11y} className={inputHeight(size)} value={asString(value)} placeholder={placeholder} disabled={disabled} invalid={invalid} onChange={change} />
     case 'date':
-      return <DatePicker {...a11y} size={pickerSize(size)} value={asString(value)} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} onChange={choose} />
+      return <DatePicker {...a11y} size={pickerSize(size)} value={asString(value)} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} onChange={choose} />
     case 'month':
-      return <MonthPicker {...a11y} size={pickerSize(size)} value={asString(value)} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} onChange={choose} />
+      return <MonthPicker {...a11y} size={pickerSize(size)} value={asString(value)} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} onChange={choose} />
     case 'dateRange':
       return (
         <DateRangePicker
           {...a11y}
           size={pickerSize(size)}
           value={asRange(value)}
+          referenceDate={today}
           placeholder={placeholder}
           disabled={disabled}
           aria-invalid={invalid || undefined}
@@ -314,11 +401,11 @@ function FieldControl<Row>(props: ControlProps<Row>) {
           {...a11y}
           size={size}
           value={asString(value)}
-          options={fieldOptionsFor(field, context).map(option => ({value: option.value, label: option.label}))}
-          placeholder={placeholder}
+          options={selectOptionsOf(fieldOptionsFor(field, context))}
+          placeholder={placeholder ?? l.choose}
           disabled={disabled}
           aria-invalid={invalid || undefined}
-          onChange={choose}
+          onChange={next => choose(next === '' ? emptyFieldValue(field) : next)}
         />
       )
     case 'multiSelect':
@@ -327,8 +414,8 @@ function FieldControl<Row>(props: ControlProps<Row>) {
           {...a11y}
           className={size === undefined ? undefined : 'min-h-8'}
           value={asStrings(value)}
-          options={fieldOptionsFor(field, context)}
-          onCreate={field.create}
+          options={withMissing(fieldOptionsFor(field, context), props.created)}
+          onCreate={onCreate}
           placeholder={placeholder}
           disabled={disabled}
           invalid={invalid}
@@ -411,7 +498,16 @@ function ReferenceInput<Row>({
   ariaDescribedBy,
   className,
   onChoose,
-}: ControlProps<Row> & {className?: string; onChoose: (value: FieldReference) => void}) {
+  onClear,
+  clearLabel,
+  footer,
+}: ControlProps<Row> & {
+  className?: string
+  onChoose: (value: FieldReference) => void
+  onClear?: () => void
+  clearLabel?: string
+  footer?: (close: () => void) => ReactNode
+}) {
   // Records a search returned: they resolve the choice and the avatar of a loaded entry.
   const [loaded, setLoaded] = useState<ReadonlyMap<string, FieldReference>>(() => new Map())
   const selected = getFieldReference(value)
@@ -453,6 +549,9 @@ function ReferenceInput<Row>({
       disabled={disabled}
       renderSelected={person ? item => avatar(byId(item.id), item.label) : undefined}
       renderItem={person ? item => avatar(byId(item.id), item.label) : undefined}
+      onClear={onClear}
+      labels={clearLabel === undefined ? undefined : {clear: clearLabel}}
+      footer={footer}
       onChange={(itemId, item) => onChoose(byId(itemId) ?? {id: itemId, label: String(item.label)})}
     />
   )
@@ -467,38 +566,111 @@ function initialsOf(label: string): string {
 
 const CHIP_TRIGGER = 'max-w-64'
 
+/** The chip form's actions split by where they stand: `clear` at the picker, the rest elsewhere. */
+function splitChipActions<Row>(props: ControlProps<Row>) {
+  const {actions, menuActions} = props.edge
+  const entries: readonly FieldActionEntry[] = [...actions, ...menuActions]
+  const clear = entries.includes('clear')
+  const others = entries.filter(entry => entry !== 'clear')
+  return {clear, others}
+}
+
+/** The actions of a chip as `FieldActions`: two at the edge, the rest in its menu. */
+function ChipActions<Row>({props, entries, onDone}: {props: ControlProps<Row>; entries: readonly FieldActionEntry[]; onDone?: () => void}) {
+  const {field, value, change, commit, disabled, today, labels, edge} = props
+  if (entries.length === 0) return null
+  const [first, second] = entries
+  const edgeEntries: FieldEdgeActions = first === undefined ? [] : second === undefined ? [first] : [first, second]
+  return (
+    <FieldActions
+      field={field}
+      name={edge.name}
+      value={value}
+      values={edge.values}
+      onChange={change}
+      onCommit={() => {
+        commit()
+        onDone?.()
+      }}
+      actions={edgeEntries}
+      menuActions={entries.slice(MAX_FIELD_EDGE_ACTIONS)}
+      disabled={disabled}
+      now={fieldActionNow(field, today)}
+      labels={labels}
+    />
+  )
+}
+
+/** The footer of a chip's popover with the field's actions; nothing without actions. */
+function chipFooter<Row>(props: ControlProps<Row>, entries: readonly FieldActionEntry[]): ((close: () => void) => ReactNode) | undefined {
+  if (entries.length === 0) return undefined
+  const footer = (close: () => void) => (
+    <div className="flex justify-end">
+      <ChipActions props={props} entries={entries} onDone={close} />
+    </div>
+  )
+  return footer
+}
+
 function ChipControl<Row>(props: ControlProps<Row>) {
-  const {field, value, change, commit, context, disabled, invalid, placeholder, id, ariaLabel, ariaDescribedBy} = props
+  const {field, value, change, commit, context, disabled, invalid, placeholder, id, ariaLabel, ariaDescribedBy, today, labels: l} = props
   const locale = useUiLocale()
   const name = ariaLabel ?? field.label
   const empty = isMissingFieldValue(value) || (field.type === 'dateRange' && asRange(value).from === null)
   const text = empty ? '' : formatFieldText(field, value, {locale})
   const chipName = empty ? name : `${name}: ${text}`
   const a11y = {id, 'aria-label': chipName, 'aria-describedby': ariaDescribedBy, 'aria-invalid': invalid || undefined}
+  const {clear, others} = splitChipActions(props)
   const choose = (next: unknown) => {
     change(next)
     commit()
   }
+  const footer = chipFooter(props, others)
+  // A select's list and a switch hold no footer: their actions stand beside the chip.
+  const beside = (chip: ReactNode) =>
+    others.length === 0 ? (
+      chip
+    ) : (
+      <span className="inline-flex max-w-full items-center gap-0.5">
+        {chip}
+        <ChipActions props={props} entries={others} />
+      </span>
+    )
 
   switch (field.type) {
     case 'select':
-      return (
+      return beside(
         <Select
           {...a11y}
           variant="pill"
           size="sm"
           className={CHIP_TRIGGER}
           value={asString(value)}
-          options={fieldOptionsFor(field, context).map(option => ({value: option.value, label: option.label}))}
+          options={selectOptionsOf(fieldOptionsFor(field, context))}
           placeholder={placeholder ?? field.label}
           disabled={disabled}
+          {...(clear
+            ? {clearLabel: l.clear, onChange: (next: string | null) => choose(next ?? emptyFieldValue(field))}
+            : {onChange: (next: string) => choose(next === '' ? emptyFieldValue(field) : next)})}
+        />,
+      )
+    case 'date':
+      return (
+        <DatePicker
+          {...a11y}
+          size="sm"
+          className={CHIP_TRIGGER}
+          value={asString(value)}
+          referenceDate={today}
+          allowClear={clear}
+          placeholder={placeholder ?? field.label}
+          disabled={disabled}
+          footer={footer}
           onChange={choose}
         />
       )
-    case 'date':
-      return <DatePicker {...a11y} size="sm" className={CHIP_TRIGGER} value={asString(value)} placeholder={placeholder ?? field.label} disabled={disabled} onChange={choose} />
     case 'month':
-      return <MonthPicker {...a11y} size="sm" className={CHIP_TRIGGER} value={asString(value)} placeholder={placeholder ?? field.label} disabled={disabled} onChange={choose} />
+      return <MonthPicker {...a11y} size="sm" className={CHIP_TRIGGER} value={asString(value)} referenceDate={today} placeholder={placeholder ?? field.label} disabled={disabled} footer={footer} onChange={choose} />
     case 'dateRange':
       return (
         <DateRangePicker
@@ -506,8 +678,10 @@ function ChipControl<Row>(props: ControlProps<Row>) {
           size="sm"
           className={CHIP_TRIGGER}
           value={asRange(value)}
+          referenceDate={today}
           placeholder={placeholder ?? field.label}
           disabled={disabled}
+          footer={footer}
           onChange={range => {
             change(range)
             if (isCompleteRange(range)) commit()
@@ -521,12 +695,16 @@ function ChipControl<Row>(props: ControlProps<Row>) {
           {...props}
           ariaLabel={chipName}
           placeholder={placeholder ?? field.label}
-          className={cn(CONTROL_SIZE.sm.height, 'w-auto px-2.5', CHIP_TRIGGER)}
+          // The surface of the other chips (a date's, a select pill's), not the field's.
+          className={cn(CONTROL_SIZE.sm.height, 'w-auto px-2.5', pickerSurfaceClass('sm'), CHIP_TRIGGER)}
           onChoose={choose}
+          onClear={clear ? () => choose(emptyFieldValue(field)) : undefined}
+          clearLabel={l.clear}
+          footer={footer}
         />
       )
     case 'boolean':
-      return (
+      return beside(
         <Chip
           id={id}
           size="sm"
@@ -538,7 +716,7 @@ function ChipControl<Row>(props: ControlProps<Row>) {
           onClick={() => choose(value !== true)}
         >
           {field.label}
-        </Chip>
+        </Chip>,
       )
     default:
       return <ChipPopover {...props} name={name} text={text} chipName={chipName} />
@@ -547,7 +725,7 @@ function ChipControl<Row>(props: ControlProps<Row>) {
 
 /** A chip that opens a popover with the field's input: for text, numbers, lists, files and formatted text. */
 function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string; chipName: string}) {
-  const {field, value, change, commit, context, disabled, invalid, placeholder, id, ariaDescribedBy, name, text, chipName} = props
+  const {field, value, change, commit, context, disabled, invalid, placeholder, id, ariaDescribedBy, name, text, chipName, edge} = props
   const [open, setOpen] = useState(false)
   const opened = useRef<unknown>(value)
   const cancelled = useRef(false)
@@ -577,6 +755,8 @@ function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string
     // Files stay open for more uploads; formatted text commits once the popover closes.
     commit: field.type === 'files' ? commit : field.type === 'richText' ? () => {} : () => close(true),
   }
+  // The popover's input has no clear control of its own: `clear` stands in the footer with the other actions.
+  const entries: readonly FieldActionEntry[] = [...edge.actions, ...edge.menuActions]
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
@@ -619,6 +799,11 @@ function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string
           <OptionChecklist label={name} options={fieldOptionsFor(field, context)} value={asStrings(value)} onChange={change} />
         ) : (
           <FieldControl {...inner} />
+        )}
+        {entries.length > 0 && (
+          <div data-slot="picker-footer" className="-mx-2 -mb-2 mt-2 flex justify-end border-t border-border p-1.5">
+            <ChipActions props={props} entries={entries} onDone={() => setOpen(false)} />
+          </div>
         )}
       </PopoverContent>
     </Popover>

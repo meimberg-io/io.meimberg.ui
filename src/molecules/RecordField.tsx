@@ -30,7 +30,7 @@ import {
 } from 'react'
 import {useWatch} from 'react-hook-form'
 import type {AnyRecordForm} from '../hooks/form-context'
-import {useResolvedRecordForm} from '../hooks/form-context'
+import {useCreatedOptions, useResolvedRecordForm} from '../hooks/form-context'
 import {useLabels} from '../i18n/context'
 import {fillLabel} from '../internal/collection/labels'
 import {editorKindOf} from '../internal/data-table/cell-edit'
@@ -41,7 +41,7 @@ import type {FieldEditorContext, FieldPlacement} from '../lib/form'
 import type {FieldSaveStatus, FormFieldBinding, RecordFieldLabels, RecordFieldProps} from '../lib/record-components'
 import {Check, Loader2} from '../particles/icons'
 import {Skeleton} from '../ui/skeleton'
-import {FieldActions, FieldInput} from './FieldInput'
+import {FieldActions, FieldInput, fieldActionNow, withCreatedOptions} from './FieldInput'
 import {FieldValue} from './FieldValue'
 import {FormField, useFormFieldId} from './FormField'
 
@@ -60,6 +60,7 @@ export const DEFAULT_RECORD_FIELD_LABELS: RecordFieldLabels = {
   today: 'Today',
   thisMonth: 'This month',
   now: 'Now',
+  choose: 'Choose…',
 }
 
 // --- Which fields a place edits ------------------------------------------------
@@ -98,9 +99,12 @@ function hasQuietForm(field: FieldDefinition<unknown>): boolean {
 
 // --- Layout ----------------------------------------------------------------------
 
-// The label in a column beside label-less rows: description, control and message stand in the second column.
+// The label in a column beside label-less rows: description, control and message stand in the second column. A
+// field narrower than 28rem, e.g. on a phone, stacks its label above the input (R-26); the frame around it is the
+// container the width is read from.
+const INLINE_CONTAINER = '@container min-w-0'
 const INLINE_FRAME =
-  'grid grid-cols-[minmax(6rem,40%)_minmax(0,1fr)] items-start gap-x-3 [&>*]:col-start-2 [&>label]:col-start-1 [&>label]:row-span-3 [&>label]:mb-0 [&>label]:flex [&>label]:min-h-field [&>label]:items-center'
+  '@min-[28rem]:grid @min-[28rem]:grid-cols-[minmax(6rem,40%)_minmax(0,1fr)] @min-[28rem]:items-start @min-[28rem]:gap-x-3 @min-[28rem]:[&>*]:col-start-2 @min-[28rem]:[&>label]:col-start-1 @min-[28rem]:[&>label]:row-span-3 @min-[28rem]:[&>label]:mb-0 @min-[28rem]:[&>label]:flex @min-[28rem]:[&>label]:min-h-field @min-[28rem]:[&>label]:items-center'
 // A chip names itself; its label stays for assistive technology.
 const CHIP_FRAME = 'inline-flex max-w-full flex-col [&>label]:sr-only'
 
@@ -118,20 +122,27 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
   const chip = (placement.appearance ?? 'field') === 'chip'
   const shown = presentation ?? (form.saveMode === 'field' ? 'quiet' : 'control')
   const quiet = editable && !chip && shown === 'quiet' && hasQuietForm(field)
-  return (
+  const inline = !chip && layout === 'inline'
+  const frame = (
     <FormField
       name={name}
       label={placement.label ?? field.label}
       hint={placement.hint}
       required={placement.required}
       description={placement.description}
-      className={cn(chip ? CHIP_FRAME : layout === 'inline' && INLINE_FRAME, className)}
+      className={cn(chip ? CHIP_FRAME : inline && INLINE_FRAME, !inline && className)}
       labels={l}
     >
       {binding => (
         <RecordFieldBody form={form} field={field} binding={binding} placement={placement} editable={editable} quiet={quiet} chip={chip} labels={l} />
       )}
     </FormField>
+  )
+  if (!inline) return frame
+  return (
+    <div data-slot="record-field-frame" className={cn(INLINE_CONTAINER, className)}>
+      {frame}
+    </div>
   )
 }
 
@@ -148,11 +159,13 @@ interface RecordFieldBodyProps {
   id?: string
 }
 
-function RecordFieldBody({form, field, binding, placement, editable, quiet, chip, labels: l, id: frameId}: RecordFieldBodyProps) {
+function RecordFieldBody({form, field: definition, binding, placement, editable, quiet, chip, labels: l, id: frameId}: RecordFieldBodyProps) {
   const contextId = useFormFieldId()
   const id = frameId ?? contextId
   const valueId = useId()
   const {name, value} = binding
+  // Options the field created through `create` name its values in the text as well.
+  const field = withCreatedOptions(definition, useCreatedOptions(form, name).options)
   const control = form.methods.control
   const dependency = useWatch({control, name: field.dependsOn ?? name, disabled: field.dependsOn === undefined})
   const context = field.dependsOn === undefined ? EMPTY_CONTEXT : {[field.dependsOn]: dependency}
@@ -258,6 +271,7 @@ function RecordFieldBody({form, field, binding, placement, editable, quiet, chip
         actions={placement.actions}
         menuActions={placement.menuActions}
         disabled={binding.disabled}
+        now={fieldActionNow(field, form.today)}
         labels={l}
       />
     ) : null
@@ -276,7 +290,8 @@ function RecordFieldBody({form, field, binding, placement, editable, quiet, chip
       <div data-slot="record-field" data-state="chip" className="inline-flex max-w-full items-center gap-1">
         <FieldInput
           ref={setInputRef}
-          field={field}
+          field={definition}
+          name={name}
           id={id}
           appearance="chip"
           value={value}
@@ -286,6 +301,11 @@ function RecordFieldBody({form, field, binding, placement, editable, quiet, chip
           disabled={binding.disabled}
           invalid={binding.invalid}
           placeholder={placement.placeholder}
+          today={form.today}
+          actions={placement.actions}
+          menuActions={placement.menuActions}
+          values={form.methods.getValues() as Record<string, unknown>}
+          labels={l}
         />
         {statusElement}
       </div>
@@ -330,7 +350,8 @@ function RecordFieldBody({form, field, binding, placement, editable, quiet, chip
   ) : (
     <FieldInput
       ref={setInputRef}
-      field={field}
+      field={definition}
+      name={name}
       id={id}
       value={value}
       onChange={binding.onChange}
@@ -340,6 +361,8 @@ function RecordFieldBody({form, field, binding, placement, editable, quiet, chip
       disabled={binding.disabled}
       invalid={binding.invalid}
       placeholder={placement.placeholder}
+      today={form.today}
+      labels={l}
     />
   )
 

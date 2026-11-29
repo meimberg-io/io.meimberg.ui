@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react'
 import type {Action, RowActions} from '../../lib/actions'
 import type {Tone} from '../../lib/variants'
+import type {ActionLinkComponent} from '../../molecules/ActionButton'
 
 /** One group of a grouped list (R-10): header with label, count and sums, then its rows. */
 export interface RowListGroup<Row> {
@@ -63,8 +64,16 @@ export interface RecordListBaseProps<Row> {
   selection?: string[]
   onSelectionChange?: (ids: string[]) => void
   rowActions?: (row: Row) => RowActions
-  /** Click on the entry, Enter on the focused entry. */
+  /** Click on the entry, Enter on the focused entry. With `rowHref` it takes the plain click on the entry's link. */
   onRowOpen?: (row: Row) => void
+  /**
+   * The address of an entry: the whole entry becomes a real link (`linkComponent`), so Cmd/Ctrl-click and the middle
+   * button open it in a new tab. A plain click navigates, Enter on the focused entry as well; with `onRowOpen` both
+   * run `onRowOpen` instead.
+   */
+  rowHref?: (row: Row) => string
+  /** The app's link, e.g. `next/link`, for `rowHref`. Default: a plain `<a>`. */
+  linkComponent?: ActionLinkComponent
   /**
    * Id of the entry open elsewhere, e.g. in a detail panel beside the list: marked with `aria-current`, scrolled into
    * view when it changes and the entry the Tab key enters the list on.

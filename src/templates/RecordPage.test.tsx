@@ -216,6 +216,39 @@ describe('RecordPage', () => {
       expect(width('c')).toHaveClass('lg:col-span-12')
     })
 
+    it('places a section below the main area and the property column, across the width of the page', () => {
+      const {container} = render(
+        <Harness
+          save={fieldSave()}
+          sections={[detailsSection, {id: 'positions', title: 'Positions', placement: 'below', content: <p>Wide table</p>}]}
+          history={{entries: historyEntries, now: () => NOW}}
+        />,
+      )
+      const body = container.querySelector('[data-slot="record-body"]') as HTMLElement
+      expect([...body.children].map(child => child.getAttribute('data-slot'))).toEqual(['record-main', 'record-properties', 'record-below', 'record-history-zone'])
+      const below = body.querySelector('[data-slot="record-below"]') as HTMLElement
+      expect(within(below).getByRole('region', {name: 'Positions'})).toHaveTextContent('Wide table')
+      expect(within(body.querySelector('[data-slot="record-main"]') as HTMLElement).queryByRole('region', {name: 'Positions'})).toBeNull()
+      expect(below).toHaveClass('lg:col-span-full', 'lg:row-start-2')
+      expect(body).toHaveClass('lg:grid-rows-[auto_auto_1fr]')
+      const properties = body.querySelector('[data-slot="record-properties"]')
+      expect(properties).toHaveClass('lg:col-start-2', 'lg:row-start-1')
+      expect(properties).not.toHaveClass('lg:row-span-2')
+      expect(body.querySelector('[data-slot="record-history-zone"]')).toHaveClass('lg:col-start-1', 'lg:row-start-3')
+    })
+
+    it('shows a section placed below with its tab', async () => {
+      const user = userEvent.setup()
+      const sections = nineSections.map((section): RecordSection => (section.id === 'extra' ? {...section, placement: 'below'} : section))
+      const {container} = render(<Harness save={fieldSave()} sections={sections} />)
+      const below = container.querySelector('[data-slot="record-below"]') as HTMLElement
+      expect(within(below).getByText('Extra content')).not.toBeVisible()
+      await user.click(within(screen.getByRole('tablist')).getByRole('tab', {name: /^Extras/}))
+      expect(within(below).getByText('Extra content')).toBeVisible()
+      expect(within(screen.getByRole('tabpanel', {name: 'Extras'})).getByRole('region', {name: 'Notes'})).toBeVisible()
+      expect(within(screen.getByRole('tabpanel', {name: 'Extras'})).queryByText('Extra content')).toBeNull()
+    })
+
     it('shows the German labels from the provider', () => {
       render(
         <UiI18nProvider {...de}>

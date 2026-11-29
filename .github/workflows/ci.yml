@@ -49,3 +49,5 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       # Loads the streaming route of the build again and again; fails on hydration and page errors.
       - run: pnpm check:hydration
+      # Walks the record page and the form of the build: answers of the server actions reach their fields.
+      - run: pnpm check:record

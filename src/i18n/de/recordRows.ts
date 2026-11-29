@@ -9,4 +9,9 @@ export const recordRows: RecordRowsLabels = {
   deleteConfirm: 'Löschen',
   deleteCancel: 'Abbrechen',
   row: 'Zeile {position}',
+  position: 'Pos.',
+  moveUp: 'Nach oben',
+  moveDown: 'Nach unten',
+  rowCount: '{count} Zeilen',
+  rowCountOne: '{count} Zeile',
 }
