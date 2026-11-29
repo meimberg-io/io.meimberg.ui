@@ -1,5 +1,135 @@
 # @meimberg/ui
 
+## 4.0.0-next.2
+
+### Minor Changes
+
+- 38c6fc2: Datum mit Uhrzeit, relative Zeitangaben und ein leeres Dauerfeld, das sich von null unterscheidet.
+
+  **Feldtyp `datetime`:** Der Wert ist ein Zeitpunkt in ISO 8601 (`2026-05-20T14:30:00Z`, auch mit Versatz). Er steht in der Anzeigezone: `timeZone` am Feld, sonst die Zeitzone des Benutzers aus `UiProviders timeZone`, sonst die der Laufzeit. Zelle, Chip und Suche zeigen Datum und Uhrzeit der Sprache („20.05.2026, 16:30"). Gefiltert wird mit den Operatoren eines Datums, mit Tagen und Voreinstellungen wie `@today` als ganzem Tag in der Anzeigezone; die Adresse trägt diese Bedingungen wie bei einem Datum. Sortiert wird nach dem Zeitpunkt selbst, gruppiert nach Tag, Woche, Monat oder Fälligkeit in der Anzeigezone (`groupBy`). `tone` und die Aktion `now` (der Zeitpunkt der laufenden Minute) gelten auch hier. Die Aufschlüsselung (`CollectionBreakdown`) zählt nach Tagen.
+
+  **`DateTimePicker`:** neues Atom aus Tagesauswahl und Uhrzeit nebeneinander, mit `timeZone`, `referenceDate`, `allowClear`, `footer`, `defaultTime` und `size`. Ein neuer Tag behält die Uhrzeit, eine neue Uhrzeit den Tag; jede Änderung meldet den ganzen Zeitpunkt in UTC. `FieldInput` nutzt es als Feld und als Chip, die Tabelle als Editor der Zelle, in dem Tab vom Tag zur Uhrzeit wechselt.
+
+  **Zeitzone des Benutzers:** `UiProviders` und `UiI18nProvider` nehmen `timeZone`, `useUiTimeZone()` liest sie. Die reinen Funktionen (`applyFilters`, `applySearch`, `groupRows`, `orderRows`, `formatFieldText`) nehmen sie als Option `timeZone`. Neu sind dazu `formatDateTimeValue`, `zonedDayOf`, `zonedTimeOf`, `zonedInstantOf` und `dayStartInstant`, mit denen ein Server die Tage einer Bedingung in Zeitpunkte umrechnet.
+
+  **`formatRelativeTime(date, {locale, now})`:** schreibt eine Zeit relativ zu `now` („vor 12 Minuten", „in 3 Tagen") mit `Intl.RelativeTimeFormat` in der größten Einheit, die die Spanne ganz füllt. Unter einer Minute heißt es „jetzt", ab 30 Tagen zählen Monate, ab 365 Tagen Jahre. `RecordHistory` nutzt dieselbe Funktion; bis der Verlauf im Browser steht, zeigt er wie bisher Datum und Uhrzeit.
+
+  **Leeres Dauerfeld:** `DurationField` zeigt ohne Wert den Platzhalter „h:mm" (bisher „0:00") gedämpft und linksbündig wie andere Eingaben, `TimeField` ebenso „hh:mm". Ein leeres Feld und der Wert `0:00` sehen damit verschieden aus.
+
+- 38c6fc2: Neue Eingaben und Anzeigen an der Felddefinition.
+
+  **Schieberegler:** `input: 'slider'` an einem `number`- oder `percent`-Feld gibt einen Schieberegler zwischen `min` und `max` in Schritten von `step`, Vorgabe 0 bis 100 in Schritten von 1; ein Prozentfeld zählt dabei in Prozent, wie sie dastehen. Der Wert steht daneben und wird als `aria-valuetext` angesagt. Pfeiltasten, Bild auf und ab, Pos1 und Ende bewegen den Griff. Übernommen wird, wenn der Zeiger loslässt, nach Tasten mit Eingabe oder beim Verlassen; im Chip steht der Regler im Popover, in der Tabellenzelle ist er der Editor. Neuer Baustein `SliderField`. Das Zahlenfeld hält einen getippten Wert in gesetzten `min` und `max`.
+
+  **Punkte-Wertung:** `input: 'rating'` an einem `number`-Feld gibt Punkte von 1 bis `max` (Vorgabe 5). `WeightDots` ist dafür eine echte Optionsgruppe: ein Tab-Halt, Pfeiltasten wählen, Pos1 und Ende die Enden, ein Klick wählt und übernimmt. `onChange(value, via)` sagt, ob Zeiger oder Tastatur gewählt haben, und `value` darf `null` sein. Lesend ist `WeightDots` ein Bild mit dem Namen „3 von 5" statt einer Gruppe deaktivierter Optionen; das neue Label `weightDots.value` schreibt ihn. Ein Feld mit Wertung liest sich in Feld und Zelle als seine Punkte und steht auch in der ruhigen Darstellung offen.
+
+  **Eigene Option und eigener Wert:** `renderOption` und `renderValue` an einem `reference`- oder `person`-Feld setzen, wie eine Option in der Liste und der gewählte Datensatz in der Eingabe aussehen, etwa mit dem Statuspunkt. Sie bekommen den Datensatz mit allen Eigenschaften der Anwendung und gelten im Feld, im Chip und im Editor der Zelle. Der Editor der Zelle bietet dazu jetzt die `options` des Felds an und zeigt bei Personen den Avatar.
+
+  **Mehrzeiliger Text:** `multiline` an einem `text`-Feld gibt eine Textfläche, `true` mit drei Zeilen, eine Zahl mit so vielen. Eingabe bricht die Zeile um, Cmd+Eingabe oder Strg+Eingabe und das Verlassen übernehmen, im Feld, im Chip und in der Zelle. Der Wert behält seine Zeilenumbrüche, lesend am Datensatz und in einer Zelle mit `wrap`.
+
+  **Begleitwert:** `suffix: (value, row) => ReactNode` am Feld steht passiv hinter Wert und Eingabe eines `RecordField`, etwa der Anteil einer Dauer an der Summe, und folgt dem Entwurf.
+
+  **Darstellung je Feld:** `presentation` steht jetzt auch am Platz eines Felds (`FieldPlacement`, neuer Typ `FieldPresentation`) und geht der von `RecordFields` vor. So liest ein langer Text in einem ausdrücklichen Formular ruhig mit Stift.
+
+  **Prozent als Balken:** `display: 'bar'` an einem `percent`-Feld zeigt den Wert als Balken mit dem Wert daneben, im Ton des Werts, in Feld, Zelle und `KpiTile` mit `field`. Neuer Baustein `PercentBar`.
+
+  **Hilfsfunktionen:** `numericInputOf`, `numericBoundsOf`, `multilineRowsOf` und `percentDisplayOf` lesen die neuen Angaben ohne React.
+
+  **Barrierefreiheit:** Der Schieberegler aus `ui/slider` trägt Name, Beschreibung, `id` und `aria-invalid` am Griff mit der Rolle `slider` statt an der Wurzel; `getValueText` setzt `aria-valuetext`.
+
+- 38c6fc2: Feinschliff an Seiten, Abschnitten und Aktionen aus dem Abgleich der Beispiele mit ihren Vorlagen (Lücken 57, 63, 64, 65, 67, 68, 73, 74, 77).
+
+  **Felder in der eigenen Zeile:** `CollectionList`, `CollectionTiles` und `RowList` nehmen `rowForm={{fields?, schema?, save: (row, change) => FormSaveResult}}`. Jede gerenderte Zeile bekommt ein eigenes Formular, das je Feld speichert; ein `RecordField` in `renderRow` oder `renderTile` zeigt und speichert das Feld dieser Zeile. `fields` ist an den Bausteinen der Sammlung deren Felder, an `RowList` Pflicht. Neuer Typ `RowFormSpec`.
+
+  **`RecordPage`:** `form` ist optional. Ohne Formular liest die Seite aus `fields` und `record`, kein Feld wird bearbeitet, es gibt keine Speicherleiste und keine Fehlerübersicht; Aktionen arbeiten weiter. `width` eines Abschnitts kennt `twoThirds` und `threeQuarters` (auch an `FormPage`). Eine gerahmte `CollectionSection`, direkt als Inhalt eines Abschnitts gesetzt, ist dessen Rahmen. Neuer Typ `RecordPageBaseProps`.
+
+  **`CollectionSection`:** `framed` setzt Kopf mit Unterzeile und Aktionen, Werkzeugleiste, Zeilen und Fuß in eine Karte; Zeilenliste und Tabelle reichen bis an deren Kanten.
+
+  **`Action`:** `pressed` macht eine Aktion zum Umschalter (`aria-pressed` am Knopf, Eintrag mit Häkchen im Menü), `count` zeigt eine Zahl hinter Beschriftung oder Icon. `iconOnly` und `link` geben die Form als Daten vor: Symbolknopf mit der Beschriftung als Name und Tooltip, Textverweis für eine Aktion mit `href`.
+
+  **Kürzel:** `arrowup`, `arrowdown`, `arrowleft` und `arrowright` stehen als ↑ ↓ ← → im Menü und als `ArrowUp` … in `aria-keyshortcuts`. Die Verschiebe-Aktionen von `RecordRows` nennen Alt+↑ und Alt+↓. Im Menü ist das gedruckte Kürzel nicht mehr Teil des Namens eines Eintrags; `aria-keyshortcuts` nennt es.
+
+  **`ListDetailPage`:** `minListWidth` (Vorgabe 480 px) hält die Liste neben dem Detail mindestens so breit. Reicht die Breite der Seite für beides nicht, öffnet das Detail auch ab `lg` als Blatt.
+
+  **Sammlung:** `CollectionStart.view` nimmt wie `CollectionSnapshot.view` auch `null`, so geht ein Snapshot aus `onSnapshotChange` als `defaultSnapshot` zurück.
+
+  **Umstellung:** Wer `RecordPageProps` mit `extends` erweitert, nimmt `RecordPageBaseProps`; `RecordPageProps` ist jetzt ein Typ mit Formular oder ohne. Tests, die einen Menüeintrag mit Kürzel über seinen Namen samt Kürzel suchen, suchen nur noch die Beschriftung. Ein `Record<RecordSectionWidth, …>` der Anwendung ergänzt die zwei neuen Breiten.
+
+  **`presentation` am Abschnitt (Lücke 75):** Ein Felder-Abschnitt von `RecordPage` und `FormPage` nimmt `presentation` (`quiet` oder `control`) für alle seine Felder; die eigene `presentation` am Platz eines Felds geht vor.
+
+  **`Toolbar` nach eigener Breite:** Die Werkzeugleiste misst ihre eigene Breite statt der des Fensters. Passt die erste Zeile nicht, etwa neben einem offenen Detail, zeigen die Aktionsknöpfe zuerst nur ihr Icon mit der Beschriftung als Name und Tooltip, dann wandern sie von hinten ins Menü der Aktionen, zuletzt nimmt die Leiste die schmale Form mit Suche und Blatt an. Nichts ragt mehr über ihren Rand. Unter `md` bleibt es bei der schmalen Form.
+
+  **Fokus eines Zeitpunkts:** Bekommt ein `datetime`-Feld den Fokus (über seine Referenz, `focusField` oder beim Öffnen eines ruhigen Felds), landet er auf dem Tag, nicht auf der Uhrzeit.
+
+  **`IconUploadCropDialog`:** Der Zoom-Regler trägt die sichtbare Beschriftung als zugänglichen Namen.
+
+- 2f19aa1: Datensatz und Formular: ein Formularzustand für beide Speicherweisen, Eingaben aus Felddefinitionen und die Seitentypen Datensatzseite, Formularseite und Liste mit Detail.
+
+  **Formularzustand:** `useRecordForm` bindet react-hook-form an Felder, ein Standard Schema (zod 3.25 und zod 4) und eine Speicherweise: je Feld (`{mode: 'field', saveField, saveRow?}`) oder ausdrücklich (`{mode: 'explicit', submit}`). Speichern antwortet mit Daten (`FormSaveResult`: `{ok: true, record?}` oder `{ok: false, message?, formErrors?, fieldErrors?}`), damit eine Server-Aktion von Next ihre Meldungen auch im Produktivbetrieb liefert. Dazu die Typen `RecordForm`, `RecordSave`, `FieldSave`, `ExplicitSave`, `ExplicitSaveContext`, `FieldChange`, `FieldSaveStatus`, `RecordRowChange`, `RecordSaveMode`, `UseRecordFormOptions`, `UseRecordForm`.
+
+  **Formular:** `Form` (das `<form>` mit Kontext, Abfrage beim Verlassen und Cmd+S), `FormField` mit `name` (Fehler aus Schema und Server, eine Funktion als Kind bekommt die Bindung `FormFieldBinding`), `FormErrorSummary`, `SaveBar`, `useLeaveGuard` und `requestLeave`.
+
+  **Eingaben:** `FieldInput` wählt die Eingabe nach Feldtyp, auch als Chip (`appearance="chip"`); `FieldActions` rendert die Aktionen am Feldrand. Neu sind `FileField`, `TagInput` und `RichTextField`; `RichTextField` lädt TipTap und steht deshalb nur unter `@meimberg/ui/molecules/rich-text-field`, `FieldInput` lädt es nach. `markdown-editor` nimmt dafür `toolbar` (`full` oder `basic`), `minRows`, `autoFocus`, `id`, `aria-label`, `aria-labelledby`, `aria-describedby` und `invalid`.
+
+  **Felder:** neue Feldtypen `richText` (Markdown) und `files` (`FieldFile[]`, Hochladen über `upload` an der Definition, dazu `accept`, `maxSize`, `multiple`). `multiSelect` nimmt `create` für neue Werte und `input: 'tags' | 'list'`. Abhängige Felder: `optionsFor(context)` an Auswahlen, `isValidFor` an jedem Feld, `loadOptions` bekommt den Wert des anderen Felds. In der Tabelle steht `richText` als Klartext, `files` als Anzahl und Name.
+
+  **Felder am Datensatz:** `RecordField`, `RecordFields` (untereinander, Beschriftung daneben oder als Eigenschaftenzeile aus Chips), `RecordFieldScope`, die Platzierung `FieldPlacement` mit `actions` (höchstens zwei, mitgeliefert `'clear'` und `'now'`) und `menuActions`, `FieldAction`, `FieldEntry`.
+
+  **Kind-Zeilen, Aktionen mit Eingabe, Verlauf:** `RecordRows` (Zeilen am Feld des Formulars mit Summen, in beiden Speicherweisen). `Action.input` mit `actionInput`; `ActionInputDialog`, `ActionInputForm` und `ActionInputHostProvider`, `Page` stellt den Ort für alle Aktionen darin. `RecordHistory` mit Tagen, Filter, Eingabe einer Mitteilung und Nachladen.
+
+  **Seitentypen:** `RecordPage` (`ST-03`) mit allen Zonen, Tabs ab acht Abschnitten, Blättern mit J und K und beiden Speicherweisen. `FormPage` (`ST-04`). `FormDialog` nimmt `form` und `secondaryActions`. `ListDetailPage` (`ST-02`) mit `DetailPanel`, `useListDetail` und `ListDetailProvider`.
+
+  **Reine Funktionen**, auch unter `@meimberg/ui/collection` für Server-Aktionen: `validateSchema`, `formErrorsFromIssues`, `formErrorsFor`, `nestFieldErrors`, `normalizeSaveResult`, `saveFailure`, `orderFormErrors`, `formValuesOf`, `emptyFieldValue`, `resolveDependentChange`, `isFieldLocked`, `fieldOptionsFor`, `fieldActionPresetValue`, `resolveFieldEntries`, `actionInput`, `recordSectionLayout`, `sectionOfField`, `recordPaging`, `idAfter`, `historyDays`, mit den Typen `StandardSchema`, `FormErrors`, `FormSaveResult`, `RecordSection`, `RecordPaging`, `RecordBack`, `RecordHistoryEntry` und weiteren.
+
+  **Next.js:** `@meimberg/ui/next` exportiert `useGuardedRouter` (fragt vor `push`, `replace`, `back` und `forward`) und `useUrlDetail` (der geöffnete Eintrag einer `ListDetailPage` als `?open=`).
+
+  **Geändertes Verhalten:**
+
+  - `Button` hat ohne Angabe `type="button"` und sendet kein umgebendes Formular mehr ab. Ein `Button`, der ein Formular absendet, braucht `type="submit"`.
+  - `FormDialog` gibt den Fokus beim Schließen dem Element zurück, das ihn beim Öffnen hatte, auch ohne Radix-Auslöser.
+  - `ActionInputDialog` fragt beim Schließen nach, wenn er Eingaben hält.
+  - Der Rahmen von `markdown-editor` zeigt einen Fokusring, solange der Schreibbereich den Fokus hat, und mit `invalid` den Fehlerzustand.
+  - Jede Eingabe mit `invalid` zeigt Rahmen und Fokusring in der Fehlerfarbe.
+  - Beim Verlassen ungespeicherter Änderungen fragen `beforeunload`, Klicks auf Verweise derselben Herkunft und `useGuardedRouter`. Die Zurück-Taste des Browsers innerhalb der Anwendung fragt nicht.
+
+- 60bbcf2: Feinschliff an Datensatzseite, Kind-Zeilen und Kennzahlen, aus der Beispielseite „Auftrag".
+
+  **`KpiTile`:** Mit `field` (und `row` oder `value`) kommen Beschriftung, Format (Dauer, Währung, Prozent, Zahl und jeder andere Typ, wie `formatFieldText` ihn schreibt) und Ton (`getFieldTone`) aus der Felddefinition; eine App braucht keinen eigenen Schalter mehr. `label` und `tone` überschreiben die Definition. Ein Ton färbt jetzt auch den Wert in der lesbaren Textfarbe (`text-<tone>-text`), nicht nur Chip und Leiste. Ein `sublabel`, das nicht neben den Wert passt, bricht unter ihn um, statt abgeschnitten zu werden.
+
+  **`Grid`:** `fill` (`auto-fill`, Vorgabe, oder `auto-fit`) neben `minItemWidth`; mit `auto-fit` füllen wenige Elemente die Zeile, etwa fünf Kennzahlen.
+
+  **`RecordRows`:** `numbered` setzt eine erste Spalte „Pos." mit der Stelle jeder Zeile. `reorderable` verschiebt Zeilen über „Nach oben" und „Nach unten" im Zeilenmenü und mit Alt+Pfeil hoch/runter; je Feld speichert eine Verschiebung als neue Änderung `{action: 'move', name, from, index, row}` an `saveRow` (`RecordRowChange`). Eine nummerierte oder verschiebbare Tabelle sortiert nicht über ihre Spaltenköpfe. Die Anzahl im Summenfuß schreiben die neuen Labels `rowCount` und `rowCountOne`, etwa „4 Positionen".
+
+  **`RecordPage`:** Ein Abschnitt mit `placement: 'below'` steht unter Hauptbereich und Eigenschaftenspalte über die ganze Breite der Seite, damit eine breite Kind-Tabelle nicht neben der Eigenschaftenspalte gestaucht wird.
+
+  **`FormDialog`:** `headerEnd` nimmt passiven Inhalt am Ende der Titelzeile vor dem Schließen-Knopf auf, etwa den Kontext mit Icon; im schmalen Dialog steht er unter dem Titel.
+
+  **Umstellung:** Wer `RecordRowChange` vollständig unterscheidet, behandelt zusätzlich `move`. Eigene deutsche Label-Pakete für `recordRows` ergänzen `position`, `moveUp`, `moveDown`, `rowCount` und `rowCountOne`. Kacheln mit `tone` zeigen ihren Wert jetzt farbig.
+
+- 60bbcf2: Datensatz und Formular auf dem Server und im Browser, aus dem Next-Starter heraus nachgeschärft.
+
+  **Verlauf ohne Hydration-Fehler:** `RecordHistory` rendert auf dem Server und beim ersten Render im Browser, was beide gleich rechnen: Datum und Uhrzeit statt relativer Zeiten, Tage und Zeiten in UTC, wenn `timeZone` fehlt, „Heute" und „Gestern" nur mit `now`. Steht der Verlauf, folgen relative Zeiten und die Zeitzone des Browsers. `now` und `timeZone` bleiben Vorgaben; mit beiden rendert schon der Server relativ.
+
+  **Antworten einer Server-Aktion:** `saveFailure(error, fallback)` gibt die Antwort zurück, die eine Server-Aktion so zurückgibt (`{ok: false, message}`, Typ `FormSaveFailure`), nicht mehr die normalisierte Form des Formulars. Der Typ `NormalizedSaveResult` ist nicht mehr öffentlich.
+
+  **Reihenfolge auf dem Server:** `orderRows(rows, fields, state, {locale, today, weekStartsOn, me})` unter `@meimberg/ui/collection` gibt die Zeilen in der Reihenfolge, die die Liste zeigt: Filter mit `@me` und Datums-Kürzeln, Suche, Sortierung, Gruppe nach Gruppe in der Richtung der Sortierung, die Gruppe ohne Wert zuletzt. `useCollection` und `ListDetailPage` ordnen mit denselben Funktionen. Zusammen mit `recordPaging` blättert die Datensatzseite durch die Liste, aus der sie geöffnet wurde.
+
+  **Zeilen als Verweise:** `rowHref` an `DataTable`, `CollectionTable`, `RowList`, `CollectionList`, `CollectionTiles`, `ListPage` und `ListDetailPage` macht die Hauptzelle einer Tabellenzeile oder den ganzen Eintrag einer Liste oder Kachel zu einem echten `<a>` über `linkComponent`. Ein Klick und Eingabe folgen dem Verweis, Cmd- oder Strg-Klick, Umschalt-Klick und die mittlere Taste öffnen ihn wie jeden Verweis. Ist zusätzlich `onRowOpen` gesetzt, nimmt es den einfachen Klick und Eingabe; so öffnet eine Liste mit Detail das Detail und ein neuer Tab den Datensatz.
+
+  **Startwerte:** `formValuesOf` ist nach den Feldern typisiert (`FormValues<Row>`), `emptyFieldValue` nach dem Feldtyp (`EmptyFieldValue`); die Werte passen ohne Umwandlung zu den Werten eines Schemas. Mit `record` übernimmt `useRecordForm` auch beim Start jeden Namen aus `defaultValues` ohne Felddefinition aus dem Datensatz, etwa Kind-Zeilen mit `defaultValues: {positions: []}`, wie nach einem Speichern.
+
+  **Heute im Formular:** `useRecordForm({today})` setzt den Tag, den Datums-, Monats- und Zeitraumauswahl als heute lesen und den `now` an einem Datum oder Monat setzt. `RecordField`, `FieldInput` (`today`), Datensatzseite, Formularseite, Dialog und Detail lesen ihn aus dem Formular.
+
+  **Felder:**
+
+  - Eine Auswahl mit abhängigem Feld meldet nach dem Leeren keinen Wert `''` mehr als Wahl des Benutzers: Der Hinweis „Geleert, weil …" erscheint, und das Formular hält `null`, im ausdrücklichen Formular, im Dialog und je Feld.
+  - `layout: 'inline'` stellt die Beschriftung unter 28rem Feldbreite über die Eingabe (Container Query, `R-26`).
+  - Eine leere Auswahl in `FieldInput` zeigt „Wählen…" (`recordField.choose`, englisch „Choose…"); eine Option mit `tone` einen Punkt in diesem Ton.
+  - Mit `create` angelegte Schlagwörter behält das Formular je Feld; eine neu erscheinende Eingabe und der Wert als Text nennen sie weiter.
+  - Im Chip-Format werden die Aktionen am Rand nicht mehr verworfen: `clear` ist das Leeren der Auswahl selbst (Datum, Monat, Zeitraum, Auswahl, Person, Verweis), die übrigen stehen im Fuß des Popovers, bei Auswahl und Schalter neben dem Chip. `DatePicker`, `MonthPicker`, `DateRangePicker` und `Combobox` nehmen dafür `footer`, `Combobox` dazu `onClear`.
+  - `DatePicker`, `MonthPicker` und `DateRangePicker` haben als Feld die Fläche von `Select` und `TextField`; der gewählte Wert einer `Combobox` füllt den Auslöser, der Pfeil steht am rechten Rand. Ein `placeholder` an `Select` geht `clearLabel` vor.
+
+  **Getting Started und CI:** Der Abschnitt Dependencies nennt `react-hook-form` als Pflicht-Peer und `zod` und `@hookform/resolvers` als optionale. CI prüft im Next-Starter nach `check:hydration` auch `check:record`.
+
 ## 4.0.0-next.1
 
 ### Patch Changes

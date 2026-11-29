@@ -9,15 +9,21 @@
     "v4-color-tokens",
     "v4-contrast",
     "v4-data-table",
+    "v4-datetime",
     "v4-fields-formats-actions",
     "v4-five-layers",
     "v4-frame-and-atoms",
     "v4-frame-hydration",
+    "v4-inputs",
     "v4-list-details",
     "v4-list-page",
     "v4-list-polish",
     "v4-list-zones",
     "v4-motion-density",
-    "v4-particles-demo-theme"
+    "v4-pages-polish",
+    "v4-particles-demo-theme",
+    "v4-record-and-form",
+    "v4-record-polish",
+    "v4-record-server"
   ]
 }
