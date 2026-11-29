@@ -1,13 +1,16 @@
 name: Storybook
 
 # Publishes the DS Storybook to GitHub Pages in two states: `/` serves the
-# last release tag, `/next/` serves `main`. Pre-release tags
-# (`v4.0.0-next.1`) trigger no run and do not replace the release state.
+# last release tag, `/next/` serves `main`. Only `main` runs it: the
+# `github-pages` environment accepts deployments from `main` alone, and each
+# run builds the release state from the newest release tag anyway. A release
+# pushes `main` and its tag in one push (`git push origin main --tags`), so
+# the run sees the tag. Pre-release tags (`v4.0.0-next.1`) do not replace
+# the release state.
 
 on:
   push:
     branches: [main]
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 
 permissions:
