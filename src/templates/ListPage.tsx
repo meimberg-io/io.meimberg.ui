@@ -27,6 +27,11 @@
 // `layout="flow"`, and below `md` in either layout, the page grows and its
 // container scrolls.
 //
+// Keyboard: the page registers its fixed keys (`/` search, F filter, J and K
+// next and previous entry, X select, with detail Escape close) and the
+// shortcuts of its toolbar, bulk and row actions; the command palette offers
+// those actions too. See `internal/list-page/ListKeyboard`.
+//
 // Overlay: an element of the app floats over the lower edge of the content
 // and stays there while the content scrolls, in either layout. It takes no
 // space and only it, not the strip it stands in, takes the pointer.
@@ -40,6 +45,7 @@ import {useIsMobile} from '../hooks/use-mobile'
 import {useLabels} from '../i18n/context'
 import {useSumsClaim} from '../internal/collection/use-sums-claim'
 import {defaultListPageLabels, type ListPageLabels} from '../internal/list-page/labels'
+import {ListKeyboard} from '../internal/list-page/ListKeyboard'
 import type {Action, RowActions} from '../lib/actions'
 import {cn} from '../lib/cn'
 import {BulkActionBar} from '../organisms/BulkActionBar'
@@ -195,6 +201,7 @@ export function ListPage<Row>({
 
   const listElement = (
     <div data-slot="list-page" data-density={density} className={cn('flex flex-col', compact ? 'gap-3' : 'gap-4', fill && 'md:min-h-0 md:flex-1', detail && 'min-w-0 lg:flex-1')}>
+      <ListKeyboard<Row> content={contentRef} toolbarActions={toolbarActions} />
       <ViewTabs />
       {intro != null && intro !== false && (
         <div data-slot="intro" className="empty:hidden">

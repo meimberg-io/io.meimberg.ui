@@ -13,7 +13,7 @@ export interface UndertakingHandlers {
 }
 
 export const undertakingPageActions: Action[] = [
-  {id: 'create', label: 'Neues Vorhaben', icon: AddIcon, shortcut: 'c', run: () => void toast('Hier öffnet das Formular für ein neues Vorhaben.')},
+  {id: 'create', label: 'Neues Vorhaben', icon: AddIcon, create: true, run: () => void toast('Hier öffnet das Formular für ein neues Vorhaben.')},
 ]
 
 export function openUndertaking(undertaking: Undertaking): void {

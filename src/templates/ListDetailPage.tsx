@@ -25,6 +25,10 @@
 // the work-through variant every action of the panel opens the next entry
 // once it is done (`idAfter`), in the order the list showed before the
 // action; the list keeps its filters, sorting and position.
+//
+// Keyboard: with an entry open, J and K open the next and previous entry in
+// the order the list shows, X selects it and Escape closes it, wherever the
+// focus is on the page (see `internal/list-page/ListKeyboard`).
 
 import {
   Fragment,
@@ -233,6 +237,25 @@ export function ListDetailPage<Row>({
     void change(next, next === null ? {kind: 'content'} : focusInPanel ? {kind: 'panel'} : null)
   }, [change])
 
+  const step = useCallback(
+    (direction: 1 | -1) => {
+      const current = latest.current
+      if (current.openId === null) return
+      const index = current.order.indexOf(current.openId)
+      const next = index < 0 ? undefined : current.order[index + direction]
+      if (next === undefined) return
+      const content = contentRef.current
+      const focusInList = content !== null && content.contains(document.activeElement)
+      void change(next, focusInList ? {kind: 'row', id: next} : null)
+    },
+    [change],
+  )
+  const closeOpen = useCallback(() => {
+    if (latest.current.openId === null) return false
+    close()
+    return true
+  }, [close])
+
   const returnFocus = useCallback(() => {
     const pending = pendingFocus.current
     pendingFocus.current = null
@@ -410,6 +433,9 @@ export function ListDetailPage<Row>({
     onContentClick,
     onContentKeyDown,
     onContentKeyDownCapture,
+    step,
+    closeOpen,
+    opensFully: fullHref !== undefined || onOpenFull !== undefined,
   }
 
   const onRowOpen = useCallback((row: Row) => open(getRowId(row)), [open, getRowId])

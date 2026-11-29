@@ -48,7 +48,7 @@ export const WithLeadingAndMeta: Story = {
 }
 
 const requestActions: Action[] = [
-  {id: 'create', label: 'New request', icon: Plus, shortcut: 'c', run: () => {}},
+  {id: 'create', label: 'New request', icon: Plus, create: true, run: () => {}},
   {id: 'import', label: 'Import', icon: Upload, run: () => {}},
   {id: 'export', label: 'Export', icon: Download, run: () => {}},
   {id: 'archive', label: 'Archive closed requests', icon: Archive, run: () => {}},

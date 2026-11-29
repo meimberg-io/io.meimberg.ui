@@ -10,7 +10,8 @@
 // action with `children` opens a menu of its sub-actions instead, and an action
 // with `input` opens its small form through the page's host (R-18). A disabled
 // action with a reason explains itself in a tooltip. The action's `shortcut`
-// is named in `aria-keyshortcuts`; the key is handled where the action lives.
+// is named in `aria-keyshortcuts`; the key is handled where the action lives,
+// through this control (`data-action-id`), so its busy state shows.
 
 import {useEffect, useRef, useState, type MouseEvent} from 'react'
 import {Button, type ButtonTone, type ButtonVariant} from '../atoms/Button'
@@ -179,6 +180,7 @@ function ActionButtonView({
         className={className}
         aria-label={action.external === true ? `${action.label} (${external.opensInNewTab})` : action.label}
         aria-keyshortcuts={keyShortcuts}
+        data-action-id={action.id}
         title={tip}
         tabIndex={tabIndex}
       >
@@ -197,6 +199,7 @@ function ActionButtonView({
         className={className}
         aria-label={action.label}
         aria-keyshortcuts={keyShortcuts}
+        data-action-id={action.id}
         title={tip}
         tabIndex={tabIndex}
         onClick={onClick}
@@ -217,7 +220,7 @@ function ActionButtonView({
       className,
     )
     control = asLink ? (
-      <Button asChild size={size} variant={shownVariant} tone={tone} icon={Icon} className={classes} aria-keyshortcuts={keyShortcuts} title={tip} tabIndex={tabIndex}>
+      <Button asChild size={size} variant={shownVariant} tone={tone} icon={Icon} className={classes} aria-keyshortcuts={keyShortcuts} data-action-id={action.id} title={tip} tabIndex={tabIndex}>
         <Link href={action.href as string} {...actionLinkTarget(action)}>
           {label}
           {countNode}
@@ -236,6 +239,7 @@ function ActionButtonView({
         className={classes}
         aria-pressed={pressed}
         aria-keyshortcuts={keyShortcuts}
+        data-action-id={action.id}
         title={tip}
         tabIndex={tabIndex}
         onClick={onClick}

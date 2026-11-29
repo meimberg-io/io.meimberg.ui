@@ -1,0 +1,28 @@
+import type {ShortcutLabels} from '../../internal/keyboard/labels'
+
+export const shortcuts: ShortcutLabels = {
+  general: 'Allgemein',
+  page: 'Diese Seite',
+  actions: 'Aktionen',
+  palette: 'Befehlspalette öffnen',
+  overview: 'Tastaturkürzel anzeigen',
+  sidebar: 'Seitenleiste ein- und ausblenden',
+  search: 'Suchen',
+  filter: 'Filter hinzufügen',
+  nextRow: 'Nächster Eintrag',
+  previousRow: 'Vorheriger Eintrag',
+  selectRow: 'Eintrag auswählen',
+  openRow: 'Eintrag öffnen',
+  openFully: 'Eintrag vollständig öffnen',
+  closeDetail: 'Detail schließen',
+  nextRecord: 'Nächster Datensatz',
+  previousRecord: 'Vorheriger Datensatz',
+  back: 'Zurück',
+  save: 'Speichern',
+  submit: 'Absenden',
+  cancel: 'Abbrechen',
+  pageActions: 'Seite',
+  listActions: 'Liste',
+  selection: 'Auswahl ({count})',
+  entry: 'Eintrag',
+}

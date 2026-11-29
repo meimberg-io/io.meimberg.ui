@@ -54,7 +54,7 @@ const ROWS = serviceRequests.slice(0, 24)
 const countWhere = (test: (request: ServiceRequest) => boolean) => ROWS.filter(test).length
 
 const PAGE_ACTIONS: Action[] = [
-  {id: 'create', label: 'New request', icon: Plus, shortcut: 'c', run: () => {}},
+  {id: 'create', label: 'New request', icon: Plus, create: true, run: () => {}},
   {id: 'import', label: 'Import', icon: Upload, run: () => {}},
 ]
 

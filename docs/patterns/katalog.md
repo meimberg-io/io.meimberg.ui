@@ -65,7 +65,7 @@ Der Rahmen umgibt jeden Seitentyp und gehört zu keinem.
 | --- | --- | --- |
 | Navigation | Bereiche der Anwendung, Favoriten, Arbeitsbereichswechsel | `AppSidebar` |
 | Kopfzeile | Brotkrumen links, globale Aktionen und Benutzermenü rechts | `AppShell`, `Breadcrumbs`, `UserMenu` |
-| Globale Suche | Suche über alle Sammlungen und alle Aktionen, siehe `R-24 Tastatur und Command-Palette` | fehlt |
+| Globale Suche | Suche über alle Sammlungen und alle Aktionen, siehe `R-24 Tastatur und Command-Palette` | `CommandPalette` in `AppShell`, `ShortcutOverview` |
 | Unterrahmen | Zweite Navigationsebene für Einstellungen | `SubNavLayout` |
 
 Einstellungen sind kein eigener Seitentyp. Sie bestehen aus dem Unterrahmen und darin aus `ST-01 Liste` oder `ST-04 Formular`.
@@ -217,10 +217,29 @@ Eine Sammlung hat eine oder mehrere Ansichtsarten. Der Wechsel steht in der Grup
 | `R-21` | **Ruhezustand.** Jede Zone mit wahlfreiem Inhalt hat einen Zustand für „nichts zu zeigen" und ist dann ausgeblendet oder eingeklappt. Seitenkopf, Werkzeugleiste, Inhalt und Fuß bleiben stehen; ein leerer Inhalt folgt `R-25 Leer, Laden, Fehler`. Sichtbar ist, was die Ansicht anheftet. | Linear zeigt kein Filterpanel, solange kein Filter gesetzt ist. |
 | `R-22` | **Dichte.** Es gibt zwei Stufen, bequem und dicht. Die Stufe gehört zur Ansicht und wirkt auf Zeilenhöhe, Feldhöhe und Abstände. | Die Bestandsanwendung braucht die dichte Stufe, Linear und Pulse die bequeme. |
 | `R-23` | **Meldungen.** Das Ergebnis einer Aktion erscheint als vergängliche Meldung. Ein Zustand der Seite steht als Banner an einem festen Platz unter dem Seitenkopf oder Datensatzkopf. Meldungen stapeln sich nicht dauerhaft über dem Inhalt. | Die Bestandsanwendung zeigt zwei Banner über der Ticketliste. |
-| `R-24` | **Tastatur und Command-Palette.** Jede Hauptaktion eines Seitentyps hat ein Kürzel. Die Command-Palette kennt jede Navigation und jede Aktion der aktuellen Seite und der aktuellen Auswahl und sucht über die Datensätze aller Sammlungen. Zeilenmenü, Kontextmenü und Command-Palette zeigen dieselben Aktionen. | Linear, Twenty, Attio; in Pulse und `@meimberg/ui` fehlt beides. |
+| `R-24` | **Tastatur und Command-Palette.** Jede Hauptaktion eines Seitentyps hat ein Kürzel; die Kürzel stehen in der Tabelle unter den Regeln. Die Command-Palette kennt jede Navigation und jede Aktion der aktuellen Seite und der aktuellen Auswahl und sucht über die Datensätze aller Sammlungen. Zeilenmenü, Kontextmenü und Command-Palette zeigen dieselben Aktionen. Eine Taste gehört der Seite vorne; ein Dialog davor behält seine Tasten. | Linear, Twenty, Attio; in Pulse fehlt beides. In `@meimberg/ui`: `CommandPalette` und `ShortcutOverview` in `AppShell`, die Seitentypen melden ihre Kürzel selbst an. |
 | `R-25` | **Leer, Laden, Fehler.** Jede Zone mit Daten hat diese drei Zustände in einheitlicher Form. | `EmptyState`, `Skeleton`, `RouteErrorState` sind vorhanden, aber nicht an die Zonen gebunden. |
 | `R-26` | **Schmale Bildschirme.** Die Tabelle wird zur Kartenliste, die Werkzeugleiste zu einem Blatt, die Eigenschaftenspalte rutscht unter den Hauptbereich. | `DataTable` setzt den ersten Teil um. |
 | `R-30` | **Eigene Bausteine der Anwendung.** Fachinhalt gehört in die Anwendung: wie eine Karte, eine Kachel oder ein Fortschritt aussieht. Mechanik gehört in die Bibliothek: filtern, gruppieren, auswählen, Ansichten speichern. Ein eigener Baustein besteht aus Atoms und Molecules der Bibliothek, füllt eine Zone und verändert sie nicht. Braucht eine zweite Anwendung ihn genauso, wandert er in die Bibliothek. | Pulse hat eigene Karten für Missions und Kontexte, aber auch zwei eigene Gruppierungs-Umschalter und eigene Ansichten-Tabs. |
+
+### Kürzel der Seitentypen
+
+Festgehalten mit `S-05`. Eine Anwendung vergibt keines davon selbst; eigene Aktionen tragen andere Tasten.
+
+| Aktion | Kürzel | Seitentypen |
+| --- | --- | --- |
+| Command-Palette | Cmd+K oder Strg+K | alle, im Rahmen |
+| Übersicht der Kürzel | `?` | alle, im Rahmen |
+| Suche fokussieren | `/` | `ST-01`, `ST-02` |
+| Filter hinzufügen | `F` | `ST-01`, `ST-02` |
+| Anlegen | `C` | jeder Seitenkopf mit einer Aktion zum Anlegen |
+| Zeile vor und zurück, auch Blättern auf der Datensatzseite | `J` und `K` | `ST-01`, `ST-02`, `ST-03` |
+| Zeile auswählen | `X` | `ST-01`, `ST-02` mit Sammelaktionen |
+| Öffnen, vollständig öffnen | Eingabe, Cmd+Eingabe | `ST-01`, `ST-02` |
+| Zurück zur Liste, Detail schließen | Escape | `ST-02`, `ST-03`, Dialoge |
+| Formular speichern | Cmd+S | `ST-02`, `ST-03`, `ST-04` beim ausdrücklichen Speichern |
+
+Eine Taste ohne Cmd, Strg oder Alt gilt nicht, solange der Fokus in einem Textfeld, einer Auswahlliste oder einem Menü steht.
 
 ## Wie der Katalog durchgesetzt wird
 

@@ -12,6 +12,7 @@ import {
   type SidebarNavGroup,
 } from '@meimberg/ui'
 import { House, ListTodo, Server, Settings } from '@meimberg/ui/icons'
+import { searchRequests } from './search'
 
 const groups: SidebarNavGroup[] = [
   {
@@ -52,6 +53,7 @@ export function Shell({ notifications, children }: { notifications: ShellNotific
 
   return (
     <AppShell
+      commandPalette={{ search: searchRequests }}
       sidebar={
         <AppSidebar
           groups={groups}

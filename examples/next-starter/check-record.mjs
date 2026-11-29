@@ -1,6 +1,7 @@
 // Walks the record page and the form "Anfrage anlegen" of the built starter in Chromium and fails when an answer of
 // a server action does not reach its field, when a step does not land where it should, or on any page or console
-// error. It shows that the forms bind to server actions in a real Next build, not only in the library's tests.
+// error. It shows that the forms bind to server actions in a real Next build, not only in the library's tests, and
+// that the keys of the page and the command palette with the app's records search work there too.
 //
 //   node check-record.mjs                  after `pnpm build`; starts `next start` itself, with a fresh store
 //   BASE_URL=http://localhost:3000 node …  checks a running server instead (e.g. `next dev`)
@@ -137,6 +138,24 @@ try {
     await page.getByRole('heading', {level: 1, name: 'Drucker im Labor anschließen'}).waitFor()
     await aside.getByText('Netzwerk').waitFor()
   })
+
+  await step('C on the list opens the form through the action that creates a request', async () => {
+    await page.goto(`${baseUrl}/requests`)
+    await page.getByRole('heading', {level: 1, name: 'Anfragen'}).waitFor()
+    await page.keyboard.press('c')
+    await page.waitForURL(/\/requests\/new$/)
+    await page.getByRole('heading', {level: 1, name: 'Anfrage anlegen'}).waitFor()
+  })
+
+  await step('the command palette finds the new request through the search endpoint and opens it', async () => {
+    await page.keyboard.press('ControlOrMeta+k')
+    const palette = page.getByRole('dialog', {name: 'Befehlspalette'})
+    await palette.getByRole('combobox').fill('Drucker im Labor')
+    await palette.getByRole('option', {name: /Drucker im Labor anschließen/}).waitFor()
+    await page.keyboard.press('Enter')
+    await page.waitForURL(/\/requests\/A-\d+$/)
+    await page.getByRole('heading', {level: 1, name: 'Drucker im Labor anschließen'}).waitFor()
+  })
 } catch (error) {
   console.error(`\nfail ${error.message.split('\n').slice(0, 30).join('\n     ')}`)
   process.exitCode = 1
@@ -145,4 +164,4 @@ try {
   nextServer?.kill()
 }
 
-if (process.exitCode !== 1) console.log(`\nAll ${steps.length} steps of the record page and the form passed.`)
+if (process.exitCode !== 1) console.log(`\nAll ${steps.length} steps of the record page, the form and the keyboard passed.`)

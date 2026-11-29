@@ -54,7 +54,7 @@ const TILE_DEFAULTS = {viewType: 'tiles', sort: [{field: 'progress', direction: 
 
 /** The actions of an area: the first is the main button of the page header. */
 const AREA_ACTIONS: Action[] = [
-  {id: 'create', label: 'Neue Aufgabe', icon: AddIcon, run: () => void toast('Hier öffnet das Formular für eine neue Aufgabe.')},
+  {id: 'create', label: 'Neue Aufgabe', icon: AddIcon, create: true, run: () => void toast('Hier öffnet das Formular für eine neue Aufgabe.')},
   {id: 'refresh', label: 'Aktualisieren', icon: RefreshCw, run: () => void toast.success('Die Listen sind auf dem neuesten Stand.')},
 ]
 

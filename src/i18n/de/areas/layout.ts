@@ -27,6 +27,9 @@ import {listAside} from '../listAside'
 import {listFooter} from '../listFooter'
 import {toolbar} from '../toolbar'
 import {viewTabs} from '../viewTabs'
+import {commandPalette} from '../commandPalette'
+import {shortcutOverview} from '../shortcutOverview'
+import {shortcuts} from '../shortcuts'
 
 export const layoutMessages: LayoutMessages = {
   actionMenu,
@@ -55,4 +58,7 @@ export const layoutMessages: LayoutMessages = {
   listFooter,
   toolbar,
   viewTabs,
+  commandPalette,
+  shortcutOverview,
+  shortcuts,
 }

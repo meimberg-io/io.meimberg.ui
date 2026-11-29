@@ -16,22 +16,22 @@
 // while the focus is not in an input or in another dialog; a button for it
 // runs through the button, so its busy state shows.
 
-import {useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject} from 'react'
+import {useMemo, useRef, type ReactNode} from 'react'
 import type {FieldValues} from 'react-hook-form'
 import {IconButton} from '../atoms/IconButton'
 import {RecordFormProvider} from '../hooks/form-context'
-import {openActionInput, opensActionInput, useActionInputHost} from '../hooks/action-input-context'
+import {Kbd} from '../atoms/Kbd'
 import {useListDetail} from '../hooks/list-detail-context'
+import {useActionShortcuts} from '../hooks/use-shortcuts'
 import {useRecordForm} from '../hooks/use-record-form'
 import {useLabels} from '../i18n/context'
 import {defaultLabels as tableLabels} from '../internal/data-table/labels'
 import {ErrorBlock} from '../internal/data-table/StateBlocks'
-import {isActionDisabled, subActions, visibleActions, type Action} from '../lib/actions'
+import {visibleActions, type Action} from '../lib/actions'
 import type {FieldDefinition} from '../lib/fields'
 import type {FieldEntry} from '../lib/form'
 import type {DetailPanelLabels, DetailPanelProps, RecordForm, RecordSave} from '../lib/record-components'
 import type {RecordFieldsLayout} from '../lib/record'
-import {formatShortcut, isMacPlatform} from '../lib/shortcut'
 import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
 import {ActionMenu} from '../molecules/ActionMenu'
 import {Form} from '../molecules/Form'
@@ -65,7 +65,7 @@ export function DetailPanel<Row, Values extends FieldValues, Output>(props: Deta
   const onClose = props.onClose ?? page?.close
   const onDone = page?.workThrough ? page.advance : undefined
   const shown = useMemo(() => visibleActions(actions), [actions])
-  useActionShortcuts(shown, regionRef, onDone)
+  useActionShortcuts(shown, {ref: regionRef, id: 'detail', label: l.region, onDone})
 
   const openFull: Action | null = onOpenFull
     ? {id: 'open-full', label: l.openFull, icon: Maximize2, run: onOpenFull}
@@ -182,11 +182,7 @@ function PanelActions({actions, onDone, linkComponent}: PanelActionsProps) {
   const slot = (action: Action, variant: 'solid' | 'outline') => (
     <span key={action.id} data-action-id={action.id} className="inline-flex items-center gap-1">
       <ActionButton action={action} variant={variant} size="sm" linkComponent={linkComponent} onDone={onDone} />
-      {action.shortcut && (
-        <kbd aria-hidden className="caption rounded border px-1 font-sans text-muted-foreground">
-          {formatShortcut(action.shortcut)}
-        </kbd>
-      )}
+      {action.shortcut && <Kbd shortcut={action.shortcut} aria-hidden />}
     </span>
   )
   return (
@@ -196,74 +192,4 @@ function PanelActions({actions, onDone, linkComponent}: PanelActionsProps) {
       <ActionMenu actions={overflow} linkComponent={linkComponent} onDone={onDone} />
     </div>
   )
-}
-
-// --- Shortcuts ---------------------------------------------------------------
-
-const KEY_ALIASES: Record<string, string> = {esc: 'escape', return: 'enter', space: ' ', del: 'delete', cmd: 'meta'}
-
-/** Whether a key event is the shortcut in the notation of an `Action` (`mod+k`, `shift+enter`, `a`). */
-function matchesShortcut(shortcut: string, event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>, mac = isMacPlatform()): boolean {
-  const parts = shortcut
-    .toLowerCase()
-    .split('+')
-    .map(part => part.trim())
-    .filter(part => part !== '')
-    .map(part => KEY_ALIASES[part] ?? part)
-  const key = parts.pop()
-  if (key === undefined) return false
-  const modifiers = new Set(parts)
-  const meta = modifiers.has('meta') || (modifiers.has('mod') && mac)
-  const ctrl = modifiers.has('ctrl') || (modifiers.has('mod') && !mac)
-  if (event.metaKey !== meta || event.ctrlKey !== ctrl || event.altKey !== modifiers.has('alt') || event.shiftKey !== modifiers.has('shift')) return false
-  return event.key.toLowerCase() === key
-}
-
-/** Where typing goes to a control: a key pressed there is text or the control's own, never a shortcut. */
-const TYPING = 'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"], [role="menuitem"]'
-
-function shortcutApplies(target: EventTarget | null, region: HTMLElement): boolean {
-  const element = target instanceof Element ? target : null
-  if (element === null) return true
-  if (element.closest(TYPING)) return false
-  // A dialog in front of the panel, e.g. the question before leaving or the form of an action, keeps its keys.
-  const dialog = element.closest('[role="dialog"], [role="alertdialog"]')
-  return dialog === null || dialog.contains(region)
-}
-
-function useActionShortcuts(actions: Action[], region: RefObject<HTMLElement | null>, onDone: (() => void) | undefined) {
-  const host = useActionInputHost()
-  const latest = useRef({actions, onDone, host})
-  useLayoutEffect(() => {
-    latest.current = {actions, onDone, host}
-  })
-  const hasShortcut = actions.some(action => action.shortcut !== undefined)
-  useEffect(() => {
-    if (!hasShortcut) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      const root = region.current
-      if (event.defaultPrevented || event.repeat || event.isComposing || root === null || !root.isConnected) return
-      if (!shortcutApplies(event.target, root)) return
-      const current = latest.current
-      const action = current.actions.find(candidate => candidate.shortcut !== undefined && matchesShortcut(candidate.shortcut, event))
-      if (action === undefined || isActionDisabled(action) || subActions(action) !== null) return
-      event.preventDefault()
-      const slot = Array.from(root.querySelectorAll<HTMLElement>('[data-action-id]')).find(element => element.dataset.actionId === action.id)
-      const control = slot?.querySelector<HTMLElement>('button, a[href]')
-      if (control) {
-        control.click()
-        return
-      }
-      // In the menu: no button stands for it.
-      if (opensActionInput(action)) {
-        openActionInput(current.host, action, current.onDone)
-        return
-      }
-      if (action.run === undefined) return
-      const done = current.onDone
-      void Promise.resolve(action.run()).then(() => done?.(), () => {})
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [hasShortcut, region])
 }

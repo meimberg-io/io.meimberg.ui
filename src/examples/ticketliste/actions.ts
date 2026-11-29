@@ -26,7 +26,7 @@ export function patchTickets(tickets: Ticket[], changed: Ticket[], patch: Partia
 const countLabel = (tickets: Ticket[]) => (tickets.length === 1 ? tickets[0]!.id : `${tickets.length} Tickets`)
 
 export const ticketPageActions: Action[] = [
-  {id: 'create', label: 'Neues Ticket', icon: AddIcon, shortcut: 'c', run: () => void toast('Hier öffnet das Formular für ein neues Ticket.')},
+  {id: 'create', label: 'Neues Ticket', icon: AddIcon, create: true, run: () => void toast('Hier öffnet das Formular für ein neues Ticket.')},
   {id: 'import', label: 'Importieren', icon: Upload, run: () => void toast('Hier beginnt der Import aus einer Datei.')},
 ]
 

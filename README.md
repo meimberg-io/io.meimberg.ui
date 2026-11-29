@@ -212,7 +212,7 @@ export function Shell({ children }: { children: ReactNode }) {
 }
 ```
 
-`header`/`footer` bekommen `{ collapsed, isMobile, closeMobile }` — `closeMobile()` schließt die Sidebar auf dem Handy, z. B. nach einer Aktion im Footer. Sekundär-Navigation (Settings-Stil): `<SubNavLayout items currentPath onNavigate>`. Listenseiten: `<ListPage>` mit einer Sammlung, siehe „Seiten und Listen-Seiten". Fehlerseite: `app/error.tsx` rendert `<RouteErrorState error reset />`.
+`AppShell` bringt die Command-Palette (Cmd+K oder Strg+K) mit der Navigation der `AppSidebar` und den Aktionen der Seite mit; die Suche über Datensätze gibt die App als `commandPalette={{ search }}` dazu, siehe „Tastatur und Command-Palette“. `header`/`footer` bekommen `{ collapsed, isMobile, closeMobile }` — `closeMobile()` schließt die Sidebar auf dem Handy, z. B. nach einer Aktion im Footer. Sekundär-Navigation (Settings-Stil): `<SubNavLayout items currentPath onNavigate>`. Listenseiten: `<ListPage>` mit einer Sammlung, siehe „Seiten und Listen-Seiten". Fehlerseite: `app/error.tsx` rendert `<RouteErrorState error reset />`.
 
 Der Rahmen von `AppShell` hat die Höhe des Viewports (`h-svh`); es scrollt der Hauptbereich (`<main>`), nicht das Dokument. Der Hauptbereich hat damit eine feste Höhe, die eine Seite füllen kann (`ListPage` mit `layout="fill"`). Solange er scrollt, ist er ein Tab-Stopp, damit auch eine Seite ohne fokussierbaren Inhalt per Tastatur scrollbar ist.
 
@@ -344,7 +344,7 @@ cells={{
 
 - **Umschalter mit Zahl.** `pressed` macht eine Aktion zum Umschalter, etwa für einen schnellen Filter: `ActionButton` rendert sie mit `aria-pressed` und dem Ton der Auswahl, `ActionMenu` als Eintrag mit Häkchen (`menuitemcheckbox`). `run` schaltet um, die Anwendung gibt den neuen Zustand herein. `count` steht als Zahl hinter der Beschriftung oder dem Icon, in der Zahlenschreibweise der Sprache, und gehört zum zugänglichen Namen („Überfällig 4“). Eine Aktion mit `href` ist kein Umschalter.
 - **Form als Daten.** Wo eine Aktion als eigenes Bedienelement steht, etwa im Kopf eines Abschnitts, zeigt `iconOnly` nur ihr Icon; die Beschriftung ist der Name und steht mit dem Kürzel als Tooltip (`title`). `link` mit `href` zeigt sie als Textverweis statt als Knopf, etwa „Alle anzeigen“. Menüs zeigen beide als Eintrag. `iconOnly` als Prop an `ActionButton` geht der Angabe an der Aktion vor.
-- **Kürzel.** `shortcut` schreibt Tasten wie `mod+k`, `shift+enter` oder `alt+arrowup`. Die Pfeiltasten heißen `arrowup`, `arrowdown`, `arrowleft` und `arrowright`; sie stehen als ↑ ↓ ← → im Menü und als `ArrowUp` … in `aria-keyshortcuts`. Im Menü ist das gedruckte Kürzel nicht Teil des Namens eines Eintrags, `aria-keyshortcuts` nennt es.
+- **Kürzel.** `shortcut` schreibt Tasten wie `mod+k`, `shift+enter` oder `alt+arrowup`. Die Pfeiltasten heißen `arrowup`, `arrowdown`, `arrowleft` und `arrowright`; sie stehen als ↑ ↓ ← → im Menü und als `ArrowUp` … in `aria-keyshortcuts`. Im Menü ist das gedruckte Kürzel nicht Teil des Namens eines Eintrags, `aria-keyshortcuts` nennt es. Die Taste führt die Aktion dort aus, wo sie steht, siehe „Tastatur und Command-Palette“; `create: true` gibt der Aktion im Seitenkopf, die einen Datensatz anlegt, das feste Kürzel `C`.
 
 Mit `children` hat eine Aktion Unteraktionen, etwa je Zielstatus eine unter „Status setzen". Sie läuft dann nicht selbst: Im Menü und im Kontextmenü ist sie ein Untermenü, als `ActionButton` öffnet sie ein Menü ihrer Unteraktionen. Das gilt überall, wo Aktionen stehen, also im Seitenkopf, in der Werkzeugleiste, an der Zeile, in der Auswahlleiste und im Gruppenkopf. Eine Aktion ohne sichtbare Unteraktion entfällt. `primary: true` an einer Aktion zeigt sie dort als Knopf, wo eine Liste von Aktionen sonst im Menü steht (Gruppenkopf).
 
@@ -708,6 +708,56 @@ function TicketDetail({ticket}: {ticket: Ticket}) {
 ```
 
 **Reine Funktionen.** Neben `validateSchema`, `formErrorsFromIssues`, `formErrorsFor`, `normalizeSaveResult`, `saveFailure`, `formValuesOf`, `orderRows`, `recordPaging` und `idAfter` stehen unter `@meimberg/ui/collection` und im Root-Barrel `nestFieldErrors` (Feldfehler als verschachteltes Objekt für `setError`), `orderFormErrors`, `emptyFieldValue`, `isFieldLocked`, `fieldOptionsFor`, `resolveDependentChange`, `isFieldVisible`, `visibleFormValues`, `parseHexColor`, `SECRET_MASK`, `fieldActionPresetValue`, `resolveFieldEntries`, `recordSectionLayout`, `sectionOfField`, `historyDays` und `actionInput`. `requestLeave` gibt es nur im Root-Barrel, weil es die Abfragen der Seite im Browser fragt.
+
+## Tastatur und Command-Palette
+
+Jede Hauptaktion eines Seitentyps hat ein festes Kürzel, das die Anwendung nicht vergeben muss (`R-24`). `AppShell` bringt die Command-Palette und die Übersicht der Kürzel einmal für die ganze Anwendung mit; die Seitentypen melden ihre Tasten und Aktionen selbst an.
+
+| Aktion | Kürzel | Wo |
+| --- | --- | --- |
+| Command-Palette | Cmd+K oder Strg+K | überall, `AppShell` |
+| Übersicht der Kürzel | `?` | überall, `AppShell` |
+| Seitenleiste ein und aus | Cmd+B oder Strg+B | überall, `AppShell` |
+| Suche fokussieren | `/` | `ListPage`, `ListDetailPage` |
+| Filter hinzufügen | `F` | `ListPage`, `ListDetailPage` |
+| Anlegen | `C` | Seitenkopf jeder Seite: die Aktion mit `create: true` |
+| Nächster und vorheriger Eintrag | `J` und `K` | Liste: Fokus wandert wie mit den Pfeiltasten; mit offenem Detail öffnet der nächste Eintrag |
+| Nächster und vorheriger Datensatz | `J` und `K` | `RecordPage` mit `paging` |
+| Eintrag auswählen | `X` | Liste mit `bulkActions`, wie die Leertaste; mit offenem Detail der offene Eintrag |
+| Öffnen, vollständig öffnen | Eingabe, Cmd+Eingabe | Liste; vollständig mit `fullHref` oder `onOpenFull` an `ListDetailPage` |
+| Detail schließen, zurück zur Liste | Escape | `ListDetailPage`, `RecordPage` mit `back`, Dialoge |
+| Formular speichern | Cmd+S oder Strg+S | `Form` im ausdrücklichen Speichern, also `RecordPage`, `FormPage`, `DetailPanel`, `FormDialog` |
+
+**Wann eine Taste gilt.** Eine Taste gehört der Seite vorne: Steht ein Dialog oder ein Popover davor, gelten nur seine Tasten, nicht die der Seite dahinter. Innerhalb der Seite gewinnt der Bereich um den Fokus, etwa das Detail neben der Liste vor der Liste. Eine Taste ohne Cmd, Strg oder Alt ist kein Kürzel, solange der Fokus in einem Textfeld, einem bearbeitbaren Inhalt, einer Auswahlliste oder einem Menü steht; dort tippt sie. Kürzel mit Cmd oder Strg gelten auch beim Tippen, außer Cmd+B oder Strg+B für die Seitenleiste: Im Textfeld und im Editor bleibt es beim Feld, das damit fett setzt. `mod` nimmt auf jeder Plattform Cmd oder Strg an; angezeigt wird die Schreibweise der Plattform (⌘K auf dem Mac, Strg+K sonst). Ein Bedienelement, das eine Taste selbst behandelt, behält sie. Eine gehaltene Taste wiederholt nur das Blättern mit J und K.
+
+**Eigene Aktionen.** Eine Aktion mit `shortcut` läuft auf ihre Taste: im Seitenkopf, in der Werkzeugleiste (`toolbarActions`), in der Auswahlleiste (`bulkActions`, solange etwas ausgewählt ist), als Zeilenaktion für den Eintrag unter dem Fokus oder den offenen, im `DetailPanel` und im Kopf und Fuß eines `FormDialog`. Steht ein Knopf für die Aktion da, drückt die Taste diesen Knopf, sodass sein Ladezustand erscheint; sonst führt sie die Aktion aus, öffnet ihre Eingabe (`input`) oder folgt ihrem `href` über die Link-Komponente der Anwendung. Eine deaktivierte oder versteckte Aktion läuft nicht. Eine Aktion mit Unteraktionen öffnet diese in der Palette. Menüs und Tooltips zeigen das Kürzel, `aria-keyshortcuts` nennt es. Die festen Tasten gehen eigenen Kürzeln derselben Seite vor; eine Aktion sollte deshalb keine von ihnen tragen.
+
+```tsx
+const newTicket: Action = {id: 'create', label: 'Neues Ticket', icon: AddIcon, create: true, run: openForm}
+const assign = (ticket: Ticket): Action => ({id: 'assign', label: 'Mir zuweisen', shortcut: 'a', run: () => assignToMe(ticket)})
+
+<ListPage actions={[newTicket]} rowActions={ticket => ({menu: [assign(ticket)]})} … />
+```
+
+**Command-Palette.** `CommandPalette` auf `cmdk` öffnet mit Cmd+K oder Strg+K und zeigt, von oben nach unten: zuletzt geöffnete Datensätze (`recent`, solange nichts getippt ist), die Aktionen vor dem Fokus (offener Eintrag oder Eintrag unter dem Fokus, Auswahl, Liste, Seite), die Navigation der `AppSidebar`, die Datensätze aus der Suche der Anwendung und die Übersicht der Kürzel. Tippen filtert Aktionen und Navigation und fragt die Suche; sie läuft verzögert (`searchDelay`, Vorgabe 200 ms), eine neuere Anfrage bricht die ältere über ihr `signal` ab. Während der Suche, ohne Treffer und nach einem Fehler sagt die Palette es, nach einem Fehler mit „Erneut versuchen". Eine Aktion mit Unteraktionen öffnet diese als eigene Seite; Rücktaste im leeren Feld geht zurück. Wer etwas wählt, schließt die Palette, bekommt den Fokus zurück und dann läuft der Eintrag.
+
+```tsx
+const searchRecords: CommandSearch = async (query, {signal}) => {
+  const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {signal})
+  const hits: {id: string; number: string; title: string}[] = await response.json()
+  return hits.map(hit => ({id: hit.id, label: hit.title, description: hit.number, href: `/tickets/${hit.id}`, group: 'Tickets'}))
+}
+
+<AppShell sidebar={<AppSidebar groups={groups} currentPath={path} />} commandPalette={{search: searchRecords, recent}}>
+```
+
+Ein `CommandRecord` hat `id`, `label`, wahlweise `description`, `icon`, `group` (die Überschrift, Vorgabe „Datensätze") und `href` mit `external` oder `run`. `commandPalette={false}` lässt Palette und Übersicht weg, etwa für eine Anwendung, die beide selbst einbindet; `CommandPalette` und `ShortcutOverview` nehmen dann `open`, `onOpenChange` und `shortcut` (`false` für keine Taste).
+
+**Übersicht der Kürzel.** `?` öffnet `ShortcutOverview`. Sie listet die Tasten, die dort gelten, wo der Fokus steht, in drei Gruppen: „Diese Seite" mit den festen Tasten des Seitentyps, „Aktionen" mit den Kürzeln der Anwendung und „Allgemein". Eine Taste, die zwei Bereiche nennen, steht einmal, als die, die gewinnt.
+
+**Eigene Tasten.** Wo kein Seitentyp passt, etwa auf einer `WorkspacePage`, meldet `useShortcuts(shortcuts, {ref})` eigene Tasten an: Jedes `Shortcut` hat `id`, `shortcut`, `label`, wahlweise `group`, `run` (gibt es `false` zurück, geht die Taste weiter), `disabled`, `repeat` und `whileTyping` (gilt die Taste auch beim Tippen; Vorgabe: ja mit Cmd, Strg oder Alt, sonst nein). Ein Eintrag ohne `run` steht nur in der Übersicht, für eine Taste, die ein Bedienelement selbst behandelt. `useActionShortcuts(actions, {ref, label})` macht dasselbe für Aktionen eines eigenen Bereichs und bietet sie in der Palette unter `label` an; die Knöpfe des Bereichs tragen `data-action-id`, wie `ActionButton` es setzt. `ref` ist das Element des Bereichs; ohne `ref` gehört der Bereich zum ganzen Dokument. `Kbd` zeigt ein Kürzel als Tastenkappen in der Schreibweise der Plattform; `formatShortcut`, `shortcutKeys`, `ariaKeyShortcuts`, `parseShortcut` und `matchesShortcut` sind die reinen Funktionen dazu.
+
+**Texte.** Die Beschriftungen stehen unter `commandPalette`, `shortcutOverview` und `shortcuts` (was die festen Tasten tun, die Überschriften der Aktionen in der Palette); das deutsche Paket liefert sie.
 
 ## Themes, Dichte, Bewegung
 
@@ -1156,7 +1206,7 @@ Abweichungen von Upstream, damit Updates aus shadcn nachvollziehbar bleiben:
 - `dialog`: Bottom-Sheet auf Mobile (`disableMobileSheet` schaltet es ab).
 - `popover`: exportiert `PopoverAnchor`.
 - `slider`: `tone`; Name (`aria-label`, `aria-labelledby`), Beschreibung, `aria-invalid` und `id` stehen am Griff mit der Rolle `slider` statt an der Wurzel, die keine Rolle hat; `getValueText` setzt `aria-valuetext`; je Wert ein Griff.
-- `sidebar`: Trigger als `IconButton`.
+- `sidebar`: Trigger als `IconButton`. `SidebarProvider keyboardShortcut={false}` lässt den eigenen Listener für Cmd+B weg; `AppShell` meldet die Taste stattdessen in der Ablage der Kürzel an, damit sie beim Tippen nicht gilt.
 
 ## Provider-Contract
 

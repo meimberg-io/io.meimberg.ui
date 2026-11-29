@@ -40,8 +40,11 @@ jobs:
           cache: 'pnpm'
           cache-dependency-path: examples/next-starter/pnpm-lock.yaml
       # Not frozen: the example always builds against the current DS state
-      # (file:../..), even when the DS dependencies have changed.
+      # (file:../..). pnpm resolves the dependencies of a `file:` package only
+      # once and keeps them in the lockfile; `pnpm update` resolves them again,
+      # so a dependency the DS gained reaches the example.
       - run: pnpm install --no-frozen-lockfile
+      - run: pnpm update @meimberg/ui
       - run: pnpm lint
       # next build includes the TypeScript check over the app and the DS sources.
       - run: pnpm build

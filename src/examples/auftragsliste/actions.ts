@@ -7,7 +7,7 @@ import {AddIcon, BarChart3, Clock, Download, FileText, ListOrdered, Ticket} from
 import type {Order} from './fields'
 
 export const orderPageActions: Action[] = [
-  {id: 'create', label: 'Neuer Auftrag', icon: AddIcon, shortcut: 'c', run: () => void toast('Hier öffnet das Formular für einen neuen Auftrag.')},
+  {id: 'create', label: 'Neuer Auftrag', icon: AddIcon, create: true, run: () => void toast('Hier öffnet das Formular für einen neuen Auftrag.')},
 ]
 
 export const orderToolbarActions: Action[] = [

@@ -996,6 +996,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   return (
     <div
       data-slot={slot}
+      data-list-layout={layout}
       // Filling: the frame takes at most the height of its parent and the scroll area shrinks inside it.
       className={cn('relative', layout === 'rows' && 'overflow-hidden rounded-lg border bg-card', fills && 'flex max-h-full min-h-0 flex-col', className)}
     >

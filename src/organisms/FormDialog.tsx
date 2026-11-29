@@ -42,6 +42,8 @@ import type {FormDialogFormProps} from '../lib/record-components'
 import {DEFAULT_FORM_LABELS, RecordFormProvider, type AnyRecordForm} from '../hooks/form-context'
 import {useIsMobile} from '../hooks/use-mobile'
 import {useLabels} from '../i18n/context'
+import {useActionShortcuts, useShortcuts} from '../hooks/use-shortcuts'
+import {DEFAULT_SHORTCUT_LABELS} from '../internal/keyboard/labels'
 import {cn} from '../lib/cn'
 import {confirmFormClose, firstFieldElement, SubmitOutcome} from '../internal/form-submit'
 import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
@@ -264,6 +266,10 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
   const effectiveCancelLabel = cancelLabel ?? (viewOnly ? l.close : l.cancel)
 
   const contentRef = useRef<HTMLDivElement>(null)
+  const keys = useLabels('shortcuts', DEFAULT_SHORTCUT_LABELS)
+  useActionShortcuts([...(headerActions ?? []), ...(secondaryActions ?? [])], {ref: contentRef, id: 'dialog', label: typeof title === 'string' ? title : keys.actions})
+  // Handled by the dialog itself; listed in the shortcut overview.
+  useShortcuts([...(submitShortcut && !viewOnly ? [{id: 'submit', shortcut: SUBMIT_SHORTCUT, label: keys.submit}] : []), {id: 'close', shortcut: 'escape', label: viewOnly ? l.close : keys.cancel}], {ref: contentRef})
   const returnFocus = useRef<HTMLElement | null>(null)
   const closing = useRef(false)
   const latest = useRef({form, onOpenChange, onCancel})

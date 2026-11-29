@@ -26,7 +26,7 @@ import { Check, List, Plus, Table2 } from '@meimberg/ui/icons'
 import { useUrlCollection } from '@meimberg/ui/next'
 import { REQUEST_VIEW_TYPES, TODAY, getRequestId, requestDefaults, requestFields, requestViews, type ServiceRequest } from './requests'
 
-const pageActions: Action[] = [{ id: 'create', label: 'Neue Anfrage', icon: Plus, href: '/requests/new' }]
+const pageActions: Action[] = [{ id: 'create', label: 'Neue Anfrage', icon: Plus, href: '/requests/new', create: true }]
 
 function rowActions(request: ServiceRequest): RowActions {
   return {

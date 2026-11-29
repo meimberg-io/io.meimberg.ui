@@ -1,8 +1,9 @@
 'use client'
 
 // The frame every example page stands in: the shell of an invented
-// application with its navigation, breadcrumbs and user menu, and what the
-// root layout of an app provides (German labels, tooltips, toasts).
+// application with its navigation, breadcrumbs and user menu, the command
+// palette with a records search over the example data, and what the root
+// layout of an app provides (German labels, tooltips, toasts).
 //
 // The examples import the library the way an application does: components
 // through the root entry (`../index` for `@meimberg/ui`), fields and views
@@ -36,6 +37,7 @@ import {CURRENT_USER, CURRENT_USER_EMAIL} from './directory'
 import {tickets} from './ticketliste/data'
 import {isOpen} from './ticketliste/fields'
 import {undertakings} from './vorhaben/data'
+import {RECENT_RECORDS, searchExamples} from './search'
 
 export const APP_NAME = 'Musterwerk'
 
@@ -115,6 +117,7 @@ export function ExampleFrame({currentPath, crumbs, children}: ExampleFrameProps)
       <UiLinkProvider linkComponent={StaticLink}>
         <TooltipProvider>
           <AppShell
+            commandPalette={{search: searchExamples, recent: RECENT_RECORDS}}
             sidebar={
               <AppSidebar
                 groups={NAVIGATION}

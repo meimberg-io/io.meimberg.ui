@@ -55,3 +55,23 @@ export {DetailPanel} from '../organisms/DetailPanel'
 export type {DetailPanelLabels, DetailPanelProps} from '../organisms/DetailPanel'
 export {ListDetailProvider, useListDetail} from '../hooks/list-detail-context'
 export type {ListDetailContextValue, ListDetailProviderProps} from '../hooks/list-detail-context'
+
+// Keyboard and command palette (S-05).
+export * from '../atoms/Kbd'
+export * from '../organisms/CommandPalette'
+export * from '../organisms/ShortcutOverview'
+export {useShortcuts, useActionShortcuts} from '../hooks/use-shortcuts'
+export type {Shortcut, ShortcutGroup, ShortcutScopeOptions, UseActionShortcutsOptions} from '../hooks/use-shortcuts'
+export {
+  ariaKeyShortcuts,
+  formatShortcut,
+  isMacPlatform,
+  isPlainShortcut,
+  isTypingTarget,
+  matchesShortcut,
+  parseShortcut,
+  shortcutKeys,
+  TYPING_TARGETS,
+} from '../lib/shortcut'
+export type {ParsedShortcut, ShortcutKeyEvent} from '../lib/shortcut'
+export type {ShortcutLabels} from '../internal/keyboard/labels'

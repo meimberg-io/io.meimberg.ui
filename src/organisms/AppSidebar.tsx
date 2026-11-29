@@ -9,6 +9,7 @@
 //
 // Must be rendered inside <AppShell> (or a SidebarProvider) — uses
 // `useSidebar()` for the collapsed state and closing the mobile off-canvas.
+// Its groups are the navigation the command palette offers.
 
 import type {ComponentType, ReactNode} from 'react'
 import {
@@ -25,6 +26,7 @@ import {
 } from '../ui/sidebar'
 import {cn} from '../lib/cn'
 import {useLinkComponent} from '../hooks/link-context'
+import {useShortcutScope} from '../hooks/use-shortcuts'
 
 export interface SidebarNavItem {
   label: string
@@ -99,6 +101,7 @@ export function AppSidebar({
     if (isMobile) setOpenMobile(false)
   }
   const ctx: AppSidebarSlotContext = {collapsed, isMobile, closeMobile}
+  useShortcutScope(() => ({navigation: groups}))
 
   const handleNavigate = () => {
     closeMobile()

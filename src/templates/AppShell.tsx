@@ -13,12 +13,23 @@
 // (`ListPage` with `layout="fill"`) and scroll only its content. While the
 // main area scrolls it is a tab stop, so the keyboard can scroll a page that
 // has nothing focusable in it.
+//
+// Keyboard: the frame mounts the command palette (Cmd+K or Ctrl+K) and the
+// shortcut overview (`?`) once for the app, and the link the keyboard
+// navigates through. Cmd+B or Ctrl+B toggles the sidebar, except while typing. The palette offers the navigation of the `AppSidebar`
+// and the actions of the page in front; `commandPalette` adds the records
+// search of the app, or `false` leaves palette and overview out.
 
 import {useEffect, useRef, type ReactNode, type RefObject} from 'react'
-import {SidebarProvider, SidebarTrigger} from '../ui/sidebar'
+import {SidebarProvider, SidebarTrigger, useSidebar} from '../ui/sidebar'
+import {useShortcuts} from '../hooks/use-shortcuts'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
 import {ChildSlot} from '../internal/child-slot'
+import {DEFAULT_SHORTCUT_LABELS} from '../internal/keyboard/labels'
+import {LinkNavigator} from '../internal/keyboard/LinkNavigator'
+import {CommandPalette, type CommandPaletteProps} from '../organisms/CommandPalette'
+import {ShortcutOverview} from '../organisms/ShortcutOverview'
 
 export interface AppShellLabels {
   /** Accessible name of the sidebar toggle in the top bar. */
@@ -39,6 +50,11 @@ export interface AppShellProps {
   children: ReactNode
   /** Extra classes for the frame (`flex h-svh w-full`). */
   className?: string
+  /**
+   * The command palette of the app, e.g. `{search: searchRecords, recent}`; `false` mounts neither palette nor
+   * shortcut overview, for an app that mounts its own. Default: the palette with navigation and page actions.
+   */
+  commandPalette?: Omit<CommandPaletteProps, 'open' | 'onOpenChange'> | false
   labels?: Partial<AppShellLabels>
 }
 
@@ -73,12 +89,24 @@ function useTabStopWhileScrolling(ref: RefObject<HTMLElement | null>): void {
   }, [ref])
 }
 
-export function AppShell({sidebar, headerStart, headerEnd, children, className, labels}: AppShellProps) {
+/** The key that toggles the sidebar, as the vendor sidebar names it (`SIDEBAR_KEYBOARD_SHORTCUT`). */
+const SIDEBAR_SHORTCUT = 'mod+b'
+
+/** Cmd+B or Ctrl+B toggles the sidebar, except where typing goes: there it belongs to the field, e.g. bold in an editor. */
+function SidebarKey() {
+  const {toggleSidebar} = useSidebar()
+  const keys = useLabels('shortcuts', DEFAULT_SHORTCUT_LABELS)
+  useShortcuts([{id: 'sidebar', shortcut: SIDEBAR_SHORTCUT, label: keys.sidebar, group: 'general', whileTyping: false, run: () => toggleSidebar()}])
+  return null
+}
+
+export function AppShell({sidebar, headerStart, headerEnd, children, className, commandPalette = {}, labels}: AppShellProps) {
   const l = useLabels('appShell', defaultLabels, labels)
   const mainRef = useRef<HTMLElement>(null)
   useTabStopWhileScrolling(mainRef)
   return (
-    <SidebarProvider>
+    <SidebarProvider keyboardShortcut={false}>
+      <SidebarKey />
       <div className={cn('flex h-svh w-full', className)}>
         <ChildSlot>{sidebar}</ChildSlot>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -104,6 +132,13 @@ export function AppShell({sidebar, headerStart, headerEnd, children, className, 
           </main>
         </div>
       </div>
+      <LinkNavigator />
+      {commandPalette !== false && (
+        <>
+          <CommandPalette {...commandPalette} />
+          <ShortcutOverview />
+        </>
+      )}
     </SidebarProvider>
   )
 }

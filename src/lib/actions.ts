@@ -43,6 +43,11 @@ export interface Action {
   /** Where a list of actions sits in a menu (a group header), this one is shown as a button beside it. */
   primary?: boolean
   /**
+   * The action creates a record of the page, e.g. "New ticket". Among the actions of a page header it takes the
+   * fixed key `C` unless it names a `shortcut` of its own.
+   */
+  create?: boolean
+  /**
    * The action is a toggle and this is its state, e.g. a filter that is on: a button with `aria-pressed`, a checkbox
    * item in a menu. `run` switches it; the app passes the new state.
    */

@@ -22,8 +22,8 @@
 // never saves and edits nothing, and no `<form>` element stands around them.
 //
 // Shortcuts: J next and K previous record, Escape back to the list. They act
-// only while the focus is not in an input, a grid or an open layer, and go
-// through the same link or button a click would.
+// while the page is in front and the focus is not in an input or a grid of
+// child rows, and go through the same link or button a click would.
 
 import {
   isValidElement,
@@ -65,6 +65,8 @@ import {
 } from '../lib/record'
 import type {RecordPageBaseProps, RecordPageLabels, RecordPageProps, RecordProperties, RecordSave} from '../lib/record-components'
 import {formatShortcut} from '../lib/shortcut'
+import {useShortcutScope, type Shortcut} from '../hooks/use-shortcuts'
+import {DEFAULT_SHORTCUT_LABELS} from '../internal/keyboard/labels'
 import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
 import {ActionMenu} from '../molecules/ActionMenu'
 import {EmptyState} from '../molecules/EmptyState'
@@ -116,16 +118,12 @@ const SECTION_WIDTH: Record<RecordSectionWidth, string> = {
   quarter: 'lg:col-span-3',
 }
 
-const SHORTCUTS = {next: 'j', previous: 'k', back: 'Escape'} as const
+const SHORTCUTS = {next: 'j', previous: 'k', back: 'escape'} as const
 
 type NavigationTarget = keyof typeof SHORTCUTS
 
-/** Where a key belongs to the control holding the focus rather than to the page. */
-const OWN_KEYS =
-  'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"], [role="combobox"], [role="grid"], [role="treegrid"], [role="listbox"], [role="menu"], [role="spinbutton"], [role="slider"]'
-
-/** An open layer takes its keys itself: dialogs, menus, lists and popovers. */
-const OPEN_LAYER = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]'
+/** Child rows edited in a grid keep J and K for themselves. */
+const OWN_KEYS = '[role="grid"], [role="treegrid"]'
 
 const TAB_CLASS =
   'relative -mb-px inline-flex h-9 shrink-0 cursor-pointer items-center border-b-2 border-transparent px-3 body-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-selected:border-primary aria-selected:text-foreground'
@@ -380,30 +378,37 @@ function tabOfElement(form: AnyRecordForm, name: string): string | null {
 
 // --- Shortcuts ----------------------------------------------------------------
 
-function navigationTargetOf(event: KeyboardEvent): NavigationTarget | null {
-  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return null
-  const key = event.key === 'Escape' ? 'Escape' : event.shiftKey ? null : event.key.toLowerCase()
-  const target = (Object.keys(SHORTCUTS) as NavigationTarget[]).find(candidate => SHORTCUTS[candidate] === key)
-  if (target === undefined) return null
-  if (event.target instanceof Element && event.target.closest(OWN_KEYS) !== null) return null
-  if (document.querySelector(OPEN_LAYER) !== null) return null
-  return target
-}
-
-/** J, K and Escape click the navigation's next, previous and back control while the page holds the keys. */
+/**
+ * J, K and Escape click the navigation's next, previous and back control while the page is in front (see
+ * `useShortcuts`); a grid of child rows keeps J and K.
+ */
 function useNavigationShortcuts(navigation: RefObject<HTMLDivElement | null>) {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = navigationTargetOf(event)
-      if (target === null) return
-      const control = navigation.current?.querySelector<HTMLElement>(`[data-record-nav="${target}"]`)
-      if (control === null || control === undefined || control.matches(':disabled, [aria-disabled="true"]')) return
-      event.preventDefault()
-      control.click()
+  const keys = useLabels('shortcuts', DEFAULT_SHORTCUT_LABELS)
+  const control = (target: NavigationTarget) => navigation.current?.querySelector<HTMLElement>(`[data-record-nav="${target}"]`) ?? null
+  const shortcut = (target: NavigationTarget, label: string): Shortcut => {
+    const element = control(target)
+    return {
+      id: target,
+      shortcut: SHORTCUTS[target],
+      label,
+      repeat: target !== 'back',
+      disabled: element?.matches(':disabled, [aria-disabled="true"]') === true,
+      run: event => {
+        const current = control(target)
+        if (current === null || (target !== 'back' && event.target instanceof Element && event.target.closest(OWN_KEYS) !== null)) return false
+        current.click()
+      },
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [navigation])
+  }
+  useShortcutScope(
+    () => ({
+      shortcuts: [
+        ...(control('next') === null ? [] : [shortcut('next', keys.nextRecord), shortcut('previous', keys.previousRecord)]),
+        ...(control('back') === null ? [] : [shortcut('back', keys.back)]),
+      ],
+    }),
+    {ref: navigation},
+  )
 }
 
 // --- Back link and paging (R-15) ----------------------------------------------

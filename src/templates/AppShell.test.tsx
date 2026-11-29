@@ -1,7 +1,8 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {screen} from '@testing-library/react'
+import {fireEvent, screen} from '@testing-library/react'
 import {renderWithUi} from '../testing'
 import {appShell as appShellDe} from '../i18n/de/appShell'
+import {AppSidebar} from '../organisms/AppSidebar'
 import {AppShell} from './AppShell'
 
 describe('AppShell', () => {
@@ -50,6 +51,23 @@ describe('AppShell', () => {
       vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(700)
       renderWithUi(<AppShell sidebar={null}>long content</AppShell>)
       expect(screen.getByRole('main')).toHaveAttribute('tabindex', '0')
+    })
+
+    it('toggles the sidebar on Cmd+B or Ctrl+B, but not while typing, where the key belongs to the field', () => {
+      renderWithUi(
+        <AppShell sidebar={<AppSidebar groups={[{items: [{label: 'Tickets', href: '/tickets'}]}]} currentPath="/tickets" />}>
+          <input aria-label="Title" />
+        </AppShell>,
+      )
+      const state = () => document.querySelector('[data-state="expanded"], [data-state="collapsed"]')?.getAttribute('data-state')
+      const before = state()
+      expect(before).toBe('expanded')
+      const typing = new KeyboardEvent('keydown', {key: 'b', ctrlKey: true, bubbles: true, cancelable: true})
+      screen.getByRole('textbox', {name: 'Title'}).dispatchEvent(typing)
+      expect(typing.defaultPrevented).toBe(false)
+      expect(state()).toBe(before)
+      fireEvent.keyDown(document.body, {key: 'b', ctrlKey: true})
+      expect(state()).toBe('collapsed')
     })
 
     it('adds no tab stop while the content fits', () => {

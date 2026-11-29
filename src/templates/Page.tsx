@@ -10,17 +10,17 @@
 // The page is the host of actions with input (R-18): an action with `input`
 // anywhere inside it, in the header, a row menu, the bulk bar or a detail,
 // opens its small form in one `ActionInputDialog`.
+//
+// Header actions as data are the page's commands in the command palette and
+// run on their `shortcut`; the action with `create` takes `C`.
 
 import {isValidElement, type HTMLAttributes, type ReactNode} from 'react'
 import {visibleActions, type Action} from '../lib/actions'
-import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
-import {ActionMenu} from '../molecules/ActionMenu'
+import type {ActionLinkComponent} from '../molecules/ActionButton'
+import {PageHeaderActions} from '../internal/page-header-actions'
 import {PageHeader} from '../molecules/PageHeader'
 import {ActionInputHostProvider} from '../organisms/ActionInputDialog'
 import {PageContainer} from '../particles/PageContainer'
-
-/** Actions shown as buttons beside the primary one; the rest moves into the menu. */
-const MAX_SECONDARY_ACTIONS = 2
 
 export interface PageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
   title: ReactNode
@@ -32,8 +32,9 @@ export interface PageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' 
   meta?: ReactNode
   /**
    * The actions of the page. As data (`Action[]`): the first is the primary
-   * button, up to two more are outline buttons, the rest sits in a menu. As
-   * `ReactNode`: rendered as given.
+   * button, up to two more are outline buttons, the rest sits in a menu; they
+   * run on their `shortcut`, the one with `create` on `C`, and the command
+   * palette offers them. As `ReactNode`: rendered as given.
    */
   actions?: Action[] | ReactNode
   /** Renders `href` actions of an `Action[]`; default the link component of `UiProviders`, else a plain anchor. */
@@ -66,22 +67,6 @@ function isActionList(actions: Action[] | ReactNode): actions is Action[] {
   )
 }
 
-function HeaderActions({actions, linkComponent}: {actions: Action[]; linkComponent?: ActionLinkComponent}) {
-  const [primary, ...others] = visibleActions(actions)
-  if (primary === undefined) return null
-  const secondary = others.slice(0, MAX_SECONDARY_ACTIONS)
-  const overflow = others.slice(MAX_SECONDARY_ACTIONS)
-  return (
-    <>
-      {secondary.map(action => (
-        <ActionButton key={action.id} action={action} variant="outline" linkComponent={linkComponent} />
-      ))}
-      <ActionMenu actions={overflow} size="md" linkComponent={linkComponent} />
-      <ActionButton action={primary} variant="solid" linkComponent={linkComponent} />
-    </>
-  )
-}
-
 export function Page({
   title,
   description,
@@ -98,7 +83,7 @@ export function Page({
 }: PageProps) {
   const headerActions = isActionList(actions)
     ? visibleActions(actions).length > 0
-      ? <HeaderActions actions={actions} linkComponent={linkComponent} />
+      ? <PageHeaderActions actions={actions} linkComponent={linkComponent} />
       : undefined
     : actions
   const body = (

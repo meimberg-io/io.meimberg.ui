@@ -26,6 +26,9 @@ import type {ListAsideLabels} from '../../organisms/ListAside'
 import type {ListFooterLabels} from '../../organisms/ListFooter'
 import type {ToolbarLabels} from '../../organisms/Toolbar'
 import type {ViewTabsLabels} from '../../organisms/ViewTabs'
+import type {CommandPaletteLabels} from '../../organisms/CommandPalette'
+import type {ShortcutOverviewLabels} from '../../organisms/ShortcutOverview'
+import type {ShortcutLabels} from '../../internal/keyboard/labels'
 
 export interface LayoutMessages {
   actionMenu: ActionMenuLabels
@@ -54,4 +57,7 @@ export interface LayoutMessages {
   listFooter: ListFooterLabels
   toolbar: ToolbarLabels
   viewTabs: ViewTabsLabels
+  commandPalette: CommandPaletteLabels
+  shortcutOverview: ShortcutOverviewLabels
+  shortcuts: ShortcutLabels
 }

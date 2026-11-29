@@ -40,6 +40,12 @@ export interface ListPageDetail {
   onContentClick: MouseEventHandler<HTMLDivElement>
   onContentKeyDown: KeyboardEventHandler<HTMLDivElement>
   onContentKeyDownCapture: KeyboardEventHandler<HTMLDivElement>
+  /** Opens the entry after (`1`) or before (`-1`) the open one, in the order the list shows; J and K. */
+  step: (direction: 1 | -1) => void
+  /** Closes the open entry; `false` when none is open, so Escape passes on. */
+  closeOpen: () => boolean
+  /** Whether an entry opens fully, through `fullHref` or `onOpenFull`. */
+  opensFully: boolean
 }
 
 const ListPageDetailContext = createContext<ListPageDetail | null>(null)

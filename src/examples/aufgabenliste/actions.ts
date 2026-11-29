@@ -71,7 +71,7 @@ export function taskMoveAction(task: Task, handlers: TaskHandlers, blocked?: str
 
 export function taskPageActions(handlers: TaskHandlers): Action[] {
   return [
-    {id: 'create', label: 'Neue Aufgabe', icon: AddIcon, shortcut: 'c', run: handlers.create},
+    {id: 'create', label: 'Neue Aufgabe', icon: AddIcon, create: true, run: handlers.create},
     {id: 'refresh', label: 'Aktualisieren', icon: RefreshCw, run: () => void toast.success('Die Listen sind auf dem neuesten Stand.')},
   ]
 }

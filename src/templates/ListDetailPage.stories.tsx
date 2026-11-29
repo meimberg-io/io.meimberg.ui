@@ -57,7 +57,7 @@ const CONTENT = {
   list: <CollectionList<ServiceRequest> aria-label="Service requests" renderRow={request => <RequestRow request={request} />} />,
 }
 
-const PAGE_ACTIONS: Action[] = [{id: 'create', label: 'New request', icon: Plus, shortcut: 'c', run: () => {}}]
+const PAGE_ACTIONS: Action[] = [{id: 'create', label: 'New request', icon: Plus, create: true, run: () => {}}]
 
 const DETAIL_ENTRIES: FieldEntry[] = ['priority', 'team', 'owner', 'due', 'estimate', 'cost', 'billable']
 
