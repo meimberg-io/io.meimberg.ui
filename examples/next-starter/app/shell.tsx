@@ -21,6 +21,7 @@ const groups: SidebarNavGroup[] = [
       { label: 'Home', href: '/', icon: <House className="h-4 w-4" /> },
       { label: 'Anfragen', href: '/requests', icon: <ListTodo className="h-4 w-4" /> },
       { label: 'Anfragen (Server)', href: '/requests-server', icon: <Server className="h-4 w-4" /> },
+      { label: 'Streaming', href: '/streaming', icon: <Server className="h-4 w-4" /> },
       { label: 'Settings', href: '/settings', icon: <Settings className="h-4 w-4" /> },
     ],
   },
@@ -30,10 +31,16 @@ const titles: Record<string, string> = {
   '/': 'Home',
   '/requests': 'Anfragen',
   '/requests-server': 'Anfragen (Server)',
+  '/streaming': 'Streaming',
   '/settings': 'Settings',
 }
 
-export function Shell({ children }: { children: ReactNode }) {
+export interface ShellNotification {
+  id: string
+  title: string
+}
+
+export function Shell({ notifications, children }: { notifications: ShellNotification[]; children: ReactNode }) {
   const path = usePathname()
   const crumbs: BreadcrumbEntry[] = [{ label: titles[path] ?? path }]
 
@@ -58,7 +65,14 @@ export function Shell({ children }: { children: ReactNode }) {
         />
       }
       headerStart={<Breadcrumbs rootLabel="Starter" rootHref="/" items={crumbs} linkComponent={Link} />}
-      headerEnd={<ThemeToggle />}
+      headerEnd={
+        <>
+          <span className="caption text-muted-foreground" title={notifications[0]?.title}>
+            {notifications.length} Meldungen
+          </span>
+          <ThemeToggle />
+        </>
+      }
     >
       {children}
     </AppShell>

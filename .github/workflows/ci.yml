@@ -45,3 +45,7 @@ jobs:
       - run: pnpm lint
       # next build includes the TypeScript check over the app and the DS sources.
       - run: pnpm build
+      # Chromium in the version of `playwright` in the starter's package.json.
+      - run: pnpm exec playwright install --with-deps chromium
+      # Loads the streaming route of the build again and again; fails on hydration and page errors.
+      - run: pnpm check:hydration

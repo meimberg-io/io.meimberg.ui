@@ -1,12 +1,14 @@
-// The frame hydrates server HTML whose streamed Suspense boundaries may still be dehydrated: nothing in the frame
-// may update React state while they are, or React renders them on the client and drops the server HTML.
+// The frame hydrates server HTML while the RSC payload still streams in: what an app passes into it may arrive as a
+// lazy reference that resolves in the middle of hydration, and streamed Suspense boundaries below it may still be
+// dehydrated.
 
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {act, Suspense, use, type ReactNode} from 'react'
+import {act, startTransition, Suspense, use, type ReactNode} from 'react'
 import {hydrateRoot} from 'react-dom/client'
 import {renderToString} from 'react-dom/server'
 import {UiProviders} from '../providers'
 import {AppShell} from './AppShell'
+import {SubNavLayout} from './SubNavLayout'
 
 const never = new Promise<string>(() => {})
 
@@ -25,6 +27,58 @@ function Page({value}: {value: Promise<string> | string}): ReactNode {
     </UiProviders>
   )
 }
+
+/**
+ * A node as React's RSC client hands out a row that has not arrived yet: a lazy reference to a chunk that carries
+ * its status. The chunk arrives in the microtask after React first reads it, that is while React yields during
+ * hydration, so React replays the fiber that suspended on it.
+ */
+function deferredRow(node: ReactNode): ReactNode {
+  interface Chunk {
+    status: 'pending' | 'fulfilled'
+    listeners: (() => void)[]
+    then: (onFulfilled: () => void) => void
+  }
+  const chunk: Chunk = {
+    status: 'pending',
+    listeners: [],
+    then(onFulfilled) {
+      if (this.status === 'fulfilled') onFulfilled()
+      else this.listeners.push(onFulfilled)
+    },
+  }
+  return {
+    $$typeof: Symbol.for('react.lazy'),
+    _payload: chunk,
+    _init: (pending: Chunk) => {
+      if (pending.status === 'fulfilled') return node
+      queueMicrotask(() => {
+        pending.status = 'fulfilled'
+        for (const listener of pending.listeners) listener()
+      })
+      throw pending
+    },
+  } as unknown as ReactNode
+}
+
+/** Hydrates `client` over the server HTML of `server` as Next does, in a transition, and collects hydration errors. */
+async function hydrate(server: ReactNode, client: ReactNode) {
+  const container = document.createElement('div')
+  container.innerHTML = renderToString(server)
+  document.body.append(container)
+  const errors: string[] = []
+  startTransition(() => {
+    hydrateRoot(container, client, {onRecoverableError: error => errors.push(String(error).slice(0, 120))})
+  })
+  await new Promise(resolve => setTimeout(resolve, 50))
+  return {container, errors}
+}
+
+const content = (value: Promise<string> | string) => (
+  <Suspense fallback={<p>loading</p>}>
+    <Streamed value={value} />
+  </Suspense>
+)
 
 describe('AppShell hydration', () => {
   afterEach(() => {
@@ -49,5 +103,44 @@ describe('AppShell hydration', () => {
     expect(recoverable).not.toHaveBeenCalled()
     expect(container.querySelector('main p')).toBe(serverParagraph)
     expect(container.querySelector('main')).toHaveAttribute('tabindex', '0')
+  })
+
+  it('hydrates slots whose RSC rows arrive while it hydrates', async () => {
+    const frame = (slot: (node: ReactNode) => ReactNode, value: Promise<string> | string) => (
+      <UiProviders>
+        <AppShell
+          sidebar={slot(<nav>sidebar</nav>)}
+          headerStart={slot(<span>start</span>)}
+          headerEnd={slot(<span>end</span>)}
+        >
+          {slot(content(value))}
+        </AppShell>
+      </UiProviders>
+    )
+
+    const {container, errors} = await hydrate(frame(node => node, 'from the server'), frame(deferredRow, never))
+
+    expect(errors).toEqual([])
+    expect(container.querySelector('main p')).toHaveTextContent('from the server')
+  })
+})
+
+describe('SubNavLayout hydration', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('hydrates content whose RSC row arrives while it hydrates', async () => {
+    const layout = (children: ReactNode) => (
+      <UiProviders>
+        <SubNavLayout items={[{label: 'Profile', href: '/settings/profile'}]} currentPath="/settings/profile">
+          {children}
+        </SubNavLayout>
+      </UiProviders>
+    )
+
+    const {errors} = await hydrate(layout(content('from the server')), layout(deferredRow(content(never))))
+
+    expect(errors).toEqual([])
   })
 })

@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { Inter } from 'next/font/google'
 import { Providers } from './providers'
-import { Shell } from './shell'
 import './globals.css'
 
 // Die Tokens erwarten die Schrift in der CSS-Variable --font-inter.
@@ -15,7 +14,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="de" suppressHydrationWarning>
       <body className={inter.variable}>
         <Providers>
-          <Shell>{children}</Shell>
+          {children}
         </Providers>
       </body>
     </html>

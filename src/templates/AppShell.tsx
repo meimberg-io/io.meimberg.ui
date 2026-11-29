@@ -18,6 +18,7 @@ import {useEffect, useRef, type ReactNode, type RefObject} from 'react'
 import {SidebarProvider, SidebarTrigger} from '../ui/sidebar'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
+import {ChildSlot} from '../internal/child-slot'
 
 export interface AppShellLabels {
   /** Accessible name of the sidebar toggle in the top bar. */
@@ -41,12 +42,7 @@ export interface AppShellProps {
   labels?: Partial<AppShellLabels>
 }
 
-/**
- * Makes the element a tab stop while its content is higher than the element, so that a keyboard can scroll it.
- *
- * Writes the attribute on the element, never React state: a state update in the frame while streamed Suspense
- * boundaries below it are still dehydrated makes React render them on the client and drop the server HTML.
- */
+/** Makes the element a tab stop while its content is higher than the element, so that a keyboard can scroll it. */
 function useTabStopWhileScrolling(ref: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     const element = ref.current
@@ -84,7 +80,7 @@ export function AppShell({sidebar, headerStart, headerEnd, children, className, 
   return (
     <SidebarProvider>
       <div className={cn('flex h-svh w-full', className)}>
-        {sidebar}
+        <ChildSlot>{sidebar}</ChildSlot>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-surface-1 px-4">
             <SidebarTrigger
@@ -92,15 +88,19 @@ export function AppShell({sidebar, headerStart, headerEnd, children, className, 
               aria-label={l.toggleSidebar}
               title={l.toggleSidebar}
             />
-            {headerStart}
-            {headerEnd ? <div className="ml-auto flex shrink-0 items-center gap-2">{headerEnd}</div> : null}
+            <ChildSlot>{headerStart}</ChildSlot>
+            {headerEnd ? (
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                <ChildSlot>{headerEnd}</ChildSlot>
+              </div>
+            ) : null}
           </header>
           {/* `relative`: what is positioned inside a page (visually hidden inputs and texts) scrolls with the main area and does not grow the document. */}
           <main
             ref={mainRef}
             className="relative min-h-0 flex-1 overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
-            {children}
+            <ChildSlot>{children}</ChildSlot>
           </main>
         </div>
       </div>

@@ -13,6 +13,7 @@ import type {ComponentType, ReactNode} from 'react'
 import {Select} from '../atoms/Select'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
+import {ChildSlot} from '../internal/child-slot'
 
 export interface SubNavItem {
   label: string
@@ -116,7 +117,9 @@ export function SubNavLayout({
         </ul>
       </nav>
 
-      <div className="flex-1 min-w-0">{children}</div>
+      <div className="flex-1 min-w-0">
+        <ChildSlot>{children}</ChildSlot>
+      </div>
     </div>
   )
 }
