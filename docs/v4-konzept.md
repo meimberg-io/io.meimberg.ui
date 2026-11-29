@@ -350,7 +350,7 @@ Pakete derselben Welle laufen parallel und berühren keine gemeinsame Datei. Jed
 | `K4` Aufgabe bearbeiten | 5 | J | `src/examples/aufgabenliste/` | `TaskDialog` auf Formularzustand: zwei Felder formatierter Text, abhängige Auswahlen, Eigenschaftenzeile, Nebenaktion |
 | `K5` Vorhaben, Detail | 5 | J | `src/examples/vorhaben/` | `RecordPage` je Feld mit Kennzahlen und zwei Kind-Sammlungen |
 | `L` Starter | 5 | J | `examples/next-starter/` | Datensatzseite je Feld und Formularseite; Build |
-| `M` Abschluss | 6 | alle | `docs/patterns/katalog.md`, `docs/migration-v4.md`, `.changeset/`, dieses Konzept, Vergleichsbilder | Stand in Katalog und Lücken 37 bis 41, `make visual` mit neuen Bildern, Changeset, Tag `v4.0.0-next.1` |
+| `M` Abschluss | 6 | alle | `docs/patterns/katalog.md`, `docs/migration-v4.md`, `.changeset/`, dieses Konzept, Vergleichsbilder | Stand in Katalog und Lücken 37 bis 41, `make visual` mit neuen Bildern, Changeset, Tag `v4.0.0-next.2` |
 
 #### Datensatzseite im Starter, je Feld
 
@@ -496,7 +496,7 @@ Die vier Masken aus der Entscheidung sind Ticketliste, Ticket, Auftragsliste und
 | `S-01` | Fundament | Screenshot-Vergleiche und axe in der CI. Fünf Ebenen mit Umsortierung. Tokens für Bewegung und Dichte. Farbformat nach `E-03`. Demo-Theme als zweites Theme. Neue Particles. Bewegungskonzept im Bestand. Vorschau unter `/next/`. | Die Vergleichsbilder entstehen zuerst am unveränderten v3.2.0. Umsortierung und Farbformat müssen danach ohne ein geändertes Bild durchlaufen. | geliefert am 28.11.2026 |
 | `S-02` | Tabelle und Felder | Felddefinition und Formate. Die neuen Felder ohne Formularbindung. Aktionen als Daten. `DataTable` auf TanStack Table mit allen Fähigkeiten aus „AA-01 Tabelle". | Story mit 10.000 Zeilen; ein Playwright-Test an der Story prüft, dass die Zahl der Zeilen im DOM begrenzt bleibt. Story mit verzögerter Server-Antwort. Tastaturtests für Auswahl und Zellbearbeitung. | geliefert am 28.11.2026 |
 | `S-03` | Liste | Sammlung, Filtermodell, Ansichten, Adresse. Alle Zonen aus `ST-01`. `RowList`, `TileGrid` an der Sammlung. `CollectionSection`. Neue `ListPage`; die alte Fassung, `FilterBar` und die alte `DataTable` entfallen. Lint-Regeln zur Liste. Beispiele Ticketliste, Auftragsliste und Aufgabenliste. Liste im Starter. | Test: Adresse laden ergibt denselben Zustand, im Client und in einer Server-Komponente. Test: Ansicht speichern, abweichen, zurücksetzen. Beispiele und Starter in den Screenshot-Vergleichen. | geliefert am 29.11.2026 als `v4.0.0-next.0` |
-| `S-04` | Datensatz und Formular | Formularzustand mit Prüfung und Bindung der Felder. `FormPage`, `RecordPage`, `ListDetailPage` mit allen Zonen. Bearbeitbare Kind-Zeilen. Beispiele Ticket, Auftrag und „Ticket anlegen", dazu die Vorschau an der Ticketliste. Datensatzseite und Formular im Starter. | Tests für beide Arten zu speichern: je Feld mit Fehlerfall; ausdrücklich mit Speicherleiste, Fehlern vom Server und Abfrage beim Verlassen. Dazu abhängige Felder und Blättern im Listenkontext. Formulare gegen zod 3 und zod 4. | in Arbeit |
+| `S-04` | Datensatz und Formular | Formularzustand mit Prüfung und Bindung der Felder. `FormPage`, `RecordPage`, `ListDetailPage` mit allen Zonen. Bearbeitbare Kind-Zeilen. Beispiele Ticket, Auftrag und „Ticket anlegen", dazu die Vorschau an der Ticketliste. Datensatzseite und Formular im Starter. | Tests für beide Arten zu speichern: je Feld mit Fehlerfall; ausdrücklich mit Speicherleiste, Fehlern vom Server und Abfrage beim Verlassen. Dazu abhängige Felder und Blättern im Listenkontext. Formulare gegen zod 3 und zod 4. | geliefert am 29.11.2026 als `v4.0.0-next.2` |
 | `S-05` | Bedienung | Command-Palette, feste Kürzel der Seitentypen, Listen ohne Maus, Kürzel-Übersicht. | Jedes Beispiel wird in einem Playwright-Test einmal vollständig ohne Maus bedient: filtern, auswählen, Sammelaktion, öffnen, blättern, Feld ändern. | offen |
 | `S-06` | Durchsetzung und Release | Restliche Lint-Regeln mit der Probe an Pulse. Feinschliff an den Referenzmasken. README für v4, Migrationsdokument für Pulse mit der Abdeckung je Maske, Katalog mit aktuellem Stand. v4.0.0 nach dem Release-Ablauf. | Die Beispiele unter `/next/` als Grundlage für die Abnahme durch den Inhaber. Lint-Lauf über Pulse dokumentiert. | offen |
 
@@ -562,7 +562,7 @@ Aus der Umsetzung der Zonen kamen drei weitere Punkte dazu, alle drei sind gesch
 
 ### Lücken aus dem Abgleich mit den Vorlagen
 
-Die Beispiele werden Zone für Zone mit Bildschirmfotos der Masken abgeglichen, die sie nachstellen. Was eine Vorlage zeigt und die Bibliothek nicht kann, steht hier. Die Lücken 42 bis 60 kommen aus der zweiten Runde der Beispiele. Was davon offen ist, wird nach dem ersten Vorab-Tag geschlossen, parallel zur Umstellung von Pulse.
+Die Beispiele werden Zone für Zone mit Bildschirmfotos der Masken abgeglichen, die sie nachstellen. Was eine Vorlage zeigt und die Bibliothek nicht kann, steht hier. Die Lücken 42 bis 60 kommen aus der zweiten Runde der Beispiele. Was davon offen ist, wird nach dem ersten Vorab-Tag geschlossen, parallel zur Umstellung von Pulse. Die Lücken, die hier noch `S-04` tragen, und die offenen von 42 bis 60 werden vor v4.0.0 in `S-06` geschlossen.
 
 | Nr. | Lücke | Entscheidung | Stand |
 | --- | --- | --- | --- |
@@ -572,11 +572,11 @@ Die Beispiele werden Zone für Zone mit Bildschirmfotos der Masken abgeglichen, 
 | 34 | Der Gruppenkopf hat Beschriftung, Anzahl und Summen, aber keinen Hinweistext und keine eigenen Zähler. | Beschreibung und passive Zusammenfassung je Gruppe, in Tabelle, Zeilenliste und Kartenraster. | geschlossen |
 | 35 | Die Kartenliste der Tabelle auf schmalen Bildschirmen rendert jede Zeile; mit 10.000 Zeilen ist die Seite nicht mehr bedienbar. | Wie in der Tabelle nur der sichtbare Ausschnitt. | geschlossen |
 | 36 | In der schmalen Werkzeugleiste bleibt der Suche gut ein Viertel der Breite. | Die Suche bekommt mindestens die halbe Breite. | geschlossen |
-| 37 | Formatierter Text ist kein Feld: Der Editor ist ein eigener Baustein ohne Bindung an Formular und Lesedarstellung. | Feld für formatierten Text mit Lese- und Bearbeitungszustand. | `S-04` |
-| 38 | Dateien lassen sich an einen Datensatz nicht anhängen. | Feld zur Auswahl von Dateien mit Liste und Entfernen. Das Hochladen bleibt Sache der Anwendung. | `S-04` |
-| 39 | Schlagwörter lassen sich nicht frei eingeben. | Eingabe mit Vorschlägen und neuen Werten. | `S-04` |
-| 40 | Ein Feld hat keinen Platz für Aktionen an seinem Rand, etwa „jetzt", „leeren" oder „anlegen". | Aktionen am Feld als Daten. | `S-04` |
-| 41 | Der Dialog zum Bearbeiten kennt keine Eigenschaftenzeile aus kompakten Feldern für Status, Priorität, Termin und Schlagwörter. | Kompakte Darstellung eines Felds als Chip mit Auswahl. | `S-04` |
+| 37 | Formatierter Text ist kein Feld: Der Editor ist ein eigener Baustein ohne Bindung an Formular und Lesedarstellung. | Feld für formatierten Text mit Lese- und Bearbeitungszustand. | geschlossen |
+| 38 | Dateien lassen sich an einen Datensatz nicht anhängen. | Feld zur Auswahl von Dateien mit Liste und Entfernen. Das Hochladen bleibt Sache der Anwendung. | geschlossen |
+| 39 | Schlagwörter lassen sich nicht frei eingeben. | Eingabe mit Vorschlägen und neuen Werten. | geschlossen |
+| 40 | Ein Feld hat keinen Platz für Aktionen an seinem Rand, etwa „jetzt", „leeren" oder „anlegen". | Aktionen am Feld als Daten. | geschlossen |
+| 41 | Der Dialog zum Bearbeiten kennt keine Eigenschaftenzeile aus kompakten Feldern für Status, Priorität, Termin und Schlagwörter. | Kompakte Darstellung eines Felds als Chip mit Auswahl. | geschlossen |
 | 42 | Die Tabelle hat keine Aktionen am Gruppenkopf; Zeilenliste und Kartenraster haben sie. | `groupActions` auch an der Tabelle. | offen |
 | 43 | Eine eigene Gruppenbeschriftung ersetzt die Standardbeschriftung ganz; ein Wochentag oder Icon davor heißt, sie neu zu bauen. | Der Kontext liefert die Standardbeschriftung mit. | offen |
 | 44 | Ein Datumsfilter kennt kein „bis einschließlich"; „überfällig oder heute" braucht ein abgeleitetes Feld. Das Kürzel „nächste Woche" fehlt. | Operatoren „bis" und „ab" einschließlich des Tages, Kürzel für die nächste Woche. | geschlossen |

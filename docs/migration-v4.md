@@ -52,3 +52,163 @@ Die folgende Tabelle geht die Abweichungen aus dem [Abgleich](patterns/2026-11-2
 - **Dateien der Bausteine:** `intro-is-passive` meldet die Stelle, an der ein Baustein mit Handler im `intro` steht. In `ContextCardsStrip.tsx`, `InboxStatsBar.tsx`, `ShortcutTabs.tsx`, `GroupingToolbar.tsx` und `InboxGroupingToolbar.tsx` selbst meldet sie nichts.
 - **Inhalt eines Befunds:** Die abhängige Sichtbarkeit (`R-04`), der Überlauf der Leiste (`R-03`) und die Sortierung im Filter-Slot (`R-09`) sind nur als Bauweise gemeldet. Was im Slot steht, wertet keine Regel aus.
 - **Zahlen über `toLocaleString`:** `no-raw-number-format` meldet `toLocaleString` nie, weil sich eine Zahl ohne Typinformation nicht von einem Datum unterscheiden lässt. In Pulse entgeht ihr dadurch nichts: Die drei Aufrufe in `.tsx`-Dateien formatieren ein Datum.
+
+## Datensatz und Formular ab `v4.0.0-next.2`
+
+Was `S-04` für Pulse ändert. Die Bausteine beschreibt das README im Abschnitt „Datensatz und Formular", die Entscheidungen dazu stehen im Konzept unter „S-04 Vertrag". Die gesteuerte Nutzung von `FormDialog` und `FormField` bleibt gültig; jede Maske kann einzeln umziehen.
+
+### Geändertes Verhalten
+
+| Änderung | Betrifft in Pulse | Umstellung |
+| --- | --- | --- |
+| `Button` hat ohne Angabe `type="button"` und sendet ein umgebendes Formular nicht mehr ab. | Jeden `Button` ohne `type`, der in einem `<form>` absendet. | `type="submit"` setzen; `SaveButton` setzt es selbst. Keine Lint-Regel meldet die Stellen, sie werden über die Suche nach `<form>` gefunden. |
+| `FormDialog` gibt den Fokus beim Schließen dem Element zurück, das ihn beim Öffnen hatte, auch ohne Radix-Auslöser. | Dialoge, die nach dem Schließen selbst einen Fokus setzen. | Eigenes Zurücksetzen auf den Auslöser streichen. Soll der Fokus woanders hin, etwa auf einen neuen Eintrag, prüft ein Test, dass er dort ankommt. |
+| `ActionInputDialog` fragt beim Schließen nach, wenn er Eingaben hält. | Noch nichts; der Dialog kommt erst mit Aktionen mit Eingabe (`R-18`). | Ein Test, der den Dialog mit Eingaben schließt, bestätigt die Abfrage. |
+| Jede Eingabe mit `invalid` zeigt Rahmen und Fokusring in der Fehlerfarbe; `markdown-editor` zeigt einen Fokusring. | Masken mit Feldfehlern und mit dem Editor. | Sichtprüfung. |
+| Ein Menüeintrag mit Kürzel trägt das Kürzel nicht mehr im Namen, `aria-keyshortcuts` nennt es. | Tests, die einen Eintrag über Beschriftung samt Kürzel suchen. | Nur die Beschriftung suchen. |
+| `KpiTile` mit `tone` färbt auch den Wert. | Kacheln mit `tone`. | Sichtprüfung. |
+
+### Peers
+
+`react-hook-form` ist Pflicht-Peer, `zod` (3.25 oder 4) und `@hookform/resolvers` sind optional. Die Bibliothek prüft über Standard Schema und importiert zod nicht; `@hookform/resolvers` braucht nur, wer `resolver` statt `schema` übergibt. Pulse hat alle drei in passenden Versionen, siehe „Brüche" im Konzept.
+
+### Formulare umstellen
+
+Ein Formular in v3 hält Werte, Fehler und den Zustand des Speicherns selbst und reicht sie gesteuert an `FormField`. In v4 hält `useRecordForm` all das; Dialog, Formularseite und Datensatzseite lesen es aus `form`. Das gilt für die Dialoge von Pulse ebenso wie für die Seiten zum Bearbeiten.
+
+1. **Felder.** Die Felder einer Maske kommen aus den Felddefinitionen der Sammlung, die die Listen schon brauchen. Felder, die nur das Formular kennt, kommen als weitere Definitionen dazu. Die Definitionen bleiben ein Datenmodul, das auch der Server importiert.
+2. **Schema.** Ein vorhandenes zod-Schema geht direkt an `schema`. `zodResolver` entfällt; wer eigene Optionen braucht, übergibt `resolver`.
+3. **Speichern.** Dialog und Formularseite speichern ausdrücklich (`save: {mode: 'explicit', submit}`). `submit` antwortet mit `FormSaveResult` statt zu werfen; Prüffehler stehen am Feld und in der Fehlerübersicht, nicht mehr in einem Toast.
+4. **Dialog.** `FormDialog` bekommt `form` statt `onSubmit`, `submitBusy` und `submitDisabled`. Er ruft `form.submit`, schließt nach dem Erfolg, zeigt die Fehlerübersicht und fragt bei Abbrechen, Escape und Klick daneben, wenn Änderungen da sind. Der Inhalt sind `RecordFields` statt `FormSection`, `FormRow` und `FormField` mit eigener Eingabe. Eine Eigenschaftenzeile ist `layout="chips"`, eine Nebenaktion wie Löschen steht in `secondaryActions`, passiver Inhalt neben dem Titel in `headerEnd`.
+5. **Seite zum Bearbeiten.** Eine Seite, die nur ein Formular ist, wird `FormPage` mit `sections` und `cancel`. Eine Seite, die einen Datensatz zeigt und bearbeitet, wird `RecordPage`. Ihre Speicherweise folgt `R-17`: ausdrücklich, wenn der Server je Speichern eine Version oder einen Historieneintrag schreibt oder mehrere Felder gemeinsam prüft, sonst je Feld.
+6. **Verlassen.** Eigene Abfragen vor dem Verlassen entfallen; `Form` fragt bei `beforeunload` und bei Klicks auf eigene Verweise. Navigation aus dem Code nimmt `useGuardedRouter` aus `@meimberg/ui/next` statt `useRouter`. Die Zurück-Taste des Browsers fragt nicht.
+
+Vorher und nachher an einem erfundenen Dialog. Vorher, v3:
+
+```tsx
+'use client'
+
+export function ProjectDialog({project, open, onOpenChange}: ProjectDialogProps) {
+  const [name, setName] = useState(project.name)
+  const [due, setDue] = useState<string | null>(project.due)
+  const [errors, setErrors] = useState<{name?: string}>({})
+  const [busy, setBusy] = useState(false)
+
+  async function save() {
+    const parsed = projectSchema.safeParse({name, due})
+    if (!parsed.success) {
+      setErrors({name: parsed.error.flatten().fieldErrors.name?.[0]})
+      return
+    }
+    setBusy(true)
+    try {
+      await updateProject(project.id, parsed.data)
+      onOpenChange(false)
+    } catch {
+      toast.error('Das Projekt ließ sich nicht speichern.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <FormDialog open={open} onOpenChange={onOpenChange} title="Projekt bearbeiten" submitLabel="Speichern" submitBusy={busy} onSubmit={save}>
+      <FormSection title="Allgemein">
+        <FormRow cols={2}>
+          <FormField label="Name" required error={errors.name}>
+            <TextField value={name} onChange={event => setName(event.target.value)} />
+          </FormField>
+          <FormField label="Fällig">
+            <DatePicker value={due} onChange={setDue} />
+          </FormField>
+        </FormRow>
+      </FormSection>
+    </FormDialog>
+  )
+}
+```
+
+Nachher, v4:
+
+```tsx
+// fields.ts, auch auf dem Server
+export const projectFields = defineFields<Project>([
+  {id: 'name', label: 'Name', type: 'text', editable: true},
+  {id: 'due', label: 'Fällig', type: 'date', editable: true},
+])
+export const projectSchema = z.object({name: z.string().min(1, 'Der Name fehlt.'), due: z.string().nullable()})
+
+// actions.ts
+'use server'
+
+export async function saveProject(id: string, input: unknown): Promise<FormSaveResult> {
+  try {
+    const parsed = await validateSchema(projectSchema, input)
+    if (!parsed.ok) return {ok: false, ...formErrorsFromIssues(parsed.issues)}
+    return {ok: true, record: await updateProject(id, parsed.value)}
+  } catch (error) {
+    return saveFailure(error, 'Das Projekt ließ sich nicht speichern.')
+  }
+}
+
+// project-dialog.tsx
+'use client'
+
+export function ProjectDialog({project, open, onOpenChange}: ProjectDialogProps) {
+  const form = useRecordForm({
+    fields: projectFields,
+    record: project,
+    recordKey: project.id,
+    schema: projectSchema,
+    save: {mode: 'explicit', submit: values => saveProject(project.id, values)},
+  })
+
+  return (
+    <FormDialog open={open} onOpenChange={onOpenChange} title="Projekt bearbeiten" form={form}>
+      <RecordFields fields={[{field: 'name', required: true}, {field: 'due', actions: ['now', 'clear']}]} columns={2} />
+    </FormDialog>
+  )
+}
+```
+
+Werte, Fehler, der Zustand des Speicherns, das Schließen nach dem Erfolg und die Abfrage bei Änderungen kommen aus `useRecordForm` und `FormDialog`. `required` am Platz ist nur die Markierung; ob ein Wert Pflicht ist, entscheidet das Schema.
+
+### Speichern je Feld mit einer Server-Aktion
+
+Eine Datensatzseite oder ein Detail, das je Feld speichert, ruft für jedes geänderte Feld eine Server-Aktion. Sie prüft mit denselben reinen Funktionen wie das Formular im Client und importiert sie aus `@meimberg/ui/collection`; der Einstieg enthält keine Komponenten und läuft auf dem Server.
+
+```ts
+'use server'
+
+import {formErrorsFor, formErrorsFromIssues, formValuesOf, saveFailure, validateSchema, type FormSaveResult} from '@meimberg/ui/collection'
+
+export async function saveProjectField(id: string, name: string, value: unknown): Promise<FormSaveResult> {
+  try {
+    const current = await loadProject(id)
+    const parsed = await validateSchema(projectSchema, {...formValuesOf(projectFields, current), [name]: value})
+    if (!parsed.ok) return {ok: false, ...formErrorsFor(formErrorsFromIssues(parsed.issues), name)}
+    return {ok: true, record: await updateProject(id, {[name]: value})}
+  } catch (error) {
+    return saveFailure(error, 'Das Feld ließ sich nicht speichern.')
+  }
+}
+```
+
+```tsx
+// project-record.tsx, Client
+const form = useRecordForm({
+  fields: projectFields,
+  record: project,
+  recordKey: project.id,
+  schema: projectSchema,
+  save: {mode: 'field', saveField: ({name, value}) => saveProjectField(project.id, name, value)},
+})
+
+<RecordPage form={form} identifier={project.key} title={project.name} titleField="name" sections={sections} properties={{fields: ['due']}} />
+```
+
+- **Ganzes Schema, ein Feld gemeldet.** Die Aktion prüft den Datensatz mit dem neuen Wert gegen das ganze Schema; `formErrorsFor` gibt nur die Fehler zurück, die das eine Feld betreffen.
+- **Antwort als Daten.** Eine Server-Aktion von Next verliert die Meldung eines Wurfs im Produktivbetrieb. `saveFailure(error, fallback)` macht daraus `{ok: false, message}`.
+- **Gespeicherter Datensatz zurück.** Mit `record` in der Antwort folgt das Formular dem Stand des Servers, etwa einem neu berechneten Feld.
+- **Was bearbeitet wird.** Datensatzseite und Detail bearbeiten nur Felder, deren Definition `editable` trägt.
+- **Kind-Zeilen.** Je Feld geht jede Änderung an `RecordRows` an `saveRow` und antwortet ebenso mit `FormSaveResult`.

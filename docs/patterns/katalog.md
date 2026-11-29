@@ -79,14 +79,14 @@ Zeigt eine Sammlung. Die Zonen stehen in dieser Reihenfolge von oben nach unten.
 | Zone | Inhalt | Ruhezustand | Stand in `@meimberg/ui` |
 | --- | --- | --- | --- |
 | Seitenkopf | Titel, Beschreibung, rechts die Anlegen-Aktion | sichtbar | `Page`, `PageHeader` |
-| Ansichtenleiste | Gespeicherte Ansichten als Tabs | sichtbar ab der zweiten Ansicht oder sobald der Zustand von der gespeicherten Ansicht abweicht | fehlt |
+| Ansichtenleiste | Gespeicherte Ansichten als Tabs | sichtbar ab der zweiten Ansicht oder sobald der Zustand von der gespeicherten Ansicht abweicht | `ViewTabs` |
 | Einstieg | Kennzahlen zur Sammlung | ausgeblendet, wenn leer | `ListPage` Slot `intro` |
-| Werkzeugleiste | Vier Gruppen in fester Reihenfolge: Filter, Anzeige, Suche, Aktionen | sichtbar | `FilterBar` Slots `filters`, `view`, `search`, `actions` |
+| Werkzeugleiste | Vier Gruppen in fester Reihenfolge: Filter, Anzeige, Suche, Aktionen | sichtbar | `Toolbar` mit `FilterMenu`, `DisplayMenu`, Suche und `toolbarActions` |
 | Filterzeile | Teil der Werkzeugleiste: aktive Filter als entfernbare Chips, soweit kein sichtbarer angehefteter Filter sie schon zeigt, dazu eine abweichende Sortierung | ausgeblendet, wenn leer | `FilterBar` Slot `below` |
 | Inhalt | Die Sammlung in einer Ansichtsart | sichtbar | `DataTable`, `TileGrid` |
-| Auswahlleiste | Anzahl der gewählten Datensätze und Sammelaktionen | nur bei Auswahl | fehlt, `SelectedItemsBar` ist eine Chip-Leiste |
-| Fuß | Anzahl, Summen, Blättern oder Nachladen | sichtbar | fehlt |
-| Seitenleiste | Auswertung der Sammlung nach Merkmalen | eingeklappt | fehlt |
+| Auswahlleiste | Anzahl der gewählten Datensätze und Sammelaktionen | nur bei Auswahl | `BulkActionBar` |
+| Fuß | Anzahl, Summen, Blättern oder Nachladen | sichtbar | `ListFooter`; in der Tabelle stehen die Summen unter den Spalten |
+| Seitenleiste | Auswertung der Sammlung nach Merkmalen | eingeklappt | `ListAside` mit `CollectionBreakdown`, Schalter in der Werkzeugleiste |
 
 **Variante Auswertung:** Eine Liste mit vielen Zahlenspalten und Summen bleibt `ST-01`. Sie nutzt `AA-01 Tabelle` in der dichten Stufe, siehe `R-13 Breite Tabellen` und `R-22 Dichte`.
 
@@ -96,14 +96,14 @@ Wie `ST-01`, dazu ein Detailbereich neben der Liste. Die Liste bleibt sichtbar u
 
 | Zone | Inhalt | Stand in `@meimberg/ui` |
 | --- | --- | --- |
-| Alle Zonen aus `ST-01` | unverändert | siehe oben |
-| Detail | Der gewählte Datensatz als Seitenbereich, auf schmalen Bildschirmen als Blatt von der Seite | `ui/sheet`, `DetailDialogWrapper` als Dialog |
+| Alle Zonen aus `ST-01` | unverändert | `ListDetailPage` mit den Zonen von `ListPage` |
+| Detail | Der gewählte Datensatz als Seitenbereich, auf schmalen Bildschirmen als Blatt von der Seite | `DetailPanel` in `ListDetailPage`: neben der Liste, schmal oder neben zu wenig Listenbreite als Blatt; geöffneter Eintrag als `?open=` über `useUrlDetail` |
 
-**Überlauf:** Braucht das Detail mehr als die Schwelle aus „Seitentyp wählen", öffnet es als `ST-03 Datensatzseite`. Der Detailbereich bietet dafür eine Aktion „Vollständig öffnen".
+**Überlauf:** Braucht das Detail mehr als die Schwelle aus „Seitentyp wählen", öffnet es als `ST-03 Datensatzseite`. Der Detailbereich bietet dafür eine Aktion „Vollständig öffnen" (`fullHref` oder `onOpenFull`).
 
 **Mehrfachauswahl:** Sind mehrere Datensätze gewählt, zeigt das Detail einen Hinweis und keine Felder.
 
-**Variante Abarbeiten:** Eine Eingangsliste, deren Einträge einzeln entschieden werden, ist `ST-02` mit Aktionen am Detail, etwa Annehmen, Ablehnen, Zurückstellen. Nach der Aktion springt die Auswahl zum nächsten Eintrag. Jede Aktion hat ein Kürzel.
+**Variante Abarbeiten:** Eine Eingangsliste, deren Einträge einzeln entschieden werden, ist `ST-02` mit Aktionen am Detail, etwa Annehmen, Ablehnen, Zurückstellen. Nach der Aktion springt die Auswahl zum nächsten Eintrag (`workThrough`). Jede Aktion hat ein Kürzel.
 
 ### ST-03 Datensatzseite
 
@@ -111,11 +111,11 @@ Zeigt einen Datensatz vollständig.
 
 | Zone | Inhalt | Stand in `@meimberg/ui` |
 | --- | --- | --- |
-| Datensatzkopf | Kennung, Titel, Status als Anzeige, Aktionen, Blättern im Listenkontext | `PageHeader` mit `leading`, `meta`, Aktionen |
-| Kennzahlen | Wenige Kacheln zum Datensatz, nur wenn er selbst etwas zusammenfasst | `KpiTile` |
-| Hauptbereich | Inhalt in Abschnitten, etwa Beschreibung, Felder nach Thema, Kind-Sammlungen | `EditableSection`, `DetailField`; Tabs fehlen |
-| Eigenschaftenspalte | Kurze Felder, die den Datensatz einordnen: Status, Zuständige, Termine, Verknüpfungen | fehlt als Zone |
-| Verlauf | Mitteilungen und Änderungen in zeitlicher Folge | fehlt |
+| Datensatzkopf | Kennung, Titel, Status als Anzeige, Aktionen, Blättern im Listenkontext | `RecordPage` mit `identifier`, `title`, `status`, `actions`, `paging` und `back`; mit `titleField` ist der Titel ein Feld |
+| Kennzahlen | Wenige Kacheln zum Datensatz, nur wenn er selbst etwas zusammenfasst | `RecordPage` `kpis` mit `KpiTile` |
+| Hauptbereich | Inhalt in Abschnitten, etwa Beschreibung, Felder nach Thema, Kind-Sammlungen | `RecordPage` `sections`: Felder als `RecordFields`, eigener Inhalt, Kind-Sammlung als `CollectionSection` oder `RecordRows`, angeheftete Aktion als `ActionInputForm`; Tabs ab dem achten Abschnitt |
+| Eigenschaftenspalte | Kurze Felder, die den Datensatz einordnen: Status, Zuständige, Termine, Verknüpfungen | `RecordPage` `properties`, schmal unter dem Hauptbereich |
+| Verlauf | Mitteilungen und Änderungen in zeitlicher Folge | `RecordPage` `history` mit `RecordHistory` |
 
 **Überlauf:** Bis sieben Abschnitte stehen untereinander. Ab dem achten werden sie in Tabs gruppiert, siehe `R-16 Abschnitte der Datensatzseite`.
 
@@ -125,10 +125,10 @@ Legt einen Datensatz an oder ändert ihn in einem Zug.
 
 | Form | Wann | Stand in `@meimberg/ui` |
 | --- | --- | --- |
-| Dialog | Wenige Felder, kein Seitenwechsel nötig | `FormDialog`, `FormSection`, `FormRow`, `FormField`, `FormActions` |
-| Seite | Viele Felder, Kind-Zeilen wie Positionen, oder ein Vorgang, der Zeit braucht | fehlt |
+| Dialog | Wenige Felder, kein Seitenwechsel nötig | `FormDialog` mit `form` aus `useRecordForm`, Felder als `RecordFields`; ohne `form` gesteuert mit `FormSection`, `FormRow`, `FormField`, `FormActions` |
+| Seite | Viele Felder, Kind-Zeilen wie Positionen, oder ein Vorgang, der Zeit braucht | `FormPage` mit Abschnitten, Kind-Zeilen als `RecordRows` |
 
-**Speichern:** Ein Formular speichert ausdrücklich, siehe `R-17 Speichern`. Ungespeicherte Änderungen werden beim Verlassen abgefragt.
+**Speichern:** Ein Formular speichert ausdrücklich, siehe `R-17 Speichern`. Ungespeicherte Änderungen werden beim Verlassen abgefragt. `FormPage` und `FormDialog` bringen Fehlerübersicht (`FormErrorSummary`), Fuß mit Speichern und Abbrechen und die Abfrage selbst mit.
 
 **Variante Sofort anlegen:** Hat ein Datensatz keine Pflichtfelder außer dem Titel, wird er ohne Formular angelegt und öffnet als Detail oder als `ST-03 Datensatzseite`. Die weitere Eingabe folgt dann den Regeln der Datensatzseite.
 
@@ -197,18 +197,18 @@ Eine Sammlung hat eine oder mehrere Ansichtsarten. Der Wechsel steht in der Grup
 | `R-13` | **Breite Tabellen.** Die erste Spalte mit Kennung und Titel bleibt stehen, der Rest scrollt innerhalb der Tabelle. Welche Spalten sichtbar sind, legt das Anzeige-Menü fest. | Auftragsliste der Bestandsanwendung; dort auch „Spalten" im Filterpanel. |
 | `R-14` | **Zahlen und Einheiten.** Dauer, Währung und Prozent haben je ein festes Format und stehen rechtsbündig. Eine Färbung nach Schwellen nutzt die Töne des Design-Systems. | Auftragsliste der Bestandsanwendung: Stunden, Euro, Quoten in Rot und Grün. |
 | `R-31` | **Bearbeiten in der Zelle.** In `AA-01 Tabelle` ist eine Zelle direkt bearbeitbar, wenn der Datensatz je Feld speichert, siehe `R-17 Speichern`. Felder mit Abhängigkeiten oder Pflichtprüfung über mehrere Felder öffnen stattdessen das Detail. | Twenty bearbeitet in der Tabellenzelle; die Bestandsanwendung bearbeitet nur in der Maske. |
-| `R-15` | **Blättern im Listenkontext.** Wer aus einer Liste einen Datensatz öffnet, kann zum vorigen und nächsten wechseln und sieht die Position. Zurück führt in die Liste mit unverändertem Zustand. | Linear „6 / 49". |
+| `R-15` | **Blättern im Listenkontext.** Wer aus einer Liste einen Datensatz öffnet, kann zum vorigen und nächsten wechseln und sieht die Position. Zurück führt in die Liste mit unverändertem Zustand. | Linear „6 / 49". In `@meimberg/ui`: `recordPaging` mit `orderRows` für die Reihenfolge der Liste, `paging` und `back` an `RecordPage`, J und K blättern. |
 
 ### Datensatz und Formular
 
 | Kennung | Regel | Beleg |
 | --- | --- | --- |
-| `R-16` | **Abschnitte der Datensatzseite.** Felder stehen in benannten Abschnitten. Kurze, einordnende Felder gehören in die Eigenschaftenspalte, alles andere in den Hauptbereich. Bis sieben Abschnitte stehen untereinander, ab dem achten werden sie in Tabs gruppiert. | Das Ticket der Bestandsanwendung hat sieben Panels; Linear hat eine Eigenschaftenspalte. |
-| `R-17` | **Speichern.** Ein Datensatz speichert auf eine von zwei Arten: je Feld sofort, mit Fehler am Feld, oder ausdrücklich als Ganzes, mit Speichern und Verwerfen. Die Art gehört zum Datensatz und nicht zum Seitentyp. Ausdrücklich speichert ein Datensatz, dessen Server je Speichern eine Version oder einen Historieneintrag schreibt oder mehrere Felder gemeinsam prüft. Die Datensatzseite kann beides, das Detail aus `ST-02` speichert wie die Datensatzseite desselben Datensatzes, das Formular speichert immer ausdrücklich. Eine Seite mischt beides nicht. Ungespeicherte Änderungen werden beim Verlassen abgefragt. | Linear speichert je Eigenschaft; die Bestandsanwendung speichert den ganzen Datensatz und schreibt dabei Version und Historie. |
-| `R-18` | **Aktion mit Eingabe.** Ein Vorgang am Datensatz, der Eingaben braucht, öffnet ein kleines Formular aus dem Datensatzkopf. Wird er ständig gebraucht, darf er als Abschnitt angeheftet sein. | Bestandsanwendung: „Workflow" mit Mitteilung und „Buchen". |
-| `R-19` | **Feld mit Schnellaktionen.** Ein Feld hat einen festen Platz für höchstens zwei Aktionen am rechten Rand, weitere im Menü. | Bestandsanwendung: Deadline mit drei Icons, Release und Auftragsposition mit je einem. |
-| `R-20` | **Kind-Sammlungen.** Eine verknüpfte Sammlung erscheint als Abschnitt mit einer verkleinerten `ST-01 Liste` ohne Ansichtenleiste und Einstieg; eine Werkzeugleiste hat sie nur, wenn sie gefiltert werden muss. Gehören die Zeilen zum Datensatz selbst, etwa Positionen eines Auftrags, sind sie in der Tabelle bearbeitbar und speichern wie ihr Datensatz nach `R-17`: je Zeile sofort oder mit dem Datensatz. | Die Bestandsanwendung bettet in etwa 25 Masken Unterlisten ein, etwa Positionen im Auftrag. |
-| `R-27` | **Abhängige Felder.** Ein Feld, dessen Werte von einem anderen abhängen, ist gesperrt, bis das andere gesetzt ist. Ändert sich das andere, wird der Wert geprüft und bei Ungültigkeit geleert, mit Hinweis am Feld. | Die Bestandsanwendung lädt Felder und Panels bei Änderung neu. |
+| `R-16` | **Abschnitte der Datensatzseite.** Felder stehen in benannten Abschnitten. Kurze, einordnende Felder gehören in die Eigenschaftenspalte, alles andere in den Hauptbereich. Bis sieben Abschnitte stehen untereinander, ab dem achten werden sie in Tabs gruppiert. | Das Ticket der Bestandsanwendung hat sieben Panels; Linear hat eine Eigenschaftenspalte. In `@meimberg/ui`: `RecordPage` mit `sections` und `properties`; die Tabs rechnet `recordSectionLayout`. |
+| `R-17` | **Speichern.** Ein Datensatz speichert auf eine von zwei Arten: je Feld sofort, mit Fehler am Feld, oder ausdrücklich als Ganzes, mit Speichern und Verwerfen. Die Art gehört zum Datensatz und nicht zum Seitentyp. Ausdrücklich speichert ein Datensatz, dessen Server je Speichern eine Version oder einen Historieneintrag schreibt oder mehrere Felder gemeinsam prüft. Die Datensatzseite kann beides, das Detail aus `ST-02` speichert wie die Datensatzseite desselben Datensatzes, das Formular speichert immer ausdrücklich. Eine Seite mischt beides nicht. Ungespeicherte Änderungen werden beim Verlassen abgefragt. | Linear speichert je Eigenschaft; die Bestandsanwendung speichert den ganzen Datensatz und schreibt dabei Version und Historie. In `@meimberg/ui`: `useRecordForm` mit `save.mode` `field` oder `explicit`; ausdrücklich mit `SaveBar` und `FormErrorSummary`, die Abfrage beim Verlassen über `Form`. |
+| `R-18` | **Aktion mit Eingabe.** Ein Vorgang am Datensatz, der Eingaben braucht, öffnet ein kleines Formular aus dem Datensatzkopf. Wird er ständig gebraucht, darf er als Abschnitt angeheftet sein. | Bestandsanwendung: „Workflow" mit Mitteilung und „Buchen". In `@meimberg/ui`: `Action.input` mit `actionInput`, geöffnet als `ActionInputDialog` von jeder Stelle, die Aktionen zeigt, angeheftet als `ActionInputForm`. |
+| `R-19` | **Feld mit Schnellaktionen.** Ein Feld hat einen festen Platz für höchstens zwei Aktionen am rechten Rand, weitere im Menü. | Bestandsanwendung: Deadline mit drei Icons, Release und Auftragsposition mit je einem. In `@meimberg/ui`: `FieldPlacement.actions` lässt höchstens zwei zu, mitgeliefert `clear` und `now`, weitere in `menuActions`. |
+| `R-20` | **Kind-Sammlungen.** Eine verknüpfte Sammlung erscheint als Abschnitt mit einer verkleinerten `ST-01 Liste` ohne Ansichtenleiste und Einstieg; eine Werkzeugleiste hat sie nur, wenn sie gefiltert werden muss. Gehören die Zeilen zum Datensatz selbst, etwa Positionen eines Auftrags, sind sie in der Tabelle bearbeitbar und speichern wie ihr Datensatz nach `R-17`: je Zeile sofort oder mit dem Datensatz. | Die Bestandsanwendung bettet in etwa 25 Masken Unterlisten ein, etwa Positionen im Auftrag. In `@meimberg/ui`: `CollectionSection` für verknüpfte Sammlungen, `RecordRows` für eigene Zeilen mit Summen im Fuß, in beiden Speicherweisen. |
+| `R-27` | **Abhängige Felder.** Ein Feld, dessen Werte von einem anderen abhängen, ist gesperrt, bis das andere gesetzt ist. Ändert sich das andere, wird der Wert geprüft und bei Ungültigkeit geleert, mit Hinweis am Feld. | Die Bestandsanwendung lädt Felder und Panels bei Änderung neu. In `@meimberg/ui`: `dependsOn` mit `optionsFor` und `isValidFor` an der Felddefinition, Hinweis am geleerten Feld; `resolveDependentChange` rechnet dasselbe ohne React. |
 
 ### Querschnitt
 
@@ -224,8 +224,8 @@ Eine Sammlung hat eine oder mehrere Ansichtsarten. Der Wechsel steht in der Grup
 
 ## Wie der Katalog durchgesetzt wird
 
-- **Slots statt freier Kinder.** Ein Seitentyp ist eine Komponente mit festen Slots je Zone. `ListPage` und `FilterBar` arbeiten seit v3.0.0 so.
-- **Lint-Regeln.** Was eine Regel verbietet, meldet `@meimberg/ui/eslint`, etwa eine zweite `FilterBar` für dieselbe Sammlung.
+- **Slots statt freier Kinder.** Ein Seitentyp ist eine Komponente mit festen Zonen. `ListPage`, `ListDetailPage`, `RecordPage` und `FormPage` arbeiten so; `Page` behält freien Inhalt für Übersicht und Inhaltsseite.
+- **Lint-Regeln.** Was eine Regel verbietet, meldet `@meimberg/ui/eslint`, etwa freie Slots an einer Listenseite oder eine Sammlung ohne Liste.
 - **Ausnahmen sind sichtbar.** Eine Maske, die keinen Seitentyp trifft, nutzt `ST-07 Arbeitsfläche` und steht im Abgleich der Anwendung.
 
 ## Quellen
