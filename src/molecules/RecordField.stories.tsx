@@ -6,7 +6,7 @@ import {formatPercent} from '../lib/format'
 import {defineFields, type FieldOption} from '../lib/fields'
 import type {FieldAction, FormSaveResult} from '../lib/form'
 import type {RecordSave} from '../lib/record-components'
-import {Plus} from '../particles/icons'
+import {Bot, Check, Cog, Factory, Plus} from '../particles/icons'
 import {Form} from './Form'
 import {FormErrorSummary} from './FormErrorSummary'
 import {RecordField} from './RecordField'
@@ -316,5 +316,228 @@ export const SuffixBreaksWithValue: Story = {
         <RecordField name="minutes" mode="read" />
       </div>
     </BookingForm>
+  ),
+}
+
+// --- Fields an app migrating onto the library needed -------------------------------------------------------------
+
+interface Machine {
+  id: string
+  name: string
+  kind: string | null
+  site: string | null
+  line: string | null
+  station: string | null
+  shift: string | null
+  token: string
+  tint: string | null
+  weight: number | null
+  note: string
+  mounting: string | null
+  bolts: string
+  bay: string
+  remarks: string
+}
+
+const KINDS: FieldOption[] = [
+  {value: 'press', label: 'Press', icon: Factory, description: 'Forms sheet metal'},
+  {value: 'lathe', label: 'Lathe', icon: Cog, description: 'Turns round parts'},
+  {value: 'robot', label: 'Robot', icon: Bot, description: 'Welds and handles'},
+]
+
+const SITES: FieldOption[] = ['North hall', 'South hall', 'Paint shop', 'Assembly', 'Warehouse', 'Test bay', 'Tool room', 'Logistics', 'Office wing'].map(
+  (label, index) => ({value: `s${index + 1}`, label}),
+)
+
+const STATIONS: Record<string, FieldOption[]> = {
+  s1: [{value: 'n1', label: 'Station N1'}, {value: 'n2', label: 'Station N2'}],
+  s2: [{value: 'm1', label: 'Station M1'}],
+}
+
+/** Loads the lines of a site after a moment, as a server would. */
+async function loadLines(context: Record<string, unknown>): Promise<FieldOption[]> {
+  await new Promise(resolve => setTimeout(resolve, 600))
+  const site = SITES.find(option => option.value === context.site)
+  return site === undefined ? [] : [1, 2, 3].map(index => ({value: `${String(context.site)}-l${index}`, label: `${site.label} · line ${index}`}))
+}
+
+const machineFields = defineFields<Machine>([
+  {id: 'name', label: 'Name', type: 'text', editable: true},
+  {id: 'kind', label: 'Kind', type: 'select', editable: true, options: KINDS},
+  {id: 'site', label: 'Site', type: 'select', editable: true, options: SITES},
+  {id: 'line', label: 'Line', type: 'select', editable: true, dependsOn: 'site', options: [], loadOptionsFor: loadLines},
+  {id: 'station', label: 'Station', type: 'select', editable: true, dependsOn: 'site', selectOnlyOption: true, options: Object.values(STATIONS).flat(), optionsFor: context => STATIONS[String(context.site)] ?? []},
+  {id: 'shift', label: 'Shift', type: 'select', editable: true, input: 'segmented', options: [{value: 'early', label: 'Early'}, {value: 'late', label: 'Late'}, {value: 'night', label: 'Night'}]},
+  {id: 'token', label: 'Access token', type: 'text', editable: true, secret: true},
+  {id: 'tint', label: 'Colour', type: 'color', editable: true, fallback: '#2f6f8f'},
+  {id: 'weight', label: 'Weight', type: 'number', editable: true, input: 'rating', showValue: true},
+  {id: 'note', label: 'Note', type: 'text', editable: true, multiline: {min: 2, max: 8}},
+  {id: 'mounting', label: 'Mounting', type: 'select', editable: true, options: [{value: 'floor', label: 'Floor'}, {value: 'wall', label: 'Wall'}]},
+  {id: 'bolts', label: 'Floor bolts', type: 'text', editable: true, visibleWhen: values => values.mounting === 'floor'},
+  {id: 'bay', label: 'Wall bay', type: 'text', editable: true, visibleWhen: values => values.mounting === 'wall'},
+  {id: 'remarks', label: 'Remarks', type: 'richText', editable: true},
+])
+
+const machine: Machine = {
+  id: 'M-7',
+  name: 'Press 7',
+  kind: 'press',
+  site: 's1',
+  line: null,
+  station: null,
+  shift: null,
+  token: 'mw-4f7a1c',
+  tint: null,
+  weight: 3,
+  note: 'Serviced in spring.',
+  mounting: 'floor',
+  bolts: 'M16, eight',
+  bay: '',
+  remarks: '',
+}
+
+const machineSchema = z.object({
+  name: z.string().trim().min(1, 'Enter a name'),
+  bolts: z.string().min(1, 'Name the bolts').optional(),
+  bay: z.string().min(1, 'Name the bay').optional(),
+})
+
+function MachineForm({children}: {children: ReactNode}) {
+  const form = useRecordForm<Machine, Record<string, unknown>>({
+    fields: machineFields,
+    record: machine,
+    recordKey: machine.id,
+    schema: machineSchema as never,
+    save: {mode: 'explicit', submit: () => ({ok: true})},
+  })
+  return (
+    <Form form={form} className="flex max-w-xl flex-col gap-4">
+      <FormErrorSummary />
+      {children}
+      <SaveBar position="static" />
+    </Form>
+  )
+}
+
+/** Gap 110: an option carries an icon and a second line; a list of more than seven options takes a search. */
+export const OptionsWithIconsAndSearch: Story = {
+  name: 'Options with icons and search',
+  render: () => (
+    <MachineForm>
+      <RecordFields fields={['kind', 'site']} />
+    </MachineForm>
+  ),
+}
+
+/** Gap 127: the lines load for the chosen site; the input shows loading, an empty answer and an error with retry. */
+export const OptionsLoadedForAnotherField: Story = {
+  name: 'Options loaded for another field',
+  render: () => (
+    <MachineForm>
+      <RecordFields fields={['site', 'line']} />
+    </MachineForm>
+  ),
+}
+
+/** Gap 119: a site with a single station chooses it once the site changes. */
+export const OnlyOptionChosen: Story = {
+  name: 'Only option chosen',
+  render: () => (
+    <MachineForm>
+      <RecordFields fields={['site', 'station']} />
+    </MachineForm>
+  ),
+}
+
+/** Gap 128: a select as segments; without a value no segment is chosen. */
+export const Segments: Story = {
+  render: () => (
+    <MachineForm>
+      <RecordFields fields={['shift']} />
+    </MachineForm>
+  ),
+}
+
+/** Gaps 122, 123, 117, 115: a secret, a colour with its fallback, a rating with its value, a text area that grows. */
+export const SecretColourRatingGrowingText: Story = {
+  name: 'Secret, colour, rating value, growing text',
+  render: () => (
+    <MachineForm>
+      <RecordFields fields={['token', 'tint', 'weight', 'note']} />
+      <RecordFields fields={[{field: 'token', readOnly: true, label: 'Token as it reads'}]} />
+    </MachineForm>
+  ),
+}
+
+/** Gaps 120, 129: a field locked with its reason, and an element inside the input. */
+export const LockedAndTrailing: Story = {
+  name: 'Locked with reason, element in the input',
+  render: () => (
+    <MachineForm>
+      <RecordFields
+        fields={[
+          {field: 'name', trailing: <Check aria-label="Checked" className="size-4 text-success-text" />},
+          {field: 'shift', disabled: 'The plant plans shifts centrally.'},
+        ]}
+      />
+    </MachineForm>
+  ),
+}
+
+/** Gap 125: the fields of the mounting stand only for it; the schema neither sees nor sends the hidden one. */
+export const FieldsUnderACondition: Story = {
+  name: 'Fields under a condition',
+  render: () => (
+    <MachineForm>
+      <RecordFields fields={['mounting', 'bolts', 'bay']} />
+    </MachineForm>
+  ),
+}
+
+/** Gap 111: a chip row with the app's editor as one chip and the app's display in another. */
+export const ChipsWithEditorAndDisplay: Story = {
+  name: 'Chips with editor and display',
+  render: () => (
+    <MachineForm>
+      <RecordFields
+        layout="chips"
+        fields={[
+          {
+            field: 'kind',
+            display: ({value}) => {
+              const option = KINDS.find(entry => entry.value === value)
+              return <span className="font-medium">{option?.label ?? String(value)} (own display)</span>
+            },
+          },
+          {
+            field: 'shift',
+            editor: ({value, onChange, onCommit, disabled}) => (
+              <button
+                type="button"
+                disabled={disabled}
+                className="rounded-full border border-border px-2.5 py-1 caption"
+                onClick={() => {
+                  onChange(value === 'night' ? 'early' : 'night')
+                  onCommit()
+                }}
+              >
+                Shift: {String(value ?? 'none')}
+              </button>
+            ),
+          },
+        ]}
+      />
+    </MachineForm>
+  ),
+}
+
+/** Gaps 130, 113: the hint of a dependent field names the place's label; formatted text reads its placeholder. */
+export const PlacedLabelsAndEmptyText: Story = {
+  name: 'Placed labels and empty text',
+  render: () => (
+    <MachineForm>
+      <RecordFields title="Placement" fields={[{field: 'site', label: 'Plant area'}, 'station']} />
+      <RecordFields fields={[{field: 'remarks', readOnly: true, placeholder: 'Add remarks…'}]} />
+    </MachineForm>
   ),
 }

@@ -15,7 +15,7 @@ import {FieldCell, TONE_TEXT} from './cells'
 import {GridCell, type GridEditing} from './GridCell'
 import {groupContextOf} from './group-label'
 import {rowCountLabel, type DataTableLabels} from './labels'
-import type {GroupItem, RowItem} from './list-model'
+import type {GroupItem, HintItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
 import {useCoarsePointer} from './use-coarse-pointer'
 import {summaryCells, type SummaryCell} from './summary'
@@ -379,6 +379,24 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
           sticky: null,
         }),
       )}
+    </tr>
+  )
+}
+
+/** The hint of an expanded group without rows (`groupEmpty`), over the width of the table; it takes no focus. */
+export function HintRow<Row extends object>({item, index, measureRef, ctx}: ItemRowProps & {item: HintItem<Row>; ctx: RowContext<Row>}) {
+  const {model, props} = ctx
+  const field = model.groupField
+  if (field === null || props.groupEmpty === undefined) return null
+  const content = props.groupEmpty(groupContextOf(field, item.group, ctx.format, model.labels.noValue))
+  return (
+    <tr ref={measureRef} data-index={index} data-slot="group-empty" aria-rowindex={index + ROW_INDEX_OFFSET}>
+      <td colSpan={model.columnViews.length} className="h-row border-b px-cell-x py-2 align-middle">
+        {/* The hint stays at the start of the visible width while the columns scroll sideways. */}
+        <div className="body-sm sticky w-fit max-w-full text-muted-foreground" style={{left: 'var(--density-cell-padding-x)'}}>
+          {content}
+        </div>
+      </td>
     </tr>
   )
 }

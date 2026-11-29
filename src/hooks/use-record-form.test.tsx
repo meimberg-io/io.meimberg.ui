@@ -102,7 +102,7 @@ describe('useRecordForm', () => {
     expect(result.current.dirty).toBe(true)
   })
 
-  it('takes another record object only while it holds no changes', () => {
+  it('takes another record object whole without changes, and into the untouched fields while it holds some', () => {
     const {result, rerender} = setup({save: {mode: 'explicit', submit: () => undefined}})
     const refreshed = {...order, spent: 300}
     rerender({record: refreshed})
@@ -112,7 +112,7 @@ describe('useRecordForm', () => {
     const again = {...refreshed, spent: 400}
     rerender({record: again})
     expect(result.current.methods.getValues('title')).toBe('Draft')
-    expect(result.current.methods.getValues('spent')).toBe(300)
+    expect(result.current.methods.getValues('spent')).toBe(400)
     expect(result.current.record).toBe(again)
   })
 

@@ -38,6 +38,7 @@ export function editorKindOf<Row>(field: FieldDefinition<Row>): EditorKind | nul
     case 'dateRange':
     case 'richText':
     case 'files':
+    case 'color':
       return null
   }
 }

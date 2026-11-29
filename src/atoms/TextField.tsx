@@ -10,7 +10,7 @@
 // CSS-Cascade-Fight gegen `pl-9` / `pr-9` nicht mehr stattfindet.
 // Konsumenten geben nur den Inhalt, die Geometrie regelt der Primitive.
 
-import {forwardRef} from 'react'
+import {forwardRef, useCallback, useLayoutEffect, useRef} from 'react'
 import type {InputHTMLAttributes, ReactNode, TextareaHTMLAttributes} from 'react'
 import {cn} from '../lib/cn'
 import {useFormFieldId} from '../molecules/FormField'
@@ -26,7 +26,14 @@ type CommonProps = {
 }
 
 type InputProps = InputHTMLAttributes<HTMLInputElement> & CommonProps & {as?: 'input'}
-type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {as: 'textarea'}
+type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  as: 'textarea'
+  /**
+   * The text area grows with its text from `rows` up to `maxRows` rows, then it scrolls. Without it the text area
+   * keeps `rows`.
+   */
+  maxRows?: number
+}
 
 export type TextFieldProps = InputProps | TextareaProps
 
@@ -53,7 +60,10 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
     // `<label htmlFor>` auch auto-matched.
     const contextId = useFormFieldId()
     if (isTextarea(props)) {
-      const {className, id: ownId, ...rest} = stripAs(props)
+      const {className, id: ownId, maxRows, ...rest} = stripAs(props)
+      if (maxRows !== undefined) {
+        return <GrowingTextArea {...rest} ref={ref as React.Ref<HTMLTextAreaElement>} id={ownId ?? contextId} maxRows={maxRows} className={cn('field-shell focus-ring', FIELD_INVALID_CLASS, className)} />
+      }
       return (
         <textarea
           ref={ref as React.Ref<HTMLTextAreaElement>}
@@ -118,3 +128,47 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
     )
   },
 )
+
+type GrowingTextAreaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {maxRows: number; ref: React.Ref<HTMLTextAreaElement>}
+
+/** The height the text takes, between `rows` and `maxRows` lines plus padding and border. */
+function fitHeight(element: HTMLTextAreaElement, minRows: number, maxRows: number) {
+  const style = getComputedStyle(element)
+  const line = Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) * 1.5 || 20
+  const frame =
+    Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom) + Number.parseFloat(style.borderTopWidth) + Number.parseFloat(style.borderBottomWidth)
+  element.style.height = 'auto'
+  const content = element.scrollHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom)
+  const lines = Math.min(maxRows, Math.max(minRows, Math.ceil((content - 1) / line)))
+  element.style.height = `${lines * line + frame}px`
+  element.style.overflowY = content > maxRows * line + 1 ? 'auto' : 'hidden'
+}
+
+function GrowingTextArea({maxRows, rows = 3, ref, onChange, value, style, ...rest}: GrowingTextAreaProps) {
+  const own = useRef<HTMLTextAreaElement | null>(null)
+  const setRef = useCallback(
+    (element: HTMLTextAreaElement | null) => {
+      own.current = element
+      if (typeof ref === 'function') ref(element)
+      else if (ref !== null && ref !== undefined) (ref as React.RefObject<HTMLTextAreaElement | null>).current = element
+    },
+    [ref],
+  )
+  useLayoutEffect(() => {
+    if (own.current !== null) fitHeight(own.current, rows, Math.max(rows, maxRows))
+  }, [value, rows, maxRows])
+  return (
+    <textarea
+      ref={setRef}
+      rows={rows}
+      value={value}
+      data-grows=""
+      style={{resize: 'none', ...style}}
+      onChange={event => {
+        fitHeight(event.currentTarget, rows, Math.max(rows, maxRows))
+        onChange?.(event)
+      }}
+      {...rest}
+    />
+  )
+}

@@ -6,7 +6,9 @@ import type {ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {requestRowActions} from '../internal/record-list/story-parts'
 import {CollectionTable} from './CollectionTable'
-import {StoryCollection, serviceRequests, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
+import {format, subDays} from 'date-fns'
+import {defineFields} from '../lib/fields'
+import {STORY_TODAY, StoryCollection, serviceRequestFields, serviceRequests, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
 const meta: Meta<typeof CollectionTable> = {
   title: '04 Organisms/CollectionTable',
@@ -96,4 +98,47 @@ export const FillsWithFewRows: Story = {
 // The collection pages in the client: the table shows one page, group headers and summary row speak for every page.
 export const OnePageOfAPagingCollection: Story = {
   render: () => <Table collection={{rows: serviceRequests, pageSize: 8, initialPage: 2, initialState: {grouping: 'status'}}} />,
+}
+
+/** The story fields with the day a request came in, grouped by its age against the story's today. */
+const receivedFields = defineFields<ServiceRequest>([
+  ...serviceRequestFields.filter(field => field.id === 'id' || field.id === 'title' || field.id === 'status'),
+  {
+    id: 'received',
+    label: 'Received',
+    type: 'date',
+    groupBy: 'age',
+    value: row => format(subDays(STORY_TODAY, (Number(row.id.slice(3)) * 3) % 17), 'yyyy-MM-dd'),
+  },
+])
+
+// `groupBy: 'age'`: today, yesterday, earlier this week and older; sorted newest first, today leads.
+export const GroupedByAge: Story = {
+  render: () => <Table collection={{fields: receivedFields, initialState: {grouping: 'received', sort: [{field: 'received', direction: 'desc'}]}}} />,
+}
+
+// Grouped by status, every status stands, also one no request has; an empty group says so in a row of its own.
+export const GroupsWithoutRows: Story = {
+  render: () => (
+    <Table
+      alwaysGroups
+      groupEmpty={({label}) => `No request is ${label.toLowerCase()} at the moment.`}
+      collection={{rows: FIRST_ROWS.filter(request => request.status !== 'waiting'), initialState: {grouping: 'status'}}}
+    />
+  ),
+}
+
+// The collection holds no request at all: `emptyAll` stands in place of "No matches".
+export const NothingThere: Story = {
+  render: () => (
+    <Table
+      collection={{rows: []}}
+      emptyAll={
+        <div className="py-10 text-center">
+          <p className="font-medium">No requests yet</p>
+          <p className="body-sm text-muted-foreground">Requests arrive by mail to the service desk.</p>
+        </div>
+      }
+    />
+  ),
 }

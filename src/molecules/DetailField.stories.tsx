@@ -69,3 +69,15 @@ export const Stack: Story = {
     </div>
   ),
 }
+
+/** Gap 116: the label column of `DetailField` is the one of an inline `RecordField`; narrower than 28rem it stacks. */
+export const Narrow: Story = {
+  name: 'Narrow place',
+  render: () => (
+    <div className="w-64">
+      <DetailField label="Service" align="center">
+        <span className="body-sm">Cloud storage</span>
+      </DetailField>
+    </div>
+  ),
+}

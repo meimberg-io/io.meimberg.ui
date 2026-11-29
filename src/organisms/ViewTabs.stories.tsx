@@ -1,6 +1,7 @@
 // The view bar of a list page. All stories share the invented service
 // requests of collection-story-data.
 
+import {useState} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {userEvent, within} from 'storybook/test'
 import {serviceRequestUserViews, serviceRequestViews, StoryCollection, type StoryCollectionOptions} from './collection-story-data'
@@ -111,5 +112,19 @@ export const OverflowWithCounts: Story = {
   render: () => <Bar width={420} initialView="due-this-week" viewCounts initialUserViews={serviceRequestUserViews} />,
   play: async ({canvasElement}) => {
     await userEvent.click(within(canvasElement).getByRole('button', {name: 'More'}))
+  },
+}
+
+/** The views with a default the user chose; "Default view" in the menu of the active tab moves it. */
+function WithUserDefault() {
+  const [userDefaultView, setUserDefaultView] = useState<string | null>('open')
+  return <Bar initialView="open" userDefaultView={userDefaultView} onUserDefaultViewChange={setUserDefaultView} />
+}
+
+/** With a place to store the user's default view, the active tab of every view opens a menu with "Default view", checked on the default. */
+export const DefaultViewOfTheUser: Story = {
+  render: () => <WithUserDefault />,
+  play: async ({canvasElement}) => {
+    await userEvent.click(within(canvasElement).getByRole('tab', {name: 'Open'}))
   },
 }

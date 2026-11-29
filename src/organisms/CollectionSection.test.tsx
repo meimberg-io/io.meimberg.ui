@@ -246,4 +246,53 @@ describe('CollectionSection', () => {
     expect(screen.queryByRole('checkbox')).toBeNull()
     expect(screen.getByRole('button', {name: 'Own B'})).toBeInTheDocument()
   })
+
+  describe('bulk actions and content per view type (gap 102)', () => {
+    it('offers selection with bulkActions and shows the bulk action bar under the rows while some are selected', async () => {
+      const user = userEvent.setup()
+      const archive = vi.fn()
+      setup({bulkActions: rows => [{id: 'archive', label: 'Archive', run: () => archive(rows.map(row => row.id))}]})
+      expect(screen.queryByRole('group', {name: 'Bulk actions'})).toBeNull()
+      await user.click(within(screen.getByText('Unlock account').closest('tr')!).getByRole('checkbox'))
+      const bar = await screen.findByRole('group', {name: 'Bulk actions'})
+      expect(within(bar).getByText('1 selected')).toBeInTheDocument()
+      await user.click(within(bar).getByRole('button', {name: 'Archive'}))
+      expect(archive).toHaveBeenCalledWith(['B'])
+    })
+
+    it('stands the bulk action bar inside the card of a framed section', async () => {
+      const user = userEvent.setup()
+      setup({framed: true, bulkActions: () => [{id: 'archive', label: 'Archive'}]})
+      await user.click(within(screen.getByText('Unlock account').closest('tr')!).getByRole('checkbox'))
+      const card = slot('collection-section')!.firstElementChild!
+      expect(within(card as HTMLElement).getByRole('group', {name: 'Bulk actions'})).toBeInTheDocument()
+    })
+
+    it('shows the content of the view type of its collection, else the first, and switches with the view type', () => {
+      const {collection} = setup({
+        options: {viewTypes: ['table', 'list']},
+        content: {table: <CollectionTable<Ticket> aria-label="Tickets" />, list: <CollectionList<Ticket> aria-label="Ticket list" renderRow={ticket => ticket.title} />},
+      })
+      expect(screen.getByRole('table', {name: 'Tickets'})).toBeInTheDocument()
+      act(() => collection().setViewType('list'))
+      expect(screen.queryByRole('table')).toBeNull()
+      expect(screen.getByRole('list', {name: 'Ticket list'})).toBeInTheDocument()
+    })
+
+    it('offers the view types in the display menu of its toolbar with the labels it is given', async () => {
+      const user = userEvent.setup()
+      const {collection} = setup({
+        toolbar: true,
+        options: {viewTypes: ['table', 'list']},
+        viewTypes: [
+          {key: 'table', label: 'As table'},
+          {key: 'list', label: 'As list'},
+        ],
+        content: {table: <CollectionTable<Ticket> aria-label="Tickets" />, list: <CollectionList<Ticket> aria-label="Ticket list" renderRow={ticket => ticket.title} />},
+      })
+      await user.click(screen.getByRole('button', {name: /Display/}))
+      await user.click(await screen.findByRole('radio', {name: 'As list'}))
+      expect(collection().state.viewType).toBe('list')
+    })
+  })
 })

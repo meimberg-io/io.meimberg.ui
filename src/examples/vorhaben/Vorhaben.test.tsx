@@ -136,6 +136,31 @@ describe('Vorhaben', () => {
     expect(groups()[0]).toHaveTextContent(other.title)
   })
 
+  it('keeps the group in focus with a hint when the last undertaking leaves it', async () => {
+    const user = userEvent.setup()
+    render(<Vorhaben />)
+    for (const undertaking of inFocus) {
+      const entry = listEntries().find(candidate => candidate.textContent?.includes(undertaking.title))!
+      await user.click(within(entry).getByRole('button', {name: 'Weitere Aktionen'}))
+      await user.click(await screen.findByRole('menuitem', {name: 'Aus dem Fokus nehmen'}))
+    }
+    expect(listGroupLabels()).toEqual(['Im Fokus', 'Weitere Vorhaben'])
+    expect(listEntries(groups()[0]!)).toHaveLength(0)
+    expect(groups()[0]).toHaveTextContent('Noch kein Vorhaben im Fokus.')
+  })
+
+  it('lets the tiles in focus stand out in a grouping other than the focus', async () => {
+    const user = userEvent.setup()
+    render(<Vorhaben />)
+    expect(listEntries().filter(entry => entry.hasAttribute('data-emphasis'))).toHaveLength(0)
+    await user.click(screen.getByRole('button', {name: /Anzeige/}))
+    const grouping = await screen.findByRole('combobox', {name: 'Gruppierung'})
+    await user.click(grouping)
+    await user.click(await screen.findByRole('option', {name: 'Keine'}))
+    const emphasised = listEntries().filter(entry => entry.hasAttribute('data-emphasis'))
+    expect(emphasised).toHaveLength(inFocus.length)
+  })
+
   it('keeps fields, views and data free of React, so a server imports them', () => {
     for (const file of ['fields.ts', 'views.ts', 'data.ts']) expectDataOnly(`src/examples/vorhaben/${file}`)
   })

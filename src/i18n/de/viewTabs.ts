@@ -19,4 +19,5 @@ export const viewTabs: ViewTabsLabels = {
   more: 'Mehr',
   rowCount: '{count} Zeilen',
   rowCountOne: '{count} Zeile',
+  setDefault: 'Als Standard',
 }

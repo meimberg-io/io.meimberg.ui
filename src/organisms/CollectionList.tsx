@@ -8,16 +8,26 @@
 // `maxHeight="fill"` takes the height of the parent, which needs a definite
 // one, and scrolls inside it. Inside a list page that fills its container this
 // is the default. With `rowForm` a row's bound fields edit and save that row.
+//
+// With `onRowGroupChange` a row moves into another group by drag and drop or
+// through "Move to" in its menu.
 
 import type {ReactNode} from 'react'
 import {useListPageContext} from '../hooks/list-page-context'
 import type {Action, RowActions} from '../lib/actions'
 import {cn} from '../lib/cn'
+import {useLabels} from '../i18n/context'
+import type {AlwaysGroups} from '../internal/data-table/list-model'
 import type {DataTableGroupLabelContext, DataTableServerGroup} from '../internal/data-table/types'
+import {defaultRowListLabels} from '../internal/record-list/labels'
 import type {RowFormSpec, RowListItemContext} from '../internal/record-list/types'
-import {useCollectionRecords} from '../internal/record-list/use-collection-records'
+import {useCollectionRecords, type RowGroupChange} from '../internal/record-list/use-collection-records'
+import {RecordList} from '../internal/record-list/RecordList'
 import {useRowForm} from '../internal/record-list/use-row-form'
-import {RowList, type RowListLabels} from './RowList'
+import type {RowListLabels} from './RowList'
+
+export type {AlwaysGroups} from '../internal/data-table/list-model'
+export type {RowGroupChange} from '../internal/record-list/use-collection-records'
 
 export interface CollectionListProps<Row> {
   /** The content of one row; domain-specific and therefore the app's. */
@@ -50,8 +60,25 @@ export interface CollectionListProps<Row> {
    * inside it shows and saves that row's field through `save(row, change)`. Its fields default to the collection's.
    */
   rowForm?: RowFormSpec<Row>
-  /** Replaces the default empty state. */
+  /**
+   * Groups that stand also without rows, by key of the grouping field; `true` for every group the field can form
+   * without rows (the options of a `select`, yes and no, the `options` of a reference, the `due` groups). A missing
+   * group takes its place in the order of the field; in server mode it comes after the groups of the answer.
+   */
+  alwaysGroups?: AlwaysGroups
+  /** What an expanded group without rows shows under its header, e.g. how an entry gets there. */
+  groupEmpty?: (context: DataTableGroupLabelContext<Row>) => ReactNode
+  /**
+   * Moves an entry into another group: dragged onto the group, which the list highlights, or through "Move to" in
+   * its menu. Offered while the collection is grouped by a field that is `editable` for the row and whose groups are
+   * values of it (select, yes or no, reference, person, text, number, a day); receives the row, the field and its
+   * new value. A promise marks the entry busy until it settles; a failure is the app's to report.
+   */
+  onRowGroupChange?: (change: RowGroupChange<Row>) => void | Promise<void>
+  /** Replaces the empty state while filters or the search leave no entry; default "No matches" then. */
   empty?: ReactNode
+  /** The empty state while the collection holds no row at all, e.g. where entries come from; default `empty`. */
+  emptyAll?: ReactNode
   'aria-label'?: string
   'aria-labelledby'?: string
   className?: string
@@ -70,19 +97,40 @@ export function CollectionList<Row>({
   rowHref,
   selectable,
   groups,
+  alwaysGroups,
+  groupEmpty,
+  onRowGroupChange,
   empty,
+  emptyAll,
   rowForm,
   className,
   labels,
   ...name
 }: CollectionListProps<Row>) {
   const page = useListPageContext<Row>()
-  const {density, records} = useCollectionRecords<Row>({groups, groupLabel, groupDescription, groupSummary, groupActions, rowActions, onRowOpen, rowHref, selectable})
+  const l = useLabels('rowList', defaultRowListLabels, labels)
+  const {density, records} = useCollectionRecords<Row>({
+    groups,
+    groupLabel,
+    groupDescription,
+    groupSummary,
+    groupActions,
+    rowActions,
+    onRowOpen,
+    rowHref,
+    selectable,
+    alwaysGroups,
+    groupEmpty,
+    onRowGroupChange,
+    empty,
+    emptyAll,
+    labels: l,
+  })
   const height = maxHeight ?? (page.fill ? 'fill' : undefined)
   const boundRows = useRowForm(rowForm)
   return (
     <div data-slot="collection-list" data-density={density} className={cn(height === 'fill' && 'flex h-full min-h-0 flex-col', className)}>
-      <RowList<Row> {...records} {...name} renderRow={renderRow} maxHeight={height} empty={empty} rowForm={boundRows} labels={labels} />
+      <RecordList<Row> {...records} {...name} layout="rows" slot="row-list" labels={l} renderItem={renderRow} maxHeight={height} rowForm={boundRows} />
     </div>
   )
 }

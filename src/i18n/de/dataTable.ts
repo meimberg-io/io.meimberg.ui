@@ -16,6 +16,8 @@ export const dataTable: DataTableLabels = {
   loading: 'Lädt',
   emptyTitle: 'Noch nichts da',
   emptyDescription: 'Es gibt keine Zeilen zum Anzeigen.',
+  noMatchesTitle: 'Keine Treffer',
+  noMatchesDescription: 'Keine Zeile passt zu den Filtern und der Suche.',
   errorTitle: 'Die Daten konnten nicht geladen werden',
   errorDescription: 'Versuche es gleich noch einmal.',
   retry: 'Erneut versuchen',
@@ -35,4 +37,8 @@ export const dataTable: DataTableLabels = {
   dueNextWeek: 'Nächste Woche',
   dueLater: 'Später',
   dueNone: 'Ohne Datum',
+  ageToday: 'Heute',
+  ageYesterday: 'Gestern',
+  ageThisWeek: 'Diese Woche',
+  ageOlder: 'Älter',
 }

@@ -2,7 +2,7 @@
 
 // Form — the `<form>` of a `RecordForm`: provides the form to the fields bound
 // by name, asks before leaving unsaved changes and saves on Cmd+S or Ctrl+S in
-// explicit mode.
+// explicit mode; with `submitShortcut` also on Cmd+Enter or Ctrl+Enter inside it.
 
 import {useEffect, useLayoutEffect, useRef} from 'react'
 import type {FieldValues} from 'react-hook-form'
@@ -15,6 +15,11 @@ export type {FormLabels, FormProps} from '../lib/record-components'
 
 /** The forms with a save shortcut, in mount order; without focus inside one, the latest takes the shortcut. */
 const shortcutForms: HTMLFormElement[] = []
+
+/** Cmd+Enter or Ctrl+Enter, whatever the platform. */
+function isSubmitShortcut(event: KeyboardEvent): boolean {
+  return event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && !event.isComposing
+}
 
 function isSaveShortcut(event: KeyboardEvent): boolean {
   return (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's'
@@ -40,6 +45,7 @@ function isOwnSubmit(target: EventTarget, form: HTMLFormElement, event: Event): 
 export function Form<Row, Values extends FieldValues, Output>({
   form,
   saveShortcut = true,
+  submitShortcut = false,
   children,
   labels,
   noValidate = true,
@@ -88,6 +94,12 @@ export function Form<Row, Values extends FieldValues, Output>({
         ref={element}
         noValidate={noValidate}
         {...rest}
+        onKeyDown={event => {
+          rest.onKeyDown?.(event)
+          if (!submitShortcut || form.saveMode !== 'explicit' || !isSubmitShortcut(event.nativeEvent)) return
+          event.preventDefault()
+          if (!form.saving) void form.submit()
+        }}
         onSubmit={event => {
           event.preventDefault()
           if (!isOwnSubmit(event.target, event.currentTarget, event.nativeEvent)) return

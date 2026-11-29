@@ -13,7 +13,7 @@ Alle Daten sind erfunden. Die Anfragen liegen im Speicher des Server-Prozesses (
 | Route | Zeigt |
 | --- | --- |
 | `/` | Ein paar Komponenten und einen Toast. |
-| `/requests` | Liste „Anfragen" im Client-Betrieb: Ansicht, Filter, Suche, Sortierung und Darstellung stehen in der Adresse (`useUrlCollection`). Eine Zeile ist ein Verweis auf die Anfrage (`rowHref`), Cmd- oder Strg-Klick öffnet sie in einem neuen Tab; „Neue Anfrage" öffnet das Formular. |
+| `/requests` | Liste „Anfragen" im Client-Betrieb: Ansicht, Filter, Suche, Sortierung und Darstellung stehen in der Adresse (`useUrlCollection`). Eine Zeile ist ein Verweis auf die Anfrage (`rowHref`), Cmd- oder Strg-Klick öffnet sie in einem neuen Tab; „Neue Anfrage" öffnet das Formular. Solange der Server liest, zeigt `loading.tsx` die Listenseite als Platzhalter (`ListPageSkeleton`). |
 | `/requests/[id]` | Datensatzseite (`RecordPage`) einer Anfrage, gespeichert je Feld über eine Server-Aktion. Blättern und Zurück beziehen sich auf die Liste, aus der die Anfrage geöffnet wurde. |
 | `/requests/new` | Formularseite „Anfrage anlegen" (`FormPage`), ausdrücklich gespeichert über eine Server-Aktion; danach öffnet sich die neue Anfrage. |
 | `/requests-server` | Dieselbe Liste im Server-Betrieb: Der Server liest die Adresse mit `parseCollection` und liefert eine Seite samt Summen. |

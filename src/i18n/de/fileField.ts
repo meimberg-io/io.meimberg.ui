@@ -11,4 +11,5 @@ export const fileField: FileFieldLabels = {
   retry: 'Erneut versuchen',
   cancel: 'Hochladen von {name} abbrechen',
   empty: 'Keine Dateien',
+  change: 'Ändern',
 }

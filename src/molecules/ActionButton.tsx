@@ -17,8 +17,8 @@ import {Button, type ButtonTone, type ButtonVariant} from '../atoms/Button'
 import {IconButton, type IconButtonTone, type IconButtonVariant} from '../atoms/IconButton'
 import {openActionInput, opensActionInput, useActionInputHost} from '../hooks/action-input-context'
 import {useLinkComponent, type LinkComponent} from '../hooks/link-context'
-import {isActionDisabled, subActions, type Action} from '../lib/actions'
-import {useUiLocale} from '../i18n/context'
+import {actionLinkTarget, isActionDisabled, subActions, type Action} from '../lib/actions'
+import {useLabels, useUiLocale} from '../i18n/context'
 import {cn} from '../lib/cn'
 import {formatNumber} from '../lib/format'
 import {ariaKeyShortcuts, formatShortcut} from '../lib/shortcut'
@@ -26,7 +26,9 @@ import type {ControlSize, Tone} from '../lib/variants'
 import {ChevronDown} from '../particles/icons'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger} from '../ui/dropdown-menu'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/tooltip'
-import {ActionMenuItems} from './ActionMenu'
+import {ActionMenuItems, ExternalMark, type ActionMenuLabels} from './ActionMenu'
+
+const DEFAULT_EXTERNAL_LABELS: Pick<ActionMenuLabels, 'opensInNewTab'> = {opensInNewTab: 'opens in a new tab'}
 
 /** The link component an action with `href` renders through; the same as `LinkComponent`. */
 export type ActionLinkComponent = LinkComponent
@@ -137,6 +139,7 @@ function ActionButtonView({
 }: ActionButtonProps & {linkComponent: ActionLinkComponent}) {
   const {busy, run} = useActionRunner(action, onDone)
   const locale = useUiLocale()
+  const external = useLabels('actionMenu', DEFAULT_EXTERNAL_LABELS)
   const disabled = isActionDisabled(action)
   const reason = typeof action.disabled === 'string' ? action.disabled : undefined
   const Icon = action.icon
@@ -168,8 +171,18 @@ function ActionButtonView({
     const iconVariant = variant ? ICON_VARIANT[variant] : 'quiet'
     const tone = ICON_TONE[action.tone ?? 'neutral']
     control = asLink ? (
-      <IconButton asChild size={size ?? 'sm'} variant={iconVariant} tone={tone} className={className} aria-label={action.label} aria-keyshortcuts={keyShortcuts} title={tip} tabIndex={tabIndex}>
-        <Link href={action.href as string}>
+      <IconButton
+        asChild
+        size={size ?? 'sm'}
+        variant={iconVariant}
+        tone={tone}
+        className={className}
+        aria-label={action.external === true ? `${action.label} (${external.opensInNewTab})` : action.label}
+        aria-keyshortcuts={keyShortcuts}
+        title={tip}
+        tabIndex={tabIndex}
+      >
+        <Link href={action.href as string} {...actionLinkTarget(action)}>
           <Icon aria-hidden />
         </Link>
       </IconButton>
@@ -205,9 +218,10 @@ function ActionButtonView({
     )
     control = asLink ? (
       <Button asChild size={size} variant={shownVariant} tone={tone} icon={Icon} className={classes} aria-keyshortcuts={keyShortcuts} title={tip} tabIndex={tabIndex}>
-        <Link href={action.href as string}>
+        <Link href={action.href as string} {...actionLinkTarget(action)}>
           {label}
           {countNode}
+          {action.external === true && <ExternalMark label={external.opensInNewTab} />}
         </Link>
       </Button>
     ) : (

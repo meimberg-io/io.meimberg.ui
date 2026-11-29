@@ -12,7 +12,7 @@
 
 import {ME_TOKEN} from '../../lib/collection'
 import type {FilterCondition} from '../../lib/collection'
-import {filterDependencyContext, isSameFilterSet} from '../../lib/collection-state'
+import {allowedFilterValues, filterDependencyContext, isSameFilterSet, maxFilterValues} from '../../lib/collection-state'
 import {MAX_FILTER_CHIPS, filterPresentationOf, optionsForContext} from '../../lib/fields'
 import type {DateFilterChip, FieldDefinition, FieldOption, FieldReference, SelectFieldDefinition} from '../../lib/fields'
 import type {Tone} from '../../lib/variants'
@@ -34,6 +34,8 @@ export interface FilterChipSet {
    */
   kind: 'many' | 'one' | 'either'
   chips: FilterChipModel[]
+  /** `many`: the most chips that are on at a time, from `maxValues` of the field; with 1 a chip takes the place of another. */
+  max?: number
 }
 
 const DUE_CHIPS: DateFilterChip[] = ['overdue', 'today', 'thisWeek']
@@ -51,12 +53,14 @@ export interface FilterChipLabels {
 
 /**
  * The options a filter of a choice field offers: with `optionsFor`, those for what the field it depends on selects
- * in `filters` (R-04), else all of `options`. A value in `selected` that is no longer offered stays at the end, so
- * it can be switched off.
+ * in `filters` (R-04), else all of `options`; with `filterValues`, only those among them. A value in `selected` that
+ * is no longer offered stays at the end, so it can be switched off.
  */
 export function filterOptionsOf<Row>(field: SelectFieldDefinition<Row>, filters: readonly FilterCondition[], selected: readonly string[]): FieldOption[] {
   const context = filterDependencyContext(field.dependsOn, filters)
-  const offered = context === null ? field.options : optionsForContext(field, context)
+  const allowed = allowedFilterValues(field)
+  const options = context === null ? field.options : optionsForContext(field, context)
+  const offered = allowed === null ? options : options.filter(option => allowed.has(option.value))
   const listed = new Set(offered.map(option => option.value))
   const stale = selected.filter(value => !listed.has(value)).map(value => field.options.find(option => option.value === value) ?? {value, label: value})
   return stale.length === 0 ? offered : [...offered, ...stale]
@@ -65,6 +69,8 @@ export function filterOptionsOf<Row>(field: SelectFieldDefinition<Row>, filters:
 export interface FilterChipContext<Row> {
   /** The filters of the state; they narrow the chips of a field that depends on another (R-04). Default: none. */
   filters?: readonly FilterCondition[]
+  /** What narrows the chips of a dependent field instead of `filters`: the base filters of the view beside them. */
+  dependencyFilters?: readonly FilterCondition[]
   rows: readonly Row[]
   /** BCP-47 locale the chips of a reference field are ordered in. */
   locale: string
@@ -81,6 +87,12 @@ function dateChipCondition(fieldId: string, chip: DateFilterChip): FilterConditi
 }
 
 function referenceChips<Row>(field: FieldDefinition<Row>, context: FilterChipContext<Row>): FieldReference[] {
+  const allowed = allowedFilterValues(field)
+  const listed = referenceCandidates(field, context)
+  return allowed === null ? listed : listed.filter(reference => allowed.has(reference.id))
+}
+
+function referenceCandidates<Row>(field: FieldDefinition<Row>, context: FilterChipContext<Row>): FieldReference[] {
   if ((field.type === 'reference' || field.type === 'person') && field.options !== undefined) return field.options
   const inRows = referencesInRows(field, context.rows)
   const known = new Set(inRows.map(reference => reference.id))
@@ -104,7 +116,8 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
       const selected = filters.flatMap(condition => (condition.field === field.id && condition.operator === 'in' ? condition.values : []))
       set = {
         kind: 'many',
-        chips: filterOptionsOf(field, filters, selected).map(option => ({
+        max: maxFilterValues(field),
+        chips: filterOptionsOf(field, context.dependencyFilters ?? filters, selected).map(option => ({
           key: option.value,
           label: option.label,
           tone: option.tone,
@@ -117,6 +130,7 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
     case 'person':
       set = {
         kind: 'many',
+        max: maxFilterValues(field),
         chips: referenceChips(field, context).map(reference => ({
           key: reference.id,
           label: reference.label,
@@ -124,16 +138,18 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
         })),
       }
       break
-    case 'boolean':
+    case 'boolean': {
+      const allowed = allowedFilterValues(field)
       set = {
         kind: 'either',
-        chips: (['true', 'false'] as const).map(value => ({
+        chips: (['true', 'false'] as const).filter(value => allowed === null || allowed.has(value)).map(value => ({
           key: value,
           label: field.labels?.[value] ?? (value === 'true' ? context.labels.yes : context.labels.no),
           condition: {field: field.id, operator: 'is', values: [value]},
         })),
       }
       break
+    }
     case 'date': {
       const listed = field.filterChips ?? (field.groupBy === 'due' ? DUE_CHIPS : DATE_CHIPS)
       set = {
@@ -212,6 +228,16 @@ function writeDateChips(fieldId: string, state: DateChipState): FilterCondition[
   return []
 }
 
+/**
+ * Whether the chip cannot be switched on: the field's `maxValues` above 1 is reached by the chips that are on. With
+ * a limit of 1 a chip takes the place of the one that is on instead.
+ */
+export function isChipBlocked(set: FilterChipSet, chip: FilterChipModel, filters: FilterCondition[], me?: string): boolean {
+  if (set.kind !== 'many' || set.max === undefined || set.max === 1 || isChipActive(set, chip, filters, me)) return false
+  const members = filters.find(condition => condition.field === chip.condition.field && condition.operator === 'in')
+  return members !== undefined && members.values.length >= set.max
+}
+
 /** Whether the state carries the filter of the chip. */
 export function isChipActive(set: FilterChipSet, chip: FilterChipModel, filters: FilterCondition[], me?: string): boolean {
   const fieldId = chip.condition.field
@@ -257,7 +283,9 @@ function switchedConditions(set: FilterChipSet, chip: FilterChipModel, filters: 
     const values = members.values.filter(entry => entry !== value)
     return own.flatMap(condition => (condition !== members ? [condition] : values.length === 0 ? [] : [{...members, values}]))
   }
-  return withoutPresence(own).map(condition => (condition === members ? {...members, values: [...members.values, value]} : condition))
+  // A field that takes one value at a time switches to the chip; one that has reached its limit stays as it is.
+  const values = set.max === 1 ? [value] : set.max !== undefined && members.values.length >= set.max ? members.values : [...members.values, value]
+  return withoutPresence(own).map(condition => (condition === members ? {...members, values} : condition))
 }
 
 export interface ToggleChipContext {

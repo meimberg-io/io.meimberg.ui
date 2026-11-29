@@ -26,6 +26,8 @@ export interface FilterOperatorLabels {
   hasNot: string
   /** `notIn` on a multi-select field, several values. */
   hasNone: string
+  /** `all`, a condition of a multi-select field with several values: the value holds every one of them. */
+  all: string
   contains: string
   notContains: string
   eq: string
@@ -62,6 +64,7 @@ export const defaultFilterOperatorLabels: FilterOperatorLabels = {
   hasAny: 'has any of',
   hasNot: 'does not have',
   hasNone: 'has none of',
+  all: 'has all of',
   contains: 'contains',
   notContains: 'does not contain',
   eq: 'is',
@@ -113,6 +116,8 @@ function operatorLabel<Row>(condition: FilterCondition, field: FieldDefinition<R
     case 'notIn':
       if (field.type === 'multiSelect') return many ? labels.hasNone : labels.hasNot
       return many ? labels.notInMany : labels.notIn
+    case 'all':
+      return many ? labels.all : labels.has
     case 'lt':
       return temporal ? labels.before : labels.lt
     case 'gt':
@@ -163,6 +168,7 @@ function valueText<Row>(value: string, field: FieldDefinition<Row>, options: Des
     case 'richText':
     case 'dateRange':
     case 'files':
+    case 'color':
       return value
   }
 }

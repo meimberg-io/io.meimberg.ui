@@ -99,7 +99,7 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
   if (field === undefined || filterOperators(field).length === 0) return null
 
   const conditions = collection.state.filters.filter(condition => condition.field === fieldId)
-  const waitsFor = lockingField(field, collection.fields, collection.state.filters)
+  const waitsFor = lockingField(field, collection.fields, [...collection.baseFilters, ...collection.state.filters])
   const describe = filterDescriber({
     collectionId: collection.id,
     fields: collection.fields,

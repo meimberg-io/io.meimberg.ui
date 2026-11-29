@@ -71,3 +71,25 @@ export const IconOnly: Story = {
 export const Disabled: Story = {
   render: () => <Demo options={KINDS} initial="internal" disabled />,
 }
+
+/** Gap 128: without a value no segment is chosen and no thumb stands; the first segment holds the tab stop. */
+export const WithoutValue: Story = {
+  name: 'Without a value',
+  render: () => {
+    function Empty() {
+      const [value, setValue] = useState<'early' | 'late' | null>(null)
+      return (
+        <SegmentedControl
+          aria-label="Shift"
+          value={value}
+          onChange={setValue}
+          options={[
+            {value: 'early', label: 'Early'},
+            {value: 'late', label: 'Late'},
+          ]}
+        />
+      )
+    }
+    return <Empty />
+  },
+}

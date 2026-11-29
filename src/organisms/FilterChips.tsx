@@ -17,17 +17,24 @@
 //
 // A field that is locked by a dependency, that has no value to offer or more
 // than `MAX_FILTER_CHIPS`, renders the pill of `FilterControl` instead.
+//
+// The chips keep to the field: only the values of `filterValues`, and with
+// `maxValues` above 1 a chip that would exceed it is disabled; with 1 a chip
+// takes the place of the one that is pressed. With `filterWhen: 'matches'` a
+// chip without rows is left out instead of showing 0, and without any chip
+// left the filter renders nothing; a pressed chip always stays.
 
-import {useMemo} from 'react'
+import {useId, useMemo} from 'react'
 import {BadgeDot} from '../atoms/Badge'
 import {Chip} from '../atoms/Chip'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useLabels, useUiLocale} from '../i18n/context'
-import {filterChipSet, isChipActive, toggleChip} from '../internal/collection/filter-chips'
+import {filterChipSet, isChipActive, isChipBlocked, toggleChip} from '../internal/collection/filter-chips'
+import {countChips} from '../internal/collection/filter-when'
 import {filterWriter, lockingField} from '../internal/collection/filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from '../internal/collection/labels'
 import {cn} from '../lib/cn'
-import {applyFilters, defaultFilterOperatorLabels} from '../lib/collection'
+import {defaultFilterOperatorLabels} from '../lib/collection'
 import {formatNumber} from '../lib/format'
 import type {Tone} from '../lib/variants'
 import {FilterControl} from './FilterMenu'
@@ -64,10 +71,13 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
   const presetLabels = useLabels('dateRangePicker', defaultDatePresetLabels)
   const operatorLabels = useLabels('filterOperators', defaultFilterOperatorLabels)
   const locale = useUiLocale()
-  const {fields, allRows, rowsIgnoringFilter, today, weekStartsOn, referenceLabel} = collection
+  const {fields, allRows, referenceLabel} = collection
   const me = collection.currentUser?.id
   const field = fields.find(candidate => candidate.id === fieldId)
   const {filters} = collection.state
+  const hintId = useId()
+  // The base filters of the view select like any other condition for a field that depends on another (R-04).
+  const dependencyFilters = useMemo(() => [...collection.baseFilters, ...filters], [collection.baseFilters, filters])
 
   const fromCollection = collection.filterCounts === true ? true : collection.filterCounts?.[fieldId]
   const wanted = givenCounts ?? fromCollection ?? false
@@ -77,28 +87,34 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
     if (field === undefined) return null
     return filterChipSet(field, {
       filters,
+      dependencyFilters,
       rows: allRows,
       locale,
       labels: {overdue: l.chipOverdue, noDate: l.chipNoDate, yes: operatorLabels.true, no: operatorLabels.false, presets: {...presetLabels}},
       countedIds: given === undefined ? undefined : Object.keys(given),
       referenceLabel: id => referenceLabel(fieldId, id),
     })
-  }, [field, filters, allRows, locale, l.chipOverdue, l.chipNoDate, operatorLabels.true, operatorLabels.false, presetLabels, given, referenceLabel, fieldId])
+  }, [field, filters, dependencyFilters, allRows, locale, l.chipOverdue, l.chipNoDate, operatorLabels.true, operatorLabels.false, presetLabels, given, referenceLabel, fieldId])
 
-  const counts = useMemo<Record<string, number> | undefined>(() => {
+  const matchesOnly = field?.filterWhen === 'matches'
+  // The chips that keep a row decide under `filterWhen: 'matches'`, also when no number is shown.
+  const known = useMemo<Record<string, number> | undefined>(() => {
     if (given !== undefined) return given
-    if (wanted !== true || set === null || collection.mode === 'server') return undefined
-    const rows = rowsIgnoringFilter(fieldId)
-    return Object.fromEntries(set.chips.map(chip => [chip.key, applyFilters(rows, fields, [chip.condition], {today, weekStartsOn, me}).length]))
-  }, [given, wanted, set, collection.mode, rowsIgnoringFilter, fieldId, fields, today, weekStartsOn, me])
+    if (set === null || collection.mode === 'server') return collection.mode === 'server' && typeof collection.filterCounts === 'object' ? collection.filterCounts[fieldId] : undefined
+    return wanted === true || matchesOnly ? countChips(set, fieldId, collection) : undefined
+  }, [given, set, collection, fieldId, wanted, matchesOnly])
+  const counts = wanted === false ? undefined : known
 
   if (field === undefined) return null
-  if (set === null || lockingField(field, fields, filters) !== null) {
+  if (set === null || lockingField(field, fields, dependencyFilters) !== null) {
     return <FilterControl field={fieldId} className={className} labels={labels} />
   }
 
   const writer = filterWriter(collection)
-  const chips = set.chips.map(chip => {
+  const offered = set.chips.filter(chip => !matchesOnly || known?.[chip.key] !== 0 || isChipActive(set, chip, filters, me))
+  if (offered.length === 0) return null
+  const limited = set.max !== undefined && set.max > 1
+  const chips = offered.map(chip => {
     const count = counts?.[chip.key]
     const number = count === undefined ? undefined : formatNumber(count, {locale})
     return (
@@ -107,7 +123,8 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
         data-slot="filter-choice"
         data-value={chip.key}
         // A chip is a tap target of its own: with a coarse pointer it is as high as a button is.
-        className="pointer-coarse:min-h-tap"
+        className="pointer-coarse:min-h-tap disabled:cursor-not-allowed disabled:opacity-50"
+        disabled={isChipBlocked(set, chip, filters, me)}
         active={isChipActive(set, chip, filters, me)}
         leading={chip.tone ? <BadgeDot className={TONE_DOT[chip.tone]} /> : undefined}
         onClick={() => toggleChip(set, chip, {filters, viewFilters: collection.baseState.filters, me}, writer)}
@@ -133,9 +150,20 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
           {field.label}
         </span>
       )}
-      <div role="group" aria-label={field.label} data-overflow-parts className={cn('flex items-center gap-1.5', wrap && 'flex-wrap')}>
+      <div
+        role="group"
+        aria-label={field.label}
+        aria-describedby={limited ? hintId : undefined}
+        data-overflow-parts
+        className={cn('flex items-center gap-1.5', wrap && 'flex-wrap')}
+      >
         {chips}
       </div>
+      {limited && (
+        <span id={hintId} className="sr-only">
+          {fillLabel(l.maxValues, {count: set.max!})}
+        </span>
+      )}
     </div>
   )
 }

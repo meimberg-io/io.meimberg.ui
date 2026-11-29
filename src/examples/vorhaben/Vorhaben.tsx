@@ -2,7 +2,9 @@
 
 // Vorhaben — a list page (ST-01) with a grid of tiles (AA-03): a count line
 // in the header, KPI tiles that set the status filter, two pinned filters and
-// the search, and the tiles in two groups with the ones in focus first.
+// the search, and the tiles in two groups with the ones in focus first. The
+// group in focus stands also while no undertaking is in it, with a hint; in
+// any other grouping the tiles in focus stand out as a whole.
 //
 // The page holds the undertakings, since the example has no server, and
 // nothing about the list: filters, search, sorting and grouping are the
@@ -51,6 +53,11 @@ const focusGroupLabel = ({rows, label}: DataTableGroupLabelContext<Undertaking>)
 const focusTileWidth = ({key}: DataTableGroupLabelContext<Undertaking>) => (key === 'true' ? '26rem' : undefined)
 
 const statusTone = (undertaking: Undertaking) => STATUS_OPTIONS.find(option => option.value === undertaking.status)?.tone
+
+const inFocus = (undertaking: Undertaking) => undertaking.focus
+
+/** The group in focus without an undertaking says how one gets there. */
+const focusGroupEmpty = () => 'Noch kein Vorhaben im Fokus. Ein Vorhaben kommt über „In den Fokus nehmen“ in seinem Menü hierher.'
 
 /** What each of the two groups is. */
 const focusGroupDescription = ({rows}: DataTableGroupLabelContext<Undertaking>) =>
@@ -123,6 +130,9 @@ function VorhabenPage({options, onOpen = openUndertaking}: VorhabenProps) {
           )}
           groupTileWidth={groupedByFocus ? focusTileWidth : undefined}
           tileTone={statusTone}
+          tileEmphasis={groupedByFocus ? undefined : inFocus}
+          alwaysGroups={groupedByFocus ? ['true'] : undefined}
+          groupEmpty={groupedByFocus ? focusGroupEmpty : undefined}
           groupLabel={groupedByFocus ? focusGroupLabel : undefined}
           groupDescription={groupedByFocus ? focusGroupDescription : undefined}
           groupSummary={statusSummary}

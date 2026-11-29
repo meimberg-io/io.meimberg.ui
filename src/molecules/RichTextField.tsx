@@ -6,7 +6,8 @@
 // `FieldInput` loads it only when a form shows such a field.
 //
 // `edit` stands open; `onCommit` runs when the focus leaves the editor with
-// its toolbar and popovers. `read` shows the text with an edit button; the
+// its toolbar and popovers. Where the text reads and is empty, `placeholder`
+// stands as its empty text, else the label `empty`. `read` shows the text with an edit button; the
 // editor it opens turns back into text when the focus leaves it or on "Done",
 // which is when `onCommit` runs.
 
@@ -79,7 +80,7 @@ export function RichTextField({
   if (readOnly) {
     return (
       <div data-slot="rich-text-field" data-mode="read" className={className}>
-        <RichTextView value={value} empty={l.empty} />
+        <RichTextView value={value} empty={placeholder ?? l.empty} />
       </div>
     )
   }
@@ -136,7 +137,7 @@ export function RichTextField({
 
   return (
     <div data-slot="rich-text-field" data-mode="read" className={cn('group/rich-text flex min-w-0 items-start gap-2', className)}>
-      <RichTextView value={value} empty={l.empty} className="min-w-0 flex-1" />
+      <RichTextView value={value} empty={placeholder ?? l.empty} className="min-w-0 flex-1" />
       {!disabled && (
         <Button
           ref={editRef}

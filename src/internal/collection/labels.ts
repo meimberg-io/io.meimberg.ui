@@ -33,6 +33,8 @@ export interface ViewTabsLabels {
   rowCount: string
   /** Used for a count of exactly one. */
   rowCountOne: string
+  /** Menu item of a view that makes it the view the list opens with for this user; checked on the default view. */
+  setDefault: string
 }
 
 export const defaultViewTabsLabels: ViewTabsLabels = {
@@ -54,6 +56,7 @@ export const defaultViewTabsLabels: ViewTabsLabels = {
   more: 'More',
   rowCount: '{count} rows',
   rowCountOne: '{count} row',
+  setDefault: 'Default view',
 }
 
 export interface FilterMenuLabels {
@@ -92,6 +95,10 @@ export interface FilterMenuLabels {
   chipOverdue: string
   /** The chip of a date filter for the rows without a date. */
   chipNoDate: string
+  /** Heading of the conditions the active view always applies (`baseFilters`); `{view}` is the label of the view. */
+  ofView: string
+  /** Hint below the values of a filter that takes a limited number of them; `{count}` is that number. */
+  maxValues: string
 }
 
 export const defaultFilterMenuLabels: FilterMenuLabels = {
@@ -119,6 +126,8 @@ export const defaultFilterMenuLabels: FilterMenuLabels = {
   chipCountOne: '{count} row',
   chipOverdue: 'Overdue',
   chipNoDate: 'No date',
+  ofView: 'Always in "{view}"',
+  maxValues: 'At most {count}',
 }
 
 export interface DisplayMenuLabels {
@@ -270,6 +279,12 @@ export interface ListFooterLabels {
   page: string
   previousPage: string
   nextPage: string
+  /** Cursor paging: the button that loads the next rows. */
+  loadMore: string
+  /** Cursor paging: the button that shows the rows from the first one, when the list starts further on. */
+  loadFromStart: string
+  /** Cursor paging while more rows follow: `{count}` is the number of rows loaded. */
+  rowCountLoaded: string
 }
 
 export const defaultListFooterLabels: ListFooterLabels = {
@@ -286,6 +301,9 @@ export const defaultListFooterLabels: ListFooterLabels = {
   page: 'Page {page} of {pages}',
   previousPage: 'Previous page',
   nextPage: 'Next page',
+  loadMore: 'Load more',
+  loadFromStart: 'Show from the start',
+  rowCountLoaded: '{count} rows loaded',
 }
 
 export interface ListAsideLabels {

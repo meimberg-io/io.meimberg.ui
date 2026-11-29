@@ -33,6 +33,7 @@ import {
   resolveDependentChange,
   saveFailure,
   validateSchema,
+  visibleFormValues,
   type FormErrorEntry,
   type FormErrors,
   type NormalizedSaveResult,
@@ -232,10 +233,22 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
   const saveMode = save.mode
   const appLabels = useLabels('form', DEFAULT_FORM_LABELS)
 
+  const latest = useRef({options, appLabels})
+  useLayoutEffect(() => {
+    latest.current = {options, appLabels}
+  })
   const [initialValues] = useState(() => startValues(options, options.record, true))
-  const resolver = useMemo(
+  const givenResolver = useMemo(
     () => options.resolver ?? (schema === undefined ? undefined : standardSchemaResolver(schema)),
     [options.resolver, schema],
+  )
+  // The schema sees only the values of the fields that stand (`visibleWhen`), so a hidden field neither fails nor is sent.
+  const resolver = useMemo<Resolver<Values, unknown, Output> | undefined>(
+    () =>
+      givenResolver === undefined
+        ? undefined
+        : (values, context, resolverOptions) => givenResolver(visibleFormValues(latest.current.options.fields, values), context, resolverOptions),
+    [givenResolver],
   )
   const methods = useForm<Values, unknown, Output>({
     defaultValues: initialValues,
@@ -254,22 +267,16 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
   const [formErrors, setFormErrors] = useState<string[]>([])
   const [statuses, setStatuses] = useState<Record<string, FieldSaveStatus>>({})
   const [cleared, setCleared] = useState<Record<string, string>>({})
+  // Fields a change of another field cleared or set to its only option, by that field: they save after it.
+  const followers = useRef<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
 
-  const latest = useRef({options, appLabels})
-  useLayoutEffect(() => {
-    latest.current = {options, appLabels}
-  })
   const saved = useRef<Record<string, unknown>>({...initialValues})
   const inFlight = useRef(new Map<string, {value: unknown; seq: number; promise: Promise<boolean>}>())
   const seqs = useRef(new Map<string, number>())
   const savedTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const submitted = useRef(false)
   const reveals = useRef(new Set<(name: string) => void>())
-  const clearedRef = useRef(cleared)
-  useLayoutEffect(() => {
-    clearedRef.current = cleared
-  })
 
   useEffect(() => {
     const timers = savedTimers.current
@@ -341,6 +348,7 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
       submitted.current = false
       setFormErrors(current => (current.length === 0 ? current : []))
       setCleared(current => (Object.keys(current).length === 0 ? current : {}))
+      followers.current = {}
       setStatuses(current => (Object.keys(current).length === 0 ? current : {}))
       if (record === null) setStored(null)
       else if (record !== undefined) keepStored(record)
@@ -359,14 +367,50 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
     [isPending],
   )
 
+  /**
+   * Takes the values of a record loaded again while the form holds changes, for every field that holds none: in
+   * explicit mode the fields the user left untouched, in field mode those without a value to save.
+   */
+  const takeReloadedRecord = useCallback(
+    (record: Row) => {
+      const held = methods.getValues() as Record<string, unknown>
+      const taken = recordValues(latest.current.options.fields, record, Object.keys(held))
+      // A record written inline is a new object on every render; only values that differ from the stored ones count.
+      if (Object.keys(taken).every(id => sameFieldValue(taken[id], saved.current[id]))) return
+      const values = {...held, ...taken}
+      if (latest.current.options.save.mode === 'explicit') {
+        methods.reset(values as DefaultValues<Values>, {
+          keepDirtyValues: true,
+          keepDirty: true,
+          keepErrors: true,
+          keepTouched: true,
+          keepIsSubmitted: true,
+          keepSubmitCount: true,
+        })
+        saved.current = {...values}
+        return
+      }
+      for (const [id, value] of Object.entries(values)) {
+        if (!isPending(id) && !inFlight.current.has(id)) methods.setValue(id as FieldPath<Values>, value as never, {shouldDirty: false})
+        saved.current[id] = value
+      }
+    },
+    [methods, isPending],
+  )
+
   // A new record identity starts over. Another record object does so only while the form holds no changes and
-  // only when its values differ, so a record written inline, a new object on every render, settles.
+  // only when its values differ, so a record written inline, a new object on every render, settles. While the form
+  // holds changes, the fields that hold none take the new record's values.
   const previous = useRef({key: options.recordKey, record: options.record})
   useEffect(() => {
     const before = previous.current
     previous.current = {key: options.recordKey, record: options.record}
     const keyChanged = options.recordKey !== before.key
-    if (!keyChanged && (options.record === before.record || holdsChanges())) return
+    if (!keyChanged && options.record === before.record) return
+    if (!keyChanged && holdsChanges()) {
+      if (options.record !== undefined) takeReloadedRecord(options.record)
+      return
+    }
     const held = methods.getValues() as Record<string, unknown>
     const values =
       options.record === undefined
@@ -374,7 +418,29 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
         : {...held, ...recordValues(latest.current.options.fields, options.record, Object.keys(held))}
     const same = Object.keys({...values, ...saved.current}).every(id => sameFieldValue(values[id], saved.current[id]))
     if (keyChanged || !same) startOver(values as DefaultValues<Values>, null)
-  }, [options.recordKey, options.record, holdsChanges, startOver, methods])
+  }, [options.recordKey, options.record, holdsChanges, startOver, methods, takeReloadedRecord])
+
+  /**
+   * The value of `name` as the schema returns it: parsed with the values as stored and this value, which a form
+   * whose other fields hold drafts that fail still passes; the value itself without a resolver or when that fails.
+   */
+  const parseField = useCallback(
+    async (name: string, value: unknown): Promise<unknown> => {
+      if (resolver === undefined) return value
+      const values = {...saved.current, ...(methods.getValues() as Record<string, unknown>)}
+      for (const key of Object.keys(values)) if (key !== name && isPending(key)) values[key] = saved.current[key]
+      try {
+        const result = await resolver(values as Values, undefined, {fields: {}, names: [name] as never, shouldUseNativeValidation: false, criteriaMode: 'firstError'})
+        if (Object.keys(result.errors).length > 0) return value
+        let node: unknown = result.values
+        for (const segment of name.split('.')) node = typeof node === 'object' && node !== null ? (node as Record<string, unknown>)[segment] : undefined
+        return node
+      } catch {
+        return value
+      }
+    },
+    [resolver, methods, isPending],
+  )
 
   /** Field mode: takes the values of the stored record for `name` and every field without a pending value. */
   const takeStoredRecord = useCallback(
@@ -416,8 +482,10 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
           }
           const save = latest.current.options.save
           if (save.mode !== 'field') return false
+          const parsed = await parseField(name, value)
+          if (!isLatest()) return false
           const result = await runSave(() =>
-            save.saveField({name, value, previous: saved.current[name], values: methods.getValues()}),
+            save.saveField({name, value, parsed, previous: saved.current[name], values: methods.getValues()}),
           )
           if (result.ok) {
             saved.current[name] = value
@@ -441,8 +509,8 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
         const ok = await promise
         if (inFlight.current.get(name)?.seq === seq) inFlight.current.delete(name)
         if (ok) {
-          // Values a change of this field cleared are saved after it, each with the fields that depend on it.
-          for (const [dependent, cause] of Object.entries(clearedRef.current)) {
+          // Values a change of this field cleared or chose are saved after it, each with the fields that depend on it.
+          for (const [dependent, cause] of Object.entries(followers.current)) {
             if (cause === name && isPending(dependent)) await commit(dependent)
           }
         }
@@ -450,8 +518,18 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
       }
       return commit(field)
     },
-    [methods, runSave, setStatus, showFieldErrors, takeStoredRecord, failureLabel, isPending],
+    [methods, runSave, setStatus, showFieldErrors, takeStoredRecord, failureLabel, isPending, parseField],
   )
+
+  const commitPending = useCallback(async (): Promise<boolean> => {
+    if (latest.current.options.save.mode !== 'field') return true
+    const values = methods.getValues() as Record<string, unknown>
+    const fields = latest.current.options.fields
+    const hidden = new Set(fields.filter(field => field.visibleWhen !== undefined && !field.visibleWhen(values)).map(field => field.id))
+    const names = new Set([...Object.keys(saved.current).filter(isPending), ...inFlight.current.keys()].filter(name => !hidden.has(name)))
+    const results = await Promise.all([...names].map(name => commitField(name)))
+    return results.every(Boolean)
+  }, [methods, isPending, commitField])
 
   const saveRow = save.mode === 'field' ? save.saveRow : undefined
   const hasSaveRow = saveRow !== undefined
@@ -491,10 +569,18 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
       for (const reset of dependents.cleared) {
         methods.setValue(reset.name as FieldPath<Values>, dependents.values[reset.name] as never, {shouldDirty: true})
       }
+      for (const choice of dependents.chosen) {
+        methods.setValue(choice.name as FieldPath<Values>, dependents.values[choice.name] as never, {shouldDirty: true})
+      }
+      const nextFollowers = {...followers.current}
+      delete nextFollowers[name]
+      for (const reset of [...dependents.cleared, ...dependents.chosen]) nextFollowers[reset.name] = reset.cause
+      followers.current = nextFollowers
       setCleared(previousCleared => {
         const next = {...previousCleared}
         delete next[name]
         for (const reset of dependents.cleared) next[reset.name] = reset.cause
+        for (const choice of dependents.chosen) delete next[choice.name]
         return next
       })
       if (!explicit && sameFieldValue(value, saved.current[name])) {
@@ -502,7 +588,7 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
         methods.clearErrors(name as FieldPath<Values>)
         setStatuses(currentStatuses => (currentStatuses[name] === 'error' ? {...currentStatuses, [name]: 'idle'} : currentStatuses))
       }
-      if (revalidate) void methods.trigger([name, ...dependents.cleared.map(reset => reset.name)] as FieldPath<Values>[])
+      if (revalidate) void methods.trigger([name, ...[...dependents.cleared, ...dependents.chosen].map(reset => reset.name)] as FieldPath<Values>[])
     },
     [methods],
   )
@@ -570,6 +656,8 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
     submitted.current = true
     setFormErrors([])
     methods.clearErrors()
+    const shared = recordFormShared({methods})
+    shared.lastSubmitOk = null
     let outcome = false
     let failed: FormErrors | null = null
     await methods.handleSubmit(
@@ -577,7 +665,9 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
         setSubmitting(true)
         const previousValues = {...saved.current} as Values
         const dirtyNames = Object.keys(previousValues).filter(isPending)
-        const result = await runSave(() => save.submit(values, {dirtyNames, previous: previousValues}))
+        // Without a resolver the values are the form's own: the fields that do not stand are left out here.
+        const sent = resolver === undefined ? visibleFormValues(latest.current.options.fields, values as Record<string, unknown>) : values
+        const result = await runSave(() => save.submit(sent as Output, {dirtyNames, previous: previousValues}))
         setSubmitting(false)
         if (result.ok) {
           const record = result.record as Row | undefined
@@ -585,27 +675,41 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
           const next = (record === undefined ? held : {...held, ...recordValues(latest.current.options.fields, record, Object.keys(held))}) as DefaultValues<Values>
           startOver(next, record)
           outcome = true
+          shared.lastSubmitOk = true
           return
         }
+        shared.lastSubmitOk = false
         setFormErrors(result.errors.formErrors)
         showFieldErrors(result.errors)
         failed = result.errors
       },
       errors => {
+        shared.lastSubmitOk = false
         failed = flattenErrors(errors)
       },
     )()
     if (failed !== null) focusFirstError(failed)
     return outcome
-  }, [methods, runSave, showFieldErrors, startOver, focusFirstError, isPending])
+  }, [methods, runSave, showFieldErrors, startOver, focusFirstError, isPending, resolver])
 
   const discard = useCallback(() => {
-    if (latest.current.options.save.mode !== 'explicit') return
+    if (latest.current.options.save.mode !== 'explicit') {
+      const open = Object.keys(saved.current).filter(name => isPending(name) && !inFlight.current.has(name))
+      for (const name of open) {
+        methods.setValue(name as FieldPath<Values>, saved.current[name] as never, {shouldDirty: false})
+        methods.clearErrors(name as FieldPath<Values>)
+      }
+      if (open.length > 0) setStatuses(current => ({...current, ...Object.fromEntries(open.map(name => [name, 'idle' as const]))}))
+      setCleared({})
+      followers.current = {}
+      return
+    }
     methods.reset()
     submitted.current = false
     setFormErrors([])
     setCleared({})
-  }, [methods])
+    followers.current = {}
+  }, [methods, isPending])
 
   const dependencyNames = useMemo(
     () => [...new Set(fields.flatMap(field => (field.dependsOn === undefined ? [] : [field.dependsOn])))],
@@ -676,6 +780,7 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
       submit,
       discard,
       commitField,
+      commitPending,
       commitRow: hasSaveRow ? commitRow : null,
       leaveGuard,
       setFieldValue,
@@ -697,6 +802,7 @@ export function useRecordForm<Row, Values extends FieldValues, Output = Values>(
       submit,
       discard,
       commitField,
+      commitPending,
       hasSaveRow,
       commitRow,
       leaveGuard,

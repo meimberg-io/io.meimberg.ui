@@ -2,8 +2,9 @@
 // order. Rows of a collapsed group are left out. The virtualiser and the
 // keyboard navigation work on this list.
 
-import {aggregateRows, groupKeyReader, groupRows, type GroupKeyOptions} from '../../lib/collection-rows'
-import type {FieldDefinition} from '../../lib/fields'
+import {aggregateRows, getSortValue, groupKeyReader, groupRows, type GroupKeyOptions} from '../../lib/collection-rows'
+import {getFieldValue, type FieldDefinition} from '../../lib/fields'
+import {compareGroupKeys, groupKeySortValue, groupKeysOf} from './group-key'
 import type {DataTableServerGroup} from './types'
 
 export {NO_GROUP_KEY, getGroupKey} from '../../lib/collection-rows'
@@ -34,10 +35,22 @@ export interface GroupItem<Row> {
   collapsed: boolean
 }
 
-export type ListItem<Row> = RowItem<Row> | GroupItem<Row>
+/** The hint in an expanded group without rows (`groupEmpty`); it stands right after the group's header and takes no focus. */
+export interface HintItem<Row> {
+  kind: 'hint'
+  key: string
+  groupKey: string
+  group: GroupModel<Row>
+}
+
+export type ListItem<Row> = RowItem<Row> | GroupItem<Row> | HintItem<Row>
 
 export const rowItemKey = (id: string) => `row:${id}`
 export const groupItemKey = (groupKey: string) => `group:${groupKey}`
+export const hintItemKey = (groupKey: string) => `hint:${groupKey}`
+
+/** Which groups stand also without rows: `true` every group the field can form, else these keys. */
+export type AlwaysGroups = true | readonly string[]
 
 /** Aggregates of the fields that have one, by field id. */
 export function aggregateFields<Row>(fields: readonly FieldDefinition<Row>[], rows: readonly Row[]): Record<string, number | null> {
@@ -123,12 +136,59 @@ export function buildServerGroups<Row>(
   return result
 }
 
-/** Group headers and the rows of expanded groups, or the plain rows when there are no groups. */
+export interface AlwaysGroupsOptions {
+  collator: Intl.Collator
+  direction: 'asc' | 'desc'
+  /**
+   * `sorted`: the groups stand in the order of the field, as client groups do, and a missing group takes its place
+   * among them. `append`: the groups keep their order, as a server sent them, and a missing group comes last.
+   */
+  order: 'sorted' | 'append'
+}
+
+/**
+ * `groups` and an empty group for every key of `always` that none of them has, without rows, count 0 and the
+ * aggregates of no rows. `true` stands for every key the field can form without rows (`groupKeysOf`).
+ */
+export function withAlwaysGroups<Row>(
+  groups: readonly GroupModel<Row>[],
+  field: FieldDefinition<Row>,
+  always: AlwaysGroups | undefined,
+  aggregateFieldsOf: readonly FieldDefinition<Row>[],
+  {collator, direction, order}: AlwaysGroupsOptions,
+): GroupModel<Row>[] {
+  if (always === undefined) return [...groups]
+  const keys = always === true ? groupKeysOf(field) : always
+  const present = new Set(groups.map(group => group.key))
+  const missing = [...new Set(keys)].filter(key => !present.has(key))
+  if (missing.length === 0) return [...groups]
+  const empty = missing.map((key): GroupModel<Row> => ({key, rows: [], count: 0, aggregates: aggregateFields(aggregateFieldsOf, [])}))
+  if (order === 'append') return [...groups, ...empty]
+  const byKey = new Map(groups.map(group => [group.key, group]))
+  const sortValueOf = (key: string) => {
+    const first = byKey.get(key)?.rows[0]
+    return first === undefined ? groupKeySortValue(field, key) : getSortValue(field, getFieldValue(field, first))
+  }
+  // The groups keep the order they came in; a missing group goes before the first one it ranks before.
+  const result = [...groups]
+  for (const group of empty) {
+    const before = result.findIndex(other => compareGroupKeys(field, group.key, other.key, sortValueOf, collator, direction) < 0)
+    if (before === -1) result.push(group)
+    else result.splice(before, 0, group)
+  }
+  return result
+}
+
+/**
+ * Group headers and the rows of expanded groups, or the plain rows when there are no groups. With `hints` an
+ * expanded group that has no rows and counts none is followed by its hint.
+ */
 export function flattenItems<Row>(
   rows: readonly Row[],
   groups: readonly GroupModel<Row>[] | null,
   getRowId: (row: Row) => string,
   collapsed: ReadonlySet<string>,
+  hints = false,
 ): ListItem<Row>[] {
   if (groups === null) {
     return rows.map(row => {
@@ -141,6 +201,7 @@ export function flattenItems<Row>(
     const isCollapsed = collapsed.has(group.key)
     items.push({kind: 'group', key: groupItemKey(group.key), groupKey: group.key, group, collapsed: isCollapsed})
     if (isCollapsed) continue
+    if (hints && group.rows.length === 0 && group.count === 0) items.push({kind: 'hint', key: hintItemKey(group.key), groupKey: group.key, group})
     for (const row of group.rows) {
       const id = getRowId(row)
       items.push({kind: 'row', key: rowItemKey(id), id, row, groupKey: group.key})
@@ -155,4 +216,16 @@ export function indexItemsByKey<Row>(items: readonly ListItem<Row>[]): Map<strin
 
 export function rowItems<Row>(items: readonly ListItem<Row>[]): RowItem<Row>[] {
   return items.filter((item): item is RowItem<Row> => item.kind === 'row')
+}
+
+/**
+ * Where the focus lands for a move from `from` to `target`: a hint takes no focus, so the move goes on past it in
+ * its direction, and back the other way when nothing lies beyond.
+ */
+export function focusableIndex<Row>(items: readonly ListItem<Row>[], from: number, target: number): number {
+  if (items[target]?.kind !== 'hint') return target
+  const step = target >= from ? 1 : -1
+  for (let index = target + step; index >= 0 && index < items.length; index += step) if (items[index]!.kind !== 'hint') return index
+  for (let index = target - step; index >= 0 && index < items.length; index -= step) if (items[index]!.kind !== 'hint') return index
+  return from
 }

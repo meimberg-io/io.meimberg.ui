@@ -23,13 +23,18 @@
 //
 // In a list with detail, the columns whose fields have `hideBesideDetail` step
 // back while an entry is open beside the list; a primary text field stays.
+//
+// The empty state tells "nothing there" (`emptyAll`) from "nothing matches"
+// (`empty`, by default "No matches" while filters or the search narrow).
 
-import {useCallback, useLayoutEffect, useMemo} from 'react'
+import {useCallback, useLayoutEffect, useMemo, type ReactNode} from 'react'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useListPageDetail} from '../hooks/list-detail-context'
 import {useListPageContext} from '../hooks/list-page-context'
+import {useLabels} from '../i18n/context'
 import {useHasLayout} from '../internal/collection/use-has-layout'
-import {durationDisplayOf} from '../internal/record-list/use-collection-records'
+import {defaultLabels as tableLabels} from '../internal/data-table/labels'
+import {collectionEmptyState, durationDisplayOf} from '../internal/record-list/use-collection-records'
 import {cn} from '../lib/cn'
 import {DataTable, type DataTableProps, type DataTableTotals} from './DataTable'
 
@@ -57,6 +62,10 @@ export interface CollectionTableProps<Row> extends Omit<DataTableProps<Row>, Der
    * default inside a list page that fills its container. Without it the table grows with its content.
    */
   maxHeight?: number | string
+  /** Replaces the empty state while filters or the search leave no row; default "No matches" then. */
+  empty?: ReactNode
+  /** The empty state while the collection holds no row at all, e.g. where rows come from; default `empty`. */
+  emptyAll?: ReactNode
 }
 
 export function CollectionTable<Row extends object>({
@@ -72,6 +81,8 @@ export function CollectionTable<Row extends object>({
   maxHeight,
   totals,
   groups,
+  empty,
+  emptyAll,
   className,
   ...table
 }: CollectionTableProps<Row>) {
@@ -100,6 +111,7 @@ export function CollectionTable<Row extends object>({
   useLayoutEffect(() => (showsSums && claimSums ? claimSums() : undefined), [showsSums, claimSums])
   // Server mode: the sums the page was given stand in the summary row.
   const pageTotals = page.totals
+  const labels = useLabels('dataTable', tableLabels, table.labels)
   const serverTotals = useMemo<DataTableTotals | undefined>(
     () => (pageTotals === undefined ? undefined : {count: collection.total, aggregates: pageTotals}),
     [pageTotals, collection.total],
@@ -129,6 +141,7 @@ export function CollectionTable<Row extends object>({
         mode={collection.mode}
         loading={collection.loading}
         error={collection.error}
+        empty={collectionEmptyState(collection, empty, emptyAll, labels)}
         durationDisplay={durationDisplayOf(state.display)}
         rowActions={rowActions ?? page.rowActions}
         onRowOpen={onRowOpen ?? page.onRowOpen}

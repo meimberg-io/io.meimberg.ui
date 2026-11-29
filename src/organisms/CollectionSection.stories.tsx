@@ -4,9 +4,9 @@
 
 import type {ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {EditableRequestRow, RequestRow, RequestTile, requestRowActions, useEditableRequests} from '../internal/record-list/story-parts'
+import {EditableRequestRow, RequestRow, RequestTile, requestBulkActions, requestRowActions, useEditableRequests} from '../internal/record-list/story-parts'
 import type {Action} from '../lib/actions'
-import {Link2, Plus} from '../particles/icons'
+import {LayoutGrid, Link2, List, Plus} from '../particles/icons'
 import {CollectionList} from './CollectionList'
 import {CollectionSection} from './CollectionSection'
 import {CollectionTable} from './CollectionTable'
@@ -150,4 +150,33 @@ function EditableSection() {
 /** A framed section whose rows edit their status, priority and estimate in place (gap 63). */
 export const FramedWithEditableRows: Story = {
   render: () => <EditableSection />,
+}
+
+// With bulk actions the rows offer selection, and the bulk action bar stands under them while some are selected.
+export const BulkActions: Story = {
+  render: () => <Section toolbar bulkActions={requestBulkActions} start={{initialSelection: ['SR-2002', 'SR-2004']}} />,
+}
+
+// The same bulk action bar inside the card of a framed section.
+export const FramedBulkActions: Story = {
+  render: () => <Section framed bulkActions={requestBulkActions} start={{initialSelection: ['SR-2003']}} />,
+}
+
+// One content per view type, as on a list page: the display menu of the toolbar switches between tiles and rows.
+export const ContentPerViewType: Story = {
+  render: () => (
+    <Section
+      toolbar
+      start={{viewTypes: ['tiles', 'list']}}
+      viewTypes={[
+        {key: 'tiles', label: 'Tiles', icon: LayoutGrid},
+        {key: 'list', label: 'List', icon: List},
+      ]}
+      bulkActions={requestBulkActions}
+      content={{
+        tiles: <CollectionTiles<ServiceRequest> aria-label="Requests" minTileWidth="14rem" renderTile={request => <RequestTile request={request} />} />,
+        list: <CollectionList<ServiceRequest> aria-label="Requests" renderRow={request => <RequestRow request={request} />} />,
+      }}
+    />
+  ),
 }

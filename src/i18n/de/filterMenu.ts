@@ -25,4 +25,6 @@ export const filterMenu: FilterMenuLabels = {
   chipCountOne: '{count} Zeile',
   chipOverdue: 'Überfällig',
   chipNoDate: 'Ohne Datum',
+  ofView: 'Immer in „{view}“',
+  maxValues: 'Höchstens {count}',
 }

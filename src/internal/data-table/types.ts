@@ -127,6 +127,18 @@ export interface DataTableProps<Row> {
   groups?: DataTableServerGroup[]
   /** `server`: count and aggregates of all rows. `client`: replaces what the table works out from `rows`, for one page of a longer list. */
   totals?: DataTableTotals
+  /**
+   * Groups that stand also without rows, by key of the grouping field; `true` stands for every group the field can
+   * form without rows: the options of a `select`, yes and no, the `options` of a reference or person, the `due`
+   * groups of a date. Client mode: a missing group takes its place in the order of the field. Server mode: the
+   * groups of `groups` with these keys count as `always`, a key none of them names comes last.
+   */
+  alwaysGroups?: true | readonly string[]
+  /**
+   * What an expanded group without rows shows under its header, e.g. how a row gets there. It shows for a group that
+   * counts no row, not for a group whose rows stand on another page.
+   */
+  groupEmpty?: (context: DataTableGroupLabelContext<Row>) => ReactNode
 
   loading?: boolean
   error?: DataTableError | null

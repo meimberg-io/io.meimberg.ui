@@ -4,6 +4,7 @@ import {useRecordForm} from '../hooks/use-record-form'
 import {defineFields} from '../lib/fields'
 import type {FormSaveResult} from '../lib/form'
 import type {RecordSave} from '../lib/record-components'
+import {DetailField} from './DetailField'
 import {Form} from './Form'
 import {RecordFields} from './RecordFields'
 import {SaveBar} from './SaveBar'
@@ -133,6 +134,34 @@ export const PropertyRow: Story = {
     <TaskForm save={explicit}>
       <RecordFields fields={['title']} />
       <RecordFields layout="chips" fields={['status', 'priority', 'due', 'owner', 'tags', 'effort']} />
+    </TaskForm>
+  ),
+}
+
+/** Gap 130: a heading above the fields, as `FormSection` sets it, so the fields need no section around them. */
+export const WithTitle: Story = {
+  name: 'With a title',
+  render: () => (
+    <TaskForm save={explicit}>
+      <RecordFields title="Planning" description="When and by whom" columns={2} fields={['owner', 'due', 'priority', 'effort']} />
+    </TaskForm>
+  ),
+}
+
+/** Gap 116: read-only rows of `DetailField` and inline fields stand in one line. */
+export const BesideDetailFields: Story = {
+  name: 'Beside detail fields',
+  render: () => (
+    <TaskForm save={perField} width="w-[420px]">
+      <div className="flex flex-col gap-2">
+        <DetailField label="Number" align="center">
+          <span className="body-sm tabular-nums">T-0042</span>
+        </DetailField>
+        <RecordFields layout="inline" fields={['status', 'owner']} />
+        <DetailField label="Created" align="center">
+          <span className="body-sm">12 May 2026</span>
+        </DetailField>
+      </div>
     </TaskForm>
   ),
 }

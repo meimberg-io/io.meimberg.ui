@@ -8,8 +8,9 @@
 // e.g. through the `cells` prop of `DataTable`.
 
 import type {ReactNode} from 'react'
+import type {FilterCondition, FilterOperator} from './collection'
 import type {DurationDisplay} from './format'
-import type {Tone} from './variants'
+import type {IconComponent, Tone} from './variants'
 
 export type FieldType =
   | 'text'
@@ -29,11 +30,16 @@ export type FieldType =
   | 'person'
   | 'boolean'
   | 'files'
+  | 'color'
 
 export interface FieldOption {
   value: string
   label: string
   tone?: Tone
+  /** Icon before the label, in the list, in the input and in the chip; wins over the dot of `tone` there. */
+  icon?: IconComponent
+  /** A second line under the label in the list of the input. */
+  description?: string
 }
 
 /**
@@ -87,8 +93,22 @@ export type FieldAggregate = 'sum' | 'average' | 'min' | 'max' | 'count'
  */
 export type FieldAggregateFunction<Row> = (rows: Row[]) => number | null
 
-/** What a grouping by a date field collects: a day, a week, a month, or how far the date is from today. */
-export type DateGroupBy = 'day' | 'week' | 'month' | 'due'
+/**
+ * What a grouping by a date field collects: a day, a week, a month, how far the date lies ahead of today (`due`),
+ * or how long ago it was (`age`).
+ */
+export type DateGroupBy = 'day' | 'week' | 'month' | 'due' | 'age'
+
+/** What a field's `filterWhen` function receives. */
+export interface FieldFilterWhenContext<Row> {
+  /**
+   * The rows the filter would narrow: in client mode those that match the search and every filter except the ones on
+   * this field, in server mode the rows as given.
+   */
+  rows: readonly Row[]
+  /** The filters of the state. */
+  filters: readonly FilterCondition[]
+}
 
 /**
  * How a pinned filter of the field stands in the toolbar: `menu` (default) is
@@ -170,11 +190,44 @@ interface FieldBase<Row> {
   /** Where the group of the rows without a value stands while the rows are grouped by the field. Default `last`. */
   noValueGroup?: 'first' | 'last'
   /**
+   * The operators a filter of the field offers, a subset of those of its type (`FILTER_OPERATORS`), in this order: the
+   * first is the default. For a server that answers only some conditions. The filter menu, the chips,
+   * `isFilterValid`, `applyFilters` and `parseCollection` keep to it, so an address cannot set another one.
+   */
+  operators?: readonly FilterOperator[]
+  /**
+   * `select`, `multiSelect`, `reference`, `person`, `boolean`: the values a condition on the field may name, e.g.
+   * `['true']` for a yes/no field that filters only "Yes". Menu and chips offer no other value; a condition with
+   * another one is invalid. On a person or reference field `@me` is offered only when listed.
+   */
+  filterValues?: readonly string[]
+  /** The most values one condition on the field names (`in`, `notIn`, `all`), e.g. 1 for a server that matches one. */
+  maxValues?: number
+  /**
+   * When a pinned filter of the field stands in the toolbar. `matches`: only while one of its values would keep a
+   * row, counted over the rows in client mode and read from `filterCounts` in server mode; a chip without rows is
+   * left out instead of showing 0. A function decides from the rows and filters. A field that carries a condition
+   * always shows its filter, so it can be removed. Default: always.
+   */
+  filterWhen?: 'matches' | ((context: FieldFilterWhenContext<Row>) => boolean)
+  /**
    * Passive content after the field's input and after its value in a record field, e.g. the share of a duration in
    * a total. It receives the value as it stands, a draft included, and the record (`undefined` in a form that creates
    * one). It is never focusable; a table cell does not show it.
    */
   suffix?: (value: unknown, row: Row | undefined) => ReactNode
+  /**
+   * In a form: the field stands only while this holds for the form's values, e.g. the fields of one provider. A
+   * hidden field keeps its value, but the schema does not see it and a submit does not send it
+   * (`visibleFormValues`). Tables, filters and the search ignore it.
+   */
+  visibleWhen?: (values: Readonly<Record<string, unknown>>) => boolean
+}
+
+/** Bounds of a text area that grows with its text: from `min` rows (default 3) up to `max` rows, then it scrolls. */
+export interface MultilineRows {
+  min?: number
+  max?: number
 }
 
 export interface TextFieldDefinition<Row> extends FieldBase<Row> {
@@ -190,9 +243,15 @@ export interface TextFieldDefinition<Row> extends FieldBase<Row> {
   /**
    * Text of several lines without formatting: the input is a text area, `true` of three rows, a number of that many.
    * Enter inserts a line break, Cmd+Enter or Ctrl+Enter and leaving the field commit. The value keeps its line
-   * breaks, and so does its text where it may take several lines.
+   * breaks, and so does its text where it may take several lines. `{min, max}` lets the text area grow with its
+   * text from `min` rows up to `max` rows (default 3 and 12).
    */
-  multiline?: boolean | number
+  multiline?: boolean | number | MultilineRows
+  /**
+   * A secret such as a token: the input is masked (`autoComplete="new-password"`) with a button that shows it, the
+   * value reads as dots everywhere, and the search never looks into it.
+   */
+  secret?: boolean
 }
 
 /**
@@ -243,6 +302,8 @@ export interface NumberFieldDefinition<Row> extends NumericBase<Row>, BoundedBas
   unit?: string
   /** Default `field`. */
   input?: NumericFieldInput
+  /** `input: 'rating'`: the value stands beside the dots as a number, e.g. "3 / 5", in the input and where it reads. */
+  showValue?: boolean
 }
 
 export interface CurrencyFieldDefinition<Row> extends NumericBase<Row> {
@@ -282,7 +343,8 @@ export interface DateFieldDefinition<Row> extends FieldBase<Row> {
   /**
    * `date`: what a grouping by this field collects. `day` (default), `week`
    * and `month` group by the calendar; `due` groups relative to today into
-   * overdue, today, this week, next week, later and no date.
+   * overdue, today, this week, next week, later and no date; `age` into today,
+   * yesterday, earlier this week, older and no date.
    */
   groupBy?: DateGroupBy
   /** `date`: `chips` shows a pinned filter as one toggle per entry of `filterChips`; one of them is set at a time. */
@@ -331,10 +393,23 @@ export interface SelectFieldDefinition<Row> extends FieldBase<Row> {
    */
   create?: (label: string) => FieldOption | null | Promise<FieldOption | null>
   /**
-   * `multiSelect`: how a form edits the value. `list` opens the options with a check box each, `tags` is a text
-   * input with suggestions that adds a chip per value. Default `tags` with `create`, `list` without.
+   * How a form edits the value. `multiSelect`: `list` opens the options with a check box each, `tags` is a text
+   * input with suggestions that adds a chip per value; default `tags` with `create`, `list` without. `select`:
+   * `segmented` shows the options side by side as segments, fitting for two to five short options; default a list.
    */
-  input?: 'list' | 'tags'
+  input?: 'list' | 'tags' | 'segmented'
+  /**
+   * Loads the options in a form while the field this one depends on holds `context`, e.g. the lists of one account
+   * from the server. It runs when the input opens and again for another `context`; the input shows loading, an
+   * empty answer and an error with retry. The value stays the option's `value`. Without `isValidFor` a change of
+   * the field it depends on clears the value. `options` keeps naming the values the app knows, e.g. for cells.
+   */
+  loadOptionsFor?: (context: Record<string, unknown>, options: {signal: AbortSignal}) => Promise<FieldOption[]>
+  /**
+   * `select` with `dependsOn`: when the field it depends on changes and this field holds no value that still holds,
+   * the only option `optionsFor` leaves is chosen. Default false.
+   */
+  selectOnlyOption?: boolean
 }
 
 export interface ReferenceFieldDefinition<Row> extends FieldBase<Row> {
@@ -401,6 +476,23 @@ export interface FilesFieldDefinition<Row> extends FieldBase<Row> {
   multiple?: boolean
   /** Largest file in bytes; a larger one is refused before the upload. */
   maxSize?: number
+  /**
+   * Holds the chosen files in the value as `File` until the form saves, instead of uploading them: the save sends
+   * them, e.g. in a `FormData`. The value is then `(FieldFile | File)[]`; `upload` is not used.
+   */
+  deferred?: boolean
+  /** Shows the files as images: `image` a thumbnail per file, `avatar` one round picture with change and remove. */
+  preview?: 'image' | 'avatar'
+}
+
+/** The value is a colour as a hex string, `#rrggbb`. */
+export interface ColorFieldDefinition<Row> extends FieldBase<Row> {
+  type: 'color'
+  /**
+   * The colour that applies while the field is empty, e.g. one derived from the record's name. The input shows it
+   * and offers to return to it; the value stays empty.
+   */
+  fallback?: string | ((row: Row | undefined) => string | undefined)
 }
 
 export type FieldDefinition<Row> =
@@ -416,6 +508,7 @@ export type FieldDefinition<Row> =
   | ReferenceFieldDefinition<Row>
   | BooleanFieldDefinition<Row>
   | FilesFieldDefinition<Row>
+  | ColorFieldDefinition<Row>
 
 export type NumericFieldDefinition<Row> =
   | NumberFieldDefinition<Row>
@@ -456,13 +549,33 @@ export function wrapLinesOf<Row>(field: FieldDefinition<Row>): number {
 }
 
 const DEFAULT_MULTILINE_ROWS = 3
+const DEFAULT_MULTILINE_MAX_ROWS = 12
 const MAX_MULTILINE_ROWS = 20
 
-/** The rows of the text area of a `multiline` text field; 0 for a field that is entered on one line. */
+function clampRows(rows: number | undefined, fallback: number): number {
+  return rows !== undefined && Number.isFinite(rows) ? Math.min(MAX_MULTILINE_ROWS, Math.max(1, Math.floor(rows))) : fallback
+}
+
+/**
+ * The rows of the text area of a `multiline` text field, of one that grows the rows it starts with; 0 for a field
+ * that is entered on one line.
+ */
 export function multilineRowsOf<Row>(field: FieldDefinition<Row>): number {
   if (field.type !== 'text' || field.multiline === undefined || field.multiline === false) return 0
   if (field.multiline === true) return DEFAULT_MULTILINE_ROWS
-  return Number.isFinite(field.multiline) ? Math.min(MAX_MULTILINE_ROWS, Math.max(1, Math.floor(field.multiline))) : DEFAULT_MULTILINE_ROWS
+  if (typeof field.multiline === 'object') return clampRows(field.multiline.min, DEFAULT_MULTILINE_ROWS)
+  return clampRows(field.multiline, DEFAULT_MULTILINE_ROWS)
+}
+
+/** The most rows the text area of a growing `multiline` field (`{min, max}`) takes before it scrolls; `null` for any other field. */
+export function multilineMaxRowsOf<Row>(field: FieldDefinition<Row>): number | null {
+  if (field.type !== 'text' || typeof field.multiline !== 'object' || field.multiline === null) return null
+  return Math.max(multilineRowsOf(field), clampRows(field.multiline.max, DEFAULT_MULTILINE_MAX_ROWS))
+}
+
+/** Whether a field holds a secret (`secret` of a text field). */
+export function isSecretField<Row>(field: FieldDefinition<Row>): boolean {
+  return field.type === 'text' && field.secret === true
 }
 
 /** How a `number` or `percent` field is entered: its `input`, `field` for every other field and for a percent rating. */
@@ -576,9 +689,9 @@ export function getFieldReference(value: unknown): FieldReference | null {
   return typeof (value as {id?: unknown}).id === 'string' ? (value as FieldReference) : null
 }
 
-/** Whether the search looks into the field: `searchable` when set, else what `filterable` says; never a `boolean` field. */
+/** Whether the search looks into the field: `searchable` when set, else what `filterable` says; never a `boolean` or a secret field. */
 export function isSearchableField<Row>(field: FieldDefinition<Row>): boolean {
-  return field.type !== 'boolean' && (field.searchable ?? field.filterable !== false)
+  return field.type !== 'boolean' && !isSecretField(field) && (field.searchable ?? field.filterable !== false)
 }
 
 /** The tone of the first threshold that contains `value`, if any. */

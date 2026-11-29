@@ -38,10 +38,9 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import {useController, type FieldValues} from 'react-hook-form'
+import type {FieldValues} from 'react-hook-form'
 import {Button} from '../atoms/Button'
 import {IconButton} from '../atoms/IconButton'
-import {TextField} from '../atoms/TextField'
 import {RecordFormProvider, recordFormShared, useRecordFormSections, type AnyRecordForm} from '../hooks/form-context'
 import {useLinkComponent} from '../hooks/link-context'
 import {useRecordForm} from '../hooks/use-record-form'
@@ -49,7 +48,7 @@ import {useLabels, useUiLocale} from '../i18n/context'
 import {fillLabel} from '../internal/collection/labels'
 import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
-import {isFieldEditable, type FieldDefinition} from '../lib/fields'
+import type {FieldDefinition} from '../lib/fields'
 import {formatNumber} from '../lib/format'
 import {requestLeave} from '../lib/leave-guard'
 import {
@@ -64,7 +63,7 @@ import {
   type RecordSectionWidth,
   type RecordTab,
 } from '../lib/record'
-import type {RecordFieldLabels, RecordPageBaseProps, RecordPageLabels, RecordPageProps, RecordProperties, RecordSave} from '../lib/record-components'
+import type {RecordPageBaseProps, RecordPageLabels, RecordPageProps, RecordProperties, RecordSave} from '../lib/record-components'
 import {formatShortcut} from '../lib/shortcut'
 import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
 import {ActionMenu} from '../molecules/ActionMenu'
@@ -72,6 +71,7 @@ import {EmptyState} from '../molecules/EmptyState'
 import {Form} from '../molecules/Form'
 import {FormErrorSummary} from '../molecules/FormErrorSummary'
 import {DEFAULT_RECORD_FIELD_LABELS, RecordFieldScope} from '../molecules/RecordField'
+import {RecordTitle} from '../internal/record-title'
 import {RecordFields} from '../molecules/RecordFields'
 import {SaveBar} from '../molecules/SaveBar'
 import {ActionInputForm} from '../organisms/ActionInputForm'
@@ -520,139 +520,6 @@ function PagingControl({kind, target, paging, Link, label}: PagingControlProps) 
     >
       {icon}
     </IconButton>
-  )
-}
-
-// --- Title edited in place ----------------------------------------------------
-
-interface RecordTitleProps {
-  form: AnyRecordForm
-  name: string
-  fallback: ReactNode
-  errorId: string | undefined
-  labels: RecordFieldLabels
-}
-
-function editsTitle(field: FieldDefinition<unknown>, record: unknown): boolean {
-  return record === undefined ? field.editable !== undefined && field.editable !== false : isFieldEditable(field, record)
-}
-
-/**
- * The title as the field `name`: it reads as the heading and becomes an input on click, Enter or F2. Enter and
- * leaving it commit, which saves the field in field mode; Escape restores the value it opened with.
- */
-function RecordTitle({form, name, fallback, errorId, labels: l}: RecordTitleProps) {
-  const definition = form.fields.find(candidate => candidate.id === name)
-  if (definition === undefined) throw new Error(`No field "${name}" among the fields of the form.`)
-  const {field, fieldState} = useController({name, control: form.methods.control})
-  const [editing, setEditing] = useState(false)
-  // Set before the input unmounts, so a blur while it leaves the document does not finish a second time.
-  const editingRef = useRef(false)
-  const openedWith = useRef<unknown>(undefined)
-  const refocus = useRef(false)
-  const textRef = useRef<HTMLButtonElement | null>(null)
-  const fieldRef = field.ref
-
-  const register = useCallback(
-    (element: HTMLElement | null) => {
-      fieldRef(element)
-      const elements = recordFormShared(form).elements
-      if (element === null) {
-        if (elements.get(name)?.isConnected === false) elements.delete(name)
-      } else elements.set(name, element)
-    },
-    [fieldRef, form, name],
-  )
-  const registerText = useCallback(
-    (element: HTMLButtonElement | null) => {
-      textRef.current = element
-      register(element)
-    },
-    [register],
-  )
-
-  useEffect(() => {
-    if (editing || !refocus.current) return
-    refocus.current = false
-    textRef.current?.focus()
-  }, [editing])
-
-  const value = typeof field.value === 'string' ? field.value : ''
-  const invalid = fieldState.error !== undefined
-  const editable = editsTitle(definition, form.record)
-
-  if (!editable) {
-    return (
-      <span ref={register} tabIndex={-1} data-slot="record-title" className="min-w-0 break-words outline-none">
-        {value === '' ? fallback : value}
-      </span>
-    )
-  }
-
-  const finish = (commit: boolean, focusText: boolean) => {
-    if (!editingRef.current) return
-    editingRef.current = false
-    refocus.current = focusText
-    setEditing(false)
-    if (commit && form.saveMode === 'field') void form.commitField(name)
-  }
-
-  if (editing) {
-    return (
-      <TextField
-        ref={register}
-        autoFocus
-        data-slot="record-title"
-        aria-label={definition.label}
-        aria-invalid={invalid || undefined}
-        aria-describedby={errorId}
-        value={value}
-        // As wide as its text, so the input does not shrink the title to a few words while it is edited.
-        style={{width: `${Math.max(value.length, 12) + 2}ch`}}
-        className="heading-1 h-auto min-w-0 max-w-full py-0.5"
-        onChange={event => form.setFieldValue(name, event.target.value)}
-        onBlur={() => finish(true, false)}
-        onKeyDown={(event: ReactKeyboardEvent<HTMLInputElement>) => {
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            finish(true, true)
-          } else if (event.key === 'Escape') {
-            event.preventDefault()
-            form.setFieldValue(name, openedWith.current)
-            finish(false, true)
-          }
-        }}
-      />
-    )
-  }
-
-  const start = () => {
-    openedWith.current = field.value
-    editingRef.current = true
-    setEditing(true)
-  }
-  return (
-    <button
-      ref={registerText}
-      type="button"
-      data-slot="record-title"
-      title={fillLabel(l.edit, {field: definition.label})}
-      aria-invalid={invalid || undefined}
-      aria-describedby={errorId}
-      className={cn(
-        '-mx-1 min-w-0 cursor-text rounded-md px-1 text-left break-words outline-none',
-        'hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring',
-        'aria-invalid:ring-1 aria-invalid:ring-destructive',
-      )}
-      onClick={start}
-      onKeyDown={event => {
-        if (event.key !== 'F2') return
-        event.preventDefault()
-        start()
-      }}
-    >
-      {value === '' ? <span className="text-muted-foreground">{definition.label}</span> : value}
-    </button>
   )
 }
 

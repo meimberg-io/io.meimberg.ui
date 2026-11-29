@@ -14,4 +14,7 @@ export const listFooter: ListFooterLabels = {
   page: 'Seite {page} von {pages}',
   previousPage: 'Vorige Seite',
   nextPage: 'Nächste Seite',
+  loadMore: 'Weitere laden',
+  loadFromStart: 'Von vorn zeigen',
+  rowCountLoaded: '{count} Zeilen geladen',
 }

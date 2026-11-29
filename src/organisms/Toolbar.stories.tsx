@@ -6,8 +6,9 @@
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import type {Action} from '../lib/actions'
+import type {FieldDefinition} from '../lib/fields'
 import {Download, Printer, RefreshCw, Upload} from '../particles/icons'
-import {chipServiceRequestFields, chipServiceRequestViews, StoryCollection, type StoryCollectionOptions} from './collection-story-data'
+import {chipServiceRequestFields, chipServiceRequestViews, StoryCollection, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 import {Toolbar, type ToolbarProps} from './Toolbar'
 
 const meta: Meta<typeof Toolbar> = {
@@ -164,4 +165,21 @@ export const LabelsGiveWayToFilters: Story = {
 /** With `showCount` the number of matches stands before the search: "48 of 60" while the view filters the rows. */
 export const WithMatchCount: Story = {
   render: () => <Bar initialView="open" toolbar={{showCount: true, actions: ACTIONS.slice(0, 2)}} />,
+}
+
+/** The chip fields with a priority filter that stands only while the rows hold an urgent request (`filterWhen`). */
+const whenUrgentFields: FieldDefinition<ServiceRequest>[] = chipServiceRequestFields.map(field =>
+  field.id === 'priority' ? {...field, filterWhen: ({rows}) => rows.some(row => row.priority === 'urgent')} : field,
+)
+
+/** A pinned filter with `filterWhen`: no request about toner is urgent, so the priority chips stand back; the filter menu still offers the field. */
+export const PinnedFilterOnlyWithRows: Story = {
+  render: () => (
+    <Bar
+      fields={whenUrgentFields}
+      views={chipServiceRequestViews}
+      initialView="by-owner"
+      initialState={{search: 'toner'}}
+    />
+  ),
 }

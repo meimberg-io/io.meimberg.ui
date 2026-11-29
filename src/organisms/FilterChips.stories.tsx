@@ -4,7 +4,8 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
-import {chipServiceRequestFields, StoryCollection, type StoryCollectionOptions} from './collection-story-data'
+import type {FieldDefinition} from '../lib/fields'
+import {chipServiceRequestFields, StoryCollection, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 import {FilterChips, type FilterChipsProps} from './FilterChips'
 import {FilterRow} from './FilterRow'
 
@@ -115,4 +116,32 @@ export const ReturnsToTheView: Story = {
       chips={[{field: 'billable'}]}
     />
   ),
+}
+
+/** The chip fields with a yes/no field that filters "Yes" only and a status of at most two values. */
+const limitedFields: FieldDefinition<ServiceRequest>[] = chipServiceRequestFields.map(field =>
+  field.id === 'billable'
+    ? {...field, filterValues: ['true']}
+    : field.id === 'status'
+      ? {...field, maxValues: 2}
+      : field.id === 'priority'
+        ? {...field, filterWhen: 'matches'}
+        : field,
+)
+
+/** `filterValues` and `maxValues`: one chip for the yes/no field, and the other statuses wait while two are pressed. */
+export const LimitedValues: Story = {
+  render: () => (
+    <Chips
+      fields={limitedFields}
+      filterCounts
+      initialState={{filters: [{field: 'status', operator: 'in', values: ['new', 'active']}]}}
+      chips={[{field: 'status'}, {field: 'billable'}]}
+    />
+  ),
+}
+
+/** `filterWhen: 'matches'`: among the requests about toner none is urgent, so the chip "Urgent" is left out instead of showing 0. */
+export const OnlyChipsWithRows: Story = {
+  render: () => <Chips fields={limitedFields} filterCounts initialState={{search: 'toner'}} chips={[{field: 'priority'}]} />,
 }

@@ -4,7 +4,8 @@
 // is the library's: `useRecordForm` holds the values, checks them against the
 // schema and saves them explicitly; the dialog asks before it drops changes.
 // The dialog only places fields and names its side action; its head shows the
-// area the form holds, also while a new task gets one.
+// area the form holds, also while a new task gets one. Cmd+Enter or Ctrl+Enter
+// saves from anywhere in the dialog.
 
 import {ActionInputHostProvider, FormDialog, RecordFields, RecordValue, useRecordForm, type FieldEntry, type FormSaveResult} from '../../index'
 import {ContextGlyph} from '../ContextGlyph'
@@ -14,7 +15,7 @@ import type {Task} from './fields'
 import {NEW_TASK, taskFormFields, taskSchema, type TaskValues} from './form'
 
 /** Title and the two texts, one under the other. */
-const TEXT_FIELDS: FieldEntry[] = ['title', 'description', 'note']
+const TEXT_FIELDS: FieldEntry[] = ['title', 'description', {field: 'note', placeholder: 'Notiz hinzufügen…'}]
 
 /** The goal of the task: first the area, then a goal of that area. */
 const GOAL_FIELDS: FieldEntry[] = ['context', {field: 'goal', placeholder: 'Ohne Ziel'}]
@@ -76,6 +77,7 @@ export function TaskDialog({task, onSave, handlers, onClose}: TaskDialogProps) {
         }
         title={task === null ? 'Aufgabe anlegen' : task.title}
         submitLabel={task === null ? 'Anlegen' : 'Speichern'}
+        submitShortcut
         secondaryActions={move}
       >
         <RecordFields fields={TEXT_FIELDS} />

@@ -21,7 +21,7 @@ import {formatAggregate, type CellFormatOptions} from './cell-format'
 import {FieldCell, TONE_TEXT} from './cells'
 import {groupContextOf} from './group-label'
 import {rowCountLabel} from './labels'
-import type {GroupItem, RowItem} from './list-model'
+import type {GroupItem, HintItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
 import {dataAttributes, tableName} from './frame-props'
 import {LoadingLine} from './LoadingLine'
@@ -171,6 +171,17 @@ function GroupHeading<Row extends object>({item, model, props, format}: MobileLi
   )
 }
 
+/** The hint of an expanded group without rows (`groupEmpty`), under its heading. */
+function GroupHint<Row extends object>({item, model, props, format}: MobileListProps<Row> & {item: HintItem<Row>}) {
+  const field = model.groupField
+  if (field === null || props.groupEmpty === undefined) return null
+  return (
+    <p data-slot="group-empty" className="body-sm px-1 text-muted-foreground">
+      {props.groupEmpty(groupContextOf(field, item.group, format, model.labels.noValue))}
+    </p>
+  )
+}
+
 export function MobileList<Row extends object>({model, props, format}: MobileListProps<Row>) {
   const {loading = false, error = null, className} = props
   const noRows = props.rows.length === 0
@@ -184,6 +195,7 @@ export function MobileList<Row extends object>({model, props, format}: MobileLis
   const renderItem = (index: number) => {
     const item = items[index]
     if (!item) return null
+    if (item.kind === 'hint') return <GroupHint item={item} {...shared} />
     return item.kind === 'group' ? <GroupHeading item={item} {...shared} /> : <RowCard item={item} {...shared} />
   }
   const named = props['aria-label'] !== undefined || props['aria-labelledby'] !== undefined
@@ -217,7 +229,15 @@ export function MobileList<Row extends object>({model, props, format}: MobileLis
       )}
       {!error && !noRows && !windowed && (
         <div className={cn('flex flex-col gap-3', loading && 'cursor-progress')}>
-          {items.map(item => (item.kind === 'group' ? <GroupHeading key={item.key} item={item} {...shared} /> : <RowCard key={item.key} item={item} {...shared} />))}
+          {items.map(item =>
+            item.kind === 'group' ? (
+              <GroupHeading key={item.key} item={item} {...shared} />
+            ) : item.kind === 'hint' ? (
+              <GroupHint key={item.key} item={item} {...shared} />
+            ) : (
+              <RowCard key={item.key} item={item} {...shared} />
+            ),
+          )}
         </div>
       )}
       {!error && !noRows && model.showFooter && (

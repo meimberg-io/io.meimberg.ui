@@ -16,6 +16,7 @@ export {
   formErrorsFromIssues,
   formValuesOf,
   isFieldLocked,
+  isFieldVisible,
   nestFieldErrors,
   normalizeSaveResult,
   orderFormErrors,
@@ -23,7 +24,9 @@ export {
   resolveFieldEntries,
   saveFailure,
   validateSchema,
+  visibleFormValues,
 } from '../lib/form'
+export {parseHexColor, SECRET_MASK} from '../lib/field-format'
 export type {
   ActionInput,
   ActionInputSpec,

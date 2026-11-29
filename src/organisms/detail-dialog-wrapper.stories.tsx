@@ -4,6 +4,9 @@ import {DetailDialogWrapper} from './detail-dialog-wrapper'
 import {Button} from '../atoms/Button'
 import {Badge} from '../atoms/Badge'
 import {Zap, Rocket, FileText} from '../particles/icons'
+import {useRecordForm} from '../hooks/use-record-form'
+import {defineFields} from '../lib/fields'
+import {RecordFields} from '../molecules/RecordFields'
 
 const meta: Meta<typeof DetailDialogWrapper> = {
   title: '04 Organisms/DetailDialogWrapper',
@@ -178,4 +181,32 @@ export const ItemPreview: Story = {
     }
     return <Demo />
   },
+}
+
+function FormDetailDialog() {
+  const [open, setOpen] = useState(true)
+  const fields = defineFields<{id: string; name: string; hall: string | null}>([
+    {id: 'name', label: 'Name', type: 'text', editable: true},
+    {id: 'hall', label: 'Hall', type: 'select', editable: true, options: [{value: 'north', label: 'North hall'}, {value: 'south', label: 'South hall'}]},
+  ])
+  const form = useRecordForm({
+    fields,
+    record: {id: 'm-3', name: 'Lathe 3', hall: 'north'},
+    recordKey: 'm-3',
+    save: {mode: 'field', saveField: async () => ({ok: true})},
+  })
+  return (
+    <>
+      <Trigger label="Open machine" onClick={() => setOpen(true)} />
+      <DetailDialogWrapper open={open} onOpenChange={setOpen} icon={<Rocket className="size-5 text-foreground" />} title="Machine" titleField="name" form={form}>
+        <RecordFields fields={['hall']} layout="inline" />
+      </DetailDialogWrapper>
+    </>
+  )
+}
+
+/** Gap 109: with `form` the title is the field `name`, edited in place; closing saves what is not saved yet. */
+export const WithForm: Story = {
+  name: 'With a form and its title as field',
+  render: () => <FormDetailDialog />,
 }

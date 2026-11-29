@@ -7,6 +7,7 @@
 // percent as shown, whatever the field's basis.
 
 import {SliderField} from '../atoms/SliderField'
+import {cn} from '../lib/cn'
 import {WeightDots} from '../atoms/WeightDots'
 import {useUiLocale} from '../i18n/context'
 import {formatFieldText} from '../lib/field-format'
@@ -61,7 +62,7 @@ export function FieldStepInput<Row>({
   const current = typeof value === 'number' && !Number.isNaN(value) ? value : null
   if (numericInputOf(field) === 'rating') {
     return (
-      <div data-slot="rating-input" className={className ?? 'flex min-h-field items-center'}>
+      <div data-slot="rating-input" className={cn(className ?? 'flex min-h-field items-center', field.type === 'number' && field.showValue === true && 'gap-3')}>
         <WeightDots
           id={id}
           aria-label={ariaLabel}
@@ -76,6 +77,12 @@ export function FieldStepInput<Row>({
             if (via === 'pointer') onChoose()
           }}
         />
+        {field.type === 'number' && field.showValue === true && (
+          // The dots name the value themselves; the number is what the eye reads.
+          <span data-slot="rating-value" aria-hidden className="body-sm tabular-nums text-muted-foreground">
+            {`${current ?? 0} / ${bounds.max}`}
+          </span>
+        )}
       </div>
     )
   }

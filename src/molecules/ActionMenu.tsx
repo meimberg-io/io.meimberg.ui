@@ -12,11 +12,11 @@
 import {Fragment} from 'react'
 import {IconButton} from '../atoms/IconButton'
 import {openActionInput, opensActionInput, useActionInputHost} from '../hooks/action-input-context'
-import {isActionDisabled, subActions, visibleActions, type Action} from '../lib/actions'
+import {actionLinkTarget, isActionDisabled, subActions, visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
 import {ariaKeyShortcuts, formatShortcut} from '../lib/shortcut'
 import type {ControlSize} from '../lib/variants'
-import {MoreVertical, SaveIcon as CheckIcon} from '../particles/icons'
+import {MoreVertical, OpenExternalIcon, SaveIcon as CheckIcon} from '../particles/icons'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {formatNumber} from '../lib/format'
 import {ContextMenuItem, ContextMenuPortal, ContextMenuShortcut, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger} from '../ui/context-menu'
@@ -37,10 +37,24 @@ import type {ActionLinkComponent} from './ActionButton'
 export interface ActionMenuLabels {
   /** Accessible name of the trigger button. */
   trigger: string
+  /** Read after the label of an `external` action, in menus and on buttons. */
+  opensInNewTab: string
 }
 
 const defaultLabels: ActionMenuLabels = {
   trigger: 'More actions',
+  opensInNewTab: 'opens in a new tab',
+}
+
+/** The mark of an `external` action: an icon, and the words for assistive technology. */
+export function ExternalMark({label, className}: {label: string; className?: string}) {
+  return (
+    <>
+      <OpenExternalIcon aria-hidden data-slot="external-mark" className={cn('size-3.5 shrink-0 text-muted-foreground', className)} />
+      {' '}
+      <span className="sr-only">({label})</span>
+    </>
+  )
 }
 
 const ITEM_TONE_CLASS = 'text-destructive-text focus:bg-destructive/10 focus:text-destructive-text'
@@ -84,6 +98,7 @@ export function ActionMenuItems({actions, frame = 'dropdown', linkComponent, onD
   const {Item, Shortcut, Sub, SubTrigger, SubContent, Portal} = MENU_PARTS[frame]
   const host = useActionInputHost()
   const locale = useUiLocale()
+  const l = useLabels('actionMenu', defaultLabels)
   const choose = (action: Action) => {
     if (opensActionInput(action)) {
       openActionInput(host, action, onDone)
@@ -150,7 +165,10 @@ export function ActionMenuItems({actions, frame = 'dropdown', linkComponent, onD
         if (action.href !== undefined && !disabled && !opensActionInput(action)) {
           return (
             <Item key={action.id} asChild className={className} {...itemProps}>
-              <Link href={action.href}>{content}</Link>
+              <Link href={action.href} {...actionLinkTarget(action)}>
+                {content}
+                {action.external === true && <ExternalMark label={l.opensInNewTab} className="ml-auto pl-0" />}
+              </Link>
             </Item>
           )
         }

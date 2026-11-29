@@ -9,6 +9,9 @@
 // (Filterleisten, inhaltsbreit). Die Segmente sind gleich breit
 // (`auto-cols-fr`), damit der Thumb über `--seg-count`/`--seg-index` per
 // calc() positioniert werden kann — ohne JS-Maße.
+//
+// `value: null` chooses nothing: no thumb stands, the first segment holds the
+// tab stop and an arrow key chooses the first or the last segment.
 
 import {useRef, type CSSProperties, type KeyboardEvent, type ReactNode} from 'react'
 import {cn} from '../lib/cn'
@@ -28,14 +31,19 @@ export interface SegmentedControlOption<T extends string> {
 }
 
 export interface SegmentedControlProps<T extends string> {
-  value: T
+  /** The chosen option; `null` for none. */
+  value: T | null
   options: ReadonlyArray<SegmentedControlOption<T>>
   onChange: (next: T) => void
   /** `lg` 40 px (Default) · `xs` 26 px. */
   size?: SegmentedControlSize
   disabled?: boolean
   className?: string
+  id?: string
   'aria-label'?: string
+  'aria-labelledby'?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: boolean
 }
 
 // Thumb-Inset = Container-Padding (p-1 bzw. p-0.5), damit der Thumb bündig sitzt.
@@ -62,7 +70,11 @@ export function SegmentedControl<T extends string>({
   size = 'lg',
   disabled = false,
   className,
+  id,
   'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid,
 }: SegmentedControlProps<T>) {
   const refs = useRef<Array<HTMLButtonElement | null>>([])
   const selected = options.findIndex(o => o.value === value)
@@ -80,8 +92,8 @@ export function SegmentedControl<T extends string>({
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const last = options.length - 1
     let next: number | null = null
-    if (NEXT_KEYS.has(e.key)) next = index === last ? 0 : index + 1
-    else if (PREV_KEYS.has(e.key)) next = index === 0 ? last : index - 1
+    if (NEXT_KEYS.has(e.key)) next = selected < 0 ? 0 : index === last ? 0 : index + 1
+    else if (PREV_KEYS.has(e.key)) next = selected < 0 ? last : index === 0 ? last : index - 1
     else if (e.key === 'Home') next = 0
     else if (e.key === 'End') next = last
     if (next === null) return
@@ -92,15 +104,20 @@ export function SegmentedControl<T extends string>({
   return (
     <div
       role="radiogroup"
+      id={id}
       aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
+      aria-describedby={ariaDescribedBy}
+      aria-invalid={ariaInvalid || undefined}
       aria-disabled={disabled || undefined}
       data-disabled={disabled || undefined}
       onKeyDown={disabled ? undefined : onKeyDown}
-      className={cn('relative grid-flow-col auto-cols-fr bg-surface-2', s.root, className)}
+      className={cn('relative grid-flow-col auto-cols-fr bg-surface-2 aria-invalid:ring-1 aria-invalid:ring-destructive', s.root, className)}
       style={style}
     >
       <span
         aria-hidden
+        hidden={selected < 0}
         data-slot="thumb"
         className={cn(
           'absolute translate-x-[calc(var(--seg-index)*100%)] bg-card shadow-[var(--elev-card)] motion-move',

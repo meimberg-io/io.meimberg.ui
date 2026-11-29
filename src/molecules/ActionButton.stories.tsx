@@ -88,3 +88,8 @@ export const IconOnlyAndLinkAsData: Story = {
     </div>
   ),
 }
+
+/** Gap 124: an `external` action opens in a new tab and says so, through the app's link component as well. */
+export const External: Story = {
+  args: {action: {id: 'docs', label: 'Open manual', icon: ExternalLink, href: 'https://manual.example.test', external: true}},
+}

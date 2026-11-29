@@ -277,12 +277,14 @@ export interface SelectItemProps {
   leading?: ReactNode
   /** Sekundärer Text rechts vor dem Häkchen (z. B. Kürzel). */
   meta?: ReactNode
+  /** A second line under the label; the trigger shows the label only. */
+  description?: ReactNode
   disabled?: boolean
   className?: string
   children: ReactNode
 }
 
-function SelectItem({value, leading, meta, disabled, className, children}: SelectItemProps) {
+function SelectItem({value, leading, meta, description, disabled, className, children}: SelectItemProps) {
   return (
     <SelectPrimitive.Item
       value={value}
@@ -297,9 +299,20 @@ function SelectItem({value, leading, meta, disabled, className, children}: Selec
       )}
     >
       {leading}
-      <SelectPrimitive.ItemText asChild>
-        <span className="flex-1 truncate">{children}</span>
-      </SelectPrimitive.ItemText>
+      {description == null ? (
+        <SelectPrimitive.ItemText asChild>
+          <span className="flex-1 truncate">{children}</span>
+        </SelectPrimitive.ItemText>
+      ) : (
+        <span className="flex min-w-0 flex-1 flex-col">
+          <SelectPrimitive.ItemText asChild>
+            <span className="truncate">{children}</span>
+          </SelectPrimitive.ItemText>
+          <span data-slot="select-item-description" className="caption truncate text-muted-foreground">
+            {description}
+          </span>
+        </span>
+      )}
       {meta != null && <span className="caption text-muted-foreground mono ml-2 shrink-0">{meta}</span>}
       <SelectPrimitive.ItemIndicator asChild>
         <Check strokeWidth={3} className="size-3 text-primary-text shrink-0" />
@@ -346,6 +359,8 @@ export interface SelectOption<T extends string> {
   leading?: ReactNode
   /** Sekundärer Text rechts in der Zeile. */
   meta?: ReactNode
+  /** A second line under the label in the list. */
+  description?: ReactNode
   disabled?: boolean
 }
 
@@ -425,7 +440,7 @@ export function Select<T extends string>(props: SelectProps<T>) {
       <SelectContent>
         {clearLabel !== undefined && <SelectClearItem>{clearLabel}</SelectClearItem>}
         {options.map(o => (
-          <SelectItem key={o.value} value={o.value} disabled={o.disabled} leading={o.leading} meta={o.meta}>
+          <SelectItem key={o.value} value={o.value} disabled={o.disabled} leading={o.leading} meta={o.meta} description={o.description}>
             {o.label}
           </SelectItem>
         ))}

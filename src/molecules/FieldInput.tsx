@@ -19,8 +19,14 @@
 // footer (a select's list, a switch). A picker's own clear control carries the
 // label of the action `clear`, in the chip and in the field. A rating reads as
 // its dots in the chip.
+//
+// A select with more than seven options, or with `loadOptionsFor`, is a
+// searchable combobox; `input: 'segmented'` shows its options as segments.
+// An option's `icon` leads in the list, the input and the chip, its
+// `description` stands under it in the list. `trailing` stands inside a free
+// input at its end, beside every other input.
 
-import {lazy, Suspense, useMemo, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
+import {lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
 import {Avatar} from '../atoms/Avatar'
 import {BadgeDot} from '../atoms/Badge'
 import {Button} from '../atoms/Button'
@@ -39,6 +45,7 @@ import {MonthPicker} from '../atoms/MonthPicker'
 import {MultiSelect} from '../atoms/MultiSelect'
 import {NumberField} from '../atoms/NumberField'
 import {PercentField} from '../atoms/PercentField'
+import {SegmentedControl} from '../atoms/SegmentedControl'
 import {Select} from '../atoms/Select'
 import {Switch} from '../atoms/Switch'
 import {TagInput} from '../atoms/TagInput'
@@ -54,7 +61,7 @@ import {fillLabel} from '../internal/collection/labels'
 import {focusWhenShown} from '../internal/focus-when-shown'
 import type {Action} from '../lib/actions'
 import {cn} from '../lib/cn'
-import {formatFieldText, isMissingFieldValue} from '../lib/field-format'
+import {formatFieldText, isMissingFieldValue, parseHexColor} from '../lib/field-format'
 import {
   type FieldDateRange,
   type FieldDefinition,
@@ -63,6 +70,8 @@ import {
   type FieldReference,
   type FieldType,
   getFieldReference,
+  isSecretField,
+  multilineMaxRowsOf,
   multilineRowsOf,
   numericBoundsOf,
   numericInputOf,
@@ -83,7 +92,7 @@ import type {FieldActionsLabels, FieldActionsProps, FieldInputLabels, FieldInput
 import {CONTROL_SIZE, type ControlSize, type IconComponent, type Tone} from '../lib/variants'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Skeleton} from '../ui/skeleton'
-import {CalendarCheck, CalendarDays, Clock, CloseIcon} from '../particles/icons'
+import {CalendarCheck, CalendarDays, Check, Clock, CloseIcon, Eye, EyeOff, RotateCcw} from '../particles/icons'
 import {ActionMenu} from './ActionMenu'
 import {useFormFieldId, useFormFieldLabelId} from './FormField'
 
@@ -112,6 +121,7 @@ function isFinishKey(event: KeyboardEvent<HTMLElement>): boolean {
 
 function commitMomentOf<Row>(field: FieldDefinition<Row>): CommitMoment {
   if (isStepInput(field)) return 'leave'
+  if (field.type === 'color') return 'enter'
   switch (editorKindOf(field)) {
     case 'input':
       return 'enter'
@@ -128,7 +138,7 @@ function commitMomentOf<Row>(field: FieldDefinition<Row>): CommitMoment {
 /** How a `multiSelect` field is edited: `input` of the definition, else tags with `create` and a list without. */
 export function multiSelectInputOf<Row>(field: FieldDefinition<Row>): 'list' | 'tags' {
   if (field.type !== 'multiSelect') return 'list'
-  return field.input ?? (field.create ? 'tags' : 'list')
+  return field.input === 'tags' || (field.input !== 'list' && field.create) ? 'tags' : 'list'
 }
 
 /** `options`, then each of `extra` they do not hold. */
@@ -159,8 +169,8 @@ function asRange(value: unknown): FieldDateRange {
   return {from: range.from ?? null, to: range.to ?? null}
 }
 
-function asFiles(value: unknown): FieldFile[] {
-  return Array.isArray(value) ? (value as FieldFile[]) : []
+function asFiles(value: unknown): (FieldFile | File)[] {
+  return Array.isArray(value) ? (value as (FieldFile | File)[]) : []
 }
 
 /** Height of a free input at `size`; without it the input follows the density tier. */
@@ -182,13 +192,91 @@ const TONE_DOT: Record<Tone, string> = {
   destructive: 'text-destructive-text',
 }
 
-/** The options of a select as `Select` takes them: an option with a tone leads with a dot in that tone. */
+/** What leads an option: its icon, else a dot in its tone. */
+function optionLeading(option: FieldOption): ReactNode {
+  if (option.icon !== undefined) return <option.icon aria-hidden data-slot="option-icon" className={cn('size-3.5 shrink-0', option.tone === undefined ? 'text-muted-foreground' : TONE_DOT[option.tone])} />
+  return option.tone === undefined ? undefined : <BadgeDot className={TONE_DOT[option.tone]} />
+}
+
+/** The options of a select as `Select` takes them: with their icon or tone and their description. */
 function selectOptionsOf(options: readonly FieldOption[]) {
   return options.map(option => ({
     value: option.value,
     label: option.label,
-    leading: option.tone === undefined ? undefined : <BadgeDot className={TONE_DOT[option.tone]} />,
+    leading: optionLeading(option),
+    description: option.description,
   }))
+}
+
+/** An option as a list item of `Combobox` and `MultiSelect`: its description as the second line. */
+interface OptionItem extends ComboboxItem {
+  option: FieldOption
+}
+
+function optionItemOf(option: FieldOption): OptionItem {
+  return {id: option.value, label: option.label, sub: option.description, option}
+}
+
+function OptionContent({option, sub = true}: {option: FieldOption; sub?: boolean}) {
+  const leading = optionLeading(option)
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      {leading}
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate">{option.label}</span>
+        {sub && option.description !== undefined && <span className="caption truncate text-muted-foreground">{option.description}</span>}
+      </span>
+    </span>
+  )
+}
+
+/** Whether a select is entered in a searchable combobox: its options load, or there are more than `MANY_OPTIONS`. */
+function searchesOptions<Row>(field: FieldDefinition<Row>, options: readonly FieldOption[]): boolean {
+  return field.type === 'select' && (field.loadOptionsFor !== undefined || options.length > MANY_OPTIONS) && field.input !== 'segmented'
+}
+
+/**
+ * The loader of a field with `loadOptionsFor`, in the shape `Combobox` and `MultiSelect` load with: it loads the
+ * options once per value of the field it depends on and filters them by the query. Every option loaded is kept
+ * with the form, so the value reads by its label. `undefined` for a field without `loadOptionsFor`.
+ */
+function useOptionLoader<Row>(field: FieldDefinition<Row>, context: Record<string, unknown>, remember: (...options: FieldOption[]) => void) {
+  const cache = useRef(new Map<string, Promise<FieldOption[]>>())
+  // One load per value of the field it depends on, shared by the queries; it is aborted once the input goes.
+  const controller = useRef<AbortController | null>(null)
+  useEffect(
+    () => () => {
+      controller.current?.abort()
+    },
+    [],
+  )
+  const load = field.type === 'select' || field.type === 'multiSelect' ? field.loadOptionsFor : undefined
+  const key = JSON.stringify(context)
+  const latestContext = useRef(context)
+  useLayoutEffect(() => {
+    latestContext.current = context
+  })
+  // Stable while the context reads the same, or the list would load again on every render.
+  return useMemo(() => {
+    if (load === undefined) return undefined
+    return async (query: string): Promise<OptionItem[]> => {
+    let pending = cache.current.get(key)
+    if (pending === undefined) {
+      controller.current ??= new AbortController()
+      pending = load(latestContext.current, {signal: controller.current.signal})
+      cache.current.set(key, pending)
+      pending.then(
+        options => remember(...options),
+        // A failed load is not kept: the next opening or retry asks again.
+        () => cache.current.delete(key),
+      )
+    }
+    const options = await pending
+    const needle = query.trim().toLowerCase()
+    const shown = needle === '' ? options : options.filter(option => `${option.label} ${option.description ?? ''}`.toLowerCase().includes(needle))
+    return shown.map(optionItemOf)
+    }
+  }, [load, key, remember])
 }
 
 /** `now` of the field's actions: `today` on a date or month, the current moment on a time and a date with time. */
@@ -196,9 +284,9 @@ export function fieldActionNow<Row>(field: FieldDefinition<Row>, today: Date | u
   return today === undefined || field.type === 'time' || field.type === 'datetime' ? undefined : () => today
 }
 
-/** `field` with the options it created through `create`, so its values read by their labels. */
+/** `field` with the options it created through `create` or loaded through `loadOptionsFor`, so its values read by their labels. */
 export function withCreatedOptions<Row>(field: FieldDefinition<Row>, created: readonly FieldOption[]): FieldDefinition<Row> {
-  if (field.type !== 'multiSelect' || created.length === 0) return field
+  if ((field.type !== 'multiSelect' && field.type !== 'select') || created.length === 0) return field
   const known = new Set(field.options.map(option => option.value))
   const extra = created.filter(option => !known.has(option.value))
   return extra.length === 0 ? field : {...field, options: [...field.options, ...extra]}
@@ -206,6 +294,10 @@ export function withCreatedOptions<Row>(field: FieldDefinition<Row>, created: re
 
 const defaultInputLabels: FieldInputLabels = {
   choose: 'Choose…',
+  showSecret: 'Show',
+  hideSecret: 'Hide',
+  pickColor: 'Choose colour',
+  colorDefault: 'Use default',
   clear: 'Clear',
   today: 'Today',
   thisMonth: 'This month',
@@ -261,6 +353,9 @@ export function FieldInput<Row>({
   actions = [],
   menuActions = [],
   values,
+  record,
+  trailing,
+  chipDisplay,
   labels,
 }: FieldInputProps<Row>) {
   const contextId = useFormFieldId()
@@ -340,8 +435,12 @@ export function FieldInput<Row>({
     labels: l,
     onCreate,
     created: created.options,
+    remember: created.remember,
+    record,
+    chipDisplay,
     edge: {name: fieldName, actions, menuActions, values},
   }
+  const control = appearance === 'chip' ? <ChipControl {...common} /> : <FieldControl {...common} />
 
   return (
     <div
@@ -359,7 +458,7 @@ export function FieldInput<Row>({
       onBlur={leave.onBlur}
       onKeyDown={handleKeyDown}
     >
-      {appearance === 'chip' ? <ChipControl {...common} /> : <FieldControl {...common} />}
+      {trailing === undefined || trailing === null || appearance === 'chip' ? control : <WithTrailing field={field} trailing={trailing}>{control}</WithTrailing>}
     </div>
   )
 }
@@ -383,8 +482,11 @@ interface ControlProps<Row> {
   today: Date | undefined
   labels: FieldInputLabels
   onCreate: ((label: string) => Promise<FieldOption | null>) | undefined
-  /** Options the field created through `create`. */
+  /** Options the field created through `create` or loaded through `loadOptionsFor`. */
   created: readonly FieldOption[]
+  remember: (...options: FieldOption[]) => void
+  record: unknown
+  chipDisplay: ReactNode | undefined
   /** The chip form's actions. */
   edge: {name: string; actions: FieldEdgeActions; menuActions: readonly FieldActionEntry[]; values: Readonly<Record<string, unknown>> | undefined}
 }
@@ -392,6 +494,7 @@ interface ControlProps<Row> {
 function FieldControl<Row>(props: ControlProps<Row>) {
   const {field, value, change, commit, context, size, disabled, invalid, placeholder, durationDisplay, id, ariaLabel, ariaDescribedBy, today, labels: l, onCreate} = props
   const labelId = useFormFieldLabelId()
+  const loadOptions = useOptionLoader(field, context, props.remember)
   const a11y = {id, 'aria-label': ariaLabel, 'aria-describedby': ariaDescribedBy}
   const choose = (next: unknown) => {
     change(next)
@@ -418,11 +521,13 @@ function FieldControl<Row>(props: ControlProps<Row>) {
   switch (field.type) {
     case 'text': {
       const rows = multilineRowsOf(field)
+      if (isSecretField(field)) return <SecretInput {...props} />
       return rows > 0 ? (
         <TextField
           {...a11y}
           as="textarea"
           rows={rows}
+          maxRows={multilineMaxRowsOf(field) ?? undefined}
           value={typeof value === 'string' ? value : ''}
           placeholder={placeholder}
           disabled={disabled}
@@ -503,19 +608,40 @@ function FieldControl<Row>(props: ControlProps<Row>) {
           }}
         />
       )
-    case 'select':
+    case 'select': {
+      const options = fieldOptionsFor(field, context)
+      if (field.input === 'segmented') {
+        return (
+          <SegmentedControl
+            id={id}
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabel === undefined ? labelId : undefined}
+            aria-describedby={ariaDescribedBy}
+            aria-invalid={invalid || undefined}
+            size={size === 'xs' || size === 'sm' ? 'xs' : 'lg'}
+            value={asString(value)}
+            options={options.map(option => ({value: option.value, label: option.label, icon: option.icon}))}
+            disabled={disabled}
+            onChange={choose}
+          />
+        )
+      }
+      if (searchesOptions(field, options)) {
+        return <OptionCombobox {...props} options={options} loadOptions={loadOptions} className={inputHeight(size)} onChoose={choose} />
+      }
       return (
         <Select
           {...a11y}
           size={size}
           value={asString(value)}
-          options={selectOptionsOf(fieldOptionsFor(field, context))}
+          options={selectOptionsOf(options)}
           placeholder={placeholder ?? l.choose}
           disabled={disabled}
           aria-invalid={invalid || undefined}
           onChange={next => choose(next === '' ? emptyFieldValue(field) : next)}
         />
       )
+    }
     case 'multiSelect':
       return multiSelectInputOf(field) === 'tags' ? (
         <TagInput
@@ -533,7 +659,9 @@ function FieldControl<Row>(props: ControlProps<Row>) {
         <MultiSelect
           {...a11y}
           className={inputHeight(size)}
-          items={fieldOptionsFor(field, context).map(option => ({id: option.value, label: option.label}))}
+          items={withMissing(fieldOptionsFor(field, context), props.created).map(optionItemOf)}
+          loadItems={loadOptions}
+          renderItem={item => <OptionContent option={item.option} />}
           value={asStrings(value)}
           placeholder={placeholder}
           disabled={disabled}
@@ -574,21 +702,241 @@ function FieldControl<Row>(props: ControlProps<Row>) {
         <FileField
           {...a11y}
           value={asFiles(value)}
+          onChange={choose}
+          deferred={field.deferred}
+          preview={field.preview}
           upload={field.upload}
           accept={field.accept}
           multiple={field.multiple}
           maxSize={field.maxSize}
           disabled={disabled}
           invalid={invalid}
-          onChange={choose}
         />
       )
+    case 'color':
+      return <ColorInput {...props} />
   }
 }
 
 /** A bound of a percent field, given in percent as shown, in the unit of its value. */
 function percentBound(bound: number | undefined, basis: 'fraction' | 'percent' | undefined): number | undefined {
   return bound === undefined || basis === 'percent' ? bound : bound / 100
+}
+
+// --- Searchable and loaded options --------------------------------------------------
+
+/** A select as a searchable combobox: its options filter as the user types, or load through `loadOptionsFor`. */
+function OptionCombobox<Row>({
+  field,
+  value,
+  options,
+  loadOptions,
+  disabled,
+  invalid,
+  placeholder,
+  id,
+  ariaLabel,
+  ariaDescribedBy,
+  className,
+  labels: l,
+  created,
+  onChoose,
+  onClear,
+  clearLabel,
+  footer,
+}: ControlProps<Row> & {
+  options: readonly FieldOption[]
+  loadOptions: ((query: string) => Promise<OptionItem[]>) | undefined
+  className?: string
+  onChoose: (value: string) => void
+  onClear?: () => void
+  clearLabel?: string
+  footer?: (close: () => void) => ReactNode
+}) {
+  const known = field.type === 'select' ? withMissing(field.options, created) : created
+  const selectedValue = asString(value)
+  const selected = selectedValue === null ? undefined : (known.find(option => option.value === selectedValue) ?? {value: selectedValue, label: selectedValue})
+  return (
+    <Combobox<OptionItem>
+      id={id}
+      aria-label={ariaLabel}
+      aria-describedby={ariaDescribedBy}
+      aria-invalid={invalid || undefined}
+      className={className}
+      items={options.map(optionItemOf)}
+      value={selectedValue}
+      selectedItem={selected === undefined ? null : optionItemOf(selected)}
+      searchable
+      loadItems={loadOptions}
+      // The list holds every option at once: an answer of exactly the page size means nothing for it.
+      pageSize={Number.MAX_SAFE_INTEGER}
+      placeholder={placeholder ?? l.choose}
+      disabled={disabled}
+      renderSelected={item => <OptionContent option={item.option} sub={false} />}
+      renderItem={item => <OptionContent option={item.option} />}
+      onClear={onClear}
+      labels={clearLabel === undefined ? undefined : {clear: clearLabel}}
+      footer={footer}
+      onChange={next => onChoose(next)}
+    />
+  )
+}
+
+// --- Secrets ------------------------------------------------------------------------
+
+/** A masked text with a button that shows it; the browser offers no stored password for it. */
+function SecretInput<Row>({value, change, size, disabled, invalid, placeholder, id, ariaLabel, ariaDescribedBy, labels: l}: ControlProps<Row>) {
+  const [shown, setShown] = useState(false)
+  return (
+    <div data-slot="secret-input" className="relative w-full">
+      <TextField
+        id={id}
+        aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
+        type={shown ? 'text' : 'password'}
+        autoComplete="new-password"
+        spellCheck={false}
+        className={cn(inputHeight(size), 'pr-10')}
+        value={typeof value === 'string' ? value : ''}
+        placeholder={placeholder}
+        disabled={disabled}
+        aria-invalid={invalid || undefined}
+        onChange={event => change(event.target.value)}
+      />
+      <span className="absolute inset-y-0 right-1 flex items-center">
+        <IconButton
+          size="xs"
+          aria-label={shown ? l.hideSecret : l.showSecret}
+          aria-pressed={shown}
+          title={shown ? l.hideSecret : l.showSecret}
+          disabled={disabled}
+          onClick={() => setShown(current => !current)}
+        >
+          {shown ? <EyeOff /> : <Eye />}
+        </IconButton>
+      </span>
+    </div>
+  )
+}
+
+// --- Colours ------------------------------------------------------------------------
+
+/** The colour that applies while a `color` field is empty: its `fallback`, for the record where it is a function. */
+export function colorFallbackOf<Row>(field: FieldDefinition<Row>, record: Row | undefined): string | undefined {
+  if (field.type !== 'color' || field.fallback === undefined) return undefined
+  const fallback = typeof field.fallback === 'function' ? field.fallback(record) : field.fallback
+  return fallback === undefined ? undefined : (parseHexColor(fallback) ?? undefined)
+}
+
+/**
+ * A colour: a swatch that opens the system's colour picker and the hex code as text. Text that is no colour stays
+ * in the input, marked invalid, and does not change the value. While the field is empty its fallback shows; a
+ * button returns a set colour to it.
+ */
+function ColorInput<Row>({field, value, change, commit, size, disabled, invalid, placeholder, id, ariaLabel, ariaDescribedBy, labels: l, record}: ControlProps<Row>) {
+  const color = typeof value === 'string' ? parseHexColor(value) : null
+  const fallback = colorFallbackOf(field, record as Row | undefined)
+  const [text, setText] = useState(color === null ? '' : color.toUpperCase())
+  const [shownFor, setShownFor] = useState(color)
+  if (shownFor !== color) {
+    // The value changed from outside, e.g. the picker or an action: the text follows.
+    setShownFor(color)
+    setText(color === null ? '' : color.toUpperCase())
+  }
+  const typedInvalid = text.trim() !== '' && parseHexColor(text) === null
+  const swatch = color ?? fallback
+  return (
+    <div data-slot="color-input" className="flex w-full min-w-0 items-center gap-2">
+      <label
+        data-slot="color-swatch"
+        title={l.pickColor}
+        className={cn(
+          'relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border focus-within:ring-2 focus-within:ring-ring',
+          disabled && 'cursor-not-allowed opacity-50',
+        )}
+        style={{backgroundColor: swatch ?? 'transparent'}}
+      >
+        <input
+          type="color"
+          aria-label={l.pickColor}
+          className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+          value={swatch ?? '#000000'}
+          disabled={disabled}
+          onChange={event => {
+            const next = parseHexColor(event.target.value)
+            if (next !== null) change(next)
+          }}
+          onBlur={commit}
+        />
+      </label>
+      <TextField
+        id={id}
+        aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
+        aria-invalid={invalid || typedInvalid || undefined}
+        className={cn(inputHeight(size), 'min-w-0 flex-1 font-mono uppercase')}
+        spellCheck={false}
+        autoComplete="off"
+        value={text}
+        placeholder={placeholder ?? fallback?.toUpperCase() ?? '#RRGGBB'}
+        disabled={disabled}
+        onChange={event => {
+          const next = event.target.value
+          setText(next)
+          if (next.trim() === '') change(emptyFieldValue(field))
+          else {
+            const parsed = parseHexColor(next)
+            if (parsed !== null) {
+              setShownFor(parsed)
+              change(parsed)
+            }
+          }
+        }}
+        onBlur={() => {
+          if (typedInvalid) setText(color === null ? '' : color.toUpperCase())
+        }}
+      />
+      {fallback !== undefined && color !== null && (
+        <IconButton size="sm" aria-label={l.colorDefault} title={l.colorDefault} disabled={disabled} onClick={() => {
+          change(emptyFieldValue(field))
+          commit()
+        }}>
+          <RotateCcw />
+        </IconButton>
+      )}
+    </div>
+  )
+}
+
+// --- An element inside the input -----------------------------------------------------
+
+/** Free inputs whose text box can hold an element at its end. */
+const TEXT_BOX_TYPES = new Set<FieldType>(['text', 'number', 'currency', 'percent', 'duration', 'time'])
+
+/**
+ * `trailing` at the end of the input: inside the text box of a free input of one line, which keeps room for it;
+ * beside every other input.
+ */
+function WithTrailing<Row>({field, trailing, children}: {field: FieldDefinition<Row>; trailing: ReactNode; children: ReactNode}) {
+  const inside = TEXT_BOX_TYPES.has(field.type) && multilineRowsOf(field) === 0 && !isSecretField(field) && !isStepInput(field)
+  if (!inside) {
+    return (
+      <div className="flex w-full min-w-0 items-center gap-2">
+        <div className="min-w-0 flex-1">{children}</div>
+        <span data-slot="field-trailing" className="inline-flex shrink-0 items-center">
+          {trailing}
+        </span>
+      </div>
+    )
+  }
+  return (
+    <div className="relative w-full [&_input]:pr-9">
+      {children}
+      <span data-slot="field-trailing" className="absolute inset-y-0 right-2.5 inline-flex items-center">
+        {trailing}
+      </span>
+    </div>
+  )
 }
 
 // --- References and persons ------------------------------------------------------
@@ -758,6 +1106,10 @@ function ChipControl<Row>(props: ControlProps<Row>) {
     commit()
   }
   const footer = chipFooter(props, others)
+  const loadOptions = useOptionLoader(field, context, props.remember)
+  if (props.chipDisplay !== undefined && props.chipDisplay !== null && field.type !== 'boolean') {
+    return <ChipPopover {...props} name={name} text={text} chipName={chipName} />
+  }
   // A select's list and a switch hold no footer: their actions stand beside the chip.
   const beside = (chip: ReactNode) =>
     others.length === 0 ? (
@@ -770,7 +1122,24 @@ function ChipControl<Row>(props: ControlProps<Row>) {
     )
 
   switch (field.type) {
-    case 'select':
+    case 'select': {
+      const options = fieldOptionsFor(field, context)
+      if (searchesOptions(field, options)) {
+        return (
+          <OptionCombobox
+            {...props}
+            options={options}
+            loadOptions={loadOptions}
+            ariaLabel={chipName}
+            placeholder={placeholder ?? field.label}
+            className={cn(CONTROL_SIZE.sm.height, 'w-auto px-2.5', pickerSurfaceClass('sm'), CHIP_TRIGGER)}
+            onChoose={choose}
+            onClear={clear ? () => choose(emptyFieldValue(field)) : undefined}
+            clearLabel={l.clear}
+            footer={footer}
+          />
+        )
+      }
       return beside(
         <Select
           {...a11y}
@@ -778,7 +1147,7 @@ function ChipControl<Row>(props: ControlProps<Row>) {
           size="sm"
           className={CHIP_TRIGGER}
           value={asString(value)}
-          options={selectOptionsOf(fieldOptionsFor(field, context))}
+          options={selectOptionsOf(options)}
           placeholder={placeholder ?? field.label}
           disabled={disabled}
           {...(clear
@@ -786,6 +1155,7 @@ function ChipControl<Row>(props: ControlProps<Row>) {
             : {onChange: (next: string) => choose(next === '' ? emptyFieldValue(field) : next)})}
         />,
       )
+    }
     case 'date':
       return (
         <DatePicker
@@ -937,7 +1307,11 @@ function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string
           data-empty={text === '' || undefined}
           className={pickerTriggerClass('sm', cn(CHIP_TRIGGER, 'data-empty:text-muted-foreground aria-invalid:border-destructive'))}
         >
-          {rating !== null && text !== '' ? (
+          {props.chipDisplay !== undefined && props.chipDisplay !== null && text !== '' ? (
+            <span data-slot="chip-display" className="inline-flex min-w-0 items-center gap-1.5 truncate">
+              {props.chipDisplay}
+            </span>
+          ) : rating !== null && text !== '' ? (
             <WeightDots value={asNumber(value)} max={rating.max} size="sm" aria-hidden />
           ) : (
             <span className="truncate">{text === '' ? (placeholder ?? field.label) : text}</span>
@@ -980,6 +1354,16 @@ function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string
       >
         {field.type === 'multiSelect' && multiSelectInputOf(field) === 'list' ? (
           <OptionChecklist label={name} options={fieldOptionsFor(field, context)} value={asStrings(value)} onChange={change} />
+        ) : field.type === 'select' && !searchesOptions(field, fieldOptionsFor(field, context)) ? (
+          <OptionRadioList
+            label={name}
+            options={fieldOptionsFor(field, context)}
+            value={asString(value)}
+            onChoose={next => {
+              change(next)
+              close(true)
+            }}
+          />
         ) : (
           <FieldControl {...inner} />
         )}
@@ -990,6 +1374,33 @@ function ChipPopover<Row>(props: ControlProps<Row> & {name: string; text: string
         )}
       </PopoverContent>
     </Popover>
+  )
+}
+
+/** The options of a select in a chip's popover: one radio each; choosing closes the popover. */
+function OptionRadioList({label, options, value, onChoose}: {label: string; options: readonly FieldOption[]; value: string | null; onChoose: (value: string) => void}) {
+  const groupName = useId()
+  return (
+    <div role="radiogroup" aria-label={label} className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
+      {options.map(option => (
+        <label key={option.value} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent/50 has-focus-visible:ring-2 has-focus-visible:ring-ring">
+          <input
+            type="radio"
+            name={groupName}
+            className="sr-only"
+            checked={value === option.value}
+            onChange={() => onChoose(option.value)}
+            onClick={() => {
+              if (value === option.value) onChoose(option.value)
+            }}
+          />
+          <span className="body-sm min-w-0 flex-1">
+            <OptionContent option={option} />
+          </span>
+          {value === option.value && <Check aria-hidden className="size-3.5 shrink-0 text-primary-text" />}
+        </label>
+      ))}
+    </div>
   )
 }
 

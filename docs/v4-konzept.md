@@ -629,20 +629,44 @@ Die Beispiele werden Zone für Zone mit Bildschirmfotos der Masken abgeglichen, 
 | 90 | Ein `suffix` bricht nicht um, der Wert davor schon. | Wert und Begleitwert brechen als eine Zeile um. | geschlossen |
 | 91 | `ListDetailPage` hält ohne offenen Eintrag eine leere Detailfläche und nimmt der Tabelle Breite. | Ohne offenen Eintrag bekommt die Liste die ganze Breite; der Hinweis entfällt. | geschlossen |
 | 92 | `PercentBar` ist rein passiv; eine Fortschrittsanzeige als `progressbar` braucht weiter `ui/progress`. | `PercentBar` mit `role="progressbar"`, wenn sie allein steht; Lücke 52 damit geschlossen. | geschlossen |
-| 93 | Eine Listenseite hat keinen Ladezustand ohne Sammlung; `loading.tsx` einer App kann nicht aussehen wie die Liste, die gleich kommt (Pulse L-01). | `ListPageSkeleton` mit Kopf, Werkzeugleiste und Inhalt im Ladezustand der Ansichtsart. | offen |
-| 94 | Ein Feld kann die Operatoren, die Werte und die Zahl der Werte seines Filters nicht einschränken; im Server-Betrieb bietet das Menü Bedingungen an, die der Server ablehnt (Pulse L-02, L-I3, L-G3, L-M5). | `operators`, `filterValues` und `maxValues` an der Felddefinition, beachtet von Filter-Menü, Chips, `isFilterValid` und `parseCollection`. | offen |
-| 95 | Jede Bedingung einer Ansicht erscheint als Chip, auch eine Grundbedingung wie „Erledigt ist Nein" (Pulse L-03). | `baseFilters` an `CollectionView`: gelten immer, erscheinen nicht als Chip, zählen nicht als Abweichung, im Filter-Menü als Teil der Ansicht lesbar. | offen |
-| 96 | Ein Benutzer kann keine Ansicht als seinen Standard wählen (Pulse L-04). | „Als Standard" an der Ansicht, `defaultView` und `onDefaultViewChange` je Benutzer, gelesen von `useUrlCollection` und `parseCollection`. | offen |
-| 97 | Im Server-Betrieb gibt es kein Blättern mit Cursor ohne Gesamtzahl (Pulse L-05). | `nextCursor` statt `total`, Fuß mit „Weitere laden", Parameter `after` in der Adresse. | offen |
-| 98 | Ein Datum lässt sich nicht nach Alter gruppieren (heute, gestern, diese Woche, älter) (Pulse L-I1). | `groupBy: 'age'`. | offen |
-| 99 | Ein angehefteter Filter lässt sich nicht ausblenden, wenn keine Zeile zu ihm passt (Pulse L-I2). | `filterWhen` am Feld; im Server-Betrieb ein Chip ohne Treffer ausblenden statt mit 0 zeigen. | offen |
-| 100 | Eine Liste unterscheidet nicht zwischen „nichts da" und „nichts passt" (Pulse L-I4). | `emptyAll` an den Inhalt-Bausteinen, im Server-Betrieb mit der Gesamtmenge ohne Filter. | offen |
-| 101 | Eine Zeile lässt sich nicht auf eine andere Gruppe ziehen, um ihr Gruppierungsfeld zu ändern (Pulse L-S1, L-S2). | Ziehen zwischen Gruppen in Liste und Kartenraster bei bearbeitbarem Gruppierungsfeld, mit Tastatur-Alternative im Zeilenmenü; die Bibliothek hebt die Zielgruppe hervor. | offen |
-| 102 | `CollectionSection` hat keine Auswahlleiste und keinen Inhalt je Ansichtsart (Pulse L-G1, L-G2). | `bulkActions` und `content` je Ansichtsart wie an `ListPage`. | offen |
-| 103 | Eine Kachel lässt sich nicht als Ganzes hervorheben (Pulse L-M1). | Gehört zu Lücke 53: Ton bzw. Hervorhebung je Kachel. | offen |
-| 104 | Es gibt keine Ansichtsart für Einträge, die als Fluss umbrechen, etwa eine Wolke von Schlagwörtern (Pulse L-M3). | `CollectionTiles layout="flow"` mit `weight` für die Größe, mit Tastatur und den Zuständen der Liste. | offen |
-| 105 | Eine Mehrfachauswahl kennt keine Bedingung „enthält alle" (Pulse L-M4). | Operator `all` für `multiSelect` und Listen von Verweisen. | offen |
-| 106 | Eine leere Gruppe lässt sich mit Hinweis zeigen, aber nur in der Tabelle (Pulse L-M6). | `always` und `groupEmpty` an allen Inhalt-Bausteinen. | offen |
+| 93 | Eine Listenseite hat keinen Ladezustand ohne Sammlung; `loading.tsx` einer App kann nicht aussehen wie die Liste, die gleich kommt (Pulse L-01). | `ListPageSkeleton` mit Kopf, Werkzeugleiste und Inhalt im Ladezustand der Ansichtsart. | geschlossen |
+| 94 | Ein Feld kann die Operatoren, die Werte und die Zahl der Werte seines Filters nicht einschränken; im Server-Betrieb bietet das Menü Bedingungen an, die der Server ablehnt (Pulse L-02, L-I3, L-G3, L-M5). | `operators`, `filterValues` und `maxValues` an der Felddefinition, beachtet von Filter-Menü, Chips, `isFilterValid` und `parseCollection`. | geschlossen |
+| 95 | Jede Bedingung einer Ansicht erscheint als Chip, auch eine Grundbedingung wie „Erledigt ist Nein" (Pulse L-03). | `baseFilters` an `CollectionView`: gelten immer, erscheinen nicht als Chip, zählen nicht als Abweichung, im Filter-Menü als Teil der Ansicht lesbar. | geschlossen |
+| 96 | Ein Benutzer kann keine Ansicht als seinen Standard wählen (Pulse L-04). | „Als Standard" an der Ansicht, `defaultView` und `onDefaultViewChange` je Benutzer, gelesen von `useUrlCollection` und `parseCollection`. | geschlossen |
+| 97 | Im Server-Betrieb gibt es kein Blättern mit Cursor ohne Gesamtzahl (Pulse L-05). | `nextCursor` statt `total`, Fuß mit „Weitere laden", Parameter `after` in der Adresse. | geschlossen |
+| 98 | Ein Datum lässt sich nicht nach Alter gruppieren (heute, gestern, diese Woche, älter) (Pulse L-I1). | `groupBy: 'age'`. | geschlossen |
+| 99 | Ein angehefteter Filter lässt sich nicht ausblenden, wenn keine Zeile zu ihm passt (Pulse L-I2). | `filterWhen` am Feld; im Server-Betrieb ein Chip ohne Treffer ausblenden statt mit 0 zeigen. | geschlossen |
+| 100 | Eine Liste unterscheidet nicht zwischen „nichts da" und „nichts passt" (Pulse L-I4). | `emptyAll` an den Inhalt-Bausteinen, im Server-Betrieb mit der Gesamtmenge ohne Filter. | geschlossen |
+| 101 | Eine Zeile lässt sich nicht auf eine andere Gruppe ziehen, um ihr Gruppierungsfeld zu ändern (Pulse L-S1, L-S2). | Ziehen zwischen Gruppen in Liste und Kartenraster bei bearbeitbarem Gruppierungsfeld, mit Tastatur-Alternative im Zeilenmenü; die Bibliothek hebt die Zielgruppe hervor. | geschlossen |
+| 102 | `CollectionSection` hat keine Auswahlleiste und keinen Inhalt je Ansichtsart (Pulse L-G1, L-G2). | `bulkActions` und `content` je Ansichtsart wie an `ListPage`. | geschlossen |
+| 103 | Eine Kachel lässt sich nicht als Ganzes hervorheben (Pulse L-M1). | Gehört zu Lücke 53: Ton bzw. Hervorhebung je Kachel. | geschlossen |
+| 104 | Es gibt keine Ansichtsart für Einträge, die als Fluss umbrechen, etwa eine Wolke von Schlagwörtern (Pulse L-M3). | `CollectionTiles layout="flow"` mit `weight` für die Größe, mit Tastatur und den Zuständen der Liste. | geschlossen |
+| 105 | Eine Mehrfachauswahl kennt keine Bedingung „enthält alle" (Pulse L-M4). | Operator `all` für `multiSelect` und Listen von Verweisen. | geschlossen |
+| 106 | Eine leere Gruppe lässt sich mit Hinweis zeigen, aber nur in der Tabelle (Pulse L-M6). | `always` und `groupEmpty` an allen Inhalt-Bausteinen. | geschlossen |
+| 107 | `useRecordForm` beginnt nach einem Wechsel von `recordKey` ohne `record` ohne die `defaultValues` (Pulse L-F1). | Neubeginn mit den Startwerten, wie das README es beschreibt. | geschlossen |
+| 108 | `FormDialog` mit einem Formular, das je Feld speichert, zeigt Speichern und ruft `submit` (Pulse L-F2). | Bei `saveMode: 'field'` nur Schließen; Inhalt und Fehlerübersicht wie im ausdrücklichen Modus. | geschlossen |
+| 109 | Der Titel im Kopf eines Dialogs ist kein Formularfeld; Fehler und Speicherzustand haben keinen Platz (Pulse L-F3). | `titleField` an `FormDialog` und `DetailDialogWrapper` wie an `RecordPage`. | geschlossen |
+| 110 | Optionen haben kein Icon und keine Unterzeile, eine lange Auswahl hat keine Suche (Pulse L-F4). | `icon` und `description` an `FieldOption`, Suche an der Auswahl. | geschlossen |
+| 111 | Ein Platz als Chip übergeht `editor` und `display` (Pulse L-F5). | Eingabe und Darstellung der App auch im Chip. | geschlossen |
+| 112 | `saveField` bekommt den Rohwert statt der Ausgabe des Schemas (Pulse L-F6). | Der geprüfte und umgeformte Wert in `FieldChange`. | geschlossen |
+| 113 | Ein `richText`-Feld zeigt im Lesemodus seinen Leertext nicht (Pulse L-F7). | `placeholder` auch als Leertext im Lesemodus. | geschlossen |
+| 114 | Ein Feld ohne sichtbare Beschriftung braucht eine Beschriftung für Screenreader (Pulse L-F8). | `labelHidden` am Platz. | geschlossen |
+| 115 | Eine mehrzeilige Eingabe wächst nicht mit, ein Formular sendet nicht mit Cmd+Eingabe ab (Pulse L-F9). | Mitwachsende Textfläche mit Grenze, Tastenkürzel zum Absenden an `Form` und `FormDialog`. | geschlossen |
+| 116 | Nur lesbare Zeilen (`DetailField`) und Felder (`RecordField` inline) stehen nicht in einer Flucht (Pulse L-F10). | Gleiche Beschriftungsspalte für beide. | geschlossen |
+| 117 | Ein Wertungsfeld zeigt seinen Wert nicht als Zahl (Pulse L-F11). | Wert neben den Punkten als Option. | geschlossen |
+| 118 | Im ausdrücklichen Modus verwirft das Formular einen nachgeladenen `record`, sobald es Änderungen hält (Pulse L-F12). | Unberührte Felder aus dem neuen `record` übernehmen. | geschlossen |
+| 119 | Leert `dependsOn` ein Feld und bleibt nur eine Option, wird sie nicht gewählt (Pulse L-F13). | Option am Feld, die die einzige verbleibende Option wählt. | geschlossen |
+| 120 | Ein Platz lässt sich nicht sperren und den Grund nennen (Pulse L-F9, L-F14). | `disabled` am Platz, mit Grund wie `Action.disabled`. | geschlossen |
+| 121 | Ein Dateifeld lädt sofort hoch; eine Datei bis zum Speichern halten und als Bild zeigen geht nicht (Pulse L-F15). | Modus, der Dateien bis zum Speichern hält, mit Vorschau als Bild oder Avatar. | geschlossen |
+| 122 | Ein Textfeld kennt keine maskierte Eingabe für Geheimnisse (Pulse L-F16). | Variante für Geheimnisse an Textfeldern. | geschlossen |
+| 123 | Es gibt keinen Feldtyp für Farben (Pulse L-F17). | Feldtyp `color` mit Hex-Text und Rückfall auf einen Standard. | geschlossen |
+| 124 | Im Kopf eines Dialogs steht kein Link und keine Aktion; eine externe Aktion öffnet keinen neuen Tab (Pulse L-F18). | Aktionen im Dialogkopf, `external` an `Action`. | geschlossen |
+| 125 | Ein Feldsatz, der von einer Auswahl abhängt, braucht alle Felder mit `dependsOn` (Pulse L-F19). | Plätze, die nur bei einer Bedingung erscheinen. | geschlossen |
+| 126 | `FormDialog` schließt bei einem `{ok: false}` ohne Meldung, als wäre gespeichert (Pulse L-F20). | Ein abgebrochenes Speichern hält den Dialog offen. | geschlossen |
+| 127 | Eine Auswahl kann ihre Optionen nicht abhängig von einem anderen Feld vom Server laden (Pulse L-F21). | `select` und `multiSelect` mit geladenen Optionen samt Lade-, Leer- und Fehlerzustand. | geschlossen |
+| 128 | Eine Auswahl lässt sich nicht als Segmente zeigen; ohne Wert steht der Thumb auf der ersten Option (Pulse L-F22). | Eingabe als Segmente, leerer Zustand ohne Thumb. | geschlossen |
+| 129 | In einer Eingabe kann kein Element stehen, etwa ein Prüf-Icon mit Tooltip (Pulse L-F23). | Element am Ende der Eingabe am Platz. | geschlossen |
+| 130 | Der Hinweis am gesperrten abhängigen Feld nimmt das Label der Definition statt des Platzes (Pulse L-F24). | Label des Platzes im Hinweis; `RecordFields` auch ohne Titel nutzbar. | geschlossen |
 
 ## Was nicht dazugehört
 

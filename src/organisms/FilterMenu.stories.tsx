@@ -3,7 +3,16 @@
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {userEvent, within} from 'storybook/test'
-import {dependentServiceRequestFields, recordServiceRequestFields, StoryCollection, type StoryCollectionOptions} from './collection-story-data'
+import type {CollectionView} from '../lib/collection'
+import {defineFields, type FieldDefinition} from '../lib/fields'
+import {
+  dependentServiceRequestFields,
+  recordServiceRequestFields,
+  serviceRequestFields,
+  StoryCollection,
+  type ServiceRequest,
+  type StoryCollectionOptions,
+} from './collection-story-data'
 import {FilterChips} from './FilterChips'
 import {FilterControl, FilterMenu} from './FilterMenu'
 
@@ -224,4 +233,70 @@ export const ReferenceNamedByTheCollection: Story = {
       </div>
     </StoryCollection>
   ),
+}
+
+/** The story fields with the status filter of a server that answers "is one of" and "is empty", one value at a time. */
+const restrictedFields: FieldDefinition<ServiceRequest>[] = serviceRequestFields.map(field =>
+  field.id === 'status' ? {...field, operators: ['in', 'empty'], maxValues: 1} : field.id === 'billable' ? {...field, filterValues: ['true']} : field,
+)
+
+/** `operators` and `maxValues` at the field: the editor offers two conditions, and a choice takes the place of the one made. */
+export const RestrictedOperators: Story = {
+  render: () => <Menu fields={restrictedFields} views={[]} initialState={{filters: [{field: 'status', operator: 'in', values: ['active']}]}} />,
+  play: async ({canvasElement}) => {
+    const body = await openMenu(canvasElement)
+    await userEvent.click(await body.findByRole('button', {name: /^Status/}))
+  },
+}
+
+/** `filterValues: ['true']` at a yes/no field: the editor offers "Yes" only. */
+export const RestrictedValues: Story = {
+  render: () => <Menu fields={restrictedFields} views={[]} />,
+  play: async ({canvasElement}) => {
+    const body = await openMenu(canvasElement)
+    await userEvent.click(await body.findByRole('button', {name: /^Billable/}))
+  },
+}
+
+const labelledFields: FieldDefinition<ServiceRequest>[] = defineFields<ServiceRequest>([
+  ...serviceRequestFields.filter(field => field.id === 'title'),
+  {
+    id: 'labels',
+    label: 'Labels',
+    type: 'multiSelect',
+    value: row => [...(row.billable ? ['billable'] : []), ...(row.priority === 'urgent' ? ['urgent'] : []), ...(row.owner === null ? ['unassigned'] : [])],
+    options: [
+      {value: 'billable', label: 'Billable'},
+      {value: 'urgent', label: 'Urgent'},
+      {value: 'unassigned', label: 'Unassigned'},
+    ],
+  },
+])
+
+/** "has all of" on a multi-select field: the rows that carry every chosen value. */
+export const HasAllOf: Story = {
+  render: () => <Menu fields={labelledFields} views={[]} initialState={{filters: [{field: 'labels', operator: 'all', values: ['billable', 'urgent']}]}} />,
+  play: async ({canvasElement}) => {
+    const body = await openMenu(canvasElement)
+    await userEvent.click(await body.findByRole('button', {name: /^Labels/}))
+  },
+}
+
+const viewsWithBase: CollectionView[] = [
+  {
+    id: 'open',
+    label: 'Open',
+    readonly: true,
+    state: {filters: [{field: 'priority', operator: 'in', values: ['high', 'urgent']}]},
+    baseFilters: [{field: 'status', operator: 'notIn', values: ['done']}],
+    pinnedFilters: ['priority'],
+  },
+]
+
+/** The view always applies "Status is not Done" (`baseFilters`): no chip, no count, listed below the fields as part of the view. */
+export const BaseFiltersOfTheView: Story = {
+  render: () => <Menu views={viewsWithBase} />,
+  play: async ({canvasElement}) => {
+    await openMenu(canvasElement)
+  },
 }

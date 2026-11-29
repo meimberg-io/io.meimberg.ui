@@ -222,10 +222,10 @@ describe('CollectionTiles', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('The service does not answer.')
     })
 
-    it('shows the empty state when the filters match nothing', () => {
+    it('shows "No matches" when the filters match nothing', () => {
       const {collection} = setup()
       act(() => collection().setFilters([{field: 'cost', operator: 'gt', values: ['9000']}]))
-      expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
+      expect(screen.getByText('No matches')).toBeInTheDocument()
       expect(screen.queryByRole('list')).toBeNull()
     })
   })

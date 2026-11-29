@@ -8,16 +8,23 @@
 // controls of its own (checkbox, action button, menu, whatever the caller
 // renders), which an option must not, and selecting is one thing an entry
 // offers beside opening it, not the purpose of the list.
+//
+// Three layouts: `rows` one entry per line, `tiles` a grid of cards, `flow`
+// entries that wrap like words, sized by their weight, e.g. a tag cloud.
+//
+// With `groupMove` an entry can change its group: dragged onto another group,
+// which the list highlights while the entry is over it, or through "Move to"
+// in its menu, the way the keyboard and assistive technology take.
 
-import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
+import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
 import {Badge} from '../../atoms/Badge'
-import {visibleActions} from '../../lib/actions'
+import {visibleActions, type Action, type RowActions} from '../../lib/actions'
 import {cn} from '../../lib/cn'
 import type {Tone} from '../../lib/variants'
 import {ActionButton} from '../../molecules/ActionButton'
 import {ActionMenu, ActionMenuItems} from '../../molecules/ActionMenu'
 import {Grid} from '../../particles/Grid'
-import {ChevronRight} from '../../particles/icons'
+import {ChevronRight, FolderInput} from '../../particles/icons'
 import {Card} from '../../ui/card'
 import {ContextMenu, ContextMenuContent, ContextMenuTrigger} from '../../ui/context-menu'
 import {Skeleton} from '../../ui/skeleton'
@@ -26,8 +33,20 @@ import {contextMenuActions} from '../data-table/BodyRows'
 import {isNavigationKey, nextIndex} from '../data-table/keyboard'
 import {LoadingLine} from '../data-table/LoadingLine'
 import {rowCountLabel} from '../data-table/labels'
-import {flattenItems, indexItemsByKey, rowItemKey, rowItems, type GroupItem, type GroupModel, type ListItem, type RowItem} from '../data-table/list-model'
+import {
+  flattenItems,
+  focusableIndex,
+  indexItemsByKey,
+  rowItemKey,
+  rowItems,
+  type GroupItem,
+  type GroupModel,
+  type HintItem,
+  type ListItem,
+  type RowItem,
+} from '../data-table/list-model'
 import {SelectCheckbox} from '../data-table/SelectCheckbox'
+import {EMPHASIS_TINT} from '../data-table/table-styles'
 import {EmptyBlock, ErrorBlock} from '../data-table/StateBlocks'
 import {useControllable} from '../data-table/useControllable'
 import {useRowSelection, type RowSelection} from '../data-table/use-row-selection'
@@ -38,6 +57,8 @@ import {RowFormScope} from './RowFormScope'
 import type {RecordListBaseProps, RowListGroup, RowListGroupLabelContext, RowListItemContext} from './types'
 
 const SKELETON_ENTRIES = 6
+/** Widths of the placeholders of a flow, so the skeleton wraps like words. */
+const SKELETON_FLOW_WIDTHS = ['w-16', 'w-24', 'w-12', 'w-20', 'w-28', 'w-14', 'w-24', 'w-16', 'w-20', 'w-12']
 const FALLBACK_AREA_HEIGHT = 480
 const DEFAULT_MIN_TILE_WIDTH = '16rem'
 
@@ -62,11 +83,39 @@ const TONE_BAR: Record<Tone, string> = {
   destructive: 'bg-destructive',
 }
 
+/** The type steps of an entry of a flow, from the lightest weight to the heaviest. */
+const WEIGHT_STEPS = ['caption', 'body-sm', 'body', 'heading-3', 'heading-2'] as const
+/** The step of an entry of a flow without `weight`, or of a flow whose entries all weigh the same. */
+const DEFAULT_WEIGHT_STEP = 1
+
+/** The type step of each weight between the lightest and the heaviest of `weights`. */
+function weightStepOf(weights: readonly number[]): (weight: number) => number {
+  const finite = weights.filter(Number.isFinite)
+  if (finite.length === 0) return () => DEFAULT_WEIGHT_STEP
+  const min = Math.min(...finite)
+  const max = Math.max(...finite)
+  if (max === min) return () => DEFAULT_WEIGHT_STEP
+  const last = WEIGHT_STEPS.length - 1
+  return weight => (Number.isFinite(weight) ? Math.round(((Math.min(max, Math.max(min, weight)) - min) / (max - min)) * last) : 0)
+}
+
 /** A click on one of these inside an entry belongs to the control, not to the entry. */
 const INTERACTIVE = 'a[href], button, input, select, textarea, label, [role="button"], [role="checkbox"], [role="menuitem"], [contenteditable="true"]'
 
+/** How the entries of a grouped list change their group (R-12 menu, drag and drop). */
+export interface RecordListGroupMove<Row> {
+  /** Whether the row may change its group at all, e.g. its grouping field is editable for it. */
+  canMove: (row: Row) => boolean
+  /** Whether the row may go into the group `key`. */
+  accepts: (row: Row, key: string) => boolean
+  /** The group's name in the menu "Move to". */
+  label: (key: string) => string
+  /** Moves the row into the group `key`; a promise marks the entry busy until it settles. */
+  move: (row: Row, key: string) => void | Promise<void>
+}
+
 export interface RecordListProps<Row> extends RecordListBaseProps<Row> {
-  layout: 'rows' | 'tiles'
+  layout: 'rows' | 'tiles' | 'flow'
   labels: RowListLabels
   renderItem: (row: Row, context: RowListItemContext<Row>) => ReactNode
   /**
@@ -78,16 +127,23 @@ export interface RecordListProps<Row> extends RecordListBaseProps<Row> {
   minTileWidth?: string
   /** Tiles only: the narrowest a tile of one group gets; `undefined` keeps `minTileWidth`. */
   groupTileWidth?: (group: RowListGroup<Row>) => string | undefined
-  /** Tiles only: the tone of a tile, shown as a bar on its leading edge. */
+  /** Tiles only: the tone of a tile, shown as a bar on its leading edge; in a flow as a dot before the content. */
   tileTone?: (row: Row) => Tone | undefined
+  /** Tiles and flow: the whole entry stands out, with a tinted surface and an outline in the primary colour. */
+  tileEmphasis?: (row: Row) => boolean
+  /** Flow only: the weight of an entry; the type size steps from the lightest entry of the list to the heaviest. */
+  weight?: (row: Row) => number
+  /** Entries change their group by drag and drop and through "Move to" in their menu. */
+  groupMove?: RecordListGroupMove<Row>
   /** `data-slot` of the root element. */
   slot: string
 }
 
-/** Consecutive rendered entries of one group: its header when it is rendered, then its rows. */
+/** Consecutive rendered entries of one group: its header when it is rendered, its hint, then its rows. */
 interface Block<Row> {
   groupKey: string | null
   header: {item: GroupItem<Row>; index: number} | null
+  hint: {item: HintItem<Row>; index: number} | null
   rows: {item: RowItem<Row>; index: number}[]
 }
 
@@ -99,10 +155,11 @@ function toBlocks<Row>(items: readonly ListItem<Row>[], indexes: readonly number
     const {groupKey} = item
     let block = blocks[blocks.length - 1]
     if (!block || block.groupKey !== groupKey || item.kind === 'group') {
-      block = {groupKey, header: null, rows: []}
+      block = {groupKey, header: null, hint: null, rows: []}
       blocks.push(block)
     }
     if (item.kind === 'group') block.header = {item, index}
+    else if (item.kind === 'hint') block.hint = {item, index}
     else block.rows.push({item, index})
   }
   return blocks
@@ -115,7 +172,7 @@ function toBlocks<Row>(items: readonly ListItem<Row>[], indexes: readonly number
  */
 function verticalTarget<Row>(container: HTMLElement, items: readonly ListItem<Row>[], current: number, step: 1 | -1): number {
   const last = items.length - 1
-  const linear = Math.min(last, Math.max(0, current + step))
+  const linear = focusableIndex(items, current, Math.min(last, Math.max(0, current + step)))
   if (items[current]?.kind !== 'row') return linear
   const elements = new Map(Array.from(container.querySelectorAll<HTMLElement>('[data-key]')).map(element => [element.dataset.key, element]))
   const origin = elements.get(items[current]!.key)?.getBoundingClientRect()
@@ -123,19 +180,67 @@ function verticalTarget<Row>(container: HTMLElement, items: readonly ListItem<Ro
   for (let index = current + step; index >= 0 && index <= last; index += step) {
     const item = items[index]!
     if (item.kind === 'group') return index
+    if (item.kind === 'hint') continue
     const rect = elements.get(item.key)?.getBoundingClientRect()
     if (rect && Math.abs(rect.left - origin.left) < 1 && Math.abs(rect.top - origin.top) >= 1) return index
   }
   return step === 1 ? last : 0
 }
 
+/**
+ * Where ArrowDown or ArrowUp leads in a flow: to the entry of the next line in that direction whose middle stands
+ * nearest to the middle of the current one; a group header on the way takes the focus. Without a layout the
+ * entries count as one line each.
+ */
+function flowVerticalTarget<Row>(container: HTMLElement, items: readonly ListItem<Row>[], current: number, step: 1 | -1): number {
+  const last = items.length - 1
+  const linear = focusableIndex(items, current, Math.min(last, Math.max(0, current + step)))
+  if (items[current]?.kind !== 'row') return linear
+  const elements = new Map(Array.from(container.querySelectorAll<HTMLElement>('[data-key]')).map(element => [element.dataset.key, element]))
+  const origin = elements.get(items[current]!.key)?.getBoundingClientRect()
+  if (!origin || origin.width === 0) return linear
+  const middle = (rect: DOMRect) => rect.left + rect.width / 2
+  let lineTop: number | null = null
+  let best = -1
+  let bestDistance = Infinity
+  for (let index = current + step; index >= 0 && index <= last; index += step) {
+    const item = items[index]!
+    if (item.kind === 'group') return best === -1 ? index : best
+    if (item.kind === 'hint') continue
+    const rect = elements.get(item.key)?.getBoundingClientRect()
+    if (!rect) continue
+    if (lineTop === null) {
+      if (Math.abs(rect.top - origin.top) < 1) continue
+      lineTop = rect.top
+    } else if (Math.abs(rect.top - lineTop) >= 1) break
+    const distance = Math.abs(middle(rect) - middle(origin))
+    if (distance < bestDistance) {
+      best = index
+      bestDistance = distance
+    }
+  }
+  return best === -1 ? current : best
+}
+
 interface EntryShared<Row> {
-  layout: 'rows' | 'tiles'
+  layout: 'rows' | 'tiles' | 'flow'
   labels: RowListLabels
   selectable: boolean
   selection: RowSelection
   measureRef?: (element: Element | null) => void
   onActivate: (key: string) => void
+  /** The type step of an entry of a flow. */
+  weightStep: (row: Row) => number
+  /** Ids of the rows whose move into another group has not settled yet. */
+  moving: ReadonlySet<string>
+  /** The row being dragged onto another group. */
+  draggedRow: Row | null
+  /** The drag of an entry onto another group; `undefined` while no entry can change its group. */
+  drag?: {
+    canDrag: (row: Row) => boolean
+    start: (item: RowItem<Row>) => void
+    end: () => void
+  }
   props: Pick<
     RecordListProps<Row>,
     | 'rowActions'
@@ -150,6 +255,8 @@ interface EntryShared<Row> {
     | 'groupActions'
     | 'rowForm'
     | 'tileTone'
+    | 'tileEmphasis'
+    | 'groupEmpty'
   >
 }
 
@@ -165,9 +272,31 @@ interface EntryProps<Row> extends EntryShared<Row> {
   gapBefore?: number
 }
 
-function Entry<Row>({item, index, active, current, focused, group, gapBefore, layout, labels, selectable, selection, measureRef, onActivate, props}: EntryProps<Row>) {
+function Entry<Row>({
+  item,
+  index,
+  active,
+  current,
+  focused,
+  group,
+  gapBefore,
+  layout,
+  labels,
+  selectable,
+  selection,
+  measureRef,
+  onActivate,
+  weightStep,
+  moving,
+  draggedRow,
+  drag,
+  props,
+}: EntryProps<Row>) {
   const {rowActions, onRowOpen, renderItem, rowForm, linkComponent: Link = DefaultRowLink} = props
-  const tone = layout === 'tiles' ? props.tileTone?.(item.row) : undefined
+  const tone = layout === 'rows' ? undefined : props.tileTone?.(item.row)
+  const emphasis = layout !== 'rows' && props.tileEmphasis?.(item.row) === true
+  const busy = moving.has(item.id)
+  const draggable = drag !== undefined && drag.canDrag(item.row)
   const contentId = useId()
   const href = props.rowHref?.(item.row)
   const linked = href !== undefined
@@ -193,7 +322,12 @@ function Entry<Row>({item, index, active, current, focused, group, gapBefore, la
   )
   const content = (
     <>
-      {tone !== undefined && <span aria-hidden data-slot="tile-tone" className={cn('absolute inset-y-0 left-0 w-1', TONE_BAR[tone])} />}
+      {tone !== undefined &&
+        (layout === 'flow' ? (
+          <span aria-hidden data-slot="tile-tone" className={cn('size-2 shrink-0 rounded-full', TONE_BAR[tone])} />
+        ) : (
+          <span aria-hidden data-slot="tile-tone" className={cn('absolute inset-y-0 left-0 w-1', TONE_BAR[tone])} />
+        ))}
       {selectable && (
         <SelectCheckbox
           state={selected}
@@ -210,11 +344,13 @@ function Entry<Row>({item, index, active, current, focused, group, gapBefore, la
           data-slot={ROW_LINK_SLOT}
           tabIndex={-1}
           aria-labelledby={contentId}
+          // A draggable entry is dragged as a whole, not as the address of its link.
+          draggable={draggable ? false : undefined}
           className="absolute inset-0 rounded-[inherit] outline-none"
           onClick={rowLinkClick(onRowOpen === undefined ? undefined : () => onRowOpen(item.row))}
         />
       )}
-      <div id={contentId} data-slot="content" className="min-w-0 flex-1">
+      <div id={contentId} data-slot="content" className={cn('min-w-0', layout === 'flow' ? 'whitespace-nowrap' : 'flex-1')}>
         {rowForm ? (
           <RowFormScope row={item.row} id={item.id} spec={rowForm}>
             {renderItem(item.row, {selected, focused, group})}
@@ -225,7 +361,7 @@ function Entry<Row>({item, index, active, current, focused, group, gapBefore, la
       </div>
       {actions && (primary || actions.menu) && (
         <div data-slot="actions" className={cn('flex shrink-0 items-center gap-1', layout === 'tiles' && 'flex-col')}>
-          {layout === 'rows' && primaryButton}
+          {layout !== 'tiles' && primaryButton}
           {actions.menu && (
             <span className={cn('inline-flex', linked && 'relative z-1')}>
               <ActionMenu actions={actions.menu} label={labels.moreActions} tabIndex={active ? 0 : -1} />
@@ -246,12 +382,27 @@ function Entry<Row>({item, index, active, current, focused, group, gapBefore, la
     'data-index': index,
     'data-selected': selected || undefined,
     'data-current': current || undefined,
+    'data-emphasis': emphasis || undefined,
     'aria-current': current || undefined,
+    'aria-busy': busy || undefined,
+    'data-dragging': (draggedRow !== null && draggedRow === item.row) || undefined,
     tabIndex: active ? 0 : -1,
     style: gapBefore === undefined ? undefined : {marginTop: gapBefore},
+    draggable: draggable || undefined,
+    onDragStart: draggable
+      ? (event: DragEvent<HTMLElement>) => {
+          // A drag that starts in a control of the entry, e.g. selected text in a field, is not the entry's.
+          if (event.target !== event.currentTarget) return
+          event.dataTransfer.effectAllowed = 'move'
+          event.dataTransfer.setData('text/plain', item.id)
+          drag?.start(item)
+        }
+      : undefined,
+    onDragEnd: draggable ? () => drag?.end() : undefined,
     onFocus: () => onActivate(item.key),
     onClick,
   }
+  const emphasisClass = emphasis && cn('border-primary/40 ring-2 ring-primary/20', EMPHASIS_TINT)
   const element =
     layout === 'tiles' ? (
       <Card
@@ -259,12 +410,32 @@ function Entry<Row>({item, index, active, current, focused, group, gapBefore, la
         data-tone={tone}
         className={cn(
           'group relative flex h-full items-start gap-3 overflow-hidden p-4 transition-colors hover:border-muted-foreground/40 data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
+          emphasisClass,
           ITEM_FOCUS,
           (onRowOpen || linked) && 'cursor-pointer',
+          busy && 'opacity-60',
+          'data-[dragging]:opacity-50',
         )}
       >
         {content}
       </Card>
+    ) : layout === 'flow' ? (
+      <div
+        {...shared}
+        data-tone={tone}
+        data-weight={weightStep(item.row)}
+        className={cn(
+          'group relative inline-flex max-w-full items-center gap-1.5 rounded-full border bg-card px-3 py-1 transition-colors hover:border-muted-foreground/40 data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
+          WEIGHT_STEPS[weightStep(item.row)],
+          emphasisClass,
+          ITEM_FOCUS,
+          (onRowOpen || linked) && 'cursor-pointer',
+          busy && 'opacity-60',
+          'data-[dragging]:opacity-50',
+        )}
+      >
+        {content}
+      </div>
     ) : (
       <div
         {...shared}
@@ -272,6 +443,8 @@ function Entry<Row>({item, index, active, current, focused, group, gapBefore, la
           'group relative flex min-h-row items-center gap-3 border-b px-cell-x py-1.5 hover:bg-surface-2 data-[selected]:bg-surface-2 data-[current]:bg-surface-3',
           ITEM_FOCUS,
           (onRowOpen || linked) && 'cursor-pointer',
+          busy && 'opacity-60',
+          'data-[dragging]:opacity-50',
         )}
       >
         {content}
@@ -324,8 +497,8 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
   const description = groupDescriptionOf(props, item, group)
   const summary = props.groupSummary?.(context)
   const hasSummary = summary != null && summary !== false
-  // In a grid of tiles a group is a section of the page: its label is a heading.
-  const Label = layout === 'tiles' ? 'h3' : 'span'
+  // In a grid of tiles and in a flow a group is a section of the page: its label is a heading.
+  const Label = layout === 'rows' ? 'span' : 'h3'
   const actions = group && props.groupActions ? visibleActions(props.groupActions(group)) : []
   const direct = actions.find(action => action.primary)
   const inMenu = actions.filter(action => action !== direct)
@@ -399,8 +572,17 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
   )
 }
 
-function SkeletonEntries({layout, minTileWidth}: {layout: 'rows' | 'tiles'; minTileWidth: string}) {
+function SkeletonEntries({layout, minTileWidth}: {layout: 'rows' | 'tiles' | 'flow'; minTileWidth: string}) {
   const entries = Array.from({length: SKELETON_ENTRIES}, (_, index) => index)
+  if (layout === 'flow') {
+    return (
+      <div aria-hidden className="flex flex-wrap gap-2">
+        {SKELETON_FLOW_WIDTHS.map((width, index) => (
+          <Skeleton key={index} className={cn('h-7 rounded-full', width)} />
+        ))}
+      </div>
+    )
+  }
   if (layout === 'tiles') {
     return (
       <Grid aria-hidden minItemWidth={minTileWidth} gap="md">
@@ -443,8 +625,118 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   )
   const [collapsed, setCollapsed] = useControllable<string[]>(props.collapsedGroups, props.onCollapsedGroupsChange, [])
   const collapsedSet = useMemo(() => new Set(collapsed), [collapsed])
-  const items = useMemo(() => flattenItems(rows, groupModels, getRowId, collapsedSet), [rows, groupModels, getRowId, collapsedSet])
+  const hints = props.groupEmpty !== undefined
+  const items = useMemo(() => flattenItems(rows, groupModels, getRowId, collapsedSet, hints), [rows, groupModels, getRowId, collapsedSet, hints])
   const indexByKey = useMemo(() => indexItemsByKey(items), [items])
+
+  const {weight} = props
+  const weightSteps = useMemo(() => {
+    const steps = new Map<Row, number>()
+    if (layout !== 'flow' || weight === undefined) return steps
+    const all = groupModels ? groupModels.flatMap(group => group.rows) : rows
+    const stepOf = weightStepOf(all.map(row => weight(row)))
+    for (const row of all) steps.set(row, stepOf(weight(row)))
+    return steps
+  }, [layout, weight, groupModels, rows])
+  const weightStep = (row: Row) => weightSteps.get(row) ?? DEFAULT_WEIGHT_STEP
+
+  // Moving an entry into another group: by drag and drop, or through "Move to" in its menu.
+  const {groupMove} = props
+  const groupKeyOfRow = useMemo(() => {
+    const keys = new Map<Row, string>()
+    for (const group of groupModels ?? []) for (const row of group.rows) keys.set(row, group.key)
+    return keys
+  }, [groupModels])
+  const movable = groupMove !== undefined && groupModels !== null
+  const [moving, setMoving] = useState<ReadonlySet<string>>(() => new Set())
+  const [dragging, setDragging] = useState<{row: Row; from: string} | null>(null)
+  const [dropKey, setDropKey] = useState<string | null>(null)
+  // After a move through the menu the focus goes with the entry into its new group.
+  const follow = useRef<{key: string; from: string} | null>(null)
+  const moveRow = (row: Row, to: string, viaMenu: boolean) => {
+    if (groupMove === undefined) return
+    const id = getRowId(row)
+    const from = groupKeyOfRow.get(row)
+    if (from === undefined || from === to || !groupMove.accepts(row, to)) return
+    const target = {key: rowItemKey(id), from}
+    if (viaMenu) follow.current = target
+    // The focus follows only the change the move brings about; once the move has had its render, it waits no longer.
+    const stopFollowing = () =>
+      setTimeout(() => {
+        if (follow.current === target) follow.current = null
+      })
+    const result = groupMove.move(row, to)
+    if (!(result instanceof Promise)) {
+      stopFollowing()
+      return
+    }
+    setMoving(current => new Set(current).add(id))
+    const settle = () => {
+      setMoving(current => {
+        const next = new Set(current)
+        next.delete(id)
+        return next
+      })
+      stopFollowing()
+    }
+    // A failed move is the app's to report, as a failed action is; the entry stays where it is.
+    void result.then(settle, settle)
+  }
+  const accepts = (row: Row, to: string) => groupMove !== undefined && groupKeyOfRow.get(row) !== to && groupMove.accepts(row, to)
+  const moveAction = (row: Row): Action | undefined => {
+    if (!movable || !groupMove.canMove(row)) return undefined
+    const targets = (groupModels ?? []).filter(group => accepts(row, group.key))
+    if (targets.length === 0) return undefined
+    return {
+      id: 'move-to-group',
+      label: labels.moveToGroup,
+      icon: FolderInput,
+      children: targets.map(group => ({id: `move-to-group:${group.key}`, label: groupMove.label(group.key), run: () => moveRow(row, group.key, true)})),
+    }
+  }
+  const ownRowActions = props.rowActions
+  const rowActions: ((row: Row) => RowActions) | undefined = movable
+    ? row => {
+        const own = ownRowActions?.(row) ?? {}
+        const move = moveAction(row)
+        return move === undefined ? own : {...own, menu: [...(own.menu ?? []), move]}
+      }
+    : ownRowActions
+  const listProps = rowActions === ownRowActions ? props : {...props, rowActions}
+  const drag: EntryShared<Row>['drag'] = movable
+    ? {
+        canDrag: row => groupMove.canMove(row),
+        start: item => {
+          const from = groupKeyOfRow.get(item.row)
+          if (from !== undefined) setDragging({row: item.row, from})
+        },
+        end: () => {
+          setDragging(null)
+          setDropKey(null)
+        },
+      }
+    : undefined
+  const dropTarget = (groupKey: string) => {
+    if (dragging === null || !accepts(dragging.row, groupKey)) return {}
+    return {
+      'data-drop-target': dropKey === groupKey || undefined,
+      onDragOver: (event: DragEvent<HTMLElement>) => {
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'move'
+        if (dropKey !== groupKey) setDropKey(groupKey)
+      },
+      onDragLeave: (event: DragEvent<HTMLElement>) => {
+        if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return
+        setDropKey(current => (current === groupKey ? null : current))
+      },
+      onDrop: (event: DragEvent<HTMLElement>) => {
+        event.preventDefault()
+        moveRow(dragging.row, groupKey, false)
+        setDragging(null)
+        setDropKey(null)
+      },
+    }
+  }
 
   const [selected, setSelected] = useControllable<string[]>(props.selection, props.onSelectionChange, [])
   const selectable = props.selection !== undefined || props.onSelectionChange !== undefined
@@ -503,7 +795,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   }, [currentKey, currentShown, virtualised, virtualizer])
 
   const [focusWithin, setFocusWithin] = useState(false)
-  const firstRendered = renderedIndexes[0] !== undefined ? items[renderedIndexes[0]]?.key : undefined
+  const firstRendered = renderedIndexes.map(index => items[index]).find(item => item !== undefined && item.kind !== 'hint')?.key
   const tabbableKey = activeKey !== null && renderedIndexes.some(index => items[index]?.key === activeKey) ? activeKey : firstRendered
 
   const pendingFocus = useRef<string | null>(null)
@@ -528,6 +820,16 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
     setActiveKey(item.key)
   }
 
+  useLayoutEffect(() => {
+    const target = follow.current
+    if (target === null) return
+    const index = indexByKey.get(target.key)
+    const item = index === undefined ? undefined : items[index]
+    if (item === undefined || item.groupKey === target.from) return
+    follow.current = null
+    focusItem(index!)
+  })
+
   const toggleGroup = (key: string) => setCollapsed(collapsedSet.has(key) ? collapsed.filter(entry => entry !== key) : [...collapsed, key])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -538,23 +840,25 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
     const item = items[index]
     if (!item) return
 
-    if ((event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) && item.kind === 'row' && contextMenuActions(props, item.row).length > 0) {
+    if ((event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) && item.kind === 'row' && contextMenuActions(listProps, item.row).length > 0) {
       // The keyboard opens the menu of the entry under the focus, at the focus.
       event.preventDefault()
       const anchor = target.getBoundingClientRect()
       target.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: anchor.left, clientY: anchor.bottom}))
       return
     }
-    if (layout === 'tiles' && (event.key === 'ArrowDown' || event.key === 'ArrowUp') && scrollRef.current) {
+    if (layout !== 'rows' && (event.key === 'ArrowDown' || event.key === 'ArrowUp') && scrollRef.current) {
       event.preventDefault()
-      focusItem(verticalTarget(scrollRef.current, items, index, event.key === 'ArrowDown' ? 1 : -1))
+      const target = layout === 'flow' ? flowVerticalTarget : verticalTarget
+      focusItem(target(scrollRef.current, items, index, event.key === 'ArrowDown' ? 1 : -1))
       return
     }
     if (isNavigationKey(event.key)) {
       event.preventDefault()
-      focusItem(nextIndex(event.key, index, items.length))
+      focusItem(focusableIndex(items, index, nextIndex(event.key, index, items.length)))
       return
     }
+    if (item.kind === 'hint') return
     if (item.kind === 'group') {
       if (event.key === 'Enter' || (event.key === 'ArrowRight' && item.collapsed) || (event.key === 'ArrowLeft' && !item.collapsed)) {
         event.preventDefault()
@@ -565,9 +869,9 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
       }
       return
     }
-    if (layout === 'tiles' && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+    if (layout !== 'rows' && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
       event.preventDefault()
-      focusItem(nextIndex(event.key === 'ArrowRight' ? 'ArrowDown' : 'ArrowUp', index, items.length))
+      focusItem(focusableIndex(items, index, nextIndex(event.key === 'ArrowRight' ? 'ArrowDown' : 'ArrowUp', index, items.length)))
     } else if (event.key === 'Enter' && props.onRowOpen) {
       event.preventDefault()
       props.onRowOpen(item.row)
@@ -588,7 +892,11 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
     selection,
     measureRef: virtualised ? virtual.virtualizer.measureElement : undefined,
     onActivate: setActiveKey,
-    props,
+    weightStep,
+    moving,
+    draggedRow: dragging?.row ?? null,
+    drag,
+    props: listProps,
   }
 
   const renderRows = (block: Block<Row>) => {
@@ -612,6 +920,10 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
       <Grid role="list" {...listName} minItemWidth={tileWidthOf(block.groupKey)} gap="md">
         {renderRows(block)}
       </Grid>
+    ) : layout === 'flow' ? (
+      <div role="list" {...listName} data-slot="flow" className="flex flex-wrap items-center gap-2">
+        {renderRows(block)}
+      </div>
     ) : (
       <div role="list" {...listName}>
         {renderRows(block)}
@@ -622,7 +934,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   const body = showItems && (
     <div
       {...(grouped ? {role: 'group', ...name} : {})}
-      className={cn(layout === 'tiles' ? 'flex flex-col gap-4' : '-mb-px', loading && 'cursor-progress')}
+      className={cn(layout === 'rows' ? '-mb-px' : 'flex flex-col gap-4', loading && 'cursor-progress')}
       style={virtualised ? {paddingTop: virtual.paddingTop, paddingBottom: virtual.paddingBottom} : undefined}
     >
       {blocks.map(block => {
@@ -633,8 +945,23 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
         const descriptionId = `${labelId}-description`
         const groupName = header ? {'aria-labelledby': labelId} : {}
         const described = header && groupDescriptionOf(props, header.item, groupsByKey.get(block.groupKey)) !== undefined ? {'aria-describedby': descriptionId} : {}
+        const hint = block.hint
+        const hintGroup = groupsByKey.get(block.groupKey)
         return (
-          <div key={`group:${block.groupKey}`} role="group" {...groupName} {...described} className={layout === 'tiles' ? 'flex flex-col gap-3' : undefined}>
+          <div
+            key={`group:${block.groupKey}`}
+            role="group"
+            {...groupName}
+            {...described}
+            {...dropTarget(block.groupKey)}
+            className={cn(
+              layout !== 'rows' && 'flex flex-col gap-3',
+              // The group under a dragged entry: the place it lands in. Inside the frame of rows the outline lies inward,
+              // around tiles and a flow outward, clear of their own borders.
+              'data-[drop-target]:bg-primary/5 data-[drop-target]:outline-2 data-[drop-target]:outline-primary',
+              layout === 'rows' ? 'data-[drop-target]:-outline-offset-2' : 'rounded-md data-[drop-target]:outline-offset-4',
+            )}
+          >
             {header && (
               <GroupHeader
                 item={header.item}
@@ -647,6 +974,17 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
                 onToggle={toggleGroup}
                 {...shared}
               />
+            )}
+            {hint && props.groupEmpty && (
+              <div
+                ref={virtualised ? virtual.virtualizer.measureElement : undefined}
+                data-slot="group-empty"
+                data-index={hint.index}
+                style={virtualised && virtual.gapBefore.has(hint.index) ? {marginTop: virtual.gapBefore.get(hint.index)} : undefined}
+                className={cn('body-sm text-muted-foreground', layout === 'rows' ? 'border-b px-cell-x py-2.5' : 'px-1')}
+              >
+                {props.groupEmpty({key: hint.item.groupKey, rows: [], label: hintGroup?.label ?? hint.item.groupKey})}
+              </div>
             )}
             {block.rows.length > 0 && listOf(block, groupName)}
           </div>

@@ -522,3 +522,19 @@ describe('useUrlDetail', () => {
   })
 })
 
+
+describe('useUrlCollection with the default view of the user', () => {
+  it('opens the default view of the user on an address without parameters of the collection', () => {
+    const {result} = setup({userDefaultView: 'open'})
+    expect(result.current.snapshot.view).toBe('open')
+  })
+
+  it('names the view of the app in the address when the user has another default, and the cursor as after', () => {
+    const {result} = setup({userDefaultView: 'open'})
+    act(() => result.current.onSnapshotChange(snapshot('all')))
+    expect(lastHref()).toBe('/tasks?view=all')
+    // Any parameter of the collection names the view of the app: `view` is no longer needed.
+    act(() => result.current.onSnapshotChange({...snapshot('all'), after: 'c-25'}))
+    expect(lastHref()).toBe('/tasks?after=c-25')
+  })
+})

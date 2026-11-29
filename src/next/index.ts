@@ -7,7 +7,7 @@
 // same defaults:
 //
 //   const [userViews, setUserViews] = useLocalStorageViews('tasks')
-//   const config = {fields, views, userViews, defaults, defaultView, viewTypes}
+//   const config = {fields, views, userViews, defaults, defaultView, userDefaultView, viewTypes}
 //   const address = useUrlCollection(config)
 //   const tasks = useCollection({...config, id: 'tasks', rows, getRowId, onUserViewsChange: setUserViews, ...address})
 //
@@ -18,7 +18,7 @@
 // view; a shipped view that lacks the flag gets such a long address as well.
 //
 // A server component reads the same address with `parseCollection` and the
-// same `fields`, `views`, `defaults`, `defaultView`, `viewTypes` and `prefix`.
+// same `fields`, `views`, `defaults`, `defaultView`, `userDefaultView`, `viewTypes` and `prefix`.
 // `useSearchParams` makes the calling component render on the client; Next
 // asks for a `<Suspense>` boundary around it on a statically rendered page.
 
@@ -41,6 +41,8 @@ export interface UseUrlCollectionOptions<Row> {
   userViews?: readonly CollectionView[]
   defaults?: Partial<CollectionState>
   defaultView?: string
+  /** The view the user chose as default, as passed to `useCollection`: an address without parameters of the collection opens it. */
+  userDefaultView?: string | null
   /** The view types the collection offers, as passed to `useCollection`: the first is the default view type unless `defaults.viewType` names one, and the address takes no other. */
   viewTypes?: readonly string[]
   /** Puts the collection's parameters behind `<prefix>.`, for two collections on one page. Not `f`, `d` or `w`. */
@@ -101,6 +103,7 @@ const NO_VIEWS: readonly CollectionView[] = []
  */
 export function useUrlCollection<Row>(options: UseUrlCollectionOptions<Row>): UrlCollection {
   const {fields, defaultView, prefix, history = 'replace'} = options
+  const userDefaultView = options.userDefaultView ?? null
   const shippedViews = options.views ?? NO_VIEWS
   const userViews = options.userViews ?? NO_VIEWS
   // The views in the order `useCollection` lists them: shipped views first, an id is taken once.
@@ -128,10 +131,11 @@ export function useUrlCollection<Row>(options: UseUrlCollectionOptions<Row>): Ur
         views,
         defaults,
         defaultView,
+        userDefaultView,
         prefix,
         viewTypes: viewTypeKeys === undefined ? undefined : viewTypeKeys.split('\n'),
       }),
-    [query, fields, views, defaults, defaultView, prefix, viewTypeKeys],
+    [query, fields, views, defaults, defaultView, userDefaultView, prefix, viewTypeKeys],
   )
 
   const [stored, setStored] = useState<Pending | null>(null)
@@ -141,9 +145,9 @@ export function useUrlCollection<Row>(options: UseUrlCollectionOptions<Row>): Ur
   // When the target is what the address reads, the address is the fresher source.
   const snapshot = pending !== null && pending.target !== query ? pending.snapshot : parsed
 
-  const latest = useRef({router, pathname, query, fields, views, defaults, defaultView, prefix, history})
+  const latest = useRef({router, pathname, query, fields, views, defaults, defaultView, userDefaultView, prefix, history})
   useLayoutEffect(() => {
-    latest.current = {router, pathname, query, fields, views, defaults, defaultView, prefix, history}
+    latest.current = {router, pathname, query, fields, views, defaults, defaultView, userDefaultView, prefix, history}
     // What the address has caught up with is no longer on its way, for any collection of the page.
     dispatched = settle(dispatched, pathname, query)
   })
@@ -167,6 +171,7 @@ export function useUrlCollection<Row>(options: UseUrlCollectionOptions<Row>): Ur
         views: current.views,
         defaults: current.defaults,
         defaultView: current.defaultView,
+        userDefaultView: current.userDefaultView,
         prefix: current.prefix,
       }),
       current.prefix,

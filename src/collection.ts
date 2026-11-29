@@ -13,7 +13,8 @@
 //
 //   const snapshot = parseCollection(await searchParams, {fields, views, viewTypes})
 //   const days = {today, weekStartsOn: weekStartOf(dateLocale)}
-//   const matching = applySearch(applyFilters(all, fields, snapshot.state.filters, {me, ...days}), fields, snapshot.state.search, {locale})
+//   const filters = appliedFilters(snapshot, views)
+//   const matching = applySearch(applyFilters(all, fields, filters, {me, ...days}), fields, snapshot.state.search, {locale})
 //   const sorted = sortRows(matching, fields, snapshot.state.sort, {locale})
 //   const groups = groupRows(sorted, fields, snapshot.state.grouping, {locale, ...days})
 //   const rows = pageRows(sorted, snapshot.page, pageSize)

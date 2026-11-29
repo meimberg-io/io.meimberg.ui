@@ -12,4 +12,8 @@ export const recordField: RecordFieldLabels = {
   thisMonth: 'Dieser Monat',
   now: 'Jetzt',
   choose: 'Wählen…',
+  showSecret: 'Anzeigen',
+  hideSecret: 'Verbergen',
+  pickColor: 'Farbe wählen',
+  colorDefault: 'Standard verwenden',
 }

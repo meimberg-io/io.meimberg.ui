@@ -1,0 +1,219 @@
+import {describe, expect, it, vi} from 'vitest'
+import {act, fireEvent, render, screen, within} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {useState} from 'react'
+import type {Collection, UseCollectionOptions} from '../hooks/use-collection'
+import {TicketCollection, ticketFields, tickets, type Ticket} from '../internal/record-list/test-harness'
+import {CollectionList, type CollectionListProps, type RowGroupChange} from './CollectionList'
+
+const editableFields = ticketFields.map(field => (field.id === 'status' ? {...field, editable: true} : field))
+
+interface SetupOptions {
+  props?: Partial<CollectionListProps<Ticket>>
+  options?: Partial<UseCollectionOptions<Ticket>>
+}
+
+function setup({props = {}, options = {}}: SetupOptions = {}) {
+  const latest: {collection: Collection<Ticket> | null} = {collection: null}
+  const view = render(
+    <TicketCollection options={options} onCollection={collection => (latest.collection = collection)}>
+      <CollectionList<Ticket> aria-label="Tickets" renderRow={ticket => ticket.title} {...props} />
+    </TicketCollection>,
+  )
+  return {...view, collection: () => latest.collection!}
+}
+
+/** A list whose rows change when a row moves: the app writes the new status. */
+function MovableList({onChange, props = {}}: {onChange?: (change: RowGroupChange<Ticket>) => void; props?: Partial<CollectionListProps<Ticket>>}) {
+  const [rows, setRows] = useState(tickets)
+  return (
+    <TicketCollection options={{rows, fields: editableFields, defaults: {grouping: 'status'}}}>
+      <CollectionList<Ticket>
+        aria-label="Tickets"
+        renderRow={ticket => ticket.title}
+        onRowGroupChange={change => {
+          onChange?.(change)
+          setRows(current => current.map(row => (row.id === change.row.id ? {...row, status: change.value as Ticket['status']} : row)))
+        }}
+        {...props}
+      />
+    </TicketCollection>
+  )
+}
+
+const entry = (title: string) => screen.getByText(title).closest<HTMLElement>('[role="listitem"]')!
+const group = (label: string) => screen.getByRole('group', {name: label})
+const groupLabels = () => Array.from(document.querySelectorAll('[data-slot="group-header"]')).map(header => header.querySelector('span[id]')?.textContent)
+
+describe('CollectionList groups', () => {
+  describe('always and groupEmpty (gap 106)', () => {
+    it('shows a group the rows do not reach in the place of its option, with the hint of groupEmpty', () => {
+      const {collection} = setup({
+        props: {alwaysGroups: ['active'], groupEmpty: ({label}) => `Nothing is ${label.toLowerCase()} yet.`},
+        options: {rows: tickets.filter(ticket => ticket.status !== 'active')},
+      })
+      act(() => collection().setGrouping('status'))
+      expect(groupLabels()).toEqual(['New', 'In progress', 'Done'])
+      const active = group('In progress')
+      expect(within(active).getByText('0 entries')).toBeInTheDocument()
+      expect(within(active).getByText('Nothing is in progress yet.')).toHaveAttribute('data-slot', 'group-empty')
+      expect(within(active).queryByRole('list')).toBeNull()
+      expect(within(group('New')).queryByText(/yet\./)).toBeNull()
+    })
+
+    it('stands for every option with always true and leaves the hint out while the group is collapsed', async () => {
+      const user = userEvent.setup()
+      const {collection} = setup({props: {alwaysGroups: true, groupEmpty: () => 'Empty'}, options: {rows: tickets.filter(ticket => ticket.status === 'done')}})
+      act(() => collection().setGrouping('status'))
+      expect(groupLabels()).toEqual(['New', 'In progress', 'Done'])
+      expect(screen.getAllByText('Empty')).toHaveLength(2)
+      await user.click(within(group('New')).getByRole('button', {name: 'Collapse group'}))
+      expect(screen.getAllByText('Empty')).toHaveLength(1)
+    })
+
+    it('passes the hint by with the arrow keys', async () => {
+      const user = userEvent.setup()
+      const {collection} = setup({props: {alwaysGroups: ['active'], groupEmpty: () => 'Empty'}, options: {rows: tickets.filter(ticket => ticket.status !== 'active')}})
+      act(() => collection().setGrouping('status'))
+      const activeHeader = within(group('In progress')).getByText('In progress').closest<HTMLElement>('[data-slot="group-header"]')!
+      act(() => activeHeader.focus())
+      await user.keyboard('{ArrowDown}')
+      expect(document.activeElement).toBe(within(group('Done')).getByText('Done').closest('[data-slot="group-header"]'))
+      await user.keyboard('{ArrowUp}')
+      expect(document.activeElement).toBe(activeHeader)
+    })
+
+    it('marks a group of the server answer as always and adds a key the answer leaves out at the end', () => {
+      const {collection} = setup({
+        props: {
+          alwaysGroups: ['active', 'new'],
+          groupEmpty: () => 'Empty',
+          groups: [
+            {key: 'done', label: 'Done', count: 2},
+            {key: 'active', label: 'In progress', count: 0},
+          ],
+        },
+        options: {mode: 'server', rows: tickets.filter(ticket => ticket.status === 'done'), total: 2},
+      })
+      act(() => collection().setGrouping('status'))
+      expect(groupLabels()).toEqual(['Done', 'In progress', 'New'])
+      expect(screen.getAllByText('Empty')).toHaveLength(2)
+    })
+  })
+
+  describe('moving a row into another group (gap 101)', () => {
+    it('offers "Move to" with the other groups in the row menu and gives row, field and value', async () => {
+      const user = userEvent.setup()
+      const onChange = vi.fn()
+      render(<MovableList onChange={onChange} />)
+      await user.click(within(entry('Unlock account')).getByRole('button', {name: 'More actions'}))
+      const moveTo = await screen.findByRole('menuitem', {name: 'Move to'})
+      moveTo.focus()
+      await user.keyboard('{ArrowRight}')
+      expect(screen.queryByRole('menuitem', {name: 'New'})).toBeNull()
+      await user.click(await screen.findByRole('menuitem', {name: 'Done'}))
+      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({row: tickets[1], field: expect.objectContaining({id: 'status'}), value: 'done', from: 'new', to: 'done'}))
+      expect(within(group('Done')).getByText('Unlock account')).toBeInTheDocument()
+    })
+
+    it('takes the focus along into the new group after a move through the menu', async () => {
+      const user = userEvent.setup()
+      render(<MovableList />)
+      await user.click(within(entry('Move phone')).getByRole('button', {name: 'More actions'}))
+      const moveTo = await screen.findByRole('menuitem', {name: 'Move to'})
+      moveTo.focus()
+      await user.keyboard('{ArrowRight}')
+      await user.click(await screen.findByRole('menuitem', {name: 'New'}))
+      expect(document.activeElement).toBe(entry('Move phone'))
+      expect(within(group('New')).getByText('Move phone')).toBeInTheDocument()
+    })
+
+    it('moves a dragged row onto another group and highlights that group while it is over it', () => {
+      const onChange = vi.fn()
+      render(<MovableList onChange={onChange} />)
+      const dragged = entry('Renew licence')
+      expect(dragged).toHaveAttribute('draggable', 'true')
+      const dataTransfer = {setData: vi.fn(), effectAllowed: '', dropEffect: ''}
+      fireEvent.dragStart(dragged, {dataTransfer})
+      expect(dataTransfer.setData).toHaveBeenCalledWith('text/plain', 'A')
+      const target = group('In progress')
+      fireEvent.dragOver(target, {dataTransfer})
+      expect(target).toHaveAttribute('data-drop-target', 'true')
+      expect(group('New')).not.toHaveAttribute('data-drop-target')
+      fireEvent.drop(target, {dataTransfer})
+      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({value: 'active', from: 'done', to: 'active'}))
+      expect(within(group('In progress')).getByText('Renew licence')).toBeInTheDocument()
+      expect(target).not.toHaveAttribute('data-drop-target')
+    })
+
+    it('takes no drop on the group the row comes from', () => {
+      const onChange = vi.fn()
+      render(<MovableList onChange={onChange} />)
+      const dataTransfer = {setData: vi.fn(), effectAllowed: '', dropEffect: ''}
+      fireEvent.dragStart(entry('Renew licence'), {dataTransfer})
+      fireEvent.dragOver(group('Done'), {dataTransfer})
+      expect(group('Done')).not.toHaveAttribute('data-drop-target')
+      fireEvent.drop(group('Done'), {dataTransfer})
+      expect(onChange).not.toHaveBeenCalled()
+    })
+
+    it('marks the row busy while the move has not settled', async () => {
+      let settle: () => void = () => {}
+      render(<MovableList props={{onRowGroupChange: () => new Promise<void>(resolve => (settle = resolve))}} />)
+      const dataTransfer = {setData: vi.fn(), effectAllowed: '', dropEffect: ''}
+      fireEvent.dragStart(entry('Renew licence'), {dataTransfer})
+      fireEvent.dragOver(group('New'), {dataTransfer})
+      fireEvent.drop(group('New'), {dataTransfer})
+      expect(entry('Renew licence')).toHaveAttribute('aria-busy', 'true')
+      await act(async () => settle())
+      expect(entry('Renew licence')).not.toHaveAttribute('aria-busy')
+    })
+
+    it('offers no move while the grouping field is not editable or the list is not grouped', async () => {
+      const user = userEvent.setup()
+      const {collection} = setup({props: {onRowGroupChange: () => {}, rowActions: () => ({menu: [{id: 'x', label: 'Archive'}]})}})
+      expect(entry('Renew licence')).not.toHaveAttribute('draggable')
+      act(() => collection().setGrouping('status'))
+      expect(entry('Renew licence')).not.toHaveAttribute('draggable')
+      await user.click(within(entry('Renew licence')).getByRole('button', {name: 'More actions'}))
+      expect(await screen.findByRole('menuitem', {name: 'Archive'})).toBeInTheDocument()
+      expect(screen.queryByRole('menuitem', {name: 'Move to'})).toBeNull()
+    })
+  })
+
+  describe('nothing there and nothing matches (gap 100)', () => {
+    function renderEmpty(options: Partial<UseCollectionOptions<Ticket>>, props: Partial<CollectionListProps<Ticket>> = {}) {
+      return render(
+        <TicketCollection options={options}>
+          <CollectionList<Ticket> renderRow={ticket => ticket.title} emptyAll={<p>Nothing at all.</p>} {...props} />
+        </TicketCollection>,
+      )
+    }
+
+    it('shows "No matches" and not emptyAll while the search leaves none of the rows there are', () => {
+      const {collection} = setup({props: {emptyAll: <p>Nothing at all.</p>}})
+      act(() => collection().setSearch('no such ticket'))
+      expect(screen.queryByText('Nothing at all.')).toBeNull()
+      expect(screen.getByText('No matches')).toBeInTheDocument()
+    })
+
+    it('shows emptyAll while the collection holds no row at all', () => {
+      renderEmpty({rows: []})
+      expect(screen.getByText('Nothing at all.')).toBeInTheDocument()
+    })
+
+    it.each([
+      [12, 'Filtered away.'],
+      [0, 'Nothing at all.'],
+      [undefined, 'Filtered away.'],
+    ])('reads "nothing there" in server mode from unfilteredTotal %s: a search shows "%s"', (unfilteredTotal, text) => {
+      renderEmpty({mode: 'server', rows: [], total: 0, defaultSnapshot: {state: {search: 'x'}}, unfilteredTotal}, {empty: <p>Filtered away.</p>})
+      expect(screen.getByText(text)).toBeInTheDocument()
+    })
+
+    it('takes a server collection without unfilteredTotal and without filters or search as holding nothing', () => {
+      renderEmpty({mode: 'server', rows: [], total: 0}, {empty: <p>Filtered away.</p>})
+      expect(screen.getByText('Nothing at all.')).toBeInTheDocument()
+    })
+  })
+})

@@ -4,8 +4,10 @@
 // above (`stacked`), label in a column beside (`inline`, a property column) or
 // a row of compact chips (`chips`, the property row of a dialog, gap 41). The
 // fields come as placements; an entry naming no field of the form throws. A
-// placement's own `presentation` wins over the one of the fields.
+// placement's own `presentation` wins over the one of the fields. With
+// `title` the fields stand in a section under a heading as `FormSection` sets it.
 
+import {useId, type ReactNode} from 'react'
 import {useResolvedRecordForm} from '../hooks/form-context'
 import {cn} from '../lib/cn'
 import {resolveFieldEntries, type FieldPlacement} from '../lib/form'
@@ -28,7 +30,21 @@ const SPAN: Record<NonNullable<FieldPlacement['span']>, string> = {
   full: 'col-span-full',
 }
 
-export function RecordFields({fields: entries, layout = 'stacked', columns = 1, mode, presentation, className}: RecordFieldsProps) {
+export function RecordFields({title, description, className, ...props}: RecordFieldsProps) {
+  const headingId = useId()
+  if (title === undefined || title === null || title === false) return <FieldsLayout {...props} className={className} />
+  return (
+    <section data-slot="record-fields-section" aria-labelledby={headingId} className={cn('flex flex-col', className)}>
+      <div className="dlg-section mb-3">
+        <span id={headingId}>{title}</span>
+        {description !== undefined && description !== null && <span className="text-muted-foreground font-normal normal-case tracking-normal">{description as ReactNode}</span>}
+      </div>
+      <FieldsLayout {...props} />
+    </section>
+  )
+}
+
+function FieldsLayout({fields: entries, layout = 'stacked', columns = 1, mode, presentation, className}: Omit<RecordFieldsProps, 'title' | 'description'>) {
   const form = useResolvedRecordForm(undefined, 'RecordFields')
   const resolved = resolveFieldEntries(form.fields, entries)
 

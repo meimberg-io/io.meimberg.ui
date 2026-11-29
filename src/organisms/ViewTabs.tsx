@@ -5,8 +5,11 @@
 // the active view, its tab is marked and a group of actions offers "Reset",
 // "Save" (a view of the user) and "Save as…". The active tab of a view of the
 // user opens a menu with "Rename" and "Delete"; shipped views are readonly and
-// have no menu. Deleting asks first: a view cannot be brought back. Tabs that
-// do not fit move into a "More" menu.
+// have neither. While the collection takes the user's default view
+// (`onUserDefaultViewChange` of `useCollection`), the active tab of every view
+// opens the menu with "Set as default", checked on the view that is the
+// default. Deleting asks first: a view cannot be brought back. Tabs that do
+// not fit move into a "More" menu.
 //
 // A tab shows the number of rows of its view when the collection carries the
 // numbers (`viewCounts` of `useCollection`); the number is part of the tab's
@@ -39,6 +42,7 @@ import {
 } from '../ui/alert-dialog'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuRadioGroup,
@@ -109,6 +113,7 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
   }
 
   const canEdit = (view: CollectionView) => !view.readonly && (collection.renameView !== undefined || collection.deleteView !== undefined)
+  const hasMenu = (view: CollectionView) => canEdit(view) || collection.setUserDefaultView !== undefined
 
   return (
     <div data-slot="view-tabs" data-density={collection.state.density} className={cn('flex items-center border-b border-border', compact ? 'gap-2' : 'gap-3', className)}>
@@ -148,7 +153,7 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
                   )}
                 </>
               )
-              if (!canEdit(view)) {
+              if (!hasMenu(view)) {
                 return (
                   <button
                     key={view.id}
@@ -162,7 +167,7 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
                   </button>
                 )
               }
-              // The tab of a view of the user selects it; once it is active, the same tab opens its menu.
+              // A tab with a menu selects its view; once it is active, the same tab opens the menu.
               return (
                 <DropdownMenu
                   key={view.id}
@@ -209,14 +214,23 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
                       setRenameRequest(null)
                     }}
                   >
-                    {collection.renameView && (
+                    {collection.setUserDefaultView && (
+                      <DropdownMenuCheckboxItem
+                        checked={collection.defaultView === view.id}
+                        disabled={collection.defaultView === view.id}
+                        onSelect={() => collection.setUserDefaultView?.(view.id)}
+                      >
+                        {l.setDefault}
+                      </DropdownMenuCheckboxItem>
+                    )}
+                    {canEdit(view) && collection.renameView && (
                       <DropdownMenuItem
                         onSelect={() => setRenameRequest(view)}
                       >
                         {l.rename}
                       </DropdownMenuItem>
                     )}
-                    {collection.deleteView && (
+                    {canEdit(view) && collection.deleteView && (
                       <DropdownMenuItem
                         className="text-destructive-text focus:bg-destructive/10 focus:text-destructive-text"
                         onSelect={() => setDeleteRequest(view)}

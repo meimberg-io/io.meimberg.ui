@@ -69,3 +69,13 @@ export const WithoutAggregates: Story = {
 export const Compact: Story = {
   render: () => <Footer initialPage={2} pageSize={25} initialState={{density: 'compact'}} />,
 }
+
+/** Cursor paging in server mode (`nextCursor`): no pages and no total, the footer counts what is loaded and offers "Load more". */
+export const LoadMore: Story = {
+  render: () => <Footer mode="server" views={[]} rows={serviceRequests.slice(0, 25)} nextCursor="SR-2025" />,
+}
+
+/** The address named a cursor (`after=`): the rows start further on, and "Show from the start" goes back to the first row. */
+export const StartsAfterACursor: Story = {
+  render: () => <Footer mode="server" views={[]} rows={serviceRequests.slice(25, 50)} nextCursor="SR-2050" initialAfter="SR-2025" />,
+}

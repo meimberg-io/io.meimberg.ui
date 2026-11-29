@@ -88,8 +88,15 @@ export interface UseCollectionOptions<Row> {
   /** Views the user saved; controlled. Without `onUserViewsChange` saving is not offered. */
   userViews?: readonly CollectionView[]
   onUserViewsChange?: (views: CollectionView[]) => void
-  /** Id of the view the collection opens with. Default: the first view. */
+  /** Id of the view the app opens the collection with, and which the address leaves out. Default: the first view. */
   defaultView?: string
+  /**
+   * Id of the view the user chose as default, e.g. from the user's settings; it wins over `defaultView` when it names
+   * a view. Controlled: with `onUserDefaultViewChange` the view menu offers "Set as default".
+   */
+  userDefaultView?: string | null
+  /** Reports the view the user chose as default; `null` when the choice goes back to the app's `defaultView`. */
+  onUserDefaultViewChange?: (viewId: string | null) => void
   /** State under every view. Whoever reads the snapshot from the address passes the same defaults there. */
   defaults?: Partial<CollectionState>
   /** View types this collection offers, in order; the first is the default unless `defaults.viewType` names one. */
@@ -127,6 +134,18 @@ export interface UseCollectionOptions<Row> {
   mode?: 'client' | 'server'
   /** Server mode: number of rows that match, for footer and paging. */
   total?: number
+  /**
+   * Server mode: cursor paging. The cursor of the rows after the given ones, `null` when they are the last. With it
+   * the footer offers "Load more", which sets `snapshot.after` (the address writes it as `after=`), and the
+   * collection keeps the rows it was given before while the rest of the state stays: the rows of each cursor are
+   * added to them, a row with an id it holds already replaces that one.
+   */
+  nextCursor?: string | null
+  /**
+   * Server mode: the number of rows of the active view without the filters and the search of the state, its base
+   * filters applied. A content tells with it whether nothing is there or nothing matches.
+   */
+  unfilteredTotal?: number
   loading?: boolean
   error?: CollectionError | null
   /**
@@ -165,6 +184,17 @@ export interface Collection<Row> {
   /** Shipped views, then the user's. Shipped views carry `readonly: true`. */
   views: CollectionView[]
   viewTypes: string[]
+  /** The view the collection opens with: the user's default view when it names a view, else the app's; `null` without views. */
+  defaultView: string | null
+  /** The `userDefaultView` option when it names a view, else `null`. */
+  userDefaultView: string | null
+  /** Makes a view the user's default; `null` goes back to the app's. Absent without `onUserDefaultViewChange`. */
+  setUserDefaultView?: (viewId: string | null) => void
+  /**
+   * The base filters of the active view: they hold beside `state.filters` and are no part of the state. Client mode
+   * applies them to the rows; a server applies `appliedFilters(snapshot, views)`.
+   */
+  baseFilters: FilterCondition[]
 
   /** Activates a view and resets the state to it. An unknown id is ignored. */
   setView: (id: string) => void
@@ -207,6 +237,19 @@ export interface Collection<Row> {
   rowsIgnoringFilter: (fieldId: string) => Row[]
   /** Number of rows that match: `filteredRows.length` in client mode, the `total` option in server mode. */
   total: number
+  /**
+   * The number of rows of the active view without the filters and the search of the state, its base filters
+   * applied: counted in client mode, the `unfilteredTotal` option in server mode.
+   */
+  unfilteredTotal: number | undefined
+  /** Cursor paging: the `nextCursor` option, `null` after the last rows; `undefined` without cursor paging. */
+  nextCursor: string | null | undefined
+  /** Cursor paging: the cursor the rows the collection holds start after, `null` when they start with the first row. */
+  startsAfter: string | null
+  /** Cursor paging: loads the rows after `nextCursor`. Does nothing without one. */
+  loadMore: () => void
+  /** Cursor paging: shows the rows from the first one again. */
+  loadFromStart: () => void
   /** The `pageSize` option when it is a number of at least 1. */
   pageSize: number | undefined
   /** Number of pages `total` rows fill with `pageSize`; 1 without paging. `snapshot.page` never lies beyond it once the rows are known. */
@@ -251,6 +294,7 @@ export interface Collection<Row> {
 
 const NO_VIEWS: CollectionView[] = []
 const NO_SELECTION: string[] = []
+const NO_FILTERS: FilterCondition[] = []
 const DEFAULT_VIEW_TYPES = [DEFAULT_COLLECTION_STATE.viewType]
 
 /** Keeps the previous reference while a prop that is plain data has the same content, e.g. an array literal in JSX. */
@@ -271,6 +315,49 @@ function sameIds(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((id, index) => id === b[index])
 }
 
+/** The view a collection opens with: the user's default when it names a view, else the app's, else the first view. */
+function openingViewId(views: readonly CollectionView[], userDefault: string | null | undefined, appDefault: string | undefined): string | null {
+  return userDefault != null && views.some(view => view.id === userDefault) ? userDefault : defaultViewId(views, appDefault)
+}
+
+/** The rows a cursor chain holds: those of the cursors loaded so far under the same state, by id. */
+interface CursorChain<Row> {
+  key: string
+  start: string | null
+  rows: Row[]
+  ids: Map<string, number>
+}
+
+/**
+ * The chain after `rows` came in for the cursor `after`: a chain that starts again from `rows` when the cursor is
+ * the first one or the state changed, else the rows it holds with those of `rows` added or put in place by id.
+ * `previous` itself when nothing changed.
+ */
+function nextCursorChain<Row>(
+  previous: CursorChain<Row> | null,
+  rows: Row[],
+  after: string | null,
+  key: string,
+  idOf: (row: Row) => string,
+): CursorChain<Row> {
+  if (after === null || previous === null || previous.key !== key) {
+    if (previous !== null && previous.key === key && previous.start === after && previous.rows === rows) return previous
+    return {key, start: after, rows, ids: new Map(rows.map((row, index) => [idOf(row), index]))}
+  }
+  let next: {rows: Row[]; ids: Map<string, number>} | null = null
+  for (const row of rows) {
+    const id = idOf(row)
+    const at = (next ?? previous).ids.get(id)
+    if (at !== undefined && (next ?? previous).rows[at] === row) continue
+    next ??= {rows: [...previous.rows], ids: new Map(previous.ids)}
+    if (at === undefined) {
+      next.ids.set(id, next.rows.length)
+      next.rows.push(row)
+    } else next.rows[at] = row
+  }
+  return next === null ? previous : {...previous, ...next}
+}
+
 function createViewId(taken: Set<string>): string {
   for (;;) {
     const random = globalThis.crypto?.randomUUID?.().slice(0, 8) ?? Math.random().toString(36).slice(2, 10)
@@ -283,7 +370,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
   const {id, mode = 'client', loading = false, error = null, onSnapshotChange, onUserViewsChange} = options
   // The collection hands fields and rows on as the lists they are and changes neither.
   const fields = options.fields as FieldDefinition<Row>[]
-  const allRows = options.rows as Row[]
+  const givenRows = options.rows as Row[]
   const locale = useUiLocale()
   const weekStartsOn: WeekStart = weekStartOf(useDateLocale())
   const timeZone = useUiTimeZone()
@@ -308,7 +395,8 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
     () => ({viewType: viewTypes[0] ?? DEFAULT_COLLECTION_STATE.viewType, ...givenDefaults}),
     [viewTypes, givenDefaults],
   )
-  const fallbackViewId = defaultViewId(views, options.defaultView)
+  const userDefaultView = options.userDefaultView != null && views.some(view => view.id === options.userDefaultView) ? options.userDefaultView : null
+  const fallbackViewId = openingViewId(views, userDefaultView, options.defaultView)
 
   const [ownSnapshot, setOwnSnapshot] = useState<CollectionSnapshot>(() => {
     const start = options.defaultSnapshot
@@ -326,6 +414,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
   const activeViewId = activeView?.id ?? null
   const {state} = given
   const baseState = useMemo(() => resolveViewState(activeView, defaults, {fields}), [activeView, defaults, fields])
+  const baseFilters = activeView?.baseFilters ?? NO_FILTERS
   const dirty = useMemo(() => isStateDirty(state, baseState, {fields}), [state, baseState, fields])
 
   const todayTime = options.today?.getTime()
@@ -335,13 +424,30 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
   const day = isoDay(today ?? new Date())
   const resolvedToday = useMemo(() => today ?? startOfIsoDay(day), [today, day])
   const me = currentUser?.id
-  const filters = state.filters
+  const stateFilters = state.filters
+  const filters = useMemo(() => (baseFilters.length === 0 ? stateFilters : [...baseFilters, ...stateFilters]), [baseFilters, stateFilters])
   const search = state.search
+
+  // Cursor paging keeps the rows of earlier cursors while the parts of the state that start the list again stay.
+  const cursorPaging = mode === 'server' && options.nextCursor !== undefined
+  const after = given.after ?? null
+  const chainKey = JSON.stringify([given.view, stateFilters, search, state.sort, state.grouping])
+  const [storedChain, setStoredChain] = useState<CursorChain<Row> | null>(null)
+  const chain = cursorPaging ? nextCursorChain(storedChain, givenRows, after, chainKey, options.getRowId) : null
+  if (chain !== storedChain) setStoredChain(chain)
+  const allRows = chain?.rows ?? givenRows
+  const startsAfter = chain?.start ?? null
+
   const filteredRows = useMemo(() => {
     if (mode === 'server') return allRows
     return matchRows(allRows, fields, {filters, search}, {locale, today: resolvedToday, weekStartsOn, me, timeZone})
   }, [mode, allRows, fields, filters, search, resolvedToday, weekStartsOn, me, locale, timeZone])
   const total = mode === 'server' ? (options.total ?? allRows.length) : filteredRows.length
+  const unfilteredTotal = useMemo(() => {
+    if (mode === 'server') return options.unfilteredTotal
+    if (baseFilters.length === 0) return allRows.length
+    return matchRows(allRows, fields, {filters: baseFilters, search: ''}, {locale, today: resolvedToday, weekStartsOn, me, timeZone}).length
+  }, [mode, options.unfilteredTotal, allRows, fields, baseFilters, resolvedToday, weekStartsOn, me, locale, timeZone])
   const pageSize = options.pageSize !== undefined && Number.isFinite(options.pageSize) && options.pageSize >= 1 ? Math.floor(options.pageSize) : undefined
   const pageCount = pageCountOf(total, pageSize)
   // The rows are known: all of them in client mode, their number in server mode.
@@ -361,9 +467,12 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
     userViews,
     defaults,
     defaultView: options.defaultView,
+    userDefaultView,
     controlled: controlledSnapshot !== undefined,
     onSnapshotChange,
     onUserViewsChange,
+    onUserDefaultViewChange: options.onUserDefaultViewChange,
+    nextCursor: options.nextCursor,
     getRowId: options.getRowId,
     referenceLabel: options.referenceLabel,
     currentUser,
@@ -379,9 +488,12 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
       userViews,
       defaults,
       defaultView: options.defaultView,
+      userDefaultView,
       controlled: controlledSnapshot !== undefined,
       onSnapshotChange,
       onUserViewsChange,
+      onUserDefaultViewChange: options.onUserDefaultViewChange,
+      nextCursor: options.nextCursor,
       getRowId: options.getRowId,
       referenceLabel: options.referenceLabel,
       currentUser,
@@ -414,7 +526,10 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
       const page = resetPage ? 1 : current.page
       const keys = Object.keys(patch) as (keyof CollectionState)[]
       if (page === current.page && keys.every(key => Object.is(current.state[key], patch[key]))) return
-      commit({view: current.view, state: {...current.state, ...patch}, page})
+      const next: CollectionSnapshot = {view: current.view, state: {...current.state, ...patch}, page}
+      // What starts the list again starts cursor paging again as well.
+      if (!resetPage && current.after !== undefined) next.after = current.after
+      commit(next)
     },
     [commit],
   )
@@ -456,6 +571,21 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
     },
     [change],
   )
+  const loadMore = useCallback(() => {
+    const {snapshot: current, nextCursor} = latest.current
+    if (typeof nextCursor === 'string' && nextCursor !== '' && current.after !== nextCursor) commit({...current, after: nextCursor})
+  }, [commit])
+  const loadFromStart = useCallback(() => {
+    const current = latest.current.snapshot
+    if (current.after !== undefined) commit({view: current.view, state: current.state, page: current.page})
+  }, [commit])
+  const setUserDefaultView = useCallback((viewId: string | null) => {
+    const current = latest.current
+    if (viewId !== null && !current.views.some(view => view.id === viewId)) return
+    if (viewId === current.userDefaultView) return
+    current.userDefaultView = viewId
+    current.onUserDefaultViewChange?.(viewId)
+  }, [])
   const setPage = useCallback(
     (page: number) => {
       const current = latest.current.snapshot
@@ -482,6 +612,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
         label: label.trim(),
         state: {...current.snapshot.state},
         ...(active?.pinnedFilters ? {pinnedFilters: [...active.pinnedFilters]} : {}),
+        ...(active?.baseFilters ? {baseFilters: active.baseFilters.map(condition => ({...condition, values: [...condition.values]}))} : {}),
       }
       const userViews = [...current.userViews, view]
       current.userViews = userViews
@@ -507,8 +638,12 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
       current.userViews = userViews
       current.views = current.views.filter(view => view !== target)
       current.onUserViewsChange?.(userViews)
+      if (current.userDefaultView === viewId) {
+        current.userDefaultView = null
+        current.onUserDefaultViewChange?.(null)
+      }
       if (current.snapshot.view !== viewId) return
-      const fallback = defaultViewId(current.views, current.defaultView)
+      const fallback = openingViewId(current.views, current.userDefaultView, current.defaultView)
       const state = resolveViewState(current.views.find(view => view.id === fallback), current.defaults, {fields: current.fields})
       commit({view: fallback, state, page: 1})
     },
@@ -519,10 +654,11 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
   const rowsIgnoringFilter = useCallback(
     (fieldId: string) => {
       if (mode === 'server' || !state.filters.some(condition => condition.field === fieldId)) return filteredRows
-      const others = state.filters.filter(condition => condition.field !== fieldId)
+      // The base filters of the view hold whatever is ignored.
+      const others = [...baseFilters, ...state.filters.filter(condition => condition.field !== fieldId)]
       return matchRows(allRows, fields, {filters: others, search: state.search}, {locale, today: resolvedToday, weekStartsOn, me, timeZone})
     },
-    [mode, filteredRows, allRows, fields, state.filters, state.search, resolvedToday, weekStartsOn, me, locale, timeZone],
+    [mode, filteredRows, allRows, fields, baseFilters, state.filters, state.search, resolvedToday, weekStartsOn, me, locale, timeZone],
   )
 
   // Each view against all rows: the work depends on rows and views, not on the state, so typing and filtering reuse it.
@@ -533,7 +669,8 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
     const counts: Record<string, number> = {}
     for (const view of views) {
       const viewState = resolveViewState(view, defaults, {fields})
-      counts[view.id] = matchRows(allRows, fields, viewState, {locale, today: resolvedToday, weekStartsOn, me, timeZone}).length
+      const viewFilters = view.baseFilters === undefined ? viewState.filters : [...view.baseFilters, ...viewState.filters]
+      counts[view.id] = matchRows(allRows, fields, {filters: viewFilters, search: viewState.search}, {locale, today: resolvedToday, weekStartsOn, me, timeZone}).length
     }
     return counts
   }, [givenViewCounts, mode, views, defaults, allRows, fields, resolvedToday, weekStartsOn, me, locale, timeZone])
@@ -642,6 +779,10 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
       dirty,
       views,
       viewTypes,
+      defaultView: fallbackViewId,
+      userDefaultView,
+      ...(options.onUserDefaultViewChange !== undefined ? {setUserDefaultView} : {}),
+      baseFilters,
       setView,
       setFilters,
       toggleFilterValue,
@@ -661,6 +802,11 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
       allRows,
       rowsIgnoringFilter,
       total,
+      unfilteredTotal,
+      nextCursor: cursorPaging ? options.nextCursor : undefined,
+      startsAfter,
+      loadMore,
+      loadFromStart,
       pageSize,
       pageCount,
       summary,
@@ -679,10 +825,12 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
       filterCounts,
     }),
     [
-      id, fields, mode, snapshot, state, activeView, baseState, dirty, views, viewTypes, setView, setFilters,
+      id, fields, mode, snapshot, state, activeView, baseState, dirty, views, viewTypes, fallbackViewId, userDefaultView,
+      options.onUserDefaultViewChange, setUserDefaultView, baseFilters, setView, setFilters,
       toggleFilterValue, setSearch, setSort, setGrouping, setColumns, setColumnSizes, setDensity, setViewType,
       setDisplay, setPage, resetToView, canSave, saveView, saveViewAs, renameView, deleteView, rows, filteredRows,
-      allRows, rowsIgnoringFilter, total, pageSize, pageCount, summary, selection, setSelection, selectedRows,
+      allRows, rowsIgnoringFilter, total, unfilteredTotal, cursorPaging, options.nextCursor, startsAfter, loadMore, loadFromStart,
+      pageSize, pageCount, summary, selection, setSelection, selectedRows,
       clearSelection, loading, error, getRowId, today, weekStartsOn, currentUser, referenceLabel, viewCounts, filterCounts,
     ],
   )

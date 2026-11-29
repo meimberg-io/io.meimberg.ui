@@ -4,7 +4,15 @@
 
 import type {ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {EditableRequestRow, RequestRow, requestGroupActions, requestRowActions, useEditableRequests} from '../internal/record-list/story-parts'
+import {
+  EditableRequestRow,
+  RequestRow,
+  movableRequestFields,
+  requestGroupActions,
+  requestRowActions,
+  useEditableRequests,
+  useMovableRequests,
+} from '../internal/record-list/story-parts'
 import {Badge} from '../atoms/Badge'
 import {CollectionList} from './CollectionList'
 import {StoryCollection, serviceRequests, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
@@ -140,4 +148,60 @@ function EditableList() {
  */
 export const EditableCustomRow: Story = {
   render: () => <EditableList />,
+}
+
+// Grouped by status, every status stands, also one no request has; an empty group says so under its header.
+export const GroupsWithoutRows: Story = {
+  render: () => (
+    <List
+      alwaysGroups
+      groupEmpty={({label}) => `No request is ${label.toLowerCase()} at the moment.`}
+      collection={{rows: FIRST_ROWS.filter(request => request.status !== 'waiting' && request.status !== 'planned'), initialState: {grouping: 'status'}}}
+    />
+  ),
+}
+
+function MovableList() {
+  const {rows, onRowGroupChange, log} = useMovableRequests(FIRST_ROWS)
+  return (
+    <div className="flex flex-col gap-4">
+      <StoryCollection rows={rows} fields={movableRequestFields} initialState={{grouping: 'status'}}>
+        <CollectionList<ServiceRequest>
+          aria-label="Service requests"
+          renderRow={request => <RequestRow request={request} />}
+          rowActions={requestRowActions}
+          alwaysGroups
+          groupEmpty={() => 'Drop a request here.'}
+          onRowGroupChange={onRowGroupChange}
+        />
+      </StoryCollection>
+      <ul aria-label="Saved moves" className="body-sm text-muted-foreground">
+        {log.map(entry => (
+          <li key={entry}>{entry}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// A row moves into another status: drag it onto the group, which lights up while the row is over it, or choose
+// "Move to" in its menu, where the focus follows the row into its new group. The move saves after a moment.
+export const MoveBetweenGroups: Story = {
+  render: () => <MovableList />,
+}
+
+// The collection holds no request at all: `emptyAll` says where requests come from. With rows, a search that matches
+// nothing shows "No matches" (see `Empty`).
+export const NothingThere: Story = {
+  render: () => (
+    <List
+      collection={{rows: []}}
+      emptyAll={
+        <div className="py-10 text-center">
+          <p className="font-medium">No requests yet</p>
+          <p className="body-sm text-muted-foreground">Requests arrive by mail to the service desk.</p>
+        </div>
+      }
+    />
+  ),
 }

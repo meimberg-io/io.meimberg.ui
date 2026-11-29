@@ -12,8 +12,15 @@
 // outside ask through the form's leave guard while it holds changes, with the
 // dialog's own wording (`dialogLeave*` of the form labels), and leaving
 // discards them. The focus starts in the first field and moves to the
-// first invalid one after a save that failed. Without `form` the dialog is
-// controlled by its props alone.
+// first invalid one after a save that failed. A save that answers
+// `{ok: false}`, with or without a message, keeps the dialog open. Without
+// `form` the dialog is controlled by its props alone.
+//
+// A form that saves per field shows only "Close": closing saves what is not
+// saved yet and stays open when a save fails; leaving then asks and drops the
+// value that failed. `titleField` edits the title in place as that field, its
+// error under it and its saving state beside it. `headerActions` stand before
+// the close button; `submitShortcut` submits on Cmd+Enter or Ctrl+Enter.
 //
 // Closing returns the focus to the element that held it when the dialog
 // opened, also when no Radix trigger opened it.
@@ -21,19 +28,22 @@
 // If a form doesn't fit this pattern, extend this component rather than
 // bending the form.
 
-import {useLayoutEffect, useRef, type ReactNode} from 'react'
+import {useId, useLayoutEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode} from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import type {FieldValues} from 'react-hook-form'
 import {Check, Info, Loader2, X} from '../particles/icons'
+import {DEFAULT_RECORD_FIELD_LABELS} from '../molecules/RecordField'
+import {RecordTitle, titleErrorOf} from '../internal/record-title'
+import {ariaKeyShortcuts, formatShortcut} from '../lib/shortcut'
 import {Button, type ButtonTone} from '../atoms/Button'
 import type {IconComponent} from '../lib/variants'
 import {visibleActions, type Action} from '../lib/actions'
 import type {FormDialogFormProps} from '../lib/record-components'
-import {DEFAULT_FORM_LABELS, RecordFormProvider, recordFormShared, type AnyRecordForm} from '../hooks/form-context'
+import {DEFAULT_FORM_LABELS, RecordFormProvider, type AnyRecordForm} from '../hooks/form-context'
 import {useIsMobile} from '../hooks/use-mobile'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
-import {firstFieldElement, SubmitOutcome} from '../internal/form-submit'
+import {confirmFormClose, firstFieldElement, SubmitOutcome} from '../internal/form-submit'
 import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
 import {ActionMenu} from '../molecules/ActionMenu'
 import {Form} from '../molecules/Form'
@@ -63,14 +73,39 @@ const defaultSaveLabels = {cancel: 'Cancel', save: 'Save', saving: 'Saving…'}
 /** Side actions shown as buttons; the rest moves into a menu. */
 const MAX_SECONDARY_ACTIONS = 2
 
+/** Actions in the head shown as buttons; the rest moves into a menu. */
+const MAX_HEADER_ACTIONS = 2
+
+const SUBMIT_SHORTCUT = 'mod+enter'
+
+/** Cmd+Enter on macOS, Ctrl+Enter elsewhere; either is taken on every platform. */
+function isSubmitShortcut(event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'isComposing'>): boolean {
+  return event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && !event.isComposing
+}
+
+/** Whether a key belongs to the title edited in place, whose Escape restores it instead of closing the dialog. */
+function isTitleInput(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('input[data-slot="record-title"]') !== null
+}
+
 export interface FormDialogProps<Row = unknown, Values extends FieldValues = FieldValues, Output = Values>
   extends FormDialogFormProps<Row, Values, Output> {
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Caption above the title in the hero (e.g. "Create project"). */
   caption?: ReactNode
-  /** Heading in the hero. */
+  /** Heading in the hero; with `titleField` what it shows while that field is empty and cannot be edited. */
   title: ReactNode
+  /**
+   * With `form`: the field the title shows, edited in place as that field (as `titleField` of `RecordPage`): it
+   * reads as the heading and becomes an input on click, Enter or F2; its error stands under it, its saving state
+   * beside it.
+   */
+  titleField?: string
+  /** Actions in the head before the close button, e.g. "open in the source system" as an `external` link. */
+  headerActions?: Action[]
+  /** Cmd+Enter or Ctrl+Enter submits, from anywhere in the dialog, a text area included. Default false. */
+  submitShortcut?: boolean
   /**
    * Passive content at the end of the title line, before the close button, e.g. the context name with its icon.
    * It stands beside the title in a wide dialog and under it in a narrow one; no controls in there. With `form` it
@@ -154,6 +189,21 @@ function isPopoverOrFocusEvent(originalEvent: Event): boolean {
   })
 }
 
+function HeaderActions({actions, linkComponent}: {actions: Action[]; linkComponent?: ActionLinkComponent}) {
+  const shown = visibleActions(actions)
+  if (shown.length === 0) return null
+  const buttons = shown.slice(0, MAX_HEADER_ACTIONS)
+  const overflow = shown.slice(MAX_HEADER_ACTIONS)
+  return (
+    <div data-slot="header-actions" className="flex shrink-0 items-center gap-1">
+      {buttons.map(action => (
+        <ActionButton key={action.id} action={action} variant="ghost" size="sm" linkComponent={linkComponent} />
+      ))}
+      <ActionMenu actions={overflow} size="sm" align="end" linkComponent={linkComponent} />
+    </div>
+  )
+}
+
 function SecondaryActions({actions, linkComponent}: {actions: Action[]; linkComponent?: ActionLinkComponent}) {
   const shown = visibleActions(actions)
   if (shown.length === 0) return null
@@ -174,6 +224,9 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
   onOpenChange,
   caption,
   title,
+  titleField,
+  headerActions,
+  submitShortcut = false,
   headerEnd,
   heroTint,
   hero,
@@ -201,7 +254,11 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
   const saveLabels = useLabels('formActions', defaultSaveLabels)
   const formLabels = useLabels('form', DEFAULT_FORM_LABELS)
   const form = typedForm as unknown as AnyRecordForm | undefined
-  const viewOnly = form === undefined && submitLabel === undefined
+  const fieldLabels = useLabels('recordField', DEFAULT_RECORD_FIELD_LABELS)
+  const titleErrorId = useId()
+  // A form that saves per field has nothing to submit: the footer closes.
+  const fieldMode = form?.saveMode === 'field'
+  const viewOnly = (form === undefined && submitLabel === undefined) || fieldMode
   const effectiveSubmitLabel = submitLabel ?? saveLabels.save
   const submitBusy = form === undefined ? submitBusyProp : form.saving
   const effectiveCancelLabel = cancelLabel ?? (viewOnly ? l.close : l.cancel)
@@ -233,12 +290,10 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
       handleCancel()
       return
     }
-    if (current.saving || closing.current) return
+    if ((current.saving && current.saveMode !== 'field') || closing.current) return
     closing.current = true
     try {
-      const confirm = recordFormShared(current).confirmLeave
-      if (confirm !== null && !(await confirm())) return
-      current.discard()
+      if (!(await confirmFormClose(current))) return
       const {onCancel: cancel, onOpenChange: change} = latest.current
       if (cancel) cancel()
       else change(false)
@@ -330,7 +385,7 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
             // `data-radix-popper-content-wrapper`) live outside DialogContent
             // in the DOM. While one is open, Escape must only close the
             // popover (handled there), not the dialog.
-            if (document.querySelector('[data-radix-popper-content-wrapper]')) {
+            if (document.querySelector('[data-radix-popper-content-wrapper]') || isTitleInput(event.target)) {
               event.preventDefault()
               return
             }
@@ -359,6 +414,11 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
             handleCancel()
           }}
           aria-describedby={undefined}
+          onKeyDown={(event: ReactKeyboardEvent<HTMLDivElement>) => {
+            if (!submitShortcut || viewOnly || !isSubmitShortcut(event.nativeEvent)) return
+            event.preventDefault()
+            handleSubmit()
+          }}
         >
           {/* Hero header — optional radial gradient + caption/title + close X
              + optional hero slot. `shrink-0`: on small viewports the shell
@@ -373,9 +433,25 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
                 <div className="flex flex-col gap-2 @md/dialog-header:flex-row @md/dialog-header:items-end @md/dialog-header:gap-4">
                   <div className="min-w-0 flex-1">
                     {caption && <div className="caption text-muted-foreground mb-1">{caption}</div>}
-                    <DialogPrimitive.Title className="heading-2 text-foreground truncate">
-                      {title}
+                    <DialogPrimitive.Title className={cn('heading-2 text-foreground', titleField === undefined || form === undefined ? 'truncate' : 'min-w-0')}>
+                      {titleField === undefined || form === undefined ? (
+                        title
+                      ) : (
+                        <RecordTitle
+                          form={form}
+                          name={titleField}
+                          fallback={title}
+                          errorId={titleErrorOf(form, titleField) === undefined ? undefined : titleErrorId}
+                          labels={fieldLabels}
+                          size="dialog"
+                        />
+                      )}
                     </DialogPrimitive.Title>
+                    {titleField !== undefined && form !== undefined && titleErrorOf(form, titleField) !== undefined && (
+                      <p id={titleErrorId} data-slot="title-error" className="caption mt-1 text-destructive-text">
+                        {titleErrorOf(form, titleField)}
+                      </p>
+                    )}
                   </div>
                   {headerEnd != null && (
                     <div data-slot="header-end" className="flex max-w-full shrink-0 items-center gap-2 text-muted-foreground">
@@ -384,7 +460,10 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
                   )}
                 </div>
               </div>
-              {form === undefined ? <DialogPrimitive.Close asChild>{closeButton}</DialogPrimitive.Close> : closeButton}
+              <div className="flex shrink-0 items-center gap-1">
+                {headerActions !== undefined && (form === undefined ? <HeaderActions actions={headerActions} linkComponent={linkComponent} /> : <RecordFormProvider form={form}><HeaderActions actions={headerActions} linkComponent={linkComponent} /></RecordFormProvider>)}
+                {form === undefined ? <DialogPrimitive.Close asChild>{closeButton}</DialogPrimitive.Close> : closeButton}
+              </div>
             </div>
             {hero}
           </div>
@@ -435,7 +514,7 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
                 variant="ghost"
                 size="md"
                 onClick={form === undefined ? handleCancel : () => void requestClose()}
-                disabled={submitBusy}
+                disabled={submitBusy && !fieldMode}
               >
                 {effectiveCancelLabel}
               </Button>
@@ -448,6 +527,8 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
                   busy={submitBusy}
                   disabled={submitDisabled}
                   onClick={handleSubmit}
+                  aria-keyshortcuts={submitShortcut ? ariaKeyShortcuts(SUBMIT_SHORTCUT) : undefined}
+                  title={submitShortcut ? formatShortcut(SUBMIT_SHORTCUT) : undefined}
                   data-testid={submitTestId}
                 >
                   {effectiveSubmitLabel}

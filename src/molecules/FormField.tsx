@@ -13,7 +13,13 @@
 //
 // With `name` inside a `Form` the field binds to the form: it shows the
 // field's error from the schema and the server, the hint of a dependent field
-// (R-27), and a function as `children` receives the binding.
+// (R-27), and a function as `children` receives the binding. The hint of a
+// dependent field names the field it depends on as its place names it, where
+// a `RecordField` placed it with a `label` of its own.
+//
+// The error, else the note, stands under the control with an id; controls
+// that point their `aria-describedby` at `useFormFieldMessageId` are
+// described by it.
 
 import {Children, Fragment, cloneElement, createContext, isValidElement, useCallback, useContext, useId} from 'react'
 import type {ReactElement, ReactNode} from 'react'
@@ -29,6 +35,8 @@ export type {FormFieldBinding, FormFieldBindingProps} from '../lib/record-compon
 interface FormFieldContextValue {
   id: string
   labelId: string
+  /** Id of the error or note under the control while one stands. */
+  messageId: string | undefined
 }
 const FormFieldContext = createContext<FormFieldContextValue | null>(null)
 
@@ -43,6 +51,11 @@ export function useFormFieldId(): string | undefined {
  */
 export function useFormFieldLabelId(): string | undefined {
   return useContext(FormFieldContext)?.labelId
+}
+
+/** Id of the error or the note under the control of the surrounding `<FormField>` while one stands, for `aria-describedby`. */
+export function useFormFieldMessageId(): string | undefined {
+  return useContext(FormFieldContext)?.messageId
 }
 
 /** Elements a `<label for>` activates itself; the label moves the focus to anything else. */
@@ -70,6 +83,10 @@ export interface FormFieldProps extends FormFieldBindingProps {
   className?: string
   /** Explicit control id, when the control sits deeper. Default: the child's `id`, else `useId()`. */
   htmlFor?: string
+  /** A hint under the control while there is no error, e.g. why it is disabled; wins over the hints of a dependent field. */
+  note?: string
+  /** A bound field: locks the binding as a field waiting for the one it depends on does. */
+  disabled?: boolean
   labels?: Partial<FormFieldLabels>
 }
 
@@ -90,15 +107,21 @@ export function FormField(props: FormFieldProps) {
   return <FormFieldFrame {...props} content={props.children} />
 }
 
-function BoundFormField({form, name, children, error, labels, ...rest}: FormFieldProps & {name: string; form: AnyRecordForm}) {
+/** The label of a field as its place names it: what a `RecordField` registered for its name, else the definition's. */
+function placedLabel(form: AnyRecordForm, id: string | null | undefined): string {
+  if (id === null || id === undefined) return ''
+  return recordFormShared(form).labels.get(id)?.(id) ?? form.fields.find(candidate => candidate.id === id)?.label ?? id
+}
+
+function BoundFormField({form, name, children, error, labels, note: givenNote, disabled = false, ...rest}: FormFieldProps & {name: string; form: AnyRecordForm}) {
   const l = useLabels('recordField', defaultLabels, labels)
   const {field, fieldState} = useController({name, control: form.methods.control})
   const {setFieldValue, commitField, saveMode, isLocked, clearedBy, fields} = form
   const locked = isLocked(name)
   const definition = fields.find(candidate => candidate.id === name)
-  const dependsOnLabel = fields.find(candidate => candidate.id === definition?.dependsOn)?.label ?? ''
+  const dependsOnLabel = placedLabel(form, definition?.dependsOn)
   const cause = clearedBy(name)
-  const causeLabel = fields.find(candidate => candidate.id === cause)?.label ?? cause ?? ''
+  const causeLabel = placedLabel(form, cause)
   const fieldRef = field.ref
   const ref = useCallback(
     (element: HTMLElement | null) => {
@@ -120,11 +143,13 @@ function BoundFormField({form, name, children, error, labels, ...rest}: FormFiel
     },
     ref,
     invalid: fieldState.error !== undefined,
-    disabled: locked,
+    disabled: locked || disabled,
   }
   const content = typeof children === 'function' ? children(binding) : children
   const message = error ?? fieldState.error?.message
-  const note = locked
+  const note = givenNote !== undefined
+    ? givenNote
+    : locked
     ? fillLabel(l.locked, {field: dependsOnLabel})
     : cause !== null
       ? fillLabel(l.cleared, {field: causeLabel})
@@ -132,10 +157,8 @@ function BoundFormField({form, name, children, error, labels, ...rest}: FormFiel
   return <FormFieldFrame {...rest} error={message} note={note} content={content} />
 }
 
-interface FormFieldFrameProps extends Omit<FormFieldProps, 'children' | 'name' | 'labels'> {
+interface FormFieldFrameProps extends Omit<FormFieldProps, 'children' | 'name' | 'labels' | 'disabled'> {
   content: ReactNode
-  /** A hint below the control while there is no error, e.g. why a dependent field is locked or was cleared. */
-  note?: string
 }
 
 function FormFieldFrame({label, hint, required, error, description, content: children, className, htmlFor, note}: FormFieldFrameProps) {
@@ -144,10 +167,11 @@ function FormFieldFrame({label, hint, required, error, description, content: chi
   const childId = child?.props.id
   const id = htmlFor ?? childId ?? autoId
   const labelId = `${autoId}-label`
+  const messageId = error || note !== undefined ? `${autoId}-message` : undefined
   // With an explicit `htmlFor` the caller sets the id itself (a nested control).
   const content = child && childId == null && htmlFor == null ? cloneElement(child, {id}) : children
   return (
-    <FormFieldContext.Provider value={{id, labelId}}>
+    <FormFieldContext.Provider value={{id, labelId, messageId}}>
       <div className={cn('min-w-0', className)}>
         {/* The label text is a direct child, so `getByLabelText('Title')` matches its text content. The required
          *  asterisk comes from CSS `::after` (`form-field-required`) and stays out of the accessible name. */}
@@ -169,9 +193,15 @@ function FormFieldFrame({label, hint, required, error, description, content: chi
         )}
         {content}
         {error ? (
-          <p className="caption text-destructive-text mt-1.5">{error}</p>
+          <p id={messageId} className="caption text-destructive-text mt-1.5">
+            {error}
+          </p>
         ) : (
-          note !== undefined && <p className="caption text-muted-foreground mt-1.5">{note}</p>
+          note !== undefined && (
+            <p id={messageId} data-slot="form-field-note" className="caption text-muted-foreground mt-1.5">
+              {note}
+            </p>
+          )
         )}
       </div>
     </FormFieldContext.Provider>

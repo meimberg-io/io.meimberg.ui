@@ -216,3 +216,62 @@ describe('the link component of the providers', () => {
     expect(document.querySelectorAll('[data-slot="row-link"][data-app-link]')).toHaveLength(3)
   })
 })
+
+describe('groups without rows (gap 106)', () => {
+  const groupKeys = () => Array.from(document.querySelectorAll<HTMLElement>('tr[data-key^="group:"]')).map(row => row.dataset.key)
+  const hint = (key: string) => groupRow(key).nextElementSibling as HTMLElement
+
+  it('puts a group of alwaysGroups the rows do not reach in the order of the options, with the hint of groupEmpty', () => {
+    render(<Table grouping="status" alwaysGroups={['active', 'open']} groupEmpty={({label}) => `Nothing ${label.toLowerCase()}`} />)
+    expect(groupKeys()).toEqual(['group:open', 'group:active', 'group:done'])
+    expect(within(groupRow('active')).getByText('0 rows')).toBeInTheDocument()
+    expect(within(groupRow('active')).getByText('In progress')).toBeInTheDocument()
+    expect(hint('active')).toHaveAttribute('data-slot', 'group-empty')
+    expect(hint('active')).toHaveTextContent('Nothing in progress')
+    expect(hint('active').querySelector('td')).toHaveAttribute('colspan', String(document.querySelector('thead tr')!.children.length))
+    expect(hint('open')).not.toHaveAttribute('data-slot', 'group-empty')
+  })
+
+  it('shows every option with alwaysGroups true, in the direction the grouping field is sorted', () => {
+    render(<Table grouping="status" alwaysGroups sort={[{field: 'status', direction: 'desc'}]} />)
+    const options = workOrderFields.find(field => field.id === 'status')
+    const values = options?.type === 'select' ? options.options.map(option => `group:${option.value}`) : []
+    expect(groupKeys()).toEqual([...values].reverse())
+  })
+
+  it('passes the hint by with the arrow keys', async () => {
+    const user = userEvent.setup()
+    render(<Table grouping="status" alwaysGroups={['active']} groupEmpty={() => 'Empty'} />)
+    groupRow('active').focus()
+    await user.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(groupRow('done'))
+    await user.keyboard('{ArrowUp}')
+    expect(document.activeElement).toBe(groupRow('active'))
+  })
+
+  it('marks the server groups of alwaysGroups as always and shows the hint only for a group that counts no row', () => {
+    render(
+      <Table
+        mode="server"
+        grouping="status"
+        rows={rows.filter(row => row.status === 'done')}
+        groups={[
+          {key: 'done', label: 'Done', count: 2},
+          {key: 'open', label: 'Open', count: 5},
+          {key: 'active', label: 'In progress', count: 0},
+        ]}
+        alwaysGroups={['open', 'active']}
+        groupEmpty={() => 'Empty'}
+      />,
+    )
+    expect(groupKeys()).toEqual(['group:done', 'group:open', 'group:active'])
+    expect(hint('open')).not.toHaveAttribute('data-slot', 'group-empty')
+    expect(hint('active')).toHaveTextContent('Empty')
+  })
+
+  it('shows the hint on narrow screens under the heading of the group', () => {
+    isMobile.value = true
+    render(<Table grouping="status" alwaysGroups={['active']} groupEmpty={() => 'Nothing in progress'} />)
+    expect(screen.getByText('Nothing in progress')).toHaveAttribute('data-slot', 'group-empty')
+  })
+})

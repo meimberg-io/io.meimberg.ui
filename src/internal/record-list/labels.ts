@@ -15,6 +15,11 @@ export interface RowListLabels {
   loading: string
   emptyTitle: string
   emptyDescription: string
+  /** The empty state while filters or the search leave none of the entries there are. */
+  noMatchesTitle: string
+  noMatchesDescription: string
+  /** The menu item that moves an entry into another group; its submenu names the groups. */
+  moveToGroup: string
   errorTitle: string
   errorDescription: string
   retry: string
@@ -33,6 +38,9 @@ export const defaultRowListLabels: RowListLabels = {
   loading: 'Loading',
   emptyTitle: 'Nothing here yet',
   emptyDescription: 'There are no entries to show.',
+  noMatchesTitle: 'No matches',
+  noMatchesDescription: 'No entry matches the filters and the search.',
+  moveToGroup: 'Move to',
   errorTitle: 'The data could not be loaded',
   errorDescription: 'Try again in a moment.',
   retry: 'Try again',

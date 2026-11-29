@@ -17,10 +17,18 @@
 //
 // One commit path: the input's `onCommit` calls `commitField`. The binding's
 // `onBlur`, which commits as well, is not wired.
+//
+// A chip takes the place's `editor` as the chip itself and its `display` as
+// what the chip reads; the chip then opens the field's own input. A field whose
+// `visibleWhen` does not hold renders nothing. A `label` of the place names
+// the field in the error overview and in the hints of the fields depending on
+// it. `disabled` locks the input and puts its reason under it.
 
 import {
   createContext,
   lazy,
+  useLayoutEffect,
+  useMemo,
   Suspense,
   useCallback,
   useContext,
@@ -38,16 +46,18 @@ import {useCreatedOptions, useResolvedRecordForm} from '../hooks/form-context'
 import {useLabels} from '../i18n/context'
 import {fillLabel} from '../internal/collection/labels'
 import {editorKindOf} from '../internal/data-table/cell-edit'
+import {INLINE_FIELD_CONTAINER, INLINE_FIELD_FRAME} from '../internal/inline-field-frame'
+import {SaveStatus} from '../internal/record-title'
 import {cn} from '../lib/cn'
 import {isMissingFieldValue} from '../lib/field-format'
 import {isFieldEditable, multilineRowsOf, numericInputOf, percentDisplayOf, type FieldDefinition} from '../lib/fields'
-import {fieldAtPlacement, type FieldEditorContext, type FieldPlacement} from '../lib/form'
+import {fieldAtPlacement, isFieldVisible, type FieldEditorContext, type FieldPlacement} from '../lib/form'
 import type {FieldSaveStatus, FormFieldBinding, RecordFieldLabels, RecordFieldProps} from '../lib/record-components'
-import {Check, Loader2} from '../particles/icons'
 import {Skeleton} from '../ui/skeleton'
 import {FieldActions, FieldInput, fieldActionNow, withCreatedOptions} from './FieldInput'
 import {FieldValue} from './FieldValue'
-import {FormField, useFormFieldId} from './FormField'
+import {recordFormShared} from '../hooks/form-context'
+import {FormField, useFormFieldId, useFormFieldMessageId} from './FormField'
 
 export type {RecordFieldLabels, RecordFieldProps} from '../lib/record-components'
 
@@ -65,6 +75,10 @@ export const DEFAULT_RECORD_FIELD_LABELS: RecordFieldLabels = {
   thisMonth: 'This month',
   now: 'Now',
   choose: 'Choose…',
+  showSecret: 'Show',
+  hideSecret: 'Hide',
+  pickColor: 'Choose colour',
+  colorDefault: 'Use default',
 }
 
 // --- Which fields a place edits ------------------------------------------------
@@ -108,16 +122,30 @@ const LINE_BREAKS = 'whitespace-pre-line break-words'
 
 // The label in a column beside label-less rows: description, control and message stand in the second column. A
 // field narrower than 28rem, e.g. on a phone, stacks its label above the input (R-26); the frame around it is the
-// container the width is read from.
-const INLINE_CONTAINER = '@container min-w-0'
-const INLINE_FRAME =
-  '@min-[28rem]:grid @min-[28rem]:grid-cols-[minmax(6rem,40%)_minmax(0,1fr)] @min-[28rem]:items-start @min-[28rem]:gap-x-3 @min-[28rem]:[&>*]:col-start-2 @min-[28rem]:[&>label]:col-start-1 @min-[28rem]:[&>label]:row-span-3 @min-[28rem]:[&>label]:mb-0 @min-[28rem]:[&>label]:flex @min-[28rem]:[&>label]:min-h-field @min-[28rem]:[&>label]:items-center'
+// container the width is read from. `DetailField` stands in the same columns.
 // A chip names itself; its label stays for assistive technology.
 const CHIP_FRAME = 'inline-flex max-w-full flex-col [&>label]:sr-only'
 // A hidden label stays the accessible name; it takes no space, so the input stands where the label stood.
 const HIDDEN_LABEL = '[&>label]:sr-only'
 
 const EMPTY_CONTEXT: Record<string, unknown> = {}
+
+/**
+ * Registers the label a place gives a field, so the error overview and the hints of the fields depending on it
+ * name it as the page does. Set while rendering, so a field placed after it reads it in the same pass.
+ */
+function usePlacedLabel(form: AnyRecordForm, name: string, label: string | undefined) {
+  const labels = recordFormShared(form).labels
+  const current = useMemo(() => (label === undefined ? undefined : (candidate: string) => (candidate === name ? label : undefined)), [name, label])
+  if (current !== undefined && labels.get(name) !== current) labels.set(name, current)
+  useLayoutEffect(() => {
+    if (current === undefined) return
+    labels.set(name, current)
+    return () => {
+      if (labels.get(name) === current) labels.delete(name)
+    }
+  }, [labels, name, current])
+}
 
 // --- RecordField -------------------------------------------------------------------
 
@@ -127,7 +155,11 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
   const l = useLabels('recordField', DEFAULT_RECORD_FIELD_LABELS, labels)
   const field = form.fields.find(candidate => candidate.id === name)
   if (field === undefined) throw new Error(`No field "${name}" among the fields of the form.`)
+  usePlacedLabel(form, name, placement.label)
+  const values = useWatch({control: form.methods.control, disabled: field.visibleWhen === undefined}) as Record<string, unknown> | undefined
+  if (field.visibleWhen !== undefined && !isFieldVisible(field, values ?? (form.methods.getValues() as Record<string, unknown>))) return null
   const editable = mode === 'edit' || (mode === 'auto' && placement.readOnly !== true && editsField(field, form.record, scope))
+  const disabledReason = typeof placement.disabled === 'string' && placement.disabled !== '' ? placement.disabled : undefined
   const chip = (placement.appearance ?? 'field') === 'chip'
   const shown = presentation ?? (form.saveMode === 'field' ? 'quiet' : 'control')
   const quiet = editable && !chip && shown === 'quiet' && hasQuietForm(field)
@@ -141,7 +173,9 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
       hint={placement.hint}
       required={placement.required}
       description={placement.description}
-      className={cn(chip ? CHIP_FRAME : inline && INLINE_FRAME, hiddenLabel && HIDDEN_LABEL, !inline && className)}
+      className={cn(chip ? CHIP_FRAME : inline && INLINE_FIELD_FRAME, hiddenLabel && HIDDEN_LABEL, !inline && className)}
+      disabled={editable && Boolean(placement.disabled)}
+      note={editable ? disabledReason : undefined}
       labels={l}
     >
       {binding => (
@@ -151,7 +185,7 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
   )
   if (!inline) return frame
   return (
-    <div data-slot="record-field-frame" className={cn(INLINE_CONTAINER, className)}>
+    <div data-slot="record-field-frame" className={cn(INLINE_FIELD_CONTAINER, className)}>
       {frame}
     </div>
   )
@@ -172,6 +206,7 @@ interface RecordFieldBodyProps {
 
 function RecordFieldBody({form, field: definition, binding, placement, editable, quiet, chip, labels: l, id: frameId}: RecordFieldBodyProps) {
   const contextId = useFormFieldId()
+  const messageId = useFormFieldMessageId()
   const id = frameId ?? contextId
   const valueId = useId()
   const editId = useId()
@@ -312,28 +347,52 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
     )
   }
 
+  const editorContext: FieldEditorContext = {
+    field,
+    name,
+    value,
+    onChange: binding.onChange,
+    onCommit: commit,
+    onBlur: blur,
+    context,
+    invalid: binding.invalid,
+    disabled: binding.disabled,
+    id: id ?? '',
+  }
+
   if (chip) {
+    const shown = placement.display !== undefined && !isMissingFieldValue(value) ? placement.display({field, value, record: form.record}) : undefined
     return (
       <div data-slot="record-field" data-state="chip" className="inline-flex max-w-full items-center gap-1">
-        <FieldInput
-          ref={setInputRef}
-          field={definition}
-          name={name}
-          id={id}
-          appearance="chip"
-          value={value}
-          onChange={binding.onChange}
-          onCommit={commit}
-          context={context}
-          disabled={binding.disabled}
-          invalid={binding.invalid}
-          placeholder={placement.placeholder}
-          today={form.today}
-          actions={placement.actions}
-          menuActions={placement.menuActions}
-          values={form.methods.getValues() as Record<string, unknown>}
-          labels={l}
-        />
+        {placement.editor ? (
+          // The app's editor is the chip: it renders its own trigger and calls `onCommit` when the user is done.
+          <div ref={setInputRef} tabIndex={-1} data-slot="chip-editor" className="inline-flex max-w-full outline-none" onFocus={focusFirstControl}>
+            <CustomEditor render={placement.editor} context={editorContext} />
+          </div>
+        ) : (
+          <FieldInput
+            ref={setInputRef}
+            field={definition}
+            name={name}
+            id={id}
+            appearance="chip"
+            value={value}
+            onChange={binding.onChange}
+            onCommit={commit}
+            context={context}
+            disabled={binding.disabled}
+            invalid={binding.invalid}
+            placeholder={placement.placeholder}
+            today={form.today}
+            actions={placement.actions}
+            menuActions={placement.menuActions}
+            values={form.methods.getValues() as Record<string, unknown>}
+            record={form.record}
+            chipDisplay={shown}
+            aria-describedby={messageId}
+            labels={l}
+          />
+        )}
         {suffix}
         {statusElement}
       </div>
@@ -342,21 +401,7 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
 
   const input = placement.editor ? (
     <div ref={setInputRef} tabIndex={-1} className="min-w-0 outline-none" onFocus={focusFirstControl} onBlur={leaveEditor}>
-      <CustomEditor
-        render={placement.editor}
-        context={{
-          field,
-          name,
-          value,
-          onChange: binding.onChange,
-          onCommit: commit,
-          onBlur: blur,
-          context,
-          invalid: binding.invalid,
-          disabled: binding.disabled,
-          id: id ?? '',
-        }}
-      />
+      <CustomEditor render={placement.editor} context={editorContext} />
     </div>
   ) : field.type === 'richText' && quiet ? (
     <div ref={setInputRef} tabIndex={-1} className="min-w-0 outline-none" onFocus={focusFirstControl}>
@@ -372,6 +417,7 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
           placeholder={placement.placeholder}
           disabled={binding.disabled}
           invalid={binding.invalid}
+          aria-describedby={messageId}
         />
       </Suspense>
     </div>
@@ -390,6 +436,9 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
       invalid={binding.invalid}
       placeholder={placement.placeholder}
       today={form.today}
+      record={form.record}
+      trailing={placement.trailing}
+      aria-describedby={messageId}
       labels={l}
     />
   )
@@ -413,6 +462,7 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
             id={id}
             // The name holds the value the button shows (WCAG 2.5.3, label in name).
             aria-labelledby={`${editId} ${valueId}`}
+            aria-describedby={messageId}
             aria-invalid={binding.invalid || undefined}
             disabled={binding.disabled}
             className={cn(
@@ -444,6 +494,11 @@ function RecordFieldBody({form, field: definition, binding, placement, editable,
         )}
       </div>
       {!showsText && <div className="flex min-h-field shrink-0 items-center empty:hidden">{suffix}</div>}
+      {showsText && placement.trailing !== undefined && placement.trailing !== null && (
+        <span data-slot="field-trailing" className="flex min-h-field shrink-0 items-center">
+          {placement.trailing}
+        </span>
+      )}
       {(statusElement !== null || actions !== null) && (
         <div className="flex min-h-field shrink-0 items-center gap-1">
           {statusElement}
@@ -476,9 +531,12 @@ function ReadValue({field, value, record, placement}: ValueProps) {
   if (field.type === 'richText') {
     return (
       <Suspense fallback={<Skeleton className="h-16 w-full rounded-md" />}>
-        <RichTextField value={typeof value === 'string' ? value : ''} onChange={() => {}} readOnly />
+        <RichTextField value={typeof value === 'string' ? value : ''} onChange={() => {}} readOnly placeholder={placement.placeholder} />
       </Suspense>
     )
+  }
+  if (isMissingFieldValue(value) && placement.placeholder !== undefined) {
+    return <span className="text-muted-foreground">{placement.placeholder}</span>
   }
   return <FieldValue field={field} value={value} className={multilineRowsOf(field) > 0 ? LINE_BREAKS : undefined} />
 }
@@ -499,17 +557,6 @@ function FieldSuffix({field, value, record, inline = false}: {field: FieldDefini
   return (
     <span data-slot="field-suffix" data-inline={inline || undefined} className={cn('body-sm text-muted-foreground tabular-nums', !inline && 'shrink-0')}>
       {content}
-    </span>
-  )
-}
-
-function SaveStatus({status, labels}: {status: FieldSaveStatus; labels: RecordFieldLabels}) {
-  const text = status === 'saving' ? labels.saving : status === 'saved' ? labels.saved : ''
-  return (
-    <span role="status" data-slot="field-status" data-status={status} title={text || undefined} className="inline-flex size-4 items-center justify-center text-muted-foreground empty:size-0">
-      {status === 'saving' && <Loader2 aria-hidden className="size-3.5 animate-spin" />}
-      {status === 'saved' && <Check aria-hidden className="size-3.5 text-success-text" />}
-      {text !== '' && <span className="sr-only">{text}</span>}
     </span>
   )
 }

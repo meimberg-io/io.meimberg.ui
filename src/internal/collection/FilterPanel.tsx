@@ -2,19 +2,22 @@
 
 // The content of the filter menu: the list of filterable fields, and after a
 // choice the editor of that field's filter. The popover of the toolbar and the
-// sheet of a narrow screen show the same panel.
+// sheet of a narrow screen show the same panel. Below the fields stand the
+// conditions the active view always applies (`baseFilters`), as text: they are
+// part of the view and no filter to change.
 
 import {useState} from 'react'
 import {Badge} from '../../atoms/Badge'
 import {IconButton} from '../../atoms/IconButton'
 import {TextField} from '../../atoms/TextField'
 import {useCollectionContext} from '../../hooks/collection-context'
-import {useLabels} from '../../i18n/context'
+import {useLabels, useUiLocale} from '../../i18n/context'
+import {defaultFilterOperatorLabels} from '../../lib/collection'
 import {cn} from '../../lib/cn'
 import {ChevronLeft, ChevronRight} from '../../particles/icons'
 import {FilterEditor} from './FilterEditor'
-import {filterableFields, lockingField} from './filters'
-import {defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from './labels'
+import {descriptionText, filterDescriber, filterableFields, lockingField} from './filters'
+import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from './labels'
 
 const SEARCHABLE_FROM = 9
 
@@ -26,6 +29,9 @@ export interface FilterPanelProps {
 export function FilterPanel<Row>({labels, className}: FilterPanelProps) {
   const collection = useCollectionContext<Row>()
   const l = useLabels('filterMenu', defaultFilterMenuLabels, labels)
+  const operatorLabels = useLabels('filterOperators', defaultFilterOperatorLabels)
+  const presetLabels = useLabels('dateRangePicker', defaultDatePresetLabels)
+  const locale = useUiLocale()
   const [fieldId, setFieldId] = useState<string | null>(null)
   // The field the editor was left from: its row takes the focus back.
   const [leftFieldId, setLeftFieldId] = useState<string | null>(null)
@@ -33,6 +39,9 @@ export function FilterPanel<Row>({labels, className}: FilterPanelProps) {
 
   const fields = filterableFields(collection.fields)
   const {filters} = collection.state
+  const {baseFilters, activeView} = collection
+  // The base filters of the view select like any other condition for a field that depends on another (R-04).
+  const dependencyFilters = baseFilters.length === 0 ? filters : [...baseFilters, ...filters]
   const chosen = fields.find(field => field.id === fieldId)
 
   if (chosen !== undefined) {
@@ -59,6 +68,15 @@ export function FilterPanel<Row>({labels, className}: FilterPanelProps) {
 
   const needle = query.trim().toLowerCase()
   const listed = fields.filter(field => field.label.toLowerCase().includes(needle))
+  const describe = filterDescriber({
+    collectionId: collection.id,
+    fields: collection.fields,
+    rows: collection.allRows,
+    locale,
+    labels: operatorLabels,
+    presetLabels,
+    referenceLabel: collection.referenceLabel,
+  })
   return (
     <div data-slot="filter-panel" className={cn('flex flex-col gap-2', className)}>
       {fields.length >= SEARCHABLE_FROM && (
@@ -72,7 +90,7 @@ export function FilterPanel<Row>({labels, className}: FilterPanelProps) {
       )}
       <ul aria-label={l.fields} className="-mx-1 flex max-h-80 flex-col overflow-y-auto">
         {listed.map(field => {
-          const waitsFor = lockingField(field, collection.fields, filters)
+          const waitsFor = lockingField(field, collection.fields, dependencyFilters)
           const active = filters.filter(condition => condition.field === field.id).length
           const hint = waitsFor === null ? null : fillLabel(l.dependsOn, {field: waitsFor.label})
           return (
@@ -109,6 +127,34 @@ export function FilterPanel<Row>({labels, className}: FilterPanelProps) {
         })}
       </ul>
       {listed.length === 0 && <p className="body-sm text-muted-foreground">{l.noFields}</p>}
+      {baseFilters.length > 0 && activeView !== null && (
+        <BaseFilters
+          heading={fillLabel(l.ofView, {view: activeView.label})}
+          texts={baseFilters.flatMap(condition => {
+            const description = describe(condition)
+            return description === null ? [] : [descriptionText(description)]
+          })}
+        />
+      )}
     </div>
+  )
+}
+
+/** The conditions of the view, read only. */
+function BaseFilters({heading, texts}: {heading: string; texts: string[]}) {
+  if (texts.length === 0) return null
+  return (
+    <section data-slot="base-filters" aria-label={heading} className="-mx-3 -mb-3 mt-1 flex flex-col gap-1 border-t border-border px-3 py-2.5">
+      <h3 aria-hidden className="caption font-medium text-muted-foreground">
+        {heading}
+      </h3>
+      <ul className="flex flex-col gap-0.5">
+        {texts.map((text, index) => (
+          <li key={index} className="caption text-foreground">
+            {text}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

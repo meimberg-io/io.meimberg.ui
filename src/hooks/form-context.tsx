@@ -61,6 +61,11 @@ export interface RecordFormShared {
   confirmLeave: (() => Promise<boolean>) | null
   /** Options a field created through `create`, by the field's name, so an input mounted again still names them. */
   createdOptions: Map<string, FieldOption[]>
+  /**
+   * Whether the latest submit saved: `false` also for one the save answered `{ok: false}` without a message;
+   * `null` before the first submit.
+   */
+  lastSubmitOk: boolean | null
 }
 
 /** Names a field inside a prefix for the error overview, e.g. `positions.1.price`; `undefined` leaves it to others. */
@@ -77,7 +82,7 @@ export function recordFormShared(form: {readonly methods: {readonly control: obj
   const key = form.methods.control
   let entry = shared.get(key)
   if (entry === undefined) {
-    entry = {summary: null, elements: new Map(), sections: null, labels: new Map(), confirmLeave: null, createdOptions: new Map()}
+    entry = {summary: null, elements: new Map(), sections: null, labels: new Map(), confirmLeave: null, createdOptions: new Map(), lastSubmitOk: null}
     shared.set(key, entry)
   }
   return entry
@@ -134,14 +139,15 @@ export function registerFormLabel(
 /** The options a field created through `create` and how it keeps one more. */
 export interface CreatedOptions {
   options: readonly FieldOption[]
-  remember: (option: FieldOption) => void
+  /** Keeps options, e.g. one `create` returned or those `loadOptionsFor` loaded; a later one of a value wins. */
+  remember: (...options: FieldOption[]) => void
 }
 
 const NO_OPTIONS: readonly FieldOption[] = []
 
 /**
- * The options the field `name` created: kept with the form while there is one, so they outlive the input that
- * created them; without a form, kept by the calling component.
+ * The options the field `name` created or loaded: kept with the form while there is one, so they outlive the input
+ * that created them and name its values where they read; without a form, kept by the calling component.
  */
 export function useCreatedOptions(form: {readonly methods: {readonly control: object}} | null, name: string): CreatedOptions {
   const [own, setOwn] = useState<readonly FieldOption[]>(NO_OPTIONS)
@@ -149,8 +155,10 @@ export function useCreatedOptions(form: {readonly methods: {readonly control: ob
   const control = form?.methods.control ?? null
   const options = control === null ? own : (recordFormShared({methods: {control}}).createdOptions.get(name) ?? NO_OPTIONS)
   const remember = useCallback(
-    (option: FieldOption) => {
-      const add = (list: readonly FieldOption[]) => [...list.filter(entry => entry.value !== option.value), option]
+    (...added: FieldOption[]) => {
+      if (added.length === 0) return
+      const values = new Set(added.map(option => option.value))
+      const add = (list: readonly FieldOption[]) => [...list.filter(entry => !values.has(entry.value)), ...added]
       if (control === null) {
         setOwn(add)
         return

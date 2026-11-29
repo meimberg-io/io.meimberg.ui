@@ -6,8 +6,13 @@
 // for a toolbar outside of a list page.
 //
 // `children` is one content component (`CollectionTable`, `CollectionList`,
-// `CollectionTiles`). The section shields it from a list page further up: row
-// actions come from the props of the content component.
+// `CollectionTiles`), or `content` one per view type, as on a list page: the
+// section shows the one of the collection's view type and the display menu of
+// its toolbar switches. The section shields it from a list page further up:
+// row actions come from the props of the content component.
+//
+// With `bulkActions` the content offers selection and the bulk action bar
+// stands under the rows while some are selected (R-11), as on a list page.
 //
 // `framed` puts header, toolbar, rows and footer into one card, as a section
 // of a record page looks; the content gives up its own frame and runs to the
@@ -16,7 +21,7 @@
 // button with `iconOnly` or a text link with `link`, the rest sits in a menu.
 // They stay at the top right; in a narrow section only the title breaks.
 
-import {useId, useMemo, type ReactNode} from 'react'
+import {useCallback, useId, useMemo, useRef, type ReactNode} from 'react'
 import {CollectionProvider} from '../hooks/collection-context'
 import {ListPageProvider, type ListPageContextValue} from '../hooks/list-page-context'
 import type {Collection} from '../hooks/use-collection'
@@ -29,6 +34,8 @@ import {ActionButton, type ActionLinkComponent} from '../molecules/ActionButton'
 import {ActionMenu} from '../molecules/ActionMenu'
 import {Heading} from '../particles/Heading'
 import {Card} from '../ui/card'
+import {BulkActionBar} from './BulkActionBar'
+import type {DisplayViewType} from './DisplayMenu'
 import {FilterRow} from './FilterRow'
 import {ListFooter} from './ListFooter'
 import {Toolbar, type ToolbarProps} from './Toolbar'
@@ -65,6 +72,19 @@ export interface CollectionSectionProps<Row> {
   /** `true` or the props of the toolbar: shows toolbar and filter row. The section's heading names its search. Default false. */
   toolbar?: boolean | ToolbarProps
   /**
+   * One content component per view type key, as at `ListPage`, e.g. `{tiles: <CollectionTiles … />, list:
+   * <CollectionList … />}`. Shown is the one of the collection's view type, else the first; it takes the place of
+   * `children`. The view types of the collection (`useCollection({viewTypes})`) are offered in the display menu.
+   */
+  content?: Record<string, ReactNode>
+  /** Labels and icons of the view types in the display menu of the toolbar, by the keys of `content`. */
+  viewTypes?: DisplayViewType[]
+  /**
+   * Actions on the selected rows, as at `ListPage`: the content offers selection and the bulk action bar stands
+   * under the rows while some are selected (R-11). In server mode `rows` holds the selected rows that are loaded.
+   */
+  bulkActions?: (rows: Row[]) => Action[]
+  /**
    * Count and sums under the content. Default: shown when a visible field has an aggregate and the content does
    * not show the sums itself, as the table does in its summary row.
    */
@@ -77,8 +97,8 @@ export interface CollectionSectionProps<Row> {
    * false.
    */
   framed?: boolean
-  /** One content component. */
-  children: ReactNode
+  /** One content component; `content` takes its place. */
+  children?: ReactNode
   className?: string
 }
 
@@ -89,6 +109,9 @@ export function CollectionSection<Row>({
   linkComponent,
   collection,
   toolbar = false,
+  content,
+  viewTypes,
+  bulkActions,
   footer,
   headingLevel = 2,
   framed = false,
@@ -103,7 +126,13 @@ export function CollectionSection<Row>({
   )
   const {sumsInContent, claimSums} = useSumsClaim()
   const showFooter = footer ?? (hasAggregate && !sumsInContent)
-  const context = useMemo<ListPageContextValue<Row>>(() => ({sumsInContent, claimSums}), [sumsInContent, claimSums])
+  const context = useMemo<ListPageContextValue<Row>>(() => ({sumsInContent, claimSums, bulkActions}), [sumsInContent, claimSums, bulkActions])
+  const activeKey = content === undefined ? undefined : Object.hasOwn(content, state.viewType) ? state.viewType : Object.keys(content)[0]
+  const body = content === undefined ? children : activeKey === undefined ? null : content[activeKey]
+  const sectionRef = useRef<HTMLElement>(null)
+  // When the bulk action bar goes with the focus in it: the active entry of the content.
+  const returnFocus = useCallback(() => sectionRef.current?.querySelector<HTMLElement>('[data-key][tabindex="0"], [data-key] [tabindex="0"]') ?? null, [])
+  const bulkBar = bulkActions && <BulkActionBar actions={bulkActions} linkComponent={linkComponent} returnFocus={returnFocus} />
   const shown = visibleActions(actions)
   const buttons = shown.slice(0, MAX_HEADER_ACTIONS)
   const overflow = shown.slice(MAX_HEADER_ACTIONS)
@@ -136,7 +165,12 @@ export function CollectionSection<Row>({
   const toolbarProps = typeof toolbar === 'object' ? toolbar : {}
   const toolbarZone = toolbar !== false && (
     <div data-slot="toolbar-zone" className={cn('flex flex-col gap-2', framed && 'px-4 pb-3 md:px-5')}>
-      <Toolbar linkComponent={linkComponent} aria-labelledby={toolbarProps['aria-label'] === undefined ? headingId : undefined} {...toolbarProps} />
+      <Toolbar
+        linkComponent={linkComponent}
+        viewTypes={viewTypes}
+        aria-labelledby={toolbarProps['aria-label'] === undefined ? headingId : undefined}
+        {...toolbarProps}
+      />
       <FilterRow />
     </div>
   )
@@ -145,21 +179,23 @@ export function CollectionSection<Row>({
     <CollectionProvider collection={collection}>
       <ListPageProvider value={context}>
         {framed ? (
-          <section data-slot="collection-section" data-framed="" aria-labelledby={headingId} className={cn('min-w-0', className)}>
+          <section ref={sectionRef} data-slot="collection-section" data-framed="" aria-labelledby={headingId} className={cn('min-w-0', className)}>
             <Card className="flex h-full flex-col overflow-hidden">
               {header}
               {toolbarZone}
-              <div data-slot="section-body" className={FRAMED_BODY}>
-                {children}
+              <div data-slot="section-body" data-view-type={activeKey} className={FRAMED_BODY}>
+                {body}
               </div>
+              {bulkBar && <div className="px-4 has-[[data-slot=bulk-action-bar]]:pb-3 md:px-5">{bulkBar}</div>}
               {showFooter && <ListFooter className="border-t px-4 py-2.5 md:px-5" />}
             </Card>
           </section>
         ) : (
-          <section data-slot="collection-section" aria-labelledby={headingId} className={cn('flex flex-col gap-3', className)}>
+          <section ref={sectionRef} data-slot="collection-section" aria-labelledby={headingId} className={cn('flex flex-col gap-3', className)}>
             {header}
             {toolbarZone}
-            {children}
+            {body}
+            {bulkBar}
             {showFooter && <ListFooter />}
           </section>
         )}

@@ -17,6 +17,9 @@ export interface DataTableLabels {
   loading: string
   emptyTitle: string
   emptyDescription: string
+  /** The empty state while filters or the search leave none of the rows there are. */
+  noMatchesTitle: string
+  noMatchesDescription: string
   errorTitle: string
   errorDescription: string
   retry: string
@@ -41,8 +44,13 @@ export interface DataTableLabels {
   dueThisWeek: string
   dueNextWeek: string
   dueLater: string
-  /** Group of the rows without a date in a `due` grouping. */
+  /** Group of the rows without a date in a `due` or an `age` grouping. */
   dueNone: string
+  /** Groups of a date field grouped by `age`. */
+  ageToday: string
+  ageYesterday: string
+  ageThisWeek: string
+  ageOlder: string
 }
 
 export const defaultLabels: DataTableLabels = {
@@ -61,6 +69,8 @@ export const defaultLabels: DataTableLabels = {
   loading: 'Loading',
   emptyTitle: 'Nothing here yet',
   emptyDescription: 'There are no rows to show.',
+  noMatchesTitle: 'No matches',
+  noMatchesDescription: 'No row matches the filters and the search.',
   errorTitle: 'The data could not be loaded',
   errorDescription: 'Try again in a moment.',
   retry: 'Try again',
@@ -80,6 +90,10 @@ export const defaultLabels: DataTableLabels = {
   dueNextWeek: 'Next week',
   dueLater: 'Later',
   dueNone: 'No date',
+  ageToday: 'Today',
+  ageYesterday: 'Yesterday',
+  ageThisWeek: 'This week',
+  ageOlder: 'Older',
 }
 
 /** The row count in words, in the singular for exactly one row. */

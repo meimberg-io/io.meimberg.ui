@@ -3,7 +3,7 @@
 // well-formed, and the small edits a filter control makes.
 
 import {DEFAULT_COLLECTION_STATE, filterOperators} from './collection'
-import type {CollectionSort, CollectionState, CollectionView, FilterCondition, FilterOperator} from './collection'
+import type {CollectionSnapshot, CollectionSort, CollectionState, CollectionView, FilterCondition, FilterOperator} from './collection'
 import {isDateRangePresetId} from './date-presets'
 import type {FieldDefinition} from './fields'
 
@@ -45,9 +45,21 @@ export function defaultViewId(views: readonly CollectionView[], defaultView?: st
   return views[0]?.id ?? null
 }
 
-/** The values of `in` and `notIn` are a set; every other operator reads its values by position. */
+/**
+ * Every condition that holds for the rows of a snapshot: the `baseFilters` of its view, then the filters of its state.
+ * What a server that answers a snapshot queries; the collection applies the same list in the client.
+ */
+export function appliedFilters(snapshot: Pick<CollectionSnapshot, 'view' | 'state'>, views: readonly CollectionView[]): FilterCondition[] {
+  const base = views.find(view => view.id === snapshot.view)?.baseFilters ?? []
+  return base.length === 0 ? [...snapshot.state.filters] : [...base, ...snapshot.state.filters]
+}
+
+/** The operators whose values are a set: their order does not matter. */
+const SET_OPERATORS = new Set<FilterOperator>(['in', 'notIn', 'all'])
+
+/** The values of `in`, `notIn` and `all` are a set; every other operator reads its values by position. */
 function conditionKey(condition: FilterCondition): string {
-  const values = condition.operator === 'in' || condition.operator === 'notIn' ? [...condition.values].sort() : condition.values
+  const values = SET_OPERATORS.has(condition.operator) ? [...condition.values].sort() : condition.values
   return JSON.stringify([condition.field, condition.operator, values])
 }
 
@@ -58,7 +70,12 @@ function sameFilters(a: readonly FilterCondition[], b: readonly FilterCondition[
   return left.every((key, index) => key === right[index])
 }
 
-/** Whether two lists hold the same conditions. Their order does not matter, nor does the order of the values of `in` and `notIn`. */
+/** Whether two conditions are the same: field, operator and values, the values of `in`, `notIn` and `all` in any order. */
+export function isSameFilter(a: FilterCondition, b: FilterCondition): boolean {
+  return conditionKey(a) === conditionKey(b)
+}
+
+/** Whether two lists hold the same conditions. Their order does not matter, nor does the order of the values of `in`, `notIn` and `all`. */
 export function isSameFilterSet(a: readonly FilterCondition[], b: readonly FilterCondition[]): boolean {
   return sameFilters(a, b)
 }
@@ -147,6 +164,22 @@ function valuePattern(field: FieldDefinition<never>): RegExp | null {
   }
 }
 
+const VALUE_LIST_TYPES = new Set<FieldDefinition<never>['type']>(['select', 'multiSelect', 'reference', 'person', 'boolean'])
+
+/**
+ * The values a condition on the field may name, from its `filterValues`; `null` when the field names none, which
+ * leaves every value open. Only choice, reference, person and yes/no fields restrict their values.
+ */
+export function allowedFilterValues<Row>(field: FieldDefinition<Row>): ReadonlySet<string> | null {
+  return field.filterValues !== undefined && VALUE_LIST_TYPES.has(field.type) ? new Set(field.filterValues) : null
+}
+
+/** The most values one condition on the field names, from its `maxValues`; `undefined` for no limit. */
+export function maxFilterValues<Row>(field: FieldDefinition<Row>): number | undefined {
+  const {maxValues} = field
+  return maxValues !== undefined && Number.isFinite(maxValues) && maxValues >= 1 ? Math.floor(maxValues) : undefined
+}
+
 /**
  * Whether the field offers the condition's operator and the values have the
  * number and notation that operator needs for the field's type. Option values
@@ -154,18 +187,24 @@ function valuePattern(field: FieldDefinition<never>): RegExp | null {
  * `ME_TOKEN` is a value like any other id of a `person` or `reference` field.
  * A date value `@<id>` is valid only for one of `DATE_RANGE_PRESET_IDS`. A `datetime` field takes the values of a
  * `date` field: days (`YYYY-MM-DD`) and presets, each the whole day in the field's display zone.
+ *
+ * The restrictions of the field hold as well: an operator outside its `operators`, a value outside its
+ * `filterValues` and more values than its `maxValues` make the condition invalid.
  */
 export function isFilterValid<Row>(condition: FilterCondition, field: FieldDefinition<Row>): boolean {
   const plain = field as unknown as FieldDefinition<never>
   if (condition.field !== plain.id || !filterOperators(plain).includes(condition.operator)) return false
   const {operator, values} = condition
+  const allowed = allowedFilterValues(plain)
+  if (allowed !== null && !values.every(value => allowed.has(value))) return false
   switch (operator) {
     case 'empty':
     case 'notEmpty':
       return values.length === 0
     case 'in':
     case 'notIn':
-      return values.length > 0
+    case 'all':
+      return values.length > 0 && values.length <= (maxFilterValues(plain) ?? Infinity)
     case 'is':
       return values.length === 1 && (values[0] === 'true' || values[0] === 'false')
     case 'contains':
@@ -188,10 +227,10 @@ export function isFilterValid<Row>(condition: FilterCondition, field: FieldDefin
 }
 
 /** The operators whose values a condition selects; only they narrow a field that depends on the field (R-04). */
-const SELECTING_OPERATORS = new Set<FilterOperator>(['in', 'eq', 'is'])
+const SELECTING_OPERATORS = new Set<FilterOperator>(['in', 'all', 'eq', 'is'])
 
 /**
- * What the field `dependsOn` names selects in the filters, by its id: the values of its `in`, `eq` and `is`
+ * What the field `dependsOn` names selects in the filters, by its id: the values of its `in`, `all`, `eq` and `is`
  * conditions, as `optionsFor` and `loadOptions` of the dependent field receive it (R-04). `null` when it selects
  * nothing, e.g. with only `notIn`, `empty` or `notEmpty`, or carries no condition: every option stays possible.
  */
@@ -212,6 +251,7 @@ export type FilterOperatorGroup = 'set' | 'text' | 'value' | 'lower' | 'upper' |
 const OPERATOR_GROUPS: Record<FilterOperator, FilterOperatorGroup> = {
   in: 'set',
   notIn: 'set',
+  all: 'set',
   contains: 'text',
   notContains: 'text',
   eq: 'value',
@@ -301,16 +341,18 @@ export function isColumnSize(value: unknown): value is number {
  * database column: keeps every key that has the type the contract names and
  * drops the rest. Never throws.
  */
+function sanitizeFilters(value: unknown[]): FilterCondition[] {
+  return value.flatMap((entry: unknown): FilterCondition[] =>
+    isRecord(entry) && typeof entry.field === 'string' && typeof entry.operator === 'string' && OPERATORS.has(entry.operator) && isStringList(entry.values)
+      ? [{field: entry.field, operator: entry.operator as FilterOperator, values: [...entry.values]}]
+      : [],
+  )
+}
+
 export function sanitizeCollectionState(value: unknown): Partial<CollectionState> {
   if (!isRecord(value)) return {}
   const state: Partial<CollectionState> = {}
-  if (Array.isArray(value.filters)) {
-    state.filters = value.filters.flatMap((entry: unknown): FilterCondition[] =>
-      isRecord(entry) && typeof entry.field === 'string' && typeof entry.operator === 'string' && OPERATORS.has(entry.operator) && isStringList(entry.values)
-        ? [{field: entry.field, operator: entry.operator as FilterOperator, values: [...entry.values]}]
-        : [],
-    )
-  }
+  if (Array.isArray(value.filters)) state.filters = sanitizeFilters(value.filters)
   if (typeof value.search === 'string') state.search = value.search
   if (Array.isArray(value.sort)) {
     state.sort = value.sort.flatMap((entry: unknown): CollectionSort[] =>
@@ -346,6 +388,10 @@ export function sanitizeCollectionViews(value: unknown): CollectionView[] {
     const view: CollectionView = {id: entry.id, label: entry.label, state: sanitizeCollectionState(entry.state)}
     if (entry.readonly === true) view.readonly = true
     if (isStringList(entry.pinnedFilters)) view.pinnedFilters = [...entry.pinnedFilters]
+    if (Array.isArray(entry.baseFilters)) {
+      const baseFilters = sanitizeFilters(entry.baseFilters)
+      if (baseFilters.length > 0) view.baseFilters = baseFilters
+    }
     return [view]
   })
 }

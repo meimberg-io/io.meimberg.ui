@@ -294,6 +294,8 @@ export function fieldOptionsFor<Row>(field: FieldDefinition<Row>, values: Readon
 export function isDependentValueValid<Row>(field: FieldDefinition<Row>, value: unknown, context: Record<string, unknown>): boolean {
   if (isMissingFieldValue(value)) return true
   if (field.isValidFor) return field.isValidFor(value, context)
+  // Loaded options are not known here: the value of another context gives way.
+  if ((field.type === 'select' || field.type === 'multiSelect') && field.loadOptionsFor !== undefined) return false
   if (field.type === 'select' || field.type === 'multiSelect') {
     const options = new Set(optionsForContext(field, context).map(option => option.value))
     return Array.isArray(value) ? value.every(entry => options.has(String(entry))) : options.has(String(value))
@@ -310,16 +312,18 @@ export interface DependentReset {
 /**
  * What a change of `changed` does to the fields that depend on it, directly or through others: each dependent value
  * that no longer holds becomes its field's empty value, which in turn checks the fields depending on that one.
- * Returns the new values (the same object when nothing gave way) and the fields that were cleared, in the order
- * they were cleared. A multi select keeps the entries that still hold.
+ * Returns the new values (the same object when nothing changed), the fields that were cleared, in the order they
+ * were cleared, and the fields that took the only option left (`selectOnlyOption`). A multi select keeps the
+ * entries that still hold.
  */
 export function resolveDependentChange<Row>(
   fields: readonly FieldDefinition<Row>[],
   values: Readonly<Record<string, unknown>>,
   changed: string,
-): {values: Record<string, unknown>; cleared: DependentReset[]} {
+): {values: Record<string, unknown>; cleared: DependentReset[]; chosen: DependentReset[]} {
   let next = values as Record<string, unknown>
   const cleared: DependentReset[] = []
+  const chosen: DependentReset[] = []
   const queue = [changed]
   const visited = new Set<string>()
   while (queue.length > 0) {
@@ -330,7 +334,16 @@ export function resolveDependentChange<Row>(
       if (field.dependsOn !== cause) continue
       const value = next[field.id]
       const context = dependencyContextOf(field, next)
-      if (isDependentValueValid(field, value, context)) continue
+      const valid = isDependentValueValid(field, value, context)
+      const only = valid && !isMissingFieldValue(value) ? null : onlyOption(field, context)
+      if (only !== null) {
+        if (next === values) next = {...values}
+        next[field.id] = only
+        chosen.push({name: field.id, cause})
+        queue.push(field.id)
+        continue
+      }
+      if (valid) continue
       const kept = field.type === 'multiSelect' && Array.isArray(value) && !field.isValidFor ? keptOptions(field, value, context) : null
       if (next === values) next = {...values}
       next[field.id] = kept !== null && kept.length > 0 ? kept : emptyFieldValue(field)
@@ -338,7 +351,35 @@ export function resolveDependentChange<Row>(
       queue.push(field.id)
     }
   }
-  return {values: next, cleared}
+  return {values: next, cleared, chosen}
+}
+
+/** The value of the only option a `select` with `selectOnlyOption` has for `context`; `null` otherwise. */
+function onlyOption<Row>(field: FieldDefinition<Row>, context: Record<string, unknown>): string | null {
+  if (field.type !== 'select' || field.selectOnlyOption !== true || field.loadOptionsFor !== undefined) return null
+  if (isMissingFieldValue(context[field.dependsOn as string])) return null
+  const options = optionsForContext(field, context)
+  return options.length === 1 ? options[0].value : null
+}
+
+// --- Fields shown under a condition ------------------------------------------
+
+/** Whether a field stands in a form with these values: its `visibleWhen` holds, or it has none. */
+export function isFieldVisible<Row>(field: FieldDefinition<Row>, values: Readonly<Record<string, unknown>>): boolean {
+  return field.visibleWhen === undefined || field.visibleWhen(values)
+}
+
+/**
+ * The values without those of hidden fields (`visibleWhen`): what the form validates and submits. A server action
+ * checks with the same function, e.g. `validateSchema(schema, visibleFormValues(fields, input))`. The same object
+ * when every field is visible.
+ */
+export function visibleFormValues<Row, Values extends Readonly<Record<string, unknown>>>(fields: readonly FieldDefinition<Row>[], values: Values): Values {
+  const hidden = fields.filter(field => !isFieldVisible(field, values)).map(field => field.id)
+  if (hidden.length === 0) return values
+  const visible: Record<string, unknown> = {...values}
+  for (const id of hidden) delete visible[id]
+  return visible as Values
 }
 
 function keptOptions<Row>(field: FieldDefinition<Row>, value: unknown[], context: Record<string, unknown>): unknown[] {
@@ -452,6 +493,10 @@ export interface FieldPlacement {
   description?: string
   /** Small text beside the label, e.g. "optional" or a unit. */
   hint?: string
+  /**
+   * Empty text: the input's placeholder, and what an empty value reads as where it only reads, e.g. "Add a note…"
+   * at a `richText` field.
+   */
   placeholder?: string
   /** Marks the label as required. Whether a value is required is the schema's decision. */
   required?: boolean
@@ -460,6 +505,16 @@ export interface FieldPlacement {
    * `editable`, a form edits every field it places.
    */
   readOnly?: boolean
+  /**
+   * Locks the input while it stays in sight, as `Action.disabled` does: `true`, or the reason, which stands under
+   * the field and names it to assistive technology, e.g. "Not supported by this provider".
+   */
+  disabled?: boolean | string
+  /**
+   * An element at the end of the input, e.g. a check icon with a tooltip: inside the text box of a free input of one
+   * line, beside every other input and beside a quiet value. Unlike `suffix` it may be interactive.
+   */
+  trailing?: ReactNode
   /** Grid columns the field spans in a section with `columns`; `full` spans the row. Default 1. */
   span?: 1 | 2 | 3 | 'full'
   /** Default `field`; a section with `layout: 'chips'` shows every field as `chip`. */

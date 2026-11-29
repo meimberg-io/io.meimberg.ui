@@ -2,7 +2,7 @@
 // content of a row, the content of a tile and the actions. The stories of the
 // row list, the tiles, the collection section and the list page share them.
 
-import {useMemo, useState} from 'react'
+import {useCallback, useMemo, useState} from 'react'
 import {Badge} from '../../atoms/Badge'
 import {useUiLocale} from '../../i18n/context'
 import type {Action, RowActions} from '../../lib/actions'
@@ -12,6 +12,7 @@ import type {FormSaveResult} from '../../lib/form'
 import {RecordField} from '../../molecules/RecordField'
 import {PRIORITY_OPTIONS, STATUS_OPTIONS, serviceRequestFields, type ServiceRequest} from '../../organisms/collection-story-data'
 import {Archive, Check, DeleteIcon, ExternalLink, Plus, UserPlus} from '../../particles/icons'
+import type {RowGroupChange} from './use-collection-records'
 
 const statusOf = (request: ServiceRequest) => STATUS_OPTIONS.find(option => option.value === request.status)
 const priorityOf = (request: ServiceRequest) => PRIORITY_OPTIONS.find(option => option.value === request.priority)
@@ -100,6 +101,21 @@ export function useEditableRequests(initial: ServiceRequest[]) {
     [],
   )
   return {rows, rowForm, log}
+}
+
+/** The fields of the requests with an editable status: a request changes its status group by moving. */
+export const movableRequestFields = serviceRequestFields.map(field => (field.id === 'status' ? {...field, editable: true} : field))
+
+/** The requests as an app keeps them and a move into another status group that saves after a moment. */
+export function useMovableRequests(initial: ServiceRequest[]) {
+  const [rows, setRows] = useState(initial)
+  const [log, setLog] = useState<string[]>([])
+  const onRowGroupChange = useCallback(async ({row, field, value}: RowGroupChange<ServiceRequest>) => {
+    await new Promise(resolve => setTimeout(resolve, 400))
+    setRows(current => current.map(entry => (entry.id === row.id ? {...entry, [field.id]: value} : entry)))
+    setLog(current => [`${row.id} · ${field.id} = ${JSON.stringify(value)}`, ...current].slice(0, 5))
+  }, [])
+  return {rows, onRowGroupChange, log}
 }
 
 /** One direct action and a menu per request (R-12). */

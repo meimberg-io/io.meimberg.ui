@@ -123,6 +123,20 @@ export function fieldFilesOf(value: unknown): FieldFile[] {
   return value.filter((file): file is FieldFile => typeof file === 'object' && file !== null && typeof (file as {name?: unknown}).name === 'string')
 }
 
+/** How a secret reads wherever it shows: always the same dots, so the text does not give away its length. */
+export const SECRET_MASK = '••••••••'
+
+/**
+ * A colour as a `color` field stores it, `#rrggbb` in lower case: from `#rgb`, `#rrggbb`, either without `#`, in
+ * any case and with spaces around; `null` for any other text.
+ */
+export function parseHexColor(text: string): string | null {
+  const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text.trim())
+  if (match === null) return null
+  const digits = match[1].toLowerCase()
+  return `#${digits.length === 3 ? [...digits].map(digit => digit + digit).join('') : digits}`
+}
+
 /** The words of a boolean field without labels of its own. */
 export interface FieldFormatLabels {
   yes: string
@@ -200,7 +214,9 @@ export function formatFieldText<Row>(field: FieldDefinition<Row>, value: unknown
   if (isNumericField(field)) return formatNumeric(field, typeof value === 'number' ? value : null, options)
   switch (field.type) {
     case 'text':
-      return String(value)
+      return field.secret === true ? SECRET_MASK : String(value)
+    case 'color':
+      return String(value).toUpperCase()
     case 'richText':
       return richTextValueText(value) || EMPTY_VALUE
     case 'files': {

@@ -177,6 +177,7 @@ describe.each(schemas)('Form with %s', (_version, schema) => {
       expect(saveField).toHaveBeenCalledWith({
         name: 'title',
         value: 'Printer offline',
+        parsed: 'Printer offline',
         previous: 'Printer jams',
         values: {title: 'Printer offline', code: 'PRN', area: 'it', list: 'printers'},
       })

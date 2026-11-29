@@ -141,6 +141,12 @@ function membershipTest(type: FieldType, condition: FilterCondition, options: Ap
     if (Array.isArray(value)) return value.filter(entry => entry != null).map(String)
     return value == null ? [] : [String(value)]
   }
+  if (condition.operator === 'all') {
+    return value => {
+      const held = new Set(carried(value))
+      return [...wanted].every(entry => held.has(entry))
+    }
+  }
   const matches: ValueTest = value => carried(value).some(entry => wanted.has(entry))
   return condition.operator === 'in' ? matches : value => !matches(value)
 }
@@ -187,6 +193,7 @@ function valueTest(type: FieldType, condition: FilterCondition, options: ApplyFi
     }
     case 'dateRange':
     case 'files':
+    case 'color':
       return null
   }
 }
@@ -208,7 +215,7 @@ function valueTest(type: FieldType, condition: FilterCondition, options: ApplyFi
  *   display zone (`timeZone` of the field, else of the options).
  * - `select`, `reference`, `person`: `in` and `notIn` on the option value or
  *   the id of the one record the value holds. `multiSelect`: `in` needs at
- *   least one of the values. On `reference` and `person` the value `ME_TOKEN`
+ *   least one of the values, `all` every one of them, `notIn` none. On `reference` and `person` the value `ME_TOKEN`
  *   stands for the id in the option `me`; without that option it names nobody.
  * - `boolean`: `is` with `true` or `false`; a missing value counts as false.
  * - `empty`, `notEmpty`: `null`, `undefined`, `''`, an empty array, a date
@@ -285,6 +292,7 @@ export function resolveFilterTokens(filters: readonly FilterCondition[], options
 function plainTexts<Row>(field: FieldDefinition<Row>, value: unknown): string[] {
   switch (field.type) {
     case 'text':
+    case 'color':
     case 'date':
     case 'month':
     case 'time':

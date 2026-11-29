@@ -48,7 +48,7 @@ describe('FormDialog', () => {
     expect(line).toHaveClass('flex-col', '@md/dialog-header:flex-row')
     expect(line.parentElement).toHaveClass('@container/dialog-header')
     const close = screen.getByRole('button', {name: 'Close dialog'})
-    expect(line.parentElement!.nextElementSibling).toBe(close)
+    expect(line.parentElement!.nextElementSibling).toContainElement(close)
     expect(end.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 

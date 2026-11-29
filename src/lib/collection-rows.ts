@@ -155,10 +155,18 @@ export const DUE_GROUP_KEYS = ['overdue', 'today', 'thisWeek', 'nextWeek', 'late
 
 export type DueGroupKey = (typeof DUE_GROUP_KEYS)[number]
 
+/**
+ * The group keys of a date field with `groupBy: 'age'`, in the order of time: before this week, earlier this week,
+ * yesterday, today. A date after today counts as today.
+ */
+export const AGE_GROUP_KEYS = ['older', 'thisWeek', 'yesterday', 'today'] as const
+
+export type AgeGroupKey = (typeof AGE_GROUP_KEYS)[number]
+
 export interface GroupKeyOptions {
-  /** The day `due` groups are formed against. Default: now. */
+  /** The day `due` and `age` groups are formed against. Default: now. */
   today?: Date
-  /** First day of the week for `week` and `due` groups (0 Sunday … 6 Saturday). Default Monday. */
+  /** First day of the week for `week`, `due` and `age` groups (0 Sunday … 6 Saturday). Default Monday. */
   weekStartsOn?: WeekStart
   /** The user's time zone: whose days a `datetime` field without a `timeZone` of its own groups by. Default: the runtime's. */
   timeZone?: string
@@ -195,6 +203,16 @@ export function groupKeyReader<Row>(field: FieldDefinition<Row>, options: GroupK
       if (day <= endOfThisWeek) return 'thisWeek'
       return day <= endOfNextWeek ? 'nextWeek' : 'later'
     }
+  } else if (groupBy === 'age') {
+    const now = options.today ?? new Date()
+    const today = format(now, ISO_DAY)
+    const yesterday = format(addDays(now, -1), ISO_DAY)
+    const startOfThisWeek = format(startOfWeek(now, {weekStartsOn}), ISO_DAY)
+    dateKey = day => {
+      if (day >= today) return 'today'
+      if (day === yesterday) return 'yesterday'
+      return day >= startOfThisWeek ? 'thisWeek' : 'older'
+    }
   }
   const timeZone = displayTimeZoneOf(field, options.timeZone)
   return row => {
@@ -224,7 +242,7 @@ export function groupKeyReader<Row>(field: FieldDefinition<Row>, options: GroupK
  * The group key of a row: the option value, the reference id, `true` or
  * `false`, the plain text of rich text, the value as text; `NO_GROUP_KEY` when the value is missing. A
  * `date` field gives the day (`YYYY-MM-DD`), with `groupBy` the first day of
- * the week (`YYYY-MM-DD`), the month (`YYYY-MM`) or one of `DUE_GROUP_KEYS`. A
+ * the week (`YYYY-MM-DD`), the month (`YYYY-MM`), one of `DUE_GROUP_KEYS` or one of `AGE_GROUP_KEYS`. A
  * `datetime` field gives the same keys for the day its instant falls on in the
  * display zone; a value that is no instant has none.
  */
@@ -241,8 +259,15 @@ export interface GroupRowsLabels {
   dueThisWeek: string
   dueNextWeek: string
   dueLater: string
-  /** Group of the rows without a date in a `due` grouping. */
+  /** Group of the rows without a date in a `due` or an `age` grouping. */
   dueNone: string
+  /** Groups of a date field grouped by `age`. */
+  ageToday: string
+  ageYesterday: string
+  /** Earlier this week, before yesterday. */
+  ageThisWeek: string
+  /** Before this week. */
+  ageOlder: string
 }
 
 export const defaultGroupRowsLabels: GroupRowsLabels = {
@@ -253,6 +278,10 @@ export const defaultGroupRowsLabels: GroupRowsLabels = {
   dueNextWeek: 'Next week',
   dueLater: 'Later',
   dueNone: 'No date',
+  ageToday: 'Today',
+  ageYesterday: 'Yesterday',
+  ageThisWeek: 'This week',
+  ageOlder: 'Older',
 }
 
 const DUE_LABEL_KEYS: Record<DueGroupKey, keyof GroupRowsLabels> = {
@@ -263,13 +292,20 @@ const DUE_LABEL_KEYS: Record<DueGroupKey, keyof GroupRowsLabels> = {
   later: 'dueLater',
 }
 
+const AGE_LABEL_KEYS: Record<AgeGroupKey, keyof GroupRowsLabels> = {
+  older: 'ageOlder',
+  thisWeek: 'ageThisWeek',
+  yesterday: 'ageYesterday',
+  today: 'ageToday',
+}
+
 export interface GroupLabelOptions extends FieldFormatOptions {
   /** Default: English. */
   labels?: Partial<GroupRowsLabels & FieldFormatLabels>
 }
 
 /**
- * The label of the group `key`: the label of a `due` group, a week as its
+ * The label of the group `key`: the label of a `due` or `age` group, a week as its
  * first and last day, a month by name, else the text of the value the first
  * of `rows` holds. Without a value, and for a group without rows, the label
  * for "no value".
@@ -277,8 +313,9 @@ export interface GroupLabelOptions extends FieldFormatOptions {
 export function formatGroupLabel<Row>(field: FieldDefinition<Row>, key: string, rows: readonly Row[], options: GroupLabelOptions): string {
   const label = (name: keyof GroupRowsLabels) => options.labels?.[name] ?? defaultGroupRowsLabels[name]
   const groupBy = dateGroupByOf(field)
-  if (key === NO_GROUP_KEY) return label(groupBy === 'due' ? 'dueNone' : 'noValue')
+  if (key === NO_GROUP_KEY) return label(groupBy === 'due' || groupBy === 'age' ? 'dueNone' : 'noValue')
   if (groupBy === 'due' && Object.hasOwn(DUE_LABEL_KEYS, key)) return label(DUE_LABEL_KEYS[key as DueGroupKey])
+  if (groupBy === 'age' && Object.hasOwn(AGE_LABEL_KEYS, key)) return label(AGE_LABEL_KEYS[key as AgeGroupKey])
   if (groupBy === 'week') {
     const first = parseDay(key)
     if (first !== null) return `${formatDateValue(key, options.locale)} – ${formatDateValue(format(addDays(first, 6), ISO_DAY), options.locale)}`
@@ -316,7 +353,7 @@ export interface RowGroup<Row> {
  * Splits `rows` into the groups of the field `grouping`, keeping the order of
  * the rows inside each group. Groups follow the order of the field's values:
  * option order, text by label, numbers and dates ascending, the `due` groups
- * from overdue to later. Rows without a value form the last group in both
+ * from overdue to later, the `age` groups from older to today. Rows without a value form the last group in both
  * directions, the first with `noValueGroup: 'first'` at the field. An unknown
  * field and `null` give no groups.
  */
@@ -340,11 +377,13 @@ export function groupRows<Row>(
   const sign = options.direction === 'desc' ? -1 : 1
   const groupBy = dateGroupByOf(field)
   const dueIndex = (key: string) => DUE_GROUP_KEYS.indexOf(key as DueGroupKey)
+  const ageIndex = (key: string) => AGE_GROUP_KEYS.indexOf(key as AgeGroupKey)
   const sortValue = (key: string) => getSortValue(field, getFieldValue(field, buckets.get(key)![0]!))
   const noValueSign = field.noValueGroup === 'first' ? -1 : 1
   const keys = [...buckets.keys()].sort((a, b) => {
     if (a === NO_GROUP_KEY || b === NO_GROUP_KEY) return a === b ? 0 : a === NO_GROUP_KEY ? noValueSign : -noValueSign
     if (groupBy === 'due') return sign * (dueIndex(a) - dueIndex(b))
+    if (groupBy === 'age') return sign * (ageIndex(a) - ageIndex(b))
     // Week and month keys, and the day keys of a `datetime`, are ISO strings: their text order is the order of time.
     if (groupBy === 'week' || groupBy === 'month' || field.type === 'datetime') return sign * (a < b ? -1 : a > b ? 1 : 0)
     return sign * compareSortValues(sortValue(a), sortValue(b), collator)

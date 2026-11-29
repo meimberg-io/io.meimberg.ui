@@ -288,4 +288,30 @@ describe('CollectionTable', () => {
       expect(header('Cost')).toHaveAttribute('aria-sort', 'descending')
     })
   })
+
+  describe('nothing there and nothing matches (gap 100)', () => {
+    it('shows emptyAll while the collection holds no row, and "No matches" while a filter leaves none', () => {
+      const {unmount} = setup({emptyAll: <p>No tickets yet.</p>}, {options: {rows: []}})
+      expect(screen.getByText('No tickets yet.')).toBeInTheDocument()
+      unmount()
+      const {collection} = setup({emptyAll: <p>No tickets yet.</p>})
+      act(() => collection().setFilters([{field: 'cost', operator: 'gt', values: ['9000']}]))
+      expect(screen.queryByText('No tickets yet.')).toBeNull()
+      expect(screen.getByText('No matches')).toBeInTheDocument()
+      expect(screen.getByText('No row matches the filters and the search.')).toBeInTheDocument()
+    })
+
+    it('keeps the empty state it is given for "nothing matches"', () => {
+      const {collection} = setup({empty: <p>No ticket matches.</p>})
+      act(() => collection().setSearch('no such ticket'))
+      expect(screen.getByText('No ticket matches.')).toBeInTheDocument()
+    })
+  })
+
+  it('shows the groups of alwaysGroups with the hint of groupEmpty (gap 106)', () => {
+    const {collection} = setup({alwaysGroups: true, groupEmpty: () => 'No ticket here'}, {options: {rows: tickets.filter(ticket => ticket.status === 'done')}})
+    act(() => collection().setGrouping('status'))
+    expect(groupRows().map(row => row.dataset.key)).toEqual(['group:new', 'group:active', 'group:done'])
+    expect(screen.getAllByText('No ticket here')).toHaveLength(2)
+  })
 })

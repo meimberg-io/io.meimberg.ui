@@ -245,10 +245,11 @@ describe('CollectionList', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('The tickets could not be loaded')
     })
 
-    it('shows the empty state when the filters match nothing, or the one it is given', () => {
+    it('shows "No matches" when the search matches nothing, or the empty state it is given', () => {
       const {collection, rerender} = setup()
       act(() => collection().setSearch('no such ticket'))
-      expect(screen.getByText('Nothing here yet')).toBeInTheDocument()
+      expect(screen.getByText('No matches')).toBeInTheDocument()
+      expect(screen.getByText('No entry matches the filters and the search.')).toBeInTheDocument()
       rerender(
         <TicketCollection options={{rows: []}}>
           <CollectionList<Ticket> renderRow={ticket => ticket.title} empty={<p>No ticket matches.</p>} />

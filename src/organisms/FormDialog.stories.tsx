@@ -401,3 +401,106 @@ export const LeaveConfirmation: Story = {
     await waitFor(() => expect(question.contains(document.activeElement)).toBe(true))
   },
 }
+
+// --- A record that saves per field, its title, the head's actions and the submit shortcut ------------------------
+
+interface Workpiece {
+  id: string
+  title: string
+  station: string | null
+  note: string
+}
+
+const workpieceFields = defineFields<Workpiece>([
+  {id: 'title', label: 'Title', type: 'text', editable: true},
+  {id: 'station', label: 'Station', type: 'select', editable: true, options: [{value: 'cut', label: 'Cutting'}, {value: 'weld', label: 'Welding'}, {value: 'paint', label: 'Painting'}]},
+  {id: 'note', label: 'Note', type: 'text', editable: true, multiline: {min: 2, max: 10}},
+])
+
+const workpieceSchema = z.object({title: z.string().trim().min(1, 'Enter a title'), station: z.string().nullable(), note: z.string()})
+
+const workpiece: Workpiece = {id: 'W-12', title: 'Frame bracket', station: 'weld', note: ''}
+
+const openInPlanner = {id: 'planner', label: 'Open in planner', icon: FolderKanban, href: 'https://planner.example.test/w-12', external: true}
+
+function WorkpieceDialog({failTitle = false}: {failTitle?: boolean}) {
+  const [open, setOpen] = useState(true)
+  const form = useRecordForm<Workpiece, Omit<Workpiece, 'id'>>({
+    fields: workpieceFields,
+    record: workpiece,
+    recordKey: workpiece.id,
+    schema: workpieceSchema,
+    save: {
+      mode: 'field',
+      saveField: async change => {
+        await new Promise(resolve => setTimeout(resolve, 400))
+        return failTitle && change.name === 'title' ? {ok: false, fieldErrors: {title: ['This title is taken']}} : {ok: true}
+      },
+    },
+  })
+  return (
+    <>
+      <Trigger label="Open workpiece" onClick={() => setOpen(true)} />
+      <FormDialog open={open} onOpenChange={setOpen} caption="Workpiece" title="Workpiece" titleField="title" form={form} headerActions={[openInPlanner]}>
+        <RecordFields fields={['station', 'note']} />
+      </FormDialog>
+    </>
+  )
+}
+
+/**
+ * Gaps 108, 109, 124: a form that saves per field shows only "Close", which saves what is not saved yet first. The
+ * title is the field `title`, edited in place with its saving state; the head holds an action that opens the planner
+ * in a new tab.
+ */
+export const SavesPerField: Story = {
+  name: 'Saves per field, title as field, head actions',
+  render: () => <WorkpieceDialog />,
+}
+
+/** Gap 109: the title's error stands under it; the dialog stays open while the title holds a value not saved. */
+export const TitleError: Story = {
+  name: 'Title with an error',
+  render: () => <WorkpieceDialog failTitle />,
+}
+
+function CaptureDialog() {
+  const [open, setOpen] = useState(true)
+  const [confirmed, setConfirmed] = useState(false)
+  const form = useRecordForm<Workpiece, Omit<Workpiece, 'id'>>({
+    fields: workpieceFields,
+    defaultValues: {title: 'Quick note', station: null, note: ''},
+    schema: workpieceSchema,
+    save: {
+      mode: 'explicit',
+      // Without confirming, the save is cancelled: `{ok: false}` without a message keeps the dialog open.
+      submit: () => (confirmed ? {ok: true} : {ok: false}),
+    },
+  })
+  return (
+    <>
+      <Trigger label="Capture" onClick={() => setOpen(true)} />
+      <FormDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Capture"
+        form={form}
+        submitShortcut
+        footerInfo="Cmd+Enter or Ctrl+Enter saves"
+        footerActions={
+          <Button variant="ghost" size="md" onClick={() => setConfirmed(current => !current)}>
+            {confirmed ? 'Confirmed' : 'Confirm first'}
+          </Button>
+        }
+      >
+        <RecordFields fields={['note']} />
+      </FormDialog>
+    </>
+  )
+}
+
+/** Gaps 115, 126: Cmd+Enter submits from the growing text area; a save cancelled without a message keeps it open. */
+export const SubmitShortcutAndCancelledSave: Story = {
+  name: 'Submit shortcut, cancelled save',
+  render: () => <CaptureDialog />,
+}

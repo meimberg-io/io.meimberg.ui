@@ -12,6 +12,7 @@ import {
   buildServerGroups,
   flattenItems,
   rowItems,
+  withAlwaysGroups,
   withGroupSummaries,
   type GroupModel,
   type ListItem,
@@ -208,15 +209,23 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>, min
 
   const aggregateFieldList = useMemo(() => fields.filter(hasAggregate), [fields])
   const groupDirection = sort.find(entry => entry.field === grouping)?.direction ?? 'asc'
+  const {alwaysGroups} = props
   const groups = useMemo(() => {
     if (groupField === null) return null
-    if (mode === 'server') return buildServerGroups(sortedRows, groupField, props.groups ?? NO_SERVER_GROUPS, {today, weekStartsOn, timeZone})
+    if (mode === 'server') {
+      const always = alwaysGroups === true ? null : new Set(alwaysGroups)
+      const server = (props.groups ?? NO_SERVER_GROUPS).map(group => (always === null || always.has(group.key) ? {...group, always: true} : group))
+      const built = buildServerGroups(sortedRows, groupField, server, {today, weekStartsOn, timeZone})
+      return withAlwaysGroups(built, groupField, alwaysGroups, aggregateFieldList, {collator, direction: groupDirection, order: 'append'})
+    }
     const own = buildClientGroups(sortedRows, groupField, aggregateFieldList, {collator, direction: groupDirection, today, weekStartsOn, timeZone})
-    return props.groups === undefined ? own : withGroupSummaries(own, props.groups)
-  }, [groupField, mode, sortedRows, props.groups, aggregateFieldList, collator, groupDirection, today, weekStartsOn, timeZone])
+    const always = withAlwaysGroups(own, groupField, alwaysGroups, aggregateFieldList, {collator, direction: groupDirection, order: 'sorted'})
+    return props.groups === undefined ? always : withGroupSummaries(always, props.groups)
+  }, [groupField, mode, sortedRows, props.groups, alwaysGroups, aggregateFieldList, collator, groupDirection, today, weekStartsOn, timeZone])
 
   const collapsedSet = useMemo(() => new Set(collapsed), [collapsed])
-  const items = useMemo(() => flattenItems(sortedRows, groups, getRowId, collapsedSet), [sortedRows, groups, getRowId, collapsedSet])
+  const hints = props.groupEmpty !== undefined
+  const items = useMemo(() => flattenItems(sortedRows, groups, getRowId, collapsedSet, hints), [sortedRows, groups, getRowId, collapsedSet, hints])
 
   const totals = useMemo<DataTableTotalsModel>(() => {
     if (mode === 'server') return {count: props.totals?.count ?? rows.length, aggregates: props.totals?.aggregates ?? {}}

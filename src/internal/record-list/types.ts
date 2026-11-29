@@ -83,6 +83,11 @@ export interface RecordListBaseProps<Row> {
    * one marked `primary` is a button beside it.
    */
   groupActions?: (group: RowListGroup<Row>) => Action[]
+  /**
+   * What an expanded group without rows shows under its header, e.g. how an entry gets there. It shows for a group
+   * whose `count` is 0, not for one whose rows stand on another page.
+   */
+  groupEmpty?: (context: RowListGroupLabelContext<Row>) => ReactNode
   /** Selected row ids. Passing `selection` or `onSelectionChange` shows the checkboxes. */
   selection?: string[]
   onSelectionChange?: (ids: string[]) => void

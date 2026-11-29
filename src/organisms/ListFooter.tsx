@@ -18,9 +18,15 @@
 // cuts the rows the content shows in client mode, so footer and content agree.
 // The `pageSize` prop stands in for a server-mode collection without one.
 //
+// Cursor paging (`nextCursor` of `useCollection`) has no pages: the footer
+// offers "Load more" while a next cursor exists, and "Show from the start"
+// while the rows start after a cursor, e.g. when the address named one. Without
+// a total the count says how many rows are loaded while more follow.
+//
 // In the compact density of the collection's state the gaps are narrower and
 // the paging buttons one step smaller.
 
+import {Button} from '../atoms/Button'
 import {IconButton} from '../atoms/IconButton'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useListPageContext} from '../hooks/list-page-context'
@@ -68,15 +74,20 @@ export function ListFooter<Row>({pageSize, totals, showAggregates, showCount = t
   const listPage = useListPageContext<Row>()
   const l = useLabels('listFooter', defaultListFooterLabels, labels)
   const locale = useUiLocale()
-  const {mode, total, filteredRows, allRows, state} = collection
+  const {mode, total, filteredRows, allRows, state, nextCursor} = collection
+  const cursorPaging = nextCursor !== undefined
   const withAggregates = showAggregates ?? !listPage.sumsInContent
   const durationDisplay = givenDurationDisplay ?? durationDisplayOf(state.display)
 
   const count = (value: number) => formatNumber(value, {locale})
   const reduced = mode === 'client' && total < allRows.length
+  // Cursor paging without a total counts what is loaded; more follows while there is a next cursor.
+  const loadedOnly = cursorPaging && nextCursor !== null && total === allRows.length
   const countText = reduced
     ? fillLabel(l.rowCountOf, {count: count(total), total: count(allRows.length)})
-    : fillLabel(total === 1 ? l.rowCountOne : l.rowCount, {count: count(total)})
+    : loadedOnly
+      ? fillLabel(l.rowCountLoaded, {count: count(total)})
+      : fillLabel(total === 1 ? l.rowCountOne : l.rowCount, {count: count(total)})
 
   const visible = state.columns === null ? null : new Set(state.columns)
   const aggregates = !withAggregates
@@ -99,11 +110,13 @@ export function ListFooter<Row>({pageSize, totals, showAggregates, showCount = t
 
   const ownSize = mode === 'server' && pageSize !== undefined && pageSize >= 1 ? Math.floor(pageSize) : undefined
   const size = collection.pageSize ?? ownSize
-  const paged = size !== undefined
+  const paged = size !== undefined && !cursorPaging
   const pages = collection.pageSize !== undefined ? collection.pageCount : size !== undefined ? Math.max(1, Math.ceil(total / size)) : 1
   const page = Math.min(collection.snapshot.page, pages)
   const compact = state.density === 'compact'
-  if (!showCount && aggregates.length === 0 && !paged) return null
+  const fromStart = cursorPaging && collection.startsAfter !== null
+  const more = cursorPaging && nextCursor !== null
+  if (!showCount && aggregates.length === 0 && !paged && !more && !fromStart) return null
 
   return (
     <div
@@ -130,6 +143,20 @@ export function ListFooter<Row>({pageSize, totals, showAggregates, showCount = t
             </li>
           ))}
         </ul>
+      )}
+      {(more || fromStart) && (
+        <div data-slot="cursor-paging" className="ml-auto flex items-center gap-1">
+          {fromStart && (
+            <Button variant="ghost" size="xs" disabled={collection.loading} onClick={collection.loadFromStart}>
+              {l.loadFromStart}
+            </Button>
+          )}
+          {more && (
+            <Button variant="outline" size="xs" busy={collection.loading} onClick={collection.loadMore}>
+              {l.loadMore}
+            </Button>
+          )}
+        </div>
       )}
       {paged && (
         <nav aria-label={l.paging} data-slot="paging" className="ml-auto flex items-center gap-1">

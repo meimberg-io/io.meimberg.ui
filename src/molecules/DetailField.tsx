@@ -1,37 +1,35 @@
 'use client'
 
-// DetailField — Definition-Zeile für Detail-Dialoge: feste Label-Spalte +
-// Wert-Slot. Read-Display-Pendant zu `FormField` (das die editierbaren
-// Form-Inputs mit Label/Hint/Error trägt). Der Wert-Slot ist bewusst frei:
-// Text, Badge, Select oder Fehler-Block.
+// DetailField — a read-only row of a detail: the label in a column beside a
+// free slot for the value, such as text, a badge or an error block. It stands
+// in the columns of `RecordField` with `layout="inline"`, so read-only rows
+// and fields of a form line up, and like it stacks the label above the value
+// where the row is narrower than 28rem.
 
 import type {ReactNode} from 'react'
+import {INLINE_FIELD_COLUMNS, INLINE_FIELD_CONTAINER} from '../internal/inline-field-frame'
 import {cn} from '../lib/cn'
 
 interface Props {
-  /** Label in der linken Spalte (Caption, muted). */
+  /** The label in the first column. */
   label: ReactNode
-  /** Wert-Slot rechts — Text, Badge, Select, Fehler-Block o. Ä. */
+  /** The value: text, a badge, a select, an error block. */
   children: ReactNode
-  /** Vertikale Ausrichtung. `start` (default) für mehrzeilige Werte
-   *  (Fehler-Blöcke, lange Identifier); `center` für einzeilige Zeilen. */
+  /**
+   * `start` (default) for values of several lines, e.g. error blocks or long identifiers: the value starts at the
+   * top. `center` centres a value of one line in the height of a field.
+   */
   align?: 'start' | 'center'
   className?: string
 }
 
 export function DetailField({label, children, align = 'start', className}: Props) {
   return (
-    <div
-      className={cn(
-        'grid grid-cols-[140px_1fr] gap-3',
-        align === 'center' ? 'items-center' : 'items-start',
-        className,
-      )}
-    >
-      <span className={cn('caption text-muted-foreground', align === 'start' && 'pt-1')}>
-        {label}
-      </span>
-      <div className="min-w-0">{children}</div>
+    <div data-slot="detail-field" className={cn(INLINE_FIELD_CONTAINER, className)}>
+      <div className={INLINE_FIELD_COLUMNS}>
+        <span className="caption mb-1.5 flex text-muted-foreground @min-[28rem]:mb-0 @min-[28rem]:min-h-field @min-[28rem]:items-center">{label}</span>
+        <div className={cn('flex min-h-field min-w-0', align === 'center' ? 'items-center' : 'flex-col justify-center')}>{children}</div>
+      </div>
     </div>
   )
 }

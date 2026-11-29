@@ -11,6 +11,7 @@ import type {FieldDefinition, FieldType} from './fields'
 export type FilterOperator =
   | 'in'
   | 'notIn'
+  | 'all'
   | 'contains'
   | 'notContains'
   | 'eq'
@@ -37,7 +38,8 @@ export type FilterOperator =
  * stands for the current user and is resolved when the filter is applied, so
  * a view "My open ones" carries no user id.
  *
- * `between` takes two values, `empty`/`notEmpty` none, `in`/`notIn` any number.
+ * `between` takes two values, `empty`/`notEmpty` none, `in`/`notIn`/`all` any number. `all` is a condition of a
+ * `multiSelect` field: the value holds every one of the values.
  */
 export interface FilterCondition {
   field: string
@@ -82,6 +84,13 @@ export interface CollectionView {
   state: Partial<CollectionState>
   /** Field ids whose filter controls are always shown in the toolbar (R-03). */
   pinnedFilters?: string[]
+  /**
+   * Conditions that always hold while the view is active, beside the filters of its state, e.g. "Done is No" under
+   * every view of a task list. They are no part of the state: no chip shows them, removing every filter keeps them,
+   * and they never make the view deviate. The filter menu lists them as part of the view. A server applies them
+   * through `appliedFilters`.
+   */
+  baseFilters?: FilterCondition[]
 }
 
 /** The resolved state of a collection at one moment. */
@@ -91,6 +100,12 @@ export interface CollectionSnapshot {
   state: CollectionState
   /** 1-based page for server paging; 1 when paging is not used. */
   page: number
+  /**
+   * Cursor paging in server mode: the cursor the rows start after, as the server named it in `nextCursor`. Absent
+   * for the rows from the start. A change of the state other than columns, widths, density, view type and display
+   * options starts again from the start.
+   */
+  after?: string
 }
 
 /** The filter value that stands for the current user on `person` and `reference` fields. */
@@ -126,22 +141,30 @@ export const FILTER_OPERATORS: Record<FieldType, readonly FilterOperator[]> = {
   time: ['eq', 'lt', 'lte', 'gt', 'gte', 'between', 'empty', 'notEmpty'],
   dateRange: ['empty', 'notEmpty'],
   select: ['in', 'notIn', 'empty', 'notEmpty'],
-  multiSelect: ['in', 'notIn', 'empty', 'notEmpty'],
+  multiSelect: ['in', 'all', 'notIn', 'empty', 'notEmpty'],
   reference: ['in', 'notIn', 'empty', 'notEmpty'],
   person: ['in', 'notIn', 'empty', 'notEmpty'],
   boolean: ['is'],
   files: ['empty', 'notEmpty'],
+  color: ['empty', 'notEmpty'],
 }
 
-/** The operators of one field; empty when the field is not filterable. */
+/**
+ * The operators of one field; empty when the field is not filterable. With `operators` at the field, those of them
+ * the field type offers, in the field's order: the first is the default.
+ */
 export function filterOperators<Row>(field: FieldDefinition<Row>): readonly FilterOperator[] {
-  return field.filterable === false ? [] : FILTER_OPERATORS[field.type]
+  if (field.filterable === false) return []
+  const offered = FILTER_OPERATORS[field.type]
+  if (field.operators === undefined) return offered
+  return [...new Set(field.operators)].filter(operator => offered.includes(operator))
 }
 
 // The functions on this contract, by name: what this list holds is public, every other export of the modules below
 // is a helper of the library. The modules read the constants above inside functions only, never while a module is
 // evaluated, so the mutual import holds in any load order.
 export {
+  appliedFilters,
   defaultViewId,
   diffState,
   isFilterValid,
@@ -162,6 +185,7 @@ export type {ApplyFiltersOptions, ApplySearchOptions, ResolveFilterTokensOptions
 export {defaultFilterOperatorLabels, describeFilter} from './collection-describe'
 export type {DescribeFilterOptions, FilterDescription, FilterOperatorLabels} from './collection-describe'
 export {
+  AGE_GROUP_KEYS,
   DUE_GROUP_KEYS,
   NO_GROUP_KEY,
   aggregateRows,
@@ -175,6 +199,7 @@ export {
   sortRows,
 } from './collection-rows'
 export type {
+  AgeGroupKey,
   DueGroupKey,
   GroupKeyOptions,
   GroupLabelOptions,

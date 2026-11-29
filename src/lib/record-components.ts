@@ -41,7 +41,13 @@ export type FieldSaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 /** One field to save field-wise: its name, the new value, every value of the form and the value before. */
 export interface FieldChange<Values> {
   name: string
+  /** The value as the input holds it. */
   value: unknown
+  /**
+   * The value as the schema returns it, checked and transformed, e.g. trimmed; the same as `value` without a schema
+   * or resolver.
+   */
+  parsed: unknown
   previous: unknown
   values: Values
 }
@@ -143,10 +149,18 @@ export interface RecordForm<Row, Values extends FieldValues = FieldValues, Outpu
    * starts over from the stored record, or from the submitted values when the answer holds no record.
    */
   submit: () => Promise<boolean>
-  /** Explicit mode: returns every field to where the form started and clears server errors. */
+  /**
+   * Explicit mode: returns every field to where the form started and clears server errors. Field mode: returns each
+   * field that holds a value not saved, e.g. after a save that failed, to its stored value.
+   */
   discard: () => void
   /** Field mode: checks one field and saves it when its value changed. Resolves `true` when it is saved or unchanged. */
   commitField: (name: string) => Promise<boolean>
+  /**
+   * Field mode: saves every field whose value is not saved yet and waits for the saves that run, e.g. before a dialog
+   * closes. Resolves `true` when every field is saved. Explicit mode resolves `true` at once.
+   */
+  commitPending: () => Promise<boolean>
   /**
    * Field mode: saves one change to a child row through `FieldSave.saveRow`, after the rows field holds the change.
    * A failure shows its messages at the row's fields and keeps the change. `null` without `saveRow`: the rows are
@@ -195,6 +209,11 @@ export interface FormProps<Row, Values extends FieldValues, Output> extends Omit
   form: RecordForm<Row, Values, Output>
   /** Cmd+S or Ctrl+S submits in explicit mode. Default true. */
   saveShortcut?: boolean
+  /**
+   * Cmd+Enter or Ctrl+Enter submits in explicit mode while the focus is inside the form, a text area included, e.g.
+   * a form to capture a note. Default false.
+   */
+  submitShortcut?: boolean
   children: ReactNode
   labels?: Partial<FormLabels>
 }
@@ -317,11 +336,23 @@ export interface FieldInputProps<Row> {
   menuActions?: readonly FieldActionEntry[]
   /** Every value of the form, for an app's action in the chip form. Default: the field's own value by its name. */
   values?: Readonly<Record<string, unknown>>
+  /** The record the value belongs to, e.g. for the `fallback` of a `color` field; absent in a form that creates one. */
+  record?: unknown
+  /**
+   * An element at the end of the input, e.g. a check icon with a tooltip: inside the text box of a free input of one
+   * line, beside every other input. Not in the chip form.
+   */
+  trailing?: ReactNode
+  /**
+   * The chip form: what the chip reads instead of the value's text, e.g. the `display` of a place. The chip then
+   * opens a popover with the field's own input, a select's options as a list. Ignored by a switch.
+   */
+  chipDisplay?: ReactNode
   labels?: Partial<FieldInputLabels>
 }
 
 /** The words of `FieldInput`; app-wide they come from `recordField`. */
-export type FieldInputLabels = Pick<RecordFieldLabels, 'choose'> & FieldActionsLabels
+export type FieldInputLabels = Pick<RecordFieldLabels, 'choose' | 'showSecret' | 'hideSecret' | 'pickColor' | 'colorDefault'> & FieldActionsLabels
 
 export interface RecordFieldLabels {
   saving: string
@@ -342,6 +373,14 @@ export interface RecordFieldLabels {
   now: string
   /** Placeholder of an empty `select`. */
   choose: string
+  /** The button that shows a secret's text. */
+  showSecret: string
+  /** The button that masks a secret's text again. */
+  hideSecret: string
+  /** The swatch of a `color` field that opens the colour picker. */
+  pickColor: string
+  /** Returns a `color` field to its fallback. */
+  colorDefault: string
 }
 
 /**
@@ -372,6 +411,13 @@ export interface RecordFieldsProps {
   mode?: RecordFieldProps['mode']
   /** The presentation of every field; a placement's own `presentation` wins. */
   presentation?: FieldPresentation
+  /**
+   * A heading above the fields, as `FormSection` sets it: the fields stand in a section named by it, e.g. in the
+   * body of a dialog. Without it the fields stand without a heading.
+   */
+  title?: ReactNode
+  /** Text beside the heading; needs `title`. */
+  description?: ReactNode
   className?: string
 }
 
@@ -475,20 +521,28 @@ export interface FileFieldLabels {
   /** `{name}`: cancels the running upload of the file. */
   cancel: string
   empty: string
+  /** The button that replaces the picture of `preview: 'avatar'`. */
+  change: string
 }
 
 /**
  * Files of a record (gap 38): a list with name, size and remove, a button and a drop area to add. The upload is the
- * app's; the field calls `upload` once per file, so each file shows its own progress, cancel and error.
+ * app's; the field calls `upload` once per file, so each file shows its own progress, cancel and error. With
+ * `deferred` it uploads nothing: a chosen file stands in the value as `File` until the form saves; `F` then
+ * includes `File`.
  */
-export interface FileFieldProps {
-  value: readonly FieldFile[]
-  onChange: (files: FieldFile[]) => void
+export interface FileFieldProps<F extends FieldFile | File = FieldFile> {
+  value: readonly F[]
+  onChange: (files: F[]) => void
+  /** Holds chosen files in the value as `File` instead of uploading them; `upload` is not used. */
+  deferred?: boolean
   /**
-   * Stores the chosen files and returns them; without it nothing can be added. Its `onProgress` fills the file's
-   * progress bar; cancelling aborts its `signal` and drops the file.
+   * Stores the chosen files and returns them; without it (and without `deferred`) nothing can be added. Its
+   * `onProgress` fills the file's progress bar; cancelling aborts its `signal` and drops the file.
    */
   upload?: FieldUpload
+  /** Shows the files as images: `image` a thumbnail per file, `avatar` one round picture with change and remove. */
+  preview?: 'image' | 'avatar'
   accept?: string
   /** Default true. Without it a new file replaces the one the field holds. */
   multiple?: boolean

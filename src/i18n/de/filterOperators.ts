@@ -9,6 +9,7 @@ export const filterOperators: FilterOperatorLabels = {
   hasAny: 'enthält eines von',
   hasNot: 'enthält nicht',
   hasNone: 'enthält keines von',
+  all: 'enthält alle von',
   contains: 'enthält',
   notContains: 'enthält nicht',
   eq: 'ist',

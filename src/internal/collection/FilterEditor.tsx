@@ -6,6 +6,11 @@
 // editor's draft and no filter yet. Text is written a moment after the last
 // keystroke, and at once on Enter, when the field loses the focus and when the
 // editor goes away, so closing the popover right after typing keeps the text.
+//
+// The editor keeps to the field: its `operators`, the values of its
+// `filterValues`, and its `maxValues`. With a limit of one value a choice takes
+// the place of the one made; with a higher limit the other values are disabled
+// once it is reached.
 
 import {useEffect, useId, useMemo, useRef, useState, type ReactNode} from 'react'
 import {BadgeDot} from '../../atoms/Badge'
@@ -32,7 +37,8 @@ import {
   isFilterValid,
 } from '../../lib/collection'
 import type {FilterCondition, FilterOperator} from '../../lib/collection'
-import {datePresetId, filterDependencyContext} from '../../lib/collection-state'
+import {allowedFilterValues, datePresetId, filterDependencyContext, maxFilterValues} from '../../lib/collection-state'
+import {cn} from '../../lib/cn'
 import {isNumericField} from '../../lib/fields'
 import type {
   BooleanFieldDefinition,
@@ -47,7 +53,7 @@ import {Checkbox} from '../../ui/checkbox'
 import {RadioGroup, RadioGroupItem} from '../../ui/radio-group'
 import {filterOptionsOf} from './filter-chips'
 import {filterWriter, operatorChoiceLabel, referencesInRows, rememberReferences} from './filters'
-import {defaultDatePresetLabels, defaultFilterMenuLabels, type FilterMenuLabels} from './labels'
+import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from './labels'
 
 const TONE_DOT: Record<Tone, string> = {
   neutral: 'text-muted-foreground',
@@ -58,7 +64,7 @@ const TONE_DOT: Record<Tone, string> = {
   destructive: 'text-destructive-text',
 }
 
-const SET_OPERATORS = new Set<FilterOperator>(['in', 'notIn'])
+const SET_OPERATORS = new Set<FilterOperator>(['in', 'notIn', 'all'])
 const NO_VALUE_OPERATORS = new Set<FilterOperator>(['empty', 'notEmpty'])
 const TEXT_COMMIT_DELAY = 250
 const SEARCHABLE_FROM = 9
@@ -138,8 +144,16 @@ export function FilterEditor<Row>({fieldId, operator: initialOperator}: FilterEd
   }
 
   const apply = (next: string[]) => write(operator, next)
+  const max = maxFilterValues(field)
   const toggle = (value: string) => {
     setPending(null)
+    if (max !== undefined && !values.includes(value)) {
+      if (max === 1) {
+        write(operator, [value])
+        return
+      }
+      if (values.length >= max) return
+    }
     writer.toggle(fieldId, value, operator)
   }
   const clear = () => {
@@ -220,6 +234,10 @@ interface ValueEditorProps<Row> {
 }
 
 function ValueEditor<Row>({field, operator, values, onChange, onToggle, onTextDraft, labels}: ValueEditorProps<Row>) {
+  const max = maxFilterValues(field)
+  // With a limit above one, the values that are not chosen wait once it is reached.
+  const full = max !== undefined && max > 1 && values.length >= max
+  const limit = max !== undefined && max > 1 ? <p className="caption text-muted-foreground">{fillLabel(labels.maxValues, {count: max})}</p> : null
   if (isNumericField(field)) {
     return (
       <Bounds operator={operator} values={values} onChange={onChange} labels={labels}>
@@ -230,10 +248,20 @@ function ValueEditor<Row>({field, operator, values, onChange, onToggle, onTextDr
   switch (field.type) {
     case 'select':
     case 'multiSelect':
-      return <OptionChecklist field={field} values={values} onToggle={onToggle} />
+      return (
+        <>
+          <OptionChecklist field={field} values={values} onToggle={onToggle} full={full} />
+          {limit}
+        </>
+      )
     case 'reference':
     case 'person':
-      return <ReferenceChecklist field={field} values={values} onToggle={onToggle} labels={labels} />
+      return (
+        <>
+          <ReferenceChecklist field={field} values={values} onToggle={onToggle} labels={labels} full={full} />
+          {limit}
+        </>
+      )
     case 'text':
     case 'richText':
       return <TextValue value={values[0] ?? ''} onChange={next => onChange(next === '' ? [] : [next])} onDraft={onTextDraft} labels={labels} name={field.label} />
@@ -258,6 +286,7 @@ function ValueEditor<Row>({field, operator, values, onChange, onToggle, onTextDr
       return <BooleanValue field={field} value={values[0] ?? ''} onChange={next => onChange([next])} />
     case 'dateRange':
     case 'files':
+    case 'color':
       return null
   }
   return null
@@ -329,13 +358,15 @@ interface ChecklistRowProps {
   checked: boolean
   onToggle: () => void
   leading?: ReactNode
+  /** The value cannot be chosen now: the field's limit of values is reached. */
+  disabled?: boolean
   children: ReactNode
 }
 
-function ChecklistRow({checked, onToggle, leading, children}: ChecklistRowProps) {
+function ChecklistRow({checked, onToggle, leading, disabled = false, children}: ChecklistRowProps) {
   return (
-    <label className={CHECK_ROW}>
-      <Checkbox checked={checked} onCheckedChange={onToggle} />
+    <label className={cn(CHECK_ROW, disabled && 'cursor-not-allowed text-muted-foreground hover:bg-transparent')}>
+      <Checkbox checked={checked} disabled={disabled} onCheckedChange={onToggle} />
       {leading}
       <span className="min-w-0 flex-1 truncate">{children}</span>
     </label>
@@ -346,21 +377,26 @@ interface OptionChecklistProps<Row> {
   field: SelectFieldDefinition<Row>
   values: string[]
   onToggle: (value: string) => void
+  /** The limit of values is reached: the values that are not chosen are disabled. */
+  full: boolean
 }
 
 /**
  * The options of a choice field. A field with `optionsFor` offers the options for what the filter it depends on
  * selects (R-04); a value that is set and no longer among them stays listed, so it can be cleared.
  */
-function OptionChecklist<Row>({field, values, onToggle}: OptionChecklistProps<Row>) {
-  const {filters} = useCollectionContext<Row>().state
-  const options = useMemo(() => filterOptionsOf(field, filters, values), [field, filters, values])
+function OptionChecklist<Row>({field, values, onToggle, full}: OptionChecklistProps<Row>) {
+  const collection = useCollectionContext<Row>()
+  const {filters} = collection.state
+  const {baseFilters} = collection
+  const options = useMemo(() => filterOptionsOf(field, [...baseFilters, ...filters], values), [field, baseFilters, filters, values])
   return (
     <div role="group" aria-label={field.label} className="-mx-1 flex max-h-64 flex-col overflow-y-auto">
       {options.map(option => (
         <ChecklistRow
           key={option.value}
           checked={values.includes(option.value)}
+          disabled={full && !values.includes(option.value)}
           onToggle={() => onToggle(option.value)}
           leading={option.tone ? <BadgeDot className={TONE_DOT[option.tone]} /> : undefined}
         >
@@ -376,21 +412,25 @@ interface ReferenceChecklistProps<Row> {
   values: string[]
   onToggle: (value: string) => void
   labels: FilterMenuLabels
+  /** The limit of values is reached: the values that are not chosen are disabled. */
+  full: boolean
 }
 
 /**
  * The references of a field: from `loadOptions`, else its `options`, else the ones the rows carry. A `person` field of a collection that
  * knows the current user offers "Me" first; it writes the token and no user id, so a saved view fits every user.
  */
-function ReferenceChecklist<Row>({field, values, onToggle, labels}: ReferenceChecklistProps<Row>) {
+function ReferenceChecklist<Row>({field, values, onToggle, labels, full}: ReferenceChecklistProps<Row>) {
   const collection = useCollectionContext<Row>()
   const operatorLabels = useLabels('filterOperators', defaultFilterOperatorLabels)
   const [query, setQuery] = useState('')
   const {loadOptions, dependsOn} = field
   const {filters} = collection.state
+  const {baseFilters} = collection
+  const allowed = allowedFilterValues(field)
 
   // What the filter this field depends on selects narrows the list (R-04); without a selection every record stays possible.
-  const context = useMemo(() => filterDependencyContext(dependsOn, filters) ?? {}, [dependsOn, filters])
+  const context = useMemo(() => filterDependencyContext(dependsOn, [...baseFilters, ...filters]) ?? {}, [dependsOn, baseFilters, filters])
   const inRows = useMemo(
     () => (loadOptions ? NO_REFERENCES : (field.options ?? referencesInRows(field, collection.allRows))),
     [loadOptions, field, collection.allRows],
@@ -402,14 +442,19 @@ function ReferenceChecklist<Row>({field, values, onToggle, labels}: ReferenceChe
   const loaded = useAsyncItems<FieldReference>({loadItems: loader, active: true, query, initialItems: NO_REFERENCES})
 
   const needle = query.trim().toLowerCase()
-  const items = loader ? loaded.items : inRows.filter(reference => reference.label.toLowerCase().includes(needle))
+  const found = loader ? loaded.items : inRows.filter(reference => reference.label.toLowerCase().includes(needle))
+  const items = allowed === null ? found : found.filter(reference => allowed.has(reference.id))
   useEffect(() => {
     rememberReferences(collection.id, field.id, items)
   }, [collection.id, field.id, items])
 
   const searchable = loader !== undefined || inRows.length >= SEARCHABLE_FROM
   const waiting = loader !== undefined && loaded.status === 'loading' && items.length === 0
-  const offersMe = field.type === 'person' && collection.currentUser !== undefined && operatorLabels.me.toLowerCase().includes(needle)
+  const offersMe =
+    field.type === 'person' &&
+    collection.currentUser !== undefined &&
+    (allowed === null || allowed.has(ME_TOKEN)) &&
+    operatorLabels.me.toLowerCase().includes(needle)
   return (
     <div className="flex flex-col gap-2">
       {searchable && (
@@ -417,12 +462,17 @@ function ReferenceChecklist<Row>({field, values, onToggle, labels}: ReferenceChe
       )}
       <div role="group" aria-label={field.label} aria-busy={waiting || undefined} className="-mx-1 flex max-h-64 flex-col overflow-y-auto">
         {offersMe && (
-          <ChecklistRow checked={values.includes(ME_TOKEN)} onToggle={() => onToggle(ME_TOKEN)}>
+          <ChecklistRow checked={values.includes(ME_TOKEN)} disabled={full && !values.includes(ME_TOKEN)} onToggle={() => onToggle(ME_TOKEN)}>
             {operatorLabels.me}
           </ChecklistRow>
         )}
         {items.map(reference => (
-          <ChecklistRow key={reference.id} checked={values.includes(reference.id)} onToggle={() => onToggle(reference.id)}>
+          <ChecklistRow
+            key={reference.id}
+            checked={values.includes(reference.id)}
+            disabled={full && !values.includes(reference.id)}
+            onToggle={() => onToggle(reference.id)}
+          >
             {reference.label}
           </ChecklistRow>
         ))}
@@ -571,10 +621,11 @@ interface BooleanValueProps<Row> {
 
 function BooleanValue<Row>({field, value, onChange}: BooleanValueProps<Row>) {
   const operatorLabels = useLabels('filterOperators', defaultFilterOperatorLabels)
+  const allowed = allowedFilterValues(field)
   const choices = [
     {value: 'true', label: field.labels?.true ?? operatorLabels.true},
     {value: 'false', label: field.labels?.false ?? operatorLabels.false},
-  ]
+  ].filter(choice => allowed === null || allowed.has(choice.value))
   return <RadioChoice name={field.label} value={value} choices={choices} onChange={onChange} />
 }
 

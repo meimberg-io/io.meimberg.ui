@@ -124,3 +124,30 @@ export const Invalid: Story = {
 export const Disabled: Story = {
   render: () => <Demo disabled />,
 }
+
+/** A picture that is chosen first and sent with the form's save, e.g. a profile picture. */
+function HeldDemo({preview}: {preview: 'avatar' | 'image'}) {
+  const [value, setValue] = useState<(FieldFile | File)[]>(
+    preview === 'image' ? [{id: 'p1', name: 'Hall north.svg', type: 'image/svg+xml', url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="%232f6f8f"/></svg>'}] : [],
+  )
+  return (
+    <div className="w-[28rem]">
+      <FormField label={preview === 'avatar' ? 'Picture' : 'Photos'}>
+        <FileField<FieldFile | File> deferred preview={preview} multiple={preview === 'image'} accept="image/*" value={value} onChange={setValue} />
+      </FormField>
+      <p className="caption mt-2 text-muted-foreground">Held until saving: {value.filter(file => file instanceof File).map(file => file.name).join(', ') || '–'}</p>
+    </div>
+  )
+}
+
+/** Gap 121: `deferred` holds the chosen file in the value as `File` until the form saves; `avatar` shows it round. */
+export const HeldAsAvatar: Story = {
+  name: 'Held until saving, as avatar',
+  render: () => <HeldDemo preview="avatar" />,
+}
+
+/** Gap 121: `preview: 'image'` shows a thumbnail per image file, a held one from its object URL. */
+export const HeldWithThumbnails: Story = {
+  name: 'Held until saving, with thumbnails',
+  render: () => <HeldDemo preview="image" />,
+}

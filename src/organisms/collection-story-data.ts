@@ -255,6 +255,8 @@ export interface StoryCollectionOptions extends Partial<UseCollectionOptions<Ser
   /** State on top of that view; anything here makes the collection dirty. */
   initialState?: Partial<CollectionState>
   initialPage?: number
+  /** Cursor paging: the cursor the rows start after at the start. */
+  initialAfter?: string
   /** The views of the user at the start. `null`: there is no place to save views. Default: none saved yet. */
   initialUserViews?: CollectionView[] | null
   /** Ids of the rows selected at the start. */
@@ -263,14 +265,16 @@ export interface StoryCollectionOptions extends Partial<UseCollectionOptions<Ser
 
 /** A collection over the service requests that keeps its snapshot and the user's views in the component. */
 export function useStoryCollection(options: StoryCollectionOptions = {}): Collection<ServiceRequest> {
-  const {initialView, initialState, initialPage = 1, initialUserViews = [], initialSelection, ...rest} = options
+  const {initialView, initialState, initialPage = 1, initialAfter, initialUserViews = [], initialSelection, ...rest} = options
   const views = rest.views ?? serviceRequestViews
   const [userViews, setUserViews] = useState<CollectionView[]>(initialUserViews ?? [])
   const [snapshot, setSnapshot] = useState<CollectionSnapshot>(() => {
     const all = [...views, ...(initialUserViews ?? [])]
     const view = all.find(entry => entry.id === initialView) ?? all[0]
     const defaults = {...(rest.viewTypes?.[0] === undefined ? {} : {viewType: rest.viewTypes[0]}), ...rest.defaults}
-    return {view: view?.id ?? null, state: {...resolveViewState(view, defaults), ...initialState}, page: initialPage}
+    const start: CollectionSnapshot = {view: view?.id ?? null, state: {...resolveViewState(view, defaults), ...initialState}, page: initialPage}
+    if (initialAfter !== undefined) start.after = initialAfter
+    return start
   })
   const collection = useCollection<ServiceRequest>({
     id: 'service-requests',

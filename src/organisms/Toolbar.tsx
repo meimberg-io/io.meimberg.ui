@@ -15,7 +15,9 @@
 //
 // A pinned field that asks for chips (`filterAs: 'chips'`) stands as a row of
 // toggles instead of a pill. A chip group wider than a row breaks between its
-// chips and takes whole rows; it is left out as one item.
+// chips and takes whole rows; it is left out as one item. A pinned field with
+// `filterWhen` stands only while it would keep a row, or while it carries a
+// condition; it stays reachable through the filter menu.
 //
 // The toolbar fits its own width, not the window's: when the groups of the
 // first row do not fit, the labels of the action buttons give way to their
@@ -46,11 +48,13 @@ import {Button} from '../atoms/Button'
 import {IconButton} from '../atoms/IconButton'
 import {SearchInput} from '../atoms/SearchInput'
 import {useCollectionContext} from '../hooks/collection-context'
+import type {Collection} from '../hooks/use-collection'
 import {useListPageContext} from '../hooks/list-page-context'
 import {useIsMobile} from '../hooks/use-mobile'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {DisplayPanel} from '../internal/collection/DisplayPanel'
 import {FilterPanel} from '../internal/collection/FilterPanel'
+import {isFilterOffered} from '../internal/collection/filter-when'
 import {filterableFields} from '../internal/collection/filters'
 import {defaultFilterMenuLabels, defaultToolbarLabels, fillLabel, type ToolbarLabels} from '../internal/collection/labels'
 import {useReportShownFilterFields} from '../internal/collection/shown-filters'
@@ -219,7 +223,8 @@ export function Toolbar(props: ToolbarProps) {
     collection.state.density,
     // The pills of the pinned filters show their conditions: what fits beside the first row changes with them.
     JSON.stringify(collection.state.filters),
-    (collection.activeView?.pinnedFilters ?? []).join(','),
+    // `filterWhen` of a pinned field decides with the rows whether it stands.
+    offeredPinned(collection).join(','),
     props.search === false ? 'no-search' : 'search',
     props.searchPlaceholder ?? '',
     props.showCount === true ? `${collection.total}/${collection.allRows.length}` : '',
@@ -233,6 +238,12 @@ export function Toolbar(props: ToolbarProps) {
   if (isMobile) return <NarrowToolbar {...props} frameRef={noFrame} />
   if (fit.form === fits.length) return <NarrowToolbar {...props} frameRef={fit.ref} />
   return <WideToolbar {...props} fit={fits[fit.form]!} frameRef={fit.ref} onHiddenFilters={fit.reportHiddenFilters} />
+}
+
+/** The pinned fields the toolbar shows: filterable, and offered by their `filterWhen`. */
+function offeredPinned<Row>(collection: Collection<Row>): string[] {
+  const filterable = new Map(filterableFields(collection.fields).map(field => [field.id, field]))
+  return (collection.activeView?.pinnedFilters ?? []).filter(id => filterable.has(id) && isFilterOffered(filterable.get(id)!, collection))
 }
 
 /** The number of matches: "12 results", or "12 of 60" while filters or the search reduce the rows. */
@@ -279,7 +290,7 @@ function WideToolbar({
   const l = useLabels('toolbar', defaultToolbarLabels, labels)
   const {density} = collection.state
   const filterable = new Map(filterableFields(collection.fields).map(field => [field.id, field]))
-  const pinned = (collection.activeView?.pinnedFilters ?? []).filter(id => filterable.has(id))
+  const pinned = offeredPinned(collection)
   const asChips = (fieldId: string) => filterPresentationOf(filterable.get(fieldId)!) === 'chips'
 
   // What one row of pinned controls may take: the inner width of the toolbar without the other groups.
@@ -402,7 +413,7 @@ function NarrowToolbar({
   const filterable = new Map(filterableFields(collection.fields).map(field => [field.id, field]))
   const chipFields = (collection.activeView?.pinnedFilters ?? []).flatMap(id => {
     const field = filterable.get(id)
-    return field !== undefined && filterPresentationOf(field) === 'chips' ? [field] : []
+    return field !== undefined && filterPresentationOf(field) === 'chips' && isFilterOffered(field, collection) ? [field] : []
   })
   return (
     <div ref={frameRef} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-center', FRAME_DENSITY[density], className)}>

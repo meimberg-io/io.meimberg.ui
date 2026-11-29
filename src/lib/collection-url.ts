@@ -4,6 +4,8 @@
 //   ?view=open&q=printer&f.status=in:new,active&f.owner=empty&sort=-due,title
 //    &group=status&cols=title,due&w.title=320&density=compact&as=cards&d.duration=decimal&page=2
 //
+// Cursor paging writes `after=<cursor>` instead of `page`.
+//
 // - `f.<fieldId>=<operator>:<v1>,<v2>` is one condition; a second condition on
 //   the field repeats the parameter. `%` and `,` inside a value are
 //   percent-escaped; a `:` needs no escape, the first one ends the operator.
@@ -18,12 +20,19 @@
 // - A shipped view (`readonly: true`) is written with what deviates from it. A
 //   view of a user is written with its id and the whole state, since whoever
 //   opens the link may not have that view: the address then resolves to the
-//   default view in the same state.
+//   default view in the same state. The base filters of such a view are
+//   written among its filters for the same reason; read back under that view
+//   they are its base filters again.
+// - An address without any parameter of the collection opens the user's
+//   default view (`userDefaultView`); any other address without `view` names
+//   the app's (`defaultView`). The app's default view is therefore written
+//   with its id when it would otherwise leave the address empty while the user
+//   has another default.
 // - `prefix` puts every name behind `<prefix>.`, so two collections share one
 //   address. `f`, `d` and `w` are no prefixes: `f.<name>` already is a filter.
 
 import type {CollectionSnapshot, CollectionSort, CollectionState, CollectionView, FilterCondition, FilterOperator} from './collection'
-import {defaultViewId, diffState, isColumnSize, isFilterValid, resolveViewState} from './collection-state'
+import {defaultViewId, diffState, isColumnSize, isFilterValid, isSameFilter, resolveViewState} from './collection-state'
 import {isGroupableField} from './fields'
 import type {FieldDefinition} from './fields'
 
@@ -36,6 +45,11 @@ export interface CollectionAddressOptions {
   defaults?: Partial<CollectionState>
   /** Id of the view the address leaves out. Default: the first view. */
   defaultView?: string
+  /**
+   * Id of the view the user chose as default: an address without any parameter of the collection opens it. An id
+   * that `views` does not hold counts as none.
+   */
+  userDefaultView?: string | null
   /** Puts every name behind `<prefix>.`. Not `f`, `d` or `w`, nor a prefix that starts with one of them and a dot. */
   prefix?: string
   /**
@@ -56,7 +70,7 @@ export interface ParseCollectionOptions extends CollectionAddressOptions {
 /** The parameters of an address: `URLSearchParams`, or the record a server page receives as `searchParams`. */
 export type CollectionParamsInput = URLSearchParams | Readonly<Record<string, string | readonly string[] | undefined>>
 
-const SINGLE_NAMES = new Set(['view', 'q', 'f', 'sort', 'group', 'cols', 'w', 'density', 'as', 'd', 'page'])
+const SINGLE_NAMES = new Set(['view', 'q', 'f', 'sort', 'group', 'cols', 'w', 'density', 'as', 'd', 'page', 'after'])
 const NO_GROUPING = '-'
 const ALL_COLUMNS = '*'
 
@@ -103,7 +117,7 @@ function checkPrefix(prefix: string | undefined): void {
  * address reads the same whichever view it resolves to.
  */
 export function serializeCollection(snapshot: CollectionSnapshot, options: CollectionAddressOptions): URLSearchParams {
-  const {views, defaults, defaultView, prefix, fields} = options
+  const {views, defaults, defaultView, userDefaultView, prefix, fields} = options
   checkPrefix(prefix)
   const name = (local: string) => (prefix ? `${prefix}.${local}` : local)
   const params = new URLSearchParams()
@@ -121,8 +135,10 @@ export function serializeCollection(snapshot: CollectionSnapshot, options: Colle
   if (viewId !== null && (wholeState || viewId !== fallbackId)) params.set(name('view'), viewId)
   if (changed.search !== undefined) params.set(name('q'), state.search)
   if (filtersChanged) {
-    if (state.filters.length === 0) params.set(name('f'), '')
-    for (const condition of state.filters) {
+    // Whoever opens the link may not have the view, so its base filters travel with its filters.
+    const written = wholeState && view?.baseFilters !== undefined ? [...view.baseFilters, ...state.filters] : state.filters
+    if (written.length === 0) params.set(name('f'), '')
+    for (const condition of written) {
       const values = condition.values.length > 0 ? `:${condition.values.map(escapeToken).join(',')}` : ''
       params.append(name(`f.${condition.field}`), `${condition.operator}${values}`)
     }
@@ -153,6 +169,10 @@ export function serializeCollection(snapshot: CollectionSnapshot, options: Colle
     for (const key of keys) params.set(name(`d.${key}`), state.display[key])
   }
   if (snapshot.page > 1) params.set(name('page'), String(snapshot.page))
+  if (snapshot.after !== undefined && snapshot.after !== '') params.set(name('after'), snapshot.after)
+  // An empty address opens the user's default view: the app's default view then needs its id.
+  const userDefault = userDefaultView != null && views.some(entry => entry.id === userDefaultView) ? userDefaultView : null
+  if (viewId !== null && params.toString() === '' && userDefault !== null && userDefault !== viewId) params.set(name('view'), viewId)
   return params
 }
 
@@ -216,9 +236,12 @@ function parseColumns(raw: string, fields: Map<string, FieldDefinition<never>>):
  * a field in `group` that is not groupable, a view type the collection does
  * not offer (with `viewTypes`) and a width that is no whole number of px. A
  * part of which nothing valid remains leaves the view's own value in place.
+ * `isFilterValid` decides on a condition, so the `operators`, `filterValues`
+ * and `maxValues` of a field hold for the address as well. Without any
+ * parameter of the collection the snapshot is the user's default view.
  */
 export function parseCollection(params: CollectionParamsInput, options: ParseCollectionOptions): CollectionSnapshot {
-  const {views, defaults, defaultView, prefix, viewTypes} = options
+  const {views, defaults, defaultView, userDefaultView, prefix, viewTypes} = options
   checkPrefix(prefix)
   const fields = new Map(options.fields.map(field => [field.id, field]))
   const entries: [string, string][] = []
@@ -229,16 +252,20 @@ export function parseCollection(params: CollectionParamsInput, options: ParseCol
   const first = (local: string): string | undefined => entries.find(entry => entry[0] === local)?.[1]
 
   const requested = first('view')
-  const viewId = requested !== undefined && views.some(view => view.id === requested) ? requested : defaultViewId(views, defaultView)
-  const state = resolveViewState(views.find(view => view.id === viewId), defaults, {fields: options.fields})
+  const known = (id: string | null | undefined): id is string => id != null && views.some(view => view.id === id)
+  const viewId = known(requested) ? requested : entries.length === 0 && known(userDefaultView) ? userDefaultView : defaultViewId(views, defaultView)
+  const view = views.find(entry => entry.id === viewId)
+  const state = resolveViewState(view, defaults, {fields: options.fields})
 
   const search = first('q')
   if (search !== undefined) state.search = search
 
   const filterEntries = entries.filter(entry => entry[0].startsWith('f.'))
   if (filterEntries.length > 0) {
-    const filters = filterEntries.flatMap(([local, raw]) => parseCondition(local.slice(2), raw, fields) ?? [])
-    if (filters.length > 0) state.filters = filters
+    const parsed = filterEntries.flatMap(([local, raw]) => parseCondition(local.slice(2), raw, fields) ?? [])
+    // The base filters a link of a user's view carries among its filters are that view's own again.
+    const base = view?.baseFilters ?? []
+    if (parsed.length > 0) state.filters = parsed.filter(condition => !base.some(entry => isSameFilter(entry, condition)))
   } else if (first('f') !== undefined) {
     state.filters = []
   }
@@ -297,8 +324,11 @@ export function parseCollection(params: CollectionParamsInput, options: ParseCol
 
   const page = first('page')
   const pageNumber = page !== undefined && /^\d{1,15}$/.test(page) ? Number(page) : 1
+  const after = first('after')
 
-  return {view: viewId, state, page: Math.max(1, pageNumber)}
+  const snapshot: CollectionSnapshot = {view: viewId, state, page: Math.max(1, pageNumber)}
+  if (after !== undefined && after !== '') snapshot.after = after
+  return snapshot
 }
 
 /**

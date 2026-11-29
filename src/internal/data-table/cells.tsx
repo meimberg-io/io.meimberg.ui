@@ -21,6 +21,7 @@ import {
   type FieldDefinition,
   type FieldReference,
 } from '../../lib/fields'
+import {SECRET_MASK} from '../../lib/field-format'
 import {EMPTY_VALUE} from '../../lib/format'
 import type {Tone} from '../../lib/variants'
 import {Check, Paperclip} from '../../particles/icons'
@@ -141,7 +142,16 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, href,
     const text = formatFieldText(field, value, format)
     if (field.type === 'number' && numericInputOf(field) === 'rating') {
       const bounds = numericBoundsOf(field)
-      if (bounds !== null) return <WeightDots value={typeof value === 'number' ? value : null} max={bounds.max} readOnly className="align-middle" />
+      if (bounds !== null) {
+        const dots = <WeightDots value={typeof value === 'number' ? value : null} max={bounds.max} readOnly className="align-middle" />
+        if (field.showValue !== true || typeof value !== 'number') return dots
+        return (
+          <span data-slot="rating-value" className="inline-flex items-center gap-2">
+            {dots}
+            <span aria-hidden className="caption tabular-nums text-muted-foreground">{`${value} / ${bounds.max}`}</span>
+          </span>
+        )
+      }
     }
     if (field.type === 'percent' && percentDisplayOf(field) === 'bar' && typeof value === 'number') {
       const share = (field.basis ?? 'fraction') === 'fraction' ? value : value / 100
@@ -155,7 +165,10 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, href,
   }
 
   switch (field.type) {
+    case 'color':
+      return <ColorValue value={String(value)} />
     case 'text': {
+      if (field.secret === true) return <span data-slot="secret-value" className="tracking-widest text-muted-foreground">{SECRET_MASK}</span>
       const text = String(value)
       const wraps = lines === 'all' || (lines !== undefined && lines > 1)
       const clamp = typeof lines === 'number' && lines > 1 ? lineClampStyle(lines) : undefined
@@ -223,7 +236,11 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, href,
       return <FilesValue value={value} />
     case 'select': {
       const option = findOption(field, value)
-      return <Badge tone={option?.tone ?? 'neutral'}>{option?.label ?? String(value)}</Badge>
+      return (
+        <Badge tone={option?.tone ?? 'neutral'} leading={option?.icon && <option.icon aria-hidden className="size-3" />}>
+          {option?.label ?? String(value)}
+        </Badge>
+      )
     }
     case 'multiSelect':
       return (
@@ -231,7 +248,7 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, href,
           {(value as unknown[]).map(entry => {
             const option = findOption(field, entry)
             return (
-              <Badge key={String(entry)} tone={option?.tone ?? 'neutral'}>
+              <Badge key={String(entry)} tone={option?.tone ?? 'neutral'} leading={option?.icon && <option.icon aria-hidden className="size-3" />}>
                 {option?.label ?? String(entry)}
               </Badge>
             )
@@ -285,6 +302,16 @@ function FilesValue({value}: {value: unknown}) {
           <li key={index}>{name}</li>
         ))}
       </ul>
+    </span>
+  )
+}
+
+/** A colour as a swatch with its hex code. */
+export function ColorValue({value}: {value: string}) {
+  return (
+    <span data-slot="color-value" className="inline-flex max-w-full items-center gap-2">
+      <span aria-hidden className="inline-block size-3.5 shrink-0 rounded-sm border border-border" style={{backgroundColor: value}} />
+      <span className="truncate font-mono uppercase tabular-nums">{value}</span>
     </span>
   )
 }

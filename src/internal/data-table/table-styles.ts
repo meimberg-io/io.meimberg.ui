@@ -72,7 +72,7 @@ export const WRAP_CELL_CLASS = 'py-[calc((var(--density-row-height)_-_1lh_-_1px)
  * The tint of a column with `emphasis`. It lies as an image over the cell's own background, so a pinned cell keeps
  * its opaque background and a row's hover, selection and current colour show through.
  */
-const EMPHASIS_TINT =
+export const EMPHASIS_TINT =
   'bg-[linear-gradient(color-mix(in_srgb,var(--primary)_6%,transparent),color-mix(in_srgb,var(--primary)_6%,transparent))]'
 
 /** The tint of a column whose field has `emphasis`; nothing for any other column. */

@@ -5,12 +5,12 @@ import {cn} from '../../lib/cn'
 import {getFieldValue, type FieldDefinition} from '../../lib/fields'
 import {acceptsTypedStart, adjacentColumn, adjacentEditableColumn, cellId, editorKindOf, isCellEditable, isPrintableKey, sameValue} from './cell-edit'
 import {formatAggregate, type CellFormatOptions} from './cell-format'
-import {DataRow, FooterRow, GroupRow, SkeletonRow, contextMenuActions, type RowContext} from './BodyRows'
+import {DataRow, FooterRow, GroupRow, HintRow, SkeletonRow, contextMenuActions, type RowContext} from './BodyRows'
 import type {EditMove, EditResult} from './CellEditor'
 import type {GridEditing} from './GridCell'
 import {dataAttributes, tableName} from './frame-props'
 import {HeaderCell} from './HeaderCell'
-import {indexItemsByKey, rowItemKey} from './list-model'
+import {focusableIndex, indexItemsByKey, rowItemKey} from './list-model'
 import {isNavigationKey, nextIndex} from './keyboard'
 import {LoadingLine} from './LoadingLine'
 import {followRowLink} from '../row-link'
@@ -121,7 +121,7 @@ export function DesktopTable<Row extends object>({model, props, format, onSumWid
     else Array.from(scrollRef.current?.querySelectorAll<HTMLElement>('tr[data-key]') ?? []).find(row => row.dataset.key === currentKey)?.scrollIntoView({block: 'nearest'})
   }, [currentKey, currentShown, virtualised, virtualizer])
 
-  const firstRendered = renderedIndexes[0] !== undefined ? items[renderedIndexes[0]]?.key : undefined
+  const firstRendered = renderedIndexes.map(index => items[index]).find(item => item !== undefined && item.kind !== 'hint')?.key
   const tabbableKey = activeKey !== null && renderedIndexes.some(index => items[index]?.key === activeKey) ? activeKey : firstRendered
 
   const columnIds = columnViews.filter(view => view.kind === 'field').map(view => view.id)
@@ -300,9 +300,10 @@ export function DesktopTable<Row extends object>({model, props, format, onSumWid
     }
     if (isNavigationKey(event.key)) {
       event.preventDefault()
-      focusItem(nextIndex(event.key, index, items.length), editingOn ? focusColumn : undefined)
+      focusItem(focusableIndex(items, index, nextIndex(event.key, index, items.length)), editingOn ? focusColumn : undefined)
       return
     }
+    if (item.kind === 'hint') return
     if (item.kind === 'group') {
       if (event.key === 'Enter' || (event.key === 'ArrowRight' && item.collapsed) || (event.key === 'ArrowLeft' && !item.collapsed)) {
         event.preventDefault()
@@ -389,7 +390,13 @@ export function DesktopTable<Row extends object>({model, props, format, onSumWid
                 return (
                   <Fragment key={item.key}>
                     {gap !== undefined && <SpacerRow key="gap" height={gap} span={columnViews.length} />}
-                    {item.kind === 'group' ? <GroupRow key="row" item={item} {...shared} /> : <DataRow key="row" item={item} {...shared} />}
+                    {item.kind === 'group' ? (
+                      <GroupRow key="row" item={item} {...shared} />
+                    ) : item.kind === 'hint' ? (
+                      <HintRow key="row" item={item} index={index} measureRef={shared.measureRef} ctx={ctx} />
+                    ) : (
+                      <DataRow key="row" item={item} {...shared} />
+                    )}
                   </Fragment>
                 )
               })}

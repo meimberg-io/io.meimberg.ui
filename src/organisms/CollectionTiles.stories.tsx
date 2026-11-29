@@ -5,7 +5,10 @@
 import type {ComponentProps} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {Badge} from '../atoms/Badge'
-import {RequestTile, requestGroupActions, requestRowActions} from '../internal/record-list/story-parts'
+import {CollectionProvider} from '../hooks/collection-context'
+import {useCollection} from '../hooks/use-collection'
+import {RequestTile, movableRequestFields, requestGroupActions, requestRowActions, useMovableRequests} from '../internal/record-list/story-parts'
+import {defineFields} from '../lib/fields'
 import {CollectionTiles} from './CollectionTiles'
 import {StoryCollection, serviceRequests, type ServiceRequest, type StoryCollectionOptions} from './collection-story-data'
 
@@ -129,4 +132,145 @@ export const TonesAndWidthByGroup: Story = {
       groupTileWidth={({key}) => (key === 'urgent' ? '24rem' : undefined)}
     />
   ),
+}
+
+// The urgent requests stand out as whole tiles: a tinted surface and an outline. The selection keeps its own look.
+export const Emphasis: Story = {
+  render: () => <Tiles selectable tileEmphasis={request => request.priority === 'urgent'} collection={{initialSelection: ['SR-2003']}} />,
+}
+
+// Grouped by status, every status stands, also one no request has; an empty group says how a request gets there.
+export const GroupsWithoutRows: Story = {
+  render: () => (
+    <Tiles
+      alwaysGroups
+      groupEmpty={({label}) => `No request is ${label.toLowerCase()} at the moment.`}
+      collection={{rows: FIRST_ROWS.filter(request => request.status !== 'waiting'), initialState: {grouping: 'status'}}}
+    />
+  ),
+}
+
+function MovableTiles() {
+  const {rows, onRowGroupChange, log} = useMovableRequests(FIRST_ROWS)
+  return (
+    <div className="flex flex-col gap-4">
+      <StoryCollection rows={rows} fields={movableRequestFields} initialState={{grouping: 'status'}}>
+        <CollectionTiles<ServiceRequest>
+          aria-label="Service requests"
+          renderTile={request => <RequestTile request={request} />}
+          rowActions={requestRowActions}
+          alwaysGroups
+          groupEmpty={() => 'Drop a request here.'}
+          onRowGroupChange={onRowGroupChange}
+        />
+      </StoryCollection>
+      <ul aria-label="Saved moves" className="body-sm text-muted-foreground">
+        {log.map(entry => (
+          <li key={entry}>{entry}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// A tile moves into another status: drag it onto the group, which lights up while the tile is over it, or choose
+// "Move to" in its menu. The move saves after a moment; the tile is marked busy until then.
+export const MoveBetweenGroups: Story = {
+  render: () => <MovableTiles />,
+}
+
+// The collection holds no request at all: `emptyAll` says where requests come from. With rows, filters that match
+// nothing show "No matches" (see `Empty`).
+export const NothingThere: Story = {
+  render: () => (
+    <Tiles
+      collection={{rows: []}}
+      emptyAll={
+        <div className="py-10 text-center">
+          <p className="font-medium">No requests yet</p>
+          <p className="body-sm text-muted-foreground">Requests arrive by mail to the service desk.</p>
+        </div>
+      }
+    />
+  ),
+}
+
+interface Tag {
+  id: string
+  label: string
+  /** How many requests carry the tag. */
+  uses: number
+  kind: 'topic' | 'system'
+}
+
+const TAGS: Tag[] = [
+  ['printer', 42, 'system'],
+  ['vpn', 31, 'system'],
+  ['onboarding', 27, 'topic'],
+  ['licence', 18, 'topic'],
+  ['backup', 15, 'system'],
+  ['network', 12, 'system'],
+  ['mail', 9, 'system'],
+  ['hardware', 8, 'topic'],
+  ['access rights', 6, 'topic'],
+  ['phone', 5, 'system'],
+  ['monitor', 3, 'topic'],
+  ['label printer', 2, 'system'],
+  ['offboarding', 1, 'topic'],
+].map(([label, uses, kind]) => ({id: String(label), label: String(label), uses: Number(uses), kind: kind as Tag['kind']}))
+
+const tagFields = defineFields<Tag>([
+  {id: 'label', label: 'Tag', type: 'text', primary: true},
+  {id: 'uses', label: 'Uses', type: 'number'},
+  {
+    id: 'kind',
+    label: 'Kind',
+    type: 'select',
+    options: [
+      {value: 'topic', label: 'Topic'},
+      {value: 'system', label: 'System'},
+    ],
+  },
+])
+
+function TagCloud({grouped = false, loading = false}: {grouped?: boolean; loading?: boolean}) {
+  const collection = useCollection<Tag>({
+    id: 'tags',
+    fields: tagFields,
+    rows: loading ? [] : TAGS,
+    getRowId: tag => tag.id,
+    loading,
+    defaults: {sort: [{field: 'label', direction: 'asc'}], grouping: grouped ? 'kind' : null},
+  })
+  return (
+    <CollectionProvider collection={collection}>
+      <CollectionTiles<Tag>
+        aria-label="Tags"
+        layout="flow"
+        weight={tag => tag.uses}
+        selectable
+        rowHref={tag => `#tag-${tag.id}`}
+        renderTile={tag => (
+          <span>
+            {tag.label} <span className="caption text-muted-foreground tabular-nums">{tag.uses}</span>
+          </span>
+        )}
+      />
+    </CollectionProvider>
+  )
+}
+
+// The tags as a cloud: entries wrap like words, each as large as its number of uses. The arrow keys move through
+// the cloud, up and down to the nearest tag of the line above or below; Enter opens a tag, Space selects it.
+export const Flow: Story = {
+  render: () => <TagCloud />,
+}
+
+// A group of a flow is a section with heading and count, as in the grid.
+export const FlowGrouped: Story = {
+  render: () => <TagCloud grouped />,
+}
+
+export const FlowLoading: Story = {
+  render: () => <TagCloud loading />,
 }

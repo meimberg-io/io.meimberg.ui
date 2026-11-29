@@ -35,6 +35,7 @@ import type {Collection} from '../hooks/use-collection'
 import {useIsMobile} from '../hooks/use-mobile'
 import {useLabels} from '../i18n/context'
 import {useSumsClaim} from '../internal/collection/use-sums-claim'
+import {defaultListPageLabels, type ListPageLabels} from '../internal/list-page/labels'
 import type {Action, RowActions} from '../lib/actions'
 import {cn} from '../lib/cn'
 import {BulkActionBar} from '../organisms/BulkActionBar'
@@ -46,14 +47,7 @@ import {Toolbar} from '../organisms/Toolbar'
 import {ViewTabs} from '../organisms/ViewTabs'
 import {Page, type PageProps} from './Page'
 
-export interface ListPageLabels {
-  /** Title of the aside when the page names none. */
-  aside: string
-}
-
-const defaultLabels: ListPageLabels = {
-  aside: 'Breakdown',
-}
+export type {ListPageLabels}
 
 /** The least height in px the content of a filling page keeps; below it the page grows and its container scrolls. */
 const MIN_CONTENT_HEIGHT = 320
@@ -130,7 +124,7 @@ export function ListPage<Row>({
   className,
   ...page
 }: ListPageProps<Row>) {
-  const l = useLabels('listPage', defaultLabels, labels)
+  const l = useLabels('listPage', defaultListPageLabels, labels)
   const detail = useListPageDetail()
   const openRowId = detail?.openRowId
   const isMobile = useIsMobile()

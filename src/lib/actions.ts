@@ -25,6 +25,11 @@ export interface Action {
   /** Navigates instead of running; rendered through the app's `linkComponent`. */
   href?: string
   /**
+   * With `href`: the target lies outside the app and opens in a new tab (`target="_blank"`, `rel="noopener
+   * noreferrer"`), through the app's `linkComponent` as well; an icon and the words "opens in a new tab" say so.
+   */
+  external?: boolean
+  /**
    * Opens a small form first (R-18), built with `actionInput`. Its submit is what the action does; `run` and
    * `href` are not used. Every place that shows actions opens it: page header, menus, bulk bar, detail panel.
    */
@@ -77,4 +82,9 @@ export function subActions(action: Action): Action[] | null {
 
 export function isActionDisabled(action: Action): boolean {
   return action.disabled === true || typeof action.disabled === 'string'
+}
+
+/** The attributes of the link of an action with `href`: a new tab for an `external` one, none otherwise. */
+export function actionLinkTarget(action: Pick<Action, 'external'>): {target?: '_blank'; rel?: string} {
+  return action.external === true ? {target: '_blank', rel: 'noopener noreferrer'} : {}
 }
