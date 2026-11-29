@@ -387,7 +387,7 @@ Was beim Umsetzen auffällt und nicht sofort behoben wird, steht hier, bis es er
 | Punkt | Gefunden in | Vorschlag |
 | --- | --- | --- |
 | Die Hülle des einfachen Tabellen-Primitives `ui/table` ist ein scrollbarer Bereich ohne Tastaturfokus. `DataTable` hat das Problem nicht mehr. | `S-01` | Mit `CollectionSection` in `S-03` prüfen, ob `ui/table` noch direkt genutzt wird. |
-| Der Vergleichslauf der CI brauchte am Ende von `S-03` in vier Teilen 44 Minuten für rund 3300 Prüfungen; seitdem läuft er in acht Teilen. | `S-03` | Ab etwa 25 Minuten die Zahl der Teile erhöhen. |
+| Der Vergleichslauf der CI brauchte am Ende von `S-03` in vier Teilen 44 Minuten für rund 3300 Prüfungen; seitdem läuft er in acht Teilen und nur auf Anstoß vor einem Tag, nicht bei jedem Push. | `S-03` | Ab etwa 25 Minuten die Zahl der Teile erhöhen. |
 | Tippt jemand in einer Sprache mit Komma als Dezimaltrenner `1.5`, gilt die Eingabe als ungültig und nicht als 1,5. Das verhindert, dass aus `1.5` still 15 wird. | `S-02` | Bei Rückmeldung aus der Nutzung überdenken. |
 | Die Auswahl mit Suche gegen den Server lässt die bisherige Liste sichtbar, solange die neue Antwort aussteht. Per Tastatur ist sie dann nicht wählbar, per Maus schon. | `S-02` | Kein Handlungsbedarf. |
 | Eine Zustandsfarbe als Textfarbe (`text-success` statt `text-success-text`) hält den Kontrast nicht. Das Farb-Skript stellt eine Anwendung um, eine Lint-Regel dagegen fehlt. | `S-03` | Regel in `S-06` mit den übrigen Lint-Regeln. |

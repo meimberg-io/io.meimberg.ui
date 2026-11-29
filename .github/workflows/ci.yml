@@ -5,6 +5,8 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  # Started by hand before a tag: the only run that includes the screenshot comparisons.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,6 +33,8 @@ jobs:
     # architecture.
     runs-on: ubuntu-24.04-arm
     needs: check
+    # The comparisons guard what a consumer pulls through a tag, so they run before a tag, not on every push.
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
