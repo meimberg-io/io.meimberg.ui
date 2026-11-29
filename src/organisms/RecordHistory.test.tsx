@@ -340,7 +340,8 @@ describe('RecordHistory', () => {
   })
 
   describe('loading more', () => {
-    function Paged({onLoadMore}: {onLoadMore?: () => void}) {
+    /** Loads after 10 ms, or, with `finishRef`, only once the test calls the function it receives. */
+    function Paged({onLoadMore, finishRef}: {onLoadMore?: () => void; finishRef?: {current: (() => void) | null}}) {
       const [shown, setShown] = useState(entries.slice(0, 2))
       const [loading, setLoading] = useState(false)
       return (
@@ -354,10 +355,12 @@ describe('RecordHistory', () => {
           onLoadMore={() => {
             onLoadMore?.()
             setLoading(true)
-            setTimeout(() => {
+            const finish = () => {
               setShown(entries)
               setLoading(false)
-            }, 10)
+            }
+            if (finishRef) finishRef.current = finish
+            else setTimeout(finish, 10)
           }}
         />
       )
@@ -365,7 +368,8 @@ describe('RecordHistory', () => {
 
     it('loads older entries with the button, shows the loading state and the end', async () => {
       const onLoadMore = vi.fn()
-      const {user} = renderWithUi(<Paged onLoadMore={onLoadMore} />)
+      const finishRef: {current: (() => void) | null} = {current: null}
+      const {user} = renderWithUi(<Paged onLoadMore={onLoadMore} finishRef={finishRef} />)
       expect(screen.getAllByRole('article')).toHaveLength(2)
       await user.click(screen.getByRole('button', {name: 'Load older'}))
       expect(onLoadMore).toHaveBeenCalledTimes(1)
@@ -374,6 +378,7 @@ describe('RecordHistory', () => {
       for (const list of screen.getAllByRole('list')) expect(list).toHaveAttribute('aria-busy', 'true')
       await user.click(busy)
       expect(onLoadMore).toHaveBeenCalledTimes(1)
+      act(() => finishRef.current?.())
       await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(3))
       expect(screen.queryByRole('button', {name: 'Load older'})).not.toBeInTheDocument()
       expect(screen.getByText('Beginning of the history')).toBeInTheDocument()
