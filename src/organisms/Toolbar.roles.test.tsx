@@ -154,17 +154,31 @@ describe('Toolbar by the roles of its fields', () => {
     expect(document.querySelector('[data-slot="toolbar"]')).toHaveClass('border-border')
   })
 
-  it('moves a group into "More filters" as a whole, under its caption', async () => {
-    const restore = mockLayout({containerWidth: 330, itemWidth: 100})
+  it('lets grouped quick filters take a second row before any of them moves into "More filters"', () => {
+    const restore = mockLayout({containerWidth: 330, itemWidth: 150})
+    try {
+      render(<TodoToolbar />)
+      expect(document.querySelectorAll('[data-overflow-item]')).toHaveLength(4)
+      expect(filters().queryByRole('button', {name: /^More filters/})).toBeNull()
+      expect(screen.getByRole('group', {name: 'Filters'})).toHaveClass('flex-wrap')
+      // Filter menu, display and search keep the top of the first row.
+      expect(document.querySelector('[data-slot="toolbar"]')).toHaveClass('items-start')
+    } finally {
+      restore()
+    }
+  })
+
+  it('moves a group into "More filters" as a whole, under its caption, once two rows are not enough', async () => {
+    const restore = mockLayout({containerWidth: 330, itemWidth: 200})
     try {
       const user = userEvent.setup()
       render(<TodoToolbar />)
-      expect(document.querySelectorAll('[data-overflow-item]')).toHaveLength(2)
+      expect(document.querySelectorAll('[data-overflow-item]')).toHaveLength(1)
       await user.click(filters().getByRole('button', {name: 'More filters'}))
       const more = await screen.findByRole('dialog', {name: 'More filters'})
       const groups = [...more.querySelectorAll<HTMLElement>('[data-slot="quick-filter-group"]')]
-      expect(groups.map(group => group.getAttribute('aria-label'))).toEqual(['Important'])
-      expect(within(groups[0]!).getByRole('group', {name: 'Priority'})).toBeInTheDocument()
+      expect(groups.map(group => group.getAttribute('aria-label'))).toEqual(['When', 'Important'])
+      expect(within(groups[1]!).getByRole('group', {name: 'Priority'})).toBeInTheDocument()
       expect(within(more).getByRole('group', {name: 'Waiting'})).toBeInTheDocument()
     } finally {
       restore()

@@ -12,6 +12,7 @@ import {axeFindings} from '../internal/axe'
 import type {RowFormSpec} from '../internal/record-list/types'
 import {defineFields} from '../lib/fields'
 import {CollectionList} from './CollectionList'
+import {CollectionTable} from './CollectionTable'
 import {CollectionTiles} from './CollectionTiles'
 
 interface Todo {
@@ -128,12 +129,12 @@ describe('CollectionList by the roles of its fields', () => {
     expect(quiet.querySelector('[data-slot="row-meta"]')).not.toHaveTextContent('—')
   })
 
-  it('strikes the title of a finished record through and fades its row', () => {
+  it('strikes the title of a finished record through in the muted colour, without fading the row', () => {
     render(<TodoList />)
     const done = entry('Renew the licence')
     expect(done).toHaveAttribute('data-done', 'true')
-    expect(done).toHaveClass('opacity-55')
-    expect(done.querySelector('[data-slot="row-title"]')).toHaveClass('line-through')
+    expect(done.className).not.toMatch(/(^| )opacity-/)
+    expect(done.querySelector('[data-slot="row-title"]')).toHaveClass('line-through', 'text-muted-foreground')
     expect(entry('Collect ideas')).not.toHaveAttribute('data-done')
   })
 
@@ -146,6 +147,14 @@ describe('CollectionList by the roles of its fields', () => {
     expect(headers[0]).toHaveClass('bg-pressure-1-soft', 'text-pressure-1-text')
     expect(headers[2]).toHaveClass('bg-surface-2')
     expect(headers.map(header => header.querySelector('[data-slot="group-mark"]') !== null)).toEqual([true, true, true, false])
+  })
+
+  it('counts the open rows of a group in its head while the collection has a done field', () => {
+    render(<TodoList options={{defaults: {grouping: 'context'}}} />)
+    const head = screen.getByText('Office', {selector: '[data-slot="group-label"]'}).closest<HTMLElement>('[data-slot="group-header"]')!
+    // Office holds two rows, one of them done.
+    expect(within(screen.getByRole('list', {name: 'Office'})).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(head).getByText('1 entry')).toBeInTheDocument()
   })
 
   it('heads a group of a context with its tile', () => {
@@ -203,5 +212,22 @@ describe('CollectionList ticking a record off', () => {
     await user.click(screen.getByRole('checkbox', {name: 'Prepare the offer'}))
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2))
     expect(screen.queryByText('Prepare the offer')).toBeNull()
+  })
+})
+
+describe('CollectionTable by the roles of its fields', () => {
+  it('counts the open rows of a group in its head while the collection has a done field', () => {
+    function TodoTable() {
+      const collection = useCollection<Todo>({id: 'todos', fields, rows: todos, getRowId: todo => todo.id, today: TODAY, defaults: {grouping: 'context'}})
+      return (
+        <CollectionProvider collection={collection}>
+          <CollectionTable<Todo> aria-label="Todos" />
+        </CollectionProvider>
+      )
+    }
+    render(<TodoTable />)
+    const head = screen.getAllByRole('row').find(row => row.getAttribute('data-state') !== null && row.textContent?.includes('Office'))!
+    // Office holds two rows, one of them done.
+    expect(head).toHaveTextContent('Office11 row')
   })
 })

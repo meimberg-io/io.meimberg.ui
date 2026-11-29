@@ -47,7 +47,7 @@ describe('CollectionList', () => {
     expect(groupLabels()).toEqual(['New', 'In progress', 'Done'])
     const done = groupHeader('Done')
     expect(within(done).getByText('2 entries')).toBeInTheDocument()
-    expect(within(done).getByText('Estimate').nextElementSibling).toHaveTextContent('2:00')
+    expect(within(done).getByText('Estimate').nextElementSibling).toHaveTextContent('2 hr')
     expect(within(done).getByText('Cost').nextElementSibling).toHaveTextContent('€500.00')
     expect(within(screen.getByRole('list', {name: 'Done'})).getAllByRole('listitem')).toHaveLength(2)
     act(() => collection().setGrouping(null))

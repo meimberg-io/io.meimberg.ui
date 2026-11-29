@@ -994,7 +994,7 @@ interface DetailPanelBaseProps {
   status?: MetaRowProps['items']
   /** The fields the panel shows; default every field of the form's or of `fields`. */
   entries?: readonly FieldEntry[]
-  /** Default `inline`: label beside the value. */
+  /** Default `property`: the rows of a property column, as in the property column of the record page. */
   layout?: Exclude<RecordFieldsLayout, 'chips'>
   /** Actions of the record. In the work-through variant each one moves to the next entry once it is done. */
   actions?: Action[]

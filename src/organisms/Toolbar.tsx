@@ -44,9 +44,12 @@
 //
 // The quick filters stand in groups by the question they answer where the
 // collection's defaults name them (`quickFilterGroups`): each group under its
-// caption, a hairline between a group and its neighbours. A group moves into
-// "More filters" as a whole. A pinned filter of no group stands as it would
-// without groups.
+// caption, a hairline between a group and its neighbours. Grouped quick
+// filters may take a second row, so a group stays in sight at a desktop
+// width; filter menu, display and search keep the end of the first row. A
+// group never breaks between its filters and moves into "More filters" as a
+// whole once two rows are not enough. A pinned filter of no group stands as
+// it would without groups.
 //
 // While the collection is filtered to one context (a field with `role:
 // 'context'` holding one value), the frame takes the colour of its tile.
@@ -97,6 +100,10 @@ const FRAME_CLASS = 'flex rounded-lg border-[1.5px] border-border bg-card shadow
 /** A group beside the filters is as high as their row and centres its controls in it. */
 const FIRST_ROW_CLASS = 'flex h-6.5 shrink-0 items-center pointer-coarse:h-tap'
 const FRAME_DENSITY: Record<CollectionDensity, string> = {comfortable: 'gap-x-3 p-3', compact: 'gap-x-2 p-2'}
+/** The rows grouped quick filters may flow into. */
+const GROUPED_ROWS = 2
+/** What "More filters" adds to the flow of grouped quick filters once one of them is hidden, before it is measured. */
+const MORE_FILTERS_ESTIMATE = 140
 
 export interface ToolbarProps {
   /** Secondary actions of the list; the first `maxActions` are buttons, the rest sits in a menu. */
@@ -378,10 +385,13 @@ function WideToolbar({
   const units = quickFilterUnits(pinned, collection.quickFilterGroups)
   const presentation = (fieldId: string) => filterPresentationOf(filterable.get(fieldId)!)
   const frameTint = useFrameTint()
+  const grouped = units.some(unit => unit.label !== undefined)
 
   // What the row of quick filters may take: the inner width of the toolbar without the other groups.
   const {containerRef, visible, hidden} = useOverflow<HTMLDivElement>({
     count: units.length,
+    rows: grouped ? GROUPED_ROWS : 1,
+    hiddenExtra: grouped ? MORE_FILTERS_ESTIMATE : 0,
     signature: `${units.map(unit => `${unit.key}:${unit.fields.join(',')}`).join('\n')}\n${JSON.stringify(collection.state.filters)}\n${density}\n${collection.total}\n${fit.iconOnly}:${fit.buttons}`,
     available: row => {
       const style = getComputedStyle(row)
@@ -421,12 +431,24 @@ function WideToolbar({
   )
 
   return (
-    <div ref={setFrame} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, 'items-center', FRAME_DENSITY[density], frameTint, className)}>
+    <div
+      ref={setFrame}
+      data-slot="toolbar"
+      data-density={density}
+      // Grouped quick filters may wrap: the groups beside them stand in the first row.
+      className={cn(FRAME_CLASS, grouped ? 'items-start' : 'items-center', FRAME_DENSITY[density], frameTint, className)}
+    >
       {pinned.length > 0 && (
-        <div role="group" aria-label={l.filters} data-slot="filters" data-overflow-list className="flex min-w-0 items-center gap-2">
+        <div
+          role="group"
+          aria-label={l.filters}
+          data-slot="filters"
+          data-overflow-list
+          className={cn('flex min-w-0 items-center gap-2', grouped && 'flex-wrap gap-y-2')}
+        >
           {units.map((unit, index) =>
             visible === null || visible.includes(index) ? (
-              <span key={unit.key} data-overflow-item={index} className="inline-flex shrink-0 items-center gap-3">
+              <span key={unit.key} data-overflow-item={index} data-overflow-whole={unit.label !== undefined || undefined} className="inline-flex shrink-0 items-center gap-3">
                 {separatesFrom(units, index) && <span aria-hidden data-slot="quick-filter-separator" className="h-5.5 w-px shrink-0 bg-border" />}
                 <QuickFilterUnitView unit={unit} presentation={presentation} />
               </span>

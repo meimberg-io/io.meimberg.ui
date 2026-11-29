@@ -54,7 +54,7 @@ export const DEFAULT_DETAIL_PANEL_LABELS: DetailPanelLabels = {
 const MAX_SECONDARY_ACTIONS = 2
 
 export function DetailPanel<Row, Values extends FieldValues, Output>(props: DetailPanelProps<Row, Values, Output>) {
-  const {title, identifier, status, entries, layout = 'inline', actions, content, loading = false, error = null, linkComponent, labels} = props
+  const {title, identifier, status, entries, layout = 'property', actions, content, loading = false, error = null, linkComponent, labels} = props
   const l = useLabels('detailPanel', DEFAULT_DETAIL_PANEL_LABELS, labels)
   const errorLabels = useLabels('dataTable', tableLabels)
   const page = useListDetail()

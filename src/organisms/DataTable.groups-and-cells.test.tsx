@@ -112,7 +112,7 @@ describe('zero as an empty cell (gap 45)', () => {
     expect(cellOf('C', 'hoursBooked')).toHaveTextContent('1:39')
     // Without the option a 0 reads as 0.
     expect(cellOf('B', 'hoursPlanned')).toHaveTextContent('0:00')
-    expect(screen.getAllByRole('row').at(-1)).toHaveTextContent('1:39')
+    expect(screen.getAllByRole('row').at(-1)).toHaveTextContent('1 hr 39 min')
   })
 
   it('shows nothing in FieldValue either, and the empty mark for a missing value', () => {

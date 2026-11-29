@@ -47,7 +47,7 @@ describe('@meimberg/ui/collection', () => {
     const page = collection.pageRows(groups.flatMap(group => group.rows), 2, 3)
     expect(page.map(item => item.id)).toEqual(['1'])
     expect(collection.aggregateRows(all, fields)).toEqual({hours: 195})
-    expect(collection.formatFieldAggregate(fields[1]!, 195, {locale: 'en-US'})).toBe('3:15')
+    expect(collection.formatFieldAggregate(fields[1]!, 195, {locale: 'en-US'})).toBe('3 hr 15 min')
     expect(collection.formatFieldText(fields[0]!, 'a', {locale: 'en-US'})).toBe('Amber')
   })
 

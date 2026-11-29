@@ -215,7 +215,11 @@ describe('ListDetailPage', () => {
       return <TicketsPage detail={ticket => <ExplicitDetail ticket={ticket} submit={() => {}} />} {...props} />
     }
 
+    // The panel shows its fields as property rows: a row opens its input on click, in every form.
+    const titleRow = () => screen.findByRole('button', {name: /^Edit Title/})
+
     async function editTitle(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(await titleRow())
       const input = await screen.findByRole('textbox', {name: 'Title'})
       await user.type(input, ' now')
       expect(await screen.findByRole('region', {name: 'Unsaved changes'})).toBeInTheDocument()
@@ -229,7 +233,7 @@ describe('ListDetailPage', () => {
       const question = await screen.findByRole('alertdialog', {name: 'Discard unsaved changes?'})
       await user.click(within(question).getByRole('button', {name: 'Keep editing'}))
       await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
-      expect(screen.getByRole('textbox', {name: 'Title'})).toHaveValue('Unlock account now')
+      expect(await titleRow()).toHaveTextContent('Unlock account now')
       expect(row('B')).toHaveAttribute('aria-current', 'true')
     })
 
@@ -240,7 +244,7 @@ describe('ListDetailPage', () => {
       await user.click(cellOf('C', 'Done'))
       const question = await screen.findByRole('alertdialog')
       await user.click(within(question).getByRole('button', {name: 'Discard and leave'}))
-      await waitFor(() => expect(screen.getByRole('textbox', {name: 'Title'})).toHaveValue('Check backup'))
+      await waitFor(() => expect(screen.getByRole('button', {name: /^Edit Title/})).toHaveTextContent('Check backup'))
       expect(row('C')).toHaveAttribute('aria-current', 'true')
     })
 
@@ -258,9 +262,9 @@ describe('ListDetailPage', () => {
     it('switches without asking while nothing changed', async () => {
       render(<ExplicitPage defaultOpenId="B" />)
       const user = userEvent.setup()
-      await screen.findByRole('textbox', {name: 'Title'})
+      await titleRow()
       await user.click(cellOf('C', 'Done'))
-      await waitFor(() => expect(screen.getByRole('textbox', {name: 'Title'})).toHaveValue('Check backup'))
+      await waitFor(() => expect(screen.getByRole('button', {name: /^Edit Title/})).toHaveTextContent('Check backup'))
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     })
   })

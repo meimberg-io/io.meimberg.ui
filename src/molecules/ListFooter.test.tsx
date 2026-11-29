@@ -51,7 +51,7 @@ describe('ListFooter', () => {
       renderZone(<ListFooter />, {initialView: 'open'})
       const open = serviceRequests.filter(row => row.status !== 'done')
       expect(totals()).toEqual([
-        `Estimate (Sum)${formatDuration(sum(open, 'estimate'), {locale: 'en-US'})}`,
+        `Estimate (Sum)${formatDuration(sum(open, 'estimate'), {locale: 'en-US', display: 'units'})}`,
         `Cost (Sum)${formatCurrency(sum(open, 'cost'), {locale: 'en-US', currency: 'EUR'})}`,
       ])
     })
@@ -162,7 +162,7 @@ describe('ListFooter', () => {
       const {container} = renderZone(<ListFooter />, {pageSize: 25})
       expect(count(container)).toBe('60 rows')
       expect(totals()).toEqual([
-        `Estimate (Sum)${formatDuration(sum(serviceRequests, 'estimate'), {locale: 'en-US'})}`,
+        `Estimate (Sum)${formatDuration(sum(serviceRequests, 'estimate'), {locale: 'en-US', display: 'units'})}`,
         `Cost (Sum)${formatCurrency(sum(serviceRequests, 'cost'), {locale: 'en-US', currency: 'EUR'})}`,
       ])
     })
@@ -188,7 +188,7 @@ describe('ListFooter', () => {
     it('takes the count from the collection and the sums from the prop', () => {
       const {container} = renderZone(<ListFooter pageSize={25} totals={{estimate: 600, cost: 1500.5}} />, server)
       expect(count(container)).toBe('1,284 rows')
-      expect(totals()).toEqual(['Estimate (Sum)10:00', 'Cost (Sum)€1,500.50'])
+      expect(totals()).toEqual(['Estimate (Sum)10 hr', 'Cost (Sum)€1,500.50'])
       expect(screen.getByText('Page 1 of 52')).toBeInTheDocument()
     })
 

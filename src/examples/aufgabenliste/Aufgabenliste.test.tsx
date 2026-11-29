@@ -85,7 +85,7 @@ describe('Aufgabenliste', () => {
     expect(listEntries()).toHaveLength(waiting.length)
     expect(listGroupLabels()).toEqual(CONTEXTS.filter(context => waiting.some(task => task.context === context.value)).map(context => context.label))
 
-    // Every task, the finished ones struck through and faded.
+    // Every task, the finished ones struck through.
     await user.click(viewTab('Alle'))
     expect(listEntries()).toHaveLength(tasks.length)
     expect(listGroupLabels()).toEqual(dueGroups(tasks))

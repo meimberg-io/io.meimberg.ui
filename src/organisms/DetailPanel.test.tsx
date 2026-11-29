@@ -100,10 +100,10 @@ describe('DetailPanel', () => {
       expect(panel.queryByRole('button', {name: /Edit/})).not.toBeInTheDocument()
     })
 
-    it('shows the entries it is given, in their order, with the label beside the value', () => {
+    it('shows the entries it is given, in their order, as the rows of a property column', () => {
       const {container} = render(<ReadPanel entries={['cost', {field: 'status', label: 'State'}]} />)
       expect(Array.from(container.querySelectorAll('label')).map(label => label.textContent)).toEqual(['Cost', 'State'])
-      expect(container.querySelector('[data-slot="record-fields"]')).toHaveAttribute('data-layout', 'inline')
+      expect(container.querySelector('[data-slot="record-fields"]')).toHaveAttribute('data-layout', 'property')
     })
 
     it('shows the app content below the fields', () => {
@@ -130,6 +130,8 @@ describe('DetailPanel', () => {
       render(<FormPanel save={{mode: 'explicit', submit}} />)
       const user = userEvent.setup()
       expect(screen.queryByRole('region', {name: 'Unsaved changes'})).not.toBeInTheDocument()
+      // The rows read quietly in every form and open their input on click, as the record page's property column.
+      await user.click(screen.getByRole('button', {name: /^Edit Title/}))
       await user.type(screen.getByRole('textbox', {name: 'Title'}), ' now')
       const bar = await screen.findByRole('region', {name: 'Unsaved changes'})
       await user.click(within(bar).getByRole('button', {name: 'Save'}))

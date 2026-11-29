@@ -4,7 +4,7 @@
 // (`FieldRole`), beside the parts the app renders: the circle the record is
 // ticked off with, in the colour of its priority and checked while its done
 // field is set; the due date; the tile of its context; and the quiet form of
-// a done record (title struck through, the entry faded). A collection without
+// a done record (title struck through in the muted colour). A collection without
 // such a field adds nothing.
 //
 // The circle ticks the record off through the entry's form (`rowForm`): where
@@ -39,7 +39,7 @@ export interface EntryRoleParts {
   contextColumn: boolean
   /** The tile of the record's context; `null` for a record without one. */
   context: ReactNode
-  /** The record is done: the title is struck through and the entry faded. */
+  /** The record is done: the title is struck through in the muted colour, its date quiet. */
   done: boolean
 }
 

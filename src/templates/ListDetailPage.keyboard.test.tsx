@@ -135,6 +135,7 @@ describe('ListDetailPage keyboard', () => {
   it('asks the leave guards before J leaves an entry with changes', async () => {
     const submit = vi.fn()
     const {user} = setup({defaultOpenId: 'A', detail: ticket => <ExplicitDetail ticket={ticket} submit={submit} />})
+    await user.click(await screen.findByRole('button', {name: /^Edit Title/}))
     const title = await screen.findByRole('textbox', {name: 'Title'})
     await user.clear(title)
     await user.type(title, 'Changed')

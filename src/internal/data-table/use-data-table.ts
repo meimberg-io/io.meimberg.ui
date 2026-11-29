@@ -12,6 +12,7 @@ import {
   buildServerGroups,
   flattenItems,
   markAlwaysGroups,
+  openRowsOf,
   rowItems,
   withAlwaysGroups,
   withGroupSummaries,
@@ -222,10 +223,10 @@ export function useDataTable<Row extends object>(props: DataTableProps<Row>, min
       const arrived = props.groups === undefined && props.moreRows === true ? withPartialLastGroup(built, sortedRows) : built
       return withAlwaysGroups(arrived, groupField, alwaysGroups, aggregateFieldList, {collator, direction: groupDirection, order})
     }
-    const own = buildClientGroups(sortedRows, groupField, aggregateFieldList, {collator, direction: groupDirection, today, weekStartsOn, timeZone})
+    const own = buildClientGroups(sortedRows, groupField, aggregateFieldList, {collator, direction: groupDirection, today, weekStartsOn, timeZone, counted: openRowsOf(allFields)})
     const always = withAlwaysGroups(own, groupField, alwaysGroups, aggregateFieldList, {collator, direction: groupDirection, order: 'sorted'})
     return props.groups === undefined ? always : withGroupSummaries(always, props.groups)
-  }, [groupField, mode, sortedRows, props.groups, props.moreRows, alwaysGroups, aggregateFieldList, collator, groupDirection, today, weekStartsOn, timeZone])
+  }, [groupField, mode, sortedRows, props.groups, props.moreRows, alwaysGroups, aggregateFieldList, collator, groupDirection, today, weekStartsOn, timeZone, allFields])
 
   const collapsedSet = useMemo(() => new Set(collapsed), [collapsed])
   const hints = props.groupEmpty !== undefined

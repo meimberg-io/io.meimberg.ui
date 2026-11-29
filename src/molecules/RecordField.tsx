@@ -795,7 +795,14 @@ function ReadValue({field, value, record, placement, today, framed = false}: Val
   if (field.type === 'richText') {
     return (
       <Suspense fallback={<Skeleton className="h-16 w-full rounded-md" />}>
-        <RichTextField value={typeof value === 'string' ? value : ''} onChange={() => {}} readOnly placeholder={placement.placeholder} />
+        <RichTextField
+          value={typeof value === 'string' ? value : ''}
+          onChange={() => {}}
+          readOnly
+          placeholder={placement.placeholder}
+          // Only among open inputs does a text that reads keep the surface of a field; elsewhere it is text.
+          className={framed ? undefined : 'border-0 bg-transparent px-0 py-0'}
+        />
       </Suspense>
     )
   }

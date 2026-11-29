@@ -609,7 +609,6 @@ function Entry<Row>({
           emphasisClass,
           ITEM_FOCUS,
           (onRowOpen || linked) && 'cursor-pointer',
-          done && 'opacity-55',
           busy && 'opacity-60',
           'data-[dragging]:opacity-50',
         )}
@@ -640,7 +639,6 @@ function Entry<Row>({
           'group @container/entry relative flex min-h-row items-center gap-3 border-b px-cell-x py-1.5 hover:bg-surface-2 data-[selected]:bg-surface-2 data-[current]:bg-surface-3',
           ITEM_FOCUS,
           (onRowOpen || linked) && 'cursor-pointer',
-          done && 'opacity-55',
           busy && 'opacity-60',
           'data-[dragging]:opacity-50',
         )}

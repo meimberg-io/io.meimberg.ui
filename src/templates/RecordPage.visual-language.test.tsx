@@ -13,6 +13,7 @@ interface Task {
   id: string
   title: string
   note: string
+  body: string
   priority: string | null
   done: boolean
   due: string | null
@@ -26,6 +27,7 @@ type TaskValues = Omit<Task, 'id'>
 const fields = defineFields<Task>([
   {id: 'title', label: 'Title', type: 'text', editable: true},
   {id: 'note', label: 'Note', type: 'text', editable: true},
+  {id: 'body', label: 'Body', type: 'richText', editable: true},
   {
     id: 'priority',
     label: 'Priority',
@@ -57,6 +59,7 @@ const task: Task = {
   id: 'T-1',
   title: 'Prepare the offer',
   note: 'Two variants',
+  body: 'Scope from the **workshop**.',
   priority: 'urgent',
   done: false,
   due: '2026-11-27',
@@ -91,7 +94,7 @@ function Harness({save, withRoles = true}: HarnessProps) {
         {kind: 'field', name: 'area', readOnly: true},
         {kind: 'origin', label: 'Mail', icon: Mail, reference: 'M-12'},
       ]}
-      sections={[{id: 'details', title: 'Details', fields: ['note']}]}
+      sections={[{id: 'details', title: 'Details', fields: ['note', 'body']}]}
       properties={{fields: ['priority', 'due', 'estimate', 'area', 'tags']}}
       history={{entries: [{id: 'h1', kind: 'event', at: '2026-11-27T08:00:00+01:00', text: 'Created from a mail', icon: Mail}], timeZone: 'Europe/Berlin', now: () => TODAY}}
     />
@@ -117,6 +120,27 @@ describe('RecordPage in the visual language', () => {
         expect(heading).toHaveClass('body', 'font-semibold')
         expect(heading.closest('.shadow-card')).toHaveClass('rounded-lg', 'border', 'bg-card')
       }
+    })
+  })
+
+  describe('formatted text in a section', () => {
+    it('reads as text without frame and toolbar in a form that saves explicitly, and opens the editor on a click', async () => {
+      const user = userEvent.setup()
+      render(<Harness save={explicit()} />)
+      const text = await screen.findByText('workshop')
+      const field = text.closest<HTMLElement>('[data-slot="rich-text-field"]')!
+      expect(field).toHaveAttribute('data-mode', 'read')
+      expect(field).not.toHaveClass('border-[1.5px]')
+      expect(screen.queryByRole('button', {name: /^Bold/})).toBeNull()
+      await user.click(text)
+      expect(document.querySelector('[data-slot="rich-text-field"]')).toHaveAttribute('data-mode', 'editing')
+    })
+
+    it('shows its edit button on hover and with the focus only', async () => {
+      render(<Harness save={explicit()} />)
+      await screen.findByText('workshop')
+      const edit = document.querySelector<HTMLElement>('[data-slot="rich-text-field"] button')!
+      expect(edit).toHaveClass('opacity-0', 'group-hover/rich:opacity-100', 'focus-visible:opacity-100')
     })
   })
 

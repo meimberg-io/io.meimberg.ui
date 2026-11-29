@@ -63,7 +63,7 @@ describe('Auftragsliste', () => {
     render(<Auftragsliste />)
     const sums = document.querySelector<HTMLElement>('tfoot')!
     expect(sums).toHaveTextContent(euro(sum(mine, order => order.value)))
-    expect(sums).toHaveTextContent(formatDuration(sum(mine, order => order.hoursBooked), {locale: 'de-DE'}))
+    expect(sums).toHaveTextContent(formatDuration(sum(mine, order => order.hoursBooked), {locale: 'de-DE', display: 'units'}))
     expect(sums).toHaveTextContent(percent(productivityOf(mine)!))
     expect(document.querySelector('[data-slot="list-footer"]')).not.toHaveTextContent(euro(sum(mine, order => order.value)))
 
@@ -143,7 +143,7 @@ describe('Auftragsliste', () => {
     expect(cell(rowOf(unbooked), 'hoursBooked')).toBeEmptyDOMElement()
     const booked = orders.find(order => order.hoursBooked > 0)!
     expect(cell(rowOf(booked), 'hoursBooked')).toHaveTextContent(formatDuration(booked.hoursBooked, {locale: 'de-DE'}))
-    expect(document.querySelector('tfoot')).toHaveTextContent(formatDuration(sum(orders, order => order.hoursBooked), {locale: 'de-DE'}))
+    expect(document.querySelector('tfoot')).toHaveTextContent(formatDuration(sum(orders, order => order.hoursBooked), {locale: 'de-DE', display: 'units'}))
   })
 
   it('tints the column of the hours left', () => {

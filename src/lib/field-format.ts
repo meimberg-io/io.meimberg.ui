@@ -247,9 +247,13 @@ export function formatFieldText<Row>(field: FieldDefinition<Row>, value: unknown
   return String(value)
 }
 
-/** An aggregate as the table shows it: formatted like the field, a count as an integer. */
+/**
+ * An aggregate as a group head, a footer or a summary row shows it: formatted like the field, a count as an integer,
+ * a duration with its units named ("5 hr 30 min") unless the field or the view sets its display.
+ */
 export function formatFieldAggregate<Row>(field: FieldDefinition<Row>, value: number | null | undefined, options: FieldFormatOptions): string {
   if (value == null) return EMPTY_VALUE
   if (isNumericField(field) && field.aggregate === 'count') return formatNumber(value, {locale: options.locale})
+  if (field.type === 'duration') return formatNumeric(field, value, {...options, durationDisplay: options.durationDisplay ?? field.display ?? 'units'})
   return formatNumeric(field, value, options)
 }

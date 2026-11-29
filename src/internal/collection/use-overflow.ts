@@ -14,7 +14,7 @@
 // and only what does not fit there is hidden. The kept parts inside the list
 // then count as the end of the flow. An item may hold an element marked
 // `data-overflow-parts` whose children break into lines; wider than a row, the
-// item takes whole rows.
+// item takes whole rows; an item marked `data-overflow-whole` never breaks, whatever parts it holds.
 //
 // Without layout (server render, jsdom) every item stays visible.
 
@@ -79,7 +79,7 @@ export function useOverflow<T extends HTMLElement>({count, signature, pinned, mo
     const items = container.querySelectorAll<HTMLElement>('[data-overflow-item]')
     for (const item of items) {
       const index = Number(item.dataset.overflowItem)
-      const parts = rows > 1 ? item.querySelector<HTMLElement>('[data-overflow-parts]') : null
+      const parts = rows > 1 && !item.hasAttribute('data-overflow-whole') ? item.querySelector<HTMLElement>('[data-overflow-parts]') : null
       if (parts === null) {
         store.widths.set(index, item.getBoundingClientRect().width)
         continue

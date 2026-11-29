@@ -4,7 +4,7 @@ validity: living
 
 # Konzept: `@meimberg/ui` v4
 
-Stand 29.11.2026. Alle zehn Entscheidungen sind getroffen. Ausgangspunkt ist v3.2.0 mit grünem Gate, 419 Tests und 262 Stories.
+Stand 30.11.2026. Alle elf Entscheidungen sind getroffen. Ausgangspunkt ist v3.2.0 mit grünem Gate, 419 Tests und 262 Stories.
 
 **Ziel:** v4 setzt den [Pattern-Katalog](patterns/katalog.md) um. Eine Maske wird danach zugeordnet und mit Feldern, Daten und Aktionen gefüllt. Filtern, Gruppieren, Auswählen, Ansichten speichern und Tastaturbedienung liegen in der Bibliothek und nicht mehr in der Anwendung.
 
@@ -32,6 +32,7 @@ Jede Entscheidung hat eine Kennung. Sie bleibt nach der Antwort mit dem Vermerk 
 | `E-08` | Wer bestimmt die Form der Einträge in Leisten und Reihen? | Der Behälter | entschieden am 29.11.2026 |
 | `E-09` | Wann laufen Bildabgleich, Push und CI? | Push, CI und Tag einmal mit dem Release; Bildabgleich auf Anforderung | entschieden am 29.11.2026 |
 | `E-10` | Bekommt v4.0.0 einen Gestaltungsschliff? | Ja, als eigene Scheibe vor dem Release | Nach v4.0.0, direkt im Standard-Theme, als eigene Scheibe |
+| `E-11` | Welche Bildsprache tragen die Bausteine? | Die Richtung der Gestaltungstafel: Formgrammatik, eine Druckskala für Priorität und Fälligkeit, Kontext als Kachel | entschieden am 29.11.2026: wie auf der Tafel, Kontexte ohne Rot und Amber, Priorität in Worten |
 
 ### E-01 Übergang für Pulse
 
@@ -119,6 +120,19 @@ Die erste Fassung dieses Konzepts sah vor, dass ein Designer die Referenzmasken 
 ### E-10 Gestaltungsschliff
 
 Die Bibliothek ist mächtiger als v3, sieht aber aus wie vorher: eine saubere Standard-Oberfläche. Der Inhaber wünscht nach der Architektur einen Schliff über das Ganze: alles harmonisieren, Hintergrundgrafiken, etwas Glanz, Mikroanimationen, Gestaltungsprinzipien mit festen Verhältnissen der Schriftgrößen und dem goldenen Schnitt an geeigneten Stellen. **Entschieden am 29.11.2026:** v4.0.0 erscheint ohne Schliff, damit Pulse auf einen festen Stand umziehen kann. Der Schliff folgt danach direkt im Standard-Theme, nicht als zweites Theme daneben; es geht um das Aussehen, das jede Anwendung ohne eigenes Theme bekommt. Geplant als Scheibe `S-09`: erst das Gestaltungssystem mit Begründung, dann eine sichtbare Richtung an drei Beispielen zur Abnahme, dann Tokens, Bausteine, Beispiele und Demo-Theme.
+
+### E-11 Bildsprache
+
+**Entschieden** vom Inhaber am 29.11.2026 nach der Gestaltungstafel. Seit v4 entschied jeder Baustein selbst, wie er aussieht; Seiten wirkten gleich laut, man fand sich nicht zurecht. Die Bildsprache legt fest, welche Bedeutung welches Mittel trägt. Eine Anwendung sagt nur, was ein Feld bedeutet, das Aussehen leitet die Bibliothek überall gleich daraus ab. Die Übersicht steht im README unter „Bildsprache“ und im Storybook unter „01 Tokens/Bildsprache“.
+
+- **Vier Regeln.** Formgrammatik: ein Kreis ist eine Person oder etwas zum Abhaken, ein Quadrat ein Ort, zu dem etwas gehört, ein Zeichen auf leiser Fläche Art oder Herkunft, die Uhr die Zeit; eine Form trägt nie zwei Bedeutungen. Ein Kanal je Dimension: Priorität und Fälligkeit teilen die Druckskala aus vier Stufen, ein Kontext hat seine Kachel in einer von acht Farben. Lautstärke: der Normalfall ist leise, heute Fälliges ein Hinweis, Überfälliges die Ausnahme. Flächen: Abschnitte sind Karten auf getöntem Grund, in einer Karte gliedern nur Abstand und Haarlinien, einen Rahmen hat nur, was man gerade bearbeitet, gelesene Werte sind Text.
+- **Rollen an Feldern.** `priority` an einer Auswahl mit `pressure` je Option, `due` an einem Datum, `context` an einer Auswahl oder einem Verweis mit `tint`, `done` an Ja/Nein. Zeile, Zelle, Chip, Eigenschaft, Filter, Gruppenkopf und Kopf eines Datensatzes zeigen eine Rolle überall gleich.
+- **Neue Bausteine.** `ContextTile` und `EventMarker` (Particles), `PriorityCheck` und `DueLabel` (Atoms); Tokens der Druckskala und der Kontextfarben in Hell und Dunkel; die Eigenschaftenzeilen (`layout: 'property'`) für die Eigenschaftenspalte der Datensatzseite und das Detail neben der Liste.
+- **Zahlen.** Im einzelnen Feld linksbündig wie jede Eingabe, in Spalten rechtsbündig. Eine Dauer liest sich am Datensatz mit Einheiten („1 Std. 30 Min.“).
+- **Kontexte ohne Rot und Amber.** Rot und Amber bedeuten nur Handlungsdruck; der Typ `ContextTint` lässt keine andere Farbe zu.
+- **Priorität in Worten.** Dringend, Hoch, Normal, Niedrig statt P1 bis P4.
+
+Geliefert mit `S-09`.
 
 ## Schon entschieden
 
@@ -272,7 +286,7 @@ Die Ansichtsarten `AA-02 Zeilenliste` und `AA-03 Kartenraster` lesen dieselbe Sa
 | Spaltenwahl | Ein- und Ausblenden im Anzeige-Menü, Breite durch Ziehen am Spaltenrand |
 | Virtualisierung | Nur sichtbare Zeilen im DOM, auch mit Gruppen. Prüfgröße: 10.000 Zeilen. |
 | Bearbeiten in der Zelle | Nur bei Datensätzen, die je Feld speichern. Editor nach Feldtyp. Eingabe oder F2 öffnet, Escape verwirft, Tab springt weiter. Speichert je Feld, zeigt den Fehler an der Zelle. Felder mit Abhängigkeiten öffnen das Detail. |
-| Zahlen und Einheiten | Feste Formate für Zahl, Währung, Prozent, Dauer; rechtsbündig; Färbung nach Schwellen über die Töne |
+| Zahlen und Einheiten | Feste Formate für Zahl, Währung, Prozent, Dauer; in Spalten rechtsbündig, im einzelnen Feld außerhalb einer Spalte linksbündig (`E-11`); Färbung nach Schwellen über die Töne |
 | Zeilenaktionen | Eine direkte Aktion, weitere im Menü; dasselbe Menü als Kontextmenü |
 | Schmale Bildschirme | Karte je Zeile wie heute |
 | Leer, Laden, Fehler | Einheitlich in der Zone, auch beim Nachladen einer Seite vom Server |
@@ -293,7 +307,7 @@ Die Reihenfolge der Spalten legt die Ansicht fest. Umsortieren durch Ziehen komm
 | Seitentyp | Baustein | Inhalt |
 | --- | --- | --- |
 | `ST-02 Liste mit Detail` | Template `ListDetailPage` | Alle Zonen aus `ST-01`, dazu `DetailPanel` neben der Liste, schmal als Blatt. „Vollständig öffnen", Hinweis bei Mehrfachauswahl, Variante Abarbeiten mit Sprung zum nächsten Eintrag. |
-| `ST-03 Datensatzseite` | Template `RecordPage` | Datensatzkopf mit Kennung, Titel, Status, Aktionen und Blättern nach `R-15`. Hauptbereich in Abschnitten, ab dem achten in Tabs nach `R-16`. Eigenschaftenspalte, schmal unter dem Hauptbereich. Verlauf mit Mitteilungen und Änderungen. Aktion mit Eingabe nach `R-18`. |
+| `ST-03 Datensatzseite` | Template `RecordPage` | Datensatzkopf mit Kennung, Titel, Status, Aktionen und Blättern nach `R-15`. Hauptbereich in Abschnitten, ab dem achten in Tabs nach `R-16`. Eigenschaftenspalte, schmal unter dem Hauptbereich. Verlauf mit Notizen und Änderungen. Aktion mit Eingabe nach `R-18`. |
 | `ST-04 Formular` | Template `FormPage`, Organism `FormDialog` | Abschnitte, Fuß mit Speichern und Abbrechen, Abfrage bei ungespeicherten Änderungen, Fehlerübersicht mit Sprung zum Feld. |
 
 **Speichern nach `R-17`.** `RecordPage` und `DetailPanel` kennen zwei Arten; die Anwendung legt je Datensatz eine fest.
@@ -348,11 +362,11 @@ Stubs der Komponenten gibt es nicht: Der Story-Check verlangt zu jeder `.tsx` in
 | `FileField` | Atom | Dateien mit Liste, Entfernen, Hinzufügen und Ablegen; Hochladen über die Anwendung (Lücke 38). |
 | `TagInput` | Atom | Schlagwörter mit Vorschlägen und neuen Werten (Lücke 39). |
 | `RecordField` | Molecule | Ein Feld aus seiner Definition mit Beschriftung, Wert oder Eingabe, Fehler, Speicherzustand und Aktionen am Rand. |
-| `RecordFields` | Molecule | Mehrere Felder in einer Anordnung: untereinander, Beschriftung daneben oder als Eigenschaftenzeile aus Chips (Lücke 41). |
+| `RecordFields` | Molecule | Mehrere Felder in einer Anordnung: untereinander, Beschriftung daneben, als Zeilen einer Eigenschaftenspalte (`E-11`) oder als Eigenschaftenzeile aus Chips (Lücke 41). |
 | `RecordRows` | Organism | Bearbeitbare Kind-Zeilen an einem Feld des Formulars, mit Summen im Fuß. |
 | `actionInput` | Funktion | Macht aus Feldern, Schema und `submit` die Eingabe einer Aktion (`R-18`). |
 | `ActionInputDialog`, `ActionInputForm` | Organisms | Die Eingabe einer Aktion als Dialog und angeheftet als Abschnitt. |
-| `RecordHistory` | Organism | Verlauf nach Tagen, Filter Alles, Mitteilungen, Änderungen, optional mit Eingabe einer Mitteilung. |
+| `RecordHistory` | Organism | Verlauf nach Tagen, Filter Alles, Notizen, Änderungen, optional mit Eingabe einer Notiz. |
 | `RecordPage` | Template | `ST-03` mit allen Zonen und beiden Speicherweisen. |
 | `FormPage` | Template | `ST-04` als Seite. |
 | `FormDialog` mit `form` | Organism, erweitert | `ST-04` als Dialog mit Formularzustand. |
@@ -394,7 +408,7 @@ Pakete derselben Welle laufen parallel und berühren keine gemeinsame Datei. Jed
 | `B` Eingaben | 1 | – | `src/molecules/FieldInput.tsx`, `RichTextField.tsx`, `src/atoms/FileField.tsx`, `TagInput.tsx`, Unterpfad in `package.json` | Jeder Feldtyp findet seine Eingabe; `onCommit` an den richtigen Stellen; Form `chip`; `optionsFor`; zu große Datei; neues Schlagwort; Tastatur |
 | `C` Neue Feldtypen in der Liste | 1 | – | `src/lib/field-format.ts`, `collection-filter.ts`, `collection-describe.ts`, `collection-rows.ts`, `collection-state.ts`, `src/internal/data-table/cells.tsx`, `cell-format.ts`, `src/internal/collection/FilterEditor.tsx` | `richText` als Klartext in Zelle, Suche und Filter; `files` als Anzahl und Name, Filter leer und nicht leer; `optionsFor` im abhängigen Filter (`R-04`) |
 | `D` Felder am Datensatz und Vorgänge | 2 | A, B | `src/molecules/RecordField.tsx`, `RecordFields.tsx`, `src/organisms/RecordRows.tsx`, `ActionInputDialog.tsx`, `ActionInputForm.tsx`, `src/hooks/action-input-context.tsx`, `src/molecules/ActionButton.tsx`, `ActionMenu.tsx`, `src/templates/Page.tsx` | Ruhige und offene Form, Aktionen am Rand, gesperrtes und geleertes Feld, Kind-Zeilen anlegen, ändern, löschen mit Summen in beiden Speicherweisen, Aktion mit Eingabe aus Kopf und Menü |
-| `H` Verlauf | 2 | B | `src/organisms/RecordHistory.tsx` | Tage in einer Zeitzone, Filter, Änderung mit formatierten Werten, Mitteilung senden mit Fehler, Nachladen |
+| `H` Verlauf | 2 | B | `src/organisms/RecordHistory.tsx` | Tage in einer Zeitzone, Filter, Änderung mit formatierten Werten, Notiz senden mit Fehler, Nachladen |
 | `F` Datensatzseite | 3 | D, H | `src/templates/RecordPage.tsx` | Alle Zonen, schmal; Tabs ab dem achten Abschnitt; Sprung aus der Übersicht in einen Tab; Blättern; beide Speicherweisen; Story mit Tabs |
 | `G` Formularseite und Dialog | 3 | D | `src/templates/FormPage.tsx`, `src/organisms/FormDialog.tsx` | Fehlerübersicht, Abbrechen mit Abfrage, Escape und Klick daneben mit Abfrage, Fuß bleibt sichtbar |
 | `I` Liste mit Detail | 3 | D | `src/templates/ListDetailPage.tsx`, `ListPage.tsx`, `src/organisms/DetailPanel.tsx`, `src/hooks/list-detail-context.tsx` | Öffnen, Schließen, Blatt schmal, Hinweis bei Mehrfachauswahl, vollständig öffnen, Abarbeiten mit Sprung |
@@ -586,7 +600,7 @@ Die vier Masken aus der Entscheidung sind Ticketliste, Ticket, Auftragsliste und
 | `S-05` | Bedienung | Command-Palette, feste Kürzel der Seitentypen, Listen ohne Maus, Kürzel-Übersicht. | Jedes Beispiel wird in einem Playwright-Test einmal vollständig ohne Maus bedient: filtern, auswählen, Sammelaktion, öffnen, blättern, Feld ändern. | geliefert am 29.11.2026; die Prüfung ohne Maus folgt |
 | `S-07` | Behälter bestimmen Form | Regel aus `E-08`: Schnellfilter ohne Operator, Vorgabe angehefteter Filter, Chip-Familie, Anatomie der Kachel, Rich Text lesend in eigener Fläche, Aktionszonen nur aus Aktionen, Lint-Regeln. | Stories je Behälter mit allen Eintragsarten; Test, dass eine Eingabe der Anwendung die Form des Behälters bekommt. | geliefert am 29.11.2026: Schnellfilter ohne Operator mit Überlauf „Weitere Filter“ und Vorgabe an der Sammlung, Chip-Familie mit Tags als Chip-Feld, Rich Text lesend in eigener Fläche, Feldformen in einer Reihe, Anatomie von Kachel und Zeile, Aktionszonen nur aus Aktionen mit `Action.confirm`, Dialog-Stufen, Kopfleiste als Zone, zwei Lint-Regeln. Dazu geliefert: Meta-Reihe `MetaRow` für Zeile, Kachel und Köpfe (Audit A-13), Zeichen im Gruppenkopf (A-06), `KpiTile href` und `SelectableTile href` (A-22), `Dashlet` (A-48), `InfoBanner.actions` als `Action[]`, Zielauswahl in Gruppen (`reference` mit `groups`, `TargetPicker`), `SingleCardPage` mit `NotFoundState`, `NoAccessState` und `RouteErrorState standalone`, HTML im `MarkdownRenderer` mit gedämpfter Typografie, `loading` und `collapsed` am Platz; Lücken 147–156. |
 | `S-08` | Ebenen | Umsortierung nach `E-07`, Tokens geteilt in Brand und System, Story-Titel, `check-stories`, Changeset major. | `make check` ohne geändertes Verhalten. | geliefert am 29.11.2026: Ebenen Tokens und Layout, neue Particles `BadgeDot` und `Spinner`, 131 Dateien verschoben, `ItemActionsMenu`, `DetailField`, `DetailDialogWrapper` und `DashboardCard` entfernt, Storybook von „01 Tokens“ bis „08 Beispiele“, Unterpfade `atoms/icons` und `molecules/rich-text-field` gebrochen; Zuordnung unter „Zuordnung alt nach neu“. |
-| `S-09` | Gestaltung | Schliff nach `E-10`. | Abnahme der Richtung durch den Inhaber vor der Übertragung. | nach v4.0.0 |
+| `S-09` | Gestaltung | Schliff nach `E-10` als Bildsprache nach `E-11`: Tokens der Druckskala und der Kontextfarben, Rollen an Feldern, vier neue Bausteine, Listen und Werkzeugleiste, Datensatzseite, Eigenschaftenzeilen. | Abnahme der Richtung durch den Inhaber vor der Übertragung (Gestaltungstafel, abgenommen am 29.11.2026). | geliefert am 30.11.2026: Bildsprache in Grundlagen, Listen und Datensatz; Bildabgleich nach `E-09` steht aus |
 | `S-06` | Durchsetzung und Release | Restliche Lint-Regeln mit der Probe an Pulse. Feinschliff an den Referenzmasken. README für v4, Migrationsdokument für Pulse mit der Abdeckung je Maske, Katalog mit aktuellem Stand. v4.0.0 nach dem Release-Ablauf. | Die Beispiele unter `/next/` als Grundlage für die Abnahme durch den Inhaber. Lint-Lauf über Pulse dokumentiert. | geliefert am 29.11.2026 als v4.0.0: `no-raw-tone-text`, Zonenregeln auch für Titel und Kennungen, Migrationsdokument mit Abdeckung je Maske, Lauf über Pulse unter „Durchsetzung“, offene axe-Funde behoben |
 
 **Reihenfolge:** `S-01` zuerst, weil die Screenshot-Vergleiche jede spätere Scheibe absichern. `S-02` vor `S-03`, weil die Liste Tabelle und Felder braucht. `S-04` nach `S-03`, weil Detail und Kind-Sammlung auf der Liste aufsetzen.

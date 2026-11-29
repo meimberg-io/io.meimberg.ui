@@ -302,7 +302,7 @@ describe('ListPage', () => {
 
     it('formats the sums by the display option of the view, in the table and in the footer', () => {
       const {collection} = setup()
-      expect(within(document.querySelector<HTMLElement>('tfoot')!).getByText('4:45')).toBeInTheDocument()
+      expect(within(document.querySelector<HTMLElement>('tfoot')!).getByText('4 hr 45 min')).toBeInTheDocument()
       act(() => collection().setDisplay('duration', 'decimal'))
       expect(within(document.querySelector<HTMLElement>('tfoot')!).getByText('4.75')).toBeInTheDocument()
       act(() => collection().setViewType('list'))

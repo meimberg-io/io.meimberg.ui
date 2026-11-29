@@ -366,7 +366,7 @@ describe('grouping and totals', () => {
     const done = groupRows[2]!
     expect(within(done).getByText('2')).toBeInTheDocument()
     expect(done).toHaveTextContent('€500.00')
-    expect(done).toHaveTextContent('2:30')
+    expect(done).toHaveTextContent('2 hr 30 min')
   })
 
   // The column of the grouping field is hidden by default; the test sorts through its header, so it keeps the column.

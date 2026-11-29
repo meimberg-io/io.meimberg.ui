@@ -7,7 +7,7 @@
 
 import type {CollectionDefaults, CollectionView, FilterCondition} from '../../collection'
 
-// The order of the toolbar: what does not fit in its row moves into "Weitere Filter", from the end.
+// The order of the toolbar: grouped, the filters may take two rows; what does not fit there moves into "Weitere Filter", from the end.
 const PINNED = ['context', 'due', 'priority', 'done']
 
 export const taskDefaults: CollectionDefaults = {

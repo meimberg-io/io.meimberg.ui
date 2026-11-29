@@ -32,6 +32,7 @@ import {
   buildServerGroups,
   getGroupKey,
   markAlwaysGroups,
+  openRowsOf,
   withAlwaysGroups,
   withGroupSummaries,
   withPartialLastGroup,
@@ -211,7 +212,7 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
     let models: GroupModel<Row>[]
     if (mode !== 'server') {
       const own = withAlwaysGroups(
-        buildClientGroups(sorted, groupField, withAggregate, {collator, direction, today, weekStartsOn, timeZone}),
+        buildClientGroups(sorted, groupField, withAggregate, {collator, direction, today, weekStartsOn, timeZone, counted: openRowsOf(fields)}),
         groupField,
         alwaysGroups,
         withAggregate,

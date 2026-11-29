@@ -55,7 +55,9 @@ describe('formatFieldAggregate', () => {
   it('formats a sum like the field, a count as a number, and the result of a function like the field', () => {
     expect(formatFieldAggregate(field('price'), 300, {locale: 'en-US'})).toBe('€300.00')
     expect(formatFieldAggregate(field('count'), 3, {locale: 'en-US'})).toBe('3')
-    expect(formatFieldAggregate(field('time'), 90, {locale: 'en-US'})).toBe('1:30')
+    expect(formatFieldAggregate(field('time'), 90, {locale: 'en-US'})).toBe('1 hr 30 min')
+    // The field's or the view's display wins over the named units.
+    expect(formatFieldAggregate(field('time'), 90, {locale: 'en-US', durationDisplay: 'hm'})).toBe('1:30')
     expect(formatFieldAggregate(field('price'), null, {locale: 'en-US'})).toBe(EMPTY_VALUE)
   })
 })

@@ -68,7 +68,7 @@ describe('Ticketliste', () => {
   it('shows the sums of the list under their columns', () => {
     render(<Ticketliste />)
     const sums = document.querySelector<HTMLElement>('tfoot')!
-    const total = (value: (ticket: Ticket) => number) => formatDuration(mineOpen.reduce((sum, ticket) => sum + value(ticket), 0), {locale: 'de-DE'})
+    const total = (value: (ticket: Ticket) => number) => formatDuration(mineOpen.reduce((sum, ticket) => sum + value(ticket), 0), {locale: 'de-DE', display: 'units'})
     expect(sums).toHaveTextContent(total(ticket => ticket.booked))
     expect(sums).toHaveTextContent(total(openEffort))
   })

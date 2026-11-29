@@ -9,8 +9,9 @@
 // `edit` stands open; `onCommit` runs when the focus leaves the editor with
 // its toolbar and popovers. Where the text reads (`read`, `readOnly`) it stands
 // as text: `readOnly` on a surface of its own with the border of a field, so two
-// such fields never run into each other, `read` without a frame, only the edit
-// button at its head; its headings read at most at the size of the body text,
+// such fields never run into each other, `read` without a frame and toolbar; a
+// click on the text or the edit button, which shows on hover and with the
+// focus, opens the editor; its headings read at most at the size of the body text,
 // below the labels and section titles around it. A long text reads in a
 // limited height with "Show more"; an empty one shows `placeholder`, else the
 // label `empty`, on the surface. `read` puts an edit button at the head of the
@@ -199,8 +200,16 @@ export function RichTextField({
 
   return (
     // The text reads as text: only an editable control has a frame, and the editor gets it once it opens.
-    <div data-slot="rich-text-field" data-mode="read" className={cn('flex min-w-0 items-start gap-2', className)}>
-      <div className="min-w-0 flex-1">
+    <div data-slot="rich-text-field" data-mode="read" className={cn('group/rich flex min-w-0 items-start gap-2', className)}>
+      <div
+        data-slot="rich-text-read"
+        className={cn('min-w-0 flex-1', !disabled && 'cursor-text')}
+        onClick={event => {
+          // A link or "Show more" in the text does its own work; a click anywhere else opens the editor.
+          if (disabled || (event.target instanceof Element && event.target.closest('a, button') !== null)) return
+          setEditing(true)
+        }}
+      >
         <LimitedText value={value} format={format} empty={placeholder ?? l.empty} maxHeight={maxHeight} labels={l} />
       </div>
       {!disabled && (
@@ -210,7 +219,7 @@ export function RichTextField({
           variant="ghost"
           size="xs"
           icon={EditIcon}
-          className="-my-0.5 shrink-0"
+          className="-my-0.5 shrink-0 opacity-0 transition-opacity group-hover/rich:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
           id={id ?? contextId}
           aria-describedby={ariaDescribedBy}
           aria-label={ariaLabel ? `${l.edit}: ${ariaLabel}` : undefined}

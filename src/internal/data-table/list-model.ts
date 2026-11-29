@@ -3,7 +3,7 @@
 // keyboard navigation work on this list.
 
 import {aggregateRows, getSortValue, groupKeyReader, groupRows, type GroupKeyOptions} from '../../lib/collection-rows'
-import {getFieldValue, type FieldDefinition} from '../../lib/fields'
+import {fieldRoleOf, getFieldValue, type FieldDefinition} from '../../lib/fields'
 import {compareGroupKeys, groupKeySortValue, groupKeysOf} from './group-key'
 import type {DataTableServerGroup} from './types'
 
@@ -79,9 +79,20 @@ export function aggregateFields<Row>(fields: readonly FieldDefinition<Row>[], ro
   return aggregateRows(rows, fields)
 }
 
-export interface ClientGroupOptions extends GroupKeyOptions {
+export interface ClientGroupOptions<Row = unknown> extends GroupKeyOptions {
   collator: Intl.Collator
   direction: 'asc' | 'desc'
+  /** The rows a group's count counts, e.g. the open ones (`openRowsOf`); default every row. */
+  counted?: (row: Row) => boolean
+}
+
+/**
+ * The rows a group head counts in a collection with a field `role: 'done'`: the open ones, since a done record asks
+ * for nothing. `undefined` without such a field: every row counts.
+ */
+export function openRowsOf<Row>(fields: readonly FieldDefinition<Row>[]): ((row: Row) => boolean) | undefined {
+  const done = fields.find(field => fieldRoleOf(field) === 'done')
+  return done === undefined ? undefined : row => getFieldValue(done, row) !== true
 }
 
 /**
@@ -95,7 +106,7 @@ export function buildClientGroups<Row>(
   rows: readonly Row[],
   field: FieldDefinition<Row>,
   aggregateFieldsOf: readonly FieldDefinition<Row>[],
-  {collator, direction, today, weekStartsOn, timeZone}: ClientGroupOptions,
+  {collator, direction, today, weekStartsOn, timeZone, counted}: ClientGroupOptions<Row>,
 ): GroupModel<Row>[] {
   const fields = [field, ...aggregateFieldsOf.filter(candidate => candidate.id !== field.id)]
   const groups = groupRows(rows, fields, field.id, {locale: collator.resolvedOptions().locale, direction, today, weekStartsOn, timeZone})
@@ -103,7 +114,7 @@ export function buildClientGroups<Row>(
   return groups.map(group => ({
     key: group.key,
     rows: group.rows,
-    count: group.count,
+    count: counted === undefined ? group.count : group.rows.filter(counted).length,
     aggregates: own ? group.aggregates : Object.fromEntries(Object.entries(group.aggregates).filter(([id]) => id !== field.id)),
   }))
 }

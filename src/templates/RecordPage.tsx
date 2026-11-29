@@ -49,7 +49,7 @@ import {
 import type {FieldValues} from 'react-hook-form'
 import {Button} from '../atoms/Button'
 import {IconButton} from '../atoms/IconButton'
-import {RecordFormProvider, recordFormShared, useRecordFormSections, type AnyRecordForm} from '../hooks/form-context'
+import {RecordFormProvider, recordFormShared, useRecordFormContext, useRecordFormSections, type AnyRecordForm} from '../hooks/form-context'
 import {useLinkComponent} from '../hooks/link-context'
 import {useRecordForm} from '../hooks/use-record-form'
 import {useLabels, useUiLocale} from '../i18n/context'
@@ -57,6 +57,7 @@ import {fillLabel} from '../internal/collection/labels'
 import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
 import type {FieldDefinition} from '../lib/fields'
+import {fieldPlacementOf, type FieldEntry} from '../lib/form'
 import {formatNumber} from '../lib/format'
 import {requestLeave} from '../lib/leave-guard'
 import {
@@ -64,6 +65,7 @@ import {
   sectionOfField,
   tabOfSection,
   type RecordBack,
+  type RecordFieldsSection,
   type RecordPaging,
   type RecordPagingTarget,
   type RecordSection,
@@ -790,6 +792,23 @@ function framesItself(content: ReactNode): boolean {
   return isValidElement<{framed?: boolean}>(content) && content.type === CollectionSection && content.props.framed === true
 }
 
+/**
+ * The fields of a section. Formatted text reads as text until it is edited, whatever the form's saving: its editor
+ * and toolbar stand only while the user writes. A presentation of the section or of the place wins.
+ */
+function SectionFields({section, fields}: {section: RecordFieldsSection; fields: readonly FieldEntry[]}) {
+  const form = useRecordFormContext()
+  const entries =
+    section.presentation !== undefined || form === null
+      ? fields
+      : fields.map(entry => {
+          const placement = fieldPlacementOf(entry)
+          const field = form.fields.find(candidate => candidate.id === placement.field)
+          return field?.type === 'richText' && placement.presentation === undefined ? {...placement, presentation: 'quiet' as const} : entry
+        })
+  return <RecordFields fields={entries} columns={section.columns} layout={section.layout} presentation={section.presentation} />
+}
+
 function SectionView({section, linkComponent}: {section: RecordSection; linkComponent: ActionLinkComponent | undefined}) {
   const width = SECTION_WIDTH[section.width ?? 'full']
   if (section.action !== undefined) {
@@ -802,7 +821,7 @@ function SectionView({section, linkComponent}: {section: RecordSection; linkComp
   if (section.fields !== undefined) {
     return (
       <SectionFrame section={section} width={width} linkComponent={linkComponent}>
-        <RecordFields fields={section.fields} columns={section.columns} layout={section.layout} presentation={section.presentation} />
+        <SectionFields section={section as RecordFieldsSection} fields={section.fields} />
         {section.content}
       </SectionFrame>
     )

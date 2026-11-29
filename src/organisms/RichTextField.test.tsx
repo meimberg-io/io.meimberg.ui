@@ -122,6 +122,17 @@ describe('RichTextField', () => {
   describe('where it reads', () => {
     const HEADINGS = '# Handover\n\nThe report is due.\n\n## Steps\n\nExport it.'
 
+    it('opens the editor on a click on the text, not on a link in it, and shows its edit button only on hover or focus', async () => {
+      const {user} = renderWithUi(<Controlled initial={'See the [plan](https://example.com) first.'} mode="read" />)
+      const field = () => document.querySelector<HTMLElement>('[data-slot="rich-text-field"]')!
+      expect(screen.getByRole('button', {name: 'Edit: Description'})).toHaveClass('opacity-0', 'group-hover/rich:opacity-100', 'focus-visible:opacity-100')
+      screen.getByRole('link', {name: 'plan'}).addEventListener('click', event => event.preventDefault())
+      await user.click(screen.getByRole('link', {name: 'plan'}))
+      expect(field()).toHaveAttribute('data-mode', 'read')
+      await user.click(screen.getByText(/first/))
+      expect(field()).toHaveAttribute('data-mode', 'editing')
+    })
+
     it('reads as text without a frame, the edit button at its head', () => {
       renderWithUi(<Controlled initial={HEADINGS} mode="read" />)
       const surface = document.querySelector<HTMLElement>('[data-slot="rich-text-field"]')!
