@@ -35,6 +35,6 @@ export function taskRow(task: Task): RowParts {
     ),
     description: task.description === '' ? undefined : <Description task={task} />,
     // A fixed width in a wide row, so the lists of all rows stand in a column.
-    meta: [list !== undefined && {kind: 'text', text: list.label, width: 'md', align: 'end'}],
+    meta: [list !== undefined && {kind: 'text', text: list.label, icon: list.icon, width: 'md', align: 'end'}],
   }
 }

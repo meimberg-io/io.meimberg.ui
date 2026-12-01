@@ -5,7 +5,8 @@
 // with, the date reads as a due date, the area is a tile, and "done" ticks the
 // circle.
 
-import {defineFields, type FieldOption} from '../../collection'
+import {defineFields, type FieldOption, type FieldReferenceGroup} from '../../collection'
+import {Building2, Calculator, FileText, Globe, GraduationCap, Tent, UserPlus, Wrench} from '../../particles/icons'
 import {contextField, type ContextId} from '../contexts'
 
 export type TaskPriority = 'p1' | 'p2' | 'p3' | 'p4'
@@ -37,15 +38,16 @@ export interface TaskList extends FieldOption {
   context: ContextId
 }
 
+/** The lists, each with the icon the filter, the input and the meta of a row show. */
 export const LISTS: TaskList[] = [
-  {value: 'relaunch', label: 'Relaunch Website', context: 'clients'},
-  {value: 'maintenance', label: 'Wartung', context: 'clients'},
-  {value: 'offers', label: 'Angebote', context: 'sales'},
-  {value: 'fair', label: 'Herbstmesse', context: 'sales'},
-  {value: 'accounting', label: 'Buchhaltung', context: 'office'},
-  {value: 'premises', label: 'Büro', context: 'office'},
-  {value: 'hiring', label: 'Bewerbungen', context: 'team'},
-  {value: 'training', label: 'Weiterbildung', context: 'team'},
+  {value: 'relaunch', label: 'Relaunch Website', context: 'clients', icon: Globe},
+  {value: 'maintenance', label: 'Wartung', context: 'clients', icon: Wrench},
+  {value: 'offers', label: 'Angebote', context: 'sales', icon: FileText},
+  {value: 'fair', label: 'Herbstmesse', context: 'sales', icon: Tent},
+  {value: 'accounting', label: 'Buchhaltung', context: 'office', icon: Calculator},
+  {value: 'premises', label: 'Büro', context: 'office', icon: Building2},
+  {value: 'hiring', label: 'Bewerbungen', context: 'team', icon: UserPlus},
+  {value: 'training', label: 'Weiterbildung', context: 'team', icon: GraduationCap},
 ]
 
 export interface TaskGoal extends FieldOption {
@@ -63,7 +65,7 @@ export const GOALS: TaskGoal[] = [
   {value: 'skills', label: 'Weiterbildung stärken', context: 'team'},
 ]
 
-const optionOf = ({value, label}: FieldOption): FieldOption => ({value, label})
+const optionOf = ({value, label, icon}: FieldOption): FieldOption => ({value, label, ...(icon ? {icon} : {})})
 
 /** The priorities in words, each on its level of the pressure scale. */
 export const PRIORITY_OPTIONS: FieldOption[] = [
@@ -73,12 +75,18 @@ export const PRIORITY_OPTIONS: FieldOption[] = [
   {value: 'p4', label: 'Niedrig', pressure: 4},
 ]
 
-/** The tags of the tasks; each has the colour of its place in the vocabulary. */
+/** The vocabularies of the tags, in their order: every list of tags stands under their heads. */
+export const TAG_GROUPS: FieldReferenceGroup[] = [
+  {id: 'channel', label: 'Weg'},
+  {id: 'marker', label: 'Markierung'},
+]
+
+/** The tags of the tasks; each reads in the tint of its vocabulary and stands under it. */
 export const TAG_OPTIONS: FieldOption[] = [
-  {value: 'call', label: 'Anruf', tint: 'sky'},
-  {value: 'mail', label: 'E-Mail', tint: 'violet'},
-  {value: 'onsite', label: 'Vor Ort', tint: 'olive'},
-  {value: 'quick', label: 'Kurz', tint: 'sand'},
+  {value: 'call', label: 'Anruf', tint: 'sky', group: 'channel'},
+  {value: 'mail', label: 'E-Mail', tint: 'sky', group: 'channel'},
+  {value: 'onsite', label: 'Vor Ort', tint: 'sky', group: 'channel'},
+  {value: 'quick', label: 'Kurz', tint: 'sand', group: 'marker'},
 ]
 
 export const taskFields = defineFields<Task>([
@@ -95,29 +103,37 @@ export const taskFields = defineFields<Task>([
     dependsOn: 'context',
     optionsFor: ({context}) => GOALS.filter(goal => goal.context === context).map(optionOf),
   },
-  {id: 'list', label: 'Bucket', type: 'select', options: LISTS.map(optionOf)},
+  // A task stands in one list: the filter chooses one of them.
+  {id: 'list', label: 'Bucket', type: 'select', options: LISTS.map(optionOf), maxValues: 1},
   {id: 'priority', label: 'Priorität', type: 'select', role: 'priority', options: PRIORITY_OPTIONS},
   {
     id: 'due',
-    label: 'Termin',
+    label: 'Fälligkeit',
     type: 'date',
     role: 'due',
+    filterChips: ['overdue', 'today'],
     // Groups as overdue, today, this week, next week, later and without a date.
     groupBy: 'due',
   },
   {id: 'effort', label: 'Aufwand', type: 'duration', aggregate: 'sum'},
   {id: 'waiting', label: 'Wartet', type: 'boolean', groupable: false},
-  // Derived, never stored: one toggle in the toolbar. Pressed, "Nur aktuell" leaves out what waits for somebody else.
-  {id: 'current', label: 'Nur aktuell', type: 'boolean', value: task => !task.waiting, filterValues: ['true'], sortable: false, groupable: false, column: false},
-  // One toggle in the toolbar: pressed, it shows the finished tasks. Editable, so the circle of a row ticks it off.
+  // Derived, never stored: the view "Aktuell" leaves out what waits for somebody else.
+  {id: 'current', label: 'Aktuell', type: 'boolean', value: task => !task.waiting, filterValues: ['true'], sortable: false, groupable: false, column: false},
+  // The shipped views fix it in their base filters, so its switch shows only under a view of the user that leaves it
+  // open. Editable, so the circle of a row ticks it off.
   {id: 'done', label: 'Erledigt', type: 'boolean', role: 'done', editable: true, groupable: false},
   {
     id: 'tags',
     label: 'Tags',
     type: 'multiSelect',
+    input: 'tags',
     options: TAG_OPTIONS,
+    groups: TAG_GROUPS,
+    sortable: false,
+    groupable: false,
     // A new tag is its own label, so it reads the same wherever the options do not hold it yet.
-    create: label => (label.trim() === '' ? null : {value: label.trim(), label: label.trim()}),
+    create: (label, group) => (label.trim() === '' ? null : {value: label.trim(), label: label.trim(), group: group ?? 'marker'}),
+    createIn: ['channel', 'marker'],
   },
   {id: 'note', label: 'Eigene Notiz', type: 'richText', sortable: false, filterable: false, searchable: true},
 ])

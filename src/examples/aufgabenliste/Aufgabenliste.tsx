@@ -2,7 +2,7 @@
 
 // Aufgabenliste — a list page (ST-01) with a comfortable row list (AA-02):
 // own rows grouped by how far their date is away, the quick choices
-// "Aktuell", "Heute", "Warten" and "Alle" as shipped views, one KPI tile per
+// "Aktuell", "Heute", "Warten", "Alle" and "Erledigt" as shipped views, one KPI tile per
 // area that sets the area filter, and creating and editing in a dialog. The
 // fields say what priority, due date, area and "done" mean; the list, the
 // group heads and the toolbar derive their look from that. A task is ticked
@@ -139,6 +139,8 @@ function AufgabenlistePage({options, dialog: initialDialog}: AufgabenlisteProps)
     <>
       <ListPage<Task>
         title="Aufgaben"
+        // The pinned quick filters reach every filter that matters here; no generic filter menu.
+        filterMenu={false}
         description={
           <>
             {open.length} offen ·{' '}

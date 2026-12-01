@@ -47,9 +47,9 @@ describe('Aufgabenliste', () => {
   it('opens with the view "Aktuell" as a comfortable row list, grouped by how far the date is away', () => {
     render(<Aufgabenliste />)
     expect(screen.getByRole('heading', {level: 1, name: 'Aufgaben'})).toBeInTheDocument()
-    const counts = [current, open.filter(task => dueWithin(task, 0)), open.filter(task => task.waiting), tasks].map(rows => rows.length)
+    const counts = [current, open.filter(task => dueWithin(task, 0)), open.filter(task => task.waiting), open, tasks.filter(task => task.done)].map(rows => rows.length)
     expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(
-      ['Aktuell', 'Heute', 'Warten', 'Alle'].map((label, index) => `${label}${counts[index]}, ${counts[index]} Zeilen`),
+      ['Aktuell', 'Heute', 'Warten', 'Alle', 'Erledigt'].map((label, index) => `${label}${counts[index]}, ${counts[index]} Zeilen`),
     )
     expect(viewTab('Aktuell')).toHaveAttribute('aria-selected', 'true')
     expect(listEntries()).toHaveLength(current.length)
@@ -67,17 +67,21 @@ describe('Aufgabenliste', () => {
     expect(header).toHaveTextContent(`${open.filter(task => dueWithin(task, -1)).length} überfällig`)
   })
 
-  it('keeps the secondary area closed while every condition is expressed by a control of the row', async () => {
+  it('keeps what a shipped view stands for out of the filter card: no pressed chip, no switch, the secondary area closed', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
     const secondary = document.querySelector<HTMLElement>('[data-slot="toolbar"] [data-slot="card-secondary"]')!
-    // "Done is false" is the off state of the switch "Erledigte", "Nur aktuell" is pressed, the date is pressed chips.
-    expect(secondary).toHaveAttribute('data-state', 'closed')
-    expect(within(toolbar().getByRole('group', {name: 'Umfang'})).getByRole('button', {name: /^Nur aktuell/})).toHaveAttribute('aria-pressed', 'true')
-    // A condition no control expresses reads as a sentence in the secondary area.
-    await user.click(viewTab('Warten'))
-    expect(secondary).toHaveAttribute('data-state', 'open')
-    expect(within(secondary).getByRole('group', {name: 'Aktive Filter'})).toHaveTextContent('Wartet ist Ja')
+    for (const view of ['Aktuell', 'Warten', 'Erledigt']) {
+      await user.click(viewTab(view))
+      expect(secondary).toHaveAttribute('data-state', 'closed')
+      expect(toolbar().queryByRole('group', {name: 'Umfang'})).toBeNull()
+      expect(toolbar().queryAllByRole('button', {pressed: true})).toEqual([])
+    }
+  })
+
+  it('offers no generic filter menu: the pinned quick filters reach every filter that matters', () => {
+    render(<Aufgabenliste />)
+    expect(toolbar().queryByRole('button', {name: /^Filter/})).toBeNull()
   })
 
   it('has the views with their numbers at the left and the grouping at the right, above the filter card', async () => {
@@ -87,8 +91,8 @@ describe('Aufgabenliste', () => {
     expect([...bar.children].map(part => part.getAttribute('data-slot'))).toEqual(['view-tabs', 'view-settings'])
     expect(bar.compareDocumentPosition(document.querySelector('[data-slot="toolbar"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const grouping = within(bar).getByRole('radiogroup', {name: 'Gruppierung'})
-    expect(within(grouping).getAllByRole('radio').map(radio => radio.getAttribute('aria-label'))).toEqual(['Keine', 'Pro Kontext', 'Pro Bucket', 'Pro Priorität', 'Pro Termin'])
-    expect(within(grouping).getByRole('radio', {name: 'Pro Termin'})).toHaveAttribute('aria-checked', 'true')
+    expect(within(grouping).getAllByRole('radio').map(radio => radio.getAttribute('aria-label'))).toEqual(['Keine', 'Pro Kontext', 'Pro Bucket', 'Pro Priorität', 'Pro Fälligkeit'])
+    expect(within(grouping).getByRole('radio', {name: 'Pro Fälligkeit'})).toHaveAttribute('aria-checked', 'true')
     await user.click(within(grouping).getByRole('radio', {name: 'Pro Priorität'}))
     expect(listGroupLabels()).toEqual(PRIORITY_OPTIONS.filter(option => current.some(task => task.priority === option.value)).map(option => option.label))
     await user.click(within(grouping).getByRole('radio', {name: 'Keine'}))
@@ -136,12 +140,15 @@ describe('Aufgabenliste', () => {
     expect(listEntries()).toHaveLength(waiting.length)
     expect(listGroupLabels()).toEqual(CONTEXTS.filter(context => waiting.some(task => task.context === context.value)).map(context => context.label))
 
-    // Every task, the finished ones struck through.
     await user.click(viewTab('Alle'))
-    expect(listEntries()).toHaveLength(tasks.length)
-    expect(listGroupLabels()).toEqual(dueGroups(tasks))
-    const finished = listEntries().filter(entry => entry.hasAttribute('data-done'))
+    expect(listEntries()).toHaveLength(open.length)
+    expect(listGroupLabels()).toEqual(dueGroups(open))
+
+    // The finished tasks, struck through.
+    await user.click(viewTab('Erledigt'))
+    const finished = listEntries()
     expect(finished).toHaveLength(tasks.filter(task => task.done).length)
+    expect(finished.every(entry => entry.hasAttribute('data-done'))).toBe(true)
     expect(finished[0]!.querySelector('[data-slot="row-title"]')).toHaveClass('line-through')
   })
 
@@ -179,43 +186,39 @@ describe('Aufgabenliste', () => {
     expect(listEntries()).toHaveLength(high.length)
   })
 
-  it('shows the date condition of a view as pressed chips: overdue and one period are one condition', async () => {
+  it('narrows the view through the due date chips "Überfällig" and "Heute", which together are one condition', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
-    const pressed = () => ['Überfällig', 'Heute', 'Diese Woche'].filter(label => chip('Termin', label).getAttribute('aria-pressed') === 'true')
-    expect(pressed()).toEqual(['Überfällig', 'Diese Woche'])
-
-    await user.click(viewTab('Heute'))
-    expect(pressed()).toEqual(['Überfällig', 'Heute'])
-    const overdue = open.filter(task => dueWithin(task, -1))
+    await user.click(viewTab('Alle'))
     // The chips of a due date show no number.
-    expect(chip('Termin', 'Überfällig')).toHaveAccessibleName('Überfällig')
-
-    await user.click(chip('Termin', 'Heute'))
-    expect(pressed()).toEqual(['Überfällig'])
-    expect(listEntries()).toHaveLength(overdue.length)
-
-    // Without a chip the date falls back to the condition of the view.
-    await user.click(chip('Termin', 'Überfällig'))
-    expect(pressed()).toEqual(['Überfällig', 'Heute'])
+    expect(chip('Fälligkeit', 'Überfällig')).toHaveAccessibleName('Überfällig')
+    await user.click(chip('Fälligkeit', 'Überfällig'))
+    expect(listEntries()).toHaveLength(open.filter(task => dueWithin(task, -1)).length)
+    await user.click(chip('Fälligkeit', 'Heute'))
+    expect([chip('Fälligkeit', 'Überfällig'), chip('Fälligkeit', 'Heute')].map(button => button.getAttribute('aria-pressed'))).toEqual(['true', 'true'])
     expect(listEntries()).toHaveLength(open.filter(task => dueWithin(task, 0)).length)
   })
 
-  it('shows the finished tasks through the switch "Erledigte": off is "done is false", on is no condition', async () => {
+  it('chooses one bucket at a time through the menu of its quick filter, each with its icon', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
-    const toggle = () => within(toolbar().getByRole('group', {name: 'Umfang'})).getByRole('button', {name: /^Erledigte/})
-    expect(toggle()).toHaveAttribute('aria-pressed', 'false')
-    expect(document.querySelector('[data-slot="filter-row"]')).toBeNull()
+    await user.click(viewTab('Alle'))
+    await user.click(toolbar().getByRole('button', {name: 'Bucket'}))
+    const menu = await screen.findByRole('menu', {name: 'Bucket'})
+    const items = within(menu).getAllByRole('menuitemradio')
+    expect(items.map(item => item.textContent?.replace(/\d.*$/, ''))).toEqual(['Alle', ...LISTS.map(list => list.label)])
+    expect(items.slice(1).every(item => item.querySelector('svg') !== null)).toBe(true)
+    await user.click(within(menu).getByRole('menuitemradio', {name: /^Büro/}))
+    expect(listEntries()).toHaveLength(open.filter(task => task.list === 'premises').length)
+    expect(toolbar().getByRole('button', {name: 'Bucket: Büro'})).toBeInTheDocument()
+  })
 
-    await user.click(toggle())
-    expect(toggle()).toHaveAttribute('aria-pressed', 'true')
-    expect(listEntries()).toHaveLength(current.length + tasks.filter(task => task.done && !task.waiting && dueWithin(task, 4)).length)
-    expect(listEntries().some(entry => within(entry).getByRole('checkbox').getAttribute('aria-checked') === 'true' || (within(entry).getByRole('checkbox') as HTMLInputElement).checked)).toBe(true)
-
-    await user.click(toggle())
-    expect(toggle()).toHaveAttribute('aria-pressed', 'false')
-    expect(listEntries()).toHaveLength(current.length)
+  it('lists the tags under the heads of their vocabularies', async () => {
+    const user = userEvent.setup()
+    render(<Aufgabenliste />)
+    await user.click(toolbar().getByRole('button', {name: 'Tags'}))
+    const picker = await screen.findByRole('dialog', {name: 'Tags'})
+    expect([...picker.querySelectorAll('[role="presentation"]')].map(head => head.textContent)).toEqual(['Weg', 'Markierung'])
   })
 
   it('chooses one area at a time through the menu of its quick filter, with the tile of each area', async () => {
@@ -254,12 +257,12 @@ describe('Aufgabenliste', () => {
   it('stands the quick filters in four groups by proximity, named for assistive technology and without a caption', () => {
     render(<Aufgabenliste />)
     const groups = [...document.querySelectorAll<HTMLElement>('[data-slot="quick-filter-group"]')]
-    expect(groups.map(group => group.getAttribute('aria-label'))).toEqual(['Auswahl', 'Wichtig', 'Wann', 'Umfang'])
+    expect(groups.map(group => group.getAttribute('aria-label'))).toEqual(['Auswahl', 'Wichtig', 'Wann', 'Schlagwörter'])
     expect(groups.every(group => group.querySelector('[data-slot="quick-filter-caption"]') === null)).toBe(true)
-    expect(within(groups[0]!).getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)).toEqual(['Kontext', 'Bucket', 'Tags'])
+    expect(within(groups[0]!).getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)).toEqual(['Kontext', 'Bucket'])
     expect(within(groups[1]!).getAllByRole('button').map(button => button.getAttribute('title'))).toEqual(PRIORITY_OPTIONS.map(option => option.label))
-    expect(within(groups[2]!).getByRole('group', {name: 'Termin'})).toBeInTheDocument()
-    expect(within(groups[3]!).getAllByRole('button').map(button => button.querySelector('[data-slot="label"]')?.textContent)).toEqual(['Erledigte', 'Nur aktuell'])
+    expect(within(groups[2]!).getByRole('group', {name: 'Fälligkeit'})).toBeInTheDocument()
+    expect(within(groups[3]!).getByRole('button', {name: 'Tags'})).toBeInTheDocument()
   })
 
   it('stands the priority as four chips with the dot and the number, the word as tooltip and name', () => {
@@ -322,7 +325,7 @@ describe('Aufgabenliste', () => {
     await user.click(viewTab('Warten'))
     expect(screen.getByText('Blumen für den Empfang bestellen')).toBeInTheDocument()
     await user.click(viewTab('Alle'))
-    expect(footerCount()).toBe(`${tasks.length + 1} Zeilen`)
+    expect(footerCount()).toBe(`${open.length + 1} von ${tasks.length + 1} Zeilen`)
   })
 
   it('edits a task from the menu of its row and saves it explicitly', async () => {
@@ -430,7 +433,7 @@ describe('Aufgabenliste', () => {
       expect(edited.due).not.toBeNull()
       // The X of the date carries the label of the action clear, as at the field.
       await user.click(chips.getByRole('button', {name: 'Leeren'}))
-      expect(chips.getByRole('button', {name: /^Termin/})).toHaveTextContent('Termin')
+      expect(chips.getByRole('button', {name: /^Fälligkeit/})).toHaveTextContent('Fälligkeit')
       expect(chips.queryByRole('button', {name: 'Leeren'})).toBeNull()
     })
 

@@ -28,7 +28,7 @@ const GOAL_FIELDS: FieldEntry[] = ['context', {field: 'goal', placeholder: 'Ohne
 const PROPERTY_CHIPS: FieldEntry[] = [
   'done',
   'priority',
-  {field: 'due', placeholder: 'Termin', actions: ['clear']},
+  {field: 'due', placeholder: 'Fälligkeit', actions: ['clear']},
   {field: 'effort', placeholder: 'Aufwand'},
   'waiting',
   {field: 'tags', placeholder: 'Tag hinzufügen'},

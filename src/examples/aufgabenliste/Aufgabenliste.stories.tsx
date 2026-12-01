@@ -36,11 +36,7 @@ export const Heute: Story = {
   render: startedWith('heute', {
     view: 'today',
     state: {
-      filters: [
-        {field: 'done', operator: 'is', values: ['false']},
-        {field: 'due', operator: 'lte', values: ['@today']},
-        {field: 'context', operator: 'in', values: ['office']},
-      ],
+      filters: [{field: 'context', operator: 'in', values: ['office']}],
     },
   }),
 }
