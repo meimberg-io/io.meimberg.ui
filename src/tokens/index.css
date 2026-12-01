@@ -5,7 +5,6 @@
  *   system.css   type scale, named spacing, the Tailwind bridge, variants,
  *                animations, base resets and shared utilities
  *   motion.css   durations, curves and motion roles
- *   density.css  the two density tiers
  *   roles.css    what a surface or a state means: the only place that sets
  *                a strength; blocks name a role and a `tint-*`
  *
@@ -15,7 +14,6 @@
  * ==========================================================================*/
 
 @import "./motion.css";
-@import "./density.css";
 @import "./brand.css";
 @import "./system.css";
 @import "./roles.css";

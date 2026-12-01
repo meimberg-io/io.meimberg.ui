@@ -344,7 +344,7 @@ describe('DateRangePicker', () => {
     expect(screen.queryByRole('grid')).not.toBeInTheDocument()
   })
 
-  it('follows the density tier without size and uses fixed heights with size', () => {
+  it('takes the field height without size and fixed heights with size', () => {
     const {rerender} = renderWithUi(<DateRangePicker value={EMPTY} onChange={() => {}} />)
     expect(trigger()).toHaveClass('h-field', 'w-full')
     rerender(<DateRangePicker value={EMPTY} onChange={() => {}} size="sm" />)

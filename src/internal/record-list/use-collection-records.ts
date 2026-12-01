@@ -14,7 +14,6 @@ import {useLinkComponent} from '../../hooks/link-context'
 import {useListPageContext} from '../../hooks/list-page-context'
 import {useLabels, useUiLocale, useUiTimeZone} from '../../i18n/context'
 import type {Action, RowActions} from '../../lib/actions'
-import type {CollectionDensity} from '../../lib/collection'
 import type {GroupKeyOptions} from '../../lib/collection-rows'
 import {getAggregateTone, hasAggregate, isColumnField, isFieldEditable, type FieldDefinition} from '../../lib/fields'
 import type {DurationDisplay} from '../../lib/format'
@@ -177,7 +176,6 @@ export interface CollectionRecords<Row> {
 export interface CollectionRecordsResult<Row> {
   /** The props of the list, to spread onto it. */
   records: CollectionRecords<Row>
-  density: CollectionDensity
   /** The context the renderers of a group receive, with the field the collection is grouped by; `undefined` without grouping. */
   groupContext: ((group: RowListGroup<Row>) => DataTableGroupLabelContext<Row>) | undefined
 }
@@ -293,5 +291,5 @@ export function useCollectionRecords<Row>(options: CollectionRecordsOptions<Row>
     loading: collection.loading,
     error: collection.error,
   }
-  return {records, density: state.density, groupContext: groupField ? group => contextOf(groupField, group.key, group.rows) : undefined}
+  return {records, groupContext: groupField ? group => contextOf(groupField, group.key, group.rows) : undefined}
 }

@@ -6,20 +6,20 @@ describe('cn', () => {
     expect(cn('px-2', 'px-4')).toBe('px-4')
   })
 
-  it('lets p-2 override the density cell padding', () => {
+  it('lets p-2 override the cell padding', () => {
     expect(cn('px-cell-x py-cell-y', 'p-2')).toBe('p-2')
   })
 
-  it('lets h-10 override the density header height', () => {
+  it('lets h-10 override the header height', () => {
     expect(cn('h-row-head', 'h-10')).toBe('h-10')
   })
 
-  it('lets gap-2 override the density gap', () => {
-    expect(cn('gap-density', 'gap-2')).toBe('gap-2')
+  it('lets px-3 override the inset of a card', () => {
+    expect(cn('px-card-x', 'px-3')).toBe('px-3')
   })
 
-  it('keeps the density keys of different properties apart', () => {
-    expect(cn('px-cell-x', 'py-cell-y', 'h-field', 'gap-section')).toBe('px-cell-x py-cell-y h-field gap-section')
+  it('keeps the named spacing keys of different properties apart', () => {
+    expect(cn('px-cell-x', 'py-cell-y', 'h-field', 'w-row-control')).toBe('px-cell-x py-cell-y h-field w-row-control')
   })
 
   it('keeps typography roles next to a text colour', () => {

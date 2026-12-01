@@ -8,7 +8,7 @@ Die Quelle des Pakets `@meimberg/ui`. Anwendungen bauen sie über `transpilePack
 
 | Ordner | Inhalt |
 | --- | --- |
-| [`tokens/`](tokens/README.md) | Nur CSS: Farben, Radius, Schatten, Schrift, Typo-Skala, Abstände, Dichte, Bewegung, Demo-Theme |
+| [`tokens/`](tokens/README.md) | Nur CSS: Farben, Radius, Schatten, Schrift, Typo-Skala, Abstände, feste Maße, Bewegung, Demo-Theme |
 | [`foundations/`](foundations/README.md) | Stories der Tokens im Storybook |
 | [`layout/`](layout/README.md) | Anordnung ohne Bedienung |
 | [`particles/`](particles/README.md) | Material der Atoms: Icons, Text, Punkte, Spinner, Tastenkappen |

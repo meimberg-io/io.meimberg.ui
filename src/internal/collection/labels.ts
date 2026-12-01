@@ -153,9 +153,6 @@ export interface DisplayMenuLabels {
   searchColumns: string
   /** Shown when no column matches the search. */
   noColumnMatches: string
-  density: string
-  comfortable: string
-  compact: string
   /** Title of the built-in option for the format of duration fields. */
   durationFormat: string
   /** Durations as hours and minutes, e.g. 1:30. */
@@ -179,9 +176,6 @@ export const defaultDisplayMenuLabels: DisplayMenuLabels = {
   showAllColumns: 'Show all',
   searchColumns: 'Search columns…',
   noColumnMatches: 'No column matches',
-  density: 'Density',
-  comfortable: 'Comfortable',
-  compact: 'Compact',
   durationFormat: 'Duration format',
   durationHm: 'Hours:minutes',
   durationDecimal: 'Decimal',

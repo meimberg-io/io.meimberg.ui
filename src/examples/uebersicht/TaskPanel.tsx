@@ -15,7 +15,6 @@ import {
   useCollection,
   useDateLocale,
   type Action,
-  type CollectionDensity,
   type CollectionState,
   type DataTableGroupLabelContext,
   type FieldDefinition,
@@ -39,8 +38,6 @@ export interface TaskPanelProps {
   fields?: FieldDefinition<Task>[]
   /** The state the panel shows; default: no grouping, the most urgent task first. */
   defaults?: Partial<CollectionState>
-  /** Replaces the density of `defaults`. */
-  density?: CollectionDensity
   /** Where "Alle anzeigen" leads; without it the panel has no link. */
   allHref?: string
   /** What the panel says when it has no task. */
@@ -52,10 +49,9 @@ export interface TaskPanelProps {
 const withoutContextRole = (fields: FieldDefinition<Task>[]) =>
   fields.map(field => (field.id === 'context' && field.type === 'select' ? {...field, role: undefined} : field))
 
-export function TaskPanel({id, title, description, tasks, fields = taskFields, defaults = panelDefaults, density, allHref, empty, onToggleDone}: TaskPanelProps) {
-  const start = useMemo(() => (density === undefined ? defaults : {...defaults, density}), [defaults, density])
+export function TaskPanel({id, title, description, tasks, fields = taskFields, defaults = panelDefaults, allHref, empty, onToggleDone}: TaskPanelProps) {
   const panelFields = useMemo(() => withoutContextRole(fields), [fields])
-  const collection = useCollection<Task>({id, fields: panelFields, rows: tasks, getRowId: getTaskId, defaults: start, viewTypes: VIEW_TYPES, today: TODAY})
+  const collection = useCollection<Task>({id, fields: panelFields, rows: tasks, getRowId: getTaskId, defaults, viewTypes: VIEW_TYPES, today: TODAY})
   const dateLocale = useDateLocale()
   // The circle of a row ticks the task off: the only field a row of a panel saves.
   const rowForm = useMemo<RowFormSpec<Task>>(

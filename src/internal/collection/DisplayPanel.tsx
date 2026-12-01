@@ -1,8 +1,8 @@
 'use client'
 
-// The content of the display menu (R-09, R-13, R-22): view type, grouping
+// The content of the display menu (R-09, R-13): view type, grouping
 // (unless the page shows it above the list),
-// sorting, columns, density and the display options an app adds. The popover
+// sorting, columns and the display options an app adds. The popover
 // of the toolbar and the sheet of a narrow screen show the same panel.
 //
 // "Columns" is offered where the active view type has columns; from
@@ -19,7 +19,7 @@ import {useCollectionContext} from '../../hooks/collection-context'
 import {useListPageContext} from '../../hooks/list-page-context'
 import {useLabels} from '../../i18n/context'
 import {cn} from '../../lib/cn'
-import type {CollectionDensity, CollectionSort} from '../../lib/collection'
+import type {CollectionSort} from '../../lib/collection'
 import {isColumnField, isGroupableField} from '../../lib/fields'
 import type {IconComponent} from '../../lib/variants'
 import {AddIcon, ArrowDown, ArrowUp} from '../../particles/icons'
@@ -241,20 +241,6 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
           </div>
         </Section>
       )}
-
-      <Section title={l.density}>
-        <SegmentedControl<CollectionDensity>
-          size="xs"
-          className="w-full"
-          aria-label={l.density}
-          value={state.density}
-          options={[
-            {value: 'comfortable', label: l.comfortable},
-            {value: 'compact', label: l.compact},
-          ]}
-          onChange={collection.setDensity}
-        />
-      </Section>
 
       {shownOptions.map(option => {
         const value = state.display[option.key] ?? option.fallback ?? option.choices[0]?.value

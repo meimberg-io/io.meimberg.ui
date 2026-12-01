@@ -47,7 +47,7 @@ export const Dirty: Story = {
 
 /** A view of the user that was changed can be saved in place. */
 export const DirtyUserView: Story = {
-  render: () => <Bar initialView="view-urgent" initialUserViews={serviceRequestUserViews} initialState={{density: 'compact'}} />,
+  render: () => <Bar initialView="view-urgent" initialUserViews={serviceRequestUserViews} initialState={{search: 'printer'}} />,
 }
 
 /** Without a place to save views only "Reset" is offered. */
@@ -100,11 +100,6 @@ export const WithCountsDirty: Story = {
 /** In server mode the app passes the numbers by view id; a view without one shows none. */
 export const CountsFromTheServer: Story = {
   render: () => <Bar mode="server" total={1240} viewCounts={{all: 1240, open: 318, 'due-this-week': 1}} />,
-}
-
-/** The bar follows the density of the state of the collection: the view "Billable" is compact. */
-export const Compact: Story = {
-  render: () => <Bar initialView="billable" viewCounts />,
 }
 
 /** The tabs that do not fit keep their numbers in the menu. */

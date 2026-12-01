@@ -15,8 +15,7 @@
 // field with date chips, stays in the row. A quick filter that has moved into
 // "More filters" counts as shown too: the count on that menu stands for it.
 //
-// Resting state: with nothing left to show the row renders nothing. The gaps
-// follow the density of the collection's state.
+// Resting state: with nothing left to show the row renders nothing.
 //
 // `useFilterRowContent` gives the toolbar the same content; with `inToolbar`
 // the search, which the toolbar shows in a field of its own, gets no chip, and
@@ -57,8 +56,6 @@ export interface FilterRowContent {
   content: ReactNode
   /** Accessible name of the group. */
   region: string
-  /** The collection's density, which sets the gaps. */
-  density: 'comfortable' | 'compact'
 }
 
 export interface FilterRowOptions {
@@ -88,7 +85,6 @@ export function useFilterRowContent<Row>({labels, inToolbar = false, shown}: Fil
   const shownFields = shown ?? reportedFields
   const {state, baseState, fields} = collection
   const writer = filterWriter(collection)
-  const density = state.density
 
   const isShownTags = (condition: FilterCondition) =>
     inToolbar && condition.operator === 'in' && shownFields.has(condition.field) && isTagField(fields.find(candidate => candidate.id === condition.field))
@@ -139,7 +135,7 @@ export function useFilterRowContent<Row>({labels, inToolbar = false, shown}: Fil
     collection.setSearch(deviates ? baseState.search : '')
   }
 
-  if (entries.length === 0 && !sortDeviates && search === '') return {content: null, region: l.region, density}
+  if (entries.length === 0 && !sortDeviates && search === '') return {content: null, region: l.region}
 
   const clears = state.filters.length > 0 || (!inToolbar && search !== '')
   const content = (
@@ -180,20 +176,19 @@ export function useFilterRowContent<Row>({labels, inToolbar = false, shown}: Fil
       )}
     </>
   )
-  return {content, region: l.region, density}
+  return {content, region: l.region}
 }
 
 export function FilterRow<Row>({className, labels}: FilterRowProps) {
   const inToolbar = useConditionsInToolbar()
-  const {content, region, density} = useFilterRowContent<Row>({labels})
+  const {content, region} = useFilterRowContent<Row>({labels})
   if (inToolbar || content === null) return null
   return (
     <div
       role="group"
       aria-label={region}
       data-slot="filter-row"
-      data-density={density}
-      className={cn('flex flex-wrap items-center', density === 'compact' ? 'gap-1.5' : 'gap-2', className)}
+      className={cn('flex flex-wrap items-center gap-2', className)}
     >
       {content}
     </div>

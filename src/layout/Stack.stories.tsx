@@ -10,7 +10,7 @@ const meta: Meta<typeof Stack> = {
     direction: {control: 'inline-radio', options: ['vertical', 'horizontal']},
     gap: {
       control: 'select',
-      options: ['none', 'xs', 'sm', 'md', 'lg', 'xl', 'density', 'section'],
+      options: ['none', 'xs', 'sm', 'md', 'lg', 'xl'],
     },
     align: {control: 'inline-radio', options: ['start', 'center', 'end', 'stretch', 'baseline']},
     justify: {control: 'inline-radio', options: ['start', 'center', 'end', 'between']},
@@ -54,7 +54,7 @@ export const Directions: Story = {
 export const Gaps: Story = {
   render: () => (
     <Stack gap="lg">
-      {(['none', 'xs', 'sm', 'md', 'lg', 'xl', 'density', 'section'] as const).map((gap) => (
+      {(['none', 'xs', 'sm', 'md', 'lg', 'xl'] as const).map((gap) => (
         <Stack key={gap} direction="horizontal" gap={gap}>
           <Box>{gap}</Box>
           <Box>{gap}</Box>

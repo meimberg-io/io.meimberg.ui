@@ -108,14 +108,6 @@ export const Empty: Story = {
   render: () => <List rows={[]} />,
 }
 
-export const Compact: Story = {
-  render: () => (
-    <div data-density="compact">
-      <SelectableList groups={groupByStatus(FIRST_ROWS)} rowActions={requestRowActions} />
-    </div>
-  ),
-}
-
 // With `maxHeight` only the rows in view are in the DOM.
 export const Virtualised: Story = {
   render: () => <List rows={MANY_ROWS} maxHeight={480} rowActions={requestRowActions} />,

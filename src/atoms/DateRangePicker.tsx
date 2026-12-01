@@ -106,7 +106,7 @@ export interface DateRangePickerProps
   clearable?: boolean
   placeholder?: ReactNode
   disabled?: boolean
-  /** Without `size` the trigger is full width and its height follows the density tier. `lg` 40 px, `sm` 32 px, `xs` 28 px as a chip. */
+  /** Without `size` the trigger is full width and has the height of a field. `lg` 40 px, `sm` 32 px, `xs` 28 px as a chip. */
   size?: DateRangePickerSize
   /** Opens the popover on mount. */
   defaultOpen?: boolean

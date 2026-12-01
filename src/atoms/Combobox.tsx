@@ -2,7 +2,7 @@
 
 // Combobox — Einzelauswahl mit reichen Einträgen (Label + Sub-Zeile, eigene
 // Render-Slots) und optionaler Suche. Trigger im Formularfeld-Look
-// (`field-shell`, height follows the density tier); with `size="xs"` the chip
+// (`field-shell`, the height of a field); with `size="xs"` the chip
 // of a record's head row.
 //
 // Aufbau: Radix Popover (Portal, Positionierung/Flip, Outside-Click, Escape,

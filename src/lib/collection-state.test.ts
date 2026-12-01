@@ -42,7 +42,7 @@ const open: FilterCondition = {field: 'status', operator: 'in', values: ['open']
 const soon: FilterCondition = {field: 'due', operator: 'between', values: ['@thisWeek']}
 
 describe('resolveViewState', () => {
-  const view: CollectionView = {id: 'open', label: 'Open', state: {filters: [open], density: 'compact'}}
+  const view: CollectionView = {id: 'open', label: 'Open', state: {filters: [open], columns: ['title']}}
 
   it('falls back to the library defaults without a view', () => {
     expect(resolveViewState(null)).toEqual(DEFAULT_COLLECTION_STATE)
@@ -50,8 +50,8 @@ describe('resolveViewState', () => {
   })
 
   it('layers the collection defaults under the view', () => {
-    expect(resolveViewState(view, {viewType: 'cards', density: 'comfortable', grouping: 'status'})).toEqual(
-      state({filters: [open], density: 'compact', viewType: 'cards', grouping: 'status'}),
+    expect(resolveViewState(view, {viewType: 'cards', columns: ['title', 'due'], grouping: 'status'})).toEqual(
+      state({filters: [open], columns: ['title'], viewType: 'cards', grouping: 'status'}),
     )
   })
 
@@ -72,7 +72,7 @@ describe('resolveViewState', () => {
 
   it('takes no pinned filters of the defaults into the state', () => {
     const resolved = resolveViewState(view, {viewType: 'cards', pinnedFilters: ['status']})
-    expect(resolved).toEqual(state({filters: [open], density: 'compact', viewType: 'cards'}))
+    expect(resolved).toEqual(state({filters: [open], columns: ['title'], viewType: 'cards'}))
     expect(Object.keys(resolved)).not.toContain('pinnedFilters')
   })
 })
@@ -111,7 +111,7 @@ describe('DEFAULT_COLLECTION_STATE', () => {
     expect(() => {
       DEFAULT_COLLECTION_STATE.search = 'x'
     }).toThrow(TypeError)
-    expect(resolveViewState(null)).toEqual({filters: [], search: '', sort: [], grouping: null, columns: null, columnSizes: {}, density: 'comfortable', viewType: 'table', display: {}})
+    expect(resolveViewState(null)).toEqual({filters: [], search: '', sort: [], grouping: null, columns: null, columnSizes: {}, viewType: 'table', display: {}})
   })
 })
 
@@ -133,11 +133,10 @@ describe('diffState', () => {
   })
 
   it('returns the keys that differ with the values of the state', () => {
-    const changed = state({search: 'printer', grouping: 'status', density: 'compact', viewType: 'cards', display: {duration: 'decimal'}})
+    const changed = state({search: 'printer', grouping: 'status', viewType: 'cards', display: {duration: 'decimal'}})
     expect(diffState(changed, state())).toEqual({
       search: 'printer',
       grouping: 'status',
-      density: 'compact',
       viewType: 'cards',
       display: {duration: 'decimal'},
     })
@@ -375,7 +374,6 @@ describe('sanitizeCollectionState', () => {
       grouping: 'status',
       columns: ['title', 'due'],
       columnSizes: {title: 320, due: 96},
-      density: 'compact',
       viewType: 'cards',
       display: {duration: 'decimal'},
     }
@@ -392,7 +390,6 @@ describe('sanitizeCollectionState', () => {
         grouping: 7,
         columns: ['title', 3],
         columnSizes: {title: 320, due: '96', note: 0, month: 12.5, start: 99999},
-        density: 'tiny',
         viewType: '',
         display: {duration: 'decimal', decimals: 2},
         extra: true,

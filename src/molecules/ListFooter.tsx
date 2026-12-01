@@ -22,9 +22,6 @@
 // offers "Load more" while a next cursor exists, and "Show from the start"
 // while the rows start after a cursor, e.g. when the address named one. Without
 // a total the count says how many rows are loaded while more follow.
-//
-// In the compact density of the collection's state the gaps are narrower and
-// the paging buttons one step smaller.
 
 import {Button} from '../atoms/Button'
 import {IconButton} from '../atoms/IconButton'
@@ -113,7 +110,6 @@ export function ListFooter<Row>({pageSize, totals, showAggregates, showCount = t
   const paged = size !== undefined && !cursorPaging
   const pages = collection.pageSize !== undefined ? collection.pageCount : size !== undefined ? Math.max(1, Math.ceil(total / size)) : 1
   const page = Math.min(collection.snapshot.page, pages)
-  const compact = state.density === 'compact'
   const fromStart = cursorPaging && collection.startsAfter !== null
   const more = cursorPaging && nextCursor !== null
   if (!showCount && aggregates.length === 0 && !paged && !more && !fromStart) return null
@@ -121,8 +117,7 @@ export function ListFooter<Row>({pageSize, totals, showAggregates, showCount = t
   return (
     <div
       data-slot="list-footer"
-      data-density={state.density}
-      className={cn('flex flex-wrap items-center body-sm text-muted-foreground', compact ? 'gap-x-4 gap-y-1' : 'gap-x-6 gap-y-2', className)}
+      className={cn('flex flex-wrap items-center gap-x-6 gap-y-2 body-sm text-muted-foreground', className)}
     >
       {showCount && (
         <span data-slot="count" className="tabular-nums">
@@ -130,7 +125,7 @@ export function ListFooter<Row>({pageSize, totals, showAggregates, showCount = t
         </span>
       )}
       {aggregates.length > 0 && (
-        <ul aria-label={l.aggregates} data-slot="aggregates" className={cn('flex flex-wrap items-center gap-y-1', compact ? 'gap-x-4' : 'gap-x-6')}>
+        <ul aria-label={l.aggregates} data-slot="aggregates" className={'flex flex-wrap items-center gap-x-6 gap-y-1'}>
           {aggregates.map(aggregate => (
             <li key={aggregate.id} className="flex items-baseline gap-1.5" title={aggregate.kind}>
               <span>
@@ -160,13 +155,13 @@ export function ListFooter<Row>({pageSize, totals, showAggregates, showCount = t
       )}
       {paged && (
         <nav aria-label={l.paging} data-slot="paging" className="ml-auto flex items-center gap-1">
-          <IconButton size={compact ? 'xs' : 'sm'} aria-label={l.previousPage} disabled={page <= 1} onClick={() => collection.setPage(page - 1)}>
+          <IconButton size="sm" aria-label={l.previousPage} disabled={page <= 1} onClick={() => collection.setPage(page - 1)}>
             <ChevronLeft />
           </IconButton>
           <span aria-live="polite" className="px-1 tabular-nums">
             {fillLabel(l.page, {page: count(page), pages: count(pages)})}
           </span>
-          <IconButton size={compact ? 'xs' : 'sm'} aria-label={l.nextPage} disabled={page >= pages} onClick={() => collection.setPage(page + 1)}>
+          <IconButton size="sm" aria-label={l.nextPage} disabled={page >= pages} onClick={() => collection.setPage(page + 1)}>
             <ChevronRight />
           </IconButton>
         </nav>

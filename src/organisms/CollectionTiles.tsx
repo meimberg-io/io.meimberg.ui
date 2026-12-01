@@ -1,7 +1,7 @@
 'use client'
 
 // CollectionTiles — the collection around it as a grid of tiles (AA-03). It
-// reads rows, sorting, grouping, selection, density and the states from the
+// reads rows, sorting, grouping, selection and the states from the
 // collection and the row actions from the list page, like `CollectionList`
 // and the table; a group is a section with heading, count and sums (R-10).
 //
@@ -163,7 +163,7 @@ export function CollectionTiles<Row>({
   ...name
 }: CollectionTilesProps<Row>) {
   const l = useLabels('rowList', defaultRowListLabels, labels)
-  const {density, groupContext, records} = useCollectionRecords<Row>({
+  const {groupContext, records} = useCollectionRecords<Row>({
     groups,
     groupLabel,
     groupDescription,
@@ -185,7 +185,7 @@ export function CollectionTiles<Row>({
   const tileWidthOf =
     groupTileWidth === undefined || groupContext === undefined ? undefined : (group: RowListGroup<Row>) => groupTileWidth(groupContext(group))
   return (
-    <div data-slot="collection-tiles" data-density={density} data-layout={layout} className={className}>
+    <div data-slot="collection-tiles" data-layout={layout} className={className}>
       <RecordList<Row>
         {...records}
         {...name}

@@ -171,16 +171,6 @@ describe('FilterRow', () => {
     })
   })
 
-  it('follows the density of the state of the collection', () => {
-    const {container, collection} = renderZone(<FilterRow />, {initialState: {search: 'printer'}})
-    const row = () => container.querySelector<HTMLElement>('[data-slot="filter-row"]')!
-    expect(row()).toHaveAttribute('data-density', 'comfortable')
-    expect(row()).toHaveClass('gap-2')
-    act(() => collection().setDensity('compact'))
-    expect(row()).toHaveAttribute('data-density', 'compact')
-    expect(row()).toHaveClass('gap-1.5')
-  })
-
   describe('beside the toolbar', () => {
     const zone = (
       <>

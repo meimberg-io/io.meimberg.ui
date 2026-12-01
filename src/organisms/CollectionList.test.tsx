@@ -75,13 +75,6 @@ describe('CollectionList', () => {
     expect(within(groupHeader('Done')).getByText('Cost')).toBeInTheDocument()
   })
 
-  it('carries the density of the collection', () => {
-    const {container, collection} = setup()
-    expect(container.querySelector('[data-slot="collection-list"]')).toHaveAttribute('data-density', 'comfortable')
-    act(() => collection().setDensity('compact'))
-    expect(container.querySelector('[data-slot="collection-list"]')).toHaveAttribute('data-density', 'compact')
-  })
-
   it('shows one page of a paging collection, with the count and the sums of the whole group in its header', () => {
     const {collection} = setup({}, {options: {pageSize: 1}})
     act(() => collection().setGrouping('status'))

@@ -240,7 +240,7 @@ function summaryCellElement<Row extends object>(
               <div
                 data-slot="summary-label"
                 className="sticky flex w-fit max-w-full min-w-0 items-center gap-2"
-                style={{left: `calc(${pinnedBefore}px + var(--density-cell-padding-x))`}}
+                style={{left: `calc(${pinnedBefore}px + var(--cell-padding-x))`}}
               >
                 {options.label}
               </div>
@@ -393,7 +393,7 @@ export function HintRow<Row extends object>({item, index, measureRef, ctx}: Item
     <tr ref={measureRef} data-index={index} data-slot="group-empty" aria-rowindex={index + ROW_INDEX_OFFSET}>
       <td colSpan={model.columnViews.length} className="h-row border-b px-cell-x py-2 align-middle">
         {/* The hint stays at the start of the visible width while the columns scroll sideways. */}
-        <div className="body-sm sticky w-fit max-w-full text-muted-foreground" style={{left: 'var(--density-cell-padding-x)'}}>
+        <div className="body-sm sticky w-fit max-w-full text-muted-foreground" style={{left: 'var(--cell-padding-x)'}}>
           {content}
         </div>
       </td>

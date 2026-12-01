@@ -33,12 +33,12 @@ export type EditMove = DataTableCellEditMove
 
 export type EditResult = {commit: true; value: unknown} | {commit: false}
 
-// 32 px in the comfortable tier, 28 px in the compact tier: one step below the row height.
-const CONTROL = 'h-8 in-data-[density=compact]:h-7'
+// 32 px: one step below the row height.
+const CONTROL = 'h-8'
 /** A number in a column stands at its end, as the cells around it do. */
 const NUMERIC_CONTROL = `${CONTROL} text-right`
-const TRIGGER = 'w-full h-8 in-data-[density=compact]:h-7'
-const STEP = 'flex w-full items-center gap-3 px-3 h-8 min-h-0 in-data-[density=compact]:h-7 in-data-[density=compact]:px-2'
+const TRIGGER = 'w-full h-8'
+const STEP = 'flex w-full items-center gap-3 px-3 h-8 min-h-0'
 const OPEN_KEY = 'Enter'
 
 export interface CellEditorProps<Row> {
@@ -275,7 +275,7 @@ export function CellEditor<Row>({field, row, initial, startText, labels, duratio
         control =
           rows > 0 ? (
             // The text area lies over the rows below. The text it opened with stays in the flow, unseen, so the row keeps its height.
-            <div className="relative min-h-8 w-full px-3 in-data-[density=compact]:min-h-7 in-data-[density=compact]:px-2">
+            <div className="relative min-h-8 w-full px-3">
               <span aria-hidden className="invisible block whitespace-pre-line break-words" style={lineClampStyle(wrapLinesOf(field))}>
                 {typeof initial === 'string' ? initial : ''}
               </span>
@@ -354,7 +354,7 @@ export function CellEditor<Row>({field, row, initial, startText, labels, duratio
     <div
       ref={wrapperRef}
       data-slot="cell-editor"
-      className="-mx-3 flex items-center in-data-[density=compact]:-mx-2"
+      className="-mx-3 flex items-center"
       onKeyDownCapture={handleKeyDownCapture}
       onKeyDown={handleKeyDown}
       // A right click in an input belongs to the browser's menu, not to the row's.

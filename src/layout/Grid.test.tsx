@@ -26,8 +26,8 @@ describe('Grid particle', () => {
   })
 
   it('maps gap', () => {
-    const {getByTestId} = renderWithUi(<Grid gap="section" data-testid="g" />)
-    expect(getByTestId('g')).toHaveClass(STACK_GAP.section)
+    const {getByTestId} = renderWithUi(<Grid gap="xl" data-testid="g" />)
+    expect(getByTestId('g')).toHaveClass(STACK_GAP.xl)
   })
 
   it('sets auto-fill columns inline for minItemWidth and adds no column class', () => {

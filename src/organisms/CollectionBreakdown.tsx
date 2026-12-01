@@ -276,7 +276,7 @@ export function CollectionBreakdown<Row>({field: fieldId, counts, className, lab
   }
 
   return (
-    <ul aria-label={field.label} data-slot="collection-breakdown" className={cn('flex flex-col', collection.state.density === 'compact' ? 'gap-0' : 'gap-1', className)}>
+    <ul aria-label={field.label} data-slot="collection-breakdown" className={cn('flex flex-col gap-1', className)}>
       {listed.map(bucket => {
         const pressed = active.includes(bucket.value)
         return (

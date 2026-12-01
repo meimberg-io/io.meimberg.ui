@@ -3,26 +3,22 @@
 // views saved in one story do not appear in another.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
-import {exampleArgTypes, startOptions, storyDensity, type ExampleStart, type ExampleStoryArgs} from '../story-support'
+import {startOptions, type ExampleStart} from '../story-support'
 import {Auftragsliste} from './Auftragsliste'
 import type {Order} from './fields'
 import {orderDefaults} from './views'
 
-const meta: Meta<ExampleStoryArgs> = {
+const meta: Meta = {
   title: '08 Beispiele/Auftragsliste',
   parameters: {layout: 'fullscreen'},
-  argTypes: exampleArgTypes,
 }
 export default meta
 
-type Story = StoryObj<ExampleStoryArgs>
+type Story = StoryObj
 
 const startedWith =
   (id: string, start: ExampleStart = {}): Story['render'] =>
-  (args, {globals}) => {
-    const density = storyDensity(args, globals)
-    return <Auftragsliste key={density ?? 'own'} options={startOptions<Order>(`story-orders-${id}`, orderDefaults, {...start, density})} />
-  }
+  () => <Auftragsliste options={startOptions<Order>(`story-orders-${id}`, orderDefaults, start)} />
 
 // The default view: my running orders by order type, with the sums of each group and of the list under the columns (R-10).
 export const Default: Story = {

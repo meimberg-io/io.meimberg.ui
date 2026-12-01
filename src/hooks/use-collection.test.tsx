@@ -111,8 +111,8 @@ describe('useCollection', () => {
     })
 
     it('layers the defaults under every view', () => {
-      const {result} = setup({defaults: {density: 'compact'}, defaultView: 'open'})
-      expect(result.current.baseState.density).toBe('compact')
+      const {result} = setup({defaults: {columns: ['title', 'due']}, defaultView: 'open'})
+      expect(result.current.baseState.columns).toEqual(['title', 'due'])
       expect(result.current.baseState.grouping).toBe('status')
       expect(result.current.dirty).toBe(false)
     })
@@ -148,7 +148,6 @@ describe('useCollection', () => {
         result.current.setGrouping('status')
         result.current.setColumns(['title', 'due'])
         result.current.setColumnSizes({title: 320})
-        result.current.setDensity('compact')
         result.current.setViewType('cards')
         result.current.setDisplay('duration', 'decimal')
         result.current.setDisplay('rows', '5')
@@ -160,7 +159,6 @@ describe('useCollection', () => {
         grouping: 'status',
         columns: ['title', 'due'],
         columnSizes: {title: 320},
-        density: 'compact',
         viewType: 'cards',
         display: {duration: 'decimal', rows: '5'},
       })
@@ -206,7 +204,6 @@ describe('useCollection', () => {
 
     it.each<[string, (collection: ReturnType<typeof setup>['result']['current']) => void]>([
       ['columns', collection => collection.setColumns(['title'])],
-      ['density', collection => collection.setDensity('compact')],
       ['view type', collection => collection.setViewType('cards')],
       ['a display option', collection => collection.setDisplay('duration', 'decimal')],
     ])('stays on the page when %s changes', (_, change) => {
@@ -233,7 +230,6 @@ describe('useCollection', () => {
       act(() => {
         result.current.setSearch('')
         result.current.setGrouping(null)
-        result.current.setDensity('comfortable')
         result.current.setPage(1)
         result.current.setDisplay('rows', null)
       })
@@ -402,9 +398,9 @@ describe('useCollection', () => {
 
   describe('pinned filters', () => {
     it('takes the pinned filters of the active view, else those of the defaults, and keeps none in the state', () => {
-      const {result} = setup({defaults: {density: 'compact', pinnedFilters: ['due']}})
+      const {result} = setup({defaults: {columns: ['title'], pinnedFilters: ['due']}})
       expect(result.current.pinnedFilters).toEqual(['due'])
-      expect(result.current.state).toEqual({...DEFAULT_COLLECTION_STATE, density: 'compact'})
+      expect(result.current.state).toEqual({...DEFAULT_COLLECTION_STATE, columns: ['title']})
       expect(result.current.dirty).toBe(false)
       act(() => result.current.setView('open'))
       expect(result.current.pinnedFilters).toEqual(['status'])
@@ -582,14 +578,14 @@ describe('useCollection', () => {
       act(() => {
         result.current.setSearch('printer')
         result.current.toggleFilterValue('status', 'active')
-        result.current.setDensity('compact')
+        result.current.setGrouping('status')
       })
       expect(onSnapshotChange).toHaveBeenCalledTimes(3)
       expect(result.current.state).toEqual({
         ...DEFAULT_COLLECTION_STATE,
         search: 'printer',
         filters: [{field: 'status', operator: 'in', values: ['active']}],
-        density: 'compact',
+        grouping: 'status',
       })
     })
 
@@ -599,8 +595,8 @@ describe('useCollection', () => {
       const {result} = setup({snapshot: given, onSnapshotChange})
       // Two events: the owner keeps its snapshot after the first.
       await act(async () => result.current.setSearch('rejected'))
-      await act(async () => result.current.setDensity('compact'))
-      expect(onSnapshotChange).toHaveBeenLastCalledWith({view: 'all', state: {...DEFAULT_COLLECTION_STATE, density: 'compact'}, page: 1})
+      await act(async () => result.current.setDisplay('rows', '5'))
+      expect(onSnapshotChange).toHaveBeenLastCalledWith({view: 'all', state: {...DEFAULT_COLLECTION_STATE, display: {rows: '5'}}, page: 1})
       // Within one event a second change still builds on the first.
       await act(async () => {
         result.current.setSearch('printer')
@@ -630,10 +626,10 @@ describe('useCollection', () => {
       const inline = () => ({
         views: [{id: 'all', label: 'All', state: {}}, {id: 'mine', label: 'Mine', state: {search: 'toner'}}],
         userViews: [],
-        defaults: {density: 'compact' as const},
+        defaults: {grouping: 'status'},
         viewTypes: ['table', 'cards'],
         getRowId: (row: Task) => row.id,
-        snapshot: {view: 'mine', state: {...DEFAULT_COLLECTION_STATE, density: 'compact' as const, search: 'toner'}, page: 1},
+        snapshot: {view: 'mine', state: {...DEFAULT_COLLECTION_STATE, grouping: 'status', search: 'toner'}, page: 1},
       })
       const {result, rerender} = setup(inline())
       const first = result.current
@@ -651,7 +647,7 @@ describe('useCollection', () => {
       act(() => first.setSelection(['1']))
       const second = result.current
       expect(second).not.toBe(first)
-      for (const key of ['setView', 'setFilters', 'toggleFilterValue', 'setSearch', 'setSort', 'setGrouping', 'setColumns', 'setDensity', 'setViewType', 'setDisplay', 'setPage', 'resetToView', 'saveView', 'saveViewAs', 'renameView', 'deleteView', 'setSelection', 'clearSelection', 'getRowId'] as const) {
+      for (const key of ['setView', 'setFilters', 'toggleFilterValue', 'setSearch', 'setSort', 'setGrouping', 'setColumns', 'setViewType', 'setDisplay', 'setPage', 'resetToView', 'saveView', 'saveViewAs', 'renameView', 'deleteView', 'setSelection', 'clearSelection', 'getRowId'] as const) {
         expect(second[key], key).toBe(first[key])
       }
       expect(second.getRowId(rows[2])).toBe('3')
@@ -669,10 +665,10 @@ describe('useCollection', () => {
 
 describe('useCollection: start state', () => {
   it('starts with the given view and what deviates from it, and marks it dirty', () => {
-    const {result} = setup({defaultSnapshot: {view: 'open', state: {search: 'printer', density: 'compact'}, page: 2}})
+    const {result} = setup({defaultSnapshot: {view: 'open', state: {search: 'printer', columns: ['title']}, page: 2}})
     expect(result.current.snapshot.view).toBe('open')
     expect(result.current.state.search).toBe('printer')
-    expect(result.current.state.density).toBe('compact')
+    expect(result.current.state.columns).toEqual(['title'])
     expect(result.current.state.grouping).toBe('status')
     expect(result.current.snapshot.page).toBe(2)
     expect(result.current.dirty).toBe(true)

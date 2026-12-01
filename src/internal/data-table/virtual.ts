@@ -14,11 +14,11 @@ export function cssLengthToPx(value: string, rootFontSize: number): number | und
   return match[2] === 'rem' || match[2] === 'em' ? number * rootFontSize : number
 }
 
-/** A length of the density tier at `element` in px, e.g. `--density-row-height`. */
-export function readDensityLength(element: Element, property: string, fallbackRem: number): number {
+/** A length token at `element` in px, e.g. `--row-height`. */
+export function readLengthToken(element: Element, property: string, fallbackRem: number): number {
   const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || DEFAULT_ROOT_FONT_SIZE
-  const fromTier = cssLengthToPx(getComputedStyle(element).getPropertyValue(property), rootFontSize)
-  return fromTier ?? fallbackRem * rootFontSize
+  const fromToken = cssLengthToPx(getComputedStyle(element).getPropertyValue(property), rootFontSize)
+  return fromToken ?? fallbackRem * rootFontSize
 }
 
 export interface VirtualRows {
@@ -46,7 +46,7 @@ interface VirtualRowsOptions {
 }
 
 /**
- * Windows a list of rows. The height of the density tier is the estimate of a
+ * Windows a list of rows. The row height (`--row-height`) is the estimate of a
  * row; a row that is measured (`virtualizer.measureElement`) counts with its
  * own height. Rows are padded by spacers instead of being positioned
  * absolutely, so the table keeps its layout and sticky cells keep working.
@@ -83,18 +83,12 @@ export function useVirtualRows({enabled, count, getKey, scrollRef, initialHeight
     const element = scrollRef.current
     const read = () => {
       const next = {
-        row: readDensityLength(element, '--density-row-height', DEFAULT_ROW_HEIGHT_REM),
-        header: header ? readDensityLength(element, '--density-header-height', DEFAULT_HEADER_HEIGHT_REM) : 0,
+        row: readLengthToken(element, '--row-height', DEFAULT_ROW_HEIGHT_REM),
+        header: header ? readLengthToken(element, '--row-head-height', DEFAULT_HEADER_HEIGHT_REM) : 0,
       }
       setHeights(previous => (previous.row === next.row && previous.header === next.header ? previous : next))
     }
     read()
-    // A change of the density tier at run time changes the height of the header; the heights are read again then.
-    const headerElement = element.querySelector('thead')
-    if (!headerElement || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(read)
-    observer.observe(headerElement)
-    return () => observer.disconnect()
   }, [enabled, count, scrollRef, header])
 
   useLayoutEffect(() => {

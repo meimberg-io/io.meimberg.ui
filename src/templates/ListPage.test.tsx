@@ -610,31 +610,6 @@ describe('ListPage', () => {
     })
   })
 
-  describe('density', () => {
-    it('gives every zone the density of the state of the collection', async () => {
-      const {collection} = setup({
-        options: {views, pageSize: 2},
-        bulkActions: () => [{id: 'close', label: 'Close'}],
-        aside: <span>Breakdown</span>,
-      })
-      act(() => collection().setFilters([{field: 'status', operator: 'in', values: ['new']}]))
-      act(() => collection().setSelection(['A']))
-      const zones = ['list-page', 'view-tabs', 'toolbar', 'filter-row', 'collection-table', 'bulk-action-bar', 'list-footer', 'list-aside']
-      const densities = () => zones.map(name => slot(name)?.getAttribute('data-density'))
-      expect(densities()).toEqual(zones.map(() => 'comfortable'))
-      expect(slot('list-page')).toHaveClass('gap-4')
-
-      act(() => collection().setDensity('compact'))
-      expect(densities()).toEqual(zones.map(() => 'compact'))
-      expect(slot('list-page')).toHaveClass('gap-3')
-      expect(slot('main')).toHaveClass('gap-2')
-
-      for (const viewType of ['list', 'tiles']) {
-        act(() => collection().setViewType(viewType))
-        expect(slot(`collection-${viewType}`)).toHaveAttribute('data-density', 'compact')
-      }
-    })
-  })
 })
 
 describe('ListPage overlay', () => {

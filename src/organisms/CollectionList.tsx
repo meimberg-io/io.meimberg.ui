@@ -1,7 +1,7 @@
 'use client'
 
 // CollectionList — the collection around it as a list of rows (AA-02). It
-// reads rows, sorting, grouping, selection, density and the states from the
+// reads rows, sorting, grouping, selection and the states from the
 // collection and the row actions from the list page, so it behaves like the
 // table on the same state; the app supplies the content of a row.
 //
@@ -121,7 +121,7 @@ export function CollectionList<Row>({
 }: CollectionListProps<Row>) {
   const page = useListPageContext<Row>()
   const l = useLabels('rowList', defaultRowListLabels, labels)
-  const {density, records} = useCollectionRecords<Row>({
+  const {records} = useCollectionRecords<Row>({
     groups,
     groupLabel,
     groupDescription,
@@ -142,7 +142,7 @@ export function CollectionList<Row>({
   const boundRows = useRowForm(rowForm)
   const entryRoles = useEntryRoles<Row>()
   return (
-    <div data-slot="collection-list" data-density={density} className={cn(height === 'fill' && 'flex h-full min-h-0 flex-col', className)}>
+    <div data-slot="collection-list" className={cn(height === 'fill' && 'flex h-full min-h-0 flex-col', className)}>
       <RecordList<Row>
         {...records}
         {...name}

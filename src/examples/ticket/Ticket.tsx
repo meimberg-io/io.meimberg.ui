@@ -134,7 +134,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
     fields: bookingFields,
     rows: ticket?.bookings ?? [],
     getRowId: getBookingId,
-    defaults: {density: 'compact', sort: [{field: 'date', direction: 'desc'}, {field: 'from', direction: 'desc'}]},
+    defaults: {sort: [{field: 'date', direction: 'desc'}, {field: 'from', direction: 'desc'}]},
   })
 
   const handlers = useMemo<TicketStepHandlers>(

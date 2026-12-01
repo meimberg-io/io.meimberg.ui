@@ -76,7 +76,7 @@ describe('wrapping cells', () => {
     expect(cell).not.toHaveClass('truncate')
     expect(cell).toHaveClass('whitespace-normal', 'break-words')
     // The padding is what the row height of the tier leaves around one line and the border: a one-line row keeps that height.
-    expect(cell).toHaveClass('py-[calc((var(--density-row-height)_-_1lh_-_1px)_/_2)]')
+    expect(cell).toHaveClass('py-[calc((var(--row-height)_-_1lh_-_1px)_/_2)]')
     const text = within(cell).getByText(LONG_TITLE)
     expect(text).toHaveAttribute('data-lines', '2')
     expect(text.style.webkitLineClamp).toBe('2')
@@ -103,7 +103,7 @@ describe('wrapping cells', () => {
     expect(button).not.toHaveClass('truncate')
     // A block: an inline button would make its line higher than the text, and the row higher than the tier.
     expect(button).toHaveClass('block', 'whitespace-normal')
-    expect(cellOf('A', 0)).toHaveClass('py-[calc((var(--density-row-height)_-_1lh_-_1px)_/_2)]')
+    expect(cellOf('A', 0)).toHaveClass('py-[calc((var(--row-height)_-_1lh_-_1px)_/_2)]')
     // A short title in the same column is laid out the same way.
     expect(within(cellOf('B', 0)).getByRole('button', {name: 'Order B'})).toHaveClass('block')
     expect(within(button).getByText(LONG_TITLE).style.webkitLineClamp).toBe('3')
@@ -159,7 +159,7 @@ describe('control columns', () => {
     expect(actionCell).toHaveClass('px-1.5')
     expect(document.querySelector('th[data-column="__select"]')).toHaveClass('px-0')
     expect(document.querySelector('th[data-column="__actions"]')).toHaveClass('px-1.5')
-    // A field column keeps the padding of the density tier.
+    // A field column keeps the padding of a cell.
     expect(cellOf('A', 1)).toHaveClass('px-cell-x')
   })
 

@@ -11,7 +11,7 @@ const meta: Meta<typeof Grid> = {
     columns: {control: 'inline-radio', options: [1, 2, 3, 4, 5, 6, 12]},
     gap: {
       control: 'select',
-      options: ['none', 'xs', 'sm', 'md', 'lg', 'xl', 'density', 'section'],
+      options: ['none', 'xs', 'sm', 'md', 'lg', 'xl'],
     },
   },
 }
@@ -78,7 +78,7 @@ export const MinItemWidthAutoFit: Story = {
 export const Gaps: Story = {
   render: () => (
     <Stack gap="lg">
-      {(['none', 'xs', 'sm', 'md', 'lg', 'xl', 'density', 'section'] as const).map((gap) => (
+      {(['none', 'xs', 'sm', 'md', 'lg', 'xl'] as const).map((gap) => (
         <Grid key={gap} columns={3} gap={gap}>
           {cells(3)}
         </Grid>

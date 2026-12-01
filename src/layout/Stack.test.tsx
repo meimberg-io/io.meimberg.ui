@@ -36,8 +36,6 @@ describe('Stack particle', () => {
       expect(getByTestId('s')).toHaveClass(cls)
       unmount()
     }
-    expect(STACK_GAP.density).toBe('gap-density')
-    expect(STACK_GAP.section).toBe('gap-section')
   })
 
   it('maps its lookup tables to literal class names', () => {
@@ -49,8 +47,6 @@ describe('Stack particle', () => {
       md: 'gap-3',
       lg: 'gap-4',
       xl: 'gap-6',
-      density: 'gap-density',
-      section: 'gap-section',
     })
     expect(STACK_ALIGN).toEqual({
       start: 'items-start',

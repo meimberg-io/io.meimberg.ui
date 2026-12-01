@@ -96,7 +96,7 @@ Die erste Fassung dieses Konzepts sah vor, dass ein Designer die Referenzmasken 
 
 **Entschieden** vom Inhaber am 29.11.2026. Die Ebene folgt aus der Rolle eines Bausteins nach Atomic Design (Brad Frost), nicht aus der Bindung an Daten. Ein Baustein darf aus allem bestehen, was unter seiner Ebene liegt; die Ebene nennt die Rolle, keine Untergrenze. Anlass war ein Menüknopf mit drei Punkten, der als Molecule einsortiert war, obwohl er ein einzelnes Bedienelement ist.
 
-- **Tokens:** eigene Ebene ohne Bausteine, als einzige je Marke austauschbar. `brand.css` hält Farben, Radien, Schriftfamilie und Schatten (nur das überschreibt ein Theme), `system.css` Abstände, Typo-Skala und Ebenen, dazu `density.css` und `motion.css`.
+- **Tokens:** eigene Ebene ohne Bausteine, als einzige je Marke austauschbar. `brand.css` hält Farben, Radien, Schriftfamilie und Schatten (nur das überschreibt ein Theme), `system.css` Abstände, feste Maße, Typo-Skala und Ebenen, dazu `motion.css`.
 - **Layout:** eigene Gruppe für Anordnung ohne Bedienung: `Stack`, `Grid`, `Surface`, `PageContainer`, `ScrollableContent`, `FormRow`.
 - **Particles:** das Material der Atoms, ohne Bedienung und ohne eigenen Textzusammenhang: `Icon`, `IconByName`, `Text`, `Heading`, `Logo`, `BadgeDot`, `Spinner`, `Kbd`, `Sparkline`, `PercentBar`, `FormHelpText`.
 - **Atoms:** das kleinste Element mit eigener Funktion, das sich nicht weiter zerlegen lässt, ohne nutzlos zu werden: Knopf, Eingabe, Menüknopf, Badge, Wertanzeige. Aus Particles und Vendor gebaut; ein Atom darf ein anderes spezialisieren (gleiche Gestalt, andere Herkunft der Werte, wie `ActionButton` zu `Button`).
@@ -180,7 +180,7 @@ Stand nach `S-08`, nach der Regel aus `E-07`: Die Ebene nennt die Rolle eines Ba
 
 | Ebene | Inhalt | Ordner | Storybook |
 | --- | --- | --- | --- |
-| Tokens | Nur CSS, keine Bausteine. `brand.css` hält Farben, Radius, Schatten und Schriftfamilie und ist das Einzige, was ein Theme setzt; `system.css` hält Typo-Skala, benannte Abstände, die Brücke zu Tailwind, Varianten, Animationen, Base und Utilities; dazu `density.css`, `motion.css` und `themes/demo.css`. Einstieg ist `index.css` unter `@meimberg/ui/tokens`. | `src/tokens` | „01 Tokens“ (Stories in `src/foundations`) |
+| Tokens | Nur CSS, keine Bausteine. `brand.css` hält Farben, Radius, Schatten und Schriftfamilie und ist das Einzige, was ein Theme setzt; `system.css` hält Typo-Skala, benannte Abstände, die Brücke zu Tailwind, Varianten, Animationen, Base und Utilities; dazu `motion.css` und `themes/demo.css`. Einstieg ist `index.css` unter `@meimberg/ui/tokens`. | `src/tokens` | „01 Tokens“ (Stories in `src/foundations`) |
 | Layout | Anordnung ohne Bedienung | `src/layout` | „02 Layout“ |
 | Particles | Material der Atoms, ohne Bedienung und ohne eigenen Textzusammenhang | `src/particles` | „03 Particles“ |
 | Atoms | Das kleinste Element mit eigener Funktion, aus Particles und Vendor gebaut; ein Atom darf ein anderes spezialisieren | `src/atoms` | „04 Atoms“ |
@@ -196,7 +196,7 @@ Was hier nicht steht, bleibt in seiner Ebene. „Bisher“ nennt den Ort in v3, 
 
 | Bisher | Künftig | Anmerkung |
 | --- | --- | --- |
-| `src/tokens/theme.css` | `src/tokens/index.css` mit `brand.css`, `system.css`, `density.css`, `motion.css`, `themes/demo.css` | Der Import `@meimberg/ui/tokens` bleibt. Ein Theme setzt nur noch die Tokens aus `brand.css`; das Demo-Theme setzt keine Typo-Skala mehr. |
+| `src/tokens/theme.css` | `src/tokens/index.css` mit `brand.css`, `system.css`, `motion.css`, `themes/demo.css` | Der Import `@meimberg/ui/tokens` bleibt. Ein Theme setzt nur noch die Tokens aus `brand.css`; das Demo-Theme setzt keine Typo-Skala mehr. |
 | `atoms/Icon`, `atoms/IconByName`, `atoms/icons.ts` | `particles/` | Pfad `@meimberg/ui/icons`. Der alte Pfad `@meimberg/ui/atoms/icons` entfällt ohne Weiterleitung. |
 | `atoms/PageContainer`, `atoms/ScrollableContent` | `layout/` | Anordnung ohne Bedienung. |
 | neu | `particles/Text`, `Heading`, `Logo`; `layout/Surface`, `Stack`, `Grid` | Ersetzen frei gesetzte Typografie- und Flächenklassen. `Logo` nimmt die Marke der Anwendung auf und bringt keine eigene mit. |
@@ -234,7 +234,7 @@ Drei Bausteine tragen alle Seitentypen. Sie sind der Grund, warum eine Maske ohn
 
 **Felddefinition.** Eine Sammlung beschreibt ihre Felder einmal: Kennung, Beschriftung, Typ, Werte, Format. Aus derselben Definition entstehen der Filter mit seinen Operatoren, die Tabellenspalte mit Ausrichtung und Editor, das Feld in der Eigenschaftenspalte und das Formularfeld. Feldtypen sind Text, formatierter Text, Zahl, Währung, Prozent, Dauer, Datum, Uhrzeit, Monat, Zeitraum, Auswahl, Mehrfachauswahl, Verweis, Person, Ja/Nein, Dateien. Jede Stelle darf die Darstellung überschreiben; das ist Fachinhalt nach `R-30`.
 
-**Sammlung.** Ein Hook hält den Zustand einer Liste: aktive Ansicht, Filter, Suche, Sortierung, Gruppierung, sichtbare Spalten, Dichte, Ansichtsart, Auswahl. Alle Zonen lesen und schreiben nur diesen Zustand. So kann es keinen zweiten Filterort geben.
+**Sammlung.** Ein Hook hält den Zustand einer Liste: aktive Ansicht, Filter, Suche, Sortierung, Gruppierung, sichtbare Spalten, Ansichtsart, Auswahl. Alle Zonen lesen und schreiben nur diesen Zustand. So kann es keinen zweiten Filterort geben.
 
 **Aktion.** Eine Aktion ist ein Datensatz aus Kennung, Beschriftung, Icon, Kürzel, Ton und Funktion. Seitenkopf, Zeilenmenü, Kontextmenü, Auswahlleiste und Command-Palette zeigen dieselben Aktionen aus derselben Quelle.
 
@@ -284,7 +284,7 @@ Beide Hooks lesen dieselbe Konfiguration. Die mitgelieferten Ansichten in `ticke
 
 Den Slot `banner` haben auch `ListDetailPage`, `RecordPage` und `FormPage`.
 
-Das `DisplayMenu` stellt Ansichtsart, Gruppierung, Sortierung, Spalten und Dichte ein. Eine Anwendung kann eigene Anzeige-Optionen ergänzen, etwa ein Zeitformat für Dauern; sie werden mit der Ansicht gespeichert.
+Das `DisplayMenu` stellt Ansichtsart, Gruppierung, Sortierung und Spalten ein. Eine Anwendung kann eigene Anzeige-Optionen ergänzen, etwa ein Zeitformat für Dauern; sie werden mit der Ansicht gespeichert.
 
 Die Ansichtsarten `AA-02 Zeilenliste` und `AA-03 Kartenraster` lesen dieselbe Sammlung wie die Tabelle. Gruppierung, Auswahl und Zeilenaktionen verhalten sich in allen drei gleich.
 
@@ -489,10 +489,10 @@ const form = useRecordForm({
 - **Eigene Aktionen.** Eine Aktion der Anwendung kann ein Kürzel tragen. Menüs und Tooltips zeigen es an.
 - **Umsetzung in `S-05`.** `AppShell` bindet Palette und Übersicht einmal ein; die Navigation kommt aus der `AppSidebar`, die Suche über Datensätze als `commandPalette={{search}}`. Die Seitentypen melden ihre Tasten und Aktionen in einer Ablage an, die eine Taste der Seite vorne gibt; ein Dialog davor behält seine Tasten. Die Aktion zum Anlegen trägt `create: true` und bekommt damit `C`. Einzelheiten im README unter „Tastatur und Command-Palette".
 
-### Tokens, Bewegung, Dichte, Themes
+### Tokens, Bewegung, Maße, Themes
 
 - **Bewegung.** Tokens für vier Dauern und drei Kurven, dazu benannte Rollen: Rückmeldung auf Zeiger und Druck, Erscheinen und Verschwinden von Menüs und Dialogen, Ein- und Ausfahren von Blättern und Bereichen, Umbau von Layout. Regeln: Bewegt werden nur Deckkraft und Lage. Verschwinden ist schneller als Erscheinen. Nichts im Arbeitsfluss dauert länger als 300 ms. Daten erscheinen ohne Effekt. Die heutigen `duration-*` in den Komponenten weichen den Rollen. `prefers-reduced-motion` bleibt berücksichtigt.
-- **Dichte.** Zwei Stufen, bequem und dicht, als Attribut `data-density` an jedem Bereich setzbar. Die Stufe gehört nach `R-22` zur Ansicht. Die Größenskala mit 26, 32, 36 und 40 px bleibt ohne Zwischengrößen. Dichte verschiebt Rollen auf eine vorhandene Stufe: Feldhöhe und Zeilenhöhe von 40 auf 32 px, dazu engere Zellabstände und Abstände zwischen Abschnitten. Technisch lesen Feld, Zeile und Abschnitt ihre Maße aus Rollen-Tokens. Eine ausdrücklich gesetzte Prop `size` gewinnt. Bequem entspricht den heutigen Maßen.
+- **Maße.** Eine Stufe ohne Umschaltung der Dichte. Feld und Zeile 40 px, Tabellenkopf 48 px, Zellen mit 16 px Rand; die Größenskala mit 28, 32, 36 und 40 px bleibt ohne Zwischengrößen. Der Rahmen einer Liste ist fest (`R-22`).
 - **Themes.** Das neutrale Theme bleibt Vorgabe. Ein Theme ist eine CSS-Datei, die nach `E-07` nur die Tokens aus `brand.css` setzt: Farben, Radien, Schatten und Schriftfamilie, in Hell und Dunkel. Das erfundene Demo-Theme im Storybook wird zum vollwertigen zweiten Theme: dunkel als Ausgangspunkt, halbtransparente Linien, eigener Radius; seit `S-08` ohne eigene Typo-Skala. Es prüft, dass jeder Baustein einem fremden Theme folgt. Marken-Themes liegen nach `E-02` außerhalb.
 
 **Startwerte:** Die Werte für Dichte, Bewegung, Tabellenschrift und Zustandsfarben setzt v4 selbst und begründet sie in den Token-Dateien. `S-06` prüft sie an den Beispielen noch einmal.
@@ -571,7 +571,7 @@ Die Referenzmasken liegen als Beispiel-Stories unter `src/examples/` und erschei
 
 | Beispiel | Seitentyp | Was es prüft |
 | --- | --- | --- |
-| Ticketliste | `ST-02` mit `AA-01` | Dichte Tabelle, gruppiert nach Deadline, gespeicherte Ansichten, viele Filter mit Überlauf, Sammelaktionen, Banner, Vorschau als Detail; Server-Betrieb gegen eine nachgestellte Schnittstelle |
+| Ticketliste | `ST-02` mit `AA-01` | Tabelle, gruppiert nach Deadline, gespeicherte Ansichten, viele Filter mit Überlauf, Sammelaktionen, Banner, Vorschau als Detail; Server-Betrieb gegen eine nachgestellte Schnittstelle |
 | Ticket | `ST-03`, speichert ausdrücklich | Sieben Abschnitte, Eigenschaftenspalte, Verlauf, Blättern, Speicherleiste mit Fehlern vom Server, zwei Vorgänge mit Eingabe, Arbeitszeiten als Kind-Sammlung |
 | Auftragsliste | `ST-01`, Variante Auswertung | Breite Tabelle mit festen Spalten; Stunden, Euro und Quoten mit Schwellenfarben; Summen je Gruppe und im Fuß |
 | Auftrag | `ST-03`, speichert ausdrücklich | Positionen als bearbeitbare Kind-Zeilen mit Summen |
@@ -594,7 +594,7 @@ Die vier Masken aus der Entscheidung sind Ticketliste, Ticket, Auftragsliste und
 
 ### Screenshot-Vergleiche
 
-- **Storybook.** Jede Story im neutralen Theme in Hell und Dunkel. Bausteine, die auf Dichte reagieren, zusätzlich dicht. Templates und Organisms zusätzlich im Demo-Theme.
+- **Storybook.** Jede Story im neutralen Theme in Hell und Dunkel. Die Beispiele zusätzlich als ganze Seite. Templates und Organisms zusätzlich im Demo-Theme.
 - **Beispiele.** Jedes Beispiel in beiden Themes, Hell und Dunkel, bequem und dicht, dazu einmal schmal.
 - **Starter.** Seine Seiten in Hell und Dunkel gegen den gestarteten Starter.
 - **Barrierefreiheit im selben Lauf.** Jede Story wird mit axe geprüft. Bekannte Befunde stehen in einer Liste, die nur kürzer werden darf.

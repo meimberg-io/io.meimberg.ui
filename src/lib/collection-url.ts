@@ -2,7 +2,7 @@
 // deviates from it, readable by a person.
 //
 //   ?view=open&q=printer&f.status=in:new,active&f.owner=empty&sort=-due,title
-//    &group=status&cols=title,due&w.title=320&density=compact&as=cards&d.duration=decimal&page=2
+//    &group=status&cols=title,due&w.title=320&as=cards&d.duration=decimal&page=2
 //
 // Cursor paging writes `after=<cursor>` instead of `page`.
 //
@@ -71,7 +71,7 @@ export interface ParseCollectionOptions extends CollectionAddressOptions {
 /** The parameters of an address: `URLSearchParams`, or the record a server page receives as `searchParams`. */
 export type CollectionParamsInput = URLSearchParams | Readonly<Record<string, string | readonly string[] | undefined>>
 
-const SINGLE_NAMES = new Set(['view', 'q', 'f', 'sort', 'group', 'cols', 'w', 'density', 'as', 'd', 'page', 'after'])
+const SINGLE_NAMES = new Set(['view', 'q', 'f', 'sort', 'group', 'cols', 'w', 'as', 'd', 'page', 'after'])
 const NO_GROUPING = '-'
 const ALL_COLUMNS = '*'
 
@@ -162,7 +162,6 @@ export function serializeCollection(snapshot: CollectionSnapshot, options: Colle
     if (ids.length === 0) params.set(name('w'), '')
     for (const id of ids) params.set(name(`w.${id}`), String(state.columnSizes[id]))
   }
-  if (changed.density !== undefined) params.set(name('density'), state.density)
   if (changed.viewType !== undefined) params.set(name('as'), state.viewType)
   if (changed.display !== undefined) {
     const keys = Object.keys(state.display)
@@ -303,9 +302,6 @@ export function parseCollection(params: CollectionParamsInput, options: ParseCol
   } else if (first('w') !== undefined) {
     state.columnSizes = {}
   }
-
-  const density = first('density')
-  if (density === 'comfortable' || density === 'compact') state.density = density
 
   const viewType = first('as')
   if (viewType !== undefined && viewType !== '' && (viewTypes === undefined || viewTypes.includes(viewType))) state.viewType = viewType

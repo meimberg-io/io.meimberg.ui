@@ -74,15 +74,6 @@ describe('CollectionTable', () => {
     expect(within(rowOf('Check backup')).getByText('1.50')).toBeInTheDocument()
   })
 
-  it('wraps the table in the density of the collection', () => {
-    const {container, collection} = setup()
-    const wrapper = container.querySelector('[data-slot="collection-table"]')!
-    expect(wrapper).toHaveAttribute('data-density', 'comfortable')
-    expect(wrapper).toContainElement(screen.getByRole('table'))
-    act(() => collection().setDensity('compact'))
-    expect(wrapper).toHaveAttribute('data-density', 'compact')
-  })
-
   describe('selection', () => {
     it('offers no selection without bulk actions on the list page', () => {
       setup()

@@ -252,12 +252,6 @@ describe('CollectionTiles', () => {
     expect(container.querySelector('[data-slot="loading-line"]')).toBeNull()
   })
 
-  it('carries the density of the collection', () => {
-    const {container, collection} = setup()
-    act(() => collection().setDensity('compact'))
-    expect(container.querySelector('[data-slot="collection-tiles"]')).toHaveAttribute('data-density', 'compact')
-  })
-
   it('saves a bound field of a tile as a field of its row (gap 63)', async () => {
     const user = userEvent.setup()
     const save = vi.fn(() => ({ok: true as const}))

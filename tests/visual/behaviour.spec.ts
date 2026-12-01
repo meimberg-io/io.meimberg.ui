@@ -66,8 +66,7 @@ const scrollArea = (page: Page) => page.getByRole('group', {name: 'Data table'})
 
 const MAX_RENDERED_ROWS = 80
 const TOTAL_ROWS = 10_000
-// The comfortable row height of the density tier is 40 px; the tolerance covers rounding only. The compact tier is
-// 20 % lower and would fail this check, so the stories here run in the comfortable tier.
+// The row height is 40 px; the tolerance covers rounding only.
 const ROW_HEIGHT = 40
 const HEIGHT_TOLERANCE = 0.05
 
@@ -180,11 +179,8 @@ test.describe('rows of different height', () => {
   })
 
   // The title of these stories opens the row, so the cell holds a button: its row must not be higher for that.
-  for (const [exportName, tier] of [
-    ['WrappingCells', 40],
-    ['WrappingCellsCompact', 32],
-  ] as const) {
-    test(`${exportName}: a one-line row has the ${tier} px of its density tier and every further line adds one line height`, async ({page}) => {
+  for (const [exportName, tier] of [['WrappingCells', 40]] as const) {
+    test(`${exportName}: a one-line row has the ${tier} px of a row and every further line adds one line height`, async ({page}) => {
       await openStory(page, exportName)
       const rows = dataRows(page)
       await expect(rows.first()).toBeVisible()
@@ -643,18 +639,13 @@ test.describe('list page zones', () => {
 })
 
 test.describe('rows and headers', () => {
-  for (const [density, height] of [
-    ['Default', 40],
-    ['Compact', 32],
-  ] as const) {
-    test(`CollectionTable, ${density}: a row with row actions keeps the ${height} px of its tier`, async ({page}) => {
-      await openStory(page, density === 'Default' ? 'RowActions' : 'Compact', '06 Organisms/CollectionTable')
-      const rows = page.locator('tbody tr[data-key^="row:"]')
-      await expect(rows.first().locator('[data-slot="row-actions"] button').first()).toBeAttached()
-      const heights = await rows.evaluateAll(elements => [...new Set(elements.map(element => Math.round(element.getBoundingClientRect().height)))])
-      expect(heights).toEqual([height])
-    })
-  }
+  test('CollectionTable: a row with row actions keeps the 40 px of a row', async ({page}) => {
+    await openStory(page, 'RowActions', '06 Organisms/CollectionTable')
+    const rows = page.locator('tbody tr[data-key^="row:"]')
+    await expect(rows.first().locator('[data-slot="row-actions"] button').first()).toBeAttached()
+    const heights = await rows.evaluateAll(elements => [...new Set(elements.map(element => Math.round(element.getBoundingClientRect().height)))])
+    expect(heights).toEqual([40])
+  })
 
   test('Default: a header label keeps its width when the column is sorted', async ({page}) => {
     await openStory(page, 'Default')

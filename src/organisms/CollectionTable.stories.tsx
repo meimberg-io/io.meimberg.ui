@@ -55,10 +55,6 @@ export const DurationAsDecimal: Story = {
   render: () => <Table collection={{initialState: {display: {duration: 'decimal'}, grouping: 'team'}}} />,
 }
 
-export const Compact: Story = {
-  render: () => <Table selectable rowActions={requestRowActions} collection={{initialState: {density: 'compact'}}} />,
-}
-
 export const Loading: Story = {
   render: () => <Table collection={{rows: [], loading: true}} />,
 }

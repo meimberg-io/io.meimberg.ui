@@ -56,7 +56,6 @@ describe('Aufgabenliste', () => {
     expect(footerCount()).toBe(`${current.length} von 50 Zeilen`)
     expect(listGroupLabels()).toEqual(dueGroups(current))
     expect(listGroupLabels()[0]).toBe('Überfällig')
-    expect(document.querySelector('[data-slot="collection-list"]')).toHaveAttribute('data-density', 'comfortable')
     expect(document.querySelector('[data-view-type]')).toHaveAttribute('data-view-type', 'list')
   })
 

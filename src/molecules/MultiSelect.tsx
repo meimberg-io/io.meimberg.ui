@@ -1,7 +1,7 @@
 'use client'
 
 // MultiSelect — several values from a list. Trigger in the form-field look
-// (`field-shell`, height follows the density tier) showing the selected labels
+// (`field-shell`, the height of a field) showing the selected labels
 // as small removable chips, then "+N" beyond `maxVisible`.
 //
 // Structure: Radix Popover (portal, positioning, outside click, Escape) anchored

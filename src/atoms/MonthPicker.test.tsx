@@ -175,7 +175,7 @@ describe('MonthPicker', () => {
     expect(screen.queryByRole('grid')).not.toBeInTheDocument()
   })
 
-  it('follows the density tier without size and uses fixed heights with size', () => {
+  it('takes the field height without size and fixed heights with size', () => {
     const {rerender} = renderWithUi(<MonthPicker value={null} onChange={() => {}} data-testid="picker" />)
     expect(screen.getByTestId('picker')).toHaveClass('h-field', 'w-full')
     rerender(<MonthPicker value={null} onChange={() => {}} size="sm" data-testid="picker" />)

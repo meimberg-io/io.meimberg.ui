@@ -3,8 +3,7 @@
 // The selection bar of a list page (R-11): appears as soon as rows are
 // selected and shows their number, the bulk actions for them and "Clear
 // selection". It sticks to the bottom of the list area. Actions that do not
-// fit move into a menu. In the compact density of the collection's state the
-// bar is lower and its buttons one step smaller.
+// fit move into a menu.
 //
 // Resting state: without a selection only an empty live region is rendered,
 // so a screen reader hears the count when the first row is selected.
@@ -80,18 +79,14 @@ function Bar<Row>({actions, linkComponent, className, collection, countText, lab
     signature: shown.map(action => `${action.id}\n${action.label}`).join('\n'),
   })
   const rest = hidden.map(index => shown[index])
-  const {density} = collection.state
-  const compact = density === 'compact'
-  const size = compact ? 'xs' : 'sm'
   return (
     <div
       role="group"
       aria-label={l.region}
       data-slot="bulk-action-bar"
-      data-density={density}
       className={cn(
         'sticky z-10 flex items-center rounded-card surface-raised',
-        compact ? 'bottom-3 gap-2 px-2 py-1.5' : 'bottom-4 gap-3 px-3 py-2',
+        'bottom-4 gap-3 px-3 py-2',
         className,
       )}
     >
@@ -103,17 +98,17 @@ function Bar<Row>({actions, linkComponent, className, collection, countText, lab
         {shown.map((action, index) =>
           visible === null || visible.includes(index) ? (
             <span key={action.id} data-overflow-item={index} className="inline-flex shrink-0">
-              <ActionButton action={action} size={size} linkComponent={linkComponent} />
+              <ActionButton action={action} size="sm" linkComponent={linkComponent} />
             </span>
           ) : null,
         )}
         {rest.length > 0 && (
           <span data-overflow-more className="inline-flex shrink-0">
-            <ActionMenu actions={rest} size={size} label={l.moreActions} linkComponent={linkComponent} />
+            <ActionMenu actions={rest} size="sm" label={l.moreActions} linkComponent={linkComponent} />
           </span>
         )}
       </div>
-      <Button variant="ghost" size={size} className="shrink-0" onClick={collection.clearSelection}>
+      <Button variant="ghost" size="sm" className="shrink-0" onClick={collection.clearSelection}>
         {l.clear}
       </Button>
     </div>

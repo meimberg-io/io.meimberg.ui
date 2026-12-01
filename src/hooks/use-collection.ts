@@ -1,7 +1,7 @@
 'use client'
 
 // The state of one collection (R-02): active view, filters, search, sorting,
-// grouping, columns, column widths, density, view type, page and selection. Every zone of a
+// grouping, columns, column widths, view type, page and selection. Every zone of a
 // list page reads and writes the object this hook returns, so a second place
 // for a filter cannot exist.
 //
@@ -31,7 +31,6 @@ import {arrangeRows, matchRows} from '../lib/collection-rows'
 import {pageFilterFieldIds, pinnedFiltersOf, withoutPageFilters, withPageFilters} from '../lib/collection-state'
 import type {
   CollectionDefaults,
-  CollectionDensity,
   CollectionSnapshot,
   CollectionSort,
   CollectionState,
@@ -220,7 +219,6 @@ export interface Collection<Row> {
   setColumns: (columns: string[] | null) => void
   /** Sets the column widths in px by field id; a field without an entry has the width of its definition. */
   setColumnSizes: (columnSizes: Record<string, number>) => void
-  setDensity: (density: CollectionDensity) => void
   setViewType: (viewType: string) => void
   /** Sets one display option; `null` removes it. */
   setDisplay: (key: string, value: string | null) => void
@@ -630,7 +628,6 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
   const setGrouping = useCallback((grouping: string | null) => change({grouping}, true), [change])
   const setColumns = useCallback((columns: string[] | null) => change({columns}, false), [change])
   const setColumnSizes = useCallback((columnSizes: Record<string, number>) => change({columnSizes}, false), [change])
-  const setDensity = useCallback((density: CollectionDensity) => change({density}, false), [change])
   const setViewType = useCallback((viewType: string) => change({viewType}, false), [change])
   const setDisplay = useCallback(
     (key: string, value: string | null) => {
@@ -880,7 +877,6 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
       setGrouping,
       setColumns,
       setColumnSizes,
-      setDensity,
       setViewType,
       setDisplay,
       setPage,
@@ -917,7 +913,7 @@ export function useCollection<Row>(options: UseCollectionOptions<Row>): Collecti
     [
       id, fields, mode, snapshot, state, activeView, baseState, pinnedFilters, quickFilterGroups, dirty, views, viewTypes, fallbackViewId, userDefaultView,
       options.onUserDefaultViewChange, setUserDefaultView, baseFilters, setView, setFilters,
-      toggleFilterValue, setSearch, setSort, setGrouping, setColumns, setColumnSizes, setDensity, setViewType,
+      toggleFilterValue, setSearch, setSort, setGrouping, setColumns, setColumnSizes, setViewType,
       setDisplay, setPage, resetToView, canSave, saveView, saveViewAs, renameView, deleteView, rows, filteredRows,
       allRows, rowsIgnoringFilter, total, unfilteredTotal, cursorPaging, options.nextCursor, startsAfter, loadMore, loadFromStart,
       removeRows, pageSize, pageCount, summary, selection, setSelection, selectedRows,

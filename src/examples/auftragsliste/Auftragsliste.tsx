@@ -6,7 +6,7 @@
 // of the whole list under the columns. A quota sums up as a ratio of sums.
 //
 // The page holds nothing about the list: views, filters, search, sorting,
-// grouping, columns, column widths and density are the collection's.
+// grouping, columns and column widths are the collection's.
 
 import {CollectionTable, ListPage, useCollection, useLocalStorageViews, type UseCollectionOptions} from '../../index'
 import {CURRENT_USER} from '../directory'

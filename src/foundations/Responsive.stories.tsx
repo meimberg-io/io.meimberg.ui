@@ -86,7 +86,7 @@ export const All: Story = {
           <code style={{fontFamily: 'monospace', fontSize: 12}}>min-w-tap</code> /{' '}
           <code style={{fontFamily: 'monospace', fontSize: 12}}>size-tap</code>. Use it ONLY with the{' '}
           <code style={{fontFamily: 'monospace', fontSize: 12}}>pointer-coarse:</code> variant — touch devices get the
-          larger target, desktop density stays unchanged.
+          larger target, desktop sizes stay unchanged.
         </div>
       </div>
 

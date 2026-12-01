@@ -65,11 +65,6 @@ export const WithoutAggregates: Story = {
   render: () => <Footer pageSize={25} footer={{showAggregates: false}} />,
 }
 
-/** In the compact density of the collection the gaps are narrower and the paging buttons one step smaller. */
-export const Compact: Story = {
-  render: () => <Footer initialPage={2} pageSize={25} initialState={{density: 'compact'}} />,
-}
-
 /** Cursor paging in server mode (`nextCursor`): no pages and no total, the footer counts what is loaded and offers "Load more". */
 export const LoadMore: Story = {
   render: () => <Footer mode="server" views={[]} rows={serviceRequests.slice(0, 25)} nextCursor="SR-2025" />,

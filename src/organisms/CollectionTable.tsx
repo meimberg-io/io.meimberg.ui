@@ -1,7 +1,7 @@
 'use client'
 
 // CollectionTable — `DataTable` on the collection around it (AA-01). Fields,
-// rows, visible columns, sorting, grouping, selection, density and the states
+// rows, visible columns, sorting, grouping, selection and the states
 // come from the collection; sorting and selecting in the table write back to
 // it. Row actions and how a row opens come from the list page. What is left
 // as props is what only a table has: pinned columns, cell renderers, editing.
@@ -119,7 +119,7 @@ export function CollectionTable<Row extends object>({
   )
 
   return (
-    <div data-slot="collection-table" data-density={state.density} className={cn(fills && 'md:flex md:h-full md:min-h-0 md:flex-col')}>
+    <div data-slot="collection-table" className={cn(fills && 'md:flex md:h-full md:min-h-0 md:flex-col')}>
       <DataTable<Row>
         {...table}
         // Filling, the frame shrinks to the height it is given and the scroll area inside it with it.

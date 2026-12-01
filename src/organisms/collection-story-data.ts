@@ -236,7 +236,7 @@ export const serviceRequestViews: CollectionView[] = [
     id: 'billable',
     label: 'Billable',
     readonly: true,
-    state: {filters: [{field: 'billable', operator: 'is', values: ['true']}], density: 'compact'},
+    state: {filters: [{field: 'billable', operator: 'is', values: ['true']}]},
   },
 ]
 

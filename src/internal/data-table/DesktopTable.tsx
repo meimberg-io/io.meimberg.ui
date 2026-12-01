@@ -18,7 +18,7 @@ import {EmptyBlock, ErrorBlock} from './StateBlocks'
 import type {DataTableProps} from './types'
 import {useCellEditing} from './use-cell-editing'
 import type {DataTableModel} from './use-data-table'
-import {readDensityLength, useScrollState, useVirtualRows} from './virtual'
+import {readLengthToken, useScrollState, useVirtualRows} from './virtual'
 
 const SKELETON_ROWS = 8
 const FALLBACK_AREA_HEIGHT = 480
@@ -52,7 +52,7 @@ export function DesktopTable<Row extends object>({model, props, format, onSumWid
     const probe = sumProbeRef.current
     const frame = scrollRef.current
     if (onSumWidths === undefined || probe === null || frame === null) return
-    const padding = readDensityLength(frame, '--density-cell-padding-x', 1) * 2
+    const padding = readLengthToken(frame, '--cell-padding-x', 1) * 2
     const next: Record<string, number> = {}
     for (const field of aggregateFields) {
       const values = [...(showFooter ? [totals.aggregates[field.id]] : []), ...(groups ?? []).map(group => group.aggregates[field.id])]

@@ -1,8 +1,8 @@
 'use client'
 
-// The display group of the toolbar (R-09, R-13, R-22): the icon button
+// The display group of the toolbar (R-09, R-13): the icon button
 // "Display" and its popover with view type, grouping (unless the page shows it
-// above the list), sorting, columns, density and the display options an app
+// above the list), sorting, columns and the display options an app
 // adds. Everything it sets is part of the collection's
 // state and is saved with the view.
 

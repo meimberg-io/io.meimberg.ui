@@ -42,10 +42,6 @@ export const Flow: Story = {
   args: {title: 'Tags', description: undefined, viewType: 'flow', filters: 0, footer: false},
 }
 
-export const Compact: Story = {
-  args: {density: 'compact', views: 3, rows: 12},
-}
-
 // The page grows with its placeholders instead of filling its container.
 export const GrowsWithContent: Story = {
   args: {layout: 'flow', rows: 4},

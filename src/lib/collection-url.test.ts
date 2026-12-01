@@ -59,12 +59,12 @@ const views: CollectionView[] = [
     readonly: true,
     state: {filters: [openFilter], sort: [{field: 'due', direction: 'asc'}], grouping: 'status', columns: ['title', 'due'], display: {duration: 'decimal'}},
   },
-  {id: 'mine', label: 'Mine', readonly: true, state: {search: 'printer', density: 'compact', viewType: 'cards'}},
+  {id: 'mine', label: 'Mine', readonly: true, state: {search: 'printer', grouping: 'owner', viewType: 'cards'}},
   {id: 'wide', label: 'Wide', readonly: true, state: {columnSizes: {title: 320, due: 96}}},
 ]
 
 // A view a user saved: it carries no `readonly`.
-const saved: CollectionView = {id: 'view-1a2b3c4d', label: 'Urgent toner', state: {filters: [openFilter], search: 'toner', density: 'compact'}}
+const saved: CollectionView = {id: 'view-1a2b3c4d', label: 'Urgent toner', state: {filters: [openFilter], search: 'toner', columns: ['title']}}
 const withSaved = [...views, saved]
 
 const options = {fields, views}
@@ -104,15 +104,15 @@ describe('serializeCollection', () => {
 
   it('writes every other part of the state', () => {
     expect(
-      query(snapshot('all', {grouping: 'status', columns: ['title', 'due'], density: 'compact', viewType: 'cards', display: {duration: 'decimal'}}, 3)),
-    ).toBe('group=status&cols=title,due&density=compact&as=cards&d.duration=decimal&page=3')
+      query(snapshot('all', {grouping: 'status', columns: ['title', 'due'], viewType: 'cards', display: {duration: 'decimal'}}, 3)),
+    ).toBe('group=status&cols=title,due&as=cards&d.duration=decimal&page=3')
   })
 
   it('marks a part the state empties although the view sets it', () => {
     expect(query({view: 'open', state: {...openState, filters: [], sort: [], grouping: null, columns: null, display: {}}, page: 1})).toBe(
       'view=open&f=&sort=&group=-&cols=*&d=',
     )
-    expect(query(snapshot('mine', {density: 'compact', viewType: 'cards'}))).toBe('view=mine&q=')
+    expect(query(snapshot('mine', {grouping: 'owner', viewType: 'cards'}))).toBe('view=mine&q=')
   })
 
   it('repeats the parameter for several conditions on one field', () => {
@@ -177,13 +177,13 @@ describe('serializeCollection', () => {
   })
 
   it('writes the whole state for a view it does not know', () => {
-    expect(query(snapshot('fresh', {grouping: 'status'}))).toBe('view=fresh&q=&f=&sort=&group=status&cols=*&w=&density=comfortable&as=table&d=')
+    expect(query(snapshot('fresh', {grouping: 'status'}))).toBe('view=fresh&q=&f=&sort=&group=status&cols=*&w=&as=table&d=')
   })
 
   it('writes a view of a user with its whole state, so the link does not depend on who has the view', () => {
     const own = {view: saved.id, state: state(saved.state), page: 1}
     const text = stringifyCollectionParams(serializeCollection(own, {views: withSaved}))
-    expect(text).toBe('view=view-1a2b3c4d&q=toner&f.status=in:new,active&sort=&group=-&cols=*&w=&density=compact&as=table&d=')
+    expect(text).toBe('view=view-1a2b3c4d&q=toner&f.status=in:new,active&sort=&group=-&cols=title&w=&as=table&d=')
     // Whoever has the view reads the view in its own state.
     expect(parseCollection(new URLSearchParams(text), {fields, views: withSaved})).toEqual(own)
     // Whoever does not have it reads the default view in the same state.
@@ -236,8 +236,8 @@ describe('serializeCollection', () => {
 
 describe('the pinned filters of the defaults', () => {
   it('neither reach the address nor the state read from it', () => {
-    const defaults = {density: 'compact' as const, pinnedFilters: ['status', 'due']}
-    const value = snapshot('open', {...views[1].state, density: 'compact', search: 'printer'})
+    const defaults = {viewType: 'list', pinnedFilters: ['status', 'due']}
+    const value = snapshot('open', {...views[1].state, viewType: 'list', search: 'printer'})
     const text = stringifyCollectionParams(serializeCollection(value, {views, defaults, fields}))
     expect(text).toBe('view=open&q=printer')
     const read = parseCollection(new URLSearchParams(text), {fields, views, defaults})
@@ -279,7 +279,7 @@ describe('parseCollection', () => {
   })
 
   it('layers the collection defaults under the view', () => {
-    expect(parse('', {defaults: {viewType: 'list', density: 'compact'}}).state).toEqual(state({viewType: 'list', density: 'compact'}))
+    expect(parse('', {defaults: {viewType: 'list', grouping: 'owner'}}).state).toEqual(state({viewType: 'list', grouping: 'owner'}))
     expect(parse('view=mine', {defaults: {viewType: 'list'}}).state.viewType).toBe('cards')
   })
 
@@ -347,8 +347,8 @@ describe('parseCollection', () => {
     expect(parse('cols=').state.columns).toEqual([])
   })
 
-  it('drops an unknown density, an empty view type and a malformed page', () => {
-    expect(parse('density=tiny&as=&page=two')).toEqual(snapshot('all'))
+  it('ignores the density of an older address and drops an empty view type and a malformed page', () => {
+    expect(parse('density=compact&as=&page=two')).toEqual(snapshot('all'))
     expect(parse('page=0').page).toBe(1)
     expect(parse('page=-3').page).toBe(1)
     expect(parse('page=2.5').page).toBe(1)
@@ -425,7 +425,7 @@ describe('column widths in the address', () => {
 
 describe('mergeCollectionParams', () => {
   it('replaces the parameters of the collection and keeps the others', () => {
-    const current = new URLSearchParams('tab=list&view=open&q=old&f.status=in:new&f=&sort=title&group=-&cols=a&density=compact&as=cards&d.x=1&d=&page=2&debug=1')
+    const current = new URLSearchParams('tab=list&view=open&q=old&f.status=in:new&f=&sort=title&group=-&cols=a&as=cards&d.x=1&d=&page=2&debug=1')
     const next = serializeCollection(snapshot('mine', {...views[2].state, search: 'new'}), {views})
     expect(mergeCollectionParams(current, next).toString()).toBe('tab=list&debug=1&view=mine&q=new')
   })
@@ -536,14 +536,13 @@ function randomState(random: Random, base: CollectionState): CollectionState {
   if (random.chance(0.4)) next.grouping = random.chance(0.3) ? null : random.pick(groupableIds)
   if (random.chance(0.4)) next.columns = random.chance(0.3) ? null : random.subset(ids)
   if (random.chance(0.3)) next.columnSizes = Object.fromEntries(random.subset(ids).map(id => [id, 40 + random.int(1000)]))
-  if (random.chance(0.3)) next.density = random.pick(['comfortable', 'compact'] as const)
   if (random.chance(0.3)) next.viewType = random.pick(['table', 'list', 'cards', 'board view'])
   if (random.chance(0.3)) next.display = Object.fromEntries(random.subset(['duration', 'rows', 'a.b', 'ü', 'x y']).map(key => [key, random.pick(TEXTS)]))
   return next
 }
 
 describe('round trip', () => {
-  const defaultsList: (Partial<CollectionState> | undefined)[] = [undefined, {viewType: 'list', density: 'compact'}, {grouping: 'owner', columns: ['title']}]
+  const defaultsList: (Partial<CollectionState> | undefined)[] = [undefined, {viewType: 'list'}, {grouping: 'owner', columns: ['title']}]
 
   it('reads back every snapshot it wrote', () => {
     const random = createRandom(20260519)

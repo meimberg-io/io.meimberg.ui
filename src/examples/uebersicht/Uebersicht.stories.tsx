@@ -3,24 +3,19 @@
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import type {ContextId} from '../contexts'
-import {exampleArgTypes, storyDensity, type ExampleStoryArgs} from '../story-support'
 import {Uebersicht} from './Uebersicht'
 
-const meta: Meta<ExampleStoryArgs> = {
+const meta: Meta = {
   title: '08 Beispiele/Übersicht',
   parameters: {layout: 'fullscreen'},
-  argTypes: exampleArgTypes,
 }
 export default meta
 
-type Story = StoryObj<ExampleStoryArgs>
+type Story = StoryObj
 
 const area =
   (context: ContextId): Story['render'] =>
-  (args, {globals}) => {
-    const density = storyDensity(args, globals)
-    return <Uebersicht key={density ?? 'own'} context={context} density={density} />
-  }
+  () => <Uebersicht context={context} />
 
 // The first area: undertakings, overdue tasks and a week with tasks on several days, which the panel groups day by day.
 export const Default: Story = {

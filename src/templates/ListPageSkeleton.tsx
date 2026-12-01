@@ -13,7 +13,6 @@
 // A table shows below `md` as cards, as `CollectionTable` does there.
 
 import {cn} from '../lib/cn'
-import type {CollectionDensity} from '../lib/collection'
 import {LoadingStatus} from '../internal/list-page/LoadingStatus'
 import {SEGMENT_TRACK_SM} from '../internal/segment-form'
 import type {ListPageLabels} from '../internal/list-page/labels'
@@ -49,8 +48,6 @@ export interface ListPageSkeletonProps extends Omit<PageProps, 'children'> {
   minTileWidth?: string
   /** A placeholder of the footer under the content. Default true. */
   footer?: boolean
-  /** The density of the list it stands for. Default `comfortable`. */
-  density?: CollectionDensity
   /** As at `ListPage`: `fill` (default) takes the height of the container, `flow` grows with the placeholders. */
   layout?: 'fill' | 'flow'
   labels?: Partial<ListPageLabels>
@@ -139,14 +136,12 @@ export function ListPageSkeleton({
   columns = 5,
   minTileWidth = '16rem',
   footer = true,
-  density = 'comfortable',
   layout = 'fill',
   labels,
   className,
   ...page
 }: ListPageSkeletonProps) {
   const fill = layout === 'fill'
-  const compact = density === 'compact'
   const count = rows ?? DEFAULT_ROWS[viewType]
   const content =
     viewType === 'list' ? (
@@ -164,8 +159,7 @@ export function ListPageSkeleton({
       <div
         data-slot="list-page-skeleton"
         data-view-type={viewType}
-        data-density={density}
-        className={cn('flex flex-col', compact ? 'gap-3' : 'gap-4', fill && 'md:min-h-0 md:flex-1')}
+        className={cn('flex flex-col gap-4', fill && 'md:min-h-0 md:flex-1')}
       >
         {views > 0 && (
           <div aria-hidden data-slot="view-tabs" className={cn('flex w-fit items-center gap-0.5', SEGMENT_TRACK_SM)}>
@@ -177,7 +171,8 @@ export function ListPageSkeleton({
         <div
           aria-hidden
           data-slot="toolbar"
-          className={cn('surface-card flex items-center', compact ? 'gap-x-2 p-2' : 'gap-x-3 p-3')}
+          // The frame of the toolbar: 48 px high, its controls 10 px from every edge.
+          className="surface-card flex min-h-12 items-center gap-x-3 px-2.5"
         >
           {/* Pinned filters and the filter menu give way first on a narrow screen, as in the toolbar. */}
           <div className="hidden min-w-0 items-center gap-[5px] md:flex">

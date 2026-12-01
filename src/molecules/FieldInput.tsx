@@ -208,7 +208,7 @@ function asFiles(value: unknown): (FieldFile | File)[] {
   return Array.isArray(value) ? (value as (FieldFile | File)[]) : []
 }
 
-/** Height of a free input at `size`; without it the input follows the density tier. */
+/** Height of a free input at `size`; without it the input has the height of a field. */
 function inputHeight(size: ControlSize | undefined): string | undefined {
   return size === undefined ? undefined : CONTROL_SIZE[size].height
 }

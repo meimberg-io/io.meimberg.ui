@@ -16,7 +16,7 @@
 //
 // A tab shows the number of rows of its view when the collection carries the
 // numbers (`viewCounts` of `useCollection`); the number is part of the tab's
-// accessible name. The bar follows the density of the collection's state.
+// accessible name.
 //
 // Resting state: with at most one view the bar renders nothing.
 
@@ -102,7 +102,6 @@ function ViewTabsBar({collection, className, labels, onOverflow}: ViewTabsBarPro
     {key: 'shipped', from: 0, to: firstOwn < 0 ? views.length : firstOwn},
     {key: 'own', from: firstOwn < 0 ? views.length : firstOwn, to: views.length},
   ].filter(group => group.from < group.to)
-  const compact = collection.state.density === 'compact'
   const countOf = (view: CollectionView) => {
     const count = viewCounts?.[view.id]
     if (count === undefined) return null
@@ -123,7 +122,7 @@ function ViewTabsBar({collection, className, labels, onOverflow}: ViewTabsBarPro
 
   const {containerRef, visible, hidden} = useOverflow<HTMLDivElement>({
     count: views.length,
-    signature: `${views.map(view => `${view.label}\t${viewCounts?.[view.id] ?? ''}`).join('\n')}\n${activeView?.id ?? ''}\n${dirty}\n${compact}`,
+    signature: `${views.map(view => `${view.label}\t${viewCounts?.[view.id] ?? ''}`).join('\n')}\n${activeView?.id ?? ''}\n${dirty}`,
     pinned: activeIndex < 0 ? undefined : activeIndex,
   })
   const hiddenViews = hidden.map(index => views[index])
@@ -268,7 +267,7 @@ function ViewTabsBar({collection, className, labels, onOverflow}: ViewTabsBarPro
   }
 
   return (
-    <div data-slot="view-tabs" data-density={collection.state.density} className={cn('flex min-w-0 items-center', compact ? 'gap-2' : 'gap-3', className)}>
+    <div data-slot="view-tabs" className={cn('flex min-w-0 items-center gap-3', className)}>
       <div ref={containerRef} className="flex min-w-0 flex-1 items-center gap-1">
         {views.length > 0 && (
           <div role="tablist" aria-label={l.tabs} data-overflow-list className="flex min-w-0 items-center gap-1.5 overflow-hidden">

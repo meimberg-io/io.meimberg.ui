@@ -37,14 +37,13 @@ describe('Auftragsliste', () => {
     expect(mine.length).toBeGreaterThan(5)
   })
 
-  it('opens with my running orders, grouped by order type, in the compact density', () => {
+  it('opens with my running orders, grouped by order type', () => {
     render(<Auftragsliste />)
     expect(screen.getByRole('heading', {level: 1, name: 'Aufträge'})).toBeInTheDocument()
     expect(viewTab('Meine laufenden')).toHaveAttribute('aria-selected', 'true')
     expect(tableRows()).toHaveLength(mine.length)
     expect(footerCount()).toBe(`${mine.length} von 60 Zeilen`)
     expect(tableGroupLabels()).toEqual(TYPE_OPTIONS.filter(option => mine.some(order => order.type === option.value)).map(option => option.label))
-    expect(document.querySelector('[data-slot="collection-table"]')).toHaveAttribute('data-density', 'compact')
     // The pinned control shows the condition, so the filter row does not repeat it.
     expect(toolbar().getByRole('button', {name: 'Verantwortlich: Ich'})).toBeInTheDocument()
     expect(document.querySelector('[data-slot="filter-row"]')?.textContent ?? '').not.toContain('Verantwortlich')

@@ -226,11 +226,6 @@ export const PinnedFiltersOfTheCollection: Story = {
   ),
 }
 
-/** In the compact density padding and gaps are narrower; the controls keep their size. */
-export const Compact: Story = {
-  render: () => <Bar initialView="open" initialState={{density: 'compact'}} toolbar={{actions: ACTIONS}} />,
-}
-
 /**
  * The quick filters keep to one row beside the filter menu, display, the magnifier and actions. Here three groups of
  * chips share 1240 px with one action: what does not fit moves into "More filters".
@@ -257,21 +252,6 @@ export const ChipGroupInMoreFilters: Story = {
  */
 export const PinnedYesNoChips: Story = {
   render: () => <Bar fields={chipServiceRequestFields} views={chipServiceRequestViews} initialView="not-billable" filterCounts />,
-}
-
-/** The same rule in the compact density. */
-export const QuickFiltersInOneRowCompact: Story = {
-  render: () => (
-    <Bar
-      width={1240}
-      fields={chipServiceRequestFields}
-      views={chipServiceRequestViews}
-      initialView="open"
-      initialState={{density: 'compact'}}
-      filterCounts
-      toolbar={{actions: ACTIONS.slice(0, 1)}}
-    />
-  ),
 }
 
 /**

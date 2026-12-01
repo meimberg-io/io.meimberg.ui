@@ -20,7 +20,7 @@ const SIZE_CLASS: Record<Exclude<PickerSize, 'xs'>, string> = {
   lg: cn(CONTROL_SIZE.lg.height, FIELD_TRIGGER_TEXT, 'w-full gap-2 px-3'),
 }
 
-// Default size: the height follows the density tier instead of a fixed step.
+// Default size: the height of a field (`h-field`) instead of a fixed step.
 const DEFAULT_SIZE_CLASS = cn('h-field', FIELD_TRIGGER_TEXT, 'w-full gap-2 px-3')
 
 /** Whether a trigger is as wide as its content (`xs`, `sm`) rather than its place. */

@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest'
-import {act, screen, within} from '@testing-library/react'
+import {screen, within} from '@testing-library/react'
 import {mockLayout, renderZone} from '../internal/collection/test-harness'
 import {serviceRequestUserViews, serviceRequestViews} from '../organisms/collection-story-data'
 import {ViewTabs} from './ViewTabs'
@@ -266,20 +266,6 @@ describe('ViewTabs', () => {
       tab('Billable').focus()
       await user.keyboard('{ArrowRight}')
       expect(tab('Urgent and high')).toHaveFocus()
-    })
-  })
-
-  describe('density', () => {
-    it('follows the density of the state of the collection in its spacing, while the tabs keep the height of a segment group', () => {
-      const {container, collection} = renderZone(<ViewTabs />)
-      const bar = () => container.querySelector<HTMLElement>('[data-slot="view-tabs"]')!
-      expect(bar()).toHaveAttribute('data-density', 'comfortable')
-      expect(bar()).toHaveClass('gap-3')
-      expect(tab('Open')).toHaveClass('h-8', 'rounded-full')
-      act(() => collection().setDensity('compact'))
-      expect(bar()).toHaveAttribute('data-density', 'compact')
-      expect(bar()).toHaveClass('gap-2')
-      expect(tab('Open')).toHaveClass('h-8')
     })
   })
 

@@ -83,10 +83,6 @@ export const Loading: Story = {
   render: () => <Section start={{rows: [], loading: true}} />,
 }
 
-export const Compact: Story = {
-  render: () => <Section toolbar start={{defaults: {columns: COLUMNS, density: 'compact'}}} />,
-}
-
 const ICON_ACTIONS: Action[] = [
   {id: 'all', label: 'Show all', href: '#requests', link: true},
   {id: 'link', label: 'Link existing', icon: Link2, iconOnly: true, run: () => {}},

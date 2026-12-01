@@ -30,7 +30,6 @@ import {
   useDateLocale,
   useUiLocale,
   type Action,
-  type CollectionDensity,
   type KpiDelta,
 } from '../../index'
 import {AddIcon, RefreshCw} from '../../particles/icons'
@@ -71,28 +70,25 @@ function change(now: number, before: number, moreIsBetter = false): KpiDelta {
 export interface UebersichtProps {
   /** The area the overview opens with. Default: the first. */
   context?: ContextId
-  /** The density of every list on the page. Default: the density each list has of its own. */
-  density?: CollectionDensity
 }
 
 /** The page in the frame of the application. The frame provides language and tooltips, so the page reads them like a page of an app does. */
-export function Uebersicht({context: initialContext = CONTEXTS[0]!.value, density}: UebersichtProps) {
+export function Uebersicht({context: initialContext = CONTEXTS[0]!.value}: UebersichtProps) {
   // The area is part of the address in an application; the example has no router and keeps it here.
   const [context, setContext] = useState(initialContext)
   return (
     <ExampleFrame currentPath={`/bereiche/${context}`} crumbs={[{label: 'Bereiche', href: '/bereiche'}, {label: contextOf(context).label}]}>
-      <UebersichtPage key={context} context={context} density={density} onContextChange={setContext} />
+      <UebersichtPage key={context} context={context} onContextChange={setContext} />
     </ExampleFrame>
   )
 }
 
 interface UebersichtPageProps {
   context: ContextId
-  density?: CollectionDensity
   onContextChange: (next: ContextId) => void
 }
 
-function UebersichtPage({context, density, onContextChange}: UebersichtPageProps) {
+function UebersichtPage({context, onContextChange}: UebersichtPageProps) {
   const locale = useUiLocale()
   const dateLocale = useDateLocale()
   const [tasks, setTasks] = useState(initialTasks)
@@ -130,7 +126,7 @@ function UebersichtPage({context, density, onContextChange}: UebersichtPageProps
     fields: undertakingFields,
     rows: ownUndertakings,
     getRowId: getUndertakingId,
-    defaults: useMemo(() => (density === undefined ? TILE_DEFAULTS : {...TILE_DEFAULTS, density}), [density]),
+    defaults: TILE_DEFAULTS,
     viewTypes: TILE_VIEW,
     today: TODAY,
   })
@@ -185,7 +181,7 @@ function UebersichtPage({context, density, onContextChange}: UebersichtPageProps
 
         <Grid columns={{base: 1, lg: 3}} gap="lg">
           <Stack gap="lg" className="lg:col-span-2">
-            <TaskPanel id={`overview-today-${context}`} title="Heute fällig" tasks={panels.today} allHref="/aufgaben?view=today" empty="Heute ist nichts fällig." density={density} onToggleDone={toggleDone} />
+            <TaskPanel id={`overview-today-${context}`} title="Heute fällig" tasks={panels.today} allHref="/aufgaben?view=today" empty="Heute ist nichts fällig." onToggleDone={toggleDone} />
             <TaskPanel
               id={`overview-week-${context}`}
               title="Diese Woche"
@@ -194,7 +190,6 @@ function UebersichtPage({context, density, onContextChange}: UebersichtPageProps
               defaults={weekDefaults}
               allHref="/aufgaben"
               empty="Für den Rest der Woche steht nichts an."
-              density={density}
               onToggleDone={toggleDone}
             />
           </Stack>
@@ -205,7 +200,6 @@ function UebersichtPage({context, density, onContextChange}: UebersichtPageProps
               description="Dringend und hoch, ohne Termin"
               tasks={panels.backlog}
               empty="Kein Rückstand."
-              density={density}
               onToggleDone={toggleDone}
             />
             <TaskPanel
@@ -215,7 +209,6 @@ function UebersichtPage({context, density, onContextChange}: UebersichtPageProps
               tasks={panels.waiting}
               allHref="/aufgaben?view=waiting"
               empty="Nichts wartet auf eine Antwort."
-              density={density}
               onToggleDone={toggleDone}
             />
           </Stack>

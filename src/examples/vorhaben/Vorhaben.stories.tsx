@@ -9,20 +9,19 @@ import {useState} from 'react'
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import type {UseCollectionOptions} from '../../hooks/use-collection'
 import type {CollectionSnapshot} from '../../lib/collection'
-import {exampleArgTypes, startOptions, storyDensity, type ExampleStart, type ExampleStoryArgs} from '../story-support'
+import {startOptions, type ExampleStart} from '../story-support'
 import type {Undertaking} from './fields'
 import {undertakingDefaults} from './views'
 import {Vorhaben} from './Vorhaben'
 import {VorhabenDetail} from './VorhabenDetail'
 
-const meta: Meta<ExampleStoryArgs> = {
+const meta: Meta = {
   title: '08 Beispiele/Vorhaben',
   parameters: {layout: 'fullscreen'},
-  argTypes: exampleArgTypes,
 }
 export default meta
 
-type Story = StoryObj<ExampleStoryArgs>
+type Story = StoryObj
 
 /** The list, and the detail of the undertaking whose tile was clicked. */
 function ListWithDetail({options}: {options: Partial<UseCollectionOptions<Undertaking>>}) {
@@ -39,10 +38,7 @@ function ListWithDetail({options}: {options: Partial<UseCollectionOptions<Undert
 
 const startedWith =
   (id: string, start: ExampleStart = {}): Story['render'] =>
-  (args, {globals}) => {
-    const density = storyDensity(args, globals)
-    return <ListWithDetail key={density ?? 'own'} options={startOptions<Undertaking>(`story-undertakings-${id}`, undertakingDefaults, {...start, density})} />
-  }
+  () => <ListWithDetail options={startOptions<Undertaking>(`story-undertakings-${id}`, undertakingDefaults, start)} />
 
 // Every undertaking as a tile, the ones in focus first.
 export const Default: Story = {

@@ -32,7 +32,7 @@ describe('Ticketliste', () => {
     expect(mineOpen.length).toBeGreaterThan(10)
   })
 
-  it('opens with my open tickets, grouped by the day of the deadline, in the compact density', () => {
+  it('opens with my open tickets, grouped by the day of the deadline', () => {
     render(<Ticketliste />)
     expect(screen.getByRole('heading', {level: 1, name: 'Tickets'})).toBeInTheDocument()
     expect(viewTab('Meine offenen')).toHaveAttribute('aria-selected', 'true')
@@ -43,7 +43,6 @@ describe('Ticketliste', () => {
     expect(groups).toHaveLength(days(mineOpen))
     // The weekday stands before the date the group header shows by default.
     expect(groups[0]).toMatch(/^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag), \d{2}\.\d{2}\.\d{4}$/)
-    expect(document.querySelector('[data-slot="collection-table"]')).toHaveAttribute('data-density', 'compact')
   })
 
   it('shows the columns in the order of the view, the deadline also while the list is grouped by it', () => {

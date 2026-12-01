@@ -21,35 +21,20 @@ const SCHEMES = ['light', 'dark'] as const
 // Compositions also render in the demo theme: that is where a component that
 // ignores a token shows.
 const THEMED_LAYERS = ['06 Organisms/', '07 Templates/']
-// Components whose size follows the density tier also render compact.
-const COMPACT_COMPONENTS = new Set([
-  'TextField',
-  'Select',
-  'Combobox',
-  'DatePicker',
-  'FormField',
-  'FormRow',
-  'FormSection',
-  'FormDialog',
-  'DataTable',
-  'Density',
-])
-
 const DEMO_SCHEMES = [
   {suffix: 'demo-light', theme: 'demo brand'},
   {suffix: 'demo-dark', theme: 'demo brand dark'},
 ] as const
 
 // The examples are whole pages. Besides the two shots every story gets, each
-// renders in both themes, light and dark, in both density tiers, and once on
-// a narrow screen.
+// renders in both themes, light and dark, as a full page, and once on a
+// narrow screen.
 const EXAMPLES = '08 Beispiele/'
 const EXAMPLE_SCHEMES = [
   {suffix: 'light', theme: 'light'},
   {suffix: 'dark', theme: 'dark'},
   ...DEMO_SCHEMES,
 ] as const
-const DENSITIES = ['comfortable', 'compact'] as const
 const NARROW_VIEWPORT = {width: 390, height: 844}
 
 const index = JSON.parse(readFileSync(path.join(ROOT, 'storybook-static/index.json'), 'utf8')) as {
@@ -96,10 +81,10 @@ test.beforeEach(async ({context}) => {
   await context.route(url => url.hostname !== '127.0.0.1', route => route.abort())
 })
 
-/** `args` sets story args in the notation of the address, e.g. `density:compact`. */
-async function openStory(page: Page, story: StoryEntry, scheme: string, density = 'comfortable', args?: string) {
+/** `args` sets story args in the notation of the address, e.g. `view:open`. */
+async function openStory(page: Page, story: StoryEntry, scheme: string, args?: string) {
   await page.clock.setFixedTime(FIXED_NOW)
-  const globals = `theme:${encodeURIComponent(scheme)};density:${density}`
+  const globals = `theme:${encodeURIComponent(scheme)}`
   await page.goto(`/iframe.html?id=${story.id}&viewMode=story&globals=${globals}${args ? `&args=${args}` : ''}`)
   await page.waitForSelector('body.sb-show-main:not(.sb-show-preparing-story)')
   await expect(page.locator('body.sb-show-errordisplay')).toHaveCount(0)
@@ -211,24 +196,13 @@ for (const story of stories) {
     }
   }
 
-  if (COMPACT_COMPONENTS.has(story.title.split('/').pop()!)) {
-    test(`${story.title} › ${story.name} › compact-light`, async ({page}) => {
-      await openStory(page, story, 'light', 'compact')
-      await expect(page).toHaveScreenshot(`${key}--compact-light.png`, {fullPage: true})
-    })
-  }
-
   if (story.title.startsWith(EXAMPLES)) {
-    for (const density of DENSITIES) {
-      for (const {suffix, theme} of EXAMPLE_SCHEMES) {
-        test(`${story.title} › ${story.name} › ${density}-${suffix}`, async ({page}) => {
-          // The density of a list belongs to its collection: the global sets the tier of the frame around
-          // it, the story arg `density` the tier of the collection, whatever the example's own tier is.
-          await openStory(page, story, theme, density, `density:${density}`)
-          await settle(page)
-          await expect(page).toHaveScreenshot(`${key}--${density}-${suffix}.png`, {fullPage: true})
-        })
-      }
+    for (const {suffix, theme} of EXAMPLE_SCHEMES) {
+      test(`${story.title} › ${story.name} › page-${suffix}`, async ({page}) => {
+        await openStory(page, story, theme)
+        await settle(page)
+        await expect(page).toHaveScreenshot(`${key}--page-${suffix}.png`, {fullPage: true})
+      })
     }
 
     test(`${story.title} › ${story.name} › narrow-light`, async ({page}) => {

@@ -46,8 +46,8 @@ const PILL: Record<ControlSize, {tail: string; chevron: string; surface: string}
   lg: {tail: 'gap-2 px-3 max-w-[200px]', chevron: 'size-3.5', surface: 'bg-transparent'},
 }
 
-// Field: `field-shell` supplies border, surface, padding and the height of the
-// density tier; an explicit size overrides height and padding (utilities sort
+// Field: `field-shell` supplies border, surface, padding and the height of a
+// field; an explicit size overrides height and padding (utilities sort
 // after the shell). Without an explicit size only the shell's height applies.
 const FIELD: Record<ControlSize, string> = {
   xs: cn(CONTROL_SIZE.xs.height, CONTROL_SIZE.xs.text, 'px-2.5 gap-1.5'),

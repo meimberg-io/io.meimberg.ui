@@ -1,5 +1,5 @@
 // The state of a collection: active view, filters, search, sorting, grouping,
-// visible columns, column widths, density, view type and display options. Every zone of a
+// visible columns, column widths, view type and display options. Every zone of a
 // list page reads and writes this one state, so a second place for a filter
 // cannot exist (R-02).
 //
@@ -53,8 +53,6 @@ export interface CollectionSort {
   direction: 'asc' | 'desc'
 }
 
-export type CollectionDensity = 'comfortable' | 'compact'
-
 /** Everything a view stores and the address carries. */
 export interface CollectionState {
   filters: FilterCondition[]
@@ -66,7 +64,6 @@ export interface CollectionState {
   columns: string[] | null
   /** Column widths in px by field id; a field without an entry has the width of its definition. */
   columnSizes: Record<string, number>
-  density: CollectionDensity
   /** Key of the view type, e.g. `table`, `list`, `cards`. */
   viewType: string
   /** Display options an app adds to the display menu, e.g. `{duration: 'decimal'}`. */
@@ -131,7 +128,7 @@ export interface CollectionSnapshot {
   page: number
   /**
    * Cursor paging in server mode: the cursor the rows start after, as the server named it in `nextCursor`. Absent
-   * for the rows from the start. A change of the state other than columns, widths, density, view type and display
+   * for the rows from the start. A change of the state other than columns, widths, view type and display
    * options starts again from the start.
    */
   after?: string
@@ -151,7 +148,6 @@ export const DEFAULT_COLLECTION_STATE: CollectionState = Object.freeze({
   grouping: null,
   columns: null,
   columnSizes: Object.freeze({}),
-  density: 'comfortable',
   viewType: 'table',
   display: Object.freeze({}),
 })

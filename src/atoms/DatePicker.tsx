@@ -33,7 +33,7 @@ import {useDateLocale, useLabels, useUiLocale} from '../i18n/context'
 
 /**
  * Trigger-Größe auf der Control-Skala:
- *   - no `size` (default): `w-full`, height follows the density tier (40 px comfortable) — form fields with a label above.
+ *   - no `size` (default): `w-full`, the height of a field (40 px) — form fields with a label above.
  *   - `lg`: fixed 40 px, `w-full`.
  *   - `sm`: 32 px, `w-auto` — Property-Bars in Dialogen neben
  *     `<Chip size="sm">` / `<Select size="sm">`.

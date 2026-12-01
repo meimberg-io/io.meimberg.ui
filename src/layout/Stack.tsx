@@ -17,7 +17,7 @@ export type LayoutElement =
   | 'span'
 
 export type StackDirection = 'vertical' | 'horizontal'
-export type StackGap = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'density' | 'section'
+export type StackGap = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 export type StackAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline'
 export type StackJustify = 'start' | 'center' | 'end' | 'between'
 
@@ -26,7 +26,7 @@ export const STACK_DIRECTION: Record<StackDirection, string> = {
   horizontal: 'flex-row',
 }
 
-/** Gap scale: xs 4 · sm 8 · md 12 · lg 16 · xl 24 px; `density` and `section` follow the density tier. */
+/** Gap scale: xs 4 · sm 8 · md 12 · lg 16 · xl 24 px. */
 export const STACK_GAP: Record<StackGap, string> = {
   none: 'gap-0',
   xs: 'gap-1',
@@ -34,8 +34,6 @@ export const STACK_GAP: Record<StackGap, string> = {
   md: 'gap-3',
   lg: 'gap-4',
   xl: 'gap-6',
-  density: 'gap-density',
-  section: 'gap-section',
 }
 
 export const STACK_ALIGN: Record<StackAlign, string> = {

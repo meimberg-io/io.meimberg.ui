@@ -206,17 +206,6 @@ describe('Toolbar', () => {
       }
     })
 
-    it('follows the same rule in the compact density', () => {
-      const restore = mockLayout({containerWidth: 270, itemWidth: 100})
-      try {
-        renderZone(<Toolbar />, {initialView: 'open', initialState: {density: 'compact'}})
-        const group = screen.getByRole('group', {name: 'Filters'})
-        expect(within(group).getAllByRole('button').map(button => button.textContent)).toEqual(['Status: New, Planned, In progress, Waiting', 'Priority', 'More filters'])
-      } finally {
-        restore()
-      }
-    })
-
     it('shows no menu without layout', () => {
       renderZone(<Toolbar />, {initialView: 'open'})
       expect(within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button')).toHaveLength(3)
@@ -450,19 +439,14 @@ describe('Toolbar', () => {
     })
   })
 
-  describe('density', () => {
-    it('follows the density of the state: height, padding and gaps change, the controls keep their size', () => {
-      const {container, collection} = renderZone(<Toolbar />)
-      const bar = () => container.querySelector<HTMLElement>('[data-slot="toolbar"]')!
-      expect(bar()).toHaveAttribute('data-density', 'comfortable')
-      const row = () => bar().querySelector<HTMLElement>('[data-slot="toolbar-row"]')!
-      expect(row()).toHaveClass('min-h-12', 'pl-3', 'gap-x-3')
-      const filterButton = screen.getByRole('button', {name: 'Filter'}).className
-      act(() => collection().setDensity('compact'))
-      expect(bar()).toHaveAttribute('data-density', 'compact')
-      expect(row()).toHaveClass('min-h-10', 'pl-2', 'gap-x-2')
-      expect(row()).not.toHaveClass('pl-3')
-      expect(screen.getByRole('button', {name: 'Filter'}).className).toBe(filterButton)
+  describe('frame', () => {
+    it('has one fixed frame: a 48 px row whose controls stand 10 px from every edge, the cells of the end too', () => {
+      const {container} = renderZone(<Toolbar actions={[{id: 'export', label: 'Export', run: () => undefined}]} />, {initialView: 'open', initialState: {search: 'printer'}})
+      const bar = container.querySelector<HTMLElement>('[data-slot="toolbar"]')!
+      expect(bar).not.toHaveAttribute('data-density')
+      expect(bar.querySelector('[data-slot="toolbar-row"]')).toHaveClass('min-h-12', 'pl-2.5', 'gap-x-3')
+      expect(bar.querySelector('[data-slot="view-actions"]')).toHaveClass('px-2.5')
+      expect(bar.querySelector('[data-slot="actions"]')).toHaveClass('px-2.5')
     })
   })
 
@@ -795,9 +779,6 @@ describe('Toolbar', () => {
       await user.click(within(sheet).getByRole('button', {name: 'Status'}))
       await user.click(within(sheet).getByRole('checkbox', {name: 'Waiting'}))
       expect(collection().state.filters).toEqual([{field: 'status', operator: 'in', values: ['waiting']}])
-
-      await user.click(within(sheet).getByRole('radio', {name: 'Compact'}))
-      expect(collection().state.density).toBe('compact')
     })
 
     it('writes the search', async () => {

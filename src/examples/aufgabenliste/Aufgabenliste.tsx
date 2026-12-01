@@ -10,7 +10,7 @@
 //
 // The page holds the tasks, since the example has no server, and which dialog
 // is open. It holds nothing about the list: views, filters, search, sorting,
-// grouping and density are the collection's.
+// and grouping are the collection's.
 
 import {useCallback, useMemo, useState} from 'react'
 import {CollectionList, ContextTile, Grid, KpiTile, ListPage, useCollection, useLocalStorageViews, type RowFormSpec, type UseCollectionOptions} from '../../index'

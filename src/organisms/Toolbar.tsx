@@ -64,8 +64,9 @@
 // width: it renders both forms and CSS shows the one that fits
 // (`useScreenForm`).
 //
-// Padding and gaps follow the density of the collection's state; the controls
-// keep their size.
+// The frame is fixed: the row is 48 px high and a control of 28 px stands 10 px
+// from every edge of the card, the cells of the end too; the secondary area
+// keeps the same inset.
 
 import {useCallback, useLayoutEffect, useRef, useState} from 'react'
 import {Button} from '../atoms/Button'
@@ -89,7 +90,7 @@ import {ViewActions} from '../internal/collection/ViewActions'
 import {NARROW_FORM_CLASS, WIDE_FORM_CLASS, useScreenForm} from '../internal/screen-form'
 import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
-import type {CollectionDensity, QuickFilterGroup} from '../lib/collection'
+import type {QuickFilterGroup} from '../lib/collection'
 import {filterPresentationOf, isSearchableField} from '../lib/fields'
 import {formatNumber} from '../lib/format'
 import {ActionButton, type ActionLinkComponent} from '../atoms/ActionButton'
@@ -112,17 +113,19 @@ const SEARCH_MIN_WIDTH = 160
 const FRAME_CLASS = 'transition-colors'
 /** A group beside the filters is as high as their row and centres its controls in it. */
 const FIRST_ROW_CLASS = 'flex h-7 shrink-0 items-center pointer-coarse:h-tap'
-/** The row of the toolbar: always one row, whatever the density. */
+/** The row of the toolbar: always one row. */
 const ROW_CLASS = 'flex items-center'
-const FRAME_DENSITY: Record<CollectionDensity, string> = {comfortable: 'gap-x-3 p-3', compact: 'gap-x-2 p-2'}
+/** The row of the narrow form: its controls 10 px from every edge. */
+const NARROW_ROW = 'gap-x-3 p-2.5'
 /**
- * The row of the wide form: cells at the card's full height. The filters keep the padding at the left; the cells of the
- * end (search, the changes to the view, actions) stand between hairlines that run from edge to edge.
+ * The row of the wide form: 48 px, cells at the card's full height. A control of 28 px stands 10 px from the left edge,
+ * as from the top and the bottom; the cells of the end (search, the changes to the view, actions) stand between
+ * hairlines that run from edge to edge and keep the same 10 px around their controls.
  */
-const WIDE_ROW_DENSITY: Record<CollectionDensity, string> = {comfortable: 'min-h-12 gap-x-3 pl-3', compact: 'min-h-10 gap-x-2 pl-2'}
-const WIDE_ROW_END: Record<CollectionDensity, string> = {comfortable: 'pr-3', compact: 'pr-2'}
-/** A cell of the end of the wide row: the card's full height, a hairline before it. */
-const END_CELL = 'flex shrink-0 items-center border-l border-border'
+const WIDE_ROW = 'min-h-12 gap-x-3 pl-2.5'
+const WIDE_ROW_END = 'pr-2.5'
+/** A cell of the end of the wide row: the card's full height, a hairline before it, 10 px beside its controls. */
+const END_CELL = 'flex shrink-0 items-center border-l border-border px-2.5'
 /** Between the controls of a group of quick filters. */
 const GROUP_GAP = 'gap-[5px]'
 
@@ -308,7 +311,6 @@ export function Toolbar(given: ToolbarProps) {
   const signature = [
     shown.map(action => `${action.id}:${action.label}:${action.icon === undefined ? '' : 'icon'}:${action.iconOnly === true ? 'only' : ''}:${action.count ?? ''}`).join(','),
     direct.length,
-    collection.state.density,
     // The pills of the pinned filters show their conditions: what fits beside the first row changes with them.
     JSON.stringify(collection.state.filters),
     // `filterWhen` of a pinned field decides with the rows whether it stands.
@@ -425,7 +427,6 @@ function WideToolbar({
 }: ToolbarProps & FrameProps & {fit: WideFit; onHiddenFilters: (count: number) => void; searchAsked: boolean; onSearchAsked: (asked: boolean) => void}) {
   const collection = useCollectionContext()
   const l = useLabels('toolbar', defaultToolbarLabels, labels)
-  const {density} = collection.state
   const filterable = new Map(filterableFields(collection.fields).map(field => [field.id, field]))
   const pinned = offeredPinned(collection)
   const units = quickFilterUnits(pinned, collection.quickFilterGroups)
@@ -466,7 +467,7 @@ function WideToolbar({
       <SearchInput size="xs" className="w-full md:w-full [&_input]:w-0" autoFocus={searchAsked} value={collection.state.search} onChange={collection.setSearch} debounceMs={SEARCH_DEBOUNCE} placeholder={searchPlaceholder} />
     </div>
   ) : (
-    <span className={cn(END_CELL, 'px-2')}>
+    <span className={END_CELL}>
       <IconButton ref={toggleRef} variant="quiet" size="xs" data-slot="search-toggle" aria-label={l.search} title={l.search} onClick={() => onSearchAsked(true)}>
         <Search aria-hidden />
       </IconButton>
@@ -476,7 +477,7 @@ function WideToolbar({
   // What the row of quick filters may take: the inner width of the toolbar without the other groups.
   const {containerRef, visible, hidden} = useOverflow<HTMLDivElement>({
     count: units.length,
-    signature: `${units.map(unit => `${unit.key}:${unit.fields.join(',')}`).join('\n')}\n${JSON.stringify(collection.state.filters)}\n${density}\n${collection.total}\n${fit.iconOnly}:${fit.buttons}:${fit.searchField}`,
+    signature: `${units.map(unit => `${unit.key}:${unit.fields.join(',')}`).join('\n')}\n${JSON.stringify(collection.state.filters)}\n${collection.total}\n${fit.iconOnly}:${fit.buttons}:${fit.searchField}`,
     available: row => {
       const style = getComputedStyle(row)
       const rowGap = parseFloat(style.columnGap) || 0
@@ -515,10 +516,10 @@ function WideToolbar({
   )
 
   return (
-    <Card data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, className)}>
+    <Card data-slot="toolbar" className={cn(FRAME_CLASS, className)}>
       <InToolbar>
         <QuietChipsContext.Provider value>
-          <div ref={setFrame} data-slot="toolbar-row" className={cn(ROW_CLASS, WIDE_ROW_DENSITY[density], !hasEnd && WIDE_ROW_END[density])}>
+          <div ref={setFrame} data-slot="toolbar-row" className={cn(ROW_CLASS, WIDE_ROW, !hasEnd && WIDE_ROW_END)}>
             {pinned.length > 0 && (
               <div
                 role="group"
@@ -571,9 +572,9 @@ function WideToolbar({
                   </span>
                 )}
                 {searchField}
-                <ViewActions className={cn(END_CELL, 'px-2')} />
+                <ViewActions className={END_CELL} />
                 {shown.length > 0 && (
-                  <div role="group" aria-label={l.actions} data-slot="actions" className={cn(END_CELL, 'gap-2 px-3')}>
+                  <div role="group" aria-label={l.actions} data-slot="actions" className={cn(END_CELL, 'gap-2')}>
                     {direct.map(action => (
                       <ActionButton key={action.id} action={action} size="xs" variant="ghost" iconOnly={fit.iconOnly || undefined} linkComponent={linkComponent} />
                     ))}
@@ -581,7 +582,7 @@ function WideToolbar({
                   </div>
                 )}
                 {aside !== undefined && (
-                  <span className={cn(END_CELL, 'px-2')}>
+                  <span className={END_CELL}>
                     {/* The side panel opens beside the content; the toggle keeps its name and says whether it is open. */}
                     <IconButton size="xs" variant="ghost" data-slot="aside-toggle" aria-label={aside.title} title={aside.title} pressed={aside.open} onClick={() => aside.setOpen(!aside.open)}>
                       <PanelRight aria-hidden />
@@ -601,7 +602,7 @@ function WideToolbar({
 /** The secondary area of the toolbar's card: the set conditions that no control of the row shows. */
 function ConditionsArea({shown}: {shown: ReadonlySet<string>}) {
   useReportConditionsInToolbar()
-  const {content, region, density} = useFilterRowContent({inToolbar: true, shown})
+  const {content, region} = useFilterRowContent({inToolbar: true, shown})
   return (
     <CardSecondary>
       {content !== null && (
@@ -609,8 +610,7 @@ function ConditionsArea({shown}: {shown: ReadonlySet<string>}) {
           role="group"
           aria-label={region}
           data-slot="filter-row"
-          data-density={density}
-          className={cn('flex min-w-0 flex-wrap items-center', density === 'compact' ? 'gap-1' : 'gap-1.5')}
+          className="flex min-w-0 flex-wrap items-center gap-1.5"
         >
           {content}
         </div>
@@ -736,7 +736,6 @@ function NarrowToolbar({
   const filterLabels = useLabels('filterMenu', defaultFilterMenuLabels)
   const [open, setOpen] = useState(false)
   const count = collection.state.filters.length
-  const {density} = collection.state
   const filterable = new Map(filterableFields(collection.fields).map(field => [field.id, field]))
   const offered = collection.pinnedFilters.flatMap(id => {
     const field = filterable.get(id)
@@ -745,8 +744,8 @@ function NarrowToolbar({
   const chipFields = offered.filter(field => filterPresentationOf(field) === 'chips')
   const toggleFields = offered.filter(field => filterPresentationOf(field) === 'toggle')
   return (
-    <Card data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, className)}>
-      <div ref={frameRef} data-slot="toolbar-row" className={cn(ROW_CLASS, FRAME_DENSITY[density])}>
+    <Card data-slot="toolbar" className={cn(FRAME_CLASS, className)}>
+      <div ref={frameRef} data-slot="toolbar-row" className={cn(ROW_CLASS, NARROW_ROW)}>
         {search && (
           <div role="search" {...searchName(ariaLabel, ariaLabelledBy)} data-slot="search" className="min-w-0 flex-1">
             <SearchInput

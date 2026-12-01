@@ -30,7 +30,7 @@ Der Katalog ergänzt Atomic Design um die oberste Ebene und um Regeln. Atomic De
 
 | Ebene | Inhalt | Ort in `@meimberg/ui` |
 | --- | --- | --- |
-| Tokens | Farbe, Radius, Schatten und Schrift einer Marke; Typo-Skala, Abstände, Bewegung und Dichte des Systems | `src/tokens` |
+| Tokens | Farbe, Radius, Schatten und Schrift einer Marke; Typo-Skala, Abstände, feste Maße und Bewegung des Systems | `src/tokens` |
 | Layout | Anordnung ohne Bedienung: Fläche, Stapel, Raster, Seitenbreite, Feldreihe | `src/layout` |
 | Particles | Material der Atoms ohne Bedienung: Text, Überschrift, Icon, Logo, Punkt, Spinner, Tastenkappe | `src/particles` |
 | Atoms | Aus Particles gebaut, ein Bedienelement oder ein Anzeigeelement | `src/atoms` |
@@ -90,7 +90,7 @@ Zeigt eine Sammlung. Die Zonen stehen in dieser Reihenfolge von oben nach unten.
 | Fuß | Anzahl, Summen, Blättern oder Nachladen | sichtbar | `ListFooter`; in der Tabelle stehen die Summen unter den Spalten |
 | Seitenleiste | Auswertung der Sammlung nach Merkmalen | eingeklappt | `ListAside` mit `CollectionBreakdown`, Schalter in der Werkzeugleiste |
 
-**Variante Auswertung:** Eine Liste mit vielen Zahlenspalten und Summen bleibt `ST-01`. Sie nutzt `AA-01 Tabelle` in der dichten Stufe, siehe `R-13 Breite Tabellen` und `R-22 Dichte`.
+**Variante Auswertung:** Eine Liste mit vielen Zahlenspalten und Summen bleibt `ST-01`. Sie nutzt `AA-01 Tabelle`, siehe `R-13 Breite Tabellen`.
 
 ### ST-02 Liste mit Detail
 
@@ -217,7 +217,7 @@ Eine Sammlung hat eine oder mehrere Ansichtsarten. Der Wechsel steht in der Grup
 | Kennung | Regel | Beleg |
 | --- | --- | --- |
 | `R-21` | **Ruhezustand.** Jede Zone mit wahlfreiem Inhalt hat einen Zustand für „nichts zu zeigen" und ist dann ausgeblendet oder eingeklappt. Seitenkopf, Werkzeugleiste, Inhalt und Fuß bleiben stehen; ein leerer Inhalt folgt `R-25 Leer, Laden, Fehler`. Sichtbar ist, was die Ansicht anheftet. | Linear zeigt kein Filterpanel, solange kein Filter gesetzt ist. |
-| `R-22` | **Dichte.** Es gibt zwei Stufen, bequem und dicht. Die Stufe gehört zur Ansicht und wirkt auf Zeilenhöhe, Feldhöhe und Abstände. | Die Bestandsanwendung braucht die dichte Stufe, Linear und Pulse die bequeme. |
+| `R-22` | **Feste Maße.** Es gibt eine Stufe und keine Umschaltung der Dichte: Feld und Zeile 40 px, Tabellenkopf 48 px, Zellen mit 16 px Rand. Der Rahmen der Liste (Ansichtenleiste, Werkzeugleiste, Fuß, Auswahlleiste, Seitenleiste) hat in jeder Liste dieselben Abstände. | Eine Umschaltung zwischen bequem und dicht änderte in Pulse kaum etwas und ließ die Werkzeugleisten zweier Listen verschieden aussehen. |
 | `R-23` | **Meldungen.** Das Ergebnis einer Aktion erscheint als vergängliche Meldung. Ein Zustand der Seite steht als Banner an einem festen Platz unter dem Seitenkopf oder Datensatzkopf. Meldungen stapeln sich nicht dauerhaft über dem Inhalt. | Die Bestandsanwendung zeigt zwei Banner über der Ticketliste. |
 | `R-24` | **Tastatur und Command-Palette.** Jede Hauptaktion eines Seitentyps hat ein Kürzel; die Kürzel stehen in der Tabelle unter den Regeln. Die Command-Palette kennt jede Navigation und jede Aktion der aktuellen Seite und der aktuellen Auswahl und sucht über die Datensätze aller Sammlungen. Zeilenmenü, Kontextmenü und Command-Palette zeigen dieselben Aktionen. Eine Taste gehört der Seite vorne; ein Dialog davor behält seine Tasten. | Linear, Twenty, Attio; in Pulse fehlt beides. In `@meimberg/ui`: `CommandPalette` und `ShortcutOverview` in `AppShell`, die Seitentypen melden ihre Kürzel selbst an. |
 | `R-25` | **Leer, Laden, Fehler.** Jede Zone mit Daten hat diese drei Zustände in einheitlicher Form. | In `@meimberg/ui` an die Zonen gebunden: Die Inhalt-Bausteine einer Sammlung zeigen Laden, Fehler mit erneutem Versuch und Leer aus `loading` und `error` der Sammlung, Leer unterschieden in „nichts da“ (`emptyAll`) und „nichts passt“ (`empty`); `Dashlet` mit `loading` und `empty`, `RecordHistory` mit eigenem Leer- und Ladezustand. Bevor eine Sammlung da ist, steht `ListPageSkeleton`. Für eine ganze Route stehen `RouteErrorState`, `NotFoundState` und `NoAccessState` in einer Form, im Rahmen oder als einzelne Karte (`SingleCardPage`). |

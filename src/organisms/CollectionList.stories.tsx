@@ -68,11 +68,6 @@ export const NarrowRows: Story = {
   ),
 }
 
-// The density is part of the view and reaches the list through the collection.
-export const Compact: Story = {
-  render: () => <List selectable rowActions={requestRowActions} collection={{initialState: {density: 'compact', grouping: 'status'}}} />,
-}
-
 export const Loading: Story = {
   render: () => <List collection={{rows: [], loading: true}} />,
 }

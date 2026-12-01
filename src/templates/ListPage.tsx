@@ -13,10 +13,6 @@
 // a row opens and the bulk actions reach the content through the list page
 // context, so table, row list and tiles offer the same.
 //
-// Density: the list area carries the density of the collection's state, and
-// every zone reads it from the collection, so views, toolbar,
-// content, bulk action bar, footer and aside change together.
-//
 // With detail (ST-02, `ListDetailPage`): a panel stands beside every zone of
 // the list, below the page header, and the content marks the open entry.
 //
@@ -181,8 +177,7 @@ export function ListPage<Row>({
     () => ({rowActions, onRowOpen, rowHref, linkComponent, bulkActions, totals, fill: contentFills, sumsInContent, claimSums, aside: asideState, openRowId, headingLevel: 1, groupingAbove: true}),
     [rowActions, onRowOpen, rowHref, linkComponent, bulkActions, totals, contentFills, sumsInContent, claimSums, asideState, openRowId],
   )
-  const {viewType, density} = collection.state
-  const compact = density === 'compact'
+  const {viewType} = collection.state
   const activeKey = Object.hasOwn(content, viewType) ? viewType : Object.keys(content)[0]
 
   const frameRef = useRef<HTMLDivElement>(null)
@@ -224,16 +219,16 @@ export function ListPage<Row>({
   }, [])
 
   const listElement = (
-    <div data-slot="list-page" data-density={density} className={cn('flex flex-col', compact ? 'gap-3' : 'gap-4', fill && 'md:min-h-0 md:flex-1', detail && 'min-w-0 lg:flex-1')}>
+    <div data-slot="list-page" className={cn('flex flex-col gap-4', fill && 'md:min-h-0 md:flex-1', detail && 'min-w-0 lg:flex-1')}>
       <ListKeyboard<Row> content={contentRef} toolbarActions={toolbarActions} search={search ?? collection.fields.some(isSearchableField)} />
       {/* The intro stands apart from the views and the filters below it, which belong together. */}
       {intro != null && intro !== false && (
-        <div data-slot="intro" className={cn('empty:hidden', compact ? 'mb-2' : 'mb-3')}>
+        <div data-slot="intro" className="mb-3 empty:hidden">
           {intro}
         </div>
       )}
       <ViewBar viewTypes={viewTypes} displayOptions={displayOptions} />
-      <div data-slot="toolbar-zone" className={cn('flex flex-col', compact ? 'gap-1.5' : 'gap-2')}>
+      <div data-slot="toolbar-zone" className="flex flex-col gap-2">
         <Toolbar
           actions={toolbarActions}
           display={false}
@@ -244,8 +239,8 @@ export function ListPage<Row>({
           linkComponent={linkComponent}
         />
       </div>
-      <div data-slot="body" className={cn('flex flex-col md:flex-row', compact ? 'gap-3' : 'gap-4', fill ? 'md:min-h-0 md:flex-1' : 'md:items-start')}>
-        <div data-slot="main" className={cn('flex min-w-0 flex-1 flex-col', compact ? 'gap-2' : 'gap-3', fill && 'md:min-h-0')}>
+      <div data-slot="body" className={cn('flex flex-col gap-4 md:flex-row', fill ? 'md:min-h-0 md:flex-1' : 'md:items-start')}>
+        <div data-slot="main" className={cn('flex min-w-0 flex-1 flex-col gap-3', fill && 'md:min-h-0')}>
           {/* Always there, so that showing the overlay keeps the content and its scroll position. */}
           <div data-slot="content-frame" className={cn('flex min-w-0 flex-col', fill && 'md:min-h-0 md:flex-1')}>
             {/*
@@ -290,7 +285,7 @@ export function ListPage<Row>({
       {detail ? (
         <div
           data-slot="list-detail"
-          className={cn('flex flex-col lg:flex-row', compact ? 'gap-3' : 'gap-4', fill ? 'md:min-h-0 md:flex-1' : 'lg:items-start')}
+          className={cn('flex flex-col gap-4 lg:flex-row', fill ? 'md:min-h-0 md:flex-1' : 'lg:items-start')}
         >
           {listElement}
           {detail.panel}

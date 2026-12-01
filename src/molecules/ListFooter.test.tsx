@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {act, screen, within} from '@testing-library/react'
+import {screen, within} from '@testing-library/react'
 import {ListPageProvider} from '../hooks/list-page-context'
 import {renderZone} from '../internal/collection/test-harness'
 import {formatCurrency, formatDuration} from '../lib/format'
@@ -219,15 +219,4 @@ describe('ListFooter', () => {
     expect(screen.getByRole('button', {name: 'Nächste Seite'})).toBeInTheDocument()
   })
 
-  it('follows the density of the state: narrower gaps and smaller paging buttons when compact', () => {
-    const {container, collection} = renderZone(<ListFooter />, {pageSize: 25})
-    const footer = () => container.querySelector<HTMLElement>('[data-slot="list-footer"]')!
-    expect(footer()).toHaveAttribute('data-density', 'comfortable')
-    expect(footer()).toHaveClass('gap-x-6')
-    expect(screen.getByRole('button', {name: 'Next page'})).toHaveClass('size-8')
-    act(() => collection().setDensity('compact'))
-    expect(footer()).toHaveAttribute('data-density', 'compact')
-    expect(footer()).toHaveClass('gap-x-4')
-    expect(screen.getByRole('button', {name: 'Next page'})).toHaveClass('size-7')
-  })
 })

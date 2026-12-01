@@ -51,7 +51,7 @@ export const Default: Story = {
   render: () => <Menu />,
 }
 
-/** Grouping, sorting, columns, density and the format of durations of a collection with one view type. */
+/** Grouping, sorting, columns and the format of durations of a collection with one view type. */
 export const Open: Story = {
   render: () => <Menu initialView="open" />,
   play: open,
@@ -69,7 +69,6 @@ export const WithViewTypesAndOptions: Story = {
           {field: 'cost', direction: 'desc'},
         ],
         columns: ['id', 'title', 'status', 'owner', 'due', 'cost'],
-        density: 'compact',
       }}
       menu={{viewTypes: VIEW_TYPES, options: OPTIONS}}
     />

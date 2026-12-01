@@ -23,7 +23,7 @@ async function choose(user: User, combobox: string, option: string) {
 describe('DisplayMenu', () => {
   it('opens with the sections of a collection with one view type', async () => {
     const {dialog} = await openMenu()
-    expect(within(dialog).getAllByRole('heading').map(heading => heading.textContent)).toEqual(['Grouping', 'Sorting', 'Columns', 'Density', 'Duration format'])
+    expect(within(dialog).getAllByRole('heading').map(heading => heading.textContent)).toEqual(['Grouping', 'Sorting', 'Columns', 'Duration format'])
   })
 
   describe('view type', () => {
@@ -209,7 +209,7 @@ describe('DisplayMenu', () => {
 
     it('leaves the columns out for a view type other than `table` that the prop does not name', async () => {
       const {dialog} = await openMenu({viewTypes: ['cards']})
-      expect(headings(dialog)).toEqual(['Grouping', 'Sorting', 'Density', 'Duration format'])
+      expect(headings(dialog)).toEqual(['Grouping', 'Sorting', 'Duration format'])
     })
   })
 
@@ -248,14 +248,7 @@ describe('DisplayMenu', () => {
     })
   })
 
-  describe('density and display options', () => {
-    it('sets the density', async () => {
-      const {user, dialog, collection} = await openMenu()
-      const group = within(dialog).getByRole('radiogroup', {name: 'Density'})
-      expect(within(group).getByRole('radio', {name: 'Comfortable'})).toBeChecked()
-      await user.click(within(group).getByRole('radio', {name: 'Compact'}))
-      expect(collection().state.density).toBe('compact')
-    })
+  describe('display options', () => {
 
     it('stores the display options of the app with the state', async () => {
       const options = [
@@ -280,9 +273,8 @@ describe('DisplayMenu', () => {
 
   it('takes the German labels from the language package', async () => {
     const {dialog} = await openMenu({german: true})
-    expect(within(dialog).getAllByRole('heading').map(heading => heading.textContent)).toEqual(['Gruppierung', 'Sortierung', 'Spalten', 'Dichte', 'Zeitformat'])
+    expect(within(dialog).getAllByRole('heading').map(heading => heading.textContent)).toEqual(['Gruppierung', 'Sortierung', 'Spalten', 'Zeitformat'])
     expect(within(within(dialog).getByRole('radiogroup', {name: 'Zeitformat'})).getAllByRole('radio').map(radio => radio.textContent)).toEqual(['Stunden:Minuten', 'Dezimal'])
     expect(within(dialog).getByRole('combobox', {name: 'Gruppierung'})).toHaveTextContent('Keine')
-    expect(within(dialog).getByRole('radio', {name: 'Dicht'})).toBeInTheDocument()
   })
 })

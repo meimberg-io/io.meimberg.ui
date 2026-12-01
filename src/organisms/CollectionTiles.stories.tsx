@@ -64,10 +64,6 @@ export const WideTiles: Story = {
   render: () => <Tiles minTileWidth="24rem" />,
 }
 
-export const Compact: Story = {
-  render: () => <Tiles selectable rowActions={requestRowActions} collection={{initialState: {density: 'compact', grouping: 'team'}}} />,
-}
-
 export const Loading: Story = {
   render: () => <Tiles collection={{rows: [], loading: true}} />,
 }

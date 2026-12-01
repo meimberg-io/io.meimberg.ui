@@ -22,7 +22,6 @@ export const taskDefaults: CollectionDefaults = {
     {label: 'Schlagwörter', fields: ['tags']},
   ],
   viewType: 'list',
-  density: 'comfortable',
   grouping: 'due',
   sort: [
     {field: 'priority', direction: 'asc'},

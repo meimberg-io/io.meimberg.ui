@@ -267,14 +267,6 @@ export const Empty: Story = {
   render: () => <Table rows={[]} />,
 }
 
-export const Compact: Story = {
-  render: () => (
-    <div data-density="compact">
-      <Table rows={workOrders.slice(0, 20)} grouping="status" />
-    </div>
-  ),
-}
-
 export const Virtualised: Story = {
   name: 'Virtualised (10,000 rows)',
   render: () => <Table rows={BULK_ROWS} maxHeight={480} pinned={['title']} />,
@@ -408,26 +400,9 @@ export const EditableError: Story = {
   },
 }
 
-export const EditableCompact: Story = {
-  render: () => (
-    <div data-density="compact">
-      <EditableTable />
-    </div>
-  ),
-}
-
 /** `wrap` at a text field: the title breaks into up to two lines, the rest is cut off. Rows differ in height. */
 export const WrappingCells: Story = {
   render: () => <Table fields={wrappingFields(true)} rows={WRAPPING_ROWS} onRowOpen={() => undefined} />,
-}
-
-/** `wrap: 4` shows up to four lines; in the compact density a one-line row keeps the height of the tier, also with a title that opens the row. */
-export const WrappingCellsCompact: Story = {
-  render: () => (
-    <div data-density="compact">
-      <Table fields={wrappingFields(4)} rows={WRAPPING_ROWS} grouping="status" onRowOpen={() => undefined} />
-    </div>
-  ),
 }
 
 /** Rows of different height are measured as they render: the window stays bounded and the keyboard reaches every row. */
@@ -569,14 +544,12 @@ export const RichTextFilesAndTags: Story = {
   ),
 }
 
-/** The select column and the actions column take 40 and 80 px, in both densities; a click anywhere in a select cell toggles its row. */
+/** The select column and the actions column take 40 and 80 px; a click anywhere in a select cell toggles its row. */
 export const ControlColumns: Story = {
   render: () => (
     <div className="flex flex-col gap-6">
       <SelectableTable rowActions={rowActions} pinned={['title']} />
-      <div data-density="compact">
-        <SelectableTable rowActions={rowActions} pinned={['title']} grouping="status" />
-      </div>
+      <SelectableTable rowActions={rowActions} pinned={['title']} grouping="status" />
     </div>
   ),
 }

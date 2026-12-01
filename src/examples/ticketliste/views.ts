@@ -31,7 +31,6 @@ const PINNED = ['customer', 'status', 'assignee', 'type']
 /** Every view without a list of its own, a view the user saves included, pins the same quick filters. */
 export const ticketDefaults: CollectionDefaults = {
   pinnedFilters: PINNED,
-  density: 'compact',
   columns: COLUMNS,
   grouping: 'deadline',
   sort: [{field: 'deadline', direction: 'asc'}],

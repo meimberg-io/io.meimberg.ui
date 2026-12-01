@@ -35,12 +35,12 @@ describe('ViewActions', () => {
     const {user, collection} = renderZone(<ViewActions />, {
       initialView: 'view-urgent',
       initialUserViews: serviceRequestUserViews,
-      initialState: {density: 'compact'},
+      initialState: {grouping: 'status'},
     })
     expect(names()).toEqual(['Discard changes', 'Save to this view'])
     await user.click(screen.getByRole('button', {name: 'Save to this view'}))
     expect(collection().dirty).toBe(false)
-    expect(collection().views.find(view => view.id === 'view-urgent')?.state.density).toBe('compact')
+    expect(collection().views.find(view => view.id === 'view-urgent')?.state.grouping).toBe('status')
   })
 
   it('saves the state of a shipped view as a new view under the name from the form', async () => {

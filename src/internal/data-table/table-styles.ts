@@ -62,11 +62,11 @@ export function focusLinesClass<Row>(view: ColumnView<Row>, position: number, co
 }
 
 /**
- * A cell whose text breaks into lines. The padding above and below is what the row height of the density tier
+ * A cell whose text breaks into lines. The padding above and below is what the row height (`--row-height`)
  * leaves around one line of text and the row's border, so a one-line row is exactly as high as any other row and
  * every further line adds one line height.
  */
-export const WRAP_CELL_CLASS = 'py-[calc((var(--density-row-height)_-_1lh_-_1px)_/_2)] break-words whitespace-normal'
+export const WRAP_CELL_CLASS = 'py-[calc((var(--row-height)_-_1lh_-_1px)_/_2)] break-words whitespace-normal'
 
 /**
  * The tint of a column with `emphasis`. It lies as an image over the cell's own background, so a pinned cell keeps

@@ -6,7 +6,7 @@ import type {CollectionView} from '../lib/collection'
 import {localStorageViewsKey, useLocalStorageViews} from './use-local-storage-views'
 
 const mine: CollectionView = {id: 'mine', label: 'Mine', state: {search: 'printer'}}
-const other: CollectionView = {id: 'other', label: 'Other', state: {density: 'compact'}, pinnedFilters: ['status']}
+const other: CollectionView = {id: 'other', label: 'Other', state: {grouping: 'status'}, pinnedFilters: ['status']}
 
 function store(collectionId: string, value: unknown) {
   window.localStorage.setItem(localStorageViewsKey(collectionId), typeof value === 'string' ? value : JSON.stringify(value))
@@ -102,7 +102,7 @@ describe('useLocalStorageViews', () => {
   })
 
   it('drops entries and state that are malformed', () => {
-    store('tasks', [mine, {id: 'broken'}, 7, {id: 'odd', label: 'Odd', state: {filters: 'none', search: 'x', density: 'tiny'}}])
+    store('tasks', [mine, {id: 'broken'}, 7, {id: 'odd', label: 'Odd', state: {filters: 'none', search: 'x', grouping: 7}}])
     const {result} = renderHook(() => useLocalStorageViews('tasks'))
     expect(result.current[0]).toEqual([mine, {id: 'odd', label: 'Odd', state: {search: 'x'}}])
   })

@@ -8,7 +8,7 @@
 //
 // The page holds the tickets, since the example has no server, and nothing
 // about the list: views, filters, search, sorting, grouping, columns, column
-// widths, density and selection are the collection's, the open ticket the
+// widths and selection are the collection's, the open ticket the
 // page type's.
 
 import {format, parseISO} from 'date-fns'

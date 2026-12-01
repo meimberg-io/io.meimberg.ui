@@ -4,27 +4,23 @@
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {expect, fireEvent, userEvent, within} from 'storybook/test'
-import {exampleArgTypes, startOptions, storyDensity, type ExampleStart, type ExampleStoryArgs} from '../story-support'
+import {startOptions, type ExampleStart} from '../story-support'
 import {Aufgabenliste, type TaskDialogTarget} from './Aufgabenliste'
 import {tasks} from './data'
 import type {Task} from './fields'
 import {taskDefaults} from './views'
 
-const meta: Meta<ExampleStoryArgs> = {
+const meta: Meta = {
   title: '08 Beispiele/Aufgabenliste',
   parameters: {layout: 'fullscreen'},
-  argTypes: exampleArgTypes,
 }
 export default meta
 
-type Story = StoryObj<ExampleStoryArgs>
+type Story = StoryObj
 
 const startedWith =
   (id: string, start: ExampleStart = {}, dialog?: TaskDialogTarget): Story['render'] =>
-  (args, {globals}) => {
-    const density = storyDensity(args, globals)
-    return <Aufgabenliste key={density ?? 'own'} options={startOptions<Task>(`story-tasks-${id}`, taskDefaults, {...start, density})} dialog={dialog} />
-  }
+  () => <Aufgabenliste options={startOptions<Task>(`story-tasks-${id}`, taskDefaults, start)} dialog={dialog} />
 
 // The default view "Aktuell": open tasks that are due this week or overdue, grouped by how far their date is away.
 export const Default: Story = {

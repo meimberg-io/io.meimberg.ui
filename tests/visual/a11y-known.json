@@ -1,12 +1,4 @@
 {
-  "density--tiers": {
-    "dark": {
-      "scrollable-region-focusable": 1
-    },
-    "light": {
-      "scrollable-region-focusable": 1
-    }
-  },
   "markdownrenderer--table-and-task-list": {
     "dark": {
       "label": 3

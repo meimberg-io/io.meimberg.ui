@@ -7,7 +7,7 @@ import type {CollectionDefaults, CollectionSnapshot, CollectionSort, CollectionS
 import {isDateRangePresetId} from './date-presets'
 import type {FieldDefinition} from './fields'
 
-const STATE_KEYS = ['filters', 'search', 'sort', 'grouping', 'columns', 'columnSizes', 'density', 'viewType', 'display'] as const
+const STATE_KEYS = ['filters', 'search', 'sort', 'grouping', 'columns', 'columnSizes', 'viewType', 'display'] as const
 
 function withoutUndefined<T extends object>(value: T | undefined): Partial<T> {
   if (value === undefined) return {}
@@ -161,7 +161,6 @@ export function diffState(
     grouping: state.grouping === base.grouping,
     columns: sameColumns(state.columns, base.columns, allColumns),
     columnSizes: sameRecord(state.columnSizes, base.columnSizes),
-    density: state.density === base.density,
     viewType: state.viewType === base.viewType,
     display: sameRecord(state.display, base.display),
   }
@@ -406,7 +405,6 @@ export function sanitizeCollectionState(value: unknown): Partial<CollectionState
   if (isRecord(value.columnSizes)) {
     state.columnSizes = Object.fromEntries(Object.entries(value.columnSizes).filter((entry): entry is [string, number] => isColumnSize(entry[1])))
   }
-  if (value.density === 'comfortable' || value.density === 'compact') state.density = value.density
   if (typeof value.viewType === 'string' && value.viewType !== '') state.viewType = value.viewType
   if (isRecord(value.display)) {
     state.display = Object.fromEntries(

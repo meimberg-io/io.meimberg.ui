@@ -17,8 +17,8 @@
 /* Gegenstück zu pointer-fine — greift auf
  * Touch-Geräten (grober Zeiger, kein Hover). Heimat des 44-px-Tap-Target-Standards:
  * interaktive Atoms heben ihre Trefferfläche NUR hier an (z. B.
- * `pointer-coarse:min-h-tap pointer-coarse:min-w-tap`), damit die Desktop-Dichte
- * (Maus/Trackpad) unverändert bleibt. */
+ * `pointer-coarse:min-h-tap pointer-coarse:min-w-tap`), damit die Desktop-Maße
+ * (Maus/Trackpad) unverändert bleiben. */
 @custom-variant pointer-coarse (@media (pointer: coarse));
 
 /* Type scale: size and line height per role. */
@@ -37,6 +37,19 @@
   --type-caption-leading: 16px;
   --type-eyebrow-size: 12px;
   --type-eyebrow-leading: 16px;
+}
+
+/* Sizes of the roles of forms and lists, one tier for every screen: a field and a row 40 px, a control inside a row
+ * 32 px, the head of a table 48 px, the padding of a cell 16 px, the inset of a card's secondary area 10 px. They stay
+ * on the steps of the control scale (28, 32, 36, 40 px); a component with an explicit `size` keeps it. */
+:root {
+  --field-height: 2.5rem;
+  --row-height: 2.5rem;
+  --row-control: 2rem;
+  --row-head-height: 3rem;
+  --cell-padding-x: 1rem;
+  --cell-padding-y: 1rem;
+  --card-inset: 0.625rem;
 }
 
 @theme inline {
@@ -128,8 +141,17 @@
    * Trefferfläche für Touch). Named-Spacing in der Tailwind-v4-`--spacing-*`-
    * Bridge → erzeugt `min-h-tap` / `min-w-tap` / `size-tap` / `h-tap` / `w-tap`.
    * Verwendung NUR über die `pointer-coarse:`-Variant (s. oben), damit die
-   * Desktop-Dichte unangetastet bleibt. */
+   * Desktop-Maße unangetastet bleiben. */
   --spacing-tap: 2.75rem;
+
+  --spacing-field: var(--field-height);
+  --spacing-row: var(--row-height);
+  --spacing-row-control: var(--row-control);
+  --spacing-row-head: var(--row-head-height);
+  --spacing-cell-x: var(--cell-padding-x);
+  --spacing-cell-y: var(--cell-padding-y);
+  --spacing-card-x: var(--card-inset);
+  --spacing-card-y: var(--card-inset);
 
   --animate-fade-in: fade-in var(--motion-duration-slow) var(--motion-ease-out);
   --animate-pulse-glow: pulse-glow 2s ease-in-out infinite;
@@ -243,10 +265,10 @@
 }
 
 /* Form-field shell — shared geometry for inputs, rich-select triggers and tag
- * triggers; the height follows the density tier. */
+ * triggers, 40 px high. */
 @utility field-shell {
   width: 100%;
-  height: var(--density-field-height);
+  height: var(--field-height);
   display: flex;
   align-items: center;
   gap: 8px;

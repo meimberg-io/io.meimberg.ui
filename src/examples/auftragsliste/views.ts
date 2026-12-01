@@ -11,7 +11,6 @@ const PINNED = ['owner', 'customer', 'status', 'type', 'contract', 'billingCycle
  */
 export const orderDefaults: CollectionDefaults = {
   pinnedFilters: PINNED,
-  density: 'compact',
   grouping: 'type',
   sort: [{field: 'id', direction: 'asc'}],
   columns: [

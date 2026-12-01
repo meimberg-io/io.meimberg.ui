@@ -205,23 +205,6 @@ export const Error: Story = {
   ),
 }
 
-// The density belongs to the view (R-22): the view "Billable" is compact.
-export const CompactDensity: Story = {
-  render: () => <RequestsPage bulkActions={requestBulkActions} start={{initialView: 'billable'}} />,
-}
-
-// Every zone follows the density of the view: views, toolbar, content, bulk action bar, footer and aside.
-export const CompactEveryZone: Story = {
-  render: () => (
-    <RequestsPage
-      bulkActions={requestBulkActions}
-      aside={<CollectionBreakdown field="status" />}
-      asideTitle="By status"
-      start={{initialView: 'billable', initialSelection: ['SR-2002', 'SR-2003'], pageSize: 10, viewCounts: true}}
-    />
-  ),
-}
-
 // The tabs count the rows of their views; the pinned filters of status, due date and billable are chips with counts.
 export const CountsAndChips: Story = {
   render: () => (

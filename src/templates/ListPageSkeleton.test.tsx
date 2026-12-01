@@ -54,11 +54,6 @@ describe('ListPageSkeleton', () => {
     expect(slot('content')!.className).not.toContain('md:flex-1')
   })
 
-  it('carries the density of the list it stands for', () => {
-    render(<ListPageSkeleton title="Requests" density="compact" />)
-    expect(slot('list-page-skeleton')).toHaveAttribute('data-density', 'compact')
-  })
-
   it('says it is loading in the language of the app', () => {
     render(
       <UiI18nProvider {...de}>

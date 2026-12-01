@@ -17,13 +17,7 @@ const withProviders: Decorator = (Story, context) => {
   const story = (
     <TooltipProvider>
       <ActionConfirmHostProvider>
-        {context.globals.density === 'compact' ? (
-          <div data-density="compact">
-            <Story />
-          </div>
-        ) : (
-          <Story />
-        )}
+        <Story />
       </ActionConfirmHostProvider>
     </TooltipProvider>
   )
@@ -71,20 +65,8 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
-    density: {
-      description: 'Density tier',
-      toolbar: {
-        title: 'Density',
-        icon: 'component',
-        items: [
-          {value: 'comfortable', title: 'Comfortable'},
-          {value: 'compact', title: 'Compact'},
-        ],
-        dynamicTitle: true,
-      },
-    },
   },
-  initialGlobals: {locale: 'en', density: 'comfortable'},
+  initialGlobals: {locale: 'en'},
   decorators: [
     withProviders,
     withThemeByClassName({

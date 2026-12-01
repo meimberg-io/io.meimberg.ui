@@ -86,16 +86,16 @@ describe('useUrlCollection', () => {
 
   it('passes defaults, default view and prefix on to the reader', () => {
     navigation.query = 'q=other&t.q=printer'
-    const {result} = setup({defaults: {density: 'compact'}, defaultView: 'open', prefix: 't'})
-    expect(result.current.snapshot).toEqual(snapshot('open', {...views[1].state, density: 'compact', search: 'printer'}))
+    const {result} = setup({defaults: {viewType: 'list'}, defaultView: 'open', prefix: 't'})
+    expect(result.current.snapshot).toEqual(snapshot('open', {...views[1].state, viewType: 'list', search: 'printer'}))
   })
 
   it('takes the defaults of the collection with their pinned filters, which the address does not carry', () => {
     navigation.query = 'q=printer'
-    const defaults = {density: 'compact' as const, pinnedFilters: ['due']}
+    const defaults = {viewType: 'list', pinnedFilters: ['due']}
     const {result} = setup({defaults})
-    expect(result.current.snapshot).toEqual(snapshot('all', {density: 'compact', search: 'printer'}))
-    act(() => result.current.onSnapshotChange(snapshot('all', {density: 'compact', search: 'toner'})))
+    expect(result.current.snapshot).toEqual(snapshot('all', {viewType: 'list', search: 'printer'}))
+    act(() => result.current.onSnapshotChange(snapshot('all', {viewType: 'list', search: 'toner'})))
     expect(lastHref()).toBe('/tasks?q=toner')
   })
 
@@ -177,10 +177,10 @@ describe('useUrlCollection', () => {
     const one = setup({prefix: 'a'})
     act(() => {
       one.result.current.onSnapshotChange(snapshot('all', {search: 'x'}))
-      one.result.current.onSnapshotChange(snapshot('all', {search: 'x', density: 'compact'}))
+      one.result.current.onSnapshotChange(snapshot('all', {search: 'x', viewType: 'cards'}))
     })
     expect(navigation.router.replace).toHaveBeenCalledTimes(2)
-    expect(lastHref()).toBe('/tasks?tab=list&a.q=x&a.density=compact')
+    expect(lastHref()).toBe('/tasks?tab=list&a.q=x&a.as=cards')
   })
 
   it('returns to the state of the address while a navigation is on its way', () => {
@@ -228,19 +228,19 @@ describe('useUrlCollection', () => {
   })
 
   it('writes a shipped view as its id and a view of the user with its whole state', () => {
-    const mine: CollectionView = {id: 'mine', label: 'Mine', state: {search: 'toner', density: 'compact'}}
+    const mine: CollectionView = {id: 'mine', label: 'Mine', state: {search: 'toner', columns: ['title']}}
     const {result} = setup({userViews: [mine]})
     act(() => result.current.onSnapshotChange(snapshot('open', views[1].state)))
     expect(lastHref()).toBe('/tasks?view=open')
     act(() => result.current.onSnapshotChange(snapshot('mine', mine.state)))
-    expect(lastHref()).toBe('/tasks?view=mine&q=toner&f=&sort=&group=-&cols=*&w=&density=compact&as=table&d=')
+    expect(lastHref()).toBe('/tasks?view=mine&q=toner&f=&sort=&group=-&cols=title&w=&as=table&d=')
   })
 
   it('tells a shipped view by `readonly: true` alone: without the flag it is written like a view of a user', () => {
     const unmarked: CollectionView[] = [{id: 'all', label: 'All', state: {}}, {id: 'open', label: 'Open', state: {search: 'toner'}}]
     const {result} = setup({views: unmarked})
     act(() => result.current.onSnapshotChange(snapshot('open', {search: 'toner'})))
-    expect(lastHref()).toBe('/tasks?view=open&q=toner&f=&sort=&group=-&cols=*&w=&density=comfortable&as=table&d=')
+    expect(lastHref()).toBe('/tasks?view=open&q=toner&f=&sort=&group=-&cols=*&w=&as=table&d=')
   })
 
   it('opens the link of a view of the user in the same state for someone who does not have the view', () => {
@@ -387,7 +387,7 @@ describe('useUrlCollection', () => {
 
     it('reads the address of a stored view first without the views, then with them', () => {
       // The storage is empty while the server renders and the browser hydrates; it fills in right after.
-      navigation.query = 'view=mine&q=toner&f=&sort=&group=-&cols=*&w=&density=comfortable&as=table&d='
+      navigation.query = 'view=mine&q=toner&f=&sort=&group=-&cols=*&w=&as=table&d='
       const {result} = setupWithStorage()
       expect(result.current.activeView?.id).toBe('all')
       expect(result.current.state.search).toBe('toner')
@@ -413,7 +413,7 @@ describe('useUrlCollection', () => {
         id = result.current.saveViewAs!('Routers')
       })
       const saved = lastHref()
-      expect(saved).toBe(`/tasks?view=${id}&q=router&f=&sort=&group=-&cols=*&w=&density=comfortable&as=table&d=`)
+      expect(saved).toBe(`/tasks?view=${id}&q=router&f=&sort=&group=-&cols=*&w=&as=table&d=`)
       arrive(saved, rerender)
       expect(result.current.activeView?.id).toBe(id)
       expect(result.current.dirty).toBe(false)

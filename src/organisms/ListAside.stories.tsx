@@ -39,16 +39,3 @@ export const Open: Story = {
     </StoryCollection>
   ),
 }
-
-/** Inside a collection the panel follows the density of its state. */
-export const Compact: Story = {
-  render: () => (
-    <StoryCollection initialState={{density: 'compact'}}>
-      <div className="flex justify-end">
-        <ListAside title="By status" defaultOpen>
-          <CollectionBreakdown field="status" />
-        </ListAside>
-      </div>
-    </StoryCollection>
-  ),
-}

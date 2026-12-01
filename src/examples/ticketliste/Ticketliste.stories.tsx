@@ -7,39 +7,34 @@
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {TICKET_STORY, openStory, storyHref} from '../ticket/story-links'
-import {exampleArgTypes, startOptions, storyDensity, type ExampleStart, type ExampleStoryArgs} from '../story-support'
+import {startOptions, type ExampleStart} from '../story-support'
 import {CURRENT_USER} from '../directory'
 import {tickets} from './data'
 import {isOpen, type Ticket} from './fields'
 import {Ticketliste} from './Ticketliste'
 import {ticketDefaults} from './views'
 
-const meta: Meta<ExampleStoryArgs> = {
+const meta: Meta = {
   title: '08 Beispiele/Ticketliste',
   parameters: {layout: 'fullscreen'},
-  argTypes: exampleArgTypes,
 }
 export default meta
 
-type Story = StoryObj<ExampleStoryArgs>
+type Story = StoryObj
 
 const openFull = (ticket: Ticket) => openStory(TICKET_STORY, {ticketId: ticket.id})
 const recordHref = (ticket: Ticket) => storyHref(TICKET_STORY, {ticketId: ticket.id})
 
 const startedWith =
   (id: string, start: ExampleStart = {}, defaultOpenId?: string): Story['render'] =>
-  (args, {globals}) => {
-    const density = storyDensity(args, globals)
-    return (
-      <Ticketliste
-        key={density ?? 'own'}
-        options={startOptions<Ticket>(`story-tickets-${id}`, ticketDefaults, {...start, density})}
-        defaultOpenId={defaultOpenId}
-        onOpenFull={openFull}
-        rowHref={recordHref}
-      />
-    )
-  }
+  () => (
+    <Ticketliste
+      options={startOptions<Ticket>(`story-tickets-${id}`, ticketDefaults, start)}
+      defaultOpenId={defaultOpenId}
+      onOpenFull={openFull}
+      rowHref={recordHref}
+    />
+  )
 
 // The default view: my open tickets, grouped by the day of the deadline, compact.
 export const Default: Story = {
