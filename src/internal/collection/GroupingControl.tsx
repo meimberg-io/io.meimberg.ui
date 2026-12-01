@@ -88,5 +88,5 @@ export function GroupingControl<Row>({className}: {className?: string}) {
 const SEGMENT_CLASS = cn(
   'inline-flex h-8 shrink-0 cursor-pointer items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
   SEGMENT_SM,
-  'aria-checked:bg-card aria-checked:font-semibold aria-checked:text-foreground aria-checked:shadow-[var(--elev-card)]',
+  'aria-checked:font-semibold aria-checked:text-foreground aria-checked:edge-chosen',
 )

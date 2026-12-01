@@ -10,8 +10,7 @@
  *   Surfaces   surface-page · surface-card (its edge in the colour of `tint-*`:
  *              edge-tinted) · surface-secondary (the area at the bottom of a
  *              card) · surface-control (the ground and edge of a chip or
- *              trigger) · surface-sunken · surface-track (the track of the
- *              views and the grouping above a list) · surface-raised
+ *              trigger) · surface-sunken · surface-raised
  *              · surface-hero · surface-hero-tinted (the head of a dialog,
  *              plain or with a glow in the colour of `tint-*`)
  *              · surface-overlay · scrim · surface-count (the surface of a
@@ -23,7 +22,8 @@
  *              · line-subtle-fill (a rule drawn as a fill)
  *              · text-faint (text colour) · mark-neutral (a neutral dot or bar)
  *   Fills      fill-tinted · fill-half · fill-emphasis
- *   Lift       lift · lift-selected · edge-start · edge-end
+ *   Lift       lift · lift-selected · edge-start · edge-end · edge-chosen
+ *              (the line under the chosen tab of a row without a track)
  *   Rings      ring-focus (keyboard focus) · ring-halo (a halo in the colour
  *              of `tint-*`) · ring-invalid · pressed-ring (inset ring of a
  *              pressed solid)
@@ -64,7 +64,6 @@
   --role-card-edge: 12%;
   --role-secondary-fill: 3%;
   --role-hero-tint: 12%;
-  --role-track-fill: 9%;
 
   /* Rounding: a control, and a card or bar */
   --role-radius-control: calc(var(--radius) - 2px);
@@ -79,7 +78,6 @@
 
 .dark {
   --role-secondary-fill: 4%;
-  --role-track-fill: 10%;
   --role-scrim: color-mix(in srgb, hsl(0 0% 0%) 75%, transparent);
 }
 
@@ -137,9 +135,6 @@
 
 /* A recessed area inside a card or a field: code, a read-only value among inputs, a bubble of a note. */
 @utility surface-sunken { background-color: var(--surface-2); }
-
-/* The track of the segment groups above a list (views, grouping): a faint wash of the primary colour, so it stands off the grey page without competing with the content. */
-@utility surface-track { background-color: color-mix(in srgb, var(--primary) var(--role-track-fill), var(--surface-2)); }
 
 /* Something that floats over the page while it is in use: a card being dragged, a sticky bar. */
 @utility surface-raised {
@@ -276,6 +271,9 @@
     0 4px 12px -6px color-mix(in srgb, var(--primary) var(--role-selected-lift), transparent);
   box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
+
+/* The chosen tab of a row without a track (the views and the grouping above a list): a 2 px line in the primary colour at its foot. */
+@utility edge-chosen { box-shadow: inset 0 -2px 0 var(--primary); }
 
 /* The pinned edge of a table column that faces scrolled content, on the start or the end side. */
 @utility edge-start {

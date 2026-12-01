@@ -236,13 +236,13 @@ describe('ViewTabs', () => {
   })
 
   describe('look', () => {
-    it('is a pill of a segment group at 36 px: a track in a wash of the primary colour, the active tab a white pill, semibold with a light shadow, the number as plain text', () => {
+    it('is a row of tabs at 36 px without a track: the active tab semibold with a line in the primary colour at its foot, the number as plain text', () => {
       const {container} = renderZone(<ViewTabs />, {viewCounts: true})
       const track = container.querySelector<HTMLElement>('[role="tablist"] [data-slot="view-group"]')!
-      expect(track).toHaveClass('h-9', 'rounded-full', 'surface-track', 'p-0.5')
+      expect(track).toHaveClass('h-9', 'p-0.5')
       expect(container.querySelector('[data-slot="view-tabs"]')).not.toHaveClass('border-b')
       const active = container.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')!
-      expect(active).toHaveClass('aria-selected:bg-card', 'aria-selected:shadow-[var(--elev-card)]', 'aria-selected:font-semibold', 'body-sm')
+      expect(active).toHaveClass('aria-selected:edge-chosen', 'aria-selected:font-semibold', 'body-sm')
       expect(active.querySelector('[data-slot="count"]')).toHaveAttribute('data-form', 'plain')
       expect(active.querySelector('svg.lucide-chevron-down')).toBeNull()
     })
@@ -289,13 +289,13 @@ describe('ViewTabs', () => {
       }
     })
 
-    it('tells how many tabs moved into "More", and draws "More" as a track like the groups beside it', () => {
+    it('tells how many tabs moved into "More", and draws "More" like the tabs beside it', () => {
       const restore = mockLayout({containerWidth: 320, itemWidth: 100})
       try {
         const onOverflow = vi.fn()
         renderZone(<ViewTabs onOverflow={onOverflow} />, {initialView: 'billable'})
         expect(onOverflow).toHaveBeenLastCalledWith(2)
-        expect(screen.getByRole('button', {name: 'More'})).toHaveClass('h-9', 'rounded-full', 'surface-track', 'body-sm')
+        expect(screen.getByRole('button', {name: 'More'})).toHaveClass('h-9', 'body-sm')
       } finally {
         restore()
       }
