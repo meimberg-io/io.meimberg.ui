@@ -83,11 +83,17 @@ export function ListKeyboard<Row>({content, toolbarActions, search}: ListKeyboar
       sources.push({id: 'list', label: keys.listActions, actions: toolbarActions, root: () => listElement?.querySelector('[data-slot="toolbar"]') ?? null})
       const actions = actionScopeContent(sources, host, confirmHost)
 
+      // The wide toolbar opens its search with the magnifier, which puts the focus in the field as it opens.
       const focusSearch = () => {
         const input = listElement?.querySelector<HTMLInputElement>('[data-slot="toolbar"] [data-slot="search"] input')
-        if (input == null) return false
-        input.focus()
-        input.select()
+        if (input != null) {
+          input.focus()
+          input.select()
+          return
+        }
+        const toggle = listElement?.querySelector<HTMLElement>('[data-slot="toolbar"] [data-slot="search-toggle"]')
+        if (toggle == null) return false
+        toggle.click()
       }
       const addFilter = () => {
         const trigger = listElement?.querySelector<HTMLElement>('[data-slot="toolbar"] button[data-slot="filter-menu"], [data-slot="toolbar"] button[data-slot="filter-and-display"]')

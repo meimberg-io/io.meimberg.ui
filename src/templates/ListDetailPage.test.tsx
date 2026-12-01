@@ -364,6 +364,7 @@ describe('ListDetailPage', () => {
       render(<Inbox onAccept={onAccept} />)
       const user = userEvent.setup()
       await detailHeading('Unlock account')
+      await user.click(screen.getByRole('button', {name: 'Search'}))
       await user.type(screen.getByRole('textbox', {name: 'Search…'}), 'a')
       expect(onAccept).not.toHaveBeenCalled()
     })

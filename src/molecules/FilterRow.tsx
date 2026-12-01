@@ -1,7 +1,10 @@
 'use client'
 
-// The filter row below the toolbar (R-02, R-21): what is set and not shown
-// elsewhere, in words. One removable chip per filter condition ("Status is one
+// The filter row (R-02, R-21): what is set and not shown elsewhere, in words.
+// The `Toolbar` shows this content itself, in the secondary area of its card;
+// a `FilterRow` of a collection with such a toolbar renders nothing, so no
+// condition stands twice. On its own, beside controls of the app, it is the
+// row of chips below them. One removable chip per filter condition ("Status is one
 // of Open, In progress"; its text reopens the editor), one for a sorting that
 // deviates from the view's (R-09), one for the search term, and "Clear all".
 // The row shows the collection's state and keeps none of its own.
@@ -14,19 +17,28 @@
 //
 // Resting state: with nothing left to show the row renders nothing. The gaps
 // follow the density of the collection's state.
+//
+// `useFilterRowContent` gives the toolbar the same content; with `inToolbar`
+// the values of a pinned field of tags show as removable tags in the colour of
+// their vocabulary, and the search, which the toolbar shows in a field of its
+// own, gets no chip.
 
 import {useState, type ReactNode} from 'react'
 import {Button} from '../atoms/Button'
+import {Tag} from '../atoms/Tag'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {CHIP_FORM, CHIP_REMOVE} from '../internal/chip-form'
+import {isTagField} from '../internal/record-tags'
 import {FilterEditor} from '../internal/collection/FilterEditor'
 import {filterChipSet, isChipActive} from '../internal/collection/filter-chips'
 import {descriptionText, filterDescriber, filterWriter} from '../internal/collection/filters'
-import {useShownFilterFields} from '../internal/collection/shown-filters'
+import {useConditionsInToolbar, useShownFilterFields} from '../internal/collection/shown-filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, defaultFilterRowLabels, fillLabel, type FilterRowLabels} from '../internal/collection/labels'
 import {cn} from '../lib/cn'
-import {defaultFilterOperatorLabels, diffState, type FilterCondition} from '../lib/collection'
+import {findFieldOption} from '../lib/field-format'
+import {defaultFilterOperatorLabels, diffState, type FilterCondition, type FilterDescription} from '../lib/collection'
+import type {FieldDefinition} from '../lib/fields'
 import {CloseIcon} from '../particles/icons'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 
@@ -37,7 +49,33 @@ export interface FilterRowProps {
   labels?: Partial<FilterRowLabels>
 }
 
-export function FilterRow<Row>({className, labels}: FilterRowProps) {
+/** A condition the row shows: as a chip in words, or, for a pinned tag field in a toolbar, as its tags. */
+type RowEntry<Row> =
+  | {condition: FilterCondition; tagField: FieldDefinition<Row>; description?: undefined}
+  | {condition: FilterCondition; tagField?: undefined; description: FilterDescription}
+
+/** What the filter row shows for the state of the collection, and the name of the group it stands in. */
+export interface FilterRowContent {
+  /** The chips and the button that clears them; `null` with nothing to show. */
+  content: ReactNode
+  /** Accessible name of the group. */
+  region: string
+  /** The collection's density, which sets the gaps. */
+  density: 'comfortable' | 'compact'
+}
+
+export interface FilterRowOptions {
+  labels?: Partial<FilterRowLabels>
+  /**
+   * The content stands in the secondary area of a toolbar's card (E-12): the values of a pinned field with `input:
+   * 'tags'` show as removable tags instead of staying with their pill, and the search, which the toolbar shows in
+   * its own field, gets no chip. Default false.
+   */
+  inToolbar?: boolean
+}
+
+/** The content of the filter row. The toolbar takes it for its secondary area; `FilterRow` stands it on its own. */
+export function useFilterRowContent<Row>({labels, inToolbar = false}: FilterRowOptions = {}): FilterRowContent {
   const collection = useCollectionContext<Row>()
   const l = useLabels('filterRow', defaultFilterRowLabels, labels)
   const operatorLabels = useLabels('filterOperators', defaultFilterOperatorLabels)
@@ -46,6 +84,14 @@ export function FilterRow<Row>({className, labels}: FilterRowProps) {
   const locale = useUiLocale()
   const shownFields = useShownFilterFields()
   const {state, baseState, fields} = collection
+  const writer = filterWriter(collection)
+  const density = state.density
+
+  const tagFieldOf = (condition: FilterCondition) => {
+    if (!inToolbar || condition.operator !== 'in' || !shownFields.has(condition.field)) return undefined
+    const field = fields.find(candidate => candidate.id === condition.field)
+    return isTagField(field) ? field : undefined
+  }
 
   /** Whether the toolbar shows the condition: its field's pill, or one pressed chip of its field. */
   const shownInToolbar = (condition: FilterCondition) => {
@@ -70,7 +116,9 @@ export function FilterRow<Row>({className, labels}: FilterRowProps) {
     presetLabels,
     referenceLabel: collection.referenceLabel,
   })
-  const chips = state.filters.flatMap(condition => {
+  const entries = state.filters.flatMap((condition): RowEntry<Row>[] => {
+    const tagField = tagFieldOf(condition)
+    if (tagField !== undefined) return condition.values.length === 0 ? [] : [{condition, tagField}]
     const description = shownInToolbar(condition) ? null : describe(condition)
     return description === null ? [] : [{condition, description}]
   })
@@ -82,11 +130,8 @@ export function FilterRow<Row>({className, labels}: FilterRowProps) {
       return `${field?.label ?? entry.field} (${entry.direction === 'desc' ? l.descending : l.ascending})`
     })
     .join(', ')
-  const search = state.search.trim()
+  const search = inToolbar ? '' : state.search.trim()
 
-  if (chips.length === 0 && !sortDeviates && search === '') return null
-
-  const writer = filterWriter(collection)
   const clearAll = () => {
     // A view may carry filters of its own: the first step goes back to them, the second removes them as well.
     const changed = diffState(state, baseState)
@@ -95,33 +140,46 @@ export function FilterRow<Row>({className, labels}: FilterRowProps) {
     collection.setSearch(deviates ? baseState.search : '')
   }
 
-  return (
-    <div
-      role="group"
-      aria-label={l.region}
-      data-slot="filter-row"
-      data-density={state.density}
-      className={cn('flex flex-wrap items-center', state.density === 'compact' ? 'gap-1.5' : 'gap-2', className)}
-    >
-      {chips.map(({condition, description}, index) => (
-        <RowChip
-          // By position: the chip and its open editor stay while the editor changes the operator.
-          key={index}
-          slot="filter-chip"
-          removeLabel={fillLabel(l.remove, {filter: descriptionText(description)})}
-          onRemove={() => writer.remove(condition)}
-          editor={<FilterEditor fieldId={condition.field} operator={condition.operator} />}
-          editorLabel={description.field}
-        >
-          <span className="text-muted-foreground">{description.field}</span> {description.operator}
-          {description.value !== '' && (
-            <>
-              {' '}
-              <span className="font-medium">{description.value}</span>
-            </>
-          )}
-        </RowChip>
-      ))}
+  if (entries.length === 0 && !sortDeviates && search === '') return {content: null, region: l.region, density}
+
+  const clears = state.filters.length > 0 || (!inToolbar && search !== '')
+  const content = (
+    <>
+      {entries.map((entry, index) =>
+        entry.tagField !== undefined ? (
+          entry.condition.values.map(value => {
+            const {condition, tagField} = entry
+            const option = findFieldOption(tagField, value)
+            return (
+              <Tag
+                key={`${index}:${value}`}
+                label={option?.label ?? value}
+                tint={option?.tint}
+                data-field={condition.field}
+                onRemove={() => writer.toggle(condition.field, value, condition.operator)}
+              />
+            )
+          })
+        ) : (
+          <RowChip
+            // By position: the chip and its open editor stay while the editor changes the operator.
+            key={index}
+            slot="filter-chip"
+            removeLabel={fillLabel(l.remove, {filter: descriptionText(entry.description)})}
+            onRemove={() => writer.remove(entry.condition)}
+            editor={<FilterEditor fieldId={entry.condition.field} operator={entry.condition.operator} />}
+            editorLabel={entry.description.field}
+          >
+            <span className="text-muted-foreground">{entry.description.field}</span> {entry.description.operator}
+            {entry.description.value !== '' && (
+              <>
+                {' '}
+                <span className="font-medium">{entry.description.value}</span>
+              </>
+            )}
+          </RowChip>
+        ),
+      )}
       {sortDeviates && (
         <RowChip slot="sort-chip" removeLabel={l.removeSort} onRemove={() => collection.setSort(baseState.sort)}>
           <span className="text-muted-foreground">{l.sort}</span> <span className="font-medium">{sortText}</span>
@@ -132,11 +190,29 @@ export function FilterRow<Row>({className, labels}: FilterRowProps) {
           <span className="text-muted-foreground">{l.search}:</span> <span className="font-medium">{search}</span>
         </RowChip>
       )}
-      {(state.filters.length > 0 || search !== '') && (
+      {clears && (
         <Button variant="ghost" size="xs" onClick={clearAll}>
           {l.clearAll}
         </Button>
       )}
+    </>
+  )
+  return {content, region: l.region, density}
+}
+
+export function FilterRow<Row>({className, labels}: FilterRowProps) {
+  const inToolbar = useConditionsInToolbar()
+  const {content, region, density} = useFilterRowContent<Row>({labels})
+  if (inToolbar || content === null) return null
+  return (
+    <div
+      role="group"
+      aria-label={region}
+      data-slot="filter-row"
+      data-density={density}
+      className={cn('flex flex-wrap items-center', density === 'compact' ? 'gap-1.5' : 'gap-2', className)}
+    >
+      {content}
     </div>
   )
 }

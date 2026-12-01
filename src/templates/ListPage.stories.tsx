@@ -22,6 +22,7 @@ import {CollectionTiles} from '../organisms/CollectionTiles'
 import {
   chipServiceRequestFields,
   chipServiceRequestViews,
+  serviceRequestFields,
   serviceRequestUserViews,
   serviceRequests,
   useStoryCollection,
@@ -84,7 +85,7 @@ const CONTENT = {
   tiles: <CollectionTiles<ServiceRequest> aria-label="Service requests" renderTile={requestTile} />,
 }
 
-// Each tile is bound to a filter of the collection (R-06): a click sets it in the toolbar and the filter row shows it.
+// Each tile is bound to a filter of the collection (R-06): a click sets it in the toolbar and the secondary area of its card shows it.
 const KPIS = (
   <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
     <KpiTile label="New" value={countWhere(request => request.status === 'new')} filter={{field: 'status', value: 'new'}} />
@@ -209,7 +210,7 @@ export const CompactDensity: Story = {
   render: () => <RequestsPage bulkActions={requestBulkActions} start={{initialView: 'billable'}} />,
 }
 
-// Every zone follows the density of the view: view tabs, toolbar, filter row, content, bulk action bar, footer and aside.
+// Every zone follows the density of the view: views, toolbar, content, bulk action bar, footer and aside.
 export const CompactEveryZone: Story = {
   render: () => (
     <RequestsPage
@@ -235,6 +236,26 @@ export const CountsAndChips: Story = {
             groupDescription={({key}) => (key === 'waiting' ? 'Waiting for an answer of the requester' : undefined)}
           />
         ),
+      }}
+    />
+  ),
+}
+
+// The views stand at the left as a segment group with the rows behind each, the grouping at the right as a second one
+// with an icon per field the rows may be grouped by. Under them the filter card holds the set conditions and, once the
+// magnifier is pressed, the search in its secondary area.
+const GROUPED_BY = ['team', 'status', 'priority']
+export const ViewsAndGrouping: Story = {
+  render: () => (
+    <RequestsPage
+      start={{
+        fields: serviceRequestFields.map(field => (GROUPED_BY.includes(field.id) ? field : {...field, groupable: false})),
+        views: chipServiceRequestViews,
+        initialUserViews: [],
+        initialView: 'open',
+        viewCounts: true,
+        filterCounts: true,
+        initialState: {grouping: 'status', filters: [{field: 'status', operator: 'in', values: ['new', 'active']}, {field: 'team', operator: 'in', values: ['workplace']}]},
       }}
     />
   ),

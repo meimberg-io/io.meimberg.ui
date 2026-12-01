@@ -36,6 +36,8 @@ export interface SearchInputProps
   placeholder?: string
   /** `lg` (Default) = umrandetes 40-px-Feld · `xs` = randlose 28-px-Filterleisten-Optik. */
   size?: SearchInputSize
+  /** `xs` with a border and the ground of a control, for a place on a grey ground such as the secondary area of a card. Default false. */
+  bordered?: boolean
   /** Verzögert `onChange` um n ms nach dem letzten Tastendruck. Default 0 (sofort). */
   debounceMs?: number
   labels?: Partial<SearchInputLabels>
@@ -58,6 +60,7 @@ export function SearchInput({
   onChange,
   placeholder,
   size = 'lg',
+  bordered = false,
   debounceMs = 0,
   labels,
   className,
@@ -108,7 +111,10 @@ export function SearchInput({
           // percentage width alone contributes nothing, and the wrapper would
           // shrink to the padding. `min-w-full max-w-full` make it fill the
           // wrapper whatever that width is.
-          className="w-36 min-w-full max-w-full h-7 body-sm bg-transparent rounded-md pl-9 pr-8 text-foreground placeholder:text-muted-foreground focus:outline-none focus:state-active transition-colors"
+          className={cn(
+            'w-36 min-w-full max-w-full h-7 body-sm pl-9 pr-8 text-foreground placeholder:text-muted-foreground focus:outline-none transition-colors',
+            bordered ? 'surface-control rounded-control border focus-visible:ring-2 ring-focus' : 'bg-transparent rounded-md focus:state-active',
+          )}
         />
       ) : (
         <Input {...inputProps} className="pl-9 pr-9" />

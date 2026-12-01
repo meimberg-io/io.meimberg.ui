@@ -1,8 +1,7 @@
-// The toolbar of a list page. All stories share the invented service requests
-// of collection-story-data. Below 768 px the toolbar is the search and one
-// button that opens a sheet; switch the Storybook viewport to see it. A
-// toolbar narrower than its first row takes the same steps at any window
-// width; `FitsItsOwnWidth` shows them.
+// The toolbar of a list page: a card with one row of controls and, at its foot, a secondary area for what is set and
+// for the search. All stories share the invented service requests of collection-story-data. Below 768 px the toolbar is
+// the search and one button that opens a sheet; switch the Storybook viewport to see it. A toolbar narrower than its
+// row takes the same steps at any window width; `FitsItsOwnWidth` shows them.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import type {Action} from '../lib/actions'
@@ -63,9 +62,92 @@ function Bar({toolbar, width, ...options}: StoryCollectionOptions & {toolbar?: T
   )
 }
 
-/** The four groups in fixed order: filters, display, search, actions (R-01). */
+/** The four groups in fixed order: filters, display (an icon button), the magnifier of the search, actions (R-01). */
 export const Default: Story = {
   render: () => <Bar />,
+}
+
+/**
+ * What is set stands in the secondary area of the card: the conditions no pinned control shows, as chips with a cross,
+ * a sorting that deviates from the view's, and "Clear all". The area opens with its content and closes without.
+ */
+export const SetConditionsInTheSecondaryArea: Story = {
+  render: () => (
+    <Bar
+      initialView="open"
+      initialState={{filters: [{field: 'status', operator: 'in', values: ['new', 'active']}, {field: 'team', operator: 'in', values: ['workplace']}], sort: [{field: 'cost', direction: 'desc'}]}}
+      toolbar={{actions: ACTIONS.slice(0, 1)}}
+    />
+  ),
+}
+
+/**
+ * The magnifier opens the search in the secondary area, right-aligned at the card's edge. It stays open while the field
+ * has a value or the focus; Escape in an empty field closes it. Here it opens with the term of the state.
+ */
+export const SearchOpen: Story = {
+  render: () => <Bar initialView="open" initialState={{search: 'printer'}} toolbar={{actions: ACTIONS.slice(0, 1)}} />,
+}
+
+/** The tags a field of tags holds, in the colour of their vocabulary. */
+const TAGS_BY_TEAM: Record<string, string[]> = {
+  'service-desk': ['hardware', 'onsite'],
+  infrastructure: ['network'],
+  workplace: ['hardware'],
+  applications: ['software', 'onsite'],
+}
+
+const tagFields: FieldDefinition<ServiceRequest>[] = [
+  ...familyFields,
+  {
+    id: 'tags',
+    label: 'Tags',
+    type: 'multiSelect',
+    input: 'tags',
+    value: row => TAGS_BY_TEAM[row.team] ?? [],
+    options: [
+      {value: 'hardware', label: 'Hardware', tint: 'sky'},
+      {value: 'network', label: 'Network', tint: 'violet'},
+      {value: 'software', label: 'Software', tint: 'olive'},
+      {value: 'onsite', label: 'On site', tint: 'sand'},
+    ],
+  },
+]
+
+/** The values of a pinned field of tags stand in the secondary area as removable tags in the colour of their vocabulary. */
+export const TagsInTheSecondaryArea: Story = {
+  render: () => (
+    <Bar
+      fields={tagFields}
+      views={[]}
+      defaults={{pinnedFilters: ['team', 'tags', 'priority']}}
+      initialState={{filters: [{field: 'tags', operator: 'in', values: ['hardware', 'onsite']}]}}
+    />
+  ),
+}
+
+/**
+ * The quick filters stand in groups by proximity: 5 px between the controls of a group, 16 px and a hairline between
+ * groups, no visible caption. In 820 px the groups that do not fit move, from the end and as wholes, into "More filters".
+ */
+export const GroupsByProximity: Story = {
+  render: () => {
+    const defaults = {
+      pinnedFilters: ['team', 'priority', 'due', 'status', 'billable'],
+      quickFilterGroups: [
+        {label: 'Choices', fields: ['team', 'priority', 'due']},
+        {label: 'Status', fields: ['status']},
+        {label: 'Scope', fields: ['billable']},
+      ],
+    }
+    return (
+      <div className="flex flex-col gap-4">
+        {[1240, 820].map(width => (
+          <Bar key={width} width={width} fields={familyFields} views={[]} defaults={defaults} filterCounts toolbar={{'aria-label': `Requests, ${width} px`}} />
+        ))}
+      </div>
+    )
+  },
 }
 
 /** The filters the view pins sit in the toolbar and show what is set (R-03). */
@@ -82,7 +164,7 @@ export const WithoutSearch: Story = {
   render: () => <Bar toolbar={{search: false, actions: ACTIONS.slice(0, 1)}} />,
 }
 
-/** Quick filters that do not fit into the row move into "More filters" at its end, which counts the conditions they carry. */
+/** Quick filters that do not fit into the row move into "More filters" at its end, which counts the conditions they carry (a flush `Count`). */
 export const Narrow: Story = {
   render: () => <Bar width={620} initialView="open" toolbar={{actions: ACTIONS.slice(0, 1)}} />,
 }
@@ -150,8 +232,8 @@ export const Compact: Story = {
 }
 
 /**
- * The quick filters keep to one row beside the filter menu, display, search and actions. Here three groups of chips
- * share 1240 px with the search and one action: what does not fit moves into "More filters".
+ * The quick filters keep to one row beside the filter menu, display, the magnifier and actions. Here three groups of
+ * chips share 1240 px with one action: what does not fit moves into "More filters".
  */
 export const QuickFiltersInOneRow: Story = {
   render: () => (

@@ -37,7 +37,6 @@ import {Card} from '../ui/card'
 import {SECTION_CARD_TITLE} from '../internal/section-card'
 import {BulkActionBar} from './BulkActionBar'
 import type {DisplayViewType} from './DisplayMenu'
-import {FilterRow} from '../molecules/FilterRow'
 import {ListFooter} from '../molecules/ListFooter'
 import {Toolbar, type ToolbarProps} from './Toolbar'
 
@@ -70,7 +69,7 @@ export interface CollectionSectionProps<Row> {
   linkComponent?: ActionLinkComponent
   /** The collection of this section; its zones and its content read it from context. */
   collection: Collection<Row>
-  /** `true` or the props of the toolbar: shows toolbar and filter row. The section's heading names its search. Default false. */
+  /** `true` or the props of the toolbar: shows the toolbar, whose card holds the set conditions. The section's heading names its search. Default false. */
   toolbar?: boolean | ToolbarProps
   /**
    * One content component per view type key, as at `ListPage`, e.g. `{tiles: <CollectionTiles … />, list:
@@ -174,7 +173,6 @@ export function CollectionSection<Row>({
         aria-labelledby={toolbarProps['aria-label'] === undefined ? headingId : undefined}
         {...toolbarProps}
       />
-      <FilterRow />
     </div>
   )
 

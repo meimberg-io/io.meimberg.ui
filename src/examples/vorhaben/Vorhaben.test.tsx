@@ -128,7 +128,8 @@ describe('Vorhaben', () => {
   it('searches', async () => {
     const user = userEvent.setup()
     render(<Vorhaben />)
-    await user.type(toolbar().getByRole('textbox', {name: 'Vorhaben durchsuchen'}), 'Herbstmesse')
+    await user.click(toolbar().getByRole('button', {name: 'Suche'}))
+    await user.type(screen.getByRole('textbox', {name: 'Vorhaben durchsuchen'}), 'Herbstmesse')
     await waitFor(() => expect(listEntries()).toHaveLength(1))
     expect(toolbarCount()).toBe('1 von 12')
   })

@@ -1,6 +1,7 @@
 'use client'
 
-// The content of the display menu (R-09, R-13, R-22): view type, grouping,
+// The content of the display menu (R-09, R-13, R-22): view type, grouping
+// (unless the page shows it above the list),
 // sorting, columns, density and the display options an app adds. The popover
 // of the toolbar and the sheet of a narrow screen show the same panel.
 //
@@ -15,6 +16,7 @@ import {SegmentedControl} from '../../atoms/SegmentedControl'
 import {Select} from '../../atoms/Select'
 import {TextField} from '../../atoms/TextField'
 import {useCollectionContext} from '../../hooks/collection-context'
+import {useListPageContext} from '../../hooks/list-page-context'
 import {useLabels} from '../../i18n/context'
 import {cn} from '../../lib/cn'
 import type {CollectionDensity, CollectionSort} from '../../lib/collection'
@@ -23,6 +25,7 @@ import type {IconComponent} from '../../lib/variants'
 import {AddIcon, ArrowDown, ArrowUp} from '../../particles/icons'
 import {Checkbox} from '../../ui/checkbox'
 import {visibleFields} from '../record-list/use-collection-records'
+import {groupingSegmentFields} from './GroupingControl'
 import {defaultDisplayMenuLabels, fillLabel, type DisplayMenuLabels} from './labels'
 
 /** A view type as the display menu names it. */
@@ -65,6 +68,8 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
   const collection = useCollectionContext<Row>()
   const l = useLabels('displayMenu', defaultDisplayMenuLabels, labels)
   const {fields, state} = collection
+  // A list page shows the grouping as segments above the list when the collection has few enough groupable fields.
+  const groupingAbove = useListPageContext().groupingAbove === true && groupingSegmentFields(fields) !== null
 
   const typeChoices = collection.viewTypes.map(key => {
     const named = viewTypes?.find(entry => entry.key === key)
@@ -143,16 +148,18 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
         </Section>
       )}
 
-      <Section title={l.grouping}>
-        <Select
-          size="sm"
-          aria-label={l.grouping}
-          value={state.grouping}
-          clearLabel={l.none}
-          options={groupable.map(field => ({value: field.id, label: field.label}))}
-          onChange={collection.setGrouping}
-        />
-      </Section>
+      {!groupingAbove && (
+        <Section title={l.grouping}>
+          <Select
+            size="sm"
+            aria-label={l.grouping}
+            value={state.grouping}
+            clearLabel={l.none}
+            options={groupable.map(field => ({value: field.id, label: field.label}))}
+            onChange={collection.setGrouping}
+          />
+        </Section>
+      )}
 
       <Section title={l.sorting}>
         <div className="flex flex-col gap-2">

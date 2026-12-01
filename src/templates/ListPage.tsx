@@ -1,8 +1,10 @@
 'use client'
 
 // ListPage — the page type ST-01: one collection with fixed zones and no free
-// content. From top to bottom: header and banner (from `Page`), view tabs,
-// intro, toolbar with filter row, the content in the active view type, bulk
+// content. From top to bottom: header and banner (from `Page`), the views
+// (left) and the grouping (right) as two segment groups, intro, the toolbar (a
+// card whose secondary area holds the set conditions and the search), the
+// content in the active view type, bulk
 // action bar, footer; the aside stands beside them and below `md` under them.
 //
 // Every zone reads the collection from context, so filters, search, sorting
@@ -12,7 +14,7 @@
 // context, so table, row list and tiles offer the same.
 //
 // Density: the list area carries the density of the collection's state, and
-// every zone reads it from the collection, so view tabs, toolbar, filter row,
+// every zone reads it from the collection, so views, toolbar,
 // content, bulk action bar, footer and aside change together.
 //
 // With detail (ST-02, `ListDetailPage`): a panel stands beside every zone of
@@ -43,6 +45,7 @@ import {ListPageProvider, type ListPageContextValue} from '../hooks/list-page-co
 import type {Collection} from '../hooks/use-collection'
 import {useIsMobile} from '../hooks/use-mobile'
 import {useLabels} from '../i18n/context'
+import {GroupingControl} from '../internal/collection/GroupingControl'
 import {useSumsClaim} from '../internal/collection/use-sums-claim'
 import {defaultListPageLabels, type ListPageLabels} from '../internal/list-page/labels'
 import {ListKeyboard} from '../internal/list-page/ListKeyboard'
@@ -51,7 +54,6 @@ import type {Action, RowActions} from '../lib/actions'
 import {cn} from '../lib/cn'
 import {BulkActionBar} from '../organisms/BulkActionBar'
 import type {DisplayOption, DisplayViewType} from '../organisms/DisplayMenu'
-import {FilterRow} from '../molecules/FilterRow'
 import {ListAside} from '../organisms/ListAside'
 import {ListFooter} from '../molecules/ListFooter'
 import {Toolbar} from '../organisms/Toolbar'
@@ -159,7 +161,7 @@ export function ListPage<Row>({
   const {linkComponent} = page
   const context = useMemo<ListPageContextValue<Row>>(
     // The content stands under the page title, an `h1`.
-    () => ({rowActions, onRowOpen, rowHref, linkComponent, bulkActions, totals, fill: contentFills, sumsInContent, claimSums, aside: asideState, openRowId, headingLevel: 1}),
+    () => ({rowActions, onRowOpen, rowHref, linkComponent, bulkActions, totals, fill: contentFills, sumsInContent, claimSums, aside: asideState, openRowId, headingLevel: 1, groupingAbove: true}),
     [rowActions, onRowOpen, rowHref, linkComponent, bulkActions, totals, contentFills, sumsInContent, claimSums, asideState, openRowId],
   )
   const {viewType, density} = collection.state
@@ -207,7 +209,10 @@ export function ListPage<Row>({
   const listElement = (
     <div data-slot="list-page" data-density={density} className={cn('flex flex-col', compact ? 'gap-3' : 'gap-4', fill && 'md:min-h-0 md:flex-1', detail && 'min-w-0 lg:flex-1')}>
       <ListKeyboard<Row> content={contentRef} toolbarActions={toolbarActions} search={search ?? collection.fields.some(isSearchableField)} />
-      <ViewTabs />
+      <div data-slot="view-bar" className="flex items-center justify-between gap-3 empty:hidden">
+        <ViewTabs className="min-w-0 flex-1" />
+        <GroupingControl className="ml-auto shrink-0" />
+      </div>
       {intro != null && intro !== false && (
         <div data-slot="intro" className="empty:hidden">
           {intro}
@@ -223,7 +228,6 @@ export function ListPage<Row>({
           showCount={countIn === 'toolbar'}
           linkComponent={linkComponent}
         />
-        <FilterRow />
       </div>
       <div data-slot="body" className={cn('flex flex-col md:flex-row', compact ? 'gap-3' : 'gap-4', fill ? 'md:min-h-0 md:flex-1' : 'md:items-start')}>
         <div data-slot="main" className={cn('flex min-w-0 flex-1 flex-col', compact ? 'gap-2' : 'gap-3', fill && 'md:min-h-0')}>

@@ -110,7 +110,9 @@ describe('ListPage', () => {
     it('adds no wrapper for a zone that shows nothing', () => {
       setup()
       const zones = Array.from(slot('list-page')!.children).map(child => (child as HTMLElement).dataset.slot)
-      expect(zones).toEqual(['toolbar-zone', 'body'])
+      // The views stand beside the grouping in one bar; without views, the grouping stands alone.
+      expect(zones).toEqual(['view-bar', 'toolbar-zone', 'body'])
+      expect(Array.from(slot('view-bar')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['grouping'])
       expect(Array.from(slot('toolbar-zone')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['toolbar'])
       expect(Array.from(slot('body')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['main'])
       expect(Array.from(slot('main')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['content-frame', 'list-footer'])
@@ -202,12 +204,36 @@ describe('ListPage', () => {
       expect(screen.getByTestId('page')).toHaveAttribute('data-slot', 'page')
     })
 
+    it('shows the grouping as a segment group above the list, beside the views, and leaves it out of the display menu', async () => {
+      const user = userEvent.setup()
+      const {collection} = setup({options: {views}})
+      const bar = slot('view-bar')!
+      expect([...bar.children].map(child => (child as HTMLElement).dataset.slot)).toEqual(['view-tabs', 'grouping'])
+      await user.click(within(bar).getByRole('radio', {name: 'By Status'}))
+      expect(collection().state.grouping).toBe('status')
+      await user.click(within(slot('toolbar')!).getByRole('button', {name: 'Display'}))
+      const menu = await screen.findByRole('dialog', {name: 'Display'})
+      expect(within(menu).queryByText('Grouping')).toBeNull()
+      expect(within(menu).getByText('Sorting')).toBeInTheDocument()
+    })
+
+    it('keeps the grouping in the display menu while the collection has no groupable field to offer as segments', async () => {
+      const user = userEvent.setup()
+      const none = ticketFields.map(field => ({...field, groupable: false}))
+      setup({options: {fields: none, views}})
+      expect(slot('grouping')).toBeNull()
+      await user.click(within(slot('toolbar')!).getByRole('button', {name: 'Display'}))
+      const menu = await screen.findByRole('dialog', {name: 'Display'})
+      expect(within(menu).getByText('Grouping')).toBeInTheDocument()
+    })
+
     it('hands toolbar actions and the search placeholder to the toolbar', async () => {
       const user = userEvent.setup()
       const run = vi.fn()
       const {collection} = setup({toolbarActions: [{id: 'export', label: 'Export', run}], searchPlaceholder: 'Search tickets'})
       await user.click(within(slot('toolbar')!).getByRole('button', {name: 'Export'}))
       expect(run).toHaveBeenCalledTimes(1)
+      await user.click(within(slot('toolbar')!).getByRole('button', {name: 'Search'}))
       await user.type(screen.getByPlaceholderText('Search tickets'), 'phone')
       await vi.waitFor(() => expect(collection().state.search).toBe('phone'))
       expect(slot('content')!.querySelectorAll('tbody tr[data-key]')).toHaveLength(1)
@@ -563,7 +589,7 @@ describe('ListPage', () => {
         bulkActions: () => [{id: 'close', label: 'Close'}],
         aside: <span>Breakdown</span>,
       })
-      act(() => collection().setSearch('e'))
+      act(() => collection().setFilters([{field: 'status', operator: 'in', values: ['new']}]))
       act(() => collection().setSelection(['A']))
       const zones = ['list-page', 'view-tabs', 'toolbar', 'filter-row', 'collection-table', 'bulk-action-bar', 'list-footer', 'list-aside']
       const densities = () => zones.map(name => slot(name)?.getAttribute('data-density'))

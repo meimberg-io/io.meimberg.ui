@@ -11,4 +11,8 @@ export const toolbar: ToolbarLabels = {
   matchCountOne: '{count} Treffer',
   matchCountOf: '{count} von {total}',
   moreFilters: 'Weitere Filter',
+  search: 'Suche',
+  grouping: 'Gruppierung',
+  groupFlat: 'Flach',
+  groupBy: 'Pro {field}',
 }

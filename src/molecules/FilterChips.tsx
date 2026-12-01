@@ -15,6 +15,10 @@
 // to the collection and keeps no state of its own (R-02): the filter row, the
 // filter menu, a saved view and the address read it like any other filter.
 //
+// The chips of a priority (`role: 'priority'`) stand as their mark, the dot, and the number of rows: one click per
+// level, the word as the tooltip and the accessible name (E-12). Where the chips wrap (`wrap`: a sheet, the menu of
+// further filters) they keep their words. The chips of a due date (`role: 'due'`) show no number.
+//
 // A chip can show the number of rows behind it. The rows are counted without
 // the filter on the chip's own field, so the chips beside a pressed one keep
 // their numbers. In client mode the collection counts when it is asked to
@@ -44,7 +48,7 @@ import {QUICK_FILTER_PRESSURE_ICON} from '../internal/collection/quick-filter'
 import {PressureDot} from '../internal/role-value'
 import {cn} from '../lib/cn'
 import {defaultFilterOperatorLabels} from '../lib/collection'
-import {filterPresentationOf} from '../lib/fields'
+import {fieldRoleOf, filterPresentationOf} from '../lib/fields'
 import {formatNumber} from '../lib/format'
 import {FilterControl} from './FilterMenu'
 
@@ -115,6 +119,8 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
   }
 
   const presentation = filterPresentationOf(field)
+  const dated = fieldRoleOf(field) === 'due'
+  const marksOnly = fieldRoleOf(field) === 'priority' && !wrap
   // One chip of a yes/no field is named by the field itself.
   const single = set.kind === 'either' && set.chips.length === 1
   const labelled = presentation === 'toggle' || single ? false : showLabel || set.kind === 'either'
@@ -123,7 +129,7 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
   if (offered.length === 0) return null
   const limited = set.max !== undefined && set.max > 1
   const chips = offered.map(chip => {
-    const count = counts?.[chip.key]
+    const count = dated ? undefined : counts?.[chip.key]
     const number = count === undefined ? undefined : formatNumber(count, {locale})
     const active = isChipActive(set, chip, filters, me)
     // A chip that leads to no row dims its mark; its words keep their contrast.
@@ -153,9 +159,11 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
         count={count}
         countLabel={number === undefined ? undefined : fillLabel(count === 1 ? l.chipCountOne : l.chipCount, {count: number})}
         leading={mark}
+        title={marksOnly ? chip.label : undefined}
+        aria-label={marksOnly ? (number === undefined ? chip.label : `${chip.label}, ${fillLabel(count === 1 ? l.chipCountOne : l.chipCount, {count: number})}`) : undefined}
         onClick={() => toggleChip(set, chip, {filters, viewFilters: collection.baseState.filters, me}, writer)}
       >
-        {chip.label}
+        {marksOnly ? undefined : chip.label}
       </Chip>
     )
   })

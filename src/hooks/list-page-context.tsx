@@ -30,6 +30,8 @@ export interface ListPageContextValue<Row> {
   sumsInContent?: boolean
   /** Called by a content component while it shows the sums itself; returns the release. */
   claimSums?: () => () => void
+  /** The page shows the grouping as a segment group above the list; the display menu leaves its own choice out. */
+  groupingAbove?: boolean
   /** The side panel of the page; the toolbar holds its toggle from `md` on. */
   aside?: ListPageAside
   /** The entry open beside the content, as in a list with detail (ST-02): the content marks it and keeps it in view. */

@@ -1,5 +1,5 @@
-// The toolbar by the roles of the collection's fields and the groups of its defaults: quick filters under captions,
-// the chips of a due date and of a priority on the pressure scale, the choice of one context with its tile, and the
+// The toolbar by the roles of the collection's fields and the groups of its defaults: quick filters in groups without
+// a visible caption, the chips of a due date and of a priority on the pressure scale, the choice of one context with its tile, and the
 // frame in the colour of the context the collection is filtered to.
 
 import {beforeEach, describe, expect, it, vi} from 'vitest'
@@ -89,23 +89,25 @@ const filters = () => within(screen.getByRole('group', {name: 'Filters'}))
 const chip = (group: string, label: string) => within(filters().getByRole('group', {name: group})).getByRole('button', {name: new RegExp(`^${label}`)})
 
 describe('Toolbar by the roles of its fields', () => {
-  it('shows the groups of quick filters under their captions, a hairline beside each group', () => {
+  it('shows the groups of quick filters by proximity, named for assistive technology only, a hairline beside each group', () => {
     render(<TodoToolbar />)
     const groups = [...document.querySelectorAll<HTMLElement>('[data-slot="quick-filter-group"]')]
     expect(groups.map(group => group.getAttribute('aria-label'))).toEqual(['When', 'Important'])
-    expect(groups.map(group => group.querySelector('[data-slot="quick-filter-caption"]'))).toEqual([expect.any(HTMLElement), expect.any(HTMLElement)])
-    expect(groups[0]!.querySelector('[data-slot="quick-filter-caption"]')).toHaveClass('eyebrow', 'text-muted-foreground')
+    expect(groups.map(group => group.querySelector('[data-slot="quick-filter-caption"]'))).toEqual([null, null])
+    expect(groups[0]).toHaveClass('gap-[5px]')
+    expect(screen.queryByText('When')).toBeNull()
     // Context, When, Important and the toggle of no group: a hairline before each group and after the last one.
     const items = [...document.querySelectorAll<HTMLElement>('[data-overflow-item]')]
     expect(items.map(item => item.querySelector(':scope > [data-slot="quick-filter-separator"]') !== null)).toEqual([false, true, true, true])
   })
 
-  it('offers a due date as chips for late, today and this week, on the pressure scale and with their numbers', async () => {
+  it('offers a due date as chips for late, today and this week, on the pressure scale and without a number', async () => {
     const user = userEvent.setup()
     render(<TodoToolbar />)
     const late = chip('Due', 'Overdue')
     expect(late).toHaveAttribute('data-pressure', '1')
-    expect(late).toHaveAccessibleName('Overdue, 1 row')
+    expect(late).toHaveAccessibleName('Overdue')
+    expect(late.querySelector('[data-slot="count"]')).toBeNull()
     expect(late.querySelector('[data-slot="option-icon"]')).toHaveClass('text-pressure-1')
     expect(chip('Due', 'Today')).toHaveAttribute('data-pressure', '2')
     expect(chip('Due', 'This week')).not.toHaveAttribute('data-pressure')
@@ -114,12 +116,15 @@ describe('Toolbar by the roles of its fields', () => {
     expect(chip('Due', 'Overdue')).toHaveClass('state-tinted', 'aria-pressed:tint-pressure-1')
   })
 
-  it('offers a priority as chips with the dot of each pressure, coloured once pressed, and dims a chip without rows', async () => {
+  it('offers a priority as chips with the dot of each pressure and the number of rows, the word as tooltip and name, coloured once pressed, and dims a chip without rows', async () => {
     const user = userEvent.setup()
     render(<TodoToolbar />)
     const high = chip('Priority', 'High')
     expect(high.querySelector('[data-slot="pressure-dot"]')).toHaveClass('bg-pressure-2')
     expect(high).toHaveAccessibleName('High, 2 rows')
+    expect(high).toHaveAttribute('title', 'High')
+    expect(high.querySelector('[data-slot="label"]')).toBeNull()
+    expect(high.querySelector('[data-slot="count"]')).toHaveTextContent('2')
     expect(chip('Priority', 'Normal')).toHaveAttribute('data-empty', 'true')
     expect(high).not.toHaveAttribute('data-empty')
     await user.click(high)
@@ -154,41 +159,26 @@ describe('Toolbar by the roles of its fields', () => {
     expect(document.querySelector('[data-slot="toolbar"]')).not.toHaveClass('edge-tinted')
   })
 
-  it('lets grouped quick filters take a second row before any of them moves into "More filters"', () => {
+  it('keeps grouped quick filters to one row, and moves what does not fit from the end into "More filters"', () => {
     const restore = mockLayout({containerWidth: 330, itemWidth: 150})
     try {
       render(<TodoToolbar />)
-      expect(document.querySelectorAll('[data-overflow-item]')).toHaveLength(4)
-      expect(filters().queryByRole('button', {name: /^More filters/})).toBeNull()
-      expect(screen.getByRole('group', {name: 'Filters'})).toHaveClass('flex-wrap')
-      // Filter menu, display and search keep the top of the first row.
-      expect(document.querySelector('[data-slot="toolbar"]')).toHaveClass('items-start')
+      // Room for one unit of 150 px beside the menu of 60: the groups stand as wholes, the others move.
+      expect(document.querySelectorAll('[data-overflow-item]')).toHaveLength(1)
+      expect(filters().getByRole('button', {name: 'More filters'})).toBeInTheDocument()
+      expect(screen.getByRole('group', {name: 'Filters'})).not.toHaveClass('flex-wrap')
+      expect(document.querySelector('[data-slot="toolbar-row"]')).toHaveClass('items-center')
     } finally {
       restore()
     }
   })
 
-  it('hides the hairline of a group that begins the second row, and keeps it between neighbours of one row', () => {
-    const restore = mockLayout({containerWidth: 330, itemWidth: 150})
-    // The first two units stand in the first row, the others in the second.
-    const top = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
-      return Number(this.dataset.overflowItem ?? 0) >= 2 ? 34 : 0
-    })
-    try {
-      render(<TodoToolbar />)
-      const items = [...document.querySelectorAll<HTMLElement>('[data-overflow-item]')]
-      expect(items.map(item => item.hasAttribute('data-row-start'))).toEqual([false, false, true, false])
-      const separator = (item: HTMLElement) => item.querySelector('[data-slot="quick-filter-separator"]')!
-      // Outside the flow in the middle of the gap, hidden by the mark: nothing measured moves.
-      expect(separator(items[2]!)).toHaveClass('absolute', '-left-2', 'group-data-[row-start]/unit:hidden')
-      expect(items[2]).toHaveClass('group/unit', 'relative')
-      // Between groups the gap is wider than between the chips of a group.
-      expect(screen.getByRole('group', {name: 'Filters'})).toHaveClass('gap-x-4')
-      expect(items[1]!.hasAttribute('data-row-start')).toBe(false)
-    } finally {
-      top.mockRestore()
-      restore()
-    }
+  it('puts a hairline between the groups, outside the flow, in the middle of the 16 px between them', () => {
+    render(<TodoToolbar />)
+    const items = [...document.querySelectorAll<HTMLElement>('[data-overflow-item]')]
+    const separator = items[2]!.querySelector('[data-slot="quick-filter-separator"]')!
+    expect(separator).toHaveClass('absolute', '-left-2')
+    expect(screen.getByRole('group', {name: 'Filters'})).toHaveClass('gap-x-4')
   })
 
   it('renders every hairline before the layout is read', () => {
@@ -198,7 +188,7 @@ describe('Toolbar by the roles of its fields', () => {
     expect(items.slice(1).every(item => item.querySelector('[data-slot="quick-filter-separator"]') !== null)).toBe(true)
   })
 
-  it('moves a group into "More filters" as a whole, under its caption, once two rows are not enough', async () => {
+  it('moves a group into "More filters" as a whole, under its caption, once the row has no room for it', async () => {
     const restore = mockLayout({containerWidth: 330, itemWidth: 200})
     try {
       const user = userEvent.setup()
@@ -208,6 +198,7 @@ describe('Toolbar by the roles of its fields', () => {
       const more = await screen.findByRole('dialog', {name: 'More filters'})
       const groups = [...more.querySelectorAll<HTMLElement>('[data-slot="quick-filter-group"]')]
       expect(groups.map(group => group.getAttribute('aria-label'))).toEqual(['When', 'Important'])
+      expect(groups.map(group => group.querySelector('[data-slot="quick-filter-caption"]')?.textContent)).toEqual(['When', 'Important'])
       expect(within(groups[1]!).getByRole('group', {name: 'Priority'})).toBeInTheDocument()
       expect(within(more).getByRole('group', {name: 'Waiting'})).toBeInTheDocument()
     } finally {

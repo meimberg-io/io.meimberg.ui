@@ -1,7 +1,7 @@
 // ListPageSkeleton — the loading state of a list page before its collection
 // exists, e.g. the `loading.tsx` of a route in the Next App Router: the page
 // header as `Page` renders it, then the zones of `ListPage` as placeholders
-// (view tabs, toolbar, content in the loading state of its view type, footer)
+// (the views as a segment group, toolbar, content in the loading state of its view type, footer)
 // in the same places and heights, so the list arriving replaces it without a
 // jump.
 //
@@ -15,6 +15,7 @@
 import {cn} from '../lib/cn'
 import type {CollectionDensity} from '../lib/collection'
 import {LoadingStatus} from '../internal/list-page/LoadingStatus'
+import {SEGMENT_TRACK_XS} from '../internal/segment-form'
 import type {ListPageLabels} from '../internal/list-page/labels'
 import {Grid} from '../layout/Grid'
 import {Card} from '../ui/card'
@@ -167,7 +168,7 @@ export function ListPageSkeleton({
         className={cn('flex flex-col', compact ? 'gap-3' : 'gap-4', fill && 'md:min-h-0 md:flex-1')}
       >
         {views > 0 && (
-          <div aria-hidden data-slot="view-tabs" className={cn('flex items-center border-b border-border', compact ? 'h-8 gap-3' : 'h-9 gap-4')}>
+          <div aria-hidden data-slot="view-tabs" className={cn('flex w-fit items-center gap-0.5', SEGMENT_TRACK_XS)}>
             {repeat(views).map(tab => (
               <Skeleton key={tab} className={cn('h-5', tab === 0 ? 'w-24' : 'w-16')} />
             ))}
@@ -179,14 +180,15 @@ export function ListPageSkeleton({
           className={cn('surface-card flex items-center', compact ? 'gap-x-2 p-2' : 'gap-x-3 p-3')}
         >
           {/* Pinned filters and the filter menu give way first on a narrow screen, as in the toolbar. */}
-          <div className="hidden min-w-0 items-center gap-2 md:flex">
+          <div className="hidden min-w-0 items-center gap-[5px] md:flex">
             {repeat(filters).map(filter => (
               <Skeleton key={filter} className="h-7 w-20" />
             ))}
             <Skeleton className="h-7 w-16" />
           </div>
-          <Skeleton className="h-7 w-20 shrink-0" />
-          <Skeleton className="h-7 min-w-0 flex-1 md:max-w-72" />
+          <Skeleton className="hidden h-7 w-7 shrink-0 md:block" />
+          <Skeleton className="h-7 min-w-0 flex-1 md:hidden" />
+          <Skeleton className="h-7 w-7 shrink-0 md:ml-auto" />
         </div>
         <div aria-hidden data-slot="content" className={cn(fill && 'md:min-h-80 md:flex-1 md:overflow-hidden')}>
           {content}

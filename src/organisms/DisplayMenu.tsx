@@ -1,11 +1,12 @@
 'use client'
 
-// The display group of the toolbar (R-09, R-13, R-22): the "Display" button
-// and its popover with view type, grouping, sorting, columns, density and the
-// display options an app adds. Everything it sets is part of the collection's
+// The display group of the toolbar (R-09, R-13, R-22): the icon button
+// "Display" and its popover with view type, grouping (unless the page shows it
+// above the list), sorting, columns, density and the display options an app
+// adds. Everything it sets is part of the collection's
 // state and is saved with the view.
 
-import {Button} from '../atoms/Button'
+import {IconButton} from '../atoms/IconButton'
 import {useLabels} from '../i18n/context'
 import {DisplayPanel, type DisplayOption, type DisplayViewType} from '../internal/collection/DisplayPanel'
 import {defaultDisplayMenuLabels, type DisplayMenuLabels} from '../internal/collection/labels'
@@ -30,9 +31,9 @@ export function DisplayMenu({viewTypes, options, defaultOpen = false, className,
   return (
     <Popover defaultOpen={defaultOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="xs" icon={SlidersHorizontal} data-slot="display-menu" className={className}>
-          {l.trigger}
-        </Button>
+        <IconButton variant="outline" size="xs" data-slot="display-menu" aria-label={l.trigger} title={l.trigger} className={className}>
+          <SlidersHorizontal aria-hidden />
+        </IconButton>
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={l.trigger} className="max-h-(--radix-popover-content-available-height) w-80 overflow-y-auto p-3">
         <DisplayPanel viewTypes={viewTypes} options={options} labels={labels} />

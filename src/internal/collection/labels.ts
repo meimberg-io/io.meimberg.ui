@@ -203,6 +203,14 @@ export interface ToolbarLabels {
   matchCountOf: string
   /** The menu at the end of the quick filters that holds those without room in the row. */
   moreFilters: string
+  /** The magnifier that opens the search in the secondary area of the toolbar; also the name of the search field. */
+  search: string
+  /** Accessible name of the grouping above the list. */
+  grouping: string
+  /** The grouping that does not group. */
+  groupFlat: string
+  /** The grouping by a field; `{field}` is the label of the field. */
+  groupBy: string
 }
 
 export const defaultToolbarLabels: ToolbarLabels = {
@@ -216,6 +224,10 @@ export const defaultToolbarLabels: ToolbarLabels = {
   matchCountOne: '{count} result',
   matchCountOf: '{count} of {total}',
   moreFilters: 'More filters',
+  search: 'Search',
+  grouping: 'Grouping',
+  groupFlat: 'Flat',
+  groupBy: 'By {field}',
 }
 
 export interface FilterRowLabels {

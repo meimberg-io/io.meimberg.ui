@@ -191,6 +191,13 @@ describe('FilterRow', () => {
     const rowChipTexts = () =>
       [...document.querySelectorAll<HTMLElement>('[data-slot="filter-row"] [data-slot="filter-chip"]')].map(chip => within(chip).getAllByRole('button')[0].textContent)
 
+    it('renders nothing of its own: the toolbar shows the conditions in the secondary area of its card', () => {
+      renderZone(zone, {initialView: 'open', initialState: {filters: [{field: 'team', operator: 'in', values: ['workplace']}]}})
+      const rows = document.querySelectorAll('[data-slot="filter-row"]')
+      expect(rows).toHaveLength(1)
+      expect(document.querySelector('[data-slot="toolbar"] [data-slot="card-secondary"]')).toContainElement(rows[0] as HTMLElement)
+    })
+
     it('does not repeat a condition whose pinned control stands in the toolbar', () => {
       // The view "open" pins status, priority and owner; its status condition shows in the pill.
       renderZone(zone, {initialView: 'open', initialState: {filters: [{field: 'status', operator: 'in', values: ['new']}, {field: 'team', operator: 'in', values: ['workplace']}]}})

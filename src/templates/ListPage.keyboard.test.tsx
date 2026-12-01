@@ -71,15 +71,30 @@ describe('ListPage keyboard', () => {
     expect(collection().selection).toEqual([])
   })
 
-  it('focuses the search with / and leaves J to the text there', async () => {
+  it('opens the search with / and focuses it, and leaves J to the text there', async () => {
     const user = userEvent.setup()
     setup()
+    const magnifier = screen.getByRole('button', {name: 'Search'})
+    expect(screen.queryByRole('search')).toBeNull()
     await user.keyboard('/')
     const search = within(screen.getByRole('search')).getByRole('textbox')
     expect(search).toHaveFocus()
+    expect(magnifier).toHaveAttribute('aria-expanded', 'true')
     await user.keyboard('j')
     expect(search).toHaveValue('j')
     expect(focusedKey()).toBeUndefined()
+  })
+
+  it('focuses the open search again with /, and closes an empty one with Escape back to the magnifier', async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.keyboard('/')
+    await user.keyboard('{Escape}')
+    const magnifier = screen.getByRole('button', {name: 'Search'})
+    expect(screen.queryByRole('search')).toBeNull()
+    expect(magnifier).toHaveFocus()
+    await user.keyboard('/')
+    expect(within(screen.getByRole('search')).getByRole('textbox')).toHaveFocus()
   })
 
   it('opens the filter menu with F', async () => {

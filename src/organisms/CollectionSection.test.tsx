@@ -67,7 +67,7 @@ describe('CollectionSection', () => {
     expect(document.querySelectorAll('tbody tr[data-key]')).toHaveLength(2)
   })
 
-  it('shows toolbar and filter row with `toolbar`, between heading and content', async () => {
+  it('shows the toolbar with `toolbar`, between heading and content, and the set conditions in its secondary area', async () => {
     const user = userEvent.setup()
     const {collection} = setup({toolbar: true})
     const toolbar = slot('toolbar')!
@@ -76,23 +76,29 @@ describe('CollectionSection', () => {
     expect(toolbar.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(slot('filter-row')).toBeNull()
 
+    await user.click(within(toolbar).getByRole('button', {name: 'Search'}))
     await user.type(within(toolbar).getByRole('textbox'), 'backup')
     await vi.waitFor(() => expect(collection().state.search).toBe('backup'))
-    expect(slot('filter-row')).toBeInTheDocument()
     expect(document.querySelectorAll('tbody tr[data-key]')).toHaveLength(1)
+
+    act(() => collection().setFilters([{field: 'status', operator: 'in', values: ['done']}]))
+    expect(toolbar).toContainElement(slot('filter-row'))
+    expect(document.querySelectorAll('[data-slot="filter-row"]')).toHaveLength(1)
   })
 
-  it('names the search of its toolbar by its heading, unless the toolbar props name it', () => {
-    const {unmount} = setup({toolbar: true})
+  it('names the search of its toolbar by its heading, unless the toolbar props name it', async () => {
+    const first = setup({toolbar: true})
+    await userEvent.setup().click(screen.getByRole('button', {name: 'Search'}))
     expect(screen.getByRole('search', {name: 'Linked tickets'})).toBeInTheDocument()
-    unmount()
+    first.unmount()
     setup({toolbar: {'aria-label': 'Ticket search'}})
+    await userEvent.setup().click(screen.getByRole('button', {name: 'Search'}))
     expect(screen.getByRole('search', {name: 'Ticket search'})).toBeInTheDocument()
   })
 
   it('passes toolbar props through', () => {
     setup({toolbar: {search: false, actions: [{id: 'export', label: 'Export'}]}})
-    expect(within(slot('toolbar')!).queryByRole('textbox')).toBeNull()
+    expect(within(slot('toolbar')!).queryByRole('button', {name: 'Search'})).toBeNull()
     expect(within(slot('toolbar')!).getByRole('button', {name: 'Export'})).toBeInTheDocument()
   })
 

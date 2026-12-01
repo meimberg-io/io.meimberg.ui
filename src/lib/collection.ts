@@ -106,13 +106,14 @@ export interface CollectionDefaults extends Partial<CollectionState> {
   pinnedFilters?: readonly string[]
   /**
    * Groups of quick filters by the question they answer, e.g. "When" for the due date and "Important" for the
-   * priority: the toolbar shows each group under its caption, a hairline between groups. A pinned filter of no
-   * group stands as it would without groups.
+   * priority: the toolbar stands the controls of a group close together, a hairline between groups, with no visible
+   * caption; the `label` names the group for assistive technology, and in the menu of further filters it is the
+   * heading. A pinned filter of no group stands as a group of its own once others are grouped.
    */
   quickFilterGroups?: readonly QuickFilterGroup[]
 }
 
-/** A group of quick filters in the toolbar: its caption and the ids of its fields, in order. */
+/** A group of quick filters in the toolbar: its name and the ids of its fields, in order. */
 export interface QuickFilterGroup {
   label: string
   fields: readonly string[]
