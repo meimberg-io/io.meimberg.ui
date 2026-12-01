@@ -36,6 +36,18 @@ describe('PressureChips', () => {
     expect(urgent).toHaveAttribute('aria-pressed', 'false')
   })
 
+  it('shows the counts only, without buttons, while nothing takes a press', () => {
+    renderWithUi(<PressureChips label="Open tasks by priority" labels={labels} counts={{1: 2, 2: 0, 3: 5, 4: 1}} pressed={[1]} />)
+    const group = screen.getByRole('group', {name: 'Open tasks by priority'})
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
+    const urgent = group.querySelector<HTMLElement>('[data-slot="pressure-chip"][data-value="1"]')!
+    expect(urgent.tagName).toBe('SPAN')
+    expect(urgent).toHaveAttribute('data-active')
+    expect(urgent).toHaveClass('data-active:tint-pressure-1')
+    expect(urgent).toHaveAttribute('title', 'Urgent')
+    expect(group).toHaveTextContent('Urgent, 2 rows')
+  })
+
   it('reports the set of pressed keys and keeps no state of its own', async () => {
     const user = userEvent.setup()
     const onPressedChange = vi.fn()
@@ -49,7 +61,7 @@ describe('PressureChips', () => {
   })
 
   it('dims the mark of a level without rows and shows only the levels that have a word', () => {
-    renderWithUi(<PressureChips label="By priority" labels={{1: 'Urgent', 2: 'High'}} counts={{1: 3}} />)
+    renderWithUi(<PressureChips label="By priority" labels={{1: 'Urgent', 2: 'High'}} counts={{1: 3}} onPressedChange={() => {}} />)
     expect(screen.getAllByRole('button')).toHaveLength(2)
     expect(screen.getByRole('button', {name: /^High/})).toHaveAttribute('data-empty', 'true')
     expect(screen.getByRole('button', {name: /^Urgent/})).not.toHaveAttribute('data-empty')

@@ -18,6 +18,8 @@ export interface PressureChipProps extends Omit<ChipToggleProps, 'tone' | 'icon'
   markIcon?: IconComponent
   label: string
   pressed: boolean
+  /** The chip shows its state only and cannot be pressed. */
+  readOnly?: boolean
   /** The chip shows its mark alone; `label` is its tooltip and, with the number, its accessible name. */
   marksOnly?: boolean
   /** The chip leads to no row: its mark dims, its word keeps its contrast. */
@@ -27,7 +29,7 @@ export interface PressureChipProps extends Omit<ChipToggleProps, 'tone' | 'icon'
   size?: ChipSize
 }
 
-export function PressureChip({pressure, markIcon: MarkIcon, label, pressed, marksOnly = false, empty = false, nameWithCount, size, className, ...rest}: PressureChipProps): ReactNode {
+export function PressureChip({pressure, markIcon: MarkIcon, label, pressed, readOnly = false, marksOnly = false, empty = false, nameWithCount, size, className, ...rest}: PressureChipProps): ReactNode {
   const mark =
     MarkIcon === undefined ? <PressureDot pressure={pressure} /> : <MarkIcon aria-hidden data-slot="option-icon" className={cn('size-3 shrink-0', QUICK_FILTER_PRESSURE_ICON[pressure])} />
   return (
@@ -36,6 +38,7 @@ export function PressureChip({pressure, markIcon: MarkIcon, label, pressed, mark
       data-empty={empty || undefined}
       className={cn(CHIP_ON_PRESSURE[pressure], empty && '[&_[data-slot=option-icon]]:opacity-40 [&_[data-slot=pressure-dot]]:opacity-40', className)}
       active={pressed}
+      readOnly={readOnly}
       size={size}
       leading={mark}
       title={marksOnly ? label : undefined}

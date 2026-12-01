@@ -8,7 +8,8 @@
 // It is the same chip as the quick filter of a priority (`internal/pressure-chip.tsx`, built from the one chip form);
 // `size="compact"` is its 24 px tier for a tile. `extra` adds entries that are no level of the scale, e.g. the count of
 // done rows, with a dot in their tone. The component keeps no state: `pressed` is the set of keys that are on, and a
-// click calls `onPressedChange` with the set it would make.
+// click calls `onPressedChange` with the set it would make. Without `onPressedChange` the chips only show the counts:
+// static chips, no buttons, so they may stand inside the link of a tile.
 //
 // The number stays `Count`; a counter that is pressable is this chip, not a mode of `Count`.
 
@@ -62,6 +63,7 @@ export function PressureChips({labels, counts, pressed = [], onPressedChange, ex
   const locale = useUiLocale()
   const levels = useMemo(() => PRESSURES.filter(level => labels[level] !== undefined), [labels])
   const on = new Set<PressureChipKey>(pressed)
+  const readOnly = onPressedChange === undefined
   const toggle = (key: PressureChipKey) => {
     if (onPressedChange === undefined) return
     onPressedChange(on.has(key) ? pressed.filter(entry => entry !== key) : [...pressed, key])
@@ -87,7 +89,8 @@ export function PressureChips({labels, counts, pressed = [], onPressedChange, ex
             count={count}
             countLabel={named(count)}
             size={CHIP_SIZE[size]}
-            onClick={() => toggle(level)}
+            readOnly={readOnly}
+            onClick={readOnly ? undefined : () => toggle(level)}
           />
         )
       })}
@@ -104,7 +107,8 @@ export function PressureChips({labels, counts, pressed = [], onPressedChange, ex
           aria-label={`${entry.label}, ${named(entry.count)}`}
           count={entry.count}
           countLabel={named(entry.count)}
-          onClick={() => toggle(entry.key)}
+          readOnly={readOnly}
+          onClick={readOnly ? undefined : () => toggle(entry.key)}
         />
       ))}
     </div>

@@ -12,7 +12,6 @@
 import type {MouseEvent, ReactNode} from 'react'
 import {Avatar} from '../atoms/Avatar'
 import {Badge} from '../atoms/Badge'
-import {Tag} from '../atoms/Tag'
 import {BadgeDot} from '../particles/BadgeDot'
 import {useLinkComponent} from '../hooks/link-context'
 import {useLabels, useUiLocale, useUiTimeZone} from '../i18n/context'
@@ -29,6 +28,7 @@ import type {ActionLinkComponent} from '../atoms/ActionButton'
 import {ExternalMark, type ActionMenuLabels} from '../atoms/ActionMenu'
 import {RecordField} from '../molecules/RecordField'
 import {Count} from '../particles/Count'
+import {TAG_LIST_MAX, TagList} from '../molecules/TagList'
 
 /** A fixed width of an entry in a wide row of a list, so the entries of all rows stand in columns. */
 export type MetaItemWidth = 'xs' | 'sm' | 'md' | 'lg'
@@ -102,7 +102,7 @@ export interface MetaCount extends MetaItemBase {
 }
 
 /** The default number of tags of a `tags` entry shown before "+n". */
-export const META_TAGS_MAX = 3
+export const META_TAGS_MAX = TAG_LIST_MAX
 
 /**
  * Keywords as `Tag`s, for data without a field, e.g. the labels of a record from an interface. The tags stand in one
@@ -355,17 +355,7 @@ function MetaTextView({icon: Icon, leading, tone, title, text}: {icon?: IconComp
 }
 
 function MetaTagsView({tags, max = META_TAGS_MAX}: {tags: MetaTags['tags']; max?: number}) {
-  if (tags.length === 0) return null
-  const shown = tags.slice(0, Math.max(max, 0))
-  const rest = tags.slice(shown.length)
-  return (
-    <span data-slot="meta-tags" className="inline-flex min-w-0 items-center gap-1">
-      {shown.map((tag, index) => (
-        <Tag key={`${tag.label}-${index}`} label={tag.label} tint={tag.tint} className="min-w-0 shrink" />
-      ))}
-      {rest.length > 0 && <Count sign value={rest.length} title={rest.map(tag => tag.label).join(', ')} />}
-    </span>
-  )
+  return <TagList tags={tags} max={max} />
 }
 
 function MetaValueView({item}: {item: MetaValue}) {

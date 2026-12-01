@@ -42,15 +42,18 @@ export const CHIP_ACTION = 'cursor-pointer transition-colors focus:outline-none 
 /** A filter chip that is off, or a choice trigger without a value. */
 export const CHIP_OFF = 'surface-control text-muted-foreground state-hover hover:text-foreground'
 
+/** A chip that only shows its state and cannot be pressed: the form of `CHIP_OFF` without hover. */
+export const CHIP_STILL = 'surface-control text-muted-foreground'
+
 /** A filter chip that is on, in the tint of its meaning; `tint-primary` unless the chip names another. */
 export const CHIP_ON = 'state-tinted tint-primary'
 
 /** The tint a pressed chip takes by its level of the pressure scale; the variant lets it win over `CHIP_ON`. */
 export const CHIP_ON_PRESSURE = {
-  1: 'aria-pressed:tint-pressure-1',
-  2: 'aria-pressed:tint-pressure-2',
-  3: 'aria-pressed:tint-pressure-3',
-  4: 'aria-pressed:tint-pressure-4',
+  1: 'aria-pressed:tint-pressure-1 data-active:tint-pressure-1',
+  2: 'aria-pressed:tint-pressure-2 data-active:tint-pressure-2',
+  3: 'aria-pressed:tint-pressure-3 data-active:tint-pressure-3',
+  4: 'aria-pressed:tint-pressure-4 data-active:tint-pressure-4',
 } as const
 
 /** A scope switch that is on ("only the current one"): tinted in the neutral colour. */

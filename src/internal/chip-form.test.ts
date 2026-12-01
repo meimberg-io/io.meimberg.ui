@@ -17,9 +17,9 @@ describe('the chip form', () => {
     expect(classes(CHIP_FORM).filter(entry => entry !== 'h-7').sort()).toEqual(roomy.filter(entry => entry !== 'h-8').sort())
   })
 
-  it('is on in the tint of its meaning, per level of the pressure scale', () => {
+  it('is on in the tint of its meaning, per level of the pressure scale, pressed or shown as on while read-only', () => {
     expect(CHIP_ON).toBe('state-tinted tint-primary')
-    expect(Object.values(CHIP_ON_PRESSURE)).toEqual(['aria-pressed:tint-pressure-1', 'aria-pressed:tint-pressure-2', 'aria-pressed:tint-pressure-3', 'aria-pressed:tint-pressure-4'])
+    expect(Object.values(CHIP_ON_PRESSURE)).toEqual([1, 2, 3, 4].map(level => `aria-pressed:tint-pressure-${level} data-active:tint-pressure-${level}`))
   })
 
   it('has a well that is 26 px square inside the 28 px control and never shrinks, and a faint chevron', () => {

@@ -169,7 +169,7 @@ describe('MetaRow', () => {
         ['Beta', 'plum'],
         ['Gamma', null],
       ])
-      const rest = document.querySelector('[data-slot="meta-tags"] [data-slot="count"]')
+      const rest = document.querySelector('[data-slot="tag-list"] [data-slot="count"]')
       expect(rest).toHaveTextContent('+1')
       expect(rest).toHaveAttribute('title', 'Delta')
     })

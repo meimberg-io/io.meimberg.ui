@@ -18,7 +18,7 @@
 import type {ButtonHTMLAttributes, HTMLAttributes, ReactNode} from 'react'
 import {cn} from '../lib/cn'
 import {SHOW_FROM, type Breakpoint, type IconComponent, type Tone} from '../lib/variants'
-import {CHIP_ACTION, CHIP_REMOVE, CHIP_FORM, CHIP_FORM_COMPACT, CHIP_FORM_ROOMY, CHIP_OFF} from '../internal/chip-form'
+import {CHIP_ACTION, CHIP_REMOVE, CHIP_FORM, CHIP_FORM_COMPACT, CHIP_FORM_ROOMY, CHIP_OFF, CHIP_STILL} from '../internal/chip-form'
 import {useLabels} from '../i18n/context'
 import {Count} from '../particles/Count'
 import {Icon} from '../particles/Icon'
@@ -78,6 +78,11 @@ export type ChipToggleProps = ChipCommon &
     count?: number
     /** Was die Zahl zählt, für Screenreader („3 Treffer"); gesetzt, ist die Zahl selbst stumm. */
     countLabel?: string
+    /**
+     * Shows its state only and cannot be pressed: a `<span>` of the same form without focus and hover; `aria-label`
+     * becomes text for screen readers and `aria-pressed` is left out.
+     */
+    readOnly?: boolean
     onRemove?: undefined
     prefix?: undefined
     labels?: undefined
@@ -125,12 +130,37 @@ function ToggleChip({
   active = false,
   count,
   countLabel,
+  readOnly = false,
   className,
   children,
   type = 'button',
   'aria-label': ariaLabel,
   ...rest
 }: ChipToggleProps) {
+  if (readOnly) {
+    const name = ariaLabel ?? compactName(compactBelow, children)
+    const {title, id, style} = rest
+    const data = Object.fromEntries(Object.entries(rest).filter(([key]) => key.startsWith('data-')))
+    return (
+      <span
+        {...data}
+        id={id}
+        title={title}
+        style={style}
+        data-readonly
+        data-active={active || undefined}
+        className={cn(SIZE_CLASS[size], active ? TINT_CLASS[tone] : CHIP_STILL, className)}
+      >
+        {name !== undefined && <span className="sr-only">{name}</span>}
+        <span aria-hidden={name === undefined ? undefined : true} className="contents">
+          <Leading icon={icon} leading={leading} />
+          {children != null && <span data-slot="label" className={labelClass(compactBelow)}>{children}</span>}
+          {typeof count === 'number' && <Count form="flush" tone={active ? 'inherit' : 'muted'} value={count} />}
+        </span>
+        {name === undefined && countLabel !== undefined && <span className="sr-only">, {countLabel}</span>}
+      </span>
+    )
+  }
   return (
     <button
       type={type}
