@@ -206,14 +206,15 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
           </>
         )}
       </span>
-      {tagCount > 0 && (
+      {/* A count in a control is its flush compartment at the end, as on "Filter": nothing follows it, not even the chevron. */}
+      {tagCount > 0 ? (
         <>
-          {/* Free, not flush: a flush count is the end of a chip, and the chevron comes after it. */}
-          <Count tone="inherit" value={tagCount} aria-hidden />
+          <Count form="flush" tone="inherit" value={tagCount} aria-hidden />
           <span className="sr-only">, {fillLabel(l.activeCount, {count: tagCount})}</span>
         </>
+      ) : (
+        <ChevronDown aria-hidden className={CHIP_CHEVRON} />
       )}
-      <ChevronDown aria-hidden className={CHIP_CHEVRON} />
     </>
   )
   const trigger = (props: object) => (

@@ -341,6 +341,9 @@ describe('Toolbar', () => {
       const pill = within(container.querySelector<HTMLElement>('[data-slot="filters"]')!).getByRole('button', {name: /^Tags/})
       expect(pill).toHaveTextContent('Tags2')
       expect(pill).not.toHaveTextContent('Hardware')
+      // The count is the flush compartment at the end, as on "Filter": no chevron follows it.
+      expect(pill.querySelector('[data-slot="count"]')).toHaveAttribute('data-form', 'flush')
+      expect(pill.querySelector('svg.lucide-chevron-down')).toBeNull()
       await user.click(within(secondary).getByRole('button', {name: 'Remove Hardware'}))
       expect(collection().state.filters).toEqual([{field: 'tags', operator: 'in', values: ['software']}])
       expect([...secondary.querySelectorAll('[data-slot="tag"]')].map(tag => tag.textContent)).toEqual(['Software'])

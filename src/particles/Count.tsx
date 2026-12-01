@@ -29,7 +29,7 @@ export interface CountProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'child
   sign?: boolean
   /** The number is a lower bound, as in a group that goes on beyond the rows loaded: it reads "<value>+". */
   atLeast?: boolean
-  /** `free` (default): a small surface · `flush`: a compartment at the right edge of a bordered control. */
+  /** `free` (default): a small surface, outside a bordered control or in a segment · `flush`: a compartment at the right edge of a bordered control, the one form of a count there, with nothing after it. */
   form?: CountForm
   /** `muted` (default) · `inherit`: the colour of the element it stands in. */
   tone?: CountTone
