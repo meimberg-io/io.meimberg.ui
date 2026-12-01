@@ -8,8 +8,8 @@
 // is one toggle named by the field (`filterAs: 'toggle'`, its default), and so
 // is a yes/no field whose `filterValues` offer one value.
 //
-// Every chip takes the form of the toolbar's quick filters: the height, radius
-// and type of the pills beside it. An option's icon stands before its label.
+// Every chip is a filter chip of the one chip form (`internal/chip-form.ts`),
+// the form of the pills beside it. An option's icon stands before its label.
 //
 // A chip writes an ordinary condition (`in`, `is`, `between`, `lt`, `empty`)
 // to the collection and keeps no state of its own (R-02): the filter row, the
@@ -39,7 +39,8 @@ import {countChips} from '../internal/collection/filter-when'
 import {filterWriter, lockingField} from '../internal/collection/filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from '../internal/collection/labels'
 import {OptionMark} from '../internal/collection/option-mark'
-import {QUICK_FILTER_FORM, QUICK_FILTER_IDLE, QUICK_FILTER_PRESSED, QUICK_FILTER_PRESSURE_ICON} from '../internal/collection/quick-filter'
+import {CHIP_ON_PRESSURE} from '../internal/chip-form'
+import {QUICK_FILTER_PRESSURE_ICON} from '../internal/collection/quick-filter'
 import {PressureDot} from '../internal/role-value'
 import {cn} from '../lib/cn'
 import {defaultFilterOperatorLabels} from '../lib/collection'
@@ -143,13 +144,9 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
         data-value={chip.key}
         data-pressure={pressure}
         data-empty={empty || undefined}
-        // The form of the toolbar's quick filters; a chip is a tap target of its own with a coarse pointer.
         className={cn(
-          QUICK_FILTER_FORM,
-          !active && QUICK_FILTER_IDLE,
-          active && pressure !== undefined && QUICK_FILTER_PRESSED[pressure],
+          pressure !== undefined && CHIP_ON_PRESSURE[pressure],
           empty && '[&_[data-slot=option-icon]]:opacity-40 [&_[data-slot=pressure-dot]]:opacity-40',
-          'disabled:cursor-not-allowed disabled:opacity-50',
         )}
         disabled={isChipBlocked(set, chip, filters, me)}
         active={active}

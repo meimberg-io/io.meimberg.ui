@@ -277,7 +277,7 @@ interface SectionProps {
 function Section({title, action, children}: SectionProps) {
   return (
     <section className="flex flex-col gap-1.5">
-      <div className="flex min-h-6.5 items-center justify-between gap-2">
+      <div className="flex min-h-7 items-center justify-between gap-2">
         <h3 className="caption font-medium text-muted-foreground">{title}</h3>
         {action}
       </div>

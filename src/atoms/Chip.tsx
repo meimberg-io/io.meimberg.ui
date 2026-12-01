@@ -6,8 +6,9 @@
 //     Zahl rechts.
 //   · Entfernbar (`onRemove`): `<span>` mit ✕-Button für angewendete Filter;
 //     immer im `tone` getönt, `prefix` steht gedämpft vor dem Wert.
-// Größen auf der Control-Skala: `xs` 26 px (Filterleisten, rounded-full),
-// `sm` 32 px (Property-Bars neben Form-Triggern, rounded-md).
+// Die Form ist die eine Chip-Form (`internal/chip-form.ts`): `xs` 28 px
+// (Filterleisten), `sm` dieselbe Form mit 32 px (Property-Bars neben
+// Form-Triggern). Der Zähler steht als bündiges Fach rechts.
 // `compactBelow` blendet das Label unterhalb des Breakpoints aus; Icon,
 // Count und ✕ bleiben.
 //
@@ -16,7 +17,8 @@
 
 import type {ButtonHTMLAttributes, HTMLAttributes, ReactNode} from 'react'
 import {cn} from '../lib/cn'
-import {CONTROL_SIZE, SHOW_FROM, type Breakpoint, type IconComponent, type Tone} from '../lib/variants'
+import {SHOW_FROM, type Breakpoint, type IconComponent, type Tone} from '../lib/variants'
+import {CHIP_ACTION, CHIP_REMOVE, CHIP_FORM, CHIP_FORM_ROOMY, CHIP_OFF} from '../internal/chip-form'
 import {useLabels} from '../i18n/context'
 import {Count} from '../particles/Count'
 import {Icon} from '../particles/Icon'
@@ -34,13 +36,13 @@ const defaultLabels: ChipLabels = {
 }
 
 const SIZE_CLASS: Record<ChipSize, string> = {
-  xs: cn(CONTROL_SIZE.xs.height, CONTROL_SIZE.xs.text, 'gap-1.5 rounded-full px-2.5'),
-  sm: cn(CONTROL_SIZE.sm.height, CONTROL_SIZE.sm.text, 'gap-1.5 rounded-md px-2.5'),
+  xs: CHIP_FORM,
+  sm: CHIP_FORM_ROOMY,
 }
 
 /** Getönter Zustand: aktiver Toggle und entfernbarer Chip. */
 const TINT_CLASS: Record<Tone, string> = {
-  neutral: 'line-strong bg-secondary text-foreground',
+  neutral: 'state-tinted tint-neutral',
   primary: 'state-tinted tint-primary',
   success: 'state-tinted tint-success',
   warning: 'state-tinted tint-warning',
@@ -48,12 +50,10 @@ const TINT_CLASS: Record<Tone, string> = {
   destructive: 'state-tinted tint-destructive',
 }
 
-const IDLE_CLASS = 'border-border text-muted-foreground hover:text-foreground state-hover'
-
 interface ChipCommon {
   /** Farbe des getönten Zustands. Default `primary`. */
   tone?: Tone
-  /** `xs` 26 px (Default) · `sm` 32 px. */
+  /** `xs` 28 px (Default) · `sm` 32 px. */
   size?: ChipSize
   /** Führendes Icon; der Chip setzt die Größe. */
   icon?: IconComponent
@@ -105,8 +105,8 @@ function compactName(compactBelow: Breakpoint | undefined, children: ReactNode):
   return compactBelow && compactBelow !== 'none' && typeof children === 'string' ? children : undefined
 }
 
-function Leading({icon, leading, size}: Pick<ChipCommon, 'icon' | 'leading'> & {size: ChipSize}) {
-  if (icon) return <Icon icon={icon} size={CONTROL_SIZE[size].icon} />
+function Leading({icon, leading}: Pick<ChipCommon, 'icon' | 'leading'>) {
+  if (icon) return <Icon icon={icon} size="sm" />
   return <>{leading}</>
 }
 
@@ -136,14 +136,14 @@ function ToggleChip({
       aria-pressed={active}
       aria-label={ariaLabel ?? compactName(compactBelow, children)}
       className={cn(
-        'inline-flex shrink-0 items-center whitespace-nowrap border cursor-pointer transition-colors focus-ring',
         SIZE_CLASS[size],
-        active ? TINT_CLASS[tone] : IDLE_CLASS,
+        CHIP_ACTION,
+        active ? TINT_CLASS[tone] : CHIP_OFF,
         className,
       )}
       {...rest}
     >
-      <Leading icon={icon} leading={leading} size={size} />
+      <Leading icon={icon} leading={leading} />
       {children != null && <span data-slot="label" className={labelClass(compactBelow)}>{children}</span>}
       {typeof count === 'number' && (
         <>
@@ -173,10 +173,10 @@ function RemovableChip({
   return (
     <span
       title={title ?? compactName(compactBelow, children)}
-      className={cn('inline-flex shrink-0 items-center whitespace-nowrap border', SIZE_CLASS[size], TINT_CLASS[tone], className)}
+      className={cn(SIZE_CLASS[size], 'pr-1', TINT_CLASS[tone], className)}
       {...rest}
     >
-      <Leading icon={icon} leading={leading} size={size} />
+      <Leading icon={icon} leading={leading} />
       {(prefix != null || children != null) && (
         <span data-slot="label" className={cn('inline-flex items-center gap-1', labelClass(compactBelow))}>
           {prefix != null && <span className="text-muted-foreground">{prefix}</span>}
@@ -187,9 +187,9 @@ function RemovableChip({
         type="button"
         onClick={onRemove}
         aria-label={l.remove}
-        className="-mr-1 inline-flex items-center justify-center rounded-full p-0.5 cursor-pointer hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={CHIP_REMOVE}
       >
-        <Icon icon={CloseIcon} size={CONTROL_SIZE[size].icon} />
+        <Icon icon={CloseIcon} size="xs" />
       </button>
     </span>
   )

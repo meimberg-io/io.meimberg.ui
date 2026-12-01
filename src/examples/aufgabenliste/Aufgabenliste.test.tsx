@@ -183,7 +183,7 @@ describe('Aufgabenliste', () => {
     // The pill leads with the tile of the chosen area, and the toolbar takes its colour.
     const pill = toolbar().getByRole('button', {name: 'Bereich: Team'})
     expect(pill.querySelector('[data-slot="context-tile"]')).toHaveAttribute('data-tint', 'green')
-    expect(document.querySelector('[data-slot="toolbar"]')).toHaveClass('border-context-green')
+    expect(document.querySelector('[data-slot="toolbar"]')).toHaveClass('edge-tinted', 'tint-context-green')
     // A tile takes the place of the area the menu chose.
     await user.click(tile('Vertrieb'))
     expect(toolbar().getByRole('button', {name: 'Bereich: Vertrieb'})).toBeInTheDocument()
@@ -300,9 +300,9 @@ describe('Aufgabenliste', () => {
       expect(within(chips).getByRole('button', {name: 'Erledigt'})).toBeInTheDocument()
       expect(within(chips).getByRole('button', {name: /^Priorität/})).toBeInTheDocument()
       expect(within(chips).getByRole('button', {name: 'Wartet'})).toBeInTheDocument()
-      // The tags stand as chips beside the chip that adds them; the list reads only, in the same form.
+      // The tags stand as tags beside the dashed tag that adds them; the list reads as a chip.
       const tags = within(chips).getByRole('button', {name: edited.tags.length === 0 ? 'Tags' : /^Tags: /})
-      expect(tags).toHaveAttribute('data-slot', 'field-chip')
+      expect(tags).toHaveAttribute('data-slot', 'tag-add')
       const list = LISTS.find(entry => entry.value === edited.list)!.label
       expect(within(chips).getByText(list).closest('[data-slot="field-chip-value"]')).not.toBeNull()
       expect(within(chips).queryByRole('button', {name: new RegExp(list)})).toBeNull()

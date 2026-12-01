@@ -161,14 +161,6 @@ function ActionButtonView({
     event.stopPropagation()
     if (children === null) run()
   }
-  // The space separates label and count in the accessible name; a flex container renders no box for it.
-  const countNode = count !== null && (
-    <>
-      {' '}
-      <Count value={count} className="group-aria-pressed/action:text-current" />
-    </>
-  )
-
   let control
   if (iconOnly && count === null) {
     const iconVariant = variant ? ICON_VARIANT[variant] : 'quiet'
@@ -211,6 +203,20 @@ function ActionButtonView({
     )
   } else {
     const shownVariant = action.link === true && asLink ? 'link' : (variant ?? (iconOnly ? 'ghost' : 'outline'))
+    // The space separates label and count in the accessible name; a flex container renders no box for it. A button with
+    // a border takes the count as a compartment flush at its edge, over the padding of its size.
+    const flush = shownVariant === 'outline'
+    const bleed = iconOnly ? (size === 'xs' ? '[--count-bleed:6px]' : '[--count-bleed:8px]') : size === 'xs' ? '[--count-bleed:10px]' : '[--count-bleed:12px]'
+    const countNode = count !== null && (
+      <>
+        {' '}
+        <Count
+          value={count}
+          form={flush ? 'flush' : 'free'}
+          className={cn('group-aria-pressed/action:text-current', flush && bleed)}
+        />
+      </>
+    )
     const tone = action.tone ? BUTTON_TONE[action.tone] : undefined
     // With `iconOnly` and a count the label is read, not shown: the icon and the number stand for it.
     const label = iconOnly ? <span className="sr-only">{action.label}</span> : action.label

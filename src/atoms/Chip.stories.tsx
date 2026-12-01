@@ -38,7 +38,7 @@ export const Tones: Story = {
 export const Sizes: Story = {
   render: () => (
     <div className="flex items-center gap-2">
-      <Chip size="xs" icon={Check} active>xs · 26</Chip>
+      <Chip size="xs" icon={Check} active>xs · 28</Chip>
       <Chip size="sm" icon={Check} active>sm · 32</Chip>
     </div>
   ),

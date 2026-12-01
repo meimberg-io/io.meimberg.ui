@@ -698,6 +698,11 @@ describe('FilterControl as a quick filter', () => {
     expect(chosen).toHaveTextContent(/^Workplace$/)
     expect(chosen.querySelector('[data-slot="option-icon"]')).not.toBeNull()
     expect(chosen).toHaveAttribute('data-active', 'true')
+    // A choice trigger: the option's icon in a square well flush at the left, the pill itself neutral.
+    expect(chosen.querySelector('[data-slot="choice-well"] [data-slot="option-icon"]')).not.toBeNull()
+    expect(chosen.querySelector('[data-slot="choice-well"]')).toHaveClass('size-6.5', 'aspect-square', 'shrink-0', 'surface-sunken')
+    expect(chosen).toHaveClass('pl-0', 'overflow-hidden', 'surface-control')
+    expect(chosen).not.toHaveClass('state-tinted')
 
     await user.click(chosen)
     const again = await screen.findByRole('menu', {name: 'Team'})

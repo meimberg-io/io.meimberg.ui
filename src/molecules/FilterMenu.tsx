@@ -30,7 +30,7 @@
 // field with `dependsOn` is locked until the field it depends on carries a
 // filter; when that filter changes, the dependent filter is removed.
 
-import {useState} from 'react'
+import {useState, type ReactNode} from 'react'
 import {Button} from '../atoms/Button'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useLabels, useUiLocale} from '../i18n/context'
@@ -39,7 +39,8 @@ import {FilterPanel} from '../internal/collection/FilterPanel'
 import {filterDescriber, lockingField, referencesInRows} from '../internal/collection/filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from '../internal/collection/labels'
 import {OptionMark} from '../internal/collection/option-mark'
-import {QUICK_FILTER_ACTIVE, QUICK_FILTER_FORM, QUICK_FILTER_IDLE, expressesConditions, quickFilterOf} from '../internal/collection/quick-filter'
+import {CHIP_ACTION, CHIP_CHEVRON, CHIP_CHOICE, CHIP_FORM, CHIP_OFF, CHIP_ON, CHIP_WELL, CHIP_WELL_TILE} from '../internal/chip-form'
+import {expressesConditions, quickFilterOf} from '../internal/collection/quick-filter'
 import {contextMarkOf, roleLeadingOf, type ContextMark} from '../internal/role-value'
 import {cn} from '../lib/cn'
 import {defaultFilterOperatorLabels} from '../lib/collection'
@@ -89,10 +90,7 @@ function CountBadge({count, text}: {count: number; text: string}) {
   )
 }
 
-const PILL_CLASS = cn(
-  QUICK_FILTER_FORM,
-  'max-w-60 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 ring-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
-)
+const PILL_CLASS = cn(CHIP_FORM, CHIP_ACTION, 'max-w-60')
 
 export interface FilterControlProps {
   /** Id of the field the control filters. */
@@ -105,7 +103,7 @@ export interface FilterControlProps {
 function valueMark<Row>(field: FieldDefinition<Row>, value: string | undefined) {
   if (value === undefined || (field.type !== 'select' && field.type !== 'multiSelect')) return null
   const option = field.options.find(candidate => candidate.value === value)
-  return option === undefined ? null : (roleLeadingOf(field, option) ?? <OptionMark icon={option.icon} tone={option.tone} className="size-3" />)
+  return option === undefined ? null : (roleLeadingOf(field, option) ?? <OptionMark icon={option.icon} tone={option.tone} className="size-3.5" />)
 }
 
 /** The context a value of a field with `role: 'context'` names: its option, or its record among `options` and the rows. */
@@ -117,12 +115,21 @@ function contextOfValue<Row>(field: FieldDefinition<Row>, value: string | undefi
   return contextMarkOf(field, reference)
 }
 
-/** What leads the pill of a choice of one context, flush with its edge: the chosen context's tile, else the grid of all. */
+/** What leads the pill of a choice of one context, in its well: the chosen context's tile, else the grid of all. */
 function ContextLead({mark}: {mark: ContextMark | undefined}) {
-  if (mark !== undefined) return <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} size={22} flush decorative />
+  if (mark !== undefined) return <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} size={22} flush decorative className={CHIP_WELL_TILE} />
   return (
-    <span aria-hidden data-slot="all-contexts" className="inline-flex w-5.5 shrink-0 items-center justify-center self-stretch bg-surface-2 text-muted-foreground">
-      <LayoutGrid className="size-3" />
+    <span aria-hidden data-slot="all-contexts" className={CHIP_WELL}>
+      <LayoutGrid />
+    </span>
+  )
+}
+
+/** The well of a choice trigger that shows the icon or dot of the chosen option. */
+function OptionWell({children}: {children: ReactNode}) {
+  return (
+    <span aria-hidden data-slot="choice-well" className={CHIP_WELL}>
+      {children}
     </span>
   )
 }
@@ -169,14 +176,16 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
   const name = summary === null ? field.label : `${field.label}: ${summary}`
   const form = editable ? quick.form : 'condition'
   const contextChoice = editable && quick.form === 'choice' && fieldRoleOf(field) === 'context'
+  const optionMark = chosen && !contextChoice ? valueMark(field, conditions[0]?.values[0]) : null
+  const well = contextChoice || optionMark !== null
   const content = (
     <>
       {contextChoice ? (
         <ContextLead mark={chosen ? contextOfValue(field, conditions[0]?.values[0], collection.allRows) : undefined} />
       ) : (
-        chosen && valueMark(field, conditions[0]?.values[0])
+        optionMark !== null && <OptionWell>{optionMark}</OptionWell>
       )}
-      <span className={cn('truncate', contextChoice && 'self-center')}>
+      <span className="truncate">
         {chosen ? (
           summary
         ) : (
@@ -191,7 +200,7 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
           </>
         )}
       </span>
-      <ChevronDown aria-hidden className="size-[11px] shrink-0 self-center" />
+      <ChevronDown aria-hidden className={CHIP_CHEVRON} />
     </>
   )
   const trigger = (props: object) => (
@@ -203,10 +212,10 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
       aria-label={chosen ? name : undefined}
       className={cn(
         PILL_CLASS,
-        conditions.length > 0 ? QUICK_FILTER_ACTIVE : QUICK_FILTER_IDLE,
-        // The tile speaks for the chosen context: the pill around it stays neutral.
-        contextChoice && 'items-stretch overflow-hidden pl-0',
-        contextChoice && chosen && 'border-border bg-card text-foreground',
+        // The well speaks for the chosen value: the pill around it stays neutral.
+        conditions.length > 0 && !well ? CHIP_ON : CHIP_OFF,
+        well && CHIP_CHOICE,
+        well && chosen && 'text-foreground',
         className,
       )}
       {...props}

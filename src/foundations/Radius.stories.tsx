@@ -24,11 +24,13 @@ interface Step {
 const STEPS: Step[] = [
   {className: 'rounded-none', cssVar: '0', computed: '0', purpose: 'Hard edges (header strips, table cells).'},
   {className: 'rounded-sm', cssVar: '--radius-sm', computed: 'calc(var(--radius) - 4px) = 4px', purpose: 'Small tags, badges, counters.'},
-  {className: 'rounded-md', cssVar: '--radius-md', computed: 'calc(var(--radius) - 2px) = 6px', purpose: 'Buttons, pills, compact controls.'},
-  {className: 'rounded-lg', cssVar: '--radius-lg', computed: 'var(--radius) = 8px', purpose: 'Cards, inputs (field-shell), standard containers.'},
+  {className: 'rounded-md', cssVar: '--radius-md', computed: 'calc(var(--radius) - 2px) = 6px', purpose: 'Small parts inside a control: menu items, a close button.'},
+  {className: 'rounded-control', cssVar: '--radius-control', computed: 'calc(var(--radius) - 2px) = 6px', purpose: 'Every control: buttons, chips, triggers, inputs (field-shell).'},
+  {className: 'rounded-lg', cssVar: '--radius-lg', computed: 'var(--radius) = 8px', purpose: 'Menus and popovers, standard containers.'},
+  {className: 'rounded-card', cssVar: '--radius-card', computed: 'calc(var(--radius) + 2px) = 10px', purpose: 'Cards and bars: every section, the toolbar, a list frame.'},
   {className: 'rounded-xl', cssVar: '--radius-xl', computed: 'calc(var(--radius) + 4px) = 12px', purpose: 'Floating elements (popovers, icon tiles).'},
   {className: 'rounded-2xl', cssVar: '--radius-2xl', computed: 'calc(var(--radius) + 8px) = 16px', purpose: 'Large hero cards, bottom sheets.'},
-  {className: 'rounded-full', cssVar: '9999px', computed: '9999px', purpose: 'Pills, avatars, switches, circular buttons.'},
+  {className: 'rounded-full', cssVar: '9999px', computed: '9999px', purpose: 'The Tag, avatars, switches, circular buttons: the only round shapes.'},
 ]
 
 export const All: Story = {

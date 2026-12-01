@@ -3,10 +3,10 @@
 
 import {cn} from '../../lib/cn'
 import {CONTROL_SIZE} from '../../lib/variants'
-import {CHIP_EDITABLE, CHIP_SHAPE} from '../../internal/field-chip'
+import {CHIP_EDITABLE, CHIP_FORM} from '../../internal/chip-form'
 import {FIELD_INVALID_CLASS} from './fieldInvalid'
 
-/** `xs`: 26 px, the chip of a record's head row. `sm`: 32 px, `w-auto`. `lg`: fixed 40 px, `w-full`. */
+/** `xs`: 28 px, the chip of a record's head row. `sm`: 32 px, `w-auto`. `lg`: fixed 40 px, `w-full`. */
 export type PickerSize = 'xs' | 'sm' | 'lg'
 
 /**
@@ -40,9 +40,9 @@ export function pickerSurfaceClass(size: PickerSize | undefined): string {
 }
 
 export function pickerTriggerClass(size: PickerSize | undefined, className: string | undefined): string {
-  if (size === 'xs') return cn(CHIP_SHAPE, CHIP_EDITABLE, 'text-left', className)
+  if (size === 'xs') return cn(CHIP_FORM, CHIP_EDITABLE, 'text-left', className)
   return cn(
-    'focus-ring inline-flex items-center rounded-md text-left transition-colors cursor-pointer',
+    'focus-ring inline-flex items-center rounded-control text-left transition-colors cursor-pointer',
     pickerSurfaceClass(size),
     size === undefined ? DEFAULT_SIZE_CLASS : SIZE_CLASS[size],
     'focus:outline-none',

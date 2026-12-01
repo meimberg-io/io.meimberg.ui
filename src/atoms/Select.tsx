@@ -3,7 +3,8 @@
 // Select — Einzelauswahl auf Radix Select, zwei Optiken:
 //   • `field` — Formularfeld (`field-shell`, volle Breite, Höhe folgt der Dichtestufe),
 //   • `pill`  — Filter-/Property-Pill (border-bündiger Icon-Slot, Label-Tail,
-//               Chevron; Default `xs` = 26 px).
+//               Chevron; Default `xs` = 28 px, die Chip-Form der Auswahl-Knöpfe
+//               aus `internal/chip-form.ts`: links das quadratische Fach).
 //
 // Zwei Nutzungsformen:
 //   1. Convenience `<Select options={…} />` für einfache Listen.
@@ -24,6 +25,7 @@ import {Tooltip, TooltipContent, TooltipTrigger} from '../ui/tooltip'
 import {useFormFieldId} from '../hooks/form-field-context'
 import {cn} from '../lib/cn'
 import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
+import {CHIP_CHEVRON, CHIP_CHOICE, CHIP_GAP, CHIP_EDITABLE, CHIP_FORM, CHIP_WELL_SIZE} from '../internal/chip-form'
 import {CONTROL_SIZE, SHOW_FROM, type Breakpoint, type ControlSize} from '../lib/variants'
 
 /** Radix-Value der „leer/alle"-Zeile; nach außen immer `null`. */
@@ -38,7 +40,7 @@ const DEFAULT_SIZE: Record<SelectVariant, ControlSize> = {field: 'lg', pill: 'xs
 // eigene Card-Fläche; `sm` in Dialog-Property-Bars → `bg-background`;
 // `md`/`lg` auf der Page-Fläche → transparent.
 const PILL: Record<ControlSize, {tail: string; chevron: string; surface: string}> = {
-  xs: {tail: 'gap-1.5 px-2.5 max-w-[140px]', chevron: 'size-[11px]', surface: 'bg-card'},
+  xs: {tail: `${CHIP_GAP} max-w-[140px]`, chevron: CHIP_CHEVRON, surface: 'bg-card'},
   sm: {tail: 'gap-1.5 px-2.5 max-w-[160px]', chevron: 'size-3', surface: 'bg-background'},
   md: {tail: 'gap-2 px-3 max-w-[180px]', chevron: 'size-3.5', surface: 'bg-transparent'},
   lg: {tail: 'gap-2 px-3 max-w-[200px]', chevron: 'size-3.5', surface: 'bg-transparent'},
@@ -54,9 +56,10 @@ const FIELD: Record<ControlSize, string> = {
   lg: CONTROL_SIZE.lg.height,
 }
 
-// Border-bündiges Quadrat im Pill-Trigger: Trigger-Höhe minus 2 × 1 px Border.
+// Border-bündiges Quadrat im Pill-Trigger: Trigger-Höhe minus 2 × 1 px Border;
+// `xs` ist das Fach der Chip-Form.
 const TRIGGER_ICON_BOX: Record<ControlSize, string> = {
-  xs: 'size-6',
+  xs: CHIP_WELL_SIZE,
   sm: 'size-7.5',
   md: 'size-8.5',
   lg: 'size-9.5',
@@ -149,15 +152,19 @@ function SelectTrigger({
         id={id ?? contextId}
         data-slot="select-trigger"
         className={cn(
-          // `align-middle`: inline-flex defaultet auf baseline → Höhenversatz
-          // zwischen Pills mit verschiedenen Icon-Höhen.
-          'pill-hover inline-flex items-center align-middle rounded-md border border-border overflow-hidden cursor-pointer text-muted-foreground',
-          CONTROL_SIZE[effectiveSize].height,
-          CONTROL_SIZE[effectiveSize].text,
-          PILL[effectiveSize].surface,
-          'focus:outline-none focus-visible:ring-2 ring-focus data-[state=open]:state-active',
-          'disabled:cursor-not-allowed disabled:opacity-50',
-          FIELD_INVALID_CLASS,
+          effectiveSize === 'xs'
+            ? cn(CHIP_FORM, CHIP_EDITABLE, 'overflow-hidden text-muted-foreground', leading != null && CHIP_CHOICE)
+            : cn(
+                // `align-middle`: inline-flex defaultet auf baseline → Höhenversatz
+                // zwischen Pills mit verschiedenen Icon-Höhen.
+                'pill-hover inline-flex items-center align-middle rounded-control border border-border overflow-hidden cursor-pointer text-muted-foreground',
+                CONTROL_SIZE[effectiveSize].height,
+                CONTROL_SIZE[effectiveSize].text,
+                PILL[effectiveSize].surface,
+                'focus:outline-none focus-visible:ring-2 ring-focus data-[state=open]:state-active',
+                'disabled:cursor-not-allowed disabled:opacity-50',
+                FIELD_INVALID_CLASS,
+              ),
           className,
         )}
         {...rest}
@@ -193,7 +200,7 @@ function SelectTriggerIcon({tone = 'neutral', className, children}: SelectTrigge
       className={cn(
         'grid shrink-0 place-items-center overflow-hidden [&_svg]:size-3.5',
         TRIGGER_ICON_BOX[size],
-        tone === 'primary' ? 'state-soft tint-primary' : 'bg-surface-2 text-muted-foreground',
+        tone === 'primary' ? 'state-soft tint-primary' : 'surface-sunken text-muted-foreground',
         className,
       )}
     >

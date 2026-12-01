@@ -4,7 +4,7 @@
 //
 // Sizes:
 //   • `lg` (default, 40 px): bordered form field (`ui/input`).
-//   • `xs` (26 px): borderless look for toolbars — fits the 26 px row of
+//   • `xs` (28 px): borderless look for toolbars — fits the 28 px row of
 //     pills and chips of a `Toolbar`, `w-full md:w-[200px]`. Below `md` its
 //     content width is 9rem, so a flex row does not shrink it further while
 //     space is left; a container that sets `min-w-0` on it still can.
@@ -34,7 +34,7 @@ export interface SearchInputProps
   value: string
   onChange: (next: string) => void
   placeholder?: string
-  /** `lg` (Default) = umrandetes 40-px-Feld · `xs` = randlose 26-px-Filterleisten-Optik. */
+  /** `lg` (Default) = umrandetes 40-px-Feld · `xs` = randlose 28-px-Filterleisten-Optik. */
   size?: SearchInputSize
   /** Verzögert `onChange` um n ms nach dem letzten Tastendruck. Default 0 (sofort). */
   debounceMs?: number
@@ -108,7 +108,7 @@ export function SearchInput({
           // percentage width alone contributes nothing, and the wrapper would
           // shrink to the padding. `min-w-full max-w-full` make it fill the
           // wrapper whatever that width is.
-          className="w-36 min-w-full max-w-full h-6.5 body-sm bg-transparent rounded-md pl-9 pr-8 text-foreground placeholder:text-muted-foreground focus:outline-none focus:state-active transition-colors"
+          className="w-36 min-w-full max-w-full h-7 body-sm bg-transparent rounded-md pl-9 pr-8 text-foreground placeholder:text-muted-foreground focus:outline-none focus:state-active transition-colors"
         />
       ) : (
         <Input {...inputProps} className="pl-9 pr-9" />

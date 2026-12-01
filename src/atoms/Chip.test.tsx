@@ -13,7 +13,7 @@ describe('Chip — toggle', () => {
     expect(chip).toHaveAttribute('type', 'button')
     expect(chip).toHaveAttribute('aria-pressed', 'false')
     expect(chip.className).toContain('cursor-pointer')
-    expect(chip.className).toContain('border-border')
+    expect(chip.className).toContain('surface-control')
   })
 
   it('active tints in primary by default', () => {
@@ -37,9 +37,9 @@ describe('Chip — toggle', () => {
     expect(screen.getByRole('button').className).not.toContain('tint-warning')
   })
 
-  it('maps sizes to 26/32 px', () => {
+  it('maps sizes to 28/32 px', () => {
     const {rerender} = render(<Chip>x</Chip>)
-    expect(screen.getByRole('button').className).toContain('h-6.5')
+    expect(screen.getByRole('button').className).toContain('h-7')
     rerender(<Chip size="sm">x</Chip>)
     expect(screen.getByRole('button').className).toContain('h-8')
   })

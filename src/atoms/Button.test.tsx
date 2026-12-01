@@ -29,7 +29,7 @@ describe('Button', () => {
   })
 
   it('maps sizes to the control scale', () => {
-    const heights = [['xs', 'h-6.5'], ['sm', 'h-8'], ['md', 'h-9'], ['lg', 'h-10']] as const
+    const heights = [['xs', 'h-7'], ['sm', 'h-8'], ['md', 'h-9'], ['lg', 'h-10']] as const
     for (const [size, cls] of heights) {
       const {unmount} = render(<Button size={size}>Go</Button>)
       expect(screen.getByRole('button').className).toContain(cls)

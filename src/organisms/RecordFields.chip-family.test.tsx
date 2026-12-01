@@ -60,7 +60,9 @@ const values = () => JSON.parse(screen.getByTestId('values').textContent ?? '{}'
 
 /** Every element in the row that is a chip: the triggers, the toggles, the value chips and the read-only chips. */
 function chipsOf(row: HTMLElement): HTMLElement[] {
-  return [...row.querySelectorAll<HTMLElement>('[data-slot="field-chip"], [data-slot="field-chip-value"], [data-slot="combobox-trigger"], [data-slot="date-picker-trigger"], button[aria-haspopup="dialog"]')]
+  return [...row.querySelectorAll<HTMLElement>('[data-slot="field-chip"], [data-slot="field-chip-value"], [data-slot="combobox-trigger"], [data-slot="date-picker-trigger"], button[aria-haspopup="dialog"]')].filter(
+    element => element.dataset.slot !== 'tag-add',
+  )
 }
 
 describe('the chip family of a record’s head row', () => {
@@ -68,12 +70,14 @@ describe('the chip family of a record’s head row', () => {
     renderWithUi(<Row entries={['done', 'priority', 'due', 'owner', 'effort', 'tags', {field: 'source', readOnly: true}]} />)
     const row = document.querySelector<HTMLElement>('[data-layout="chips"]')!
     const chips = chipsOf(row)
-    // Toggle, select, date, person, duration, the tag adder and the read-only source.
-    expect(chips.length).toBeGreaterThanOrEqual(7)
+    // Toggle, select, date, person, duration and the read-only source; the tags are tags, not chips.
+    expect(chips.length).toBeGreaterThanOrEqual(6)
     for (const chip of chips) {
-      expect(chip).toHaveClass('h-6.5', 'rounded-md', 'caption', 'font-medium')
+      expect(chip).toHaveClass('h-7', 'rounded-control', 'caption', 'font-medium')
       expect(chip).not.toHaveClass('h-8')
     }
+    // The place that adds a tag is a dashed tag, the one round shape of the system.
+    expect(row.querySelector('[data-slot="tag-add"]')).toHaveClass('rounded-full', 'border-dashed')
     // The values of a field with `input: 'tags'` are tags, the one round and smaller form.
     const tags = [...row.querySelectorAll<HTMLElement>('[data-slot="tag"]')]
     expect(tags).toHaveLength(2)

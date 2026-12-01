@@ -19,6 +19,7 @@ import {useState, type ReactNode} from 'react'
 import {Button} from '../atoms/Button'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useLabels, useUiLocale} from '../i18n/context'
+import {CHIP_FORM, CHIP_REMOVE} from '../internal/chip-form'
 import {FilterEditor} from '../internal/collection/FilterEditor'
 import {filterChipSet, isChipActive} from '../internal/collection/filter-chips'
 import {descriptionText, filterDescriber, filterWriter} from '../internal/collection/filters'
@@ -152,14 +153,14 @@ interface RowChipProps {
   children: ReactNode
 }
 
-const CHIP_TEXT_CLASS = 'inline-flex h-full min-w-0 items-center rounded-l-full pl-2.5 pr-1'
+const CHIP_TEXT_CLASS = 'inline-flex min-w-0 items-center rounded-sm'
 
 /** One thing that is set, in words, with a cross that removes it. */
 function RowChip({slot, removeLabel, onRemove, editor, editorLabel, children}: RowChipProps) {
   const [open, setOpen] = useState(false)
   const text = <span className="truncate">{children}</span>
   return (
-    <span data-slot={slot} className="inline-flex h-6.5 max-w-full shrink-0 items-center rounded-full border border-border bg-card caption text-foreground">
+    <span data-slot={slot} className={cn(CHIP_FORM, 'surface-control max-w-full pr-1 text-foreground')}>
       {editor === undefined ? (
         <span className={CHIP_TEXT_CLASS}>{text}</span>
       ) : (
@@ -178,9 +179,9 @@ function RowChip({slot, removeLabel, onRemove, editor, editorLabel, children}: R
         type="button"
         aria-label={removeLabel}
         onClick={onRemove}
-        className="mr-1.5 inline-flex cursor-pointer items-center justify-center rounded-full p-0.5 hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={CHIP_REMOVE}
       >
-        <CloseIcon aria-hidden className="size-3" />
+        <CloseIcon aria-hidden />
       </button>
     </span>
   )

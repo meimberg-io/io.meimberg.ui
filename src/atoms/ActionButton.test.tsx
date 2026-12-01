@@ -216,6 +216,13 @@ describe('ActionButton', () => {
       expect(button.querySelector('[data-slot="count"]')).toHaveTextContent('1.240')
     })
 
+    it('puts the count in a bordered button as a flush compartment, and free in a button without a border', () => {
+      const {rerender} = render(<ActionButton action={{id: 'all', label: 'Open', pressed: true, count: 12}} />)
+      expect(screen.getByRole('button', {name: 'Open 12'}).querySelector('[data-slot="count"]')).toHaveAttribute('data-form', 'flush')
+      rerender(<ActionButton action={{id: 'all', label: 'Open', pressed: true, count: 12}} variant="ghost" />)
+      expect(screen.getByRole('button', {name: 'Open 12'}).querySelector('[data-slot="count"]')).toHaveAttribute('data-form', 'free')
+    })
+
     it('keeps the count beside the icon of an icon-only toggle and reads the label', () => {
       render(<ActionButton action={{id: 'comments', label: 'Comments', icon: EditIcon, pressed: false, count: 3}} iconOnly />)
       const button = screen.getByRole('button', {name: 'Comments 3'})

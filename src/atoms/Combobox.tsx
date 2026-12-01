@@ -21,7 +21,7 @@ import {Skeleton} from '../ui/skeleton'
 import {useFormFieldId} from '../hooks/form-field-context'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
-import {CHIP_EDITABLE, CHIP_SHAPE} from '../internal/field-chip'
+import {CHIP_EDITABLE, CHIP_FORM} from '../internal/chip-form'
 import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
 import {filterItems, findEnabled, groupItems} from './internal/itemList'
 import type {IconComponent} from '../lib/variants'
@@ -129,7 +129,7 @@ export interface ComboboxProps<T extends ComboboxItem>
   disabled?: boolean
   /** Default: ID aus dem umgebenden `FormField`. */
   id?: string
-  /** Without it the trigger is a field. `xs`: 26 px, the chip of a record's head row, as wide as its content. */
+  /** Without it the trigger is a field. `xs`: 28 px, the chip of a record's head row, as wide as its content. */
   size?: 'xs'
   className?: string
   labels?: Partial<ComboboxLabels>
@@ -296,7 +296,7 @@ export function Combobox<T extends ComboboxItem>({
             data-slot="combobox-trigger"
             className={cn(
               chip
-                ? cn(CHIP_SHAPE, CHIP_EDITABLE, onClear && selected !== null && !disabled && 'pr-6')
+                ? cn(CHIP_FORM, CHIP_EDITABLE, onClear && selected !== null && !disabled && 'pr-6')
                 : cn(
                     'field-shell focus-ring cursor-pointer state-hover disabled:cursor-not-allowed disabled:opacity-50',
                     FIELD_INVALID_CLASS,

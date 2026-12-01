@@ -74,7 +74,7 @@ describe('loading at a place', () => {
   it('stands as a placeholder chip in a row of chips', () => {
     renderWithUi(<Harness layout="chips" entries={[{field: 'objective', loading: true}, 'title']} />)
     const placeholder = document.querySelector('[data-state="loading"]')!
-    expect(placeholder.querySelector('.h-6\\.5')).not.toBeNull()
+    expect(placeholder.querySelector('.h-7')).not.toBeNull()
   })
 
   it('announces itself in the language of the app', () => {

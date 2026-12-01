@@ -71,7 +71,7 @@ import {isFilterOffered} from '../internal/collection/filter-when'
 import {filterableFields} from '../internal/collection/filters'
 import {defaultFilterMenuLabels, defaultToolbarLabels, fillLabel, type ToolbarLabels} from '../internal/collection/labels'
 import {useReportShownFilterFields} from '../internal/collection/shown-filters'
-import {QUICK_FILTER_ACTIVE, QUICK_FILTER_FORM, QUICK_FILTER_IDLE} from '../internal/collection/quick-filter'
+import {CHIP_ACTION, CHIP_CHEVRON, CHIP_FORM, CHIP_OFF, CHIP_ON} from '../internal/chip-form'
 import {useOverflow} from '../internal/collection/use-overflow'
 import {NARROW_FORM_CLASS, WIDE_FORM_CLASS, useScreenForm} from '../internal/screen-form'
 import {visibleActions, type Action} from '../lib/actions'
@@ -79,7 +79,7 @@ import {cn} from '../lib/cn'
 import type {CollectionDensity, QuickFilterGroup} from '../lib/collection'
 import {findFieldOption} from '../lib/field-format'
 import {fieldRoleOf, filterPresentationOf, isSearchableField, type FieldDefinition} from '../lib/fields'
-import {CONTEXT_TINT_BORDER, type ContextTint} from '../lib/visual-language'
+import {CONTEXT_TINT_ROLE, type ContextTint} from '../lib/visual-language'
 import {contextMarkOf} from '../internal/role-value'
 import {referencesInRows} from '../internal/collection/filters'
 import {formatNumber} from '../lib/format'
@@ -96,9 +96,9 @@ import {FilterControl, FilterMenu} from '../molecules/FilterMenu'
 export type {ToolbarLabels}
 
 const SEARCH_DEBOUNCE = 250
-const FRAME_CLASS = 'flex rounded-lg border-[1.5px] border-border bg-card shadow-card transition-colors'
+const FRAME_CLASS = 'surface-card flex transition-colors'
 /** A group beside the filters is as high as their row and centres its controls in it. */
-const FIRST_ROW_CLASS = 'flex h-6.5 shrink-0 items-center pointer-coarse:h-tap'
+const FIRST_ROW_CLASS = 'flex h-7 shrink-0 items-center pointer-coarse:h-tap'
 const FRAME_DENSITY: Record<CollectionDensity, string> = {comfortable: 'gap-x-3 p-3', compact: 'gap-x-2 p-2'}
 /** The rows grouped quick filters may flow into. */
 const GROUPED_ROWS = 2
@@ -357,10 +357,10 @@ function contextTintOf<Row>(field: FieldDefinition<Row>, value: string, rows: re
   return contextMarkOf(field, reference)?.tint
 }
 
-/** The frame's border while the collection is filtered to one context. */
+/** The frame's edge while the collection is filtered to one context: the context's tint on the card's edge. */
 function useFrameTint(): string | undefined {
   const tint = filteredContextTint(useCollectionContext())
-  return tint === undefined ? undefined : CONTEXT_TINT_BORDER[tint]
+  return tint === undefined ? undefined : cn(CONTEXT_TINT_ROLE[tint], 'edge-tinted')
 }
 
 /** The number of matches: "12 results", or "12 of 60" while filters or the search reduce the rows. */
@@ -587,7 +587,7 @@ function MoreFilters({units, label, presentation, open, onOpenChange}: MoreFilte
           data-overflow-more
           data-slot="more-filters"
           data-active={active > 0}
-          className={cn(QUICK_FILTER_FORM, 'cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 ring-focus', active > 0 ? QUICK_FILTER_ACTIVE : QUICK_FILTER_IDLE)}
+          className={cn(CHIP_FORM, CHIP_ACTION, active > 0 ? CHIP_ON : CHIP_OFF)}
         >
           {label}
           {active > 0 && (
@@ -596,7 +596,7 @@ function MoreFilters({units, label, presentation, open, onOpenChange}: MoreFilte
               <span className="sr-only">, {fillLabel(filterLabels.activeCount, {count: active})}</span>
             </>
           )}
-          <ChevronDown aria-hidden className="size-[11px] shrink-0" />
+          <ChevronDown aria-hidden className={CHIP_CHEVRON} />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={label} className="flex w-80 flex-col items-start gap-3 p-3">

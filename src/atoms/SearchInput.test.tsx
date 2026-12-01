@@ -63,7 +63,7 @@ describe('SearchInput', () => {
     expect(wrapper).toHaveAttribute('data-size', 'xs')
     expect(wrapper.className).toContain('md:w-[200px]')
     const input = screen.getByRole('textbox')
-    expect(input.className).toContain('h-6.5')
+    expect(input.className).toContain('h-7')
     expect(input.className).toContain('bg-transparent')
     expect(input.className).not.toMatch(/\bborder\b/)
     expect(wrapper.querySelector('svg')!.getAttribute('class')).toContain('size-3.5')
@@ -84,7 +84,7 @@ describe('SearchInput', () => {
 
   it('renders the clear button at size xs', () => {
     renderWithUi(<SearchInput size='xs' value='x' onChange={vi.fn()} />)
-    expect(screen.getByRole('button', {name: 'Clear search'}).className).toContain('size-6.5')
+    expect(screen.getByRole('button', {name: 'Clear search'}).className).toContain('size-7')
   })
 
   it('passes data attributes through to the input and className to the wrapper', () => {

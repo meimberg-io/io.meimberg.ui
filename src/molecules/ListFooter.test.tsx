@@ -228,6 +228,6 @@ describe('ListFooter', () => {
     act(() => collection().setDensity('compact'))
     expect(footer()).toHaveAttribute('data-density', 'compact')
     expect(footer()).toHaveClass('gap-x-4')
-    expect(screen.getByRole('button', {name: 'Next page'})).toHaveClass('size-6.5')
+    expect(screen.getByRole('button', {name: 'Next page'})).toHaveClass('size-7')
   })
 })

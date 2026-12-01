@@ -5,7 +5,7 @@
 // (bzw. ↑/↓) wählen das vorige/nächste Segment (umlaufend), Home/End das
 // erste/letzte.
 //
-// Größen: `lg` 40 px (Default, Formulare, volle Breite) · `xs` 26 px
+// Größen: `lg` 40 px (Default, Formulare, volle Breite) · `xs` 28 px
 // (Filterleisten, inhaltsbreit). Die Segmente sind gleich breit
 // (`auto-cols-fr`), damit der Thumb über `--seg-count`/`--seg-index` per
 // calc() positioniert werden kann — ohne JS-Maße.
@@ -35,7 +35,7 @@ export interface SegmentedControlProps<T extends string> {
   value: T | null
   options: ReadonlyArray<SegmentedControlOption<T>>
   onChange: (next: T) => void
-  /** `lg` 40 px (Default) · `xs` 26 px. */
+  /** `lg` 40 px (Default) · `xs` 28 px. */
   size?: SegmentedControlSize
   disabled?: boolean
   className?: string

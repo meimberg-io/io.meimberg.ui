@@ -37,7 +37,7 @@ import {useDateLocale, useLabels, useUiLocale} from '../i18n/context'
  *   - `lg`: fixed 40 px, `w-full`.
  *   - `sm`: 32 px, `w-auto` — Property-Bars in Dialogen neben
  *     `<Chip size="sm">` / `<Select size="sm">`.
- *   - `xs`: 26 px, `w-auto` — the chip of a record's head row, with a chevron.
+ *   - `xs`: 28 px, `w-auto` — the chip of a record's head row, with a chevron.
  */
 export type DatePickerSize = 'xs' | 'sm' | 'lg'
 
@@ -88,7 +88,7 @@ export interface DatePickerProps
   allowClear?: boolean
   /** Quick-Actions über dem Kalender. Default `true`. */
   showShortcuts?: boolean
-  /** Trigger-Größe. Default `lg` (40 px). `sm` (32 px) für Property-Bars, `xs` (26 px) as a chip.
+  /** Trigger-Größe. Default `lg` (40 px). `sm` (32 px) für Property-Bars, `xs` (28 px) as a chip.
    *  Weitere Größen hier ergänzen, **nicht** per className-Override. */
   size?: DatePickerSize
   /** Content below the picker, e.g. the actions of a field; `close` closes the popover. */

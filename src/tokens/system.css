@@ -119,6 +119,9 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-xl: calc(var(--radius) + 4px);
+  /* One rounding: every control 6 px, a card or a bar 10 px; only a `Tag` is fully round. */
+  --radius-control: var(--role-radius-control);
+  --radius-card: var(--role-radius-card);
   --radius-2xl: calc(var(--radius) + 8px);
 
   /* Tap-Target-Token = 44 px (WCAG-Mindest-
@@ -252,7 +255,7 @@
   padding-block: 0;
   padding-left: 12px;
   padding-right: 12px;
-  border-radius: var(--radius);
+  border-radius: var(--role-radius-control);
   border: 1.5px solid var(--border);
   background: var(--card);
   color: var(--foreground);

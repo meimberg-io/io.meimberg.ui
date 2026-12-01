@@ -37,9 +37,24 @@ describe('Select', () => {
     )
     expect(screen.getByRole('combobox')).toHaveClass('h-8')
     rerender(<Select<Status> variant="pill" value="open" onChange={() => {}} options={OPTIONS} />)
-    expect(screen.getByRole('combobox')).toHaveClass('h-6.5')
+    expect(screen.getByRole('combobox')).toHaveClass('h-7')
     rerender(<Select<Status> variant="pill" size="md" value="open" onChange={() => {}} options={OPTIONS} />)
     expect(screen.getByRole('combobox')).toHaveClass('h-9')
+  })
+
+  it('draws the xs pill in the chip form with a flush well that is 26 px square', () => {
+    renderWithUi(
+      <Select.Root value="open" onValueChange={() => {}}>
+        <Select.Trigger variant="pill" aria-label="Status" leading={<Select.TriggerIcon>i</Select.TriggerIcon>}>
+          Open
+        </Select.Trigger>
+        <Select.Content>
+          <Select.Item value="open">Open</Select.Item>
+        </Select.Content>
+      </Select.Root>,
+    )
+    expect(screen.getByRole('combobox')).toHaveClass('h-7', 'rounded-control', 'border', 'caption', 'font-medium', 'pl-0', 'overflow-hidden')
+    expect(document.querySelector('[data-slot="select-trigger-icon"]')).toHaveClass('size-6.5', 'aspect-square', 'shrink-0', 'surface-sunken')
   })
 
   it('hides the pill label below the compactBelow breakpoint', () => {

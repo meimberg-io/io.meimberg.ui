@@ -41,11 +41,11 @@ describe('MetaRow', () => {
       />,
     )
     expect(entries().map(entry => entry.dataset.kind)).toEqual(['text', 'badge', 'count', 'link', 'person', 'mark'])
-    for (const entry of entries()) expect(entry).toHaveClass('h-6.5', 'items-center')
+    for (const entry of entries()) expect(entry).toHaveClass('h-7', 'items-center')
     const [badge, count, mark] = [1, 2, 5].map(index => entries()[index]!.querySelector<HTMLElement>('.pill')!)
     for (const pill of [badge, count, mark]) expect(pill).toHaveClass('rounded-md')
-    expect(badge).toHaveClass('h-6.5')
-    expect(mark).toHaveClass('size-6.5')
+    expect(badge).toHaveClass('h-7')
+    expect(mark).toHaveClass('size-7')
   })
 
   it('leaves out `false`, `null` and `undefined` and renders nothing without an entry', () => {
@@ -130,7 +130,7 @@ describe('MetaRow', () => {
     expect(ticket).toHaveTextContent('Tickets·T-1042')
     expect(within(ticket!).getByText('T-1042')).toHaveClass('font-mono')
     expect(ticket!.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
-    expect(ticket!.firstElementChild).toHaveClass('h-6.5', 'rounded-md')
+    expect(ticket!.firstElementChild).toHaveClass('h-7', 'rounded-md')
     expect(mail).toHaveTextContent(/^Mail$/)
   })
 
@@ -155,14 +155,14 @@ describe('MetaRow', () => {
     it('stands as a chip of the chip family, read only on request', () => {
       renderWithUi(<Head items={[{kind: 'field', name: 'priority'}, {kind: 'field', name: 'priority', readOnly: true, id: 'read'}]} />)
       const [editable, read] = entries()
-      expect(editable!.querySelector('[data-slot="field-chip"]')).toHaveClass('h-6.5')
+      expect(editable!.querySelector('[data-slot="field-chip"]')).toHaveClass('h-7')
       expect(read!.querySelector('[data-slot="field-chip"]')).toBeNull()
       expect(read!.querySelector('[data-slot="field-chip-value"]')).toHaveTextContent('High')
     })
 
     it('stands open without its visible label, as wide as `width` says', () => {
       renderWithUi(<Head items={[{kind: 'field', name: 'progress', presentation: 'control', width: 'md'}]} />)
-      expect(entries()[0]).toHaveClass('w-32', 'h-6.5')
+      expect(entries()[0]).toHaveClass('w-32', 'h-7')
       expect(screen.getByRole('slider', {name: 'Progress'})).toBeInTheDocument()
     })
   })

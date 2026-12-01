@@ -7,7 +7,10 @@
  * component are errors (lint rule `meimberg/no-raw-strength`). Changing a role
  * here changes every block that uses it.
  *
- *   Surfaces   surface-page · surface-card · surface-sunken · surface-raised
+ *   Surfaces   surface-page · surface-card (its edge in the colour of `tint-*`:
+ *              edge-tinted) · surface-secondary (the area at the bottom of a
+ *              card) · surface-control (the ground and edge of a chip or
+ *              trigger) · surface-sunken · surface-raised
  *              · surface-overlay · scrim · surface-count (the surface of a
  *              `Count`)
  *   States     state-hover · state-active · state-selected · state-tinted
@@ -55,6 +58,12 @@
   --role-count-fill: 12%;
   --role-count-flush: 8%;
   --role-count-line: 20%;
+  --role-card-edge: 12%;
+  --role-secondary-fill: 3%;
+
+  /* Rounding: a control, and a card or bar */
+  --role-radius-control: calc(var(--radius) - 2px);
+  --role-radius-card: calc(var(--radius) + 2px);
   --role-scrim: color-mix(in srgb, hsl(0 0% 0%) 60%, transparent);
 
   /* Default colour of the tint parameter */
@@ -64,6 +73,7 @@
 }
 
 .dark {
+  --role-secondary-fill: 4%;
   --role-scrim: color-mix(in srgb, hsl(0 0% 0%) 75%, transparent);
 }
 
@@ -95,13 +105,28 @@
 /* The ground of a page. */
 @utility surface-page { background-color: var(--background); color: var(--foreground); }
 
-/* A section: a card on the page ground. Inside it, group with spacing and lines only. */
+/* A section: a card on the page ground. Its edge is the text colour at `--role-card-edge`; inside it, group with spacing and hairlines only. */
 @utility surface-card {
   background-color: var(--card);
   color: var(--card-foreground);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--role-card-line, color-mix(in srgb, var(--foreground) var(--role-card-edge), transparent));
+  border-radius: var(--role-radius-card);
   box-shadow: var(--elev-card);
+}
+
+/* The edge of a `surface-card` in the colour of `tint-*`: a card that stands for one context. */
+@utility edge-tinted { --role-card-line: var(--role-c); }
+
+/* The area at the bottom of a card, one step below it, with a hairline above. The card clips it with `overflow: hidden`. */
+@utility surface-secondary {
+  background-color: color-mix(in srgb, var(--foreground) var(--role-secondary-fill), var(--card));
+  border-top: 1px solid color-mix(in srgb, var(--border) var(--role-subtle-line), transparent);
+}
+
+/* The ground and the edge of a control that is off: a chip, a trigger, a toggle. A pressed one takes `state-tinted` instead. */
+@utility surface-control {
+  background-color: var(--card);
+  border-color: var(--border);
 }
 
 /* A recessed area inside a card or a field: code, a read-only value among inputs, a bubble of a note. */

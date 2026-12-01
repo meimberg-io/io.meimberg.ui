@@ -130,7 +130,8 @@ describe('Toolbar by the roles of its fields', () => {
     const user = userEvent.setup()
     render(<TodoToolbar />)
     const toolbar = document.querySelector<HTMLElement>('[data-slot="toolbar"]')!
-    expect(toolbar).toHaveClass('border-border')
+    expect(toolbar).toHaveClass('surface-card')
+    expect(toolbar).not.toHaveClass('edge-tinted')
     const pill = filters().getByRole('button', {name: 'Context'})
     expect(pill.querySelector('[data-slot="all-contexts"]')).not.toBeNull()
 
@@ -145,13 +146,12 @@ describe('Toolbar by the roles of its fields', () => {
     const chosen = filters().getByRole('button', {name: 'Context: Home'})
     expect(chosen.querySelector('[data-slot="context-tile"]')).toHaveAttribute('data-tint', 'plum')
     expect(chosen.querySelector('[data-slot="context-tile"]')).toHaveClass('self-stretch', 'rounded-none')
-    expect(toolbar).toHaveClass('border-context-plum')
-    expect(toolbar).not.toHaveClass('border-border')
+    expect(toolbar).toHaveClass('surface-card', 'edge-tinted', 'tint-context-plum')
   })
 
   it('keeps the frame neutral while several contexts or none are chosen', () => {
     render(<TodoToolbar options={{defaultSnapshot: {view: null, state: {filters: [{field: 'context', operator: 'notIn', values: ['home']}]}}}} />)
-    expect(document.querySelector('[data-slot="toolbar"]')).toHaveClass('border-border')
+    expect(document.querySelector('[data-slot="toolbar"]')).not.toHaveClass('edge-tinted')
   })
 
   it('lets grouped quick filters take a second row before any of them moves into "More filters"', () => {

@@ -118,7 +118,7 @@ describe('Toolbar', () => {
         renderZone(<Toolbar />, {initialView: 'open', initialState: {filters: [{field: 'owner', operator: 'in', values: ['p-01']}]}})
         const more = screen.getByRole('button', {name: 'More filters, 1 active'})
         expect(more).toHaveAttribute('data-active', 'true')
-        expect(more).toHaveClass('h-6.5', 'rounded-md', 'caption', 'font-medium')
+        expect(more).toHaveClass('h-7', 'rounded-control', 'caption', 'font-medium')
       } finally {
         restore()
       }
@@ -272,7 +272,7 @@ describe('Toolbar', () => {
       renderZone(<Toolbar />, {fields, views})
       const items = within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button')
       expect(items.length).toBeGreaterThan(5)
-      for (const item of items) expect(item).toHaveClass('h-6.5', 'rounded-md', 'caption', 'font-medium', 'px-2.5')
+      for (const item of items) expect(item).toHaveClass('h-7', 'rounded-control', 'caption', 'font-medium')
       expect(screen.getByRole('button', {name: 'Billable'})).toHaveAttribute('aria-pressed', 'false')
     })
   })

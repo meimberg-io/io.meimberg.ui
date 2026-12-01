@@ -36,7 +36,7 @@ import {Avatar} from '../atoms/Avatar'
 import {BadgeDot} from '../particles/BadgeDot'
 import {Button} from '../atoms/Button'
 import {Checkbox} from '../atoms/Checkbox'
-import {Tag} from '../atoms/Tag'
+import {Tag, TagAddButton} from '../atoms/Tag'
 import {Combobox, type ComboboxItem} from '../atoms/Combobox'
 import {CurrencyField} from '../atoms/CurrencyField'
 import {DatePicker} from '../atoms/DatePicker'
@@ -45,7 +45,8 @@ import {DateTimePicker} from './DateTimePicker'
 import {DurationField} from '../atoms/DurationField'
 import {FileField} from './FileField'
 import {IconButton} from '../atoms/IconButton'
-import {CHIP_ADD, ChipButton, ChipText} from '../internal/field-chip'
+import {CHIP_ADD} from '../internal/chip-form'
+import {ChipButton, ChipText} from '../internal/field-chip'
 import {contextMarkOf, priorityPressureOf, roleLeadingOf} from '../internal/role-value'
 import type {ContextTileSize} from '../particles/ContextTile'
 import {DueLabel} from '../atoms/DueLabel'
@@ -1503,29 +1504,35 @@ function ChipPopover<Row>(props: ControlProps<Row> & ChipTexts & {adds?: boolean
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <ChipButton
-          id={id}
-          disabled={disabled}
-          aria-label={chipName}
-          aria-describedby={ariaDescribedBy}
-          aria-invalid={invalid || undefined}
-          empty={!adds && text === ''}
-          chevron={!adds}
-          leading={adds ? <AddIcon aria-hidden /> : option === undefined ? undefined : optionLeading(option, field)}
-          className={adds ? CHIP_ADD : optionTextClass(field, option)}
-        >
-          {adds ? (
-            <span className="truncate">{asStrings(value).length === 0 ? (placeholder ?? field.label) : props.labels.addValue}</span>
-          ) : display ? (
-            <span data-slot="chip-display" className="inline-flex min-w-0 items-center gap-1.5 truncate">
-              {props.chipDisplay}
-            </span>
-          ) : rating !== null && text !== '' ? (
-            <WeightDots value={asNumber(value)} max={rating.max} size="sm" aria-hidden />
-          ) : (
-            <span className="truncate">{text === '' ? (placeholder ?? field.label) : text}</span>
-          )}
-        </ChipButton>
+        {adds && multiSelectInputOf(field) === 'tags' ? (
+          <TagAddButton id={id} disabled={disabled} aria-label={chipName} aria-describedby={ariaDescribedBy} aria-invalid={invalid || undefined}>
+            {asStrings(value).length === 0 ? (placeholder ?? field.label) : props.labels.addValue}
+          </TagAddButton>
+        ) : (
+          <ChipButton
+            id={id}
+            disabled={disabled}
+            aria-label={chipName}
+            aria-describedby={ariaDescribedBy}
+            aria-invalid={invalid || undefined}
+            empty={!adds && text === ''}
+            chevron={!adds}
+            leading={adds ? <AddIcon aria-hidden /> : option === undefined ? undefined : optionLeading(option, field)}
+            className={adds ? CHIP_ADD : optionTextClass(field, option)}
+          >
+            {adds ? (
+              <span className="truncate">{asStrings(value).length === 0 ? (placeholder ?? field.label) : props.labels.addValue}</span>
+            ) : display ? (
+              <span data-slot="chip-display" className="inline-flex min-w-0 items-center gap-1.5 truncate">
+                {props.chipDisplay}
+              </span>
+            ) : rating !== null && text !== '' ? (
+              <WeightDots value={asNumber(value)} max={rating.max} size="sm" aria-hidden />
+            ) : (
+              <span className="truncate">{text === '' ? (placeholder ?? field.label) : text}</span>
+            )}
+          </ChipButton>
+        )}
       </PopoverTrigger>
       <PopoverContent
         align="start"

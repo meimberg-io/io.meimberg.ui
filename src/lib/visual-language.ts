@@ -67,19 +67,6 @@ export const CONTEXT_TINT_ROLE: Record<ContextTint, string> = {
   sand: 'tint-context-sand',
 }
 
-/** A tint as the colour of a border, e.g. of the toolbar while it is filtered to one context. */
-export const CONTEXT_TINT_BORDER: Record<ContextTint, string> = {
-  teal: 'border-context-teal',
-  sky: 'border-context-sky',
-  indigo: 'border-context-indigo',
-  violet: 'border-context-violet',
-  plum: 'border-context-plum',
-  green: 'border-context-green',
-  slate: 'border-context-slate',
-  olive: 'border-context-olive',
-  sand: 'border-context-sand',
-}
-
 /**
  * Where a due date stands from today: `late` before today, `today`, `soon` tomorrow or the day after, `later`
  * beyond.

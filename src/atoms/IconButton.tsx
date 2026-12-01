@@ -6,7 +6,7 @@
 // `outline` hat einen Rahmen (Ton bei Hover), `solid` ist mit dem Ton gefüllt.
 // `pressed` macht den Button zum Toggle: im Zustand „an" hält er den Ton auch
 // in Ruhe.
-// Box/Icon: xs 26/12 · sm 32/14 (Default) · md 36/16 · lg 40/16. Bewusst keine
+// Box/Icon: xs 28/12 · sm 32/14 (Default) · md 36/16 · lg 40/16. Bewusst keine
 // Zwischengrößen und kein Icon-Override — krumme Stufen waren die Drift-Quelle.
 
 import type {ButtonHTMLAttributes, MouseEvent, Ref} from 'react'

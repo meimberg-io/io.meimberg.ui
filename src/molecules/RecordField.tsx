@@ -471,7 +471,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
         aria-busy="true"
         className={cn('outline-none', chip ? 'inline-flex' : cn('flex min-w-0 items-center', property ? 'min-h-9' : 'min-h-field'))}
       >
-        <Skeleton aria-hidden className={chip ? 'h-6.5 w-24 rounded-md' : cn('w-full rounded-[var(--radius)]', field.type === 'richText' ? 'h-24' : 'h-field')} />
+        <Skeleton aria-hidden className={chip ? 'h-7 w-24 rounded-md' : cn('w-full rounded-[var(--radius)]', field.type === 'richText' ? 'h-24' : 'h-field')} />
         <span className="sr-only">{fillLabel(l.loading, {field: placement.label ?? field.label})}</span>
       </div>
     )

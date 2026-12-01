@@ -49,6 +49,18 @@ describe('FilterRow', () => {
     ])
   })
 
+  it('draws every chip of the row in the chip form with a cross that removes it', () => {
+    const {container} = renderZone(<FilterRow />, {initialState: {filters: FILTERS, search: 'printer'}})
+    const chips = container.querySelectorAll<HTMLElement>('[data-slot="filter-chip"], [data-slot="search-chip"]')
+    expect(chips.length).toBe(FILTERS.length + 1)
+    for (const chip of chips) {
+      expect(chip).toHaveClass('h-7', 'rounded-control', 'border', 'surface-control', 'caption', 'font-medium')
+      expect(chip).not.toHaveClass('rounded-full')
+      const buttons = within(chip).getAllByRole('button')
+      expect(buttons[buttons.length - 1]).toHaveClass('size-4.5')
+    }
+  })
+
   it('describes every condition in German with the language package', () => {
     const {container} = renderZone(<FilterRow />, {german: true, initialState: {filters: FILTERS, sort: [{field: 'due', direction: 'desc'}], search: 'drucker'}})
     expect(screen.getByRole('group', {name: 'Aktive Filter'})).toBeInTheDocument()
