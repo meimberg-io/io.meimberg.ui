@@ -462,6 +462,18 @@ Die Filterleiste steht in einer Karte, die Ansichten und die Gruppierung über i
 
 Das Beispiel [`src/examples/aufgabenliste`](../src/examples/aufgabenliste/README.md) zeigt die Seite nach dem Entwurf: die Ansichten mit Zahlen links, die Gruppierung rechts, die Filterkarte mit Kontext, Bucket, Schlagwörtern, der Priorität als Chips, der Fälligkeit und den Schaltern „Erledigt“ und „Nur aktuell“ (ein abgeleitetes Feld über `value`).
 
+## Von 5.0 auf 5.1 (`E-12`, Teil D)
+
+Fünf Lücken, die eine Anwendung beim Umstieg auf 5.0.0 fand. Kein Export entfällt und nichts bricht; eine Anwendung kann ihren eigenen Code für die folgenden Stellen durch die Muster ersetzen.
+
+| Stelle | Was neu ist | Was eine Anwendung ändert |
+| --- | --- | --- |
+| Schlagwörter in Zeile und Kachel | `MetaItem` `{kind: 'value'}` mit einem Feld, das `input: 'tags'` hat, zeigt `Tag`s in der Farbe der Optionen; `{kind: 'tags', tags: [{label, tint?}], max?}` für Daten ohne Feld. Mehr als `max` (Vorgabe 3) steht als „+n“. | Eigene `Badge`-Reihen für Schlagwörter in `meta` entfallen; ein `{kind: 'badge'}` mit Schlagwort-Text wird ein `tags`-Eintrag. |
+| Prioritätszähler auf Kacheln | `PressureChips` (`labels`, `counts`, `pressed`, `onPressedChange`, `extra`, `size="compact"`, `label`): dieselben Chips wie der Schnellfilter der Priorität, gesteuert und ohne Sammlung. | Eigene Kreise mit Zahl und Farbe durch `PressureChips` ersetzen; die Wörter der Stufen als `labels` geben. `Count` bekommt keinen Knopfmodus. |
+| Eigene Farbtöne | Der Vertrag steht in `src/tokens/README.md`: `@utility tint-<name>` mit `--role-c`, `--role-text`, `--role-on`, hell und dunkel, 4,5:1, kein Rot und kein Amber. | Eigene Töne als Utility nach dem Vertrag schreiben und mit `state-tinted`, `state-soft` oder `state-solid` nehmen statt mit Deckkraft auf Farbklassen. |
+| `FieldOption.tint` | Gilt an jeder Option einer Auswahl als Punkt: Zelle, Wert, Chip, Filter-Menü, Auslöser, Liste, Gruppenkopf. Mit `tone` an derselben Option gewinnt `tint`. | Eigene Punkte in Zellen und Filtern entfallen. Ein bisher folgenlos gesetztes `tint` an einer Auswahl ohne Rolle zeigt jetzt einen Punkt. |
+| Erledigt-Schalter | Setzt die aktive Ansicht ein Ja/Nein-Feld mit `baseFilters`, steht kein Schalter und kein Ja/Nein-Chip dafür da (nicht in der Zeile, nicht in „Weitere Filter“); sonst wie bisher. Die Bedingung `state.filters` einer Ansicht ist davon nicht berührt. | Ansichten, die ein Feld festlegen („Aktuell“, „Erledigt“), tragen es in `baseFilters`, nicht in `state.filters`. |
+
 ## Abdeckung je Maske in Pulse
 
 Stand 29.11.2026. Grundlage sind die Notizen der Sitzung, die Pulse auf dem Zweig `ui-v4` gegen `v4.0.0-next.3` umstellt, und die Durchsicht von Pulse `main` gegen `next.3`; geprüft gegen den heutigen Stand der Bibliothek. Alle Lücken, die Pulse gemeldet hat, sind in der Bibliothek geschlossen (Konzept, Lücken 93 bis 156). „Bleibt in Pulse“ ist deshalb Umstellung in Pulse, keine fehlende Mechanik; eigen bleiben darf nach `R-30` nur Fachinhalt. Die Kürzel `A-nn` verweisen auf die Durchsicht von Pulse.
