@@ -15,7 +15,7 @@ export const SEGMENT_XS = 'gap-1 rounded-full px-2.5 caption font-medium'
 export const SEGMENT_THUMB = 'bg-card shadow-[var(--elev-card)]'
 
 /** The track of the views and the grouping above a list: 36 px high including the 2 px inset. */
-export const SEGMENT_TRACK_SM = 'h-9 rounded-full bg-surface-2 p-0.5'
+export const SEGMENT_TRACK_SM = 'h-9 rounded-full surface-track p-0.5'
 
 /** A segment inside that track: 32 px high, 13 px type, 500 weight. */
 export const SEGMENT_SM = 'gap-1.5 rounded-full px-3 body-sm font-medium'

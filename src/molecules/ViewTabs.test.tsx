@@ -236,10 +236,10 @@ describe('ViewTabs', () => {
   })
 
   describe('look', () => {
-    it('is a pill of a segment group at 36 px: a grey track, the active tab a white pill, semibold with a light shadow, the number as plain text', () => {
+    it('is a pill of a segment group at 36 px: a track in a wash of the primary colour, the active tab a white pill, semibold with a light shadow, the number as plain text', () => {
       const {container} = renderZone(<ViewTabs />, {viewCounts: true})
       const track = container.querySelector<HTMLElement>('[role="tablist"] [data-slot="view-group"]')!
-      expect(track).toHaveClass('h-9', 'rounded-full', 'bg-surface-2', 'p-0.5')
+      expect(track).toHaveClass('h-9', 'rounded-full', 'surface-track', 'p-0.5')
       expect(container.querySelector('[data-slot="view-tabs"]')).not.toHaveClass('border-b')
       const active = container.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')!
       expect(active).toHaveClass('aria-selected:bg-card', 'aria-selected:shadow-[var(--elev-card)]', 'aria-selected:font-semibold', 'body-sm')
@@ -289,13 +289,13 @@ describe('ViewTabs', () => {
       }
     })
 
-    it('tells how many tabs moved into "More", and draws "More" as a grey track like the groups beside it', () => {
+    it('tells how many tabs moved into "More", and draws "More" as a track like the groups beside it', () => {
       const restore = mockLayout({containerWidth: 320, itemWidth: 100})
       try {
         const onOverflow = vi.fn()
         renderZone(<ViewTabs onOverflow={onOverflow} />, {initialView: 'billable'})
         expect(onOverflow).toHaveBeenLastCalledWith(2)
-        expect(screen.getByRole('button', {name: 'More'})).toHaveClass('h-9', 'rounded-full', 'bg-surface-2', 'body-sm')
+        expect(screen.getByRole('button', {name: 'More'})).toHaveClass('h-9', 'rounded-full', 'surface-track', 'body-sm')
       } finally {
         restore()
       }

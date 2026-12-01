@@ -2,7 +2,7 @@
 
 // The view bar of a list page (R-07, R-08, R-21): the views of the collection
 // as tabs in two segment groups (E-12), the shipped views first, then the views
-// of the user, each marked by a bookmark. A group is a grey track at 32 px, the
+// of the user, each marked by a bookmark. A group is a track at 32 px, the
 // active tab white with a light shadow, as the grouping beside it. Selecting a
 // tab activates the view. While the state deviates from the active view, its
 // tab carries a dot; discarding or saving the changes stands at the end of the
@@ -285,7 +285,7 @@ function ViewTabsBar({collection, className, labels, onOverflow}: ViewTabsBarPro
         {hiddenViews.length > 0 && (
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              {/* "More" in the form of the groups beside it: a grey track of 32 px with the label of a segment. */}
+              {/* "More" in the form of the groups beside it: a track of 32 px with the label of a segment. */}
               <button type="button" data-overflow-more className={cn('inline-flex shrink-0 cursor-pointer items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', SEGMENT_TRACK_SM, SEGMENT_SM)}>
                 {l.more}
                 <ChevronDown aria-hidden className="size-3.5" />

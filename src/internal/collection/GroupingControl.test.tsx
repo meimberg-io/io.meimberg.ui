@@ -12,7 +12,7 @@ describe('GroupingControl', () => {
   it('offers "None" and one segment per groupable field as a segment group, each an icon named by its label, which is its tooltip', () => {
     const {container} = renderZone(<GroupingControl />, {fields})
     const group = screen.getByRole('radiogroup', {name: 'Grouping'})
-    expect(group).toHaveClass('h-9', 'rounded-full', 'bg-surface-2')
+    expect(group).toHaveClass('h-9', 'rounded-full', 'surface-track')
     const radios = within(group).getAllByRole('radio')
     expect(radios.map(radio => radio.getAttribute('aria-label'))).toEqual(['None', 'By Status', 'By Priority', 'By Team'])
     expect(radios[0]).toHaveAttribute('aria-checked', 'true')
