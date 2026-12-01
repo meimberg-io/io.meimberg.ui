@@ -118,7 +118,7 @@ describe('RecordPage in the visual language', () => {
       for (const name of ['Details', 'Properties', 'History']) {
         const heading = screen.getByRole('heading', {level: 2, name})
         expect(heading).toHaveClass('body', 'font-semibold')
-        expect(heading.closest('.shadow-card')).toHaveClass('rounded-lg', 'border', 'bg-card')
+        expect(heading.closest('.surface-card')).toHaveClass('surface-card')
       }
     })
   })

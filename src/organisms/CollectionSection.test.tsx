@@ -165,7 +165,7 @@ describe('CollectionSection', () => {
       const section = screen.getByRole('region', {name: 'Linked tickets'})
       expect(section).toHaveAttribute('data-framed')
       const card = section.firstElementChild as HTMLElement
-      expect(card).toHaveClass('rounded-lg', 'border', 'bg-card')
+      expect(card).toHaveClass('surface-card')
       const heading = within(card).getByRole('heading', {level: 2, name: 'Linked tickets'})
       // A card titles itself as every section card of a record: 15 px, semibold.
       expect(heading).toHaveClass('body', 'font-semibold')

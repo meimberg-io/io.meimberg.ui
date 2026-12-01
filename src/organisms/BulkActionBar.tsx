@@ -90,7 +90,7 @@ function Bar<Row>({actions, linkComponent, className, collection, countText, lab
       data-slot="bulk-action-bar"
       data-density={density}
       className={cn(
-        'sticky z-10 flex items-center rounded-lg border border-border bg-card shadow-floating',
+        'sticky z-10 flex items-center rounded-card border border-border bg-card shadow-floating',
         compact ? 'bottom-3 gap-2 px-2 py-1.5' : 'bottom-4 gap-3 px-3 py-2',
         className,
       )}

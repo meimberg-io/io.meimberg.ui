@@ -1,9 +1,9 @@
-// The card a section of a record stands in, on the tinted ground of the page: one surface, a hairline border, radius
-// 8 and the card shadow. Its head holds the title at 15 px, its body groups with spacing and hairlines only, never
+// The card a section of a record stands in, on the tinted ground of the page: the role `surface-card` (the card's
+// ground, its edge at 12 %, radius 10 and the card shadow). It may end in a `CardSecondary`, which the card then clips. Its head holds the title at 15 px, its body groups with spacing and hairlines only, never
 // with boxes of its own. The record page, the form page and the history share it, so every section reads alike.
 
 /** The card itself. */
-export const SECTION_CARD = 'rounded-lg border border-border bg-card text-card-foreground shadow-card'
+export const SECTION_CARD = 'surface-card has-[>[data-slot=card-secondary]]:overflow-hidden'
 
 /** The head: the title and, at its end, the section's actions or filter. */
 export const SECTION_CARD_HEAD = 'flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-3.5 md:px-4.5'

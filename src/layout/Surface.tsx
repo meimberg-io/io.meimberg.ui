@@ -53,7 +53,8 @@ export interface SurfaceProps extends HTMLAttributes<HTMLElement> {
 }
 
 /**
- * A plain area with a surface colour, optional border, radius, shadow and padding.
+ * A plain area with a surface colour, optional border, radius, shadow and padding: the free surface primitive. It
+ * carries no role; the surface of a section is the role `surface-card` (`Card`).
  *
  * @example
  *   <Surface level={1} bordered padding="md" elevation="card">…</Surface>

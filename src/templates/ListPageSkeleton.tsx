@@ -28,7 +28,7 @@ const DEFAULT_ROWS: Record<ListPageSkeletonViewType, number> = {table: 8, list: 
 /** Widths of the placeholders in a row, by column, so the rows do not look like one block. */
 const CELL_WIDTHS = ['w-3/4', 'w-1/2', 'w-2/3', 'w-1/3', 'w-3/5', 'w-2/5']
 const FLOW_WIDTHS = ['w-16', 'w-24', 'w-12', 'w-20', 'w-28', 'w-14', 'w-24']
-const FRAME = 'overflow-hidden rounded-lg border bg-card'
+const FRAME = 'surface-card overflow-hidden'
 
 export interface ListPageSkeletonProps extends Omit<PageProps, 'children'> {
   /**
@@ -176,17 +176,17 @@ export function ListPageSkeleton({
         <div
           aria-hidden
           data-slot="toolbar"
-          className={cn('flex items-center rounded-lg border-[1.5px] border-border bg-card shadow-card', compact ? 'gap-x-2 p-2' : 'gap-x-3 p-3')}
+          className={cn('surface-card flex items-center', compact ? 'gap-x-2 p-2' : 'gap-x-3 p-3')}
         >
           {/* Pinned filters and the filter menu give way first on a narrow screen, as in the toolbar. */}
           <div className="hidden min-w-0 items-center gap-2 md:flex">
             {repeat(filters).map(filter => (
-              <Skeleton key={filter} className="h-6.5 w-20" />
+              <Skeleton key={filter} className="h-7 w-20" />
             ))}
-            <Skeleton className="h-6.5 w-16" />
+            <Skeleton className="h-7 w-16" />
           </div>
-          <Skeleton className="h-6.5 w-20 shrink-0" />
-          <Skeleton className="h-6.5 min-w-0 flex-1 md:max-w-72" />
+          <Skeleton className="h-7 w-20 shrink-0" />
+          <Skeleton className="h-7 min-w-0 flex-1 md:max-w-72" />
         </div>
         <div aria-hidden data-slot="content" className={cn(fill && 'md:min-h-80 md:flex-1 md:overflow-hidden')}>
           {content}

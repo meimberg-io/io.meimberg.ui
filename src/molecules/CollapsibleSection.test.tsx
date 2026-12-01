@@ -101,7 +101,7 @@ describe('CollapsibleSection', () => {
     expect(screen.getByRole('heading', {level: 3, name: 'Notes'})).toHaveClass('heading-3')
     const section = screen.getByTestId('notes')
     expect(section).toHaveAttribute('data-framed')
-    expect(section).toHaveClass('rounded-lg', 'border', 'bg-card', 'mt-4')
+    expect(section).toHaveClass('surface-card', 'mt-4')
     expect(section.querySelector('[data-slot="meta"]')).toHaveTextContent('3')
     expect(section.querySelector('[data-slot="collapsible-content"]')).toHaveClass('border-t')
   })

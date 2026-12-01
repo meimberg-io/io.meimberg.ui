@@ -316,7 +316,7 @@ describe('RecordHistory', () => {
     it('is one framed input: the writer\'s marker, the text, the hint and the send button inside its frame', () => {
       const {container} = renderHistory({compose: {submit: () => undefined, author: anna}})
       const composer = container.querySelector('[data-slot="record-history-compose"]')!
-      expect(composer).toHaveClass('rounded-lg', 'border', 'focus-within:ring-3')
+      expect(composer).toHaveClass('rounded-card', 'border', 'focus-within:ring-3')
       expect(within(composer as HTMLElement).getByRole('textbox', {name: 'Note'})).toHaveAttribute('placeholder', 'Write a note …')
       expect(composer.querySelector('[data-slot="event-marker"]')).toHaveAttribute('data-kind', 'person')
       expect(composer.querySelector('[data-slot="record-history-send-hint"]')).toHaveTextContent(/to send$/)
@@ -436,7 +436,7 @@ describe('RecordHistory', () => {
     it('stands in one card with its title and filter in the head', () => {
       renderHistory()
       const region = screen.getByRole('region', {name: 'History'})
-      expect(region).toHaveClass('rounded-lg', 'border', 'bg-card', 'shadow-card')
+      expect(region).toHaveClass('surface-card')
       const title = screen.getByRole('heading', {level: 2, name: 'History'})
       expect(title).toHaveClass('body', 'font-semibold')
       expect(title.parentElement).toContainElement(screen.getByRole('radiogroup', {name: 'Show'}))

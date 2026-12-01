@@ -277,7 +277,7 @@ function KpiTileView({
   const showSpark =
     !isMuted && sparklineValues !== undefined && sparklineValues.length >= 2
   const rootClass = cn(
-    '@container/kpi rounded-lg border border-border bg-card p-4 flex flex-col gap-2',
+    '@container/kpi surface-card p-4 flex flex-col gap-2',
     isEmphasis && 'ring-1 ring-halo tint-success',
     accentBar && 'relative overflow-hidden',
     (bound || href !== undefined) && TILE_INTERACTIVE,

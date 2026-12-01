@@ -388,7 +388,7 @@ function Entry<Row>({
     const hasCheck = has(roles?.check)
     // The columns of the roles stand in every row of a wide list, empty where a record has no value; a narrow row shows only what it has.
     const roleColumn = (slot: string, content: ReactNode, width: string) => (
-      <span data-slot={slot} className={cn('inline-flex h-6.5 shrink-0 items-center', width, !has(content) && 'hidden @md/entry:inline-flex')}>
+      <span data-slot={slot} className={cn('inline-flex h-7 shrink-0 items-center', width, !has(content) && 'hidden @md/entry:inline-flex')}>
         {content}
       </span>
     )
@@ -1241,7 +1241,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
       data-slot={slot}
       data-list-layout={layout}
       // Filling: the frame takes at most the height of its parent and the scroll area shrinks inside it.
-      className={cn('relative', layout === 'rows' && 'overflow-hidden rounded-lg border bg-card', fills && 'flex max-h-full min-h-0 flex-col', className)}
+      className={cn('relative', layout === 'rows' && 'surface-card overflow-hidden', fills && 'flex max-h-full min-h-0 flex-col', className)}
     >
       <LoadingLine active={loading && showItems} className="top-0" />
       <div

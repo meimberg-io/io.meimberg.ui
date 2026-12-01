@@ -382,7 +382,7 @@ export function ListDetailPage<Row>({
         tabIndex={-1}
         style={{width: panelWidth}}
         className={cn(
-          'hidden shrink-0 flex-col overflow-hidden rounded-lg border bg-card outline-none lg:flex',
+          'surface-card hidden shrink-0 flex-col overflow-hidden outline-none lg:flex',
           fill ? 'lg:min-h-0' : 'lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]',
         )}
         onKeyDown={onPanelKeyDown}

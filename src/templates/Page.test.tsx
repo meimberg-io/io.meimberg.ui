@@ -51,7 +51,7 @@ describe('Page', () => {
     )
     const header = screen.getByRole('heading', {level: 1, name: 'Sales'}).closest('[data-framed]')!
     expect(header).not.toBeNull()
-    expect(header).toHaveClass('rounded-lg', 'border', 'bg-card')
+    expect(header).toHaveClass('surface-card')
     expect(header).toContainElement(screen.getByRole('button', {name: 'New task'}))
     expect(header).not.toContainElement(container.querySelector<HTMLElement>('[data-slot="above-header"]'))
   })

@@ -80,7 +80,7 @@ describe('PageHeader', () => {
     renderWithUi(<PageHeader title='X' framed data-testid='header' />)
     const root = screen.getByTestId('header')
     expect(root).toHaveAttribute('data-framed')
-    expect(root).toHaveClass('rounded-lg', 'border', 'bg-card', 'shadow-card', 'mb-6')
+    expect(root).toHaveClass('surface-card', 'mb-6')
   })
 
   it('is not framed by default', () => {

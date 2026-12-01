@@ -58,7 +58,7 @@ export function ComingSoon({
       role="status"
       aria-label={typeof title === 'string' && hasTitle ? l.titledStatus(title) : l.description}
       className={cn(
-        'flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border surface-sunken p-6 text-center text-muted-foreground',
+        'flex flex-col items-center justify-center gap-2 rounded-card border border-dashed border-border surface-sunken p-6 text-center text-muted-foreground',
         MIN_HEIGHT[size],
         className,
       )}

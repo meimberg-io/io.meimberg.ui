@@ -53,7 +53,7 @@ export function ListAside({title, defaultOpen = false, open: givenOpen, onOpenCh
       data-state={open ? 'open' : 'closed'}
       data-density={density}
       className={cn(
-        'flex w-full shrink-0 flex-col self-start rounded-lg border border-border bg-card',
+        'surface-card flex w-full shrink-0 flex-col self-start',
         open ? 'md:w-72' : narrowToggle ? 'md:hidden' : 'md:w-auto',
         className,
       )}

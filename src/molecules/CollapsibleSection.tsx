@@ -72,7 +72,7 @@ export function CollapsibleSection({
       data-state={open ? 'open' : 'closed'}
       data-framed={framed || undefined}
       aria-labelledby={triggerId}
-      className={cn('min-w-0', framed && 'rounded-lg border bg-card text-card-foreground shadow-card', className)}
+      className={cn('min-w-0', framed && 'surface-card', className)}
       {...rest}
     >
       <div className={cn('flex items-start justify-between gap-x-4', framed && 'px-4 py-3 md:px-5')}>
