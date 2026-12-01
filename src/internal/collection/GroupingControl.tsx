@@ -10,9 +10,9 @@ import {useCollectionContext} from '../../hooks/collection-context'
 import {SEGMENT_SM, SEGMENT_TRACK_SM} from '../segment-form'
 import {useLabels} from '../../i18n/context'
 import {cn} from '../../lib/cn'
-import {fieldRoleOf, isGroupableField, type FieldDefinition} from '../../lib/fields'
-import type {IconComponent} from '../../lib/variants'
-import {CalendarDays, Flag, Layers, List, Square, User} from '../../particles/icons'
+import {isGroupableField, type FieldDefinition} from '../../lib/fields'
+import {List} from '../../particles/icons'
+import {fieldIconOf} from './field-icon'
 import {defaultToolbarLabels, fillLabel} from './labels'
 
 /** The most fields the grouping above the list offers as segments; with more it stays in the display menu. */
@@ -22,15 +22,6 @@ const MAX_GROUP_SEGMENTS = 4
 export function groupingSegmentFields<Row>(fields: readonly FieldDefinition<Row>[]): FieldDefinition<Row>[] | null {
   const groupable = fields.filter(isGroupableField)
   return groupable.length === 0 || groupable.length > MAX_GROUP_SEGMENTS ? null : groupable
-}
-
-function groupIconOf<Row>(field: FieldDefinition<Row>): IconComponent {
-  const role = fieldRoleOf(field)
-  if (role === 'context') return Square
-  if (role === 'priority') return Flag
-  if (role === 'due' || field.type === 'date' || field.type === 'datetime' || field.type === 'month') return CalendarDays
-  if (field.type === 'person') return User
-  return Layers
 }
 
 const FLAT = ''
@@ -43,7 +34,7 @@ export function GroupingControl<Row>({className}: {className?: string}) {
   const options = [
     {value: FLAT, ariaLabel: l.groupFlat, icon: List},
     // The name keeps the preposition ("By context").
-    ...fields.map(field => ({value: field.id, ariaLabel: fillLabel(l.groupBy, {field: field.label}), icon: groupIconOf(field)})),
+    ...fields.map(field => ({value: field.id, ariaLabel: fillLabel(l.groupBy, {field: field.label}), icon: fieldIconOf(field)})),
   ]
   const value = collection.state.grouping ?? FLAT
   const choose = (next: string) => collection.setGrouping(next === FLAT ? null : next)

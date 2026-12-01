@@ -46,7 +46,7 @@ const defaultLabels: PriorityCheckLabels = {
 const PRIORITY_WORD: Record<Pressure, 'urgent' | 'high' | 'normal' | 'low'> = {1: 'urgent', 2: 'high', 3: 'normal', 4: 'low'}
 
 /** 20 in a row, 28 in the head of a record. */
-export type PriorityCheckSize = 20 | 28
+export type PriorityCheckSize = 16 | 20 | 28
 
 export interface PriorityCheckProps {
   pressure: Pressure
@@ -70,6 +70,7 @@ const COLOR: Record<Pressure, string> = {
 }
 
 const SIZE_CLASS: Record<PriorityCheckSize, string> = {
+  16: 'size-4 [&_svg]:size-2.5',
   20: 'size-5 [&_svg]:size-3',
   28: 'size-7 [&_svg]:size-4',
 }

@@ -195,7 +195,7 @@ describe('FormDialog', () => {
         body
       </FormDialog>,
     )
-    expect(screen.getByRole('dialog').style.maxWidth).toBe('620px')
+    expect(screen.getByRole('dialog').style.maxWidth).toBe('680px')
     expect(screen.getByRole('dialog').querySelector('[data-slot="dialog-icon"]')).toBeNull()
     rerender(
       <FormDialog open onOpenChange={() => {}} title="t" size="lg" icon={Star} iconTone="success">

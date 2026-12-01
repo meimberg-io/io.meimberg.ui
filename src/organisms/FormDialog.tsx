@@ -83,7 +83,7 @@ const defaultSaveLabels = {cancel: 'Cancel', save: 'Save', saving: 'Saving…'}
 export type FormDialogSize = 'sm' | 'md' | 'lg' | 'xl'
 export type FormDialogPurpose = 'create' | 'save'
 
-const SIZE_WIDTH: Record<FormDialogSize, number> = {sm: 480, md: 620, lg: 800, xl: 1024}
+const SIZE_WIDTH: Record<FormDialogSize, number> = {sm: 480, md: 680, lg: 800, xl: 1024}
 
 const ICON_TONE: Record<Tone, string> = {
   neutral: 'bg-surface-2 text-muted-foreground',
@@ -145,7 +145,7 @@ export interface FormDialogProps<Row = unknown, Values extends FieldValues = Fie
   heroTint?: string | null
   /** Arbitrary slot below the hero header (e.g. a live preview card). */
   hero?: ReactNode
-  /** Width as a step: `sm` 480 px, `md` 620 px (default), `lg` 800 px, `xl` 1024 px. */
+  /** Width as a step: `sm` 480 px, `md` 680 px (default), wide enough for the toolbar of a rich text field in one line, `lg` 800 px, `xl` 1024 px. */
   size?: FormDialogSize
   /** A square before caption and title, e.g. the icon of the kind of record; in the tone of `iconTone`. */
   icon?: IconComponent

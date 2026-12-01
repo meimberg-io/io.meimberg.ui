@@ -63,6 +63,9 @@ function titleOf<Row>(fields: readonly FieldDefinition<Row>[], row: Row): string
   return value == null ? '' : String(value)
 }
 
+/** The circle before an entry of a list: 16 px, one step below the title's line. */
+const ENTRY_CHECK_SIZE = 16
+
 interface BoundCheckProps {
   name: string
   pressure: Pressure
@@ -75,6 +78,7 @@ function BoundCheck({name, pressure, label}: BoundCheckProps) {
   const checked = useWatch({control: form.methods.control, name}) === true
   return (
     <PriorityCheck
+      size={ENTRY_CHECK_SIZE}
       pressure={pressure}
       state={checked ? 'done' : 'open'}
       label={label}
@@ -107,7 +111,7 @@ export function useEntryRoles<Row>(): EntryRoles<Row> | undefined {
         bound && done !== undefined && isFieldEditable(done, row) ? (
           <BoundCheck name={done.id} pressure={pressure} label={label} />
         ) : (
-          <PriorityCheck pressure={pressure} state={isDone ? 'done' : 'open'} label={label} />
+          <PriorityCheck size={ENTRY_CHECK_SIZE} pressure={pressure} state={isDone ? 'done' : 'open'} label={label} />
         )
     }
     const dueValue = due === undefined ? undefined : getFieldValue(due, row)

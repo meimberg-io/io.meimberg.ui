@@ -415,7 +415,7 @@ function Entry<Row>({
                 <span
                   id={contentId}
                   data-slot="row-title"
-                  className={cn('line-clamp-2 min-w-0 font-medium [overflow-wrap:anywhere] @md/entry:line-clamp-1', done && 'text-muted-foreground line-through')}
+                  className={cn('line-clamp-2 min-w-0 body-sm [overflow-wrap:anywhere] @md/entry:line-clamp-1', done && 'text-muted-foreground line-through')}
                 >
                   {parts.title}
                 </span>
@@ -712,6 +712,8 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
       className={cn(
         'flex min-h-row flex-wrap items-center gap-x-2 gap-y-1 py-1 font-medium',
         layout === 'rows' ? 'border-b px-cell-x' : 'rounded-md border-b px-1',
+        // Between the groups of a list stands a gap of 16 px: a transparent edge of the head itself, so the head measures with it.
+        layout === 'rows' && index > 0 && 'border-t-16 border-t-transparent bg-clip-padding',
         // A loud group stands on the soft band of its pressure; a quiet one on the surface of the list.
         group?.pressure !== undefined ? cn(PRESSURE_SOFT[group.pressure], PRESSURE_TEXT[group.pressure]) : layout === 'rows' && 'bg-surface-2',
         ITEM_FOCUS,

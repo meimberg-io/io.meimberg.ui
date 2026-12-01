@@ -56,7 +56,8 @@ import {findFieldOption} from '../lib/field-format'
 import {fieldRoleOf, type FieldDefinition} from '../lib/fields'
 import {ContextTile} from '../particles/ContextTile'
 import {Count} from '../particles/Count'
-import {ChevronDown, LayoutGrid, ListFilter} from '../particles/icons'
+import {ChevronDown, ListFilter} from '../particles/icons'
+import {FieldIcon} from '../internal/collection/field-icon'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/tooltip'
 
@@ -119,6 +120,11 @@ function valueMark<Row>(field: FieldDefinition<Row>, value: string | undefined) 
   return option === undefined ? null : (roleLeadingOf(field, option) ?? <OptionMark icon={option.icon} tone={option.tone} tint={option.tint} className="size-3.5" />)
 }
 
+/** Whether the options of a choice carry icons, so its pill shows an icon in a well. */
+function hasOptionIcons<Row>(field: FieldDefinition<Row>): boolean {
+  return (field.type === 'select' || field.type === 'multiSelect') && field.options.some(option => option.icon !== undefined)
+}
+
 /** The context a value of a field with `role: 'context'` names: its option, or its record among `options` and the rows. */
 function contextOfValue<Row>(field: FieldDefinition<Row>, value: string | undefined, rows: readonly Row[]): ContextMark | undefined {
   if (value === undefined) return undefined
@@ -128,21 +134,21 @@ function contextOfValue<Row>(field: FieldDefinition<Row>, value: string | undefi
   return contextMarkOf(field, reference)
 }
 
-/** The well of a quiet choice trigger: a circle of 22 px before the value, not flush with the edge, as the tile of a context. */
-const QUIET_WELL = 'grid size-5.5 shrink-0 place-items-center overflow-hidden rounded-full surface-sunken text-muted-foreground [&_svg]:size-3'
+/** The well of a quiet choice trigger: the bare icon before the value, without a ground of its own. */
+const QUIET_WELL = 'inline-flex shrink-0 items-center text-muted-foreground [&_svg]:size-3.5'
 
 /**
  * What leads the pill of a choice of one context, in its well: the chosen context's tile, else the grid of all. Quiet,
  * the tile stands before the value instead of flush with the edge.
  */
-function ContextLead({mark, quiet}: {mark: ContextMark | undefined; quiet: boolean}) {
+function ContextLead<Row>({field, mark, quiet}: {field: FieldDefinition<Row>; mark: ContextMark | undefined; quiet: boolean}) {
   if (mark !== undefined) {
     if (quiet) return <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={22} decorative className="shrink-0 rounded-full" />
     return <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={22} flush decorative className={CHIP_WELL_TILE} />
   }
   return (
     <span aria-hidden data-slot="all-contexts" className={quiet ? QUIET_WELL : CHIP_WELL}>
-      <LayoutGrid />
+      <FieldIcon field={field} />
     </span>
   )
 }
@@ -207,12 +213,19 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
   const name = summary === null ? field.label : `${field.label}: ${summary}`
   const form = editable ? quick.form : 'condition'
   const contextChoice = editable && quick.form === 'choice' && fieldRoleOf(field) === 'context'
-  const optionMark = chosen && !contextChoice ? valueMark(field, conditions[0]?.values[0]) : null
+  // A choice of one among options with icons keeps its well while nothing is chosen: the icon of the field, as in the grouping.
+  const optionMark = contextChoice
+    ? null
+    : chosen
+      ? valueMark(field, conditions[0]?.values[0])
+      : editable && quick.form === 'choice' && conditions.length === 0 && hasOptionIcons(field)
+        ? <FieldIcon field={field} />
+        : null
   const well = contextChoice || optionMark !== null
   const content = (
     <>
       {contextChoice ? (
-        <ContextLead quiet={quiet} mark={chosen ? contextOfValue(field, conditions[0]?.values[0], collection.allRows) : undefined} />
+        <ContextLead field={field} quiet={quiet} mark={chosen ? contextOfValue(field, conditions[0]?.values[0], collection.allRows) : undefined} />
       ) : (
         optionMark !== null && <OptionWell quiet={quiet}>{optionMark}</OptionWell>
       )}
