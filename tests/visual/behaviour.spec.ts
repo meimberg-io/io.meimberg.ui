@@ -552,21 +552,24 @@ test.describe('list page zones', () => {
 
   /**
    * The quick filters in the row of the toolbar: their fields, on how many lines their chips sit, whether one overlaps
-   * another group or sticks out of the frame, and whether "More filters" stands at the end of the row.
+   * another group or sticks out of the card, and whether "More filters" stands at the end of the row. The row is one
+   * line: its height is that of the controls plus the padding of the card.
    */
   const toolbarRow = (page: Page) =>
     page.evaluate(() => {
       const toolbar = document.querySelector('#storybook-root [data-slot="toolbar"]')!
       const frame = toolbar.getBoundingClientRect()
-      const filters = toolbar.querySelector('[data-slot="filters"]')!
+      const row = toolbar.querySelector('[data-slot="toolbar-row"]')!
+      const filters = row.querySelector('[data-slot="filters"]')!
       const items = [...filters.children].map(child => child.getBoundingClientRect())
-      const others = [...toolbar.children].filter(child => child !== filters).map(child => child.getBoundingClientRect())
+      const others = [...row.children].filter(child => child !== filters).map(child => child.getBoundingClientRect())
       const overlap = items.some(item => others.some(other => item.right > other.left + 0.5 && item.left < other.right - 0.5 && item.bottom > other.top && item.top < other.bottom))
       const outside = [...toolbar.querySelectorAll('*')].some(element => element.getBoundingClientRect().right > frame.right + 0.5)
       const lines = new Set([...filters.querySelectorAll('[data-slot="filter-choice"]')].map(chip => Math.round(chip.getBoundingClientRect().top)))
       const fields = [...filters.querySelectorAll('[data-slot="filter-chips"]')].map(group => group.getAttribute('data-field'))
       const last = filters.lastElementChild
-      return {fields, lines: lines.size, overlap, outside, moreLast: last?.getAttribute('data-slot') === 'more-filters'}
+      const rowHeight = Math.round(row.getBoundingClientRect().height)
+      return {fields, lines: lines.size, overlap, outside, moreLast: last?.getAttribute('data-slot') === 'more-filters', rowHeight}
     })
 
   /** Opens "More filters" and reads the fields it holds and on how many lines the chips of each one sit. */
@@ -601,6 +604,41 @@ test.describe('list page zones', () => {
     const menu = await moreFilters(page)
     expect([...row.fields, ...menu.map(group => group.field)]).toEqual(PINNED)
     expect(menu[0]!.lines).toBeGreaterThan(1)
+  })
+
+  test('GroupsByProximity: grouped quick filters keep to one row at 820 px too, and the rest stands in "More filters"', async ({page}) => {
+    await openStory(page, 'GroupsByProximity', '06 Organisms/Toolbar')
+    const toolbars = page.locator('#storybook-root [data-slot="toolbar"]')
+    await expect(toolbars).toHaveCount(2)
+    for (const index of [0, 1]) {
+      const rowHeight = await toolbars.nth(index).locator('[data-slot="toolbar-row"]').evaluate(element => Math.round(element.getBoundingClientRect().height))
+      // 28 px of controls inside 12 px of padding at each side.
+      expect(rowHeight).toBe(52)
+    }
+    const narrow = toolbars.nth(1)
+    await expect(narrow.locator('[data-slot="more-filters"]')).toBeVisible()
+    const outside = await narrow.evaluate(toolbar => {
+      const frame = toolbar.getBoundingClientRect()
+      return [...toolbar.querySelectorAll('*')].some(element => element.getBoundingClientRect().right > frame.right + 0.5)
+    })
+    expect(outside).toBe(false)
+    // No caption stands in the row: a group is named for assistive technology only.
+    await expect(toolbars.first().locator('[data-slot="quick-filter-caption"]')).toHaveCount(0)
+  })
+
+  test('SearchOpen: the field stands at the right edge of the secondary area, and Escape in an empty one closes it', async ({page}) => {
+    await openStory(page, 'SearchOpen', '06 Organisms/Toolbar')
+    const toolbar = page.locator('#storybook-root [data-slot="toolbar"]')
+    const field = toolbar.locator('[data-slot="card-secondary"] [data-slot="search"]')
+    await expect(field).toBeVisible()
+    const edge = await toolbar.evaluate(element => element.getBoundingClientRect().right)
+    const fieldRight = await field.evaluate(element => element.getBoundingClientRect().right)
+    // The padding of the secondary area and the 1 px edge of the card lie between the field and the edge.
+    expect(edge - fieldRight).toBeLessThanOrEqual(16)
+    await field.getByRole('textbox').fill('')
+    await page.keyboard.press('Escape')
+    await expect(field).toHaveCount(0)
+    await expect(toolbar.locator('[data-slot="search-toggle"]')).toBeFocused()
   })
 })
 

@@ -32,7 +32,7 @@ export const taskSchema = z
     tags: z.array(z.string()),
   })
   .refine(values => values.goal === null || GOALS.some(goal => goal.value === values.goal && goal.context === values.context), {
-    message: 'Das Ziel gehört zu einem anderen Bereich.',
+    message: 'Das Ziel gehört zu einem anderen Kontext.',
     path: ['goal'],
   })
 
@@ -65,7 +65,7 @@ export async function checkTaskSave(input: unknown, list: string, tasks: readonl
   if (!parsed.ok) return {ok: false, ...formErrorsFromIssues(parsed.issues)}
   const title = parsed.value.title.toLocaleLowerCase('de')
   if (tasks.some(task => task.id !== id && task.list === list && task.title.toLocaleLowerCase('de') === title)) {
-    return {ok: false, fieldErrors: {title: ['In dieser Liste gibt es schon eine Aufgabe mit diesem Titel.']}}
+    return {ok: false, fieldErrors: {title: ['In diesem Bucket gibt es schon eine Aufgabe mit diesem Titel.']}}
   }
   return {ok: true}
 }

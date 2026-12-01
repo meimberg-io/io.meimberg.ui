@@ -7,15 +7,18 @@
 
 import type {CollectionDefaults, CollectionView, FilterCondition} from '../../collection'
 
-// The order of the toolbar: grouped, the filters may take two rows; what does not fit there moves into "Weitere Filter", from the end.
-const PINNED = ['context', 'due', 'priority', 'done']
+// The order of the toolbar: the choices, the priority, the due date, the switches of scope. The toolbar keeps them in one
+// row; what does not fit there moves into "Weitere Filter", from the end.
+const PINNED = ['context', 'list', 'tags', 'priority', 'due', 'done', 'current']
 
 export const taskDefaults: CollectionDefaults = {
   pinnedFilters: PINNED,
-  // The filters by the question they answer, not by their field.
+  // The filters by the question they answer, not by their field; a group is named for assistive technology only.
   quickFilterGroups: [
-    {label: 'Wann', fields: ['due']},
+    {label: 'Auswahl', fields: ['context', 'list', 'tags']},
     {label: 'Wichtig', fields: ['priority']},
+    {label: 'Wann', fields: ['due']},
+    {label: 'Umfang', fields: ['done', 'current']},
   ],
   viewType: 'list',
   density: 'comfortable',
@@ -34,7 +37,7 @@ export const taskViews: CollectionView[] = [
     label: 'Aktuell',
     readonly: true,
     state: {
-      filters: [open, {field: 'waiting', operator: 'is', values: ['false']}, {field: 'due', operator: 'lte', values: ['@thisWeek']}],
+      filters: [open, {field: 'current', operator: 'is', values: ['true']}, {field: 'due', operator: 'lte', values: ['@thisWeek']}],
     },
   },
   {

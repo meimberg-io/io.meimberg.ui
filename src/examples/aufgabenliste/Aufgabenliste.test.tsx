@@ -27,7 +27,8 @@ const dueWithin = (task: Task, last: number) => task.due !== null && daysUntil(t
 const open = tasks.filter(task => !task.done)
 const current = open.filter(task => !task.waiting && dueWithin(task, 4))
 const viewTab = (label: string) => screen.getByRole('tab', {name: new RegExp(`^${label}, `)})
-const chip = (field: string, label: string) => within(toolbar().getByRole('group', {name: field})).getByRole('button', {name: new RegExp(`^${label}, `)})
+/** A chip of a pinned filter; the chips of the priority name their row count, the chips of the due date have none. */
+const chip = (field: string, label: string) => within(toolbar().getByRole('group', {name: field})).getByRole('button', {name: new RegExp(`^${label}(, |$)`)})
 const tile = (name: string) => within(document.querySelector<HTMLElement>('[data-slot="intro"]')!).getByRole('button', {name: new RegExp(`^${name}`)})
 
 beforeEach(() => {
@@ -66,9 +67,55 @@ describe('Aufgabenliste', () => {
     expect(header).toHaveTextContent(`${open.filter(task => dueWithin(task, -1)).length} überfällig`)
   })
 
-  it('reads a condition on a yes-or-no field as a sentence', () => {
+  it('reads a condition no control shows as a sentence, in the secondary area of the filter card', () => {
     render(<Aufgabenliste />)
-    expect(document.querySelector('[data-slot="filter-row"]')).toHaveTextContent('Wartet ist Nein')
+    const secondary = document.querySelector('[data-slot="toolbar"] [data-slot="card-secondary"]')!
+    expect(secondary).toHaveAttribute('data-state', 'open')
+    expect(within(secondary as HTMLElement).getByRole('group', {name: 'Aktive Filter'})).toHaveTextContent('Erledigt ist Nein')
+    // The switch "Nur aktuell" is pressed by the view, so its condition is no sentence of its own.
+    expect(within(toolbar().getByRole('group', {name: 'Umfang'})).getByRole('button', {name: /^Nur aktuell/})).toHaveAttribute('aria-pressed', 'true')
+    expect(secondary).not.toHaveTextContent('Nur aktuell')
+  })
+
+  it('has the views with their numbers at the left and the grouping at the right, above the filter card', async () => {
+    const user = userEvent.setup()
+    render(<Aufgabenliste />)
+    const bar = document.querySelector<HTMLElement>('[data-slot="view-bar"]')!
+    expect([...bar.children].map(part => part.getAttribute('data-slot'))).toEqual(['view-tabs', 'grouping'])
+    expect(bar.compareDocumentPosition(document.querySelector('[data-slot="toolbar"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const grouping = within(bar).getByRole('radiogroup', {name: 'Gruppierung'})
+    expect(within(grouping).getAllByRole('radio').map(radio => radio.getAttribute('aria-label'))).toEqual(['Flach', 'Pro Kontext', 'Pro Bucket', 'Pro Priorität', 'Pro Termin'])
+    expect(within(grouping).getByRole('radio', {name: 'Pro Termin'})).toHaveAttribute('aria-checked', 'true')
+    await user.click(within(grouping).getByRole('radio', {name: 'Pro Priorität'}))
+    expect(listGroupLabels()).toEqual(PRIORITY_OPTIONS.filter(option => current.some(task => task.priority === option.value)).map(option => option.label))
+    await user.click(within(grouping).getByRole('radio', {name: 'Flach'}))
+    expect(listGroupLabels()).toEqual([])
+    expect(listEntries()).toHaveLength(current.length)
+  })
+
+  it('leaves the grouping out of the display menu, which keeps the sorting', async () => {
+    const user = userEvent.setup()
+    render(<Aufgabenliste />)
+    await user.click(toolbar().getByRole('button', {name: 'Anzeige'}))
+    const menu = await screen.findByRole('dialog', {name: 'Anzeige'})
+    expect(within(menu).queryByText('Gruppierung')).toBeNull()
+    expect(within(menu).getByText('Sortierung')).toBeInTheDocument()
+  })
+
+  it('shows the tags that are chosen in the secondary area, in the colour of their vocabulary, and removes them there', async () => {
+    const user = userEvent.setup()
+    render(<Aufgabenliste />)
+    await user.click(toolbar().getByRole('button', {name: 'Tags'}))
+    await user.click(await screen.findByRole('checkbox', {name: /^Anruf/}))
+    await user.click(await screen.findByRole('checkbox', {name: /^Kurz/}))
+    await user.keyboard('{Escape}')
+    const secondary = document.querySelector<HTMLElement>('[data-slot="toolbar"] [data-slot="card-secondary"]')!
+    const tags = [...secondary.querySelectorAll<HTMLElement>('[data-slot="tag"]')]
+    expect(tags.map(tag => [tag.textContent, tag.getAttribute('data-tint')])).toEqual([['Anruf', 'sky'], ['Kurz', 'sand']])
+    const called = current.filter(task => task.tags.includes('call') || task.tags.includes('quick')).length
+    expect(listEntries()).toHaveLength(called)
+    await user.click(within(secondary).getByRole('button', {name: 'Anruf entfernen'}))
+    expect([...secondary.querySelectorAll('[data-slot="tag"]')].map(tag => tag.textContent)).toEqual(['Kurz'])
   })
 
   it('applies the shipped views', async () => {
@@ -110,7 +157,7 @@ describe('Aufgabenliste', () => {
     const sales = current.filter(task => task.context === 'sales')
     expect(tile('Vertrieb')).toHaveAttribute('aria-pressed', 'true')
     expect(listEntries()).toHaveLength(sales.length)
-    expect(toolbar().getByRole('button', {name: 'Bereich: Vertrieb'})).toBeInTheDocument()
+    expect(toolbar().getByRole('button', {name: 'Kontext: Vertrieb'})).toBeInTheDocument()
 
     await user.click(tile('Vertrieb'))
     expect(tile('Vertrieb')).toHaveAttribute('aria-pressed', 'false')
@@ -137,7 +184,8 @@ describe('Aufgabenliste', () => {
     await user.click(viewTab('Heute'))
     expect(pressed()).toEqual(['Überfällig', 'Heute'])
     const overdue = open.filter(task => dueWithin(task, -1))
-    expect(chip('Termin', 'Überfällig')).toHaveAccessibleName(`Überfällig, ${overdue.length} Zeilen`)
+    // The chips of a due date show no number.
+    expect(chip('Termin', 'Überfällig')).toHaveAccessibleName('Überfällig')
 
     await user.click(chip('Termin', 'Heute'))
     expect(pressed()).toEqual(['Überfällig'])
@@ -170,8 +218,8 @@ describe('Aufgabenliste', () => {
   it('chooses one area at a time through the menu of its quick filter, with the tile of each area', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
-    await user.click(toolbar().getByRole('button', {name: 'Bereich'}))
-    const menu = await screen.findByRole('menu', {name: 'Bereich'})
+    await user.click(toolbar().getByRole('button', {name: 'Kontext'}))
+    const menu = await screen.findByRole('menu', {name: 'Kontext'})
     // Each area with the number of tasks behind it.
     expect(within(menu).getAllByRole('menuitemradio').map(item => item.textContent?.replace(/\d.*$/, ''))).toEqual(['Alle', ...CONTEXTS.map(context => context.label)])
     const team = current.filter(task => task.context === 'team').length
@@ -181,12 +229,12 @@ describe('Aufgabenliste', () => {
     await user.click(within(menu).getByRole('menuitemradio', {name: /^Team/}))
     expect(listEntries()).toHaveLength(team)
     // The pill leads with the tile of the chosen area, and the toolbar takes its colour.
-    const pill = toolbar().getByRole('button', {name: 'Bereich: Team'})
+    const pill = toolbar().getByRole('button', {name: 'Kontext: Team'})
     expect(pill.querySelector('[data-slot="context-tile"]')).toHaveAttribute('data-tint', 'green')
     expect(document.querySelector('[data-slot="toolbar"]')).toHaveClass('edge-tinted', 'tint-context-green')
     // A tile takes the place of the area the menu chose.
     await user.click(tile('Vertrieb'))
-    expect(toolbar().getByRole('button', {name: 'Bereich: Vertrieb'})).toBeInTheDocument()
+    expect(toolbar().getByRole('button', {name: 'Kontext: Vertrieb'})).toBeInTheDocument()
     expect(tile('Team')).toHaveAttribute('aria-pressed', 'false')
   })
 
@@ -200,18 +248,34 @@ describe('Aufgabenliste', () => {
     expect(headers[0]).toHaveClass('bg-pressure-1-soft', 'text-pressure-1-text')
   })
 
-  it('groups the toolbar\'s quick filters under "Wann" and "Wichtig"', () => {
+  it('stands the quick filters in four groups by proximity, named for assistive technology and without a caption', () => {
     render(<Aufgabenliste />)
-    const groups = [...document.querySelectorAll('[data-slot="quick-filter-group"]')]
-    expect(groups.map(group => group.getAttribute('aria-label'))).toEqual(['Wann', 'Wichtig'])
-    expect(within(groups[0] as HTMLElement).getByRole('group', {name: 'Termin'})).toBeInTheDocument()
-    expect(within(groups[1] as HTMLElement).getByRole('group', {name: 'Priorität'})).toBeInTheDocument()
+    const groups = [...document.querySelectorAll<HTMLElement>('[data-slot="quick-filter-group"]')]
+    expect(groups.map(group => group.getAttribute('aria-label'))).toEqual(['Auswahl', 'Wichtig', 'Wann', 'Umfang'])
+    expect(groups.every(group => group.querySelector('[data-slot="quick-filter-caption"]') === null)).toBe(true)
+    expect(within(groups[0]!).getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)).toEqual(['Kontext', 'Bucket', 'Tags'])
+    expect(within(groups[1]!).getAllByRole('button').map(button => button.getAttribute('title'))).toEqual(PRIORITY_OPTIONS.map(option => option.label))
+    expect(within(groups[2]!).getByRole('group', {name: 'Termin'})).toBeInTheDocument()
+    expect(within(groups[3]!).getAllByRole('button').map(button => button.querySelector('[data-slot="label"]')?.textContent)).toEqual(['Erledigt', 'Nur aktuell'])
+  })
+
+  it('stands the priority as four chips with the dot and the number, the word as tooltip and name', () => {
+    render(<Aufgabenliste />)
+    for (const option of PRIORITY_OPTIONS) {
+      const own = current.filter(task => task.priority === option.value).length
+      const button = chip('Priorität', option.label)
+      expect(button).toHaveAttribute('title', option.label)
+      expect(button).toHaveAccessibleName(`${option.label}, ${own} ${own === 1 ? 'Zeile' : 'Zeilen'}`)
+      expect(button.querySelector('[data-slot="pressure-dot"]')).not.toBeNull()
+      expect(button).toHaveTextContent(String(own))
+    }
   })
 
   it('searches', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
-    await user.type(toolbar().getByRole('textbox', {name: 'Aufgaben durchsuchen'}), current[0]!.title)
+    await user.click(toolbar().getByRole('button', {name: 'Suche'}))
+    await user.type(screen.getByRole('textbox', {name: 'Aufgaben durchsuchen'}), current[0]!.title)
     await waitFor(() => expect(listEntries()).toHaveLength(1))
     expect(listEntries()[0]).toHaveTextContent(current[0]!.title)
   })
@@ -241,7 +305,7 @@ describe('Aufgabenliste', () => {
     render(<Aufgabenliste />)
     await user.click(screen.getByRole('button', {name: 'Neue Aufgabe'}))
     const dialog = await screen.findByRole('dialog', {name: 'Aufgabe anlegen'})
-    expect(within(dialog).queryByRole('button', {name: 'In Liste verschieben'})).toBeNull()
+    expect(within(dialog).queryByRole('button', {name: 'In Bucket verschieben'})).toBeNull()
 
     await user.click(within(dialog).getByRole('button', {name: 'Anlegen'}))
     expect(await within(dialog).findAllByText('Gib einen Titel ein.')).not.toHaveLength(0)
@@ -293,7 +357,7 @@ describe('Aufgabenliste', () => {
       const dialog = await openDialog()
       expect(document.querySelector('[data-slot="header-end"]')).toHaveTextContent(contextOf(edited.context).label)
       const texts = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="form-dialog-body"] label')).map(label => label.textContent)
-      expect(texts.slice(0, 5)).toEqual(['Titel', 'Beschreibung', 'Eigene Notiz', 'Bereich', 'Ziel'])
+      expect(texts.slice(0, 5)).toEqual(['Titel', 'Beschreibung', 'Eigene Notiz', 'Kontext', 'Ziel'])
       expect(dialog.getByRole('combobox', {name: 'Ziel'})).toHaveTextContent(GOALS.find(goal => goal.value === edited.goal)!.label)
 
       const chips = document.querySelector<HTMLElement>('[data-layout="chips"]')!
@@ -322,7 +386,7 @@ describe('Aufgabenliste', () => {
       const dialog = within(await screen.findByRole('dialog', {name: 'Aufgabe anlegen'}))
       const head = () => document.querySelector<HTMLElement>('[data-slot="header-end"]')!
       expect(head()).toHaveTextContent('Kundenarbeit')
-      await user.click(dialog.getByRole('combobox', {name: 'Bereich'}))
+      await user.click(dialog.getByRole('combobox', {name: 'Kontext'}))
       await user.click(await screen.findByRole('option', {name: 'Team'}))
       expect(head()).toHaveTextContent('Team')
     })
@@ -335,10 +399,10 @@ describe('Aufgabenliste', () => {
       expect((await screen.findAllByRole('option')).map(option => option.textContent)).toEqual(own)
       await user.keyboard('{Escape}')
 
-      await user.click(dialog.getByRole('combobox', {name: 'Bereich'}))
+      await user.click(dialog.getByRole('combobox', {name: 'Kontext'}))
       await user.click(await screen.findByRole('option', {name: 'Team'}))
       expect(dialog.getByRole('combobox', {name: 'Ziel'})).toHaveTextContent('Ohne Ziel')
-      expect(dialog.getByText('Geleert, weil sich Bereich geändert hat')).toBeInTheDocument()
+      expect(dialog.getByText('Geleert, weil sich Kontext geändert hat')).toBeInTheDocument()
       await user.click(dialog.getByRole('combobox', {name: 'Ziel'}))
       expect((await screen.findAllByRole('option')).map(option => option.textContent)).toEqual(GOALS.filter(goal => goal.context === 'team').map(goal => goal.label))
     })
@@ -346,7 +410,7 @@ describe('Aufgabenliste', () => {
     it('saves the task once the change of the area has cleared its goal', async () => {
       const user = userEvent.setup()
       const dialog = await openDialog()
-      await user.click(dialog.getByRole('combobox', {name: 'Bereich'}))
+      await user.click(dialog.getByRole('combobox', {name: 'Kontext'}))
       await user.click(await screen.findByRole('option', {name: 'Team'}))
       await user.click(dialog.getByRole('button', {name: 'Speichern'}))
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -375,7 +439,7 @@ describe('Aufgabenliste', () => {
       await user.clear(title)
       await user.type(title, sibling.title)
       await user.click(dialog.getByRole('button', {name: 'Speichern'}))
-      const message = 'In dieser Liste gibt es schon eine Aufgabe mit diesem Titel.'
+      const message = 'In diesem Bucket gibt es schon eine Aufgabe mit diesem Titel.'
       expect(await dialog.findByText(message)).toBeInTheDocument()
       expect(dialog.getByRole('button', {name: `Titel: ${message}`})).toBeInTheDocument()
       expect(dialog.getByRole('textbox', {name: 'Titel'})).toHaveValue(sibling.title)
@@ -398,25 +462,25 @@ describe('Aufgabenliste', () => {
     it('moves the task into another list through the side action, which waits for unsaved changes', async () => {
       const user = userEvent.setup()
       const dialog = await openDialog()
-      const move = () => dialog.getByRole('button', {name: 'In Liste verschieben'})
+      const move = () => dialog.getByRole('button', {name: 'In Bucket verschieben'})
       await user.type(dialog.getByRole('textbox', {name: 'Titel'}), '!')
       expect(move()).toBeDisabled()
       await user.type(dialog.getByRole('textbox', {name: 'Titel'}), '{Backspace}')
       expect(move()).toBeEnabled()
 
       await user.click(move())
-      const input = within(await screen.findByRole('dialog', {name: 'In Liste verschieben'}))
-      await user.click(input.getByRole('combobox', {name: 'Bereich'}))
+      const input = within(await screen.findByRole('dialog', {name: 'In Bucket verschieben'}))
+      await user.click(input.getByRole('combobox', {name: 'Kontext'}))
       await user.click(await screen.findByRole('option', {name: 'Team'}))
-      await user.click(input.getByRole('combobox', {name: 'Liste'}))
+      await user.click(input.getByRole('combobox', {name: 'Bucket'}))
       await user.click(await screen.findByRole('option', {name: 'Weiterbildung'}))
       await user.click(input.getByRole('button', {name: 'Verschieben'}))
-      await waitFor(() => expect(screen.queryByRole('dialog', {name: 'In Liste verschieben'})).toBeNull())
+      await waitFor(() => expect(screen.queryByRole('dialog', {name: 'In Bucket verschieben'})).toBeNull())
 
       // The task dialog stays open on the moved task: its area changed and the goal of the old one went.
       const moved = screen.getByRole('dialog', {name: edited.title})
       expect(moved).toHaveTextContent('Team')
-      expect(within(moved).getByRole('combobox', {name: 'Bereich'})).toHaveTextContent('Team')
+      expect(within(moved).getByRole('combobox', {name: 'Kontext'})).toHaveTextContent('Team')
       expect(within(moved).getByRole('combobox', {name: 'Ziel'})).toHaveTextContent('Ohne Ziel')
     })
   })

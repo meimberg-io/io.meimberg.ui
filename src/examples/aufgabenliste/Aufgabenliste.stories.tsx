@@ -51,7 +51,7 @@ export const Alle: Story = {
 }
 
 // Editing a task in the dialog (ST-04 as a dialog): title, two formatted texts, area and goal, the property row
-// of chips, and "In Liste verschieben" beside cancel and save.
+// of chips, and "In Bucket verschieben" beside cancel and save.
 export const DialogOpen: Story = {
   render: startedWith('dialog', {}, {kind: 'edit', id: 'task-33'}),
 }
@@ -70,7 +70,7 @@ export const DialogWithErrors: Story = {
     // comes as an input event instead.
     fireEvent.input(dialog.getByRole('textbox', {name: 'Titel'}), {target: {value: sibling.title}})
     await userEvent.click(dialog.getByRole('button', {name: 'Speichern'}))
-    const message = 'In dieser Liste gibt es schon eine Aufgabe mit diesem Titel.'
+    const message = 'In diesem Bucket gibt es schon eine Aufgabe mit diesem Titel.'
     await expect(await dialog.findByText(message)).toBeInTheDocument()
     await expect(dialog.getByRole('button', {name: `Titel: ${message}`})).toBeInTheDocument()
   },

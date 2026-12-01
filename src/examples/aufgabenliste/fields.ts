@@ -73,27 +73,29 @@ export const PRIORITY_OPTIONS: FieldOption[] = [
   {value: 'p4', label: 'Niedrig', pressure: 4},
 ]
 
+/** The tags of the tasks; each has the colour of its place in the vocabulary. */
 export const TAG_OPTIONS: FieldOption[] = [
-  {value: 'call', label: 'Anruf'},
-  {value: 'mail', label: 'E-Mail'},
-  {value: 'onsite', label: 'Vor Ort'},
-  {value: 'quick', label: 'Kurz'},
+  {value: 'call', label: 'Anruf', tint: 'sky'},
+  {value: 'mail', label: 'E-Mail', tint: 'violet'},
+  {value: 'onsite', label: 'Vor Ort', tint: 'olive'},
+  {value: 'quick', label: 'Kurz', tint: 'sand'},
 ]
 
 export const taskFields = defineFields<Task>([
   {id: 'title', label: 'Titel', type: 'text', primary: true},
   {id: 'description', label: 'Beschreibung', type: 'richText', sortable: false},
-  contextField<Task>({role: true}),
+  {...contextField<Task>({role: true}), label: 'Kontext'},
   {
     id: 'goal',
     label: 'Ziel',
     type: 'select',
     options: GOALS.map(optionOf),
     // The goals of one area: locked until the area is set, cleared when the area changes (R-27).
+    groupable: false,
     dependsOn: 'context',
     optionsFor: ({context}) => GOALS.filter(goal => goal.context === context).map(optionOf),
   },
-  {id: 'list', label: 'Liste', type: 'select', options: LISTS.map(optionOf)},
+  {id: 'list', label: 'Bucket', type: 'select', options: LISTS.map(optionOf)},
   {id: 'priority', label: 'Priorität', type: 'select', role: 'priority', options: PRIORITY_OPTIONS},
   {
     id: 'due',
@@ -104,9 +106,11 @@ export const taskFields = defineFields<Task>([
     groupBy: 'due',
   },
   {id: 'effort', label: 'Aufwand', type: 'duration', aggregate: 'sum'},
-  {id: 'waiting', label: 'Wartet', type: 'boolean'},
+  {id: 'waiting', label: 'Wartet', type: 'boolean', groupable: false},
+  // Derived, never stored: one toggle in the toolbar. Pressed, "Nur aktuell" leaves out what waits for somebody else.
+  {id: 'current', label: 'Nur aktuell', type: 'boolean', value: task => !task.waiting, filterValues: ['true'], sortable: false, groupable: false, column: false},
   // One toggle in the toolbar: pressed, it shows the finished tasks. Editable, so the circle of a row ticks it off.
-  {id: 'done', label: 'Erledigt', type: 'boolean', role: 'done', editable: true},
+  {id: 'done', label: 'Erledigt', type: 'boolean', role: 'done', editable: true, groupable: false},
   {
     id: 'tags',
     label: 'Tags',

@@ -32,7 +32,7 @@ const PROPERTY_CHIPS: FieldEntry[] = [
   {field: 'effort', placeholder: 'Aufwand'},
   'waiting',
   {field: 'tags', placeholder: 'Tag hinzufügen'},
-  {field: 'list', readOnly: true, placeholder: 'Liste des Bereichs'},
+  {field: 'list', readOnly: true, placeholder: 'Bucket des Kontexts'},
 ]
 
 export interface TaskDialogProps {
@@ -40,7 +40,7 @@ export interface TaskDialogProps {
   task: Task | null
   /** Saves the values; answers like a server action. */
   onSave: (values: TaskValues) => FormSaveResult | Promise<FormSaveResult>
-  /** Runs the side action "In Liste verschieben". */
+  /** Runs the side action "In Bucket verschieben". */
   handlers: TaskHandlers
   onClose: () => void
 }

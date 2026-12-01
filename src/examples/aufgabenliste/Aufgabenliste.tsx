@@ -143,7 +143,7 @@ function AufgabenlistePage({options, dialog: initialDialog}: AufgabenlisteProps)
           <>
             {open.length} offen ·{' '}
             <span className="font-semibold text-pressure-1-text">{count(open, task => dueState(task.due) === 'overdue')} überfällig</span> ·{' '}
-            <span className="font-semibold text-pressure-2-text">{count(open, task => dueState(task.due) === 'today')} heute</span> · alle Bereiche
+            <span className="font-semibold text-pressure-2-text">{count(open, task => dueState(task.due) === 'today')} heute</span> · alle Kontexte
           </>
         }
         actions={pageActions}

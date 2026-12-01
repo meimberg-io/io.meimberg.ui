@@ -26,10 +26,10 @@ interface MoveValues {
 }
 
 const moveFields = defineFields<MoveValues>([
-  contextField<MoveValues>(),
+  {...contextField<MoveValues>(), label: 'Kontext'},
   {
     id: 'list',
-    label: 'Liste',
+    label: 'Bucket',
     type: 'select',
     options: LISTS.map(({value, label}) => ({value, label})),
     dependsOn: 'context',
@@ -39,7 +39,7 @@ const moveFields = defineFields<MoveValues>([
 
 const moveSchema = z.object({
   context: z.enum(CONTEXTS.map(context => context.value) as [ContextId, ...ContextId[]]),
-  list: z.string({error: 'Wähle eine Liste.'}).min(1, 'Wähle eine Liste.'),
+  list: z.string({error: 'Wähle einen Bucket.'}).min(1, 'Wähle einen Bucket.'),
 })
 
 /**
@@ -49,18 +49,18 @@ const moveSchema = z.object({
 export function taskMoveAction(task: Task, handlers: TaskHandlers, blocked?: string): Action {
   return {
     id: 'move',
-    label: 'In Liste verschieben',
+    label: 'In Bucket verschieben',
     icon: FolderInput,
     disabled: blocked,
     input: actionInput<MoveValues, z.output<typeof moveSchema>>({
-      title: 'In Liste verschieben',
-      description: 'Ändert sich der Bereich, verliert die Aufgabe ihr Ziel.',
+      title: 'In Bucket verschieben',
+      description: 'Ändert sich der Kontext, verliert die Aufgabe ihr Ziel.',
       submitLabel: 'Verschieben',
       fields: moveFields,
       schema: moveSchema,
       defaultValues: () => ({context: task.context, list: task.list}),
       submit: ({list}) => {
-        if (list === task.list) return {ok: false, fieldErrors: {list: ['Die Aufgabe steht schon in dieser Liste.']}}
+        if (list === task.list) return {ok: false, fieldErrors: {list: ['Die Aufgabe steht schon in diesem Bucket.']}}
         handlers.move(task, list)
         toast.success(`In „${LISTS.find(entry => entry.value === list)?.label}" verschoben.`)
         return {ok: true}
@@ -72,7 +72,7 @@ export function taskMoveAction(task: Task, handlers: TaskHandlers, blocked?: str
 export function taskPageActions(handlers: TaskHandlers): Action[] {
   return [
     {id: 'create', label: 'Neue Aufgabe', icon: AddIcon, create: true, run: handlers.create},
-    {id: 'refresh', label: 'Aktualisieren', icon: RefreshCw, run: () => void toast.success('Die Listen sind auf dem neuesten Stand.')},
+    {id: 'refresh', label: 'Aktualisieren', icon: RefreshCw, run: () => void toast.success('Die Buckets sind auf dem neuesten Stand.')},
   ]
 }
 
