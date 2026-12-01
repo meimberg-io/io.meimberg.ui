@@ -12,3 +12,4 @@
 - **Schlagwörter neben ihrer Pill:** Die gewählten Werte eines angehefteten Felds mit `input: 'tags'` stehen neben der Pill als entfernbare Schlagwörter, höchstens drei, der Rest als „+n“. Die Pill nennt nur das Feld und zählt nicht mehr; der Sekundärbereich wiederholt sie nicht.
 - **Filter-Menü nur bei Bedarf:** „Filter“ steht nur, solange ein filterbares Feld nicht angeheftet ist.
 - **Hinzufügen in der Form der Nachbarn:** Im Schlagwortbereich einer Karte bleibt das Hinzufügen ein gestricheltes Schlagwort; neben Chips ist es ein Chip.
+- **Abstand zum Einstieg:** Der Einstieg (`intro`, etwa Kennzahl-Kacheln) steht mit 12 px mehr Abstand über Ansichten und Werkzeugleiste, in kompakter Dichte 8 px.

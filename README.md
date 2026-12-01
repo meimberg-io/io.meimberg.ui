@@ -1062,7 +1062,7 @@ Eigene Skalen haben nur Anzeige-Elemente: `Icon` (`xs`–`lg`, 12–20 px), `Ava
 | Zone | Baustein | Props an `ListPage` | Ruhezustand (`R-21`) |
 | --- | --- | --- | --- |
 | Seitenkopf, Banner | `Page` | `title`, `description`, `actions`, `banner` | sichtbar, Banner nur wenn gesetzt |
-| Einstieg | Inhalt der Anwendung, passiv (`R-06`) | `intro` | ausgeblendet, wenn leer |
+| Einstieg | Inhalt der Anwendung, passiv (`R-06`); steht mit 12 px mehr Abstand über Ansichten und Werkzeugleiste, die zusammengehören | `intro` | ausgeblendet, wenn leer |
 | Ansichten, Gruppierung, Anzeige | `ViewTabs` links, rechts die Gruppierung als Segmentgruppe und das Anzeige-Menü als Symbolknopf | `viewTypes`, `displayOptions` für das Anzeige-Menü | die Ansichten ab der zweiten Ansicht; die Gruppierung, solange die Sammlung gruppierbare Felder hat |
 | Werkzeugleiste | `Toolbar`, eine Karte mit Suchfeld und, bei geänderter Ansicht, „Änderungen verwerfen“ und „Speichern“ am Ende; ihr Sekundärbereich trägt die gesetzten Bedingungen (`FilterRow`) | `toolbarActions`, `searchPlaceholder`, `search`, `countIn` | sichtbar; das Suchfeld, solange ein Feld durchsuchbar ist; der Sekundärbereich zu, solange nichts zu zeigen bleibt: keine Bedingung außerhalb der Werkzeugleiste, keine abweichende Sortierung |
 | Inhalt | `CollectionTable`, `CollectionList`, `CollectionTiles` | `content`, `rowActions`, `onRowOpen`, `layout` | sichtbar |

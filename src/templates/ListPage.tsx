@@ -244,8 +244,9 @@ export function ListPage<Row>({
   const listElement = (
     <div data-slot="list-page" data-density={density} className={cn('flex flex-col', compact ? 'gap-3' : 'gap-4', fill && 'md:min-h-0 md:flex-1', detail && 'min-w-0 lg:flex-1')}>
       <ListKeyboard<Row> content={contentRef} toolbarActions={toolbarActions} search={search ?? collection.fields.some(isSearchableField)} />
+      {/* The intro stands apart from the views and the filters below it, which belong together. */}
       {intro != null && intro !== false && (
-        <div data-slot="intro" className="empty:hidden">
+        <div data-slot="intro" className={cn('empty:hidden', compact ? 'mb-2' : 'mb-3')}>
           {intro}
         </div>
       )}

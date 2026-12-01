@@ -144,6 +144,8 @@ describe('ListPage', () => {
       setup({intro: <Nothing />})
       expect(slot('intro')).toBeEmptyDOMElement()
       expect(slot('intro')!.className).toContain('empty:hidden')
+      // Apart from the views and filters below it: more room than between the zones that belong together.
+      expect(slot('intro')).toHaveClass('mb-3')
     })
 
     it('keeps the aside closed until it is opened and names it', async () => {
