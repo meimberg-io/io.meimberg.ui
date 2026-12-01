@@ -119,6 +119,31 @@ describe('SegmentedControl', () => {
     expect(container.querySelectorAll('svg')).toHaveLength(2)
   })
 
+  it('shows a number as a Count after the label, and reads it with what it counts', () => {
+    render(
+      <SegmentedControl
+        size="xs"
+        value="a"
+        options={[
+          {value: 'a', label: 'Open', count: 23, countLabel: '23 rows'},
+          {value: 'b', label: 'Done', count: 4},
+        ]}
+        onChange={() => {}}
+      />,
+    )
+    const open = screen.getByRole('radio', {name: 'Open, 23 rows'})
+    expect(open.querySelector('[data-slot="count"]')).toHaveTextContent('23')
+    expect(open.querySelector('[data-slot="count"]')).toHaveAttribute('aria-hidden', 'true')
+    // Without a text for it the number is read as it stands.
+    expect(screen.getByRole('radio', {name: /^Done/})).toHaveTextContent('Done4')
+  })
+
+  it('gives the 28 px group the height and the look of the views above a list', () => {
+    render(<SegmentedControl size="xs" value="a" options={OPTIONS} onChange={() => {}} />)
+    expect(screen.getByRole('radiogroup')).toHaveClass('h-7', 'bg-surface-2', 'p-0.5')
+    expect(screen.getByRole('radiogroup').querySelector('[data-slot="thumb"]')).toHaveClass('bg-card')
+  })
+
   it('merges className', () => {
     render(<SegmentedControl value="a" options={OPTIONS} onChange={() => {}} className="w-64" />)
     expect(screen.getByRole('radiogroup').className).toContain('w-64')

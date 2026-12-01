@@ -280,16 +280,29 @@ describe('ViewTabs', () => {
     })
   })
 
+  describe('look', () => {
+    it('is a segment group at 28 px: a grey track, the active tab white with a light shadow, a number as a Count', () => {
+      const {container} = renderZone(<ViewTabs />, {viewCounts: true})
+      const list = container.querySelector<HTMLElement>('[role="tablist"]')!
+      expect(list).toHaveClass('h-7', 'bg-surface-2', 'p-0.5')
+      expect(container.querySelector('[data-slot="view-tabs"]')).not.toHaveClass('border-b')
+      const active = container.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')!
+      expect(active).toHaveClass('aria-selected:bg-card', 'aria-selected:shadow-[var(--elev-card)]')
+      expect(active.querySelector('[data-slot="count"]')).not.toBeNull()
+    })
+  })
+
   describe('density', () => {
-    it('follows the density of the state of the collection', () => {
+    it('follows the density of the state of the collection in its spacing, while the tabs keep the height of a segment group', () => {
       const {container, collection} = renderZone(<ViewTabs />)
       const bar = () => container.querySelector<HTMLElement>('[data-slot="view-tabs"]')!
       expect(bar()).toHaveAttribute('data-density', 'comfortable')
-      expect(tab('Open')).toHaveClass('h-9')
+      expect(bar()).toHaveClass('gap-3')
+      expect(tab('Open')).toHaveClass('h-6')
       act(() => collection().setDensity('compact'))
       expect(bar()).toHaveAttribute('data-density', 'compact')
-      expect(tab('Open')).toHaveClass('h-8')
-      expect(tab('Open')).not.toHaveClass('h-9')
+      expect(bar()).toHaveClass('gap-2')
+      expect(tab('Open')).toHaveClass('h-6')
     })
   })
 

@@ -1,7 +1,9 @@
 'use client'
 
 // The view bar of a list page (R-07, R-08, R-21): the views of the collection
-// as tabs. Selecting a tab activates the view. While the state deviates from
+// as tabs in a segment group (E-12): a grey track at 28 px, the active tab
+// white with a light shadow, as the grouping beside it. Selecting a tab
+// activates the view. While the state deviates from
 // the active view, its tab is marked and a group of actions offers "Reset",
 // "Save" (a view of the user) and "Save as…". The active tab of a view of the
 // user opens a menu with "Rename" and "Delete"; shipped views are readonly and
@@ -25,6 +27,7 @@ import {useCollectionContext} from '../hooks/collection-context'
 import type {Collection} from '../hooks/use-collection'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {defaultViewTabsLabels, fillLabel, type ViewTabsLabels} from '../internal/collection/labels'
+import {SEGMENT_TRACK_XS, SEGMENT_XS, SEGMENT_XS_ON} from '../internal/segment-form'
 import {useOverflow} from '../internal/collection/use-overflow'
 import {cn} from '../lib/cn'
 import type {CollectionView} from '../lib/collection'
@@ -65,8 +68,11 @@ export function ViewTabs({className, labels}: ViewTabsProps) {
   return <ViewTabsBar collection={collection} className={className} labels={labels} />
 }
 
-const TAB_CLASS =
-  'relative -mb-px inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 border-transparent px-3 body-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-selected:border-primary aria-selected:text-foreground'
+const TAB_CLASS = cn(
+  'relative inline-flex h-6 shrink-0 cursor-pointer items-center border-0 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+  SEGMENT_XS,
+  SEGMENT_XS_ON,
+)
 
 interface ViewTabsBarProps extends ViewTabsProps {
   collection: Collection<unknown>
@@ -117,10 +123,10 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
   const hasMenu = (view: CollectionView) => canEdit(view) || collection.setUserDefaultView !== undefined
 
   return (
-    <div data-slot="view-tabs" data-density={collection.state.density} className={cn('flex items-center border-b border-border', compact ? 'gap-2' : 'gap-3', className)}>
+    <div data-slot="view-tabs" data-density={collection.state.density} className={cn('flex min-w-0 items-center', compact ? 'gap-2' : 'gap-3', className)}>
       <div ref={containerRef} className="flex min-w-0 flex-1 items-center gap-1">
         {views.length > 0 && (
-          <div role="tablist" aria-label={l.tabs} data-overflow-list className="flex min-w-0 items-center gap-1 overflow-hidden">
+          <div role="tablist" aria-label={l.tabs} data-overflow-list className={cn('flex min-w-0 items-center gap-0.5 overflow-hidden', SEGMENT_TRACK_XS)}>
             {views.map((view, index) => {
               if (visible !== null && !visible.includes(index)) return null
               const active = index === activeIndex
@@ -132,7 +138,7 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
                 'data-overflow-item': index,
                 'data-view': view.id,
                 'data-readonly': view.readonly ? true : undefined,
-                className: cn(TAB_CLASS, compact ? 'h-8' : 'h-9'),
+                className: TAB_CLASS,
               }
               const count = countOf(view)
               const content = (
@@ -271,41 +277,41 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-      </div>
 
-      {dirty && (
-        <div role="group" aria-label={l.actions} data-slot="view-actions" className="flex shrink-0 items-center gap-1">
-          <Button variant="ghost" size="xs" onClick={collection.resetToView}>
-            {l.reset}
-          </Button>
-          {collection.saveView && activeView !== null && !activeView.readonly && (
-            <Button variant="outline" size="xs" onClick={collection.saveView}>
-              {l.save}
+        {dirty && (
+          <div role="group" aria-label={l.actions} data-slot="view-actions" data-overflow-keep className="ml-1 flex shrink-0 items-center gap-1">
+            <Button variant="ghost" size="xs" onClick={collection.resetToView}>
+              {l.reset}
             </Button>
-          )}
-          {collection.saveViewAs && (
-            <Popover open={savingAs} onOpenChange={setSavingAs}>
-              <PopoverTrigger asChild>
-                <Button variant="outline" size="xs">
-                  {l.saveAs}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" aria-label={l.saveAs} className="w-72 p-3">
-                <ViewNameForm
-                  initial=""
-                  submitLabel={l.create}
-                  labels={l}
-                  onCancel={() => setSavingAs(false)}
-                  onSubmit={name => {
-                    collection.saveViewAs?.(name)
-                    setSavingAs(false)
-                  }}
-                />
-              </PopoverContent>
-            </Popover>
-          )}
-        </div>
-      )}
+            {collection.saveView && activeView !== null && !activeView.readonly && (
+              <Button variant="outline" size="xs" onClick={collection.saveView}>
+                {l.save}
+              </Button>
+            )}
+            {collection.saveViewAs && (
+              <Popover open={savingAs} onOpenChange={setSavingAs}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" size="xs">
+                    {l.saveAs}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" aria-label={l.saveAs} className="w-72 p-3">
+                  <ViewNameForm
+                    initial=""
+                    submitLabel={l.create}
+                    labels={l}
+                    onCancel={() => setSavingAs(false)}
+                    onSubmit={name => {
+                      collection.saveViewAs?.(name)
+                      setSavingAs(false)
+                    }}
+                  />
+                </PopoverContent>
+              </Popover>
+            )}
+          </div>
+        )}
+      </div>
 
       <Popover
         open={renaming !== null}

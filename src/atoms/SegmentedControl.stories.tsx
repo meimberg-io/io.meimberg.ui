@@ -93,3 +93,33 @@ export const WithoutValue: Story = {
     return <Empty />
   },
 }
+
+/** An option may carry a number, shown as a `Count` after its label: the views of a list with the rows behind them. */
+export const WithCounts: Story = {
+  render: () => (
+    <Demo
+      size="xs"
+      initial="current"
+      options={[
+        {value: 'current', label: 'Current', count: 23, countLabel: '23 rows'},
+        {value: 'today', label: 'Today', count: 15, countLabel: '15 rows'},
+        {value: 'waiting', label: 'Waiting', count: 4, countLabel: '4 rows'},
+        {value: 'all', label: 'All', count: 50, countLabel: '50 rows'},
+      ]}
+    />
+  ),
+}
+
+/** The grouping above a list: an icon and a label per option; below `md` a list may show the icons only. */
+export const GroupingWithIcons: Story = {
+  render: () => (
+    <Demo
+      size="xs"
+      initial="flat"
+      options={[
+        {value: 'flat', label: 'Flat', icon: List},
+        {value: 'context', label: 'By context', icon: LayoutGrid},
+      ]}
+    />
+  ),
+}

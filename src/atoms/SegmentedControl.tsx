@@ -10,12 +10,16 @@
 // (`auto-cols-fr`), damit der Thumb über `--seg-count`/`--seg-index` per
 // calc() positioniert werden kann — ohne JS-Maße.
 //
+// An option may carry a `count`, shown as a `Count` after its label.
+//
 // `value: null` chooses nothing: no thumb stands, the first segment holds the
 // tab stop and an arrow key chooses the first or the last segment.
 
 import {useRef, type CSSProperties, type KeyboardEvent, type ReactNode} from 'react'
+import {SEGMENT_THUMB, SEGMENT_TRACK_XS, SEGMENT_XS} from '../internal/segment-form'
 import {cn} from '../lib/cn'
 import {CONTROL_SIZE, type IconComponent} from '../lib/variants'
+import {Count} from '../particles/Count'
 import {Icon} from '../particles/Icon'
 
 export type SegmentedControlSize = 'xs' | 'sm' | 'lg'
@@ -28,6 +32,10 @@ export interface SegmentedControlOption<T extends string> {
   icon?: IconComponent
   /** Accessible Name (und Tooltip bei Icon-only). */
   ariaLabel?: string
+  /** A number after the label, as a `Count`, e.g. the rows behind a view. */
+  count?: number
+  /** What the number counts, read after the label ("12 rows"); the number itself is then silent. Without it the number is read as it stands. */
+  countLabel?: string
 }
 
 export interface SegmentedControlProps<T extends string> {
@@ -59,9 +67,9 @@ const SIZE_CLASS: Record<SegmentedControlSize, {root: string; thumb: string; seg
     segment: 'gap-1.5 rounded-[5px] px-2 body-sm',
   },
   xs: {
-    root: cn('inline-grid', CONTROL_SIZE.xs.height, 'rounded-md p-0.5'),
+    root: cn('inline-grid', SEGMENT_TRACK_XS),
     thumb: 'inset-y-0.5 left-0.5 w-[calc((100%-4px)/var(--seg-count))] rounded-[4px]',
-    segment: 'gap-1 rounded-[4px] px-2 caption',
+    segment: SEGMENT_XS,
   },
 }
 
@@ -125,7 +133,8 @@ export function SegmentedControl<T extends string>({
         hidden={selected < 0}
         data-slot="thumb"
         className={cn(
-          'absolute translate-x-[calc(var(--seg-index)*100%)] bg-card shadow-[var(--elev-card)] motion-move',
+          'absolute translate-x-[calc(var(--seg-index)*100%)] motion-move',
+          SEGMENT_THUMB,
           s.thumb,
         )}
       />
@@ -152,6 +161,12 @@ export function SegmentedControl<T extends string>({
           >
             {opt.icon && <Icon icon={opt.icon} size={CONTROL_SIZE[size].icon} />}
             {opt.label != null && <span>{opt.label}</span>}
+            {opt.count !== undefined && (
+              <>
+                <Count value={opt.count} aria-hidden={opt.countLabel === undefined ? undefined : true} />
+                {opt.countLabel !== undefined && <span className="sr-only">, {opt.countLabel}</span>}
+              </>
+            )}
           </button>
         )
       })}
