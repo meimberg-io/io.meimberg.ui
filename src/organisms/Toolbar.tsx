@@ -3,11 +3,11 @@
 // The toolbar of a list page (R-01, R-02, R-03, E-12): a card with one row and,
 // at its foot, a secondary area. The row holds four groups in fixed order.
 //
-//   filters → filter menu → display → [end: search → actions]
+//   filters → filter menu → display → [end: search → view actions → actions]
 //
 // The filter group shows the quick filters the active view pins (its
 // `pinnedFilters`, else those of the collection's defaults), then the filter
-// menu. A quick filter offers no choice of operator; the operators stand in
+// menu, which stands only while a filterable field is not pinned. A quick filter offers no choice of operator; the operators stand in
 // the filter menu. Every quick filter takes one form, whether pill, chip or
 // toggle: one height, radius and type. The quick filters keep to one row,
 // always: what does not fit there moves, from the end, into one menu "More
@@ -29,18 +29,20 @@
 // reachable through the filter menu.
 //
 // The display menu is an icon button, unless `display` is false (on a list
-// page it stands beside the grouping). The search is a magnifier at the end of
-// the row (`aria-expanded`, pressed while open): it opens the search field in
-// the secondary area, right-aligned at the card's edge, with the focus in it.
-// The field stays open while it has a value or the focus; Escape in an empty
-// field closes it and returns the focus to the magnifier. The shortcut for the
-// search opens and focuses it.
+// page it stands beside the grouping). The search is a field in the row, after
+// a hairline, that takes the room the other groups leave, at least
+// `SEARCH_MIN_WIDTH`. Short of room it gives way to a magnifier before a
+// quick filter moves into "More filters"; the magnifier opens the field with
+// the focus in it, and the filters give way to the field then. The field opened
+// so stays while it has the focus or a term; Escape in it empty closes it and
+// hands the focus back to the magnifier. While the state deviates from the active view, the
+// changes to it follow after a second hairline: "Discard changes" and "Save"
+// (`ViewActions`).
 //
-// The secondary area (`CardSecondary`) holds what is set: the conditions that
-// no pinned control shows, as chips with a cross, the values of a pinned field
-// of tags as removable tags, a sorting that deviates from the view's, and
-// "Clear all" (the content of `FilterRow`, which then stands no more on its
-// own). It is open while it holds something or the search is open, and
+// The secondary area (`CardSecondary`) holds what is set and no control of the
+// row shows: the conditions as chips with a cross, a sorting that deviates
+// from the view's, and "Clear all" (the content of `FilterRow`, which then
+// stands no more on its own). It is open while it holds something, and
 // animates open and closed.
 //
 // The toolbar fits its own width, not the window's: when the groups of the
@@ -63,13 +65,10 @@
 // width: it renders both forms and CSS shows the one that fits
 // (`useScreenForm`).
 //
-// While the collection is filtered to one context (a field with `role:
-// 'context'` holding one value), the card's edge takes the colour of its tile.
-//
 // Padding and gaps follow the density of the collection's state; the controls
 // keep their size.
 
-import {useCallback, useLayoutEffect, useRef, useState, type ReactNode} from 'react'
+import {useCallback, useLayoutEffect, useRef, useState} from 'react'
 import {Button} from '../atoms/Button'
 import {IconButton} from '../atoms/IconButton'
 import {SearchInput} from '../atoms/SearchInput'
@@ -84,17 +83,15 @@ import {isFilterOffered} from '../internal/collection/filter-when'
 import {filterableFields} from '../internal/collection/filters'
 import {defaultFilterMenuLabels, defaultToolbarLabels, fillLabel, type ToolbarLabels} from '../internal/collection/labels'
 import {InToolbar, useReportConditionsInToolbar, useReportShownFilterFields} from '../internal/collection/shown-filters'
-import {CHIP_ACTION, CHIP_CHEVRON, CHIP_FORM, CHIP_OFF, CHIP_ON} from '../internal/chip-form'
+import {CHIP_ACTION, CHIP_CHEVRON, CHIP_FORM, CHIP_FORM_QUIET, CHIP_ON} from '../internal/chip-form'
+import {QuietChipsContext, useChipOff, useQuietChips} from '../internal/chip-surface'
 import {useOverflow} from '../internal/collection/use-overflow'
+import {ViewActions} from '../internal/collection/ViewActions'
 import {NARROW_FORM_CLASS, WIDE_FORM_CLASS, useScreenForm} from '../internal/screen-form'
 import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
 import type {CollectionDensity, QuickFilterGroup} from '../lib/collection'
-import {findFieldOption} from '../lib/field-format'
-import {fieldRoleOf, filterPresentationOf, isSearchableField, type FieldDefinition} from '../lib/fields'
-import {CONTEXT_TINT_ROLE, type ContextTint} from '../lib/visual-language'
-import {contextMarkOf} from '../internal/role-value'
-import {referencesInRows} from '../internal/collection/filters'
+import {filterPresentationOf, isSearchableField} from '../lib/fields'
 import {formatNumber} from '../lib/format'
 import {ActionButton, type ActionLinkComponent} from '../atoms/ActionButton'
 import {ActionMenu} from '../atoms/ActionMenu'
@@ -111,12 +108,22 @@ import {FilterControl, FilterMenu} from '../molecules/FilterMenu'
 export type {ToolbarLabels}
 
 const SEARCH_DEBOUNCE = 250
+/** The least width of the search field in the row; it grows into the room the other groups leave. */
+const SEARCH_MIN_WIDTH = 160
 const FRAME_CLASS = 'transition-colors'
 /** A group beside the filters is as high as their row and centres its controls in it. */
 const FIRST_ROW_CLASS = 'flex h-7 shrink-0 items-center pointer-coarse:h-tap'
 /** The row of the toolbar: always one row, whatever the density. */
 const ROW_CLASS = 'flex items-center'
 const FRAME_DENSITY: Record<CollectionDensity, string> = {comfortable: 'gap-x-3 p-3', compact: 'gap-x-2 p-2'}
+/**
+ * The row of the wide form: cells at the card's full height. The filters keep the padding at the left; the cells of the
+ * end (search, the changes to the view, actions) stand between hairlines that run from edge to edge.
+ */
+const WIDE_ROW_DENSITY: Record<CollectionDensity, string> = {comfortable: 'min-h-12 gap-x-3 pl-3', compact: 'min-h-10 gap-x-2 pl-2'}
+const WIDE_ROW_END: Record<CollectionDensity, string> = {comfortable: 'pr-3', compact: 'pr-2'}
+/** A cell of the end of the wide row: the card's full height, a hairline before it. */
+const END_CELL = 'flex shrink-0 items-center border-l border-border'
 /** Between the controls of a group of quick filters. */
 const GROUP_GAP = 'gap-[5px]'
 
@@ -161,14 +168,40 @@ function searchName(ariaLabel: string | undefined, ariaLabelledBy: string | unde
 interface WideFit {
   iconOnly: boolean
   buttons: number
+  /** The search stands as a field; else as a magnifier that opens the field. */
+  searchField: boolean
 }
 
-/** The forms of the wide toolbar from the widest on; the narrow form comes after the last. */
-function wideFitsOf(direct: readonly Action[]): WideFit[] {
-  const fits: WideFit[] = [{iconOnly: false, buttons: direct.length}]
-  if (direct.some(action => action.icon !== undefined && action.iconOnly !== true)) fits.push({iconOnly: true, buttons: direct.length})
-  for (let buttons = direct.length - 1; buttons >= 0; buttons -= 1) fits.push({iconOnly: true, buttons})
+/**
+ * The forms of the wide toolbar from the widest on; the narrow form comes after the last. The labels of the actions
+ * give way first, then the search field to its magnifier, then the buttons one by one.
+ */
+function wideFitsOf(direct: readonly Action[], search: boolean): WideFit[] {
+  const iconable = direct.some(action => action.icon !== undefined && action.iconOnly !== true)
+  const fits: WideFit[] = [{iconOnly: false, buttons: direct.length, searchField: search}]
+  if (iconable) fits.push({iconOnly: true, buttons: direct.length, searchField: search})
+  if (search) fits.push({iconOnly: iconable, buttons: direct.length, searchField: false})
+  for (let buttons = direct.length - 1; buttons >= 0; buttons -= 1) fits.push({iconOnly: true, buttons, searchField: false})
   return fits
+}
+
+/**
+ * How many forms from the first give way before a pinned filter moves into "More filters": those that show the labels
+ * of the actions or the search field while a later form shows the same buttons without them.
+ */
+function roomyFormsOf(fits: readonly WideFit[], direct: readonly Action[]): number {
+  const iconable = direct.some(action => action.icon !== undefined && action.iconOnly !== true)
+  const plain = fits.findIndex(fit => fit.buttons === direct.length && !fit.searchField && (fit.iconOnly || !iconable))
+  return Math.max(0, plain)
+}
+
+/** The width a group of the row needs: what it takes, with a part that grows into free room (`data-least-width`) at its least. */
+function groupWidth(group: HTMLElement): number {
+  let width = group.getBoundingClientRect().width
+  for (const growing of group.querySelectorAll<HTMLElement>('[data-least-width]')) {
+    width += Number(growing.dataset.leastWidth) - growing.getBoundingClientRect().width
+  }
+  return width
 }
 
 /** Width the groups of the first row take side by side, without the pinned filters, which give way. */
@@ -178,7 +211,7 @@ function firstRowWidth(frame: HTMLElement): number {
   let width = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
   const groups = [...frame.children].filter(child => child instanceof HTMLElement)
   for (const group of groups) {
-    if (group.dataset.slot !== 'filters') width += group.getBoundingClientRect().width
+    if (group.dataset.slot !== 'filters') width += groupWidth(group)
   }
   return width + gap * Math.max(0, groups.length - 1)
 }
@@ -195,7 +228,8 @@ const FIT_TOLERANCE = 0.5
  * filter menu does not fit either: the widest room at which that was seen is kept, and a labelled form is taken again
  * only in more room. Fewer filters fit in less room, so that room is a bound for every narrower width.
  */
-function useToolbarFit(forms: number, labelledForms: number, signature: string) {
+function useToolbarFit(fits: readonly WideFit[], labelledForms: number, signature: string, searchOpen: boolean) {
+  const forms = fits.length
   const [frame, setFrame] = useState<HTMLDivElement | null>(null)
   const [form, setForm] = useState(0)
   const cache = useRef({signature, widths: new Map<number, number>(), crowded: 0})
@@ -218,7 +252,9 @@ function useToolbarFit(forms: number, labelledForms: number, signature: string) 
     if (form < labelledForms && hiddenFilters.current > 0) cache.current.crowded = Math.max(cache.current.crowded, room)
     let next = forms
     for (let index = 0; index < forms; index += 1) {
-      if (index < labelledForms && room <= cache.current.crowded) continue
+      // An open search keeps its field: the filters give way to it instead.
+      if (searchOpen && !fits[index]!.searchField) continue
+      if (!searchOpen && index < labelledForms && room <= cache.current.crowded) continue
       const width = widths.get(index)
       if (width === undefined || width <= room + FIT_TOLERANCE) {
         next = index
@@ -226,7 +262,7 @@ function useToolbarFit(forms: number, labelledForms: number, signature: string) 
       }
     }
     setForm(current => (current === next ? current : next))
-  }, [frame, form, forms, labelledForms, signature])
+  }, [frame, form, forms, fits, labelledForms, signature, searchOpen])
 
   // Every render may change a width, such as the count on the filter menu.
   useLayoutEffect(() => {
@@ -260,7 +296,10 @@ export function Toolbar(given: ToolbarProps) {
   const {aside} = useListPageContext()
   const shown = visibleActions(props.actions)
   const direct = shown.slice(0, Math.max(0, props.maxActions ?? 2))
-  const fits = wideFitsOf(direct)
+  // The search opened by its magnifier, or holding a term, stands as a field.
+  const [searchAsked, setSearchAsked] = useState(false)
+  const searchOpen = props.search && (searchAsked || collection.state.search !== '')
+  const fits = wideFitsOf(direct, props.search)
   const signature = [
     shown.map(action => `${action.id}:${action.label}:${action.icon === undefined ? '' : 'icon'}:${action.iconOnly === true ? 'only' : ''}:${action.count ?? ''}`).join(','),
     direct.length,
@@ -272,12 +311,13 @@ export function Toolbar(given: ToolbarProps) {
     props.search === false ? 'no-search' : 'search',
     props.searchPlaceholder ?? '',
     props.showCount === true ? `${collection.total}/${collection.allRows.length}` : '',
+    collection.dirty ? 'dirty' : '',
     aside === undefined ? '' : aside.title,
     JSON.stringify(props.labels ?? {}),
   ].join('\n')
   // Only labels give way to the filters: the form with labels counts when the next one shows the same buttons as icons.
-  const labelledForms = fits[1]?.iconOnly === true && fits[1].buttons === fits[0]!.buttons ? 1 : 0
-  const fit = useToolbarFit(fits.length, labelledForms, signature)
+  const labelledForms = roomyFormsOf(fits, direct)
+  const fit = useToolbarFit(fits, labelledForms, `${signature}\n${searchOpen}`, searchOpen)
   // While both forms stand (server, hydration), CSS shows the one for the width.
   const both = screenForm === 'both'
   const wideProps = both ? {...props, className: cn(props.className, WIDE_FORM_CLASS)} : props
@@ -289,7 +329,7 @@ export function Toolbar(given: ToolbarProps) {
         (fit.form === fits.length ? (
           <NarrowToolbar {...wideProps} frameRef={fit.ref} />
         ) : (
-          <WideToolbar {...wideProps} fit={fits[fit.form]!} frameRef={fit.ref} onHiddenFilters={fit.reportHiddenFilters} />
+          <WideToolbar {...wideProps} fit={fits[fit.form]!} frameRef={fit.ref} onHiddenFilters={fit.reportHiddenFilters} searchAsked={searchAsked} onSearchAsked={setSearchAsked} />
         ))}
     </>
   )
@@ -329,32 +369,6 @@ function quickFilterUnits(pinned: readonly string[], groups: readonly QuickFilte
 /** A hairline stands between a group and its neighbours. */
 function separatesFrom(units: readonly QuickFilterUnit[], index: number): boolean {
   return index > 0 && (units[index]!.label !== undefined || units[index - 1]!.label !== undefined)
-}
-
-/** The tint of the one context the collection is filtered to; `undefined` while none or several are. */
-function filteredContextTint<Row>(collection: Collection<Row>): ContextTint | undefined {
-  for (const field of collection.fields) {
-    if (fieldRoleOf(field) !== 'context') continue
-    const conditions = collection.state.filters.filter(condition => condition.field === field.id)
-    const only = conditions.length === 1 ? conditions[0]! : undefined
-    if (only === undefined || only.operator !== 'in' || only.values.length !== 1) continue
-    const tint = contextTintOf(field, only.values[0]!, collection.allRows)
-    if (tint !== undefined) return tint
-  }
-  return undefined
-}
-
-function contextTintOf<Row>(field: FieldDefinition<Row>, value: string, rows: readonly Row[]): ContextTint | undefined {
-  if (field.type === 'select') return contextMarkOf(field, findFieldOption(field, value))?.tint
-  if (field.type !== 'reference') return undefined
-  const reference = (field.options ?? []).find(candidate => candidate.id === value) ?? referencesInRows(field, rows).find(candidate => candidate.id === value)
-  return contextMarkOf(field, reference)?.tint
-}
-
-/** The frame's edge while the collection is filtered to one context: the context's tint on the card's edge. */
-function useFrameTint(): string | undefined {
-  const tint = filteredContextTint(useCollectionContext())
-  return tint === undefined ? undefined : cn(CONTEXT_TINT_ROLE[tint], 'edge-tinted')
 }
 
 /** The number of matches: "12 results", or "12 of 60" while filters or the search reduce the rows. */
@@ -400,7 +414,9 @@ function WideToolbar({
   onHiddenFilters,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
-}: ToolbarProps & FrameProps & {fit: WideFit; onHiddenFilters: (count: number) => void}) {
+  searchAsked,
+  onSearchAsked,
+}: ToolbarProps & FrameProps & {fit: WideFit; onHiddenFilters: (count: number) => void; searchAsked: boolean; onSearchAsked: (asked: boolean) => void}) {
   const collection = useCollectionContext()
   const l = useLabels('toolbar', defaultToolbarLabels, labels)
   const {density} = collection.state
@@ -408,60 +424,60 @@ function WideToolbar({
   const pinned = offeredPinned(collection)
   const units = quickFilterUnits(pinned, collection.quickFilterGroups)
   const presentation = (fieldId: string) => filterPresentationOf(filterable.get(fieldId)!)
-  const frameTint = useFrameTint()
   const grouped = units.some(unit => unit.label !== undefined)
-  const [card, setCard] = useState<HTMLDivElement | null>(null)
-  const [toggleButton, setToggleButton] = useState<HTMLButtonElement | null>(null)
-  // The search field is open while it was asked for and has the focus or a value. A field opened by asking takes the
-  // focus as it mounts; one open for a value in the address does not.
-  const [asked, setAsked] = useState(false)
-  const searchOpen = search && (asked || collection.state.search !== '')
-  const toggleSearch = () => {
-    if (!searchOpen) {
-      setAsked(true)
-      return
-    }
-    if (collection.state.search !== '') {
-      card?.querySelector<HTMLInputElement>('[data-slot="search"] input')?.focus()
-      return
-    }
-    setAsked(false)
-    toggleButton?.focus()
-  }
-  const searchField = searchOpen ? (
+  const offersMenu = filterableFields(collection.fields).some(field => !pinned.includes(field.id))
+  const {aside} = useListPageContext()
+  const hasEnd = search || showCount || visibleActions(actions).length > 0 || aside !== undefined || collection.dirty
+  // Closing the field opened by the magnifier hands the focus back to the magnifier once it stands again.
+  const returnFocus = useRef(false)
+  const toggleRef = useCallback((toggle: HTMLButtonElement | null) => {
+    if (toggle === null || !returnFocus.current) return
+    returnFocus.current = false
+    toggle.focus()
+  }, [])
+  const searchField = !search ? undefined : fit.searchField ? (
     <div
       role="search"
       {...searchName(ariaLabel, ariaLabelledBy)}
       data-slot="search"
-      onFocus={() => setAsked(true)}
+      data-least-width={SEARCH_MIN_WIDTH}
+      className="flex min-w-0 flex-1 items-center border-l border-border px-1.5"
+      style={{minWidth: SEARCH_MIN_WIDTH}}
       onBlur={event => {
         const next = event.relatedTarget
         if (next instanceof Node && event.currentTarget.contains(next)) return
-        if (event.currentTarget.querySelector('input')?.value === '') setAsked(false)
+        if (event.currentTarget.querySelector('input')?.value === '') onSearchAsked(false)
       }}
       onKeyDown={event => {
-        if (event.key !== 'Escape' || event.currentTarget.querySelector('input')?.value !== '') return
+        if (event.key !== 'Escape' || !searchAsked || event.currentTarget.querySelector('input')?.value !== '') return
         event.preventDefault()
         event.stopPropagation()
-        setAsked(false)
-        toggleButton?.focus()
+        returnFocus.current = true
+        onSearchAsked(false)
       }}
     >
-      <SearchInput size="xs" bordered autoFocus={asked} className="md:w-64" value={collection.state.search} onChange={collection.setSearch} debounceMs={SEARCH_DEBOUNCE} placeholder={searchPlaceholder} />
+      {/* The input brings no width of its own: the field is as wide as its room, never below its least width. */}
+      <SearchInput size="xs" className="w-full md:w-full [&_input]:w-0" autoFocus={searchAsked} value={collection.state.search} onChange={collection.setSearch} debounceMs={SEARCH_DEBOUNCE} placeholder={searchPlaceholder} />
     </div>
-  ) : undefined
+  ) : (
+    <span className={cn(END_CELL, 'px-2')}>
+      <IconButton ref={toggleRef} variant="quiet" size="xs" data-slot="search-toggle" aria-label={l.search} title={l.search} onClick={() => onSearchAsked(true)}>
+        <Search aria-hidden />
+      </IconButton>
+    </span>
+  )
 
   // What the row of quick filters may take: the inner width of the toolbar without the other groups.
   const {containerRef, visible, hidden} = useOverflow<HTMLDivElement>({
     count: units.length,
-    signature: `${units.map(unit => `${unit.key}:${unit.fields.join(',')}`).join('\n')}\n${JSON.stringify(collection.state.filters)}\n${density}\n${collection.total}\n${fit.iconOnly}:${fit.buttons}`,
+    signature: `${units.map(unit => `${unit.key}:${unit.fields.join(',')}`).join('\n')}\n${JSON.stringify(collection.state.filters)}\n${density}\n${collection.total}\n${fit.iconOnly}:${fit.buttons}:${fit.searchField}`,
     available: row => {
       const style = getComputedStyle(row)
       const rowGap = parseFloat(style.columnGap) || 0
       let width = row.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0)
       for (const group of row.children) {
         if (!(group instanceof HTMLElement) || group.dataset.slot === 'filters') continue
-        width -= group.getBoundingClientRect().width + rowGap
+        width -= groupWidth(group) + rowGap
       }
       // A row that is laid out but has no room left hides every quick filter; zero or less would read as "not laid out".
       return row.clientWidth > 0 ? Math.max(1, width) : width
@@ -484,7 +500,6 @@ function WideToolbar({
   const shown = visibleActions(actions)
   const direct = shown.slice(0, fit.buttons)
   const rest = shown.slice(direct.length)
-  const {aside} = useListPageContext()
   const setFrame = useCallback(
     (frame: HTMLDivElement | null) => {
       containerRef.current = frame
@@ -494,101 +509,95 @@ function WideToolbar({
   )
 
   return (
-    <Card ref={setCard} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, frameTint, className)}>
+    <Card data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, className)}>
       <InToolbar>
-        <div ref={setFrame} data-slot="toolbar-row" className={cn(ROW_CLASS, FRAME_DENSITY[density])}>
-          {pinned.length > 0 && (
-            <div
-              role="group"
-              aria-label={l.filters}
-              data-slot="filters"
-              data-overflow-list
-              // Grouped, the gap is wider than inside a group: its middle holds the hairline.
-              className={cn('flex min-w-0 items-center', grouped ? 'gap-x-4' : GROUP_GAP)}
-            >
-              {units.map((unit, index) =>
-                visible === null || visible.includes(index) ? (
-                  <span
-                    key={unit.key}
-                    data-overflow-item={index}
-                    data-overflow-whole={unit.label !== undefined || undefined}
-                    className="group/unit relative inline-flex shrink-0 items-center"
-                  >
-                    {separatesFrom(units, index) && (
-                      <span
-                        aria-hidden
-                        data-slot="quick-filter-separator"
-                        // In the middle of the gap before the unit, outside the flow.
-                        className="absolute top-1/2 -left-2 h-5.5 w-px -translate-x-1/2 -translate-y-1/2 bg-border"
-                      />
-                    )}
-                    <QuickFilterUnitView unit={unit} presentation={presentation} />
+        <QuietChipsContext.Provider value>
+          <div ref={setFrame} data-slot="toolbar-row" className={cn(ROW_CLASS, WIDE_ROW_DENSITY[density], !hasEnd && WIDE_ROW_END[density])}>
+            {pinned.length > 0 && (
+              <div
+                role="group"
+                aria-label={l.filters}
+                data-slot="filters"
+                data-overflow-list
+                // Grouped, the gap is wider than inside a group: its middle holds the hairline.
+                className={cn('flex min-w-0 items-center', grouped ? 'gap-x-4' : GROUP_GAP)}
+              >
+                {units.map((unit, index) =>
+                  visible === null || visible.includes(index) ? (
+                    <span
+                      key={unit.key}
+                      data-overflow-item={index}
+                      data-overflow-whole={unit.label !== undefined || undefined}
+                      className="group/unit relative inline-flex shrink-0 items-center"
+                    >
+                      {separatesFrom(units, index) && (
+                        <span
+                          aria-hidden
+                          data-slot="quick-filter-separator"
+                          // In the middle of the gap before the unit, outside the flow.
+                          className="absolute top-1/2 -left-2 h-5.5 w-px -translate-x-1/2 -translate-y-1/2 bg-border"
+                        />
+                      )}
+                      <QuickFilterUnitView unit={unit} presentation={presentation} />
+                    </span>
+                  ) : null,
+                )}
+                {moreUnits.length > 0 && (
+                  <MoreFilters units={moreUnits} label={l.moreFilters} presentation={presentation} open={moreOpen} onOpenChange={setMoreOpen} />
+                )}
+              </div>
+            )}
+            {offersMenu && (
+              <div data-slot="filter-menu" className={FIRST_ROW_CLASS}>
+                <FilterMenu />
+              </div>
+            )}
+            {display && (
+              <div data-slot="display" className={FIRST_ROW_CLASS}>
+                <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
+              </div>
+            )}
+            {hasEnd && (
+              <div data-slot="end" className={cn('ml-auto flex shrink-0 items-stretch self-stretch', search && fit.searchField && 'flex-1')}>
+                {showCount && (
+                  <span className="flex shrink-0 items-center pr-3">
+                    <MatchCount labels={l} />
                   </span>
-                ) : null,
-              )}
-              {moreUnits.length > 0 && (
-                <MoreFilters units={moreUnits} label={l.moreFilters} presentation={presentation} open={moreOpen} onOpenChange={setMoreOpen} />
-              )}
-            </div>
-          )}
-          <div data-slot="filter-menu" className={FIRST_ROW_CLASS}>
-            <FilterMenu />
+                )}
+                {searchField}
+                <ViewActions className={cn(END_CELL, 'px-2')} />
+                {shown.length > 0 && (
+                  <div role="group" aria-label={l.actions} data-slot="actions" className={cn(END_CELL, 'gap-2 px-3')}>
+                    {direct.map(action => (
+                      <ActionButton key={action.id} action={action} size="xs" variant="ghost" iconOnly={fit.iconOnly || undefined} linkComponent={linkComponent} />
+                    ))}
+                    <ActionMenu actions={rest} size="xs" linkComponent={linkComponent} />
+                  </div>
+                )}
+                {aside !== undefined && (
+                  <span className={cn(END_CELL, 'px-2')}>
+                    {/* The side panel opens beside the content; the toggle keeps its name and says whether it is open. */}
+                    <IconButton size="xs" variant="ghost" data-slot="aside-toggle" aria-label={aside.title} title={aside.title} pressed={aside.open} onClick={() => aside.setOpen(!aside.open)}>
+                      <PanelRight aria-hidden />
+                    </IconButton>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
-          {display && (
-            <div data-slot="display" className={FIRST_ROW_CLASS}>
-              <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
-            </div>
-          )}
-          {(search || showCount || shown.length > 0 || aside !== undefined) && (
-            <div data-slot="end" className={cn(FIRST_ROW_CLASS, 'ml-auto', density === 'compact' ? 'gap-2' : 'gap-3')}>
-              {showCount && <MatchCount labels={l} />}
-              {search && (
-                <IconButton
-                  ref={setToggleButton}
-                  variant="outline"
-                  size="xs"
-                  data-slot="search-toggle"
-                  aria-label={l.search}
-                  title={l.search}
-                  aria-expanded={searchOpen}
-                  pressed={searchOpen}
-                  aria-pressed={undefined}
-                  // While the field is open the press keeps the focus in it, so that the click does not close the field and open it again.
-                  onMouseDown={event => searchOpen && event.preventDefault()}
-                  onClick={toggleSearch}
-                >
-                  <Search aria-hidden />
-                </IconButton>
-              )}
-              {shown.length > 0 && (
-                <div role="group" aria-label={l.actions} data-slot="actions" className="flex items-center gap-2">
-                  {direct.map(action => (
-                    <ActionButton key={action.id} action={action} size="xs" variant="ghost" iconOnly={fit.iconOnly || undefined} linkComponent={linkComponent} />
-                  ))}
-                  <ActionMenu actions={rest} size="xs" linkComponent={linkComponent} />
-                </div>
-              )}
-              {aside !== undefined && (
-                // The side panel opens beside the content; the toggle keeps its name and says whether it is open.
-                <IconButton size="xs" variant="ghost" data-slot="aside-toggle" aria-label={aside.title} title={aside.title} pressed={aside.open} onClick={() => aside.setOpen(!aside.open)}>
-                  <PanelRight aria-hidden />
-                </IconButton>
-              )}
-            </div>
-          )}
-        </div>
-        <ConditionsArea end={searchField} shown={new Set(pinned)} />
+          <ConditionsArea shown={new Set(pinned)} />
+        </QuietChipsContext.Provider>
       </InToolbar>
     </Card>
   )
 }
 
-/** The secondary area of the toolbar's card: the set conditions at the left, the open search at the right edge. */
-function ConditionsArea({end, shown}: {end?: ReactNode; shown: ReadonlySet<string>}) {
+/** The secondary area of the toolbar's card: the set conditions that no control of the row shows. */
+function ConditionsArea({shown}: {shown: ReadonlySet<string>}) {
   useReportConditionsInToolbar()
   const {content, region, density} = useFilterRowContent({inToolbar: true, shown})
   return (
-    <CardSecondary end={end}>
+    <CardSecondary>
       {content !== null && (
         <div
           role="group"
@@ -666,6 +675,8 @@ function MoreFilters({units, label, presentation, open, onOpenChange}: MoreFilte
   // How many of the controls inside are on: a pill with a value, a pressed switch or chip. A switch that is off, such
   // as "Done" while the view hides the finished rows, is not on.
   const active = units.flatMap(unit => unit.fields).filter(fieldId => isControlOn(collection, fieldId, locale)).length
+  const chipOff = useChipOff()
+  const quiet = useQuietChips()
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
@@ -674,13 +685,14 @@ function MoreFilters({units, label, presentation, open, onOpenChange}: MoreFilte
           data-overflow-more
           data-slot="more-filters"
           data-active={active > 0}
-          className={cn(CHIP_FORM, CHIP_ACTION, active > 0 ? CHIP_ON : CHIP_OFF)}
+          // Quiet, the menu stays as plain as the controls around it and only its number says what is set inside.
+          className={cn(quiet ? CHIP_FORM_QUIET : CHIP_FORM, CHIP_ACTION, active > 0 && !quiet ? CHIP_ON : chipOff)}
         >
           {label}
-          {/* A count in a control is its flush compartment at the end: nothing follows it, not even the chevron. */}
+          {/* A count in a control is its flush compartment at the end, quiet its bare number: nothing follows it, not even the chevron. */}
           {active > 0 ? (
             <>
-              <Count form="flush" tone="inherit" value={active} aria-hidden />
+              <Count form={quiet ? 'plain' : 'flush'} tone="inherit" value={active} aria-hidden className={quiet ? 'font-semibold' : undefined} />
               <span className="sr-only">, {fillLabel(filterLabels.activeCount, {count: active})}</span>
             </>
           ) : (
@@ -725,9 +737,8 @@ function NarrowToolbar({
   })
   const chipFields = offered.filter(field => filterPresentationOf(field) === 'chips')
   const toggleFields = offered.filter(field => filterPresentationOf(field) === 'toggle')
-  const frameTint = useFrameTint()
   return (
-    <Card data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, frameTint, className)}>
+    <Card data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, className)}>
       <div ref={frameRef} data-slot="toolbar-row" className={cn(ROW_CLASS, FRAME_DENSITY[density])}>
         {search && (
           <div role="search" {...searchName(ariaLabel, ariaLabelledBy)} data-slot="search" className="min-w-0 flex-1">
@@ -785,6 +796,7 @@ function NarrowToolbar({
             )}
           </SheetContent>
         </Sheet>
+        <ViewActions />
         <ActionMenu actions={actions ?? []} size="xs" linkComponent={linkComponent} />
       </div>
       <ConditionsArea shown={NO_FIELDS} />

@@ -7,7 +7,9 @@
 // `form="free"` is a small surface of its own beside a label. `form="flush"`
 // is a compartment at the right edge of a bordered control: it stretches to the
 // control's height, sets a hairline on its left and reaches over the control's
-// padding with a negative margin (`--count-bleed`, default 10 px).
+// padding with a negative margin (`--count-bleed`, default 10 px). `form="plain"`
+// is the bare number in the type of the text around it, among quiet controls
+// such as the row of the toolbar and the views above it.
 //
 // `tone="muted"` takes the muted text colour; `tone="inherit"` takes the colour
 // of the element it stands in, e.g. a pressed red chip or a red group head.
@@ -17,7 +19,7 @@ import {useUiLocale} from '../i18n/context'
 import {cn} from '../lib/cn'
 import {formatNumber} from '../lib/format'
 
-export type CountForm = 'free' | 'flush'
+export type CountForm = 'free' | 'flush' | 'plain'
 export type CountTone = 'muted' | 'inherit'
 
 export interface CountProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
@@ -29,15 +31,16 @@ export interface CountProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'child
   sign?: boolean
   /** The number is a lower bound, as in a group that goes on beyond the rows loaded: it reads "<value>+". */
   atLeast?: boolean
-  /** `free` (default): a small surface, outside a bordered control or in a segment · `flush`: a compartment at the right edge of a bordered control, the one form of a count there, with nothing after it. */
+  /** `free` (default): a small surface, outside a bordered control or in a segment · `flush`: a compartment at the right edge of a bordered control, the one form of a count there, with nothing after it · `plain`: the bare number in the type around it, among quiet controls. */
   form?: CountForm
   /** `muted` (default) · `inherit`: the colour of the element it stands in. */
   tone?: CountTone
 }
 
 const FORM_CLASS: Record<CountForm, string> = {
-  free: 'surface-count h-[18px] min-w-5 rounded-[4px] px-1',
-  flush: 'surface-count-flush -mr-[var(--count-bleed,10px)] min-w-6 self-stretch rounded-r-[inherit] px-1.5',
+  free: 'surface-count h-[18px] min-w-5 rounded-[4px] px-1 text-[12px] font-medium',
+  flush: 'surface-count-flush -mr-[var(--count-bleed,10px)] min-w-6 self-stretch rounded-r-[inherit] px-1.5 text-[12px] font-medium',
+  plain: '',
 }
 
 const TONE_CLASS: Record<CountTone, string> = {
@@ -53,7 +56,7 @@ export function Count({value, max, atLeast = false, sign = false, form = 'free',
       data-slot="count"
       data-form={form}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center text-[12px] leading-none font-medium tabular-nums',
+        'inline-flex shrink-0 items-center justify-center leading-none tabular-nums',
         FORM_CLASS[form],
         TONE_CLASS[tone],
         className,

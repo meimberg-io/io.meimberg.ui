@@ -210,6 +210,8 @@ export interface ToolbarLabels {
   search: string
   /** Accessible name of the grouping above the list. */
   grouping: string
+  /** The caption before the segments of the grouping. */
+  groupingCaption: string
   /** The grouping that does not group. */
   groupFlat: string
   /** The grouping by a field; `{field}` is the label of the field. */
@@ -229,7 +231,8 @@ export const defaultToolbarLabels: ToolbarLabels = {
   moreFilters: 'More filters',
   search: 'Search',
   grouping: 'Grouping',
-  groupFlat: 'Flat',
+  groupingCaption: 'Group by',
+  groupFlat: 'None',
   groupBy: 'By {field}',
 }
 

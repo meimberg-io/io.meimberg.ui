@@ -18,7 +18,8 @@
 import type {ButtonHTMLAttributes, HTMLAttributes, ReactNode} from 'react'
 import {cn} from '../lib/cn'
 import {SHOW_FROM, type Breakpoint, type IconComponent, type Tone} from '../lib/variants'
-import {CHIP_ACTION, CHIP_REMOVE, CHIP_FORM, CHIP_FORM_COMPACT, CHIP_FORM_ROOMY, CHIP_OFF, CHIP_STILL} from '../internal/chip-form'
+import {CHIP_ACTION, CHIP_REMOVE, CHIP_FORM, CHIP_FORM_COMPACT, CHIP_FORM_QUIET, CHIP_FORM_ROOMY, CHIP_STILL} from '../internal/chip-form'
+import {useChipOff, useQuietChips} from '../internal/chip-surface'
 import {useLabels} from '../i18n/context'
 import {Count} from '../particles/Count'
 import {Icon} from '../particles/Icon'
@@ -42,6 +43,16 @@ const SIZE_CLASS: Record<ChipSize, string> = {
 }
 
 /** Getönter Zustand: aktiver Toggle und entfernbarer Chip. */
+/** The icon of a quiet chip that is off, in the colour of its meaning; primary and neutral stay plain. */
+const QUIET_ICON: Record<Tone, string | undefined> = {
+  neutral: undefined,
+  primary: undefined,
+  success: 'tint-success [&_svg]:text-[color:var(--role-text)]',
+  warning: 'tint-warning [&_svg]:text-[color:var(--role-text)]',
+  info: 'tint-info [&_svg]:text-[color:var(--role-text)]',
+  destructive: 'tint-destructive [&_svg]:text-[color:var(--role-text)]',
+}
+
 const TINT_CLASS: Record<Tone, string> = {
   neutral: 'state-tinted tint-neutral',
   primary: 'state-tinted tint-primary',
@@ -137,6 +148,8 @@ function ToggleChip({
   'aria-label': ariaLabel,
   ...rest
 }: ChipToggleProps) {
+  const quiet = useQuietChips()
+  const chipOff = useChipOff()
   if (readOnly) {
     const name = ariaLabel ?? compactName(compactBelow, children)
     const {title, id, style} = rest
@@ -167,9 +180,12 @@ function ToggleChip({
       aria-pressed={active}
       aria-label={ariaLabel ?? compactName(compactBelow, children)}
       className={cn(
-        SIZE_CLASS[size],
+        quiet && size === 'xs' ? CHIP_FORM_QUIET : SIZE_CLASS[size],
         CHIP_ACTION,
-        active ? TINT_CLASS[tone] : CHIP_OFF,
+        active ? TINT_CLASS[tone] : chipOff,
+        // A quiet chip that is off keeps the colour of its meaning on its icon, as "Overdue" and "Today" do; on, it is set
+        // in semibold.
+        quiet && (active ? 'font-semibold' : QUIET_ICON[tone]),
         className,
       )}
       {...rest}
@@ -178,7 +194,8 @@ function ToggleChip({
       {children != null && <span data-slot="label" className={labelClass(compactBelow)}>{children}</span>}
       {typeof count === 'number' && (
         <>
-          <Count form="flush" tone={active ? 'inherit' : 'muted'} value={count} aria-hidden={countLabel === undefined ? undefined : true} />
+          {/* Among quiet chips the number is bare text, in the colour of the chip. */}
+          <Count form={quiet ? 'plain' : 'flush'} tone={active || quiet ? 'inherit' : 'muted'} value={count} aria-hidden={countLabel === undefined ? undefined : true} />
           {countLabel !== undefined && <span className="sr-only">, {countLabel}</span>}
         </>
       )}

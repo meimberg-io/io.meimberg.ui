@@ -15,7 +15,7 @@
 import {cn} from '../lib/cn'
 import type {CollectionDensity} from '../lib/collection'
 import {LoadingStatus} from '../internal/list-page/LoadingStatus'
-import {SEGMENT_TRACK_XS} from '../internal/segment-form'
+import {SEGMENT_TRACK_SM} from '../internal/segment-form'
 import type {ListPageLabels} from '../internal/list-page/labels'
 import {Grid} from '../layout/Grid'
 import {Card} from '../ui/card'
@@ -168,7 +168,7 @@ export function ListPageSkeleton({
         className={cn('flex flex-col', compact ? 'gap-3' : 'gap-4', fill && 'md:min-h-0 md:flex-1')}
       >
         {views > 0 && (
-          <div aria-hidden data-slot="view-tabs" className={cn('flex w-fit items-center gap-0.5', SEGMENT_TRACK_XS)}>
+          <div aria-hidden data-slot="view-tabs" className={cn('flex w-fit items-center gap-0.5', SEGMENT_TRACK_SM)}>
             {repeat(views).map(tab => (
               <Skeleton key={tab} className={cn('h-5', tab === 0 ? 'w-24' : 'w-16')} />
             ))}

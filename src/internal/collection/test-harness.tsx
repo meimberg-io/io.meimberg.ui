@@ -43,7 +43,9 @@ export function renderZone(zone: ReactElement, {german = false, ...options}: Zon
  */
 export function mockLayout({containerWidth, itemWidth, moreWidth = 60}: {containerWidth: number; itemWidth: number; moreWidth?: number}): () => void {
   const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-    const width = this.hasAttribute('data-overflow-item') ? itemWidth : this.hasAttribute('data-overflow-more') ? moreWidth : 0
+    // A part that grows into free room stands at its least width, so the group around it needs no room of its own.
+    const least = this.dataset.leastWidth
+    const width = this.hasAttribute('data-overflow-item') ? itemWidth : this.hasAttribute('data-overflow-more') ? moreWidth : least !== undefined ? Number(least) : 0
     return {width, height: 0, top: 0, left: 0, right: width, bottom: 0, x: 0, y: 0, toJSON: () => ({})}
   })
   const client = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(containerWidth)

@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 import {act, screen, within} from '@testing-library/react'
 import {mockLayout, renderZone} from '../internal/collection/test-harness'
 import {serviceRequestUserViews, serviceRequestViews} from '../organisms/collection-story-data'
@@ -18,10 +18,9 @@ describe('ViewTabs', () => {
       expect(container).toBeEmptyDOMElement()
     })
 
-    it('appears with a single view as soon as the state deviates', () => {
-      renderZone(<ViewTabs />, {views: serviceRequestViews.slice(0, 1), initialState: {search: 'printer'}})
-      expect(tab(/All requests/)).toHaveAttribute('aria-selected', 'true')
-      expect(screen.getByRole('button', {name: 'Discard changes'})).toBeInTheDocument()
+    it('renders nothing with a single view even while the state deviates: the changes stand in the toolbar', () => {
+      const {container} = renderZone(<ViewTabs />, {views: serviceRequestViews.slice(0, 1), initialState: {search: 'printer'}})
+      expect(container).toBeEmptyDOMElement()
     })
   })
 
@@ -80,75 +79,31 @@ describe('ViewTabs', () => {
       renderZone(<ViewTabs />, {german: true, initialView: 'open', initialState: {search: 'drucker'}})
       expect(screen.getByRole('tablist', {name: 'Ansichten'})).toBeInTheDocument()
       expect(tab('Open, geändert')).toBeInTheDocument()
-      expect(screen.getByRole('button', {name: 'Änderungen verwerfen'})).toBeInTheDocument()
-      expect(screen.getByRole('button', {name: 'Als neue Ansicht speichern…'})).toBeInTheDocument()
     })
   })
 
   describe('a changed state', () => {
-    it('marks the active tab and offers reset and save as on a shipped view', () => {
-      renderZone(<ViewTabs />, {initialView: 'open', initialState: {search: 'printer'}})
+    it('marks the active tab by a dot and leaves discarding and saving to the toolbar', () => {
+      const {container} = renderZone(<ViewTabs />, {initialView: 'open', initialState: {search: 'printer'}})
       expect(tab('Open, changed')).toHaveAttribute('aria-selected', 'true')
-      const actions = screen.getByRole('group', {name: 'Changes to the view'})
-      expect(within(actions).getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual(['Discard changes', 'Save as new view…'])
+      expect(tab('Open, changed').querySelector('[data-slot="changed"]')).not.toBeNull()
+      expect(container.querySelector('[data-slot="view-actions"]')).toBeNull()
     })
 
-    it('resets to the view', async () => {
-      const {user, collection} = renderZone(<ViewTabs />, {initialView: 'open', initialState: {search: 'printer'}})
-      await user.click(screen.getByRole('button', {name: 'Discard changes'}))
-      expect(collection().dirty).toBe(false)
-      expect(collection().state.search).toBe('')
-      expect(screen.queryByRole('group', {name: 'Changes to the view'})).not.toBeInTheDocument()
-      expect(tab('Open')).toBeInTheDocument()
-    })
-
-    it('saves a view of the user in place', async () => {
+    it('offers to save a changed view of the user as a new view through the menu of its tab', async () => {
       const {user, collection} = renderZone(<ViewTabs />, {
         initialView: 'view-urgent',
         initialUserViews: serviceRequestUserViews,
-        initialState: {density: 'compact'},
+        initialState: {search: 'printer'},
       })
-      await user.click(screen.getByRole('button', {name: 'Save to this view'}))
-      expect(collection().dirty).toBe(false)
-      expect(collection().views.find(view => view.id === 'view-urgent')?.state.density).toBe('compact')
-      expect(screen.queryByRole('button', {name: 'Save to this view'})).not.toBeInTheDocument()
-    })
-
-    it('saves the state as a new view under the name from the form', async () => {
-      const {user, collection} = renderZone(<ViewTabs />, {initialView: 'open', initialState: {search: 'printer'}})
-      await user.click(screen.getByRole('button', {name: 'Save as new view…'}))
+      await user.click(tab('Urgent and high, changed'))
+      await user.click(await screen.findByRole('menuitem', {name: 'Save as new view…'}))
       const form = await screen.findByRole('dialog', {name: 'Save as new view…'})
-      const submit = within(form).getByRole('button', {name: 'Save view'})
-      expect(submit).toBeDisabled()
-      await user.type(within(form).getByRole('textbox', {name: 'Name of the view'}), '  Printer requests ')
-      await user.click(submit)
-
-      const saved = collection().activeView
-      expect(saved?.label).toBe('Printer requests')
-      expect(saved?.readonly).toBeUndefined()
-      expect(saved?.state.search).toBe('printer')
-      expect(saved?.pinnedFilters).toEqual(['status', 'priority', 'owner'])
-      expect(collection().dirty).toBe(false)
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-      expect(tab('Printer requests')).toHaveAttribute('aria-selected', 'true')
-    })
-
-    it('submits the form with Enter and leaves it with cancel', async () => {
-      const {user, collection} = renderZone(<ViewTabs />, {initialView: 'open', initialState: {search: 'printer'}})
-      await user.click(screen.getByRole('button', {name: 'Save as new view…'}))
-      await user.click(await screen.findByRole('button', {name: 'Cancel'}))
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-      expect(collection().views).toHaveLength(4)
-
-      await user.click(screen.getByRole('button', {name: 'Save as new view…'}))
-      await user.type(await screen.findByRole('textbox', {name: 'Name of the view'}), 'Mine{Enter}')
-      expect(collection().activeView?.label).toBe('Mine')
-    })
-
-    it('offers only reset without a place to save views', () => {
-      renderZone(<ViewTabs />, {initialView: 'open', initialUserViews: null, initialState: {search: 'printer'}})
-      const actions = screen.getByRole('group', {name: 'Changes to the view'})
-      expect(within(actions).getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual(['Discard changes'])
+      expect(within(form).getByRole('textbox', {name: 'Name of the view'})).toHaveValue('')
+      await user.type(within(form).getByRole('textbox', {name: 'Name of the view'}), 'Printers{Enter}')
+      expect(collection().activeView?.label).toBe('Printers')
+      expect(collection().activeView?.state.search).toBe('printer')
+      expect(collection().views.find(view => view.id === 'view-urgent')?.state.search).not.toBe('printer')
     })
   })
 
@@ -281,14 +236,36 @@ describe('ViewTabs', () => {
   })
 
   describe('look', () => {
-    it('is a segment group at 28 px: a grey track, the active tab white with a light shadow, a number as a Count', () => {
+    it('is a pill of a segment group at 36 px: a grey track, the active tab a white pill, semibold with a light shadow, the number as plain text', () => {
       const {container} = renderZone(<ViewTabs />, {viewCounts: true})
-      const list = container.querySelector<HTMLElement>('[role="tablist"]')!
-      expect(list).toHaveClass('h-7', 'bg-surface-2', 'p-0.5')
+      const track = container.querySelector<HTMLElement>('[role="tablist"] [data-slot="view-group"]')!
+      expect(track).toHaveClass('h-9', 'rounded-full', 'bg-surface-2', 'p-0.5')
       expect(container.querySelector('[data-slot="view-tabs"]')).not.toHaveClass('border-b')
       const active = container.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')!
-      expect(active).toHaveClass('aria-selected:bg-card', 'aria-selected:shadow-[var(--elev-card)]')
-      expect(active.querySelector('[data-slot="count"]')).not.toBeNull()
+      expect(active).toHaveClass('aria-selected:bg-card', 'aria-selected:shadow-[var(--elev-card)]', 'aria-selected:font-semibold', 'body-sm')
+      expect(active.querySelector('[data-slot="count"]')).toHaveAttribute('data-form', 'plain')
+      expect(active.querySelector('svg.lucide-chevron-down')).toBeNull()
+    })
+  })
+
+  describe('groups', () => {
+    it('stands the shipped views and those of the user in two segment groups, the views of the user marked by a bookmark', () => {
+      const {container} = renderZone(<ViewTabs />, {initialUserViews: serviceRequestUserViews})
+      const groups = [...container.querySelectorAll<HTMLElement>('[role="tablist"] > [data-slot="view-group"]')]
+      expect(groups.map(group => group.dataset.group)).toEqual(['shipped', 'own'])
+      for (const group of groups) expect(group).toHaveAttribute('role', 'none')
+      const tabsOf = (group: HTMLElement) => within(group).getAllByRole('tab')
+      expect(tabsOf(groups[0]!).map(element => element.textContent)).toEqual(['All requests', 'Open', 'Due this week', 'Billable'])
+      expect(tabsOf(groups[0]!).every(element => element.querySelector('[data-slot="own-view"]') === null)).toBe(true)
+      expect(tabsOf(groups[1]!).length).toBeGreaterThan(0)
+      expect(tabsOf(groups[1]!).every(element => element.querySelector('[data-slot="own-view"]') !== null)).toBe(true)
+    })
+
+    it('moves the focus with the arrow keys across both groups', async () => {
+      const {user} = renderZone(<ViewTabs />, {initialUserViews: serviceRequestUserViews, initialView: 'billable'})
+      tab('Billable').focus()
+      await user.keyboard('{ArrowRight}')
+      expect(tab('Urgent and high')).toHaveFocus()
     })
   })
 
@@ -298,11 +275,11 @@ describe('ViewTabs', () => {
       const bar = () => container.querySelector<HTMLElement>('[data-slot="view-tabs"]')!
       expect(bar()).toHaveAttribute('data-density', 'comfortable')
       expect(bar()).toHaveClass('gap-3')
-      expect(tab('Open')).toHaveClass('h-6')
+      expect(tab('Open')).toHaveClass('h-8', 'rounded-full')
       act(() => collection().setDensity('compact'))
       expect(bar()).toHaveAttribute('data-density', 'compact')
       expect(bar()).toHaveClass('gap-2')
-      expect(tab('Open')).toHaveClass('h-6')
+      expect(tab('Open')).toHaveClass('h-8')
     })
   })
 
@@ -321,6 +298,18 @@ describe('ViewTabs', () => {
         await user.click(within(menu).getByRole('menuitemradio', {name: 'Due this week'}))
         expect(collection().activeView?.id).toBe('due-this-week')
         expect(screen.getAllByRole('tab').map(element => element.textContent)).toEqual(['All requests', 'Due this week'])
+      } finally {
+        restore()
+      }
+    })
+
+    it('tells how many tabs moved into "More", and draws "More" as a grey track like the groups beside it', () => {
+      const restore = mockLayout({containerWidth: 320, itemWidth: 100})
+      try {
+        const onOverflow = vi.fn()
+        renderZone(<ViewTabs onOverflow={onOverflow} />, {initialView: 'billable'})
+        expect(onOverflow).toHaveBeenLastCalledWith(2)
+        expect(screen.getByRole('button', {name: 'More'})).toHaveClass('h-9', 'rounded-full', 'bg-surface-2', 'body-sm')
       } finally {
         restore()
       }

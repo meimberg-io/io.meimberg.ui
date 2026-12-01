@@ -131,8 +131,7 @@ describe('Ticketliste', () => {
     const user = userEvent.setup()
     render(<Ticketliste />)
     const wanted = mineOpen[0]!
-    await user.click(toolbar().getByRole('button', {name: 'Suche'}))
-    await user.type(screen.getByRole('textbox', {name: 'Tickets durchsuchen'}), wanted.id)
+    await user.type(screen.getAllByRole('textbox', {name: 'Tickets durchsuchen'})[0]!, wanted.id)
     await waitFor(() => expect(tableRows()).toHaveLength(1))
     expect(tableRows()[0]).toHaveTextContent(wanted.title)
   })

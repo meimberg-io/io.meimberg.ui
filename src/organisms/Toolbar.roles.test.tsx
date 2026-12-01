@@ -131,7 +131,7 @@ describe('Toolbar by the roles of its fields', () => {
     expect(chip('Priority', 'High')).toHaveClass('state-tinted', 'aria-pressed:tint-pressure-2')
   })
 
-  it('chooses one context through a pill that leads with its tile; the frame takes the colour of the context', async () => {
+  it('chooses one context through a pill that leads with its tile; the frame stays neutral', async () => {
     const user = userEvent.setup()
     render(<TodoToolbar />)
     const toolbar = document.querySelector<HTMLElement>('[data-slot="toolbar"]')!
@@ -150,8 +150,11 @@ describe('Toolbar by the roles of its fields', () => {
 
     const chosen = filters().getByRole('button', {name: 'Context: Home'})
     expect(chosen.querySelector('[data-slot="context-tile"]')).toHaveAttribute('data-tint', 'plum')
-    expect(chosen.querySelector('[data-slot="context-tile"]')).toHaveClass('self-stretch', 'rounded-none')
-    expect(toolbar).toHaveClass('surface-card', 'edge-tinted', 'tint-context-plum')
+    // Among the quiet chips of the row the tile stands before the name, not flush with the pill's edge.
+    expect(chosen.querySelector('[data-slot="context-tile"]')).toHaveClass('size-5.5', 'rounded-full')
+    expect(chosen).toHaveClass('border-transparent', 'bg-transparent')
+    expect(toolbar).toHaveClass('surface-card')
+    expect(toolbar).not.toHaveClass('edge-tinted')
   })
 
   it('keeps the frame neutral while several contexts or none are chosen', () => {

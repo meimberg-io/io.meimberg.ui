@@ -21,6 +21,10 @@
 // pill takes the form of the toolbar's quick filters, the chips beside it
 // included.
 //
+// In a toolbar the pill of a field of tags names the field and the chosen
+// tags stand beside it, in the colour of their vocabulary, each with a cross
+// that drops it; past `INLINE_TAGS` a "+n" opens the choice.
+//
 // A choice of one context (`role: 'context'`) leads its pill with the tile of
 // the chosen context, flush with the pill's edge, or with a neutral square of
 // the grid of all of them while none is chosen; its menu leads every context
@@ -32,14 +36,16 @@
 
 import {useState, type ReactNode} from 'react'
 import {Button} from '../atoms/Button'
+import {Tag} from '../atoms/Tag'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {FilterEditor} from '../internal/collection/FilterEditor'
 import {FilterPanel} from '../internal/collection/FilterPanel'
-import {filterDescriber, lockingField, referencesInRows} from '../internal/collection/filters'
+import {filterDescriber, filterWriter, lockingField, referencesInRows} from '../internal/collection/filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from '../internal/collection/labels'
 import {OptionMark} from '../internal/collection/option-mark'
-import {CHIP_ACTION, CHIP_CHEVRON, CHIP_CHOICE, CHIP_FORM, CHIP_OFF, CHIP_ON, CHIP_WELL, CHIP_WELL_TILE} from '../internal/chip-form'
+import {CHIP_ACTION, CHIP_CHEVRON, CHIP_CHOICE, CHIP_FORM, CHIP_FORM_QUIET, CHIP_ON, CHIP_WELL, CHIP_WELL_TILE} from '../internal/chip-form'
+import {useChipOff, useQuietChips} from '../internal/chip-surface'
 import {useInToolbar} from '../internal/collection/shown-filters'
 import {expressesConditions, quickFilterOf} from '../internal/collection/quick-filter'
 import {isTagField} from '../internal/record-tags'
@@ -56,6 +62,9 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/to
 
 export type {FilterMenuLabels}
 
+/** The most chosen tags that stand beside the pill of a field of tags; the rest reads as "+n". */
+const INLINE_TAGS = 3
+
 export interface FilterMenuProps {
   /** Opens the popover on mount. */
   defaultOpen?: boolean
@@ -67,12 +76,13 @@ export function FilterMenu({defaultOpen = false, className, labels}: FilterMenuP
   const collection = useCollectionContext()
   const l = useLabels('filterMenu', defaultFilterMenuLabels, labels)
   const count = collection.state.filters.length
+  const quiet = useQuietChips()
   return (
     <Popover defaultOpen={defaultOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="xs" icon={ListFilter} data-slot="filter-menu" className={className}>
+        <Button variant={quiet ? 'ghost' : 'outline'} size="xs" icon={ListFilter} data-slot="filter-menu" className={className}>
           {l.trigger}
-          {count > 0 && <CountBadge count={count} text={fillLabel(l.activeCount, {count})} />}
+          {count > 0 && <CountBadge count={count} text={fillLabel(l.activeCount, {count})} plain={quiet} />}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={l.trigger} className="w-80 p-3">
@@ -83,16 +93,17 @@ export function FilterMenu({defaultOpen = false, className, labels}: FilterMenuP
 }
 
 /** A count as a compartment of the button; a screen reader hears what it counts instead of the bare number. */
-function CountBadge({count, text}: {count: number; text: string}) {
+function CountBadge({count, text, plain = false}: {count: number; text: string; plain?: boolean}) {
   return (
     <>
-      <Count form="flush" value={count} aria-hidden />
+      <Count form={plain ? 'plain' : 'flush'} value={count} aria-hidden />
       <span className="sr-only">{text}</span>
     </>
   )
 }
 
 const PILL_CLASS = cn(CHIP_FORM, CHIP_ACTION, 'max-w-60')
+const QUIET_PILL_CLASS = cn(CHIP_FORM_QUIET, CHIP_ACTION, 'max-w-60')
 
 export interface FilterControlProps {
   /** Id of the field the control filters. */
@@ -117,20 +128,29 @@ function contextOfValue<Row>(field: FieldDefinition<Row>, value: string | undefi
   return contextMarkOf(field, reference)
 }
 
-/** What leads the pill of a choice of one context, in its well: the chosen context's tile, else the grid of all. */
-function ContextLead({mark}: {mark: ContextMark | undefined}) {
-  if (mark !== undefined) return <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={22} flush decorative className={CHIP_WELL_TILE} />
+/** The well of a quiet choice trigger: a circle of 22 px before the value, not flush with the edge, as the tile of a context. */
+const QUIET_WELL = 'grid size-5.5 shrink-0 place-items-center overflow-hidden rounded-full surface-sunken text-muted-foreground [&_svg]:size-3'
+
+/**
+ * What leads the pill of a choice of one context, in its well: the chosen context's tile, else the grid of all. Quiet,
+ * the tile stands before the value instead of flush with the edge.
+ */
+function ContextLead({mark, quiet}: {mark: ContextMark | undefined; quiet: boolean}) {
+  if (mark !== undefined) {
+    if (quiet) return <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={22} decorative className="shrink-0 rounded-full" />
+    return <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={22} flush decorative className={CHIP_WELL_TILE} />
+  }
   return (
-    <span aria-hidden data-slot="all-contexts" className={CHIP_WELL}>
+    <span aria-hidden data-slot="all-contexts" className={quiet ? QUIET_WELL : CHIP_WELL}>
       <LayoutGrid />
     </span>
   )
 }
 
 /** The well of a choice trigger that shows the icon or dot of the chosen option. */
-function OptionWell({children}: {children: ReactNode}) {
+function OptionWell({children, quiet}: {children: ReactNode; quiet: boolean}) {
   return (
-    <span aria-hidden data-slot="choice-well" className={CHIP_WELL}>
+    <span aria-hidden data-slot="choice-well" className={quiet ? QUIET_WELL : CHIP_WELL}>
       {children}
     </span>
   )
@@ -144,6 +164,8 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
   const locale = useUiLocale()
   const [open, setOpen] = useState(false)
   const inToolbar = useInToolbar()
+  const quiet = useQuietChips()
+  const chipOff = useChipOff()
 
   const field = collection.fields.find(candidate => candidate.id === fieldId)
   const quick = field === undefined ? null : quickFilterOf(field)
@@ -152,8 +174,11 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
   const conditions = collection.state.filters.filter(condition => condition.field === fieldId)
   const waitsFor = lockingField(field, collection.fields, [...collection.baseFilters, ...collection.state.filters])
   const editable = expressesConditions(quick, conditions)
-  // In a toolbar the chosen tags stand in the secondary area of its card; the trigger only counts them.
-  const tagCount = inToolbar && editable && isTagField(field) ? conditions.reduce((sum, condition) => sum + condition.values.length, 0) : 0
+  // In a toolbar the chosen tags stand beside the pill, which names the field.
+  const chosenTags =
+    inToolbar && editable && isTagField(field)
+      ? conditions.flatMap(condition => (condition.operator === 'in' ? condition.values.map(value => ({condition, value})) : []))
+      : []
   const describe = filterDescriber({
     collectionId: collection.id,
     fields: collection.fields,
@@ -165,7 +190,7 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
   })
 
   let summary: string | null = null
-  if (tagCount > 0) summary = null
+  if (chosenTags.length > 0) summary = null
   else if (conditions.length > 1) summary = fillLabel(l.conditions, {count: conditions.length})
   else if (conditions.length === 1) {
     const description = describe(conditions[0])
@@ -187,9 +212,9 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
   const content = (
     <>
       {contextChoice ? (
-        <ContextLead mark={chosen ? contextOfValue(field, conditions[0]?.values[0], collection.allRows) : undefined} />
+        <ContextLead quiet={quiet} mark={chosen ? contextOfValue(field, conditions[0]?.values[0], collection.allRows) : undefined} />
       ) : (
-        optionMark !== null && <OptionWell>{optionMark}</OptionWell>
+        optionMark !== null && <OptionWell quiet={quiet}>{optionMark}</OptionWell>
       )}
       <span className="truncate">
         {chosen ? (
@@ -206,15 +231,8 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
           </>
         )}
       </span>
-      {/* A count in a control is its flush compartment at the end, as on "Filter": nothing follows it, not even the chevron. */}
-      {tagCount > 0 ? (
-        <>
-          <Count form="flush" tone="inherit" value={tagCount} aria-hidden />
-          <span className="sr-only">, {fillLabel(l.activeCount, {count: tagCount})}</span>
-        </>
-      ) : (
-        <ChevronDown aria-hidden className={CHIP_CHEVRON} />
-      )}
+      {/* Beside the chosen tags the pill is their caption: they follow it instead of a chevron. */}
+      {chosenTags.length === 0 && <ChevronDown aria-hidden className={CHIP_CHEVRON} />}
     </>
   )
   const trigger = (props: object) => (
@@ -225,11 +243,13 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
       data-active={conditions.length > 0}
       aria-label={chosen ? name : undefined}
       className={cn(
-        PILL_CLASS,
-        // The well speaks for the chosen value: the pill around it stays neutral.
-        conditions.length > 0 && !well ? CHIP_ON : CHIP_OFF,
-        well && CHIP_CHOICE,
+        quiet ? QUIET_PILL_CLASS : PILL_CLASS,
+        // The well speaks for the chosen value and the tags beside the pill for the chosen tags: the pill stays neutral.
+        conditions.length > 0 && !well && chosenTags.length === 0 ? CHIP_ON : chipOff,
+        well && !quiet && CHIP_CHOICE,
         well && chosen && 'text-foreground',
+        // Among quiet chips a chosen value is set in semibold.
+        quiet && chosen && 'font-semibold',
         className,
       )}
       {...props}
@@ -249,9 +269,43 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
     )
   }
 
+  const writer = filterWriter(collection)
+  const inlineTags = chosenTags.slice(0, INLINE_TAGS)
+  const moreTags = chosenTags.length - inlineTags.length
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>{trigger({})}</PopoverTrigger>
+      {chosenTags.length === 0 ? (
+        <PopoverTrigger asChild>{trigger({})}</PopoverTrigger>
+      ) : (
+        <span data-slot="filter-tags" className="inline-flex min-w-0 items-center gap-1.5">
+          <PopoverTrigger asChild>{trigger({})}</PopoverTrigger>
+          {inlineTags.map(({condition, value}) => {
+            const option = findFieldOption(field, value)
+            return (
+              <Tag
+                key={value}
+                label={option?.label ?? value}
+                tint={option?.tint}
+                data-field={field.id}
+                // Among quiet chips a tag takes 24 px, the height of the text beside it.
+                className={cn('shrink-0', quiet && 'h-6 px-2.5 text-xs')}
+                onRemove={() => writer.toggle(field.id, value, condition.operator)}
+              />
+            )
+          })}
+          {moreTags > 0 && (
+            <button
+              type="button"
+              data-slot="more-tags"
+              aria-label={fillLabel(l.activeCount, {count: chosenTags.length})}
+              className="shrink-0 cursor-pointer rounded-sm px-1 caption font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => setOpen(true)}
+            >
+              +{moreTags}
+            </button>
+          )}
+        </span>
+      )}
       <PopoverContent align="start" aria-label={field.label} className={cn('p-3', quick.form === 'choice' && editable ? 'w-64 p-2' : 'w-80')}>
         {editable ? (
           <FilterEditor fieldId={fieldId} operator={quick.operator} quick onChosen={() => setOpen(false)} />

@@ -36,7 +36,8 @@ import {Avatar} from '../atoms/Avatar'
 import {BadgeDot} from '../particles/BadgeDot'
 import {Button} from '../atoms/Button'
 import {Checkbox} from '../atoms/Checkbox'
-import {Tag} from '../atoms/Tag'
+import {Tag, TagAddButton} from '../atoms/Tag'
+import {useInTagsArea} from '../internal/tags-area'
 import {TagPicker} from './TagPicker'
 import {Combobox, type ComboboxItem} from '../atoms/Combobox'
 import {CurrencyField} from '../atoms/CurrencyField'
@@ -1503,11 +1504,17 @@ function ChipPopover<Row>(props: ControlProps<Row> & ChipTexts & {adds?: boolean
   const editor = props.editor
   // A chosen option leads with its icon or dot, as in the menu of a select.
   const option = field.type === 'select' && !display ? withMissing(field.options, props.created).find(candidate => candidate.value === value) : undefined
+  const inTagsArea = useInTagsArea()
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        {(
+        {adds && inTagsArea && multiSelectInputOf(field) === 'tags' ? (
+          // Among nothing but tags the place that adds one is a tag; beside chips it is a chip.
+          <TagAddButton id={id} disabled={disabled} aria-label={chipName} aria-describedby={ariaDescribedBy} aria-invalid={invalid || undefined}>
+            {asStrings(value).length === 0 ? (placeholder ?? field.label) : props.labels.addValue}
+          </TagAddButton>
+        ) : (
           <ChipButton
             id={id}
             disabled={disabled}

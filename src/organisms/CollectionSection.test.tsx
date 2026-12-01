@@ -76,7 +76,6 @@ describe('CollectionSection', () => {
     expect(toolbar.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(slot('filter-row')).toBeNull()
 
-    await user.click(within(toolbar).getByRole('button', {name: 'Search'}))
     await user.type(within(toolbar).getByRole('textbox'), 'backup')
     await vi.waitFor(() => expect(collection().state.search).toBe('backup'))
     expect(document.querySelectorAll('tbody tr[data-key]')).toHaveLength(1)
@@ -86,19 +85,17 @@ describe('CollectionSection', () => {
     expect(document.querySelectorAll('[data-slot="filter-row"]')).toHaveLength(1)
   })
 
-  it('names the search of its toolbar by its heading, unless the toolbar props name it', async () => {
+  it('names the search of its toolbar by its heading, unless the toolbar props name it', () => {
     const first = setup({toolbar: true})
-    await userEvent.setup().click(screen.getByRole('button', {name: 'Search'}))
     expect(screen.getByRole('search', {name: 'Linked tickets'})).toBeInTheDocument()
     first.unmount()
     setup({toolbar: {'aria-label': 'Ticket search'}})
-    await userEvent.setup().click(screen.getByRole('button', {name: 'Search'}))
     expect(screen.getByRole('search', {name: 'Ticket search'})).toBeInTheDocument()
   })
 
   it('passes toolbar props through', () => {
     setup({toolbar: {search: false, actions: [{id: 'export', label: 'Export'}]}})
-    expect(within(slot('toolbar')!).queryByRole('button', {name: 'Search'})).toBeNull()
+    expect(within(slot('toolbar')!).queryByRole('search')).toBeNull()
     expect(within(slot('toolbar')!).getByRole('button', {name: 'Export'})).toBeInTheDocument()
   })
 

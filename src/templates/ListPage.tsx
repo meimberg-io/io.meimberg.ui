@@ -62,6 +62,41 @@ import {Page, type PageProps} from './Page'
 
 export type {ListPageLabels}
 
+/**
+ * The views at the left, the grouping and the display menu at the right. The views keep their room: the grouping gives
+ * way to its icons when the views would otherwise move into "More". The widest bar at which the grouping with its
+ * labels left a view hidden is kept, and the labels come back only in more room, so the two never take turns.
+ */
+function ViewBar({viewTypes, displayOptions}: {viewTypes?: DisplayViewType[]; displayOptions?: DisplayOption[]}) {
+  const [bar, setBar] = useState<HTMLDivElement | null>(null)
+  const [width, setWidth] = useState(0)
+  const [crowdedAt, setCrowdedAt] = useState(0)
+  const compact = width > 0 && width <= crowdedAt
+  useLayoutEffect(() => {
+    if (bar === null || typeof ResizeObserver === 'undefined') return
+    setWidth(bar.clientWidth)
+    const observer = new ResizeObserver(() => setWidth(bar.clientWidth))
+    observer.observe(bar)
+    return () => observer.disconnect()
+  }, [bar])
+  const onOverflow = useCallback(
+    (hidden: number) => {
+      if (hidden > 0 && !compact && width > 0) setCrowdedAt(current => Math.max(current, width))
+    },
+    [compact, width],
+  )
+  return (
+    <div ref={setBar} data-slot="view-bar" className="flex items-center justify-between gap-3">
+      <ViewTabs className="min-w-0 flex-1" onOverflow={onOverflow} />
+      <div data-slot="view-settings" className="ml-auto flex shrink-0 items-center gap-1.5">
+        <GroupingControl compact={compact} />
+        {/* The display menu in the form of the segment groups beside it: 32 px on their grey. */}
+        <DisplayMenu viewTypes={viewTypes} options={displayOptions} className="size-9 rounded-full border-transparent bg-surface-2 text-muted-foreground hover:text-foreground" />
+      </div>
+    </div>
+  )
+}
+
 /** The least height in px the content of a filling page keeps; below it the page grows and its container scrolls. */
 const MIN_CONTENT_HEIGHT = 320
 /** `MIN_CONTENT_HEIGHT` as the fixed height of the content from `md` on. */
@@ -214,13 +249,7 @@ export function ListPage<Row>({
           {intro}
         </div>
       )}
-      <div data-slot="view-bar" className="flex items-center justify-between gap-3">
-        <ViewTabs className="min-w-0 flex-1" />
-        <div data-slot="view-settings" className="ml-auto flex shrink-0 items-center gap-1.5">
-          <GroupingControl />
-          <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
-        </div>
-      </div>
+      <ViewBar viewTypes={viewTypes} displayOptions={displayOptions} />
       <div data-slot="toolbar-zone" className={cn('flex flex-col', compact ? 'gap-1.5' : 'gap-2')}>
         <Toolbar
           actions={toolbarActions}

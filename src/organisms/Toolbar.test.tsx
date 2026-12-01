@@ -33,10 +33,10 @@ describe('Toolbar', () => {
       const {container} = renderZone(<Toolbar actions={makeActions()} />)
       expect(slots(container)).toEqual(['filters', 'filter-menu', 'display', 'end'])
       const end = container.querySelector('[data-slot="end"]')!
-      expect([...end.children].map(group => group.getAttribute('data-slot'))).toEqual(['search-toggle', 'actions'])
+      expect([...end.children].map(group => group.getAttribute('data-slot'))).toEqual(['search', 'actions'])
       expect(within(container.querySelector<HTMLElement>('[data-slot="filter-menu"]')!).getByRole('button', {name: 'Filter'})).toBeInTheDocument()
       expect(within(container.querySelector<HTMLElement>('[data-slot="display"]')!).getByRole('button', {name: 'Display'})).toBeInTheDocument()
-      expect(screen.getByRole('button', {name: 'Search'})).toHaveAttribute('aria-expanded', 'false')
+      expect(screen.getByRole('textbox', {name: 'Search…'})).toBeInTheDocument()
     })
 
     it('is a card whose one row is followed by the secondary area', () => {
@@ -54,9 +54,8 @@ describe('Toolbar', () => {
       expect(display).toHaveAttribute('title', 'Display')
     })
 
-    it('names its search landmark by aria-label or aria-labelledby, wide and narrow', async () => {
-      const {unmount, user} = renderZone(<Toolbar aria-label="Requests" />)
-      await user.click(screen.getByRole('button', {name: 'Search'}))
+    it('names its search landmark by aria-label or aria-labelledby, wide and narrow', () => {
+      const {unmount} = renderZone(<Toolbar aria-label="Requests" />)
       expect(screen.getByRole('search', {name: 'Requests'})).toBeInTheDocument()
       unmount()
       isMobile.value = true
@@ -76,17 +75,24 @@ describe('Toolbar', () => {
       expect(screen.queryByRole('button', {name: 'Search'})).not.toBeInTheDocument()
     })
 
-    it('takes the German labels from the language package', async () => {
-      const {user} = renderZone(<Toolbar actions={makeActions()} />, {german: true})
+    it('takes the German labels from the language package', () => {
+      renderZone(<Toolbar actions={makeActions()} />, {german: true})
       expect(screen.getByRole('group', {name: 'Filter'})).toBeInTheDocument()
       expect(screen.getByRole('button', {name: 'Anzeige'})).toBeInTheDocument()
       expect(screen.getByRole('group', {name: 'Aktionen'})).toBeInTheDocument()
-      await user.click(screen.getByRole('button', {name: 'Suche'}))
       expect(screen.getByRole('textbox', {name: 'Suchen…'})).toBeInTheDocument()
     })
   })
 
   describe('filters', () => {
+    it('leaves out the filter menu while every filterable field is pinned', () => {
+      const fields = chipServiceRequestFields.map(field => (field.id === 'status' || field.id === 'priority' ? field : {...field, filterable: false}))
+      const {container} = renderZone(<Toolbar />, {fields, views: [], defaults: {pinnedFilters: ['status', 'priority']}})
+      expect(within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('group').map(group => group.getAttribute('aria-label'))).toEqual(['Status', 'Priority'])
+      expect(container.querySelector('[data-slot="filter-menu"]')).toBeNull()
+      expect(screen.queryByRole('button', {name: 'Filter'})).not.toBeInTheDocument()
+    })
+
     it('shows the filter controls the active view pins, before the filter menu', () => {
       const {container} = renderZone(<Toolbar />, {initialView: 'open'})
       const group = screen.getByRole('group', {name: 'Filters'})
@@ -137,7 +143,9 @@ describe('Toolbar', () => {
         renderZone(<Toolbar />, {initialView: 'open', initialState: {filters: [{field: 'owner', operator: 'in', values: ['p-01']}]}})
         const more = screen.getByRole('button', {name: 'More filters, 1 active'})
         expect(more).toHaveAttribute('data-active', 'true')
-        expect(more).toHaveClass('h-7', 'rounded-control', 'caption', 'font-medium')
+        // Quiet in the row: no tint, the number bare.
+        expect(more).toHaveClass('h-7', 'rounded-control', 'body-sm', 'font-medium', 'border-transparent')
+        expect(more.querySelector('[data-slot="count"]')).toHaveAttribute('data-form', 'plain')
       } finally {
         restore()
       }
@@ -291,7 +299,8 @@ describe('Toolbar', () => {
       renderZone(<Toolbar />, {fields, views})
       const items = within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button')
       expect(items.length).toBeGreaterThan(5)
-      for (const item of items) expect(item).toHaveClass('h-7', 'rounded-control', 'caption', 'font-medium')
+      // Quiet in the row: 13 px type, no surface or border while off.
+      for (const item of items) expect(item).toHaveClass('h-7', 'rounded-control', 'body-sm', 'font-medium')
       expect(screen.getByRole('button', {name: 'Billable'})).toHaveAttribute('aria-pressed', 'false')
     })
   })
@@ -326,7 +335,7 @@ describe('Toolbar', () => {
       expect(within(secondary() as HTMLElement).getByRole('button', {name: 'Remove sorting'})).toBeInTheDocument()
     })
 
-    it('shows the values of a pinned field of tags as removable tags in the colour of their vocabulary', async () => {
+    it('shows the values of a pinned field of tags beside its pill, as removable tags in the colour of their vocabulary', async () => {
       const {container, user, collection} = renderZone(<Toolbar />, {
         fields: tagged,
         views: [],
@@ -335,18 +344,45 @@ describe('Toolbar', () => {
       })
       const secondary = container.querySelector<HTMLElement>('[data-slot="card-secondary"]')!
       expect(secondary.querySelector('[data-slot="filter-chip"]')).toBeNull()
-      const tags = [...secondary.querySelectorAll<HTMLElement>('[data-slot="tag"]')]
+      expect(secondary.querySelector('[data-slot="tag"]')).toBeNull()
+      const beside = container.querySelector<HTMLElement>('[data-slot="filters"] [data-slot="filter-tags"]')!
+      const tags = [...beside.querySelectorAll<HTMLElement>('[data-slot="tag"]')]
       expect(tags.map(tag => [tag.textContent, tag.dataset.tint])).toEqual([['Hardware', 'sky'], ['Software', 'olive']])
-      // The pill of the field names no value, it counts them.
-      const pill = within(container.querySelector<HTMLElement>('[data-slot="filters"]')!).getByRole('button', {name: /^Tags/})
-      expect(pill).toHaveTextContent('Tags2')
-      expect(pill).not.toHaveTextContent('Hardware')
-      // The count is the flush compartment at the end, as on "Filter": no chevron follows it.
-      expect(pill.querySelector('[data-slot="count"]')).toHaveAttribute('data-form', 'flush')
-      expect(pill.querySelector('svg.lucide-chevron-down')).toBeNull()
-      await user.click(within(secondary).getByRole('button', {name: 'Remove Hardware'}))
+      // The pill names the field and neither a value nor a count; it stays neutral, the tags speak for the choice.
+      const pill = within(beside).getByRole('button', {name: /^Tags/})
+      expect(pill).toHaveTextContent(/^Tags$/)
+      expect(pill.querySelector('[data-slot="count"]')).toBeNull()
+      expect(pill).not.toHaveClass('state-tinted')
+      await user.click(within(beside).getByRole('button', {name: 'Remove Hardware'}))
       expect(collection().state.filters).toEqual([{field: 'tags', operator: 'in', values: ['software']}])
-      expect([...secondary.querySelectorAll('[data-slot="tag"]')].map(tag => tag.textContent)).toEqual(['Software'])
+      expect([...container.querySelectorAll('[data-slot="filter-tags"] [data-slot="tag"]')].map(tag => tag.textContent)).toEqual(['Software'])
+    })
+
+    it('shows three chosen tags beside the pill and the rest as "+n", which opens the choice', async () => {
+      const many = [
+        ...chipServiceRequestFields,
+        {
+          id: 'tags',
+          label: 'Tags',
+          type: 'multiSelect' as const,
+          input: 'tags' as const,
+          value: () => [],
+          options: ['a', 'b', 'c', 'd', 'e'].map(value => ({value, label: value.toUpperCase(), tint: 'sky' as const})),
+        },
+      ]
+      const {container, user} = renderZone(<Toolbar />, {
+        fields: many,
+        views: [],
+        defaults: {pinnedFilters: ['team', 'tags']},
+        initialState: {filters: [{field: 'tags', operator: 'in', values: ['a', 'b', 'c', 'd', 'e']}]},
+      })
+      const beside = container.querySelector<HTMLElement>('[data-slot="filter-tags"]')!
+      expect([...beside.querySelectorAll('[data-slot="tag"]')].map(tag => tag.textContent)).toEqual(['A', 'B', 'C'])
+      const more = beside.querySelector<HTMLElement>('[data-slot="more-tags"]')!
+      expect(more).toHaveTextContent('+2')
+      expect(more).toHaveAccessibleName('5 active')
+      await user.click(more)
+      expect(await screen.findByRole('dialog', {name: 'Tags'})).toBeInTheDocument()
     })
 
     it('renders the first time without a chip for a condition a control of the row expresses, in a closed area', () => {
@@ -389,18 +425,29 @@ describe('Toolbar', () => {
     })
   })
 
+  describe('quiet chips', () => {
+    it('draws the controls of the row without surface or border while they are off, and tinted with a border once on', () => {
+      renderZone(<Toolbar />, {initialView: 'open', initialState: {filters: [{field: 'priority', operator: 'in', values: ['urgent']}]}})
+      const filters = screen.getByRole('group', {name: 'Filters'})
+      const owner = within(filters).getByRole('button', {name: 'Owner'})
+      expect(owner).toHaveClass('border-transparent', 'bg-transparent')
+      expect(within(filters).getByRole('button', {name: /^Priority/})).toHaveClass('state-tinted')
+      expect(screen.getByRole('button', {name: /^Filter/})).not.toHaveClass('border')
+    })
+  })
+
   describe('density', () => {
-    it('follows the density of the state: padding and gaps change, the controls keep their size', () => {
+    it('follows the density of the state: height, padding and gaps change, the controls keep their size', () => {
       const {container, collection} = renderZone(<Toolbar />)
       const bar = () => container.querySelector<HTMLElement>('[data-slot="toolbar"]')!
       expect(bar()).toHaveAttribute('data-density', 'comfortable')
       const row = () => bar().querySelector<HTMLElement>('[data-slot="toolbar-row"]')!
-      expect(row()).toHaveClass('p-3', 'gap-x-3')
+      expect(row()).toHaveClass('min-h-12', 'pl-3', 'gap-x-3')
       const filterButton = screen.getByRole('button', {name: 'Filter'}).className
       act(() => collection().setDensity('compact'))
       expect(bar()).toHaveAttribute('data-density', 'compact')
-      expect(row()).toHaveClass('p-2', 'gap-x-2')
-      expect(row()).not.toHaveClass('p-3')
+      expect(row()).toHaveClass('min-h-10', 'pl-2', 'gap-x-2')
+      expect(row()).not.toHaveClass('pl-3')
       expect(screen.getByRole('button', {name: 'Filter'}).className).toBe(filterButton)
     })
   })
@@ -425,7 +472,6 @@ describe('Toolbar', () => {
   describe('search', () => {
     it('writes the search term a moment after the last keystroke', async () => {
       const {user, collection} = renderZone(<Toolbar searchPlaceholder="Search requests…" />)
-      await user.click(screen.getByRole('button', {name: 'Search'}))
       const input = screen.getByRole('textbox', {name: 'Search requests…'})
       await user.type(input, 'toner')
       expect(collection().state.search).toBe('')
@@ -434,65 +480,53 @@ describe('Toolbar', () => {
       expect(collection().rows.every(row => row.title.toLowerCase().includes('toner'))).toBe(true)
     })
 
-    it('shows the search term of the state, in a field that is open without the focus', () => {
+    it('shows the search term of the state, without taking the focus', () => {
       renderZone(<Toolbar />, {initialState: {search: 'printer'}})
       const input = screen.getByRole('textbox', {name: 'Search…'})
       expect(input).toHaveValue('printer')
       expect(input).not.toHaveFocus()
-      expect(screen.getByRole('button', {name: 'Search'})).toHaveAttribute('aria-expanded', 'true')
     })
 
-    it('opens the field in the secondary area, right-aligned, with the focus in it', async () => {
-      const {container, user} = renderZone(<Toolbar />)
-      const magnifier = screen.getByRole('button', {name: 'Search'})
-      expect(screen.queryByRole('search')).not.toBeInTheDocument()
-      await user.click(magnifier)
-      const field = screen.getByRole('textbox', {name: 'Search…'})
-      expect(field).toHaveFocus()
-      expect(magnifier).toHaveAttribute('aria-expanded', 'true')
-      expect(magnifier).toHaveAttribute('data-state', 'on')
-      const secondary = container.querySelector('[data-slot="card-secondary"]')!
-      expect(secondary).toHaveAttribute('data-state', 'open')
-      expect(secondary.querySelector('[data-slot="card-secondary-end"]')).toContainElement(field)
+    it('gives way to a magnifier before a quick filter moves, opens the field from it and closes it empty with Escape', async () => {
+      // A row of 270 px holds two quick filters of 100 px: the field would leave the third behind.
+      const restore = mockLayout({containerWidth: 270, itemWidth: 100})
+      try {
+        const {container, user} = renderZone(<Toolbar />, {initialView: 'open'})
+        expect(screen.queryByRole('search')).not.toBeInTheDocument()
+        const magnifier = screen.getByRole('button', {name: 'Search'})
+        expect(magnifier).toHaveAttribute('data-slot', 'search-toggle')
+        expect(magnifier.parentElement).toHaveClass('border-l')
+        await user.click(magnifier)
+        const field = within(screen.getByRole('search')).getByRole('textbox')
+        expect(field).toHaveFocus()
+        expect(container.querySelector('[data-slot="toolbar-row"]')).toContainElement(field)
+        await user.keyboard('{Escape}')
+        expect(screen.queryByRole('search')).not.toBeInTheDocument()
+        expect(screen.getByRole('button', {name: 'Search'})).toHaveFocus()
+      } finally {
+        restore()
+      }
     })
 
-    it('closes with Escape in an empty field and returns the focus to the magnifier', async () => {
-      const {container, user} = renderZone(<Toolbar />)
-      const magnifier = screen.getByRole('button', {name: 'Search'})
-      await user.click(magnifier)
-      await user.keyboard('{Escape}')
-      expect(screen.queryByRole('search')).not.toBeInTheDocument()
-      expect(magnifier).toHaveFocus()
-      expect(magnifier).toHaveAttribute('aria-expanded', 'false')
+    it('keeps the field while it holds a term, however little room there is', () => {
+      const restore = mockLayout({containerWidth: 270, itemWidth: 100})
+      try {
+        renderZone(<Toolbar />, {initialView: 'open', initialState: {search: 'printer'}})
+        expect(within(screen.getByRole('search')).getByRole('textbox')).toHaveValue('printer')
+      } finally {
+        restore()
+      }
+    })
+
+    it('stands in the row after a hairline and grows into the room the other groups leave, never below its least width', () => {
+      const {container} = renderZone(<Toolbar />)
+      const search = screen.getByRole('search')
+      expect(container.querySelector('[data-slot="toolbar-row"]')).toContainElement(search)
       expect(container.querySelector('[data-slot="card-secondary"]')).toHaveAttribute('data-state', 'closed')
-    })
-
-    it('stays open while the field has a value, and closes when it is empty and loses the focus', async () => {
-      const {user} = renderZone(<Toolbar />)
-      await user.click(screen.getByRole('button', {name: 'Search'}))
-      await user.type(screen.getByRole('textbox', {name: 'Search…'}), 'ab')
-      await user.keyboard('{Escape}')
-      expect(screen.getByRole('textbox', {name: 'Search…'})).toHaveValue('ab')
-      await user.clear(screen.getByRole('textbox', {name: 'Search…'}))
-      await user.tab({shift: true})
-      await waitFor(() => expect(screen.queryByRole('search')).not.toBeInTheDocument())
-    })
-
-    it('returns the focus to the magnifier when the magnifier closes an empty field', async () => {
-      const {user} = renderZone(<Toolbar />)
-      const magnifier = screen.getByRole('button', {name: 'Search'})
-      await user.click(magnifier)
-      await user.click(magnifier)
-      expect(screen.queryByRole('search')).not.toBeInTheDocument()
-      expect(magnifier).toHaveFocus()
-    })
-
-    it('closes by the magnifier while the field is empty, and only focuses the field while it has a value', async () => {
-      const {user} = renderZone(<Toolbar />, {initialState: {search: 'printer'}})
-      const magnifier = screen.getByRole('button', {name: 'Search'})
-      await user.click(magnifier)
-      expect(screen.getByRole('textbox', {name: 'Search…'})).toHaveFocus()
-      expect(magnifier).toHaveAttribute('aria-expanded', 'true')
+      expect(search).toHaveClass('flex-1', 'border-l')
+      expect(search).toHaveAttribute('data-least-width', '160')
+      expect(search).toHaveStyle({minWidth: '160px'})
+      expect(container.querySelector('[data-slot="end"]')).toHaveClass('flex-1')
     })
   })
 
@@ -520,7 +554,7 @@ describe('Toolbar', () => {
   })
 
   describe('its own width', () => {
-    // The first row needs 80 + 80 for filter menu and display, 30 for the magnifier, 100 per labelled button and 30
+    // The first row needs 80 + 80 for filter menu and display, 30 for the search, 100 per labelled button and 30
     // per icon button: 420 with two labelled actions and the menu, 280 with icons, 250 with one icon, 220 with none.
     let frameWidth = 0
     let resize = () => {}
@@ -532,9 +566,11 @@ describe('Toolbar', () => {
       const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
         let size = 0
         if (this.hasAttribute('data-overflow-item')) size = filterWidth
+        // The search stands at its least width; the group around it counts it as 30 px.
+        if (this.hasAttribute('data-least-width')) size = Number(this.dataset.leastWidth)
         if (this.dataset.slot === 'filter-menu' || this.dataset.slot === 'display') size = 80
         if (this.dataset.slot === 'end') {
-          size = this.querySelector('[data-slot="search-toggle"]') === null ? 0 : 30
+          size = this.querySelector('[data-slot="search"], [data-slot="search-toggle"]') === null ? 0 : 30
           for (const button of this.querySelectorAll('[data-slot="actions"] button')) size += button.textContent === '' ? 30 : 100
         }
         return {width: size, height: 0, top: 0, left: 0, right: size, bottom: 0, x: 0, y: 0, toJSON: () => ({})}
@@ -702,7 +738,7 @@ describe('Toolbar', () => {
       const count = container.querySelector<HTMLElement>('[data-slot="match-count"]')!
       expect(count).toHaveTextContent(`${all} results`)
       expect(count).toHaveAttribute('role', 'status')
-      expect(count.nextElementSibling).toBe(container.querySelector('[data-slot="search-toggle"]'))
+      expect(count.parentElement!.nextElementSibling).toBe(container.querySelector('[data-slot="search"]'))
       act(() => collection().setSearch('printer'))
       await waitFor(() => expect(count).toHaveTextContent(`${collection().total} of ${all}`))
     })

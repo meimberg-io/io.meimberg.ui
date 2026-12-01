@@ -1,6 +1,6 @@
 // The keywords of a record in the secondary area of its card. A section card whose fields include a field with
 // `input: 'tags'` shows that field's tags at the foot of the card (E-12): the field's label muted at the left, the tags,
-// and for an editable field the dashed place that adds one. The field then stands no more as a row among the others.
+// and for an editable field the dashed place that adds one, in the form of a tag. The field then stands no more as a row among the others.
 //
 // A field with its own place that a row cannot give up stays where it is: one that is `collapsed` or has a `span`
 // beyond one column is left in the section's rows.
@@ -12,6 +12,7 @@ import {fieldPlacementOf, isFieldVisible, type FieldEntry, type FieldPlacement} 
 import type {FieldDefinition} from '../lib/fields'
 import {RecordField} from '../molecules/RecordField'
 import {CardSecondary} from '../ui/card'
+import {TagsAreaContext} from './tags-area'
 import {multiSelectInputOf} from './multi-select-input'
 
 /** Whether a field is a field of keywords. */
@@ -54,17 +55,19 @@ export function RecordTagsArea<Row>({fields, tags}: {fields: readonly FieldDefin
   if (standing.length === 0) return null
   return (
     <CardSecondary open>
-      {standing.map(({field: id, ...placement}) => {
-        const field = fields.find(candidate => candidate.id === id)
-        return (
-          <div key={id} data-slot="record-tags-field" data-field={id} className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
-            <span aria-hidden className="caption shrink-0 text-muted-foreground">
-              {field?.label}
-            </span>
-            <RecordField name={id} {...placement} appearance="chip" />
-          </div>
-        )
-      })}
+      <TagsAreaContext.Provider value>
+        {standing.map(({field: id, ...placement}) => {
+          const field = fields.find(candidate => candidate.id === id)
+          return (
+            <div key={id} data-slot="record-tags-field" data-field={id} className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+              <span aria-hidden className="caption shrink-0 text-muted-foreground">
+                {field?.label}
+              </span>
+              <RecordField name={id} {...placement} appearance="chip" />
+            </div>
+          )
+        })}
+      </TagsAreaContext.Provider>
     </CardSecondary>
   )
 }

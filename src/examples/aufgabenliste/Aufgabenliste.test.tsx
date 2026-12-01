@@ -87,11 +87,11 @@ describe('Aufgabenliste', () => {
     expect([...bar.children].map(part => part.getAttribute('data-slot'))).toEqual(['view-tabs', 'view-settings'])
     expect(bar.compareDocumentPosition(document.querySelector('[data-slot="toolbar"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const grouping = within(bar).getByRole('radiogroup', {name: 'Gruppierung'})
-    expect(within(grouping).getAllByRole('radio').map(radio => radio.getAttribute('aria-label'))).toEqual(['Flach', 'Pro Kontext', 'Pro Bucket', 'Pro Priorität', 'Pro Termin'])
+    expect(within(grouping).getAllByRole('radio').map(radio => radio.getAttribute('aria-label'))).toEqual(['Keine', 'Pro Kontext', 'Pro Bucket', 'Pro Priorität', 'Pro Termin'])
     expect(within(grouping).getByRole('radio', {name: 'Pro Termin'})).toHaveAttribute('aria-checked', 'true')
     await user.click(within(grouping).getByRole('radio', {name: 'Pro Priorität'}))
     expect(listGroupLabels()).toEqual(PRIORITY_OPTIONS.filter(option => current.some(task => task.priority === option.value)).map(option => option.label))
-    await user.click(within(grouping).getByRole('radio', {name: 'Flach'}))
+    await user.click(within(grouping).getByRole('radio', {name: 'Keine'}))
     expect(listGroupLabels()).toEqual([])
     expect(listEntries()).toHaveLength(current.length)
   })
@@ -106,20 +106,20 @@ describe('Aufgabenliste', () => {
     expect(within(menu).getByText('Sortierung')).toBeInTheDocument()
   })
 
-  it('shows the tags that are chosen in the secondary area, in the colour of their vocabulary, and removes them there', async () => {
+  it('shows the tags that are chosen beside their pill, in the colour of their vocabulary, and removes them there', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
     await user.click(toolbar().getByRole('button', {name: 'Tags'}))
-    await user.click(await screen.findByRole('checkbox', {name: /^Anruf/}))
-    await user.click(await screen.findByRole('checkbox', {name: /^Kurz/}))
+    await user.click(await screen.findByRole('button', {name: 'Anruf'}))
+    await user.click(await screen.findByRole('button', {name: 'Kurz'}))
     await user.keyboard('{Escape}')
-    const secondary = document.querySelector<HTMLElement>('[data-slot="toolbar"] [data-slot="card-secondary"]')!
-    const tags = [...secondary.querySelectorAll<HTMLElement>('[data-slot="tag"]')]
+    const beside = document.querySelector<HTMLElement>('[data-slot="toolbar"] [data-slot="filter-tags"]')!
+    const tags = [...beside.querySelectorAll<HTMLElement>('[data-slot="tag"]')]
     expect(tags.map(tag => [tag.textContent, tag.getAttribute('data-tint')])).toEqual([['Anruf', 'sky'], ['Kurz', 'sand']])
     const called = current.filter(task => task.tags.includes('call') || task.tags.includes('quick')).length
     expect(listEntries()).toHaveLength(called)
-    await user.click(within(secondary).getByRole('button', {name: 'Anruf entfernen'}))
-    expect([...secondary.querySelectorAll('[data-slot="tag"]')].map(tag => tag.textContent)).toEqual(['Kurz'])
+    await user.click(within(beside).getByRole('button', {name: 'Anruf entfernen'}))
+    expect([...beside.querySelectorAll('[data-slot="tag"]')].map(tag => tag.textContent)).toEqual(['Kurz'])
   })
 
   it('applies the shipped views', async () => {
@@ -231,10 +231,10 @@ describe('Aufgabenliste', () => {
     expect(menu.querySelector('[data-slot="all-contexts"]')).not.toBeNull()
     await user.click(within(menu).getByRole('menuitemradio', {name: /^Team/}))
     expect(listEntries()).toHaveLength(team)
-    // The pill leads with the tile of the chosen area, and the toolbar takes its colour.
+    // The pill leads with the tile of the chosen area; the toolbar's edge stays neutral.
     const pill = toolbar().getByRole('button', {name: 'Kontext: Team'})
     expect(pill.querySelector('[data-slot="context-tile"]')).toHaveAttribute('data-tint', 'green')
-    expect(document.querySelector('[data-slot="toolbar"]')).toHaveClass('edge-tinted', 'tint-context-green')
+    expect(document.querySelector('[data-slot="toolbar"]')).not.toHaveClass('edge-tinted')
     // A tile takes the place of the area the menu chose.
     await user.click(tile('Vertrieb'))
     expect(toolbar().getByRole('button', {name: 'Kontext: Vertrieb'})).toBeInTheDocument()
@@ -277,8 +277,7 @@ describe('Aufgabenliste', () => {
   it('searches', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
-    await user.click(toolbar().getByRole('button', {name: 'Suche'}))
-    await user.type(screen.getByRole('textbox', {name: 'Aufgaben durchsuchen'}), current[0]!.title)
+    await user.type(screen.getAllByRole('textbox', {name: 'Aufgaben durchsuchen'})[0]!, current[0]!.title)
     await waitFor(() => expect(listEntries()).toHaveLength(1))
     expect(listEntries()[0]).toHaveTextContent(current[0]!.title)
   })
@@ -367,9 +366,9 @@ describe('Aufgabenliste', () => {
       expect(within(chips).getByRole('button', {name: 'Erledigt'})).toBeInTheDocument()
       expect(within(chips).getByRole('button', {name: /^Priorität/})).toBeInTheDocument()
       expect(within(chips).getByRole('button', {name: 'Wartet'})).toBeInTheDocument()
-      // The tags stand as tags beside the dashed tag that adds them; the list reads as a chip.
+      // The tags stand as tags beside the dashed chip that adds them, as high as the chips around; the list reads as a chip.
       const tags = within(chips).getByRole('button', {name: edited.tags.length === 0 ? 'Tags' : /^Tags: /})
-      expect(tags).toHaveAttribute('data-slot', 'tag-add')
+      expect(tags).toHaveClass('h-7', 'border-dashed')
       const list = LISTS.find(entry => entry.value === edited.list)!.label
       expect(within(chips).getByText(list).closest('[data-slot="field-chip-value"]')).not.toBeNull()
       expect(within(chips).queryByRole('button', {name: new RegExp(list)})).toBeNull()

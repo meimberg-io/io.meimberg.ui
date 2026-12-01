@@ -25,6 +25,7 @@ export * from 'lucide-react'
 // Aktion              | Icon
 // ------------------- | -------------
 // SaveIcon            | Check
+// SaveViewIcon        | Save (Diskette): eine Ansicht dauerhaft ablegen
 // CancelIcon          | X
 // DeleteIcon          | Trash2
 // EditIcon            | Pencil
@@ -33,6 +34,7 @@ export * from 'lucide-react'
 // OpenExternalIcon    | ExternalLink
 export {
   Check as SaveIcon,
+  Save as SaveViewIcon,
   X as CancelIcon,
   Trash2 as DeleteIcon,
   Pencil as EditIcon,

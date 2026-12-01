@@ -83,7 +83,7 @@ export function ListKeyboard<Row>({content, toolbarActions, search}: ListKeyboar
       sources.push({id: 'list', label: keys.listActions, actions: toolbarActions, root: () => listElement?.querySelector('[data-slot="toolbar"]') ?? null})
       const actions = actionScopeContent(sources, host, confirmHost)
 
-      // The wide toolbar opens its search with the magnifier, which puts the focus in the field as it opens.
+      // Short of room the wide toolbar shows a magnifier, which opens the field with the focus in it.
       const focusSearch = () => {
         const input = listElement?.querySelector<HTMLInputElement>('[data-slot="toolbar"] [data-slot="search"] input')
         if (input != null) {

@@ -57,18 +57,18 @@ export interface SegmentedControlProps<T extends string> {
 // Thumb-Inset = Container-Padding (p-1 bzw. p-0.5), damit der Thumb bündig sitzt.
 const SIZE_CLASS: Record<SegmentedControlSize, {root: string; thumb: string; segment: string}> = {
   lg: {
-    root: cn('grid', CONTROL_SIZE.lg.height, 'rounded-lg p-1'),
-    thumb: 'inset-y-1 left-1 w-[calc((100%-8px)/var(--seg-count))] rounded-md',
-    segment: 'gap-2 rounded-md px-3 body-sm',
+    root: cn('grid', CONTROL_SIZE.lg.height, 'rounded-full p-1'),
+    thumb: 'inset-y-1 left-1 w-[calc((100%-8px)/var(--seg-count))] rounded-full',
+    segment: 'gap-2 rounded-full px-3 body-sm',
   },
   sm: {
-    root: cn('inline-grid', CONTROL_SIZE.sm.height, 'rounded-md p-0.5'),
-    thumb: 'inset-y-0.5 left-0.5 w-[calc((100%-4px)/var(--seg-count))] rounded-[5px]',
-    segment: 'gap-1.5 rounded-[5px] px-2 body-sm',
+    root: cn('inline-grid', CONTROL_SIZE.sm.height, 'rounded-full p-0.5'),
+    thumb: 'inset-y-0.5 left-0.5 w-[calc((100%-4px)/var(--seg-count))] rounded-full',
+    segment: 'gap-1.5 rounded-full px-3 body-sm',
   },
   xs: {
     root: cn('inline-grid', SEGMENT_TRACK_XS),
-    thumb: 'inset-y-0.5 left-0.5 w-[calc((100%-4px)/var(--seg-count))] rounded-[4px]',
+    thumb: 'inset-y-0.5 left-0.5 w-[calc((100%-4px)/var(--seg-count))] rounded-full',
     segment: SEGMENT_XS,
   },
 }

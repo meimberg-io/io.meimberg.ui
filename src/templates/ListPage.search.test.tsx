@@ -19,7 +19,7 @@ function TicketsPage({options, ...props}: Partial<ListPageProps<Ticket>> & {opti
   )
 }
 
-const searchFields = () => screen.queryAllByRole('button', {name: 'Search'})
+const searchFields = () => screen.queryAllByRole('search')
 
 describe('ListPage search (gap 135)', () => {
   it('shows the search while a field is searchable', () => {

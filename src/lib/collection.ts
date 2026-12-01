@@ -7,6 +7,7 @@
 // state from the address on the server with the same code the client uses.
 
 import type {FieldDefinition, FieldType} from './fields'
+import type {IconComponent} from './variants'
 
 export type FilterOperator =
   | 'in'
@@ -80,6 +81,8 @@ export interface CollectionView {
   id: string
   label: string
   readonly?: boolean
+  /** The mark of a view of the user in its tab; default a bookmark. Not stored with the view: the app gives it. */
+  icon?: IconComponent
   /** The part of the state this view sets; the rest comes from the collection's defaults. */
   state: Partial<CollectionState>
   /**

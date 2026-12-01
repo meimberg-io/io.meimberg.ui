@@ -119,11 +119,12 @@ describe('ListPage', () => {
       expect(Array.from(slot('content-frame')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['content'])
     })
 
-    it('shows the view tabs from the second view on, or as soon as the state deviates', () => {
+    it('shows the view tabs from the second view on; a changed state of the one view shows its actions in the toolbar', () => {
       const first = setup({options: {views: views.slice(0, 1)}})
       expect(slot('view-tabs')).toBeNull()
       act(() => first.collection().setGrouping('status'))
-      expect(slot('view-tabs')).toBeInTheDocument()
+      expect(slot('view-tabs')).toBeNull()
+      expect(slot('toolbar')).toContainElement(slot('view-actions'))
       first.unmount()
       setup({options: {views}})
       expect(within(slot('view-tabs')!).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['All tickets', 'Done'])
@@ -218,6 +219,30 @@ describe('ListPage', () => {
       expect(within(menu).getByText('Sorting')).toBeInTheDocument()
     })
 
+    it('lets the grouping give way to its icons when the views would move into "More", and keeps it so in that room', () => {
+      // Every element 300 px wide, every tab 100: the views need more than the bar, so a tab would move into "More".
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        },
+      )
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(300)
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const width = this.hasAttribute('data-overflow-item') ? 100 : this.hasAttribute('data-overflow-more') ? 60 : 0
+        return {width, height: 0, top: 0, left: 0, right: width, bottom: 0, x: 0, y: 0, toJSON: () => ({})}
+      })
+      try {
+        setup({options: {views: [...views, {id: 'mine', label: 'Mine', state: {}}, {id: 'late', label: 'Late', state: {}}]}})
+        expect(slot('grouping-caption')).toBeNull()
+        expect(within(slot('grouping')!).getByRole('radio', {name: 'By Status'})).toHaveTextContent('')
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
     it('keeps the grouping in the display menu while the collection has no groupable field to offer as segments', async () => {
       const user = userEvent.setup()
       const none = ticketFields.map(field => ({...field, groupable: false}))
@@ -234,8 +259,7 @@ describe('ListPage', () => {
       const {collection} = setup({toolbarActions: [{id: 'export', label: 'Export', run}], searchPlaceholder: 'Search tickets'})
       await user.click(within(slot('toolbar')!).getByRole('button', {name: 'Export'}))
       expect(run).toHaveBeenCalledTimes(1)
-      await user.click(within(slot('toolbar')!).getByRole('button', {name: 'Search'}))
-      await user.type(screen.getByPlaceholderText('Search tickets'), 'phone')
+      await user.type(within(slot('toolbar')!).getAllByPlaceholderText('Search tickets')[0]!, 'phone')
       await vi.waitFor(() => expect(collection().state.search).toBe('phone'))
       expect(slot('content')!.querySelectorAll('tbody tr[data-key]')).toHaveLength(1)
     })

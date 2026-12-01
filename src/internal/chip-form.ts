@@ -30,6 +30,15 @@ export const CHIP_FORM = cn(
   CHIP_GAP,
 )
 
+/**
+ * The form of a quiet chip, in the row of the toolbar's card: 28 px like every chip, in the type of the text beside it
+ * (13 px) and with less padding, since no border frames it.
+ */
+export const CHIP_FORM_QUIET = cn(
+  'inline-flex h-7 min-w-0 max-w-64 shrink-0 items-center rounded-control border px-2 body-sm font-medium whitespace-nowrap align-middle pointer-coarse:min-h-tap [&_svg]:size-3.5 [&_svg]:shrink-0',
+  'gap-1.5',
+)
+
 /** The same form 32 px high, for a property bar beside form triggers. */
 export const CHIP_FORM_ROOMY = cn(CHIP_FORM, 'h-8')
 
@@ -41,6 +50,9 @@ export const CHIP_ACTION = 'cursor-pointer transition-colors focus:outline-none 
 
 /** A filter chip that is off, or a choice trigger without a value. */
 export const CHIP_OFF = 'surface-control text-muted-foreground state-hover hover:text-foreground'
+
+/** A filter chip that is off among quiet chips (the row of the toolbar's card): no surface, no border, the hover only. */
+export const CHIP_OFF_QUIET = 'border-transparent bg-transparent text-foreground state-hover'
 
 /** A chip that only shows its state and cannot be pressed: the form of `CHIP_OFF` without hover. */
 export const CHIP_STILL = 'surface-control text-muted-foreground'
