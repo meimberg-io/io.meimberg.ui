@@ -4,13 +4,22 @@
 
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {act, startTransition, Suspense, use, type ReactNode} from 'react'
-import {hydrateRoot} from 'react-dom/client'
+import {hydrateRoot, type Root} from 'react-dom/client'
 import {renderToString} from 'react-dom/server'
 import {UiProviders} from '../providers'
 import {AppShell} from './AppShell'
 import {SubNavLayout} from './SubNavLayout'
 
 const never = new Promise<string>(() => {})
+
+/** The roots a test hydrated. Unmounted after it, so React's scheduler has no work left once the environment is gone. */
+const roots: Root[] = []
+
+function unmountRoots() {
+  act(() => {
+    for (const root of roots.splice(0)) root.unmount()
+  })
+}
 
 function Streamed({value}: {value: Promise<string> | string}) {
   return <p>{typeof value === 'string' ? value : use(value)}</p>
@@ -68,7 +77,7 @@ async function hydrate(server: ReactNode, client: ReactNode) {
   document.body.append(container)
   const errors: string[] = []
   startTransition(() => {
-    hydrateRoot(container, client, {onRecoverableError: error => errors.push(String(error).slice(0, 120))})
+    roots.push(hydrateRoot(container, client, {onRecoverableError: error => errors.push(String(error).slice(0, 120))}))
   })
   await new Promise(resolve => setTimeout(resolve, 50))
   return {container, errors}
@@ -82,6 +91,7 @@ const content = (value: Promise<string> | string) => (
 
 describe('AppShell hydration', () => {
   afterEach(() => {
+    unmountRoots()
     vi.restoreAllMocks()
     document.body.innerHTML = ''
   })
@@ -97,7 +107,7 @@ describe('AppShell hydration', () => {
 
     // The client still waits for the data, so the boundary stays dehydrated.
     await act(async () => {
-      hydrateRoot(container, <Page value={never} />, {onRecoverableError: recoverable})
+      roots.push(hydrateRoot(container, <Page value={never} />, {onRecoverableError: recoverable}))
     })
 
     expect(recoverable).not.toHaveBeenCalled()
@@ -126,6 +136,7 @@ describe('AppShell hydration', () => {
 
 describe('SubNavLayout hydration', () => {
   afterEach(() => {
+    unmountRoots()
     document.body.innerHTML = ''
   })
 
