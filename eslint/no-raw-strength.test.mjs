@@ -15,6 +15,8 @@ tester.run('no-raw-strength', plugin.rules['no-raw-strength'], {
   valid: [
     `const a = cn('state-tinted tint-primary')`,
     `const a = cn('state-soft tint-context-teal hover:state-hover')`,
+    // An app's own tint is a utility of its CSS, named like the tints of the library.
+    `const a = cn('state-tinted tint-harbour', open && 'state-soft tint-acme-forest')`,
     `const a = cn('bg-primary text-primary-foreground border-border')`,
     `const a = cn('bg-card text-muted-foreground line-subtle text-faint')`,
     // Fractions and sizes are no strengths.
