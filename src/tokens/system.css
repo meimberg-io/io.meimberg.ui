@@ -35,7 +35,7 @@
   --type-body-sm-leading: 20px;
   --type-caption-size: 12px;
   --type-caption-leading: 16px;
-  --type-eyebrow-size: 11px;
+  --type-eyebrow-size: 12px;
   --type-eyebrow-leading: 16px;
 }
 
@@ -292,10 +292,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--muted-foreground);
   &::after {
     content: '';
@@ -356,8 +354,8 @@
 @utility body { font-size: var(--type-body-size); line-height: var(--type-body-leading); font-weight: 400; }
 @utility body-sm { font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-leading); font-weight: 400; }
 @utility caption { font-size: var(--type-caption-size); line-height: var(--type-caption-leading); font-weight: 400; }
-/* The caption above a group of controls, e.g. "When" over the date filters of a toolbar; it takes the muted colour where it stands. */
-@utility eyebrow { font-size: var(--type-eyebrow-size); line-height: var(--type-eyebrow-leading); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+/* The label of a group, such as a section of the sidebar: sentence case, muted, no letter-spacing. */
+@utility eyebrow { font-size: var(--type-eyebrow-size); line-height: var(--type-eyebrow-leading); font-weight: 500; color: var(--muted-foreground); }
 
 /* Pill-Shell: zentrale Geometrie für alle Badge-Varianten. */
 @utility pill {

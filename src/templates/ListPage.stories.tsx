@@ -264,7 +264,7 @@ const NAVIGATION: SidebarNavGroup[] = [
 function InAppFrame({children}: {children: ReactNode}) {
   return (
     <AppShell
-      sidebar={<AppSidebar groups={NAVIGATION} currentPath="/requests" header={({collapsed}) => <span className="body font-bold">{collapsed ? 'S' : 'Service desk'}</span>} />}
+      sidebar={<AppSidebar groups={NAVIGATION} currentPath="/requests" header={({collapsed}) => <span className="body font-semibold">{collapsed ? 'S' : 'Service desk'}</span>} />}
       headerStart={<Breadcrumbs className="hidden md:block" rootLabel="Home" items={[{label: 'Requests'}]} />}
     >
       {children}

@@ -10,7 +10,8 @@ describe('Button', () => {
     render(<Button>Save</Button>)
     const button = screen.getByRole('button', {name: 'Save'})
     expect(button.className).toContain('h-9')
-    expect(button.className).toContain('tint-primary')
+    expect(button.className).toContain('state-ink')
+    expect(button.className).not.toContain('tint-primary')
   })
 
   it('is a plain button unless it says submit, and leaves the type to the child with asChild', () => {

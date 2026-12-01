@@ -94,11 +94,11 @@ describe('Page', () => {
     it('renders the first action as the primary button and two more as outline buttons', () => {
       render(<Page title="Requests" actions={actions()}>x</Page>)
       const area = screen.getByRole('button', {name: 'New request'}).closest<HTMLElement>('[data-slot="actions"]')!
-      expect(screen.getByRole('button', {name: 'New request'}).className).toContain('tint-primary')
+      expect(screen.getByRole('button', {name: 'New request'}).className).toContain('state-ink')
       for (const name of ['Import', 'Export']) {
         const button = within(area).getByRole('button', {name})
         expect(button.className).toContain('border')
-        expect(button.className).not.toContain('tint-primary')
+        expect(button.className).not.toContain('state-ink')
       }
       expect(within(area).queryByRole('button', {name: 'Archive'})).toBeNull()
       expect(within(area).queryByRole('button', {name: 'Settings'})).toBeNull()
@@ -126,7 +126,7 @@ describe('Page', () => {
     it('leaves hidden actions out, so the next one becomes the primary button', () => {
       render(<Page title="Requests" actions={actions({create: {hidden: true}})}>x</Page>)
       expect(screen.queryByRole('button', {name: 'New request'})).toBeNull()
-      expect(screen.getByRole('button', {name: 'Import'}).className).toContain('tint-primary')
+      expect(screen.getByRole('button', {name: 'Import'}).className).toContain('state-ink')
     })
 
     it('renders an action with href as a link', () => {

@@ -88,7 +88,7 @@ export function PercentBar({
     return (
       <span data-slot="percent-bar" data-size={size} className={cn('flex w-full min-w-0 flex-col gap-1.5', className)} {...rest} {...progress}>
         <span className="flex min-w-0 items-baseline justify-between gap-2">
-          <span id={labelId} data-slot="percent-bar-label" className="min-w-0 truncate text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <span id={labelId} data-slot="percent-bar-label" className="eyebrow min-w-0 truncate">
             {label}
           </span>
           {children != null && (

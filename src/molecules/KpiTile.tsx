@@ -1,6 +1,6 @@
 'use client'
 
-// KpiTile — a single KPI with optional sparkline, delta and icon chip.
+// KpiTile — a single KPI with optional sparkline, delta and icon.
 //
 // API notes:
 //   • `value: string | number` — strings for pre-formatted values
@@ -8,12 +8,12 @@
 //     gives label, format and tone, as a column of the list does; a
 //     `percent` field with `display: 'bar'` adds its bar under the value.
 //   • `sparklineValues` and `delta` are optional and independent.
-//   • `icon` (component reference, rendered at 12 px) sits in a 20px tone chip
-//     top-left; `accent` is a free ReactNode slot in the same chip and wins
-//     over `icon`.
+//   • `icon` (component reference, rendered at 14 px) stands top-left in the
+//     tone's colour, without a box; `accent` is a free ReactNode slot in the
+//     same place and wins over `icon`.
 //   • No test ids are wired: `data-*`/`aria-*` pass through to the root; the
 //     delta row carries `data-slot="delta"`.
-//   • `tone` colours the value, sparkline, delta and chip semantically; with
+//   • `tone` colours the value, sparkline, delta and icon semantically; with
 //     `accentBar` it also colours a thin bar on the leading edge.
 //   • `children` is the app's own passive content under value and delta, e.g.
 //     a segmented bar. A bound tile is one button: no controls in there.
@@ -160,13 +160,13 @@ const TONE_SPARK: Record<KpiTone, string> = {
   destructive: 'text-destructive-text',
 }
 
-const TONE_CHIP: Record<KpiTone, string> = {
-  neutral: 'bg-muted text-foreground',
-  primary: 'state-soft tint-primary',
-  success: 'state-soft tint-success',
-  warning: 'state-soft tint-warning',
-  info: 'state-soft tint-info',
-  destructive: 'state-soft tint-destructive',
+const TONE_MARK: Record<KpiTone, string> = {
+  neutral: 'text-muted-foreground',
+  primary: 'text-primary-text',
+  success: 'text-success-text',
+  warning: 'text-warning-text',
+  info: 'text-info-text',
+  destructive: 'text-destructive-text',
 }
 
 const TONE_BAR: Record<KpiTone, string> = {
@@ -271,7 +271,7 @@ function KpiTileView({
       toggle()
     }
   }
-  const chip = accent ?? (IconCmp ? <IconCmp className="size-3" /> : null)
+  const chip = accent ?? (IconCmp ? <IconCmp className="size-3.5" /> : null)
   const isMuted = variant === 'muted'
   const isEmphasis = variant === 'emphasis'
   const showSpark =
@@ -295,15 +295,15 @@ function KpiTileView({
             <span
               aria-hidden
               className={cn(
-                'inline-flex items-center justify-center rounded-md shrink-0 size-5',
-                TONE_CHIP[tone],
+                'inline-flex items-center justify-center shrink-0 size-5',
+                TONE_MARK[tone],
               )}
             >
               {chip}
             </span>
           )}
           <div
-            className="text-xs font-medium uppercase tracking-wide text-muted-foreground line-clamp-2 break-words"
+            className="eyebrow line-clamp-2 break-words"
             title={label}
           >
             {label}

@@ -127,7 +127,7 @@ export const InAppShellHeader: Story = {
         <AppSidebar
           groups={groups}
           currentPath="/projects"
-          header={({collapsed}) => (collapsed ? <span className="font-bold">A</span> : <span className="body font-bold">Acme</span>)}
+          header={({collapsed}) => (collapsed ? <span className="font-semibold">A</span> : <span className="body font-semibold">Acme</span>)}
         />
       }
       // `flex-1` gives the trail the width the end of the bar leaves: on a narrow screen it shrinks, not the actions.

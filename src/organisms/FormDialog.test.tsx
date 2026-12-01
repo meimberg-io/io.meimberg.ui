@@ -138,7 +138,7 @@ describe('FormDialog', () => {
       </FormDialog>,
     )
     let submit = screen.getByRole('button', {name: 'Save'})
-    expect(submit).toHaveClass('tint-primary')
+    expect(submit).toHaveClass('state-ink')
     expect(submit.querySelector('svg.lucide-check')).toBeTruthy()
     rerender(
       <FormDialog open onOpenChange={() => {}} title="t" purpose="create" onSubmit={() => {}}>
@@ -146,7 +146,7 @@ describe('FormDialog', () => {
       </FormDialog>,
     )
     submit = screen.getByRole('button', {name: 'Create'})
-    expect(submit).toHaveClass('tint-primary')
+    expect(submit).toHaveClass('state-ink')
     expect(submit.querySelector('svg.lucide-plus')).toBeTruthy()
   })
 

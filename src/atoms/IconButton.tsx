@@ -63,7 +63,7 @@ const iconButtonCva = cva(
       {variant: 'outline', tone: 'warning', class: 'tint-warning hover:state-tinted'},
       {variant: 'outline', tone: 'destructive', class: 'tint-destructive hover:state-tinted'},
       {variant: 'solid', tone: 'neutral', class: 'tint-secondary state-solid'},
-      {variant: 'solid', tone: 'primary', class: 'tint-primary state-solid'},
+      {variant: 'solid', tone: 'primary', class: 'state-ink'},
       {variant: 'solid', tone: 'success', class: 'tint-success state-solid'},
       {variant: 'solid', tone: 'warning', class: 'tint-warning state-solid'},
       {variant: 'solid', tone: 'destructive', class: 'tint-destructive state-solid'},

@@ -34,7 +34,7 @@ export const Default: Story = {
         <AppSidebar
           groups={groups}
           currentPath="/projects"
-          header={({collapsed}) => (collapsed ? <span className="font-bold">A</span> : <span className="body font-bold">Acme</span>)}
+          header={({collapsed}) => (collapsed ? <span className="font-semibold">A</span> : <span className="body font-semibold">Acme</span>)}
         />
       }
       headerStart={
@@ -63,7 +63,7 @@ export const LongContent: Story = {
   name: 'Long content scrolls in the main area',
   render: () => (
     <AppShell
-      sidebar={<AppSidebar groups={groups} currentPath="/projects" header={({collapsed}) => <span className="body font-bold">{collapsed ? 'A' : 'Acme'}</span>} />}
+      sidebar={<AppSidebar groups={groups} currentPath="/projects" header={({collapsed}) => <span className="body font-semibold">{collapsed ? 'A' : 'Acme'}</span>} />}
       headerStart={<Breadcrumbs className="hidden md:block" rootLabel="Home" items={[{label: 'Projects'}]} />}
     >
       <div className="flex flex-col gap-4 p-8">

@@ -116,7 +116,7 @@ export function AppSidebar({
         {groups.map((group, gi) => (
           <SidebarGroup key={group.label ?? gi}>
             {group.label ? (
-              <SidebarGroupLabel className="caption uppercase tracking-widest text-muted-foreground font-semibold">
+              <SidebarGroupLabel className="eyebrow text-muted-foreground">
                 {group.label}
               </SidebarGroupLabel>
             ) : null}

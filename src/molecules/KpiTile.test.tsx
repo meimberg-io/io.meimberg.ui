@@ -96,15 +96,16 @@ describe('KpiTile', () => {
     expect(container.querySelector('[data-slot="delta"]')).toBeNull()
   })
 
-  it('renders the icon component at 12 px in the tone chip', () => {
+  it('renders the icon component at 14 px in the colour of the tone, without a box', () => {
     const {container} = render(<KpiTile label="Projects" value={4} icon={Inbox} />)
     const icon = container.querySelector('svg')
     expect(icon).not.toBeNull()
-    expect(icon!.getAttribute('class')).toContain('size-3')
-    expect(icon!.parentElement!.className).toContain('rounded-md')
+    expect(icon!.getAttribute('class')).toContain('size-3.5')
+    expect(icon!.parentElement!.className).not.toContain('rounded-md')
+    expect(icon!.parentElement!.className).toContain('text-')
   })
 
-  it('accent takes precedence over icon in the chip slot', () => {
+  it('accent takes precedence over icon in the same place', () => {
     const {container} = render(
       <KpiTile
         label="Tasks"

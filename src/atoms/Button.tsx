@@ -32,7 +32,7 @@ const buttonCva = cva(
       },
     },
     compoundVariants: [
-      {variant: 'solid', tone: 'primary', class: 'tint-primary state-solid'},
+      {variant: 'solid', tone: 'primary', class: 'state-ink'},
       {variant: 'solid', tone: 'neutral', class: 'tint-secondary state-solid'},
       {variant: 'solid', tone: 'success', class: 'tint-success state-solid'},
       {variant: 'solid', tone: 'destructive', class: 'tint-destructive state-solid'},

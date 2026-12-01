@@ -42,7 +42,7 @@ export const Default: Story = {
     <AppSidebar
       groups={groups}
       currentPath="/projects"
-      header={({collapsed}) => (collapsed ? <span className="font-bold">A</span> : <span className="body font-bold">Acme</span>)}
+      header={({collapsed}) => (collapsed ? <span className="font-semibold">A</span> : <span className="body font-semibold">Acme</span>)}
       footer={() => <div className="caption text-muted-foreground">v1.0</div>}
     />
   ),
@@ -72,7 +72,7 @@ function ProvidedLinkSidebar() {
       <AppSidebar
         groups={groups}
         currentPath={path}
-        header={() => <span className="body font-bold">Acme</span>}
+        header={() => <span className="body font-semibold">Acme</span>}
         footer={() => <div className="caption text-muted-foreground">Router: {path}</div>}
       />
     </UiLinkProvider>

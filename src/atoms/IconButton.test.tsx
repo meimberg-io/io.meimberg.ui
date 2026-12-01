@@ -114,7 +114,7 @@ describe('IconButton', () => {
 
     rerender(<IconButton variant="solid" tone="primary" pressed aria-label="Star"><EditIcon /></IconButton>)
     const solid = screen.getByRole('button').className.split(' ')
-    expect(solid).toEqual(expect.arrayContaining(['tint-primary', 'state-solid', 'inset-ring-2', 'pressed-ring']))
+    expect(solid).toEqual(expect.arrayContaining(['state-ink', 'inset-ring-2', 'pressed-ring']))
   })
 
   it('asChild renders the child element with IconButton classes and no type', () => {

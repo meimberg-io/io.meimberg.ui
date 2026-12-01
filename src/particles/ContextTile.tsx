@@ -68,7 +68,7 @@ export function ContextTile({tint, label, initials, size = 22, flush = false, de
       aria-hidden={decorative || undefined}
       title={decorative ? undefined : label}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center leading-none font-bold tracking-[-0.02em] text-white select-none',
+        'inline-flex shrink-0 items-center justify-center leading-none font-semibold tracking-[-0.02em] text-white select-none',
         CONTEXT_TINT_FILL[tint],
         TEXT_CLASS[size],
         flush ? cn('self-stretch rounded-none', FLUSH_CLASS[size]) : SIZE_CLASS[size],

@@ -31,8 +31,8 @@ describe('SingleCardPage', () => {
     const secondary = within(page).getByRole('link', {name: 'Sign in with the company account'})
     expect(primary).toHaveAttribute('href', '/sign-in/mail')
     expect(primary.className).toContain('w-full')
-    expect(primary.className).toContain('tint-primary')
-    expect(secondary.className).not.toContain('tint-primary')
+    expect(primary.className).toContain('state-ink')
+    expect(secondary.className).not.toContain('state-ink')
     expect(screen.getByText('Musterwerk 2.4')).toBeInTheDocument()
   })
 

@@ -15,7 +15,7 @@
  *              `Count`)
  *   States     state-hover · state-active · state-selected · state-tinted
  *              · state-tinted-hover · state-soft · state-solid · state-target
- *              · state-grip · callout
+ *              · state-grip · state-ink (the main action, near-black) · callout
  *   Lines      line-subtle · line-strong · line-tinted (border colours)
  *              · line-subtle-fill (a rule drawn as a fill)
  *              · text-faint (text colour) · mark-neutral (a neutral dot or bar)
@@ -190,6 +190,13 @@
   background-color: var(--role-c);
   color: var(--role-on);
   &:hover:not(:disabled) { background-color: color-mix(in srgb, var(--role-c) var(--role-solid-hover), var(--foreground)); }
+}
+
+/* The main action: near-black, in the text colour; a primary button. The blue of `tint-primary` stays for "on", links and status. */
+@utility state-ink {
+  background-color: var(--foreground);
+  color: var(--background);
+  &:hover:not(:disabled) { background-color: color-mix(in srgb, var(--foreground) var(--role-solid-hover), var(--background)); }
 }
 
 /* Where something may be dropped, and is being dragged over. Takes a `tint-*`. */
