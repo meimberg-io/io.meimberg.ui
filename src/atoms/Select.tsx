@@ -123,7 +123,7 @@ function SelectTrigger({
           data-slot="select-trigger"
           // `focus-ring` greift auch auf `[data-state="open"]`.
           className={cn(
-            'field-shell focus-ring cursor-pointer hover:bg-accent/40',
+            'field-shell focus-ring cursor-pointer state-hover',
             FIELD_INVALID_CLASS,
             'disabled:cursor-not-allowed disabled:opacity-50',
             size !== undefined && FIELD[size],
@@ -155,7 +155,7 @@ function SelectTrigger({
           CONTROL_SIZE[effectiveSize].height,
           CONTROL_SIZE[effectiveSize].text,
           PILL[effectiveSize].surface,
-          'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent/40',
+          'focus:outline-none focus-visible:ring-2 ring-focus data-[state=open]:state-active',
           'disabled:cursor-not-allowed disabled:opacity-50',
           FIELD_INVALID_CLASS,
           className,
@@ -193,7 +193,7 @@ function SelectTriggerIcon({tone = 'neutral', className, children}: SelectTrigge
       className={cn(
         'grid shrink-0 place-items-center overflow-hidden [&_svg]:size-3.5',
         TRIGGER_ICON_BOX[size],
-        tone === 'primary' ? 'bg-primary/12 text-primary-text' : 'bg-surface-2 text-muted-foreground',
+        tone === 'primary' ? 'state-soft tint-primary' : 'bg-surface-2 text-muted-foreground',
         className,
       )}
     >
@@ -220,8 +220,8 @@ function SelectIconTrigger({tooltip, children, className, ...rest}: SelectIconTr
           aria-label={tooltip}
           data-slot="select-trigger"
           className={cn(
-            'inline-flex items-center justify-center gap-1 px-2 rounded-md cursor-pointer hover:bg-accent/50',
-            'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+            'inline-flex items-center justify-center gap-1 px-2 rounded-md cursor-pointer state-hover',
+            'focus:outline-none focus-visible:ring-2 ring-focus',
             className,
           )}
           {...rest}
@@ -296,8 +296,8 @@ function SelectItem({value, leading, meta, description, disabled, className, chi
       data-slot="select-item"
       className={cn(
         'w-full flex items-center gap-2.5 px-3 py-2 body-sm text-left text-foreground cursor-pointer outline-none transition-colors select-none',
-        'data-[highlighted]:bg-accent/50',
-        'data-[state=checked]:bg-accent/30',
+        'data-[highlighted]:state-active',
+        'data-[state=checked]:state-active',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className,
       )}

@@ -129,7 +129,7 @@ describe('emphasis of a column (gap 46)', () => {
     render(<Table fields={withField('budget', {emphasis: true})} grouping="status" />)
     const header = screen.getAllByRole('columnheader').find(cell => cell.getAttribute('data-column') === 'budget')!
     expect(header).toHaveAttribute('data-emphasis', 'true')
-    expect(header.className).toContain('bg-[linear-gradient(')
+    expect(header.className).toContain('fill-emphasis')
     expect(cellOf('A', 'budget')).toHaveAttribute('data-emphasis', 'true')
     expect(cellOf('A', 'title')).not.toHaveAttribute('data-emphasis')
     const sum = within(groupRow('done')).getByText('€500.00').closest('td')!

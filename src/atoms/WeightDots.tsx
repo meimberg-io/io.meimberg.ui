@@ -52,7 +52,7 @@ export interface WeightDotsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'o
 const DOT = 'inline-flex size-3 shrink-0 rounded-full border'
 const SMALL_DOT = 'inline-flex size-2 shrink-0 rounded-full border'
 const FILLED = 'border-primary bg-primary'
-const EMPTY = 'border-muted-foreground/40 bg-transparent'
+const EMPTY = 'line-strong bg-transparent'
 
 export function WeightDots({
   value,

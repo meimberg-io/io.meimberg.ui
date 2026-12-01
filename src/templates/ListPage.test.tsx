@@ -196,7 +196,7 @@ describe('ListPage', () => {
       ]
       const {container} = setup({description: 'All tickets of the team', actions, contained: false, 'data-testid': 'page'} as TicketsPageProps)
       expect(screen.getByText('All tickets of the team')).toBeInTheDocument()
-      expect(screen.getByRole('button', {name: 'New ticket'}).className).toContain('bg-primary')
+      expect(screen.getByRole('button', {name: 'New ticket'}).className).toContain('tint-primary')
       expect(screen.getByRole('button', {name: 'Import'})).toBeInTheDocument()
       expect(container.querySelector('[class*="max-w-[1440px]"]')).toBeNull()
       expect(screen.getByTestId('page')).toHaveAttribute('data-slot', 'page')

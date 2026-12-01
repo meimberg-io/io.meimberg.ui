@@ -28,19 +28,19 @@ const TONE_CLASS: Record<BadgeVariant, Record<Tone, string>> = {
   },
   soft: {
     neutral: 'border-transparent bg-surface-2 text-muted-foreground',
-    primary: 'border-transparent bg-primary/10 text-primary-text',
-    success: 'border-transparent bg-success/10 text-success-text',
-    warning: 'border-transparent bg-warning/10 text-warning-text',
-    info: 'border-transparent bg-info/10 text-info-text',
-    destructive: 'border-transparent bg-destructive/10 text-destructive-text',
+    primary: 'border-transparent state-soft tint-primary',
+    success: 'border-transparent state-soft tint-success',
+    warning: 'border-transparent state-soft tint-warning',
+    info: 'border-transparent state-soft tint-info',
+    destructive: 'border-transparent state-soft tint-destructive',
   },
   outline: {
     neutral: 'border-border text-foreground',
-    primary: 'border-primary/30 text-primary-text',
-    success: 'border-success/30 text-success-text',
-    warning: 'border-warning/30 text-warning-text',
-    info: 'border-info/30 text-info-text',
-    destructive: 'border-destructive/30 text-destructive-text',
+    primary: 'line-tinted tint-primary text-primary-text',
+    success: 'line-tinted tint-success text-success-text',
+    warning: 'line-tinted tint-warning text-warning-text',
+    info: 'line-tinted tint-info text-info-text',
+    destructive: 'line-tinted tint-destructive text-destructive-text',
   },
   // `plain` neutral erbt die Textfarbe der Umgebung.
   plain: {
@@ -63,7 +63,7 @@ export interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'child
   variant?: BadgeVariant
   /** Rundung: `pill` (Default, rounded-full) oder `rounded` (rounded-md, Meta-Tag). */
   shape?: BadgeShape
-  /** Schmales Padding mit stabiler Mindestbreite (Counter in engen Slots). */
+  /** Schmales Padding mit stabiler Mindestbreite, für einen kurzen Wert wie „3/5“. Ein Zähler ist `Count`. */
   compact?: boolean
   /**
    * Slot vor dem Label — Icon, Glyph, kleines Bild oder `BadgeDot`. Das Badge gibt ihm die Größe vor: ein Icon in

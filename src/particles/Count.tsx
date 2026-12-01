@@ -1,0 +1,66 @@
+'use client'
+
+// Count — the one counter: a number on a surface drawn from its own text colour,
+// so it stands out the same way on white, grey and tinted ground. A number
+// above `max` reads "99+".
+//
+// `form="free"` is a small surface of its own beside a label. `form="flush"`
+// is a compartment at the right edge of a bordered control: it stretches to the
+// control's height, sets a hairline on its left and reaches over the control's
+// padding with a negative margin (`--count-bleed`, default 10 px).
+//
+// `tone="muted"` takes the muted text colour; `tone="inherit"` takes the colour
+// of the element it stands in, e.g. a pressed red chip or a red group head.
+
+import type {HTMLAttributes} from 'react'
+import {useUiLocale} from '../i18n/context'
+import {cn} from '../lib/cn'
+import {formatNumber} from '../lib/format'
+
+export type CountForm = 'free' | 'flush'
+export type CountTone = 'muted' | 'inherit'
+
+export interface CountProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
+  /** The number shown. */
+  value: number
+  /** A number above this reads "<max>+". */
+  max?: number
+  /** The number counts what is left over, as in "+3" for three more: it reads "+<value>". */
+  sign?: boolean
+  /** The number is a lower bound, as in a group that goes on beyond the rows loaded: it reads "<value>+". */
+  atLeast?: boolean
+  /** `free` (default): a small surface · `flush`: a compartment at the right edge of a bordered control. */
+  form?: CountForm
+  /** `muted` (default) · `inherit`: the colour of the element it stands in. */
+  tone?: CountTone
+}
+
+const FORM_CLASS: Record<CountForm, string> = {
+  free: 'surface-count h-[18px] min-w-5 rounded-[4px] px-1',
+  flush: 'surface-count-flush -mr-[var(--count-bleed,10px)] min-w-6 self-stretch rounded-r-[inherit] px-1.5',
+}
+
+const TONE_CLASS: Record<CountTone, string> = {
+  muted: 'text-muted-foreground',
+  inherit: 'text-inherit',
+}
+
+export function Count({value, max, atLeast = false, sign = false, form = 'free', tone = 'muted', className, ...rest}: CountProps) {
+  const locale = useUiLocale()
+  const text = max !== undefined && value > max ? `${formatNumber(max, {locale})}+` : `${sign ? '+' : ''}${formatNumber(value, {locale})}${atLeast ? '+' : ''}`
+  return (
+    <span
+      data-slot="count"
+      data-form={form}
+      className={cn(
+        'inline-flex shrink-0 items-center justify-center text-[12px] leading-none font-medium tabular-nums',
+        FORM_CLASS[form],
+        TONE_CLASS[tone],
+        className,
+      )}
+      {...rest}
+    >
+      {text}
+    </span>
+  )
+}

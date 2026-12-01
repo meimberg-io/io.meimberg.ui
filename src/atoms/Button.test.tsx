@@ -10,7 +10,7 @@ describe('Button', () => {
     render(<Button>Save</Button>)
     const button = screen.getByRole('button', {name: 'Save'})
     expect(button.className).toContain('h-9')
-    expect(button.className).toContain('bg-primary')
+    expect(button.className).toContain('tint-primary')
   })
 
   it('is a plain button unless it says submit, and leaves the type to the child with asChild', () => {
@@ -41,12 +41,12 @@ describe('Button', () => {
     expect(buttonVariants({variant: 'outline'})).toContain('border-input')
     expect(buttonVariants({variant: 'ghost'})).toContain('hover:bg-accent')
     expect(buttonVariants({variant: 'link'})).toContain('text-primary-text')
-    expect(buttonVariants({tone: 'neutral'})).toContain('bg-secondary')
+    expect(buttonVariants({tone: 'neutral'})).toContain('tint-secondary')
   })
 
   it('applies tone', () => {
     render(<Button tone="destructive">Delete</Button>)
-    expect(screen.getByRole('button').className).toContain('bg-destructive')
+    expect(screen.getByRole('button').className).toContain('tint-destructive')
   })
 
   it('renders the leading icon', () => {

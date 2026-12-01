@@ -111,7 +111,7 @@ describe('Toolbar by the roles of its fields', () => {
     expect(chip('Due', 'This week')).not.toHaveAttribute('data-pressure')
     await user.click(late)
     expect(chip('Due', 'Overdue')).toHaveAttribute('aria-pressed', 'true')
-    expect(chip('Due', 'Overdue')).toHaveClass('border-pressure-1', 'text-pressure-1-text')
+    expect(chip('Due', 'Overdue')).toHaveClass('state-tinted', 'aria-pressed:tint-pressure-1')
   })
 
   it('offers a priority as chips with the dot of each pressure, coloured once pressed, and dims a chip without rows', async () => {
@@ -123,7 +123,7 @@ describe('Toolbar by the roles of its fields', () => {
     expect(chip('Priority', 'Normal')).toHaveAttribute('data-empty', 'true')
     expect(high).not.toHaveAttribute('data-empty')
     await user.click(high)
-    expect(chip('Priority', 'High')).toHaveClass('border-pressure-2', 'text-pressure-2-text')
+    expect(chip('Priority', 'High')).toHaveClass('state-tinted', 'aria-pressed:tint-pressure-2')
   })
 
   it('chooses one context through a pill that leads with its tile; the frame takes the colour of the context', async () => {

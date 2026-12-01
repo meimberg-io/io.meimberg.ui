@@ -16,7 +16,7 @@ export const CHIP_SHAPE = 'inline-flex h-6.5 min-w-0 max-w-64 shrink-0 items-cen
 /** The surface of a chip that opens an input or toggles. */
 export const CHIP_EDITABLE = cn(
   'pill-hover cursor-pointer border-border bg-card text-foreground',
-  'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent/40',
+  'focus:outline-none focus-visible:ring-2 ring-focus data-[state=open]:state-active',
   'disabled:cursor-not-allowed disabled:opacity-50',
   FIELD_INVALID_CLASS,
 )
@@ -28,7 +28,7 @@ export const CHIP_READ = 'border-transparent bg-muted text-foreground'
 export const CHIP_ADD = 'border-dashed bg-transparent text-muted-foreground hover:text-foreground'
 
 /** A toggle that is on. */
-export const CHIP_ON = 'border-primary/30 bg-primary/10 text-primary-text'
+export const CHIP_ON = 'state-tinted tint-primary'
 
 const CHEVRON = 'size-[11px]! text-muted-foreground'
 

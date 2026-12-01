@@ -10,7 +10,7 @@ describe('InfoBanner', () => {
   it('renders its content with the muted default variant, italic', () => {
     render(<InfoBanner>Hint text</InfoBanner>)
     const el = screen.getByText('Hint text')
-    expect(el.className).toContain('bg-muted/40')
+    expect(el.className).toContain('surface-sunken')
     expect(el.className).toContain('italic')
     expect(el.className).toContain('text-muted-foreground')
     expect(el).toHaveAttribute('data-tone', 'neutral')
@@ -46,16 +46,16 @@ describe('InfoBanner', () => {
 
   it('tints the surface per tone, keeps the text in the foreground colour and shows the icon of the tone', () => {
     const cases: Array<[Exclude<InfoBannerTone, 'neutral'>, string, string]> = [
-      ['info', 'bg-info/10', 'text-info-text'],
-      ['success', 'bg-success/10', 'text-success-text'],
-      ['warning', 'bg-warning/10', 'text-warning-text'],
-      ['destructive', 'bg-destructive/10', 'text-destructive-text'],
+      ['info', 'tint-info', 'text-info-text'],
+      ['success', 'tint-success', 'text-success-text'],
+      ['warning', 'tint-warning', 'text-warning-text'],
+      ['destructive', 'tint-destructive', 'text-destructive-text'],
     ]
     for (const [tone, surface, iconClass] of cases) {
       const {unmount} = render(<InfoBanner tone={tone}>State of the page</InfoBanner>)
       const root = screen.getByRole('status')
       expect(root).toHaveAttribute('data-tone', tone)
-      expect(root).toHaveClass(surface, 'text-foreground')
+      expect(root).toHaveClass('callout', surface, 'text-foreground')
       expect(root.className).not.toContain('italic')
       const icon = root.querySelector('[data-slot="icon"]')!
       expect(icon).toHaveAttribute('aria-hidden', 'true')

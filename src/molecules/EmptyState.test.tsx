@@ -29,7 +29,7 @@ describe('EmptyState', () => {
       <EmptyState icon={Inbox} title='Empty' description='Add' action={{id: 'add', label: 'Add new', create: true, run}} />,
     )
     const button = screen.getByRole('button', {name: 'Add new'})
-    expect(button.className).toContain('bg-primary')
+    expect(button.className).toContain('tint-primary')
     await user.click(button)
     expect(run).toHaveBeenCalledOnce()
   })

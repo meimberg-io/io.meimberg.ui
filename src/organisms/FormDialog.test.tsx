@@ -138,7 +138,7 @@ describe('FormDialog', () => {
       </FormDialog>,
     )
     let submit = screen.getByRole('button', {name: 'Save'})
-    expect(submit).toHaveClass('bg-primary')
+    expect(submit).toHaveClass('tint-primary')
     expect(submit.querySelector('svg.lucide-check')).toBeTruthy()
     rerender(
       <FormDialog open onOpenChange={() => {}} title="t" purpose="create" onSubmit={() => {}}>
@@ -146,7 +146,7 @@ describe('FormDialog', () => {
       </FormDialog>,
     )
     submit = screen.getByRole('button', {name: 'Create'})
-    expect(submit).toHaveClass('bg-primary')
+    expect(submit).toHaveClass('tint-primary')
     expect(submit.querySelector('svg.lucide-plus')).toBeTruthy()
   })
 
@@ -174,7 +174,7 @@ describe('FormDialog', () => {
       </FormDialog>,
     )
     const submit = screen.getByRole('button', {name: 'Delete'})
-    expect(submit).toHaveClass('bg-destructive')
+    expect(submit).toHaveClass('tint-destructive')
     expect(submit.querySelector('svg')).toBeNull()
   })
 
@@ -205,7 +205,7 @@ describe('FormDialog', () => {
     expect(screen.getByRole('dialog').style.maxWidth).toBe('800px')
     const icon = screen.getByRole('dialog').querySelector<HTMLElement>('[data-slot="dialog-icon"]')!
     expect(icon).toHaveAttribute('data-tone', 'success')
-    expect(icon).toHaveClass('text-success-text')
+    expect(icon).toHaveClass('state-soft', 'tint-success')
     expect(icon.querySelector('svg.lucide-star')).toBeTruthy()
   })
 
@@ -218,7 +218,7 @@ describe('FormDialog', () => {
     expect(screen.getByRole('button', {name: 'OK'})).toHaveClass('h-9')
     const cancel = screen.getByRole('button', {name: 'Cancel'})
     expect(cancel).toHaveClass('h-9')
-    expect(cancel).not.toHaveClass('bg-primary')
+    expect(cancel).not.toHaveClass('tint-primary')
   })
 
   it('puts submitTestId on the submit button and className on the shell', () => {

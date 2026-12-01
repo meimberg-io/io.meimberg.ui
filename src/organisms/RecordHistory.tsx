@@ -685,9 +685,9 @@ function HistoryComposer({compose, labels: l}: {compose: RecordHistoryCompose; l
       data-slot="record-history-compose"
       data-invalid={failure !== null || undefined}
       className={cn(
-        'flex flex-col rounded-lg border border-foreground/20 bg-card transition-[border-color,box-shadow]',
-        'focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/15',
-        'data-invalid:border-destructive data-invalid:focus-within:ring-destructive/15',
+        'flex flex-col rounded-lg border line-strong bg-card transition-[border-color,box-shadow]',
+        'focus-within:border-primary focus-within:ring-3 focus-within:ring-halo',
+        'data-invalid:border-destructive data-invalid:focus-within:tint-destructive',
       )}
       onKeyDownCapture={onKeyDownCapture}
     >

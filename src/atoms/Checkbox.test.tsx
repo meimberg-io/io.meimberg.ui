@@ -133,7 +133,7 @@ describe('Checkbox', () => {
   it('shape="round" draws a circle and tone colours border and fill', () => {
     renderWithUi(<Checkbox checked onChange={() => {}} aria-label="Done" shape="round" tone="warning" />)
     const box = screen.getByRole('checkbox', {name: 'Done'})
-    expect(box).toHaveClass('rounded-full', 'border-warning', 'bg-warning/10', 'data-[state=checked]:bg-warning')
+    expect(box).toHaveClass('rounded-full', 'tint-warning', 'border-warning', 'fill-tinted', 'data-[state=checked]:bg-warning')
     expect(box).not.toHaveClass('rounded-sm', 'border-primary')
     expect(box.parentElement).toHaveAttribute('data-shape', 'round')
     expect(box.parentElement).toHaveAttribute('data-tone', 'warning')

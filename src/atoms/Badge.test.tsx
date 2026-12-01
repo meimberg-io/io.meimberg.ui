@@ -17,11 +17,11 @@ describe('Badge', () => {
   it.each([
     ['solid', 'primary', ['bg-primary', 'text-primary-foreground']],
     ['solid', 'neutral', ['bg-secondary', 'text-secondary-foreground']],
-    ['soft', 'success', ['bg-success/10', 'text-success-text']],
+    ['soft', 'success', ['state-soft', 'tint-success']],
     ['soft', 'neutral', ['bg-surface-2', 'text-muted-foreground']],
-    ['outline', 'warning', ['border-warning/30', 'text-warning-text']],
+    ['outline', 'warning', ['line-tinted', 'tint-warning', 'text-warning-text']],
     ['outline', 'neutral', ['border-border', 'text-foreground']],
-    ['outline', 'info', ['border-info/30', 'text-info-text']],
+    ['outline', 'info', ['line-tinted', 'tint-info', 'text-info-text']],
     ['plain', 'destructive', ['text-destructive-text', 'border-0', 'bg-transparent']],
   ] as const)('%s × %s → %j', (variant, tone, classes) => {
     render(<Badge variant={variant} tone={tone}>x</Badge>)
@@ -72,7 +72,7 @@ describe('Badge', () => {
   })
 
   it('className overrides the tone (domain tints)', () => {
-    render(<Badge variant="outline" className="border-sky-500/30 text-sky-600">x</Badge>)
+    render(<Badge variant="outline" className="line-strong text-sky-600">x</Badge>)
     const badge = screen.getByText('x').parentElement as HTMLElement
     expect(badge.className).toContain('text-sky-600')
     expect(badge.className).not.toContain('text-foreground')

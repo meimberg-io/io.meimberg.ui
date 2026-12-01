@@ -46,7 +46,7 @@ export function FormErrorSummary<Row = unknown, Values extends FieldValues = Fie
       aria-labelledby={headingId}
       tabIndex={-1}
       data-slot="form-error-summary"
-      className={cn('flex gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring', className)}
+      className={cn('flex gap-3 rounded-lg callout tint-destructive p-4 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring', className)}
     >
       <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive-text" />
       <div className="min-w-0 flex-1">

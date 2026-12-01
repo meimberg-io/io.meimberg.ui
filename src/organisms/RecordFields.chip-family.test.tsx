@@ -68,12 +68,16 @@ describe('the chip family of a record’s head row', () => {
     renderWithUi(<Row entries={['done', 'priority', 'due', 'owner', 'effort', 'tags', {field: 'source', readOnly: true}]} />)
     const row = document.querySelector<HTMLElement>('[data-layout="chips"]')!
     const chips = chipsOf(row)
-    // Toggle, select, date, person, duration, two tag values, the tag adder and the read-only source.
-    expect(chips.length).toBeGreaterThanOrEqual(9)
+    // Toggle, select, date, person, duration, the tag adder and the read-only source.
+    expect(chips.length).toBeGreaterThanOrEqual(7)
     for (const chip of chips) {
       expect(chip).toHaveClass('h-6.5', 'rounded-md', 'caption', 'font-medium')
       expect(chip).not.toHaveClass('h-8')
     }
+    // The values of a field with `input: 'tags'` are tags, the one round and smaller form.
+    const tags = [...row.querySelectorAll<HTMLElement>('[data-slot="tag"]')]
+    expect(tags).toHaveLength(2)
+    for (const tag of tags) expect(tag).toHaveClass('h-5', 'rounded-full')
   })
 
   it('toggles a switch as a chip with a check while on', async () => {
@@ -108,7 +112,7 @@ describe('the chip family of a record’s head row', () => {
     const user = userEvent.setup()
     renderWithUi(<Row entries={['tags']} />, {messages: de.messages})
     const row = document.querySelector<HTMLElement>('[data-layout="chips"]')!
-    expect(within(row).getByText('Call').closest('[data-slot="field-chip-value"]')).not.toBeNull()
+    expect(within(row).getByText('Call').closest('[data-slot="tag"]')).not.toBeNull()
     await user.click(within(row).getByRole('button', {name: 'Call entfernen'}))
     expect(values().tags).toEqual(['mail'])
 
@@ -119,7 +123,7 @@ describe('the chip family of a record’s head row', () => {
     await user.type(within(popover).getByRole('combobox', {name: 'Tags'}), 'Visit{Enter}')
     await user.keyboard('{Escape}')
     await waitFor(() => expect(values().tags).toEqual(['mail', 'visit']))
-    expect(within(row).getByText('Visit').closest('[data-slot="field-chip-value"]')).not.toBeNull()
+    expect(within(row).getByText('Visit').closest('[data-slot="tag"]')).not.toBeNull()
   })
 
   it('opens a select as a single-choice menu with a check at the chosen option, also from the keyboard', async () => {

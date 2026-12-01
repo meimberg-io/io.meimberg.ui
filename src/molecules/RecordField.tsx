@@ -155,7 +155,7 @@ const CHIP_FRAME = 'inline-flex max-w-full flex-col [&>label]:sr-only'
 // A hidden label stays the accessible name; it takes no space, so the input stands where the label stood.
 const HIDDEN_LABEL = '[&>label]:sr-only'
 // The frame of a field without its input: the border and radius of `field-shell` on a muted surface.
-const READ_FRAME = 'rounded-[var(--radius)] border-[1.5px] border-border bg-muted/40 px-3 body-sm'
+const READ_FRAME = 'rounded-[var(--radius)] border-[1.5px] border-border surface-sunken px-3 body-sm'
 
 const EMPTY_CONTEXT: Record<string, unknown> = {}
 
@@ -714,7 +714,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
             className={cn(
               'flex min-h-field w-full min-w-0 cursor-text rounded-md px-2 -mx-2 text-left outline-none',
               multiline ? 'items-start py-2' : 'items-center',
-              'hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring',
+              'state-hover focus-visible:ring-2 focus-visible:ring-ring',
               'aria-invalid:ring-1 aria-invalid:ring-destructive',
               'disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent',
             )}

@@ -45,7 +45,7 @@ export function ResizeHandle({label, size, minSize, maxSize, onResize, onDrag, o
       aria-valuemax={maxSize}
       tabIndex={0}
       data-slot="resize-handle"
-      className="absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none select-none rounded-sm hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-none"
+      className="absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none select-none rounded-sm hover:state-grip focus-visible:state-grip focus-visible:outline-none"
       onClick={event => event.stopPropagation()}
       onKeyDown={onKeyDown}
       onPointerDown={event => {

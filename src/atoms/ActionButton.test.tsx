@@ -32,7 +32,7 @@ describe('ActionButton', () => {
   it('maps the tone and size', () => {
     render(<ActionButton action={{id: 'del', label: 'Delete', tone: 'destructive'}} variant="solid" size="sm" />)
     const button = screen.getByRole('button', {name: 'Delete'})
-    expect(button.className).toContain('bg-destructive')
+    expect(button.className).toContain('tint-destructive')
     expect(button.className).toContain('h-8')
   })
 

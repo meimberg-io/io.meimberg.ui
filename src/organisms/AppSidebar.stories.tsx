@@ -3,7 +3,6 @@ import {useMemo, useState} from 'react'
 import {UiLinkProvider, type LinkComponent} from '../hooks/link-context'
 import {SidebarProvider} from '../ui/sidebar'
 import {AppSidebar, type SidebarNavGroup} from './AppSidebar'
-import {Badge} from '../atoms/Badge'
 import {House, FolderKanban, ListTodo, Settings} from '../particles/icons'
 
 const meta: Meta<typeof AppSidebar> = {
@@ -29,8 +28,8 @@ const groups: SidebarNavGroup[] = [
     label: 'Workspace',
     items: [
       {label: 'Home', href: '/', icon: <House className="h-4 w-4" />},
-      {label: 'Projects', href: '/projects', icon: <FolderKanban className="h-4 w-4" />, badge: <Badge compact>5</Badge>},
-      {label: 'Tasks', href: '/tasks', icon: <ListTodo className="h-4 w-4" />, badge: <Badge compact>12</Badge>},
+      {label: 'Projects', href: '/projects', icon: <FolderKanban className="h-4 w-4" />, badge: 5},
+      {label: 'Tasks', href: '/tasks', icon: <ListTodo className="h-4 w-4" />, badge: 12},
     ],
   },
   {

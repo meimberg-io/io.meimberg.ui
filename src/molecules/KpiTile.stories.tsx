@@ -182,7 +182,7 @@ export const AccentBarTones: Story = {
 const SEGMENTS = [
   {label: 'Done', count: 14, className: 'bg-success'},
   {label: 'In progress', count: 6, className: 'bg-info'},
-  {label: 'Open', count: 4, className: 'bg-muted-foreground/40'},
+  {label: 'Open', count: 4, className: 'mark-neutral'},
 ]
 
 /** The app's own passive content, here a segmented bar with its legend. */

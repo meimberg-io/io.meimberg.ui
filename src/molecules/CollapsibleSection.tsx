@@ -10,7 +10,7 @@
 // `hidden` removes it from sight, the tab order and assistive technology.
 // `open` with `onOpenChange` controls it, `defaultOpen` sets the start without
 // control. `description` stands under the title, also while closed. `meta`
-// is passive content at the end of the header, e.g. a count; a control does
+// is passive content at the end of the header, e.g. a `Count`; a control does
 // not belong there, since the title is already the one button of the header.
 // `framed` puts header and content into a card.
 
@@ -25,7 +25,7 @@ export interface CollapsibleSectionProps extends Omit<HTMLAttributes<HTMLElement
   title: ReactNode
   /** One line under the title, shown open and closed. */
   description?: ReactNode
-  /** Passive content at the end of the header, e.g. a count or a badge. */
+  /** Passive content at the end of the header, e.g. a `Count` or a badge. */
   meta?: ReactNode
   /** Controlled: whether the content is shown. */
   open?: boolean

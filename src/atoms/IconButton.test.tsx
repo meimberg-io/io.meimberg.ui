@@ -13,7 +13,8 @@ describe('IconButton', () => {
     expect(button.className).toContain('size-8')
     expect(button.className).toContain('[&_svg]:size-3.5')
     expect(button.className).toContain('text-muted-foreground')
-    expect(button.className).toContain('hover:text-foreground')
+    expect(button.className).toContain('hover:state-soft')
+    expect(button.className).toContain('tint-neutral')
   })
 
   it('maps sizes to box and icon size', () => {
@@ -35,7 +36,8 @@ describe('IconButton', () => {
   it('quiet shows the tone on hover only, ghost at rest', () => {
     const {rerender} = render(<IconButton tone="destructive" aria-label="x"><EditIcon /></IconButton>)
     expect(screen.getByRole('button').className).toContain('text-muted-foreground')
-    expect(screen.getByRole('button').className).toContain('hover:text-destructive-text')
+    expect(screen.getByRole('button').className).toContain('hover:state-soft')
+    expect(screen.getByRole('button').className).toContain('tint-destructive')
     rerender(<IconButton variant="ghost" tone="destructive" aria-label="x"><EditIcon /></IconButton>)
     expect(screen.getByRole('button').className).not.toContain('text-muted-foreground')
     expect(screen.getByRole('button').className).toContain('text-destructive-text')
@@ -65,13 +67,13 @@ describe('IconButton', () => {
 
   it('maps variant × tone to rest and hover classes', () => {
     const cases = [
-      ['outline', 'neutral', ['border', 'border-border', 'bg-card', 'text-muted-foreground', 'hover:text-foreground', 'hover:border-foreground/30', 'hover:bg-surface-2']],
-      ['outline', 'primary', ['border-border', 'hover:text-primary-text', 'hover:border-primary/30', 'hover:bg-primary/10']],
-      ['solid', 'neutral', ['bg-secondary', 'text-secondary-foreground']],
-      ['solid', 'destructive', ['bg-destructive', 'text-destructive-foreground', 'hover:bg-destructive/90']],
-      ['quiet', 'warning', ['text-muted-foreground', 'hover:text-warning-text', 'hover:bg-warning/10']],
-      ['ghost', 'warning', ['text-warning-text', 'hover:bg-warning/10']],
-      ['solid', 'warning', ['bg-warning', 'text-warning-foreground']],
+      ['outline', 'neutral', ['border', 'border-border', 'bg-card', 'text-muted-foreground', 'tint-neutral', 'hover:state-tinted']],
+      ['outline', 'primary', ['border-border', 'tint-primary', 'hover:state-tinted']],
+      ['solid', 'neutral', ['tint-secondary', 'state-solid']],
+      ['solid', 'destructive', ['tint-destructive', 'state-solid']],
+      ['quiet', 'warning', ['text-muted-foreground', 'tint-warning', 'hover:state-soft']],
+      ['ghost', 'warning', ['text-warning-text', 'tint-warning', 'hover:state-soft']],
+      ['solid', 'warning', ['tint-warning', 'state-solid']],
     ] as const
     for (const [variant, tone, classes] of cases) {
       const {unmount} = render(<IconButton variant={variant} tone={tone} aria-label="x"><EditIcon /></IconButton>)
@@ -100,19 +102,19 @@ describe('IconButton', () => {
     expect(button).toHaveAttribute('aria-pressed', 'true')
     expect(button).toHaveAttribute('data-state', 'on')
     const list = button.className.split(' ')
-    expect(list).toContain('text-primary-text')
-    expect(list).toContain('bg-primary/10')
+    expect(list).toContain('tint-primary')
+    expect(list).toContain('state-soft')
     expect(list).not.toContain('text-muted-foreground')
 
     rerender(<IconButton variant="outline" tone="success" pressed aria-label="Star"><EditIcon /></IconButton>)
     const outline = screen.getByRole('button').className.split(' ')
-    expect(outline).toEqual(expect.arrayContaining(['text-success-text', 'border-success/30', 'bg-success/10']))
+    expect(outline).toEqual(expect.arrayContaining(['tint-success', 'state-tinted']))
     expect(outline).not.toContain('border-border')
     expect(outline).not.toContain('bg-card')
 
     rerender(<IconButton variant="solid" tone="primary" pressed aria-label="Star"><EditIcon /></IconButton>)
     const solid = screen.getByRole('button').className.split(' ')
-    expect(solid).toEqual(expect.arrayContaining(['bg-primary', 'inset-ring-2', 'inset-ring-primary-foreground/25']))
+    expect(solid).toEqual(expect.arrayContaining(['tint-primary', 'state-solid', 'inset-ring-2', 'pressed-ring']))
   })
 
   it('asChild renders the child element with IconButton classes and no type', () => {

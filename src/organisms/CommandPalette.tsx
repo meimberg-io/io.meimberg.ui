@@ -353,7 +353,7 @@ export function CommandPalette({search, recent, searchDelay = 200, shortcut = 'm
   return (
     <DialogPrimitive.Root open={open} onOpenChange={next => setOpen(next)}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 motion-overlay data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 scrim motion-overlay data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           data-slot="command-palette"
           aria-describedby={undefined}

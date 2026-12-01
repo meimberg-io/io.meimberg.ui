@@ -146,7 +146,7 @@ describe('RichTextField', () => {
     it('reads on a muted surface while it only reads, and shows the placeholder on it when empty', () => {
       renderWithUi(<Controlled initial="" readOnly placeholder="Add a note…" />)
       const surface = document.querySelector<HTMLElement>('[data-slot="rich-text-field"]')!
-      expect(surface).toHaveClass('border-[1.5px]', 'bg-muted/40')
+      expect(surface).toHaveClass('border-[1.5px]', 'surface-sunken')
       expect(surface).toHaveTextContent('Add a note…')
     })
 

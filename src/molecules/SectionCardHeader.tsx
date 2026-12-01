@@ -23,8 +23,7 @@ export interface SectionCardHeaderProps
   /**
    * Section-Title. ReactNode statt nur string — Konsumenten können
    * Inline-Count, Highlight-Spans o. ä. mitgeben (z. B. `<>Projects
-   * <span className="caption text-muted-foreground tabular-nums">(
-   * {count})</span></>`).
+   * <Count value={count} /></>`, der Zähler des Systems).
    */
   title: ReactNode
   /**

@@ -3,10 +3,10 @@
 import {useId, type MouseEvent, type ReactNode} from 'react'
 import {ActionButton} from '../../atoms/ActionButton'
 import {ActionMenu, ActionMenuItems} from '../../atoms/ActionMenu'
-import {Badge} from '../../atoms/Badge'
 import {visibleActions, type Action} from '../../lib/actions'
 import {cn} from '../../lib/cn'
 import {getAggregateTone, getFieldValue} from '../../lib/fields'
+import {Count} from '../../particles/Count'
 import {ChevronRight} from '../../particles/icons'
 import {ContextMenu, ContextMenuContent, ContextMenuTrigger} from '../../ui/context-menu'
 import {Skeleton} from '../../ui/skeleton'
@@ -348,17 +348,15 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
                 aria-expanded={!collapsed}
                 aria-label={collapsed ? model.labels.groupExpand : model.labels.groupCollapse}
                 aria-describedby={description ? descriptionId : undefined}
-                className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm hover:bg-foreground/10"
+                className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm state-hover"
                 onClick={() => model.toggleGroup(group.key)}
               >
                 <ChevronRight aria-hidden className={cn('size-4', !collapsed && 'rotate-90')} />
               </button>
               {field !== null && <GroupMarkView mark={groupMarkOf(field, group.key, group.rows)} />}
               <span className="truncate">{label}</span>
-              <Badge compact>
-                <span aria-hidden>{group.partial === true ? `${group.count}+` : group.count}</span>
-                <span className="sr-only">{groupCountLabel(model.labels, group.count, group.partial)}</span>
-              </Badge>
+              <Count value={group.count} atLeast={group.partial === true} aria-hidden />
+              <span className="sr-only">{groupCountLabel(model.labels, group.count, group.partial)}</span>
               {description && (
                 <span id={descriptionId} data-slot="group-description" className="min-w-0 flex-1 truncate body-sm font-normal text-muted-foreground">
                   {description}

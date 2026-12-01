@@ -15,11 +15,11 @@ export const FIELD_INVALID_CLASS = [
   'aria-invalid:border-destructive',
   'aria-invalid:hover:border-destructive',
   'aria-invalid:focus-visible:border-destructive',
-  'aria-invalid:focus-visible:shadow-[0_0_0_1.5px_var(--destructive),0_0_0_4.5px_color-mix(in_srgb,var(--destructive)_15%,transparent)]',
+  'aria-invalid:focus-visible:ring-invalid',
   'aria-invalid:data-[state=open]:border-destructive',
-  'aria-invalid:data-[state=open]:shadow-[0_0_0_1.5px_var(--destructive),0_0_0_4.5px_color-mix(in_srgb,var(--destructive)_15%,transparent)]',
+  'aria-invalid:data-[state=open]:ring-invalid',
   'aria-invalid:data-[open=true]:border-destructive',
-  'aria-invalid:data-[open=true]:shadow-[0_0_0_1.5px_var(--destructive),0_0_0_4.5px_color-mix(in_srgb,var(--destructive)_15%,transparent)]',
+  'aria-invalid:data-[open=true]:ring-invalid',
 ].join(' ')
 
 /**
@@ -31,5 +31,5 @@ export const FIELD_INVALID_FRAME_CLASS = [
   'data-invalid:border-destructive',
   'data-invalid:hover:border-destructive',
   'data-invalid:data-[open=true]:border-destructive',
-  'data-invalid:data-[open=true]:shadow-[0_0_0_1.5px_var(--destructive),0_0_0_4.5px_color-mix(in_srgb,var(--destructive)_15%,transparent)]',
+  'data-invalid:data-[open=true]:ring-invalid',
 ].join(' ')

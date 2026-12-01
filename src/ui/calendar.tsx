@@ -67,7 +67,7 @@ function Calendar({ className, classNames, showOutsideDays = true, dayWords = de
         week: "flex w-full mt-2",
         day: cn(
           "relative p-0 text-center body focus-within:relative focus-within:z-20",
-          "[&:has([aria-selected])]:bg-accent [&:has([aria-selected].day-outside)]:bg-accent/50",
+          "[&:has([aria-selected])]:bg-accent [&:has([aria-selected].day-outside)]:state-active",
           "[&:has([aria-selected].day-range-end)]:rounded-r-md",
           "first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md",
         ),
@@ -80,7 +80,7 @@ function Calendar({ className, classNames, showOutsideDays = true, dayWords = de
           "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
         today: "bg-accent text-accent-foreground",
         outside:
-          "day-outside text-muted-foreground aria-selected:bg-accent/50 aria-selected:text-muted-foreground",
+          "day-outside text-muted-foreground aria-selected:state-active aria-selected:text-muted-foreground",
         disabled: "text-muted-foreground opacity-50",
         range_middle: "aria-selected:bg-accent aria-selected:text-accent-foreground",
         hidden: "invisible",

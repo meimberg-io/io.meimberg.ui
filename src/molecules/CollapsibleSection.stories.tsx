@@ -1,7 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {expect, userEvent, within} from 'storybook/test'
 import {useState} from 'react'
-import {Badge} from '../atoms/Badge'
+import {Count} from '../particles/Count'
 import {InfoBanner} from './InfoBanner'
 import {Stack} from '../layout/Stack'
 import {Text} from '../particles/Text'
@@ -52,7 +52,7 @@ export const Closed: Story = {
 
 /** `framed` puts header and content into a card; `meta` holds passive content such as a count. */
 export const Framed: Story = {
-  args: {framed: true, meta: <Badge compact>2</Badge>, children: NOTES},
+  args: {framed: true, meta: <Count value={2} />, children: NOTES},
 }
 
 /** In the banner place of a page: a banner whose details stay closed once read. */

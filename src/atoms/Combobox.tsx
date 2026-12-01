@@ -298,7 +298,7 @@ export function Combobox<T extends ComboboxItem>({
               chip
                 ? cn(CHIP_SHAPE, CHIP_EDITABLE, onClear && selected !== null && !disabled && 'pr-6')
                 : cn(
-                    'field-shell focus-ring cursor-pointer hover:bg-accent/40 disabled:cursor-not-allowed disabled:opacity-50',
+                    'field-shell focus-ring cursor-pointer state-hover disabled:cursor-not-allowed disabled:opacity-50',
                     FIELD_INVALID_CLASS,
                     onClear && selected !== null && !disabled && 'pr-9',
                   ),
@@ -412,7 +412,7 @@ export function Combobox<T extends ComboboxItem>({
                     data-disabled={item.disabled || undefined}
                     className={cn(
                       'flex cursor-pointer items-center gap-2.5 px-3 py-2 transition-colors',
-                      'data-active:bg-accent aria-selected:not-data-active:bg-accent/60',
+                      'data-active:bg-accent aria-selected:not-data-active:state-active',
                       'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
                     )}
                     // Fokus bleibt im Input bzw. auf der Listbox.

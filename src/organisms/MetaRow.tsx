@@ -24,6 +24,7 @@ import type {IconComponent, Tone} from '../lib/variants'
 import type {ActionLinkComponent} from '../atoms/ActionButton'
 import {ExternalMark, type ActionMenuLabels} from '../atoms/ActionMenu'
 import {RecordField} from '../molecules/RecordField'
+import {Count} from '../particles/Count'
 
 /** A fixed width of an entry in a wide row of a list, so the entries of all rows stand in columns. */
 export type MetaItemWidth = 'xs' | 'sm' | 'md' | 'lg'
@@ -264,15 +265,14 @@ function MetaEntry({item, linkComponent, height}: {item: MetaItem; linkComponent
       return (
         <Badge
           tone={item.tone}
-          variant={item.solid === true ? 'solid' : 'soft'}
+          variant={item.solid === true ? 'solid' : 'plain'}
           shape="rounded"
-          compact
           title={item.label}
           leading={Icon === undefined ? undefined : <Icon aria-hidden />}
-          className={cn(BADGE[height], height === 'chip' && 'min-w-6.5', 'gap-1')}
+          className={cn('gap-1 rounded-md', height === 'chip' && 'h-6.5', item.solid === true && 'px-1.5')}
         >
           <span className="sr-only">{`${item.label}: `}</span>
-          {item.count}
+          <Count value={item.count} tone="inherit" />
         </Badge>
       )
     }

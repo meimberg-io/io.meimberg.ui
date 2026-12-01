@@ -12,7 +12,7 @@ const FILL: Record<ObjectiveStatus, string> = {
   reached: 'bg-success',
   onTrack: 'bg-info',
   atRisk: 'bg-warning',
-  open: 'bg-muted-foreground/40',
+  open: 'mark-neutral',
 }
 
 /** The stages the line marks, as shares of the whole. */

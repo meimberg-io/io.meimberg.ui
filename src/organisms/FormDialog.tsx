@@ -87,11 +87,11 @@ const SIZE_WIDTH: Record<FormDialogSize, number> = {sm: 480, md: 620, lg: 800, x
 
 const ICON_TONE: Record<Tone, string> = {
   neutral: 'bg-surface-2 text-muted-foreground',
-  primary: 'bg-primary/10 text-primary-text',
-  success: 'bg-success/10 text-success-text',
-  warning: 'bg-warning/10 text-warning-text',
-  info: 'bg-info/10 text-info-text',
-  destructive: 'bg-destructive/10 text-destructive-text',
+  primary: 'state-soft tint-primary',
+  success: 'state-soft tint-success',
+  warning: 'state-soft tint-warning',
+  info: 'state-soft tint-info',
+  destructive: 'state-soft tint-destructive',
 }
 
 /** Side actions shown as buttons; the rest moves into a menu. */

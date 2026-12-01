@@ -6,12 +6,12 @@
 // in an environment without layout, renders every card.
 
 import {useCallback, useId} from 'react'
-import {Badge} from '../../atoms/Badge'
 import {ActionButton} from '../../atoms/ActionButton'
 import {ActionMenu} from '../../atoms/ActionMenu'
 import {visibleActions} from '../../lib/actions'
 import {cn} from '../../lib/cn'
 import {getAggregateTone, getFieldValue, wrapLinesOf, type FieldDefinition} from '../../lib/fields'
+import {Count} from '../../particles/Count'
 import {ChevronRight} from '../../particles/icons'
 import {Card} from '../../ui/card'
 import {Skeleton} from '../../ui/skeleton'
@@ -145,10 +145,8 @@ function GroupHeading<Row extends object>({item, model, props, format}: MobileLi
             <ChevronRight aria-hidden className={cn('size-4 shrink-0', !collapsed && 'rotate-90')} />
             {field !== null && <GroupMarkView mark={groupMarkOf(field, group.key, group.rows)} />}
             <span className="truncate">{label}</span>
-            <Badge compact>
-              <span aria-hidden>{group.partial === true ? `${group.count}+` : group.count}</span>
-              <span className="sr-only">{groupCountLabel(model.labels, group.count, group.partial)}</span>
-            </Badge>
+            <Count value={group.count} atLeast={group.partial === true} aria-hidden />
+            <span className="sr-only">{groupCountLabel(model.labels, group.count, group.partial)}</span>
           </button>
         </h3>
         {summary != null && summary !== false && (

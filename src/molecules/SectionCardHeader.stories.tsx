@@ -1,5 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import type {ReactNode} from 'react'
+import {Count} from '../particles/Count'
 import {Plus} from '../particles/icons'
 import {SectionCardHeader} from './SectionCardHeader'
 
@@ -66,8 +67,7 @@ export const BaseSizeWithCount: Story = {
         titleSize="base"
         title={
           <>
-            Projects{' '}
-            <span className="caption text-muted-foreground tabular-nums">(12)</span>
+            Projects <Count value={12} />
           </>
         }
         actions={[

@@ -65,7 +65,7 @@ export function ListAside({title, defaultOpen = false, open: givenOpen, onOpenCh
         aria-label={fillLabel(open ? l.close : l.open, {title})}
         onClick={() => setOpen(!open)}
         className={cn(
-          'flex w-full cursor-pointer items-center gap-2 rounded-lg text-left body-sm font-medium text-foreground transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+          'flex w-full cursor-pointer items-center gap-2 rounded-lg text-left body-sm font-medium text-foreground transition-colors state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
           compact ? 'px-2 py-1.5' : 'px-3 py-2',
           narrowToggle && 'md:hidden',
         )}

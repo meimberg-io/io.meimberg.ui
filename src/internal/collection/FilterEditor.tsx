@@ -63,6 +63,7 @@ import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type Filter
 import {OptionMark} from './option-mark'
 import {contextMarkOf, roleLeadingOf} from '../role-value'
 import {ContextTile} from '../../particles/ContextTile'
+import {Count} from '../../particles/Count'
 
 const SET_OPERATORS = new Set<FilterOperator>(['in', 'notIn', 'all'])
 const NO_VALUE_OPERATORS = new Set<FilterOperator>(['empty', 'notEmpty'])
@@ -370,9 +371,9 @@ function NumericValue<Row>({field, value, onChange, name}: NumericValueProps<Row
   }
 }
 
-const CHECK_ROW = 'flex cursor-pointer items-center gap-2.5 rounded-sm px-1 py-1.5 body-sm text-foreground hover:bg-accent/40'
+const CHECK_ROW = 'flex cursor-pointer items-center gap-2.5 rounded-sm px-1 py-1.5 body-sm text-foreground state-hover'
 const CHOICE_ROW =
-  'flex w-full cursor-pointer items-center gap-2.5 rounded-sm px-1 py-1.5 text-left body-sm text-foreground hover:bg-accent/40 focus-visible:bg-accent/40 focus-visible:outline-none'
+  'flex w-full cursor-pointer items-center gap-2.5 rounded-sm px-1 py-1.5 text-left body-sm text-foreground state-hover focus-visible:state-active focus-visible:outline-none'
 const ALL_VALUE = '\u0000all'
 
 /** The tile of a record of a reference field with `role: 'context'`; nothing for any other. */
@@ -440,9 +441,7 @@ function ValueRows({name, entries, allLeading, values, single, allLabel, onToggl
     const number = formatNumber(count, {locale})
     return (
       <>
-        <span aria-hidden data-slot="count" className="caption tabular-nums text-muted-foreground">
-          {number}
-        </span>
+        <Count value={count} aria-hidden />
         <span className="sr-only">, {fillLabel(count === 1 ? labels.chipCountOne : labels.chipCount, {count: number})}</span>
       </>
     )

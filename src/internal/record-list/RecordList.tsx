@@ -22,13 +22,13 @@
 // carries the row id as `text/plain` and as `ROW_DRAG_TYPE`.
 
 import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
-import {Badge} from '../../atoms/Badge'
 import {visibleActions, type Action, type RowActions} from '../../lib/actions'
 import {cn} from '../../lib/cn'
 import type {Tone} from '../../lib/variants'
 import {ActionButton} from '../../atoms/ActionButton'
 import {ActionMenu, ActionMenuItems} from '../../atoms/ActionMenu'
 import {Grid} from '../../layout/Grid'
+import {Count} from '../../particles/Count'
 import {ChevronRight, FolderInput} from '../../particles/icons'
 import {Card} from '../../ui/card'
 import {ContextMenu, ContextMenuContent, ContextMenuTrigger} from '../../ui/context-menu'
@@ -90,7 +90,7 @@ const TONE_TEXT: Record<Tone, string> = {
 
 /** The bar on the leading edge of a tile with a tone. */
 const TONE_BAR: Record<Tone, string> = {
-  neutral: 'bg-muted-foreground/40',
+  neutral: 'mark-neutral',
   primary: 'bg-primary',
   success: 'bg-success',
   warning: 'bg-warning',
@@ -597,7 +597,7 @@ function Entry<Row>({
     onFocus: () => onActivate(item.key),
     onClick,
   }
-  const emphasisClass = emphasis && cn('border-primary/40 ring-2 ring-primary/20', EMPHASIS_TINT)
+  const emphasisClass = emphasis && cn('tint-primary line-tinted ring-2 ring-halo', EMPHASIS_TINT)
   const element =
     layout === 'tiles' ? (
       <Card
@@ -621,7 +621,7 @@ function Entry<Row>({
         data-tone={tone}
         data-weight={weightStep(item.row)}
         className={cn(
-          'group relative inline-flex max-w-full items-center gap-1.5 rounded-full border bg-card px-3 py-1 transition-colors hover:border-muted-foreground/40 data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
+          'group relative inline-flex max-w-full items-center gap-1.5 rounded-full border bg-card px-3 py-1 transition-colors hover:line-strong data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
           WEIGHT_STEPS[weightStep(item.row)],
           emphasisClass,
           ITEM_FOCUS,
@@ -727,7 +727,7 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
         aria-expanded={!collapsed}
         aria-label={collapsed ? labels.groupExpand : labels.groupCollapse}
         aria-describedby={description ? descriptionId : undefined}
-        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm hover:bg-foreground/10"
+        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm state-hover"
         onClick={() => onToggle(groupKey)}
       >
         <ChevronRight aria-hidden className={cn('size-4', !collapsed && 'rotate-90')} />
@@ -741,10 +741,8 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
       >
         {label}
       </Label>
-      <Badge compact>
-        <span aria-hidden>{item.group.partial === true ? `${item.group.count}+` : item.group.count}</span>
-        <span className="sr-only">{groupCountLabel(labels, item.group.count, item.group.partial)}</span>
-      </Badge>
+      <Count value={item.group.count} atLeast={item.group.partial === true} tone={group?.pressure === undefined ? 'muted' : 'inherit'} aria-hidden />
+      <span className="sr-only">{groupCountLabel(labels, item.group.count, item.group.partial)}</span>
       {description && (
         <span id={descriptionId} data-slot="group-description" className="min-w-0 truncate body-sm font-normal text-muted-foreground">
           {description}
@@ -1203,7 +1201,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
               layout !== 'rows' && 'flex flex-col gap-3',
               // The group under a dragged entry: the place it lands in. Inside the frame of rows the outline lies inward,
               // around tiles and a flow outward, clear of their own borders.
-              'data-[drop-target]:bg-primary/5 data-[drop-target]:outline-2 data-[drop-target]:outline-primary',
+              'data-[drop-target]:state-target data-[drop-target]:outline-2 data-[drop-target]:outline-primary',
               layout === 'rows' ? 'data-[drop-target]:-outline-offset-2' : 'rounded-md data-[drop-target]:outline-offset-4',
             )}
           >

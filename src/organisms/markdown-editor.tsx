@@ -271,7 +271,7 @@ export function MarkdownEditor({
       }}
     >
       <Toolbar editor={editor} disabled={disabled} basic={toolbar === 'basic'} labels={l} />
-      <div className='border-t border-border/40'>
+      <div className='border-t line-subtle'>
         <EditorContent editor={editor} placeholder={placeholder} />
       </div>
     </div>
@@ -290,7 +290,7 @@ interface UrlPrompt {
 function Toolbar({ editor, disabled, basic = false, labels: l }: { editor: Editor | null; disabled?: boolean; basic?: boolean; labels: MarkdownEditorLabels }) {
   const [prompt, setPrompt] = useState<UrlPrompt | null>(null)
   if (!editor) {
-    return <div className='h-10 border-b border-border/40' />
+    return <div className='h-10 border-b line-subtle' />
   }
   const can = !disabled
 
@@ -439,5 +439,5 @@ function ToolbarButton({ onClick, active, disabled, title, children }: BtnProps)
 }
 
 function Divider() {
-  return <div className='mx-0.5 h-5 w-px bg-border/60' />
+  return <div className='mx-0.5 h-5 w-px line-subtle-fill' />
 }

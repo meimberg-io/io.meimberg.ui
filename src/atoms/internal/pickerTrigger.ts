@@ -35,8 +35,8 @@ export function isCompactPicker(size: PickerSize | undefined): boolean {
 export function pickerSurfaceClass(size: PickerSize | undefined): string {
   if (size === 'xs') return CHIP_EDITABLE
   return size === 'sm'
-    ? 'border border-input bg-background hover:bg-accent/50 disabled:hover:bg-background'
-    : 'border-[1.5px] border-border bg-card hover:bg-accent/40 disabled:hover:bg-card'
+    ? 'border border-input bg-background state-hover disabled:hover:bg-background'
+    : 'border-[1.5px] border-border bg-card state-hover disabled:hover:bg-card'
 }
 
 export function pickerTriggerClass(size: PickerSize | undefined, className: string | undefined): string {

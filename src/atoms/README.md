@@ -4,7 +4,7 @@ validity: living
 
 # atoms
 
-Die Ebene Atoms: das kleinste Element mit eigener Funktion, das sich nicht weiter zerlegen lässt, ohne nutzlos zu werden, etwa Knopf, Eingabe, Menüknopf, Badge, Wertanzeige. Aus Particles und Vendor-Bausteinen gebaut; ein Atom darf ein anderes spezialisieren, wie `ActionButton` den `Button`. Im Storybook unter „04 Atoms“.
+Die Ebene Atoms: das kleinste Element mit eigener Funktion, das sich nicht weiter zerlegen lässt, ohne nutzlos zu werden, etwa Knopf, Eingabe, Menüknopf, Badge, Schlagwort (`Tag`), Wertanzeige. Aus Particles und Vendor-Bausteinen gebaut; ein Atom darf ein anderes spezialisieren, wie `ActionButton` den `Button`. Im Storybook unter „04 Atoms“.
 
 [`internal/`](internal/README.md) hält Teile, die mehrere Atoms teilen.
 

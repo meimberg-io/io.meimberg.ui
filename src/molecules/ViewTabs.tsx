@@ -29,6 +29,7 @@ import {useOverflow} from '../internal/collection/use-overflow'
 import {cn} from '../lib/cn'
 import type {CollectionView} from '../lib/collection'
 import {formatNumber} from '../lib/format'
+import {Count} from '../particles/Count'
 import {ChevronDown} from '../particles/icons'
 import {
   AlertDialog,
@@ -79,7 +80,7 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
   const countOf = (view: CollectionView) => {
     const count = viewCounts?.[view.id]
     if (count === undefined) return null
-    return {number: formatNumber(count, {locale}), text: fillLabel(count === 1 ? l.rowCountOne : l.rowCount, {count: formatNumber(count, {locale})})}
+    return {value: count, text: fillLabel(count === 1 ? l.rowCountOne : l.rowCount, {count: formatNumber(count, {locale})})}
   }
   const activeIndex = activeView === null ? -1 : views.findIndex(view => view.id === activeView.id)
 
@@ -139,9 +140,7 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
                   <span className="max-w-48 truncate">{view.label}</span>
                   {count !== null && (
                     <>
-                      <span aria-hidden data-slot="count" className="caption font-normal tabular-nums text-muted-foreground">
-                        {count.number}
-                      </span>
+                      <Count value={count.value} aria-hidden />
                       <span className="sr-only">, {count.text}</span>
                     </>
                   )}
@@ -232,7 +231,7 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
                     )}
                     {canEdit(view) && collection.deleteView && (
                       <DropdownMenuItem
-                        className="text-destructive-text focus:bg-destructive/10 focus:text-destructive-text"
+                        className="tint-destructive text-destructive-text focus:state-soft"
                         onSelect={() => setDeleteRequest(view)}
                       >
                         {l.delete}
@@ -261,9 +260,7 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
                       <span className="min-w-0 flex-1 truncate">{view.label}</span>
                       {count !== null && (
                         <>
-                          <span aria-hidden data-slot="count" className="ml-3 caption tabular-nums text-muted-foreground">
-                            {count.number}
-                          </span>
+                          <Count value={count.value} aria-hidden className="ml-3" />
                           <span className="sr-only">, {count.text}</span>
                         </>
                       )}

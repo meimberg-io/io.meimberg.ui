@@ -26,6 +26,7 @@ import type {ApplyFiltersOptions, FilterCondition, FilterOperator} from '../lib/
 import {formatDateValue, formatMonthValue, formatTimeValue, zonedDayOf} from '../lib/datetime'
 import {getFieldReference, getFieldValue, type FieldDefinition} from '../lib/fields'
 import {formatNumber} from '../lib/format'
+import {Count} from '../particles/Count'
 import type {Tone} from '../lib/variants'
 
 export type {CollectionBreakdownLabels}
@@ -51,7 +52,7 @@ interface Bucket {
 }
 
 const BAR_TONE: Record<Tone, string> = {
-  neutral: 'bg-muted-foreground/40',
+  neutral: 'mark-neutral',
   primary: 'bg-primary',
   success: 'bg-success',
   warning: 'bg-warning',
@@ -285,11 +286,11 @@ export function CollectionBreakdown<Row>({field: fieldId, counts, className, lab
               aria-pressed={pressed}
               disabled={!canToggle(bucket.value)}
               onClick={() => toggle(bucket.value)}
-              className="group flex w-full cursor-pointer flex-col gap-1 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent/60 disabled:cursor-default"
+              className="group flex w-full cursor-pointer flex-col gap-1 rounded-md px-2 py-1.5 text-left transition-colors state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:state-active disabled:cursor-default"
             >
               <span className="flex items-baseline justify-between gap-3 body-sm">
                 <span className="min-w-0 truncate text-foreground group-aria-pressed:font-medium">{bucket.label}</span>
-                <span className="tabular-nums text-muted-foreground">{formatNumber(bucket.count, {locale})}</span>
+                <Count value={bucket.count} />
               </span>
               <Bar share={bucket.count / largest} tone={bucket.tone} />
             </button>

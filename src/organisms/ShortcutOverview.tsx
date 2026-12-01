@@ -101,7 +101,7 @@ export function ShortcutOverview({shortcut = '?', open: givenOpen, onOpenChange,
               </h3>
               <dl className="flex flex-col">
                 {entries.map(entry => (
-                  <div key={entry.id} className="flex min-h-9 items-center justify-between gap-4 border-b border-border/60 last:border-b-0">
+                  <div key={entry.id} className="flex min-h-9 items-center justify-between gap-4 border-b line-subtle last:border-b-0">
                     <dt className="body-sm text-foreground">{entry.label}</dt>
                     <dd>
                       <Kbd shortcut={entry.shortcut} />

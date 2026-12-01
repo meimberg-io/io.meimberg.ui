@@ -31,8 +31,8 @@ export function pinStyle<Row>(view: ColumnView<Row>): CSSProperties | undefined 
 }
 
 /** Shadow on the pinned edge that faces scrolled content. */
-const EDGE_START = 'shadow-[inset_-1px_0_0_var(--border),4px_0_6px_-4px_rgb(0_0_0/0.18)]'
-const EDGE_END = 'shadow-[inset_1px_0_0_var(--border),-4px_0_6px_-4px_rgb(0_0_0/0.18)]'
+const EDGE_START = 'edge-start'
+const EDGE_END = 'edge-end'
 
 export function edgeClass<Row>(view: ColumnView<Row>, scroll: {atStart: boolean; atEnd: boolean}): string | undefined {
   if (!view.edge) return undefined
@@ -72,8 +72,7 @@ export const WRAP_CELL_CLASS = 'py-[calc((var(--density-row-height)_-_1lh_-_1px)
  * The tint of a column with `emphasis`. It lies as an image over the cell's own background, so a pinned cell keeps
  * its opaque background and a row's hover, selection and current colour show through.
  */
-export const EMPHASIS_TINT =
-  'bg-[linear-gradient(color-mix(in_srgb,var(--primary)_6%,transparent),color-mix(in_srgb,var(--primary)_6%,transparent))]'
+export const EMPHASIS_TINT = 'fill-emphasis'
 
 /** The tint of a column whose field has `emphasis`; nothing for any other column. */
 export function emphasisClass<Row>(view: ColumnView<Row>): string | undefined {

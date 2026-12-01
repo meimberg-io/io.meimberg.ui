@@ -27,7 +27,7 @@ describe('CollectionTiles', () => {
       setup({tileEmphasis: ticket => ticket.cost >= 400, selectable: true}, {defaultSelection: ['A']})
       const emphasised = entry('Move phone')
       expect(emphasised).toHaveAttribute('data-emphasis', 'true')
-      expect(emphasised.className).toContain('ring-primary/20')
+      expect(emphasised.className).toContain('ring-halo')
       expect(emphasised).not.toHaveAttribute('data-selected')
       expect(entry('Renew licence')).not.toHaveAttribute('data-emphasis')
       expect(entry('Renew licence')).toHaveAttribute('data-selected', 'true')

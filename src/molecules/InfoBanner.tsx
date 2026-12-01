@@ -12,7 +12,7 @@ import type {IconComponent, Tone} from '../lib/variants'
 
 const VARIANT_CLASSES = {
   /** Set off from page and card surfaces (bodies of detail dialogs). */
-  muted: 'bg-muted/40',
+  muted: 'surface-sunken',
   /** On neutral surfaces: the slightly raised card surface. */
   subtle: 'bg-card',
 } as const
@@ -24,10 +24,10 @@ type SemanticTone = Exclude<InfoBannerTone, 'neutral'>
 // The text is the foreground colour on a tinted surface; the tone shows in
 // surface, border and icon.
 const TONE_SURFACE: Record<SemanticTone, string> = {
-  info: 'border-info/40 bg-info/10',
-  success: 'border-success/40 bg-success/10',
-  warning: 'border-warning/50 bg-warning/10',
-  destructive: 'border-destructive/40 bg-destructive/10',
+  info: 'callout tint-info',
+  success: 'callout tint-success',
+  warning: 'callout tint-warning',
+  destructive: 'callout tint-destructive',
 }
 
 const TONE_ICON_CLASS: Record<SemanticTone, string> = {
@@ -63,7 +63,7 @@ export interface InfoBannerProps
    * the surface and bring an icon.
    */
   tone?: InfoBannerTone
-  /** Surface of the neutral tone. `muted` (default) = `bg-muted/40`, `subtle` = `bg-card`. */
+  /** Surface of the neutral tone. `muted` (default) = `surface-sunken`, `subtle` = `bg-card`. */
   variant?: InfoBannerVariant
   /** Italic text. Default `true` for the neutral tone (hint character), `false` for the others. */
   italic?: boolean
@@ -126,7 +126,7 @@ export function InfoBanner({
   const shown = visibleActions(actions)
   const rootClass = cn(
     'rounded-md border px-4 py-3 text-sm',
-    semantic ? cn('text-foreground', TONE_SURFACE[semantic]) : cn('border-border/60 text-muted-foreground', VARIANT_CLASSES[variant]),
+    semantic ? cn('text-foreground', TONE_SURFACE[semantic]) : cn('line-subtle text-muted-foreground', VARIANT_CLASSES[variant]),
     isItalic && 'italic',
   )
 

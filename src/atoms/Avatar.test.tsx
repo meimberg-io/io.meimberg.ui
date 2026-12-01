@@ -69,7 +69,7 @@ describe('Avatar', () => {
 
   it('uses token colors instead of the hash color for tone=primary and tone=neutral', () => {
     const {rerender} = render(<Avatar initials="P" tone="primary" />)
-    expect(screen.getByText('P')).toHaveClass('bg-primary/15', 'text-primary-text')
+    expect(screen.getByText('P')).toHaveClass('state-soft', 'tint-primary')
     expect(screen.getByText('P').style.backgroundColor).toBe('')
     rerender(<Avatar initials="N" tone="neutral" />)
     expect(screen.getByText('N')).toHaveClass('bg-muted', 'text-muted-foreground')

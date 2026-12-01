@@ -225,7 +225,7 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
               if (field === undefined) return null
               const shown = visibleIds.includes(id)
               return (
-                <label key={id} className="flex cursor-pointer items-center gap-2.5 rounded-sm px-1 py-1.5 body-sm text-foreground hover:bg-accent/40">
+                <label key={id} className="flex cursor-pointer items-center gap-2.5 rounded-sm px-1 py-1.5 body-sm text-foreground state-hover">
                   <Checkbox checked={shown} disabled={shown && visibleIds.length === 1} onCheckedChange={() => toggleColumn(id)} />
                   <span className="min-w-0 flex-1 truncate">{field.label}</span>
                 </label>

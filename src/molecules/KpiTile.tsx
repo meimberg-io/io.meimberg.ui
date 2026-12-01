@@ -162,15 +162,15 @@ const TONE_SPARK: Record<KpiTone, string> = {
 
 const TONE_CHIP: Record<KpiTone, string> = {
   neutral: 'bg-muted text-foreground',
-  primary: 'bg-primary/15 text-primary-text',
-  success: 'bg-success/15 text-success-text',
-  warning: 'bg-warning/15 text-warning-text',
-  info: 'bg-info/15 text-info-text',
-  destructive: 'bg-destructive/15 text-destructive-text',
+  primary: 'state-soft tint-primary',
+  success: 'state-soft tint-success',
+  warning: 'state-soft tint-warning',
+  info: 'state-soft tint-info',
+  destructive: 'state-soft tint-destructive',
 }
 
 const TONE_BAR: Record<KpiTone, string> = {
-  neutral: 'bg-muted-foreground/40',
+  neutral: 'mark-neutral',
   primary: 'bg-primary',
   success: 'bg-success',
   warning: 'bg-warning',
@@ -278,7 +278,7 @@ function KpiTileView({
     !isMuted && sparklineValues !== undefined && sparklineValues.length >= 2
   const rootClass = cn(
     '@container/kpi rounded-lg border border-border bg-card p-4 flex flex-col gap-2',
-    isEmphasis && 'ring-1 ring-success/30',
+    isEmphasis && 'ring-1 ring-halo tint-success',
     accentBar && 'relative overflow-hidden',
     (bound || href !== undefined) && TILE_INTERACTIVE,
     bound && 'text-left aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary',

@@ -8,7 +8,6 @@
 // or a few figures; a list in a `flush` body runs to the card's edges.
 
 import {useId, type ReactNode} from 'react'
-import {Badge} from '../atoms/Badge'
 import {useLabels} from '../i18n/context'
 import {visibleActions, type Action} from '../lib/actions'
 import {cn} from '../lib/cn'
@@ -17,6 +16,7 @@ import {ActionButton, type ActionLinkComponent} from '../atoms/ActionButton'
 import {ActionMenu} from '../atoms/ActionMenu'
 import {EmptyState} from '../molecules/EmptyState'
 import {MetaRow, type MetaRowProps} from './MetaRow'
+import {Count} from '../particles/Count'
 import {Heading} from '../particles/Heading'
 import {Card} from '../ui/card'
 import {Skeleton} from '../ui/skeleton'
@@ -153,9 +153,7 @@ export function Dashlet({
               {title}
             </Heading>
             {count !== undefined && (
-              <Badge compact data-slot="dashlet-count">
-                {count}
-              </Badge>
+              <Count value={count} data-slot="dashlet-count" />
             )}
           </div>
           {description !== undefined && <p className="caption mt-0.5 text-muted-foreground">{description}</p>}

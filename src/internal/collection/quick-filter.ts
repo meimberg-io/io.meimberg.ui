@@ -23,17 +23,17 @@ export const QUICK_FILTER_FORM =
   'inline-flex h-6.5 shrink-0 items-center gap-1.5 rounded-md border px-2.5 caption font-medium whitespace-nowrap pointer-coarse:min-h-tap'
 
 /** A quick filter that carries no condition. */
-export const QUICK_FILTER_IDLE = 'border-border bg-card text-muted-foreground hover:bg-accent/40 hover:text-foreground'
+export const QUICK_FILTER_IDLE = 'border-border bg-card text-muted-foreground state-hover hover:text-foreground'
 
 /** A quick filter that carries a condition: the tint of a pressed chip. */
-export const QUICK_FILTER_ACTIVE = 'border-primary/30 bg-primary/10 text-primary-text'
+export const QUICK_FILTER_ACTIVE = 'state-tinted tint-primary'
 
-/** A pressed chip of a level of the pressure scale: the border in the level's colour, its tint, the text in its text colour. */
+/** The colour of a level of the pressure scale for a pressed chip, which draws its tint with `state-tinted`; the variant lets it win over the chip's own tone. */
 export const QUICK_FILTER_PRESSED: Record<Pressure, string> = {
-  1: 'border-pressure-1 bg-[color-mix(in_srgb,var(--pressure-1)_10%,var(--card))] text-pressure-1-text',
-  2: 'border-pressure-2 bg-[color-mix(in_srgb,var(--pressure-2)_10%,var(--card))] text-pressure-2-text',
-  3: 'border-pressure-3 bg-[color-mix(in_srgb,var(--pressure-3)_10%,var(--card))] text-pressure-3-text',
-  4: 'border-pressure-4 bg-[color-mix(in_srgb,var(--pressure-4)_10%,var(--card))] text-pressure-4-text',
+  1: 'aria-pressed:tint-pressure-1',
+  2: 'aria-pressed:tint-pressure-2',
+  3: 'aria-pressed:tint-pressure-3',
+  4: 'aria-pressed:tint-pressure-4',
 }
 
 /** The mark of a chip of a level of the pressure scale: an icon in the level's colour. */

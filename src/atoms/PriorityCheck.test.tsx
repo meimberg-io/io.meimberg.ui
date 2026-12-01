@@ -63,12 +63,12 @@ describe('PriorityCheck', () => {
   it('shows each status by the fill of its circle in the colour of its pressure', () => {
     const {container, rerender} = render(<PriorityCheck pressure={4} state="waiting" label="Task" />)
     const circle = () => container.firstElementChild as HTMLElement
-    expect(circle().className).toContain('[--check:var(--pressure-4)]')
+    expect(circle().className).toContain('tint-pressure-4')
     expect(circle().className).toContain('border-dashed')
     rerender(<PriorityCheck pressure={3} state="progress" label="Task" />)
-    expect(circle().className).toContain('linear-gradient')
+    expect(circle().className).toContain('fill-half')
     rerender(<PriorityCheck pressure={3} state="done" label="Task" />)
-    expect(circle().className).toContain('bg-(--check)')
+    expect(circle().className).toContain('bg-(--role-c)')
     expect(circle().querySelector('svg')!.getAttribute('class')).toContain('opacity-100')
     rerender(<PriorityCheck pressure={3} state="open" label="Task" />)
     expect(circle().querySelector('svg')!.getAttribute('class')).toContain('opacity-0')

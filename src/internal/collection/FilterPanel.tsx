@@ -7,13 +7,13 @@
 // part of the view and no filter to change.
 
 import {useState} from 'react'
-import {Badge} from '../../atoms/Badge'
 import {IconButton} from '../../atoms/IconButton'
 import {TextField} from '../../atoms/TextField'
 import {useCollectionContext} from '../../hooks/collection-context'
 import {useLabels, useUiLocale} from '../../i18n/context'
 import {defaultFilterOperatorLabels} from '../../lib/collection'
 import {cn} from '../../lib/cn'
+import {Count} from '../../particles/Count'
 import {ChevronLeft, ChevronRight} from '../../particles/icons'
 import {FilterEditor} from './FilterEditor'
 import {descriptionText, filterDescriber, filterableFields, lockingField} from './filters'
@@ -114,7 +114,7 @@ export function FilterPanel<Row>({initialField, labels, className}: FilterPanelP
                 className={cn(
                   'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left body-sm text-foreground transition-colors',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  waitsFor === null ? 'cursor-pointer hover:bg-accent/50' : 'cursor-not-allowed',
+                  waitsFor === null ? 'cursor-pointer state-hover' : 'cursor-not-allowed',
                 )}
               >
                 <span className={cn('flex min-w-0 flex-1 flex-col', waitsFor !== null && 'text-muted-foreground')}>
@@ -123,9 +123,7 @@ export function FilterPanel<Row>({initialField, labels, className}: FilterPanelP
                 </span>
                 {active > 0 && (
                   <>
-                    <Badge tone="primary" compact aria-hidden>
-                      {active}
-                    </Badge>
+                    <Count value={active} aria-hidden />
                     <span className="sr-only">{fillLabel(l.activeCount, {count: active})}</span>
                   </>
                 )}

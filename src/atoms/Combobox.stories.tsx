@@ -65,9 +65,9 @@ interface Channel extends ComboboxItem {
 }
 
 const CHANNELS: Channel[] = [
-  {id: 'mail', label: 'Mail', sub: 'Shared inbox', icon: Mail, tint: 'bg-sky-500/15 text-sky-500'},
-  {id: 'chat', label: 'Chat', sub: 'Team channel', icon: MessageSquare, tint: 'bg-violet-500/15 text-violet-500'},
-  {id: 'web', label: 'Web', sub: 'Bookmarks', icon: Globe, tint: 'bg-emerald-500/15 text-emerald-500'},
+  {id: 'mail', label: 'Mail', sub: 'Shared inbox', icon: Mail, tint: 'state-soft tint-context-sky'},
+  {id: 'chat', label: 'Chat', sub: 'Team channel', icon: MessageSquare, tint: 'state-soft tint-context-violet'},
+  {id: 'web', label: 'Web', sub: 'Bookmarks', icon: Globe, tint: 'state-soft tint-context-green'},
 ]
 
 function ChannelRow({item}: {item: Channel}) {

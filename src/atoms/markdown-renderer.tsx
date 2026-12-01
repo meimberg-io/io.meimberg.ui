@@ -65,8 +65,8 @@ const DOCUMENT_TEXT = cn(
   'prose-a:text-primary-text prose-a:no-underline hover:prose-a:underline',
   'prose-code:before:content-none prose-code:after:content-none',
   'prose-code:rounded prose-code:bg-surface-2 prose-code:px-1 prose-code:py-0.5',
-  'prose-pre:bg-surface-2 prose-pre:text-foreground prose-pre:border prose-pre:border-border/40',
-  'prose-img:rounded-lg prose-img:border prose-img:border-border/40',
+  'prose-pre:bg-surface-2 prose-pre:text-foreground prose-pre:border prose-pre:line-subtle',
+  'prose-img:rounded-lg prose-img:border prose-img:line-subtle',
   'prose-table:body prose-th:text-foreground',
 )
 

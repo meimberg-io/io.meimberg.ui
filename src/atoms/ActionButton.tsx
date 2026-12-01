@@ -20,11 +20,11 @@ import {afterConfirm, useActionConfirmHost} from '../hooks/action-confirm-contex
 import {openActionInput, opensActionInput, useActionInputHost} from '../hooks/action-input-context'
 import {useLinkComponent, type LinkComponent} from '../hooks/link-context'
 import {actionLinkTarget, isActionDisabled, subActions, type Action} from '../lib/actions'
-import {useLabels, useUiLocale} from '../i18n/context'
+import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
-import {formatNumber} from '../lib/format'
 import {ariaKeyShortcuts, formatShortcut} from '../lib/shortcut'
 import type {ControlSize, Tone} from '../lib/variants'
+import {Count} from '../particles/Count'
 import {ChevronDown} from '../particles/icons'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger} from '../ui/dropdown-menu'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/tooltip'
@@ -61,7 +61,7 @@ const ICON_TONE: Record<Tone, IconButtonTone> = {
 }
 
 /** A toggle that is on keeps the tone of a selected control also at rest. */
-const PRESSED_CLASS = 'aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-primary-text aria-pressed:hover:bg-primary/15'
+const PRESSED_CLASS = 'aria-pressed:tint-primary aria-pressed:state-tinted aria-pressed:hover:state-tinted-hover'
 
 function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
   return typeof value === 'object' && value !== null && typeof (value as PromiseLike<unknown>).then === 'function'
@@ -144,7 +144,6 @@ function ActionButtonView({
   tabIndex,
 }: ActionButtonProps & {linkComponent: ActionLinkComponent}) {
   const {busy, run} = useActionRunner(action, onDone)
-  const locale = useUiLocale()
   const external = useLabels('actionMenu', DEFAULT_EXTERNAL_LABELS)
   const disabled = isActionDisabled(action)
   const reason = typeof action.disabled === 'string' ? action.disabled : undefined
@@ -154,7 +153,7 @@ function ActionButtonView({
   const iconOnly = (iconOnlyProp ?? action.iconOnly ?? false) && Icon !== undefined
   // A link navigates and has no state; only a button is a toggle.
   const pressed = asLink || children !== null ? undefined : action.pressed
-  const count = action.count === undefined ? null : formatNumber(action.count, {locale})
+  const count = action.count ?? null
   const keyShortcuts = action.shortcut === undefined ? undefined : ariaKeyShortcuts(action.shortcut)
   // The tooltip of an icon: the label, with the shortcut as it prints. A disabled action shows its reason instead.
   const tip = !iconOnly || reason !== undefined ? undefined : action.shortcut === undefined ? action.label : `${action.label} (${formatShortcut(action.shortcut)})`
@@ -166,9 +165,7 @@ function ActionButtonView({
   const countNode = count !== null && (
     <>
       {' '}
-      <span data-slot="count" className="tabular-nums text-muted-foreground group-aria-pressed/action:text-current">
-        {count}
-      </span>
+      <Count value={count} className="group-aria-pressed/action:text-current" />
     </>
   )
 

@@ -25,7 +25,7 @@ const items: UserMenuItem[] = [
 const signOut = (
   <button
     type="button"
-    className="flex w-full items-center gap-2 rounded-sm px-2 py-2 body text-destructive-text hover:bg-destructive/10 cursor-pointer"
+    className="flex w-full items-center gap-2 rounded-sm px-2 py-2 body tint-destructive text-destructive-text hover:state-soft cursor-pointer"
   >
     <LogOut className="h-4 w-4" />
     Sign out

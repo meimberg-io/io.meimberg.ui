@@ -32,7 +32,7 @@ const SHAPE_CLASS: Record<AvatarShape, string> = {
 
 const TONE_CLASS: Record<AvatarTone, string> = {
   auto: '',
-  primary: 'bg-primary/15 text-primary-text',
+  primary: 'state-soft tint-primary',
   neutral: 'bg-muted text-muted-foreground',
 }
 

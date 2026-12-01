@@ -19,6 +19,7 @@
 import {useEffect, useId, useMemo, useRef, useState} from 'react'
 import type {ComponentPropsWithoutRef, KeyboardEvent, MouseEvent, ReactNode} from 'react'
 import * as PopoverPrimitive from '@radix-ui/react-popover'
+import {Count} from '../particles/Count'
 import {Check, ChevronDown, CloseIcon, Search} from '../particles/icons'
 import {Skeleton} from '../ui/skeleton'
 import {useFormFieldId, useFormFieldLabelId} from '../hooks/form-field-context'
@@ -300,7 +301,7 @@ export function MultiSelect<T extends ComboboxItem>({
           data-slot="multiselect-trigger"
           data-open={open || undefined}
           className={cn(
-            'field-shell focus-ring cursor-pointer hover:bg-accent/40 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+            'field-shell focus-ring cursor-pointer state-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
             FIELD_INVALID_CLASS,
             className,
           )}
@@ -326,7 +327,7 @@ export function MultiSelect<T extends ComboboxItem>({
                   </Chip>
                 )
               })}
-              {overflow > 0 && <span className="caption shrink-0 text-muted-foreground tabular-nums">+{overflow}</span>}
+              {overflow > 0 && <Count value={overflow} sign />}
             </span>
           )}
           {value.length > 0 && !disabled && (

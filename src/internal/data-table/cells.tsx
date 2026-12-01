@@ -7,6 +7,7 @@
 import type {ReactNode} from 'react'
 import {Avatar} from '../../atoms/Avatar'
 import {Badge} from '../../atoms/Badge'
+import {Tag} from '../../atoms/Tag'
 import {DueLabel} from '../../atoms/DueLabel'
 import {useOptionalCollectionContext} from '../../hooks/collection-context'
 import {PercentBar} from '../../particles/PercentBar'
@@ -25,6 +26,7 @@ import {
   type FieldReference,
 } from '../../lib/fields'
 import {SECRET_MASK} from '../../lib/field-format'
+import {multiSelectInputOf} from '../multi-select-input'
 import {EMPTY_VALUE} from '../../lib/format'
 import type {Tone} from '../../lib/variants'
 import {Check, Paperclip} from '../../particles/icons'
@@ -257,6 +259,15 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, href,
       )
     }
     case 'multiSelect':
+      if (multiSelectInputOf(field) === 'tags') {
+        return (
+          <span className="inline-flex items-center gap-1">
+            {(value as unknown[]).map(entry => (
+              <Tag key={String(entry)} label={findOption(field, entry)?.label ?? String(entry)} tint={findOption(field, entry)?.tint} />
+            ))}
+          </span>
+        )
+      }
       return (
         <span className="inline-flex items-center gap-1">
           {(value as unknown[]).map(entry => {

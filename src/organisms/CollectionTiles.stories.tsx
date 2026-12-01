@@ -11,6 +11,7 @@ import {movableRequestFields, requestGroupActions, requestRowActions, requestTil
 import type {RowActions as RowActionsOf} from '../lib/actions'
 import {cn} from '../lib/cn'
 import {defineFields} from '../lib/fields'
+import {Count} from '../particles/Count'
 import {Archive, DeleteIcon, ExternalLink, FileText, Headphones, PlayCircle} from '../particles/icons'
 import {ROW_DRAG_TYPE} from './CollectionList'
 import {CollectionTiles, type CollectionTilesBaseProps, type TileParts} from './CollectionTiles'
@@ -208,7 +209,7 @@ function DragOntoQueues() {
               className={cn(
                 'body-sm flex items-center justify-between rounded-md border border-dashed px-4 py-3 text-muted-foreground transition-colors',
                 dragged !== null && 'border-primary text-foreground',
-                'data-[over]:bg-primary/5',
+                'data-[over]:state-target',
               )}
               onDragOver={event => {
                 if (!event.dataTransfer.types.includes(ROW_DRAG_TYPE)) return
@@ -223,7 +224,7 @@ function DragOntoQueues() {
               }}
             >
               <span>{dragged === null ? queue.label : `Hand over ${dragged.id} to ${queue.label}`}</span>
-              <Badge compact>{count}</Badge>
+              <Count value={count} />
             </div>
           )
         })}

@@ -36,6 +36,7 @@ import {Avatar} from '../atoms/Avatar'
 import {BadgeDot} from '../particles/BadgeDot'
 import {Button} from '../atoms/Button'
 import {Checkbox} from '../atoms/Checkbox'
+import {Tag} from '../atoms/Tag'
 import {Combobox, type ComboboxItem} from '../atoms/Combobox'
 import {CurrencyField} from '../atoms/CurrencyField'
 import {DatePicker} from '../atoms/DatePicker'
@@ -69,6 +70,7 @@ import {FieldStepInput, isStepInput} from '../internal/field-step-input'
 import {useFocusLeave} from '../internal/focus-leave'
 import {fillLabel} from '../internal/collection/labels'
 import {focusWhenShown} from '../internal/focus-when-shown'
+import {multiSelectInputOf} from '../internal/multi-select-input'
 import type {Action} from '../lib/actions'
 import {cn} from '../lib/cn'
 import {formatFieldText, isMissingFieldValue, parseHexColor} from '../lib/field-format'
@@ -157,11 +159,7 @@ function commitMomentOf<Row>(field: FieldDefinition<Row>): CommitMoment {
   }
 }
 
-/** How a `multiSelect` field is edited: `input` of the definition, else tags with `create` and a list without. */
-export function multiSelectInputOf<Row>(field: FieldDefinition<Row>): 'list' | 'tags' {
-  if (field.type !== 'multiSelect') return 'list'
-  return field.input === 'tags' || (field.input !== 'list' && field.create) ? 'tags' : 'list'
-}
+export {multiSelectInputOf}
 
 /** Types whose input has a clear control of its own: the action `clear` turns it on, inside the input. */
 const OWN_CLEAR = new Set<FieldType>(['date', 'datetime', 'month', 'dateRange', 'select', 'reference', 'person'])
@@ -1432,19 +1430,21 @@ function MultiValueChips<Row>(props: ControlProps<Row> & ChipTexts) {
       {values.map(entry => {
         const option = options.find(candidate => candidate.value === entry)
         const label = option?.label ?? entry
+        const remove = disabled
+          ? undefined
+          : () => {
+              change(values.filter(candidate => candidate !== entry))
+              commit()
+            }
+        if (multiSelectInputOf(field) === 'tags') {
+          return <Tag key={entry} label={label} tint={option?.tint} onRemove={remove} labels={{remove: fillLabel(l.removeValue, {value: label})}} />
+        }
         return (
           <ChipText
             key={entry}
             leading={option === undefined ? undefined : optionLeading(option)}
             removeLabel={fillLabel(l.removeValue, {value: label})}
-            onRemove={
-              disabled
-                ? undefined
-                : () => {
-                    change(values.filter(candidate => candidate !== entry))
-                    commit()
-                  }
-            }
+            onRemove={remove}
           >
             {label}
           </ChipText>
@@ -1594,7 +1594,7 @@ function OptionChecklist({label, options, value, onChange}: {label: string; opti
   return (
     <div role="group" aria-label={label} className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
       {options.map(option => (
-        <label key={option.value} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent/50">
+        <label key={option.value} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 state-hover">
           <Checkbox
             checked={value.includes(option.value)}
             onChange={checked => onChange(checked ? [...value, option.value] : value.filter(entry => entry !== option.value))}
@@ -1673,6 +1673,7 @@ export function FieldValueChips<Row>({field, value, display, placeholder, title,
       <span {...common} data-slot="field-chip-values" className="inline-flex max-w-full flex-wrap items-center gap-1.5">
         {asStrings(value).map(entry => {
           const option = field.options.find(candidate => candidate.value === entry)
+          if (multiSelectInputOf(field) === 'tags') return <Tag key={entry} label={option?.label ?? entry} tint={option?.tint} />
           return (
             <ChipText key={entry} leading={option === undefined ? undefined : optionLeading(option)}>
               {option?.label ?? entry}

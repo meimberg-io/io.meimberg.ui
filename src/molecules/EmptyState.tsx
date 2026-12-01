@@ -79,9 +79,9 @@ export function EmptyState({
       {Icon && (
         <div className="relative mb-6">
           <div className="flex size-20 items-center justify-center rounded-2xl bg-surface-2 border border-border">
-            <Icon aria-hidden className="size-10 text-muted-foreground/60" />
+            <Icon aria-hidden className="size-10 text-faint" />
           </div>
-          <div className="absolute -inset-1 rounded-2xl bg-primary/5 blur-xl -z-10" />
+          <div className="absolute -inset-1 rounded-2xl fill-tinted blur-xl -z-10" />
         </div>
       )}
       <Title className="heading-2 font-semibold text-foreground mb-2">{title}</Title>

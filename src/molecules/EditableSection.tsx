@@ -78,7 +78,7 @@ export function EditableSection({
           <IconButton
             variant={editing ? 'ghost' : 'quiet'}
             tone={editing ? 'primary' : 'neutral'}
-            className={cn(editing && 'bg-primary/10')}
+            className={cn(editing && 'state-selected')}
             onClick={onToggleEdit}
             aria-pressed={editing}
             aria-label={edit}

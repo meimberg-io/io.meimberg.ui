@@ -112,7 +112,7 @@ describe('Select', () => {
       </Select.Root>,
     )
     const icon = container.querySelector('[data-slot="select-trigger-icon"]')
-    expect(icon).toHaveClass('size-7.5', 'text-primary-text')
+    expect(icon).toHaveClass('size-7.5', 'state-soft', 'tint-primary')
     await user.click(screen.getByRole('combobox'))
     expect(screen.getByText('Folders')).toBeInTheDocument()
     await user.click(screen.getByRole('option', {name: 'Documents'}))

@@ -252,7 +252,7 @@ export function MonthPicker({
                     className={cn(
                       'body-sm h-9 cursor-pointer rounded-md px-1 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       'hover:bg-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent',
-                      key === todayKey && 'bg-accent/60 text-accent-foreground',
+                      key === todayKey && 'state-active text-accent-foreground',
                       isSelected && 'bg-primary text-primary-foreground hover:bg-primary',
                     )}
                   >

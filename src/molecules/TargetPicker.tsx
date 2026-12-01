@@ -23,7 +23,6 @@
 // actions only (E-08). `actions` stand under the targets, e.g. "New folder".
 
 import {useId, useMemo, useRef, useState, type KeyboardEvent} from 'react'
-import {Badge} from '../atoms/Badge'
 import {SearchInput} from '../atoms/SearchInput'
 import {groupItems} from '../atoms/internal/itemList'
 import {useLabels} from '../i18n/context'
@@ -35,6 +34,7 @@ import type {IconComponent} from '../lib/variants'
 import {ActionButton} from '../atoms/ActionButton'
 import {SelectableTile} from '../atoms/SelectableTile'
 import {Grid} from '../layout/Grid'
+import {Count} from '../particles/Count'
 import {CircleDot} from '../particles/icons'
 import {Spinner} from '../particles/Spinner'
 import {Skeleton} from '../ui/skeleton'
@@ -213,7 +213,7 @@ export function TargetPicker(props: TargetPickerProps) {
                     <span id={headId} className="body-sm min-w-0 truncate">
                       {run.group.label}
                     </span>
-                    <Badge compact>{run.items.length}</Badge>
+                    <Count value={run.items.length} />
                   </div>
                 )}
                 <Grid minItemWidth="13rem" gap="sm">

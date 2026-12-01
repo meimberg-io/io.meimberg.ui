@@ -18,7 +18,6 @@ import {
   ActionConfirmHostProvider,
   AppShell,
   AppSidebar,
-  Badge,
   Breadcrumbs,
   Logo,
   Toaster,
@@ -41,7 +40,7 @@ import {RECENT_RECORDS, searchExamples} from './search'
 
 export const APP_NAME = 'Musterwerk'
 
-const count = (value: number) => <Badge compact>{value}</Badge>
+const count = (value: number) => value
 
 /** What the navigation counts: the open work of the signed-in user and the running records. */
 const COUNTS = {

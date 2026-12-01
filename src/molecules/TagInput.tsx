@@ -20,7 +20,7 @@ import type {FieldOption} from '../lib/fields'
 import type {TagInputLabels, TagInputProps} from '../lib/record-components'
 import {useFormFieldId, useFormFieldLabelId} from '../hooks/form-field-context'
 import {AddIcon} from '../particles/icons'
-import {Chip} from '../atoms/Chip'
+import {Tag} from '../atoms/Tag'
 
 export type {TagInputLabels, TagInputProps} from '../lib/record-components'
 
@@ -201,9 +201,7 @@ export function TagInput({
               <ul className="contents" inert={disabled || undefined}>
                 {value.map(tag => (
                   <li key={tag} className="contents">
-                    <Chip tone="neutral" className="min-w-0 max-w-48" onRemove={() => onChange(value.filter(entry => entry !== tag))} labels={{remove: fillLabel(l.remove, {label: labelOf(tag)})}}>
-                      <span className="truncate">{labelOf(tag)}</span>
-                    </Chip>
+                    <Tag label={labelOf(tag)} tint={known.get(tag)?.tint} className="min-w-0 max-w-48" onRemove={() => onChange(value.filter(entry => entry !== tag))} labels={{remove: fillLabel(l.remove, {label: labelOf(tag)})}} />
                   </li>
                 ))}
               </ul>

@@ -43,7 +43,7 @@ export interface FieldOption {
   description?: string
   /** On a field with `role: 'priority'`: the option's level of the pressure scale, its colour everywhere it stands. */
   pressure?: Pressure
-  /** On a field with `role: 'context'`: the tint of the context's tile. */
+  /** On a field with `role: 'context'`: the tint of the context's tile; on a `multiSelect` with `input: 'tags'`: the colour of the tag. */
   tint?: ContextTint
   /** On a field with `role: 'context'`: the letters on the tile. Default: derived from `label`. */
   initials?: string
@@ -461,7 +461,7 @@ interface SelectFieldProps<Row> extends FieldBase<Row> {
   create?: (label: string) => FieldOption | null | Promise<FieldOption | null>
   /**
    * How a form edits the value. `multiSelect`: `list` opens the options with a check box each, `tags` is a text
-   * input with suggestions that adds a chip per value; default `tags` with `create`, `list` without. `select`:
+   * input with suggestions that adds a tag per value; default `tags` with `create`, `list` without. `select`:
    * `segmented` shows the options side by side as segments, fitting for two to five short options; default a list.
    */
   input?: 'list' | 'tags' | 'segmented'

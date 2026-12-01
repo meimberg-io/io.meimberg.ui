@@ -142,7 +142,7 @@ export function RichTextField({
 
   if (readOnly) {
     return (
-      <div data-slot="rich-text-field" data-mode="read" className={cn(SURFACE, 'bg-muted/40 px-3 py-2', className)}>
+      <div data-slot="rich-text-field" data-mode="read" className={cn(SURFACE, 'surface-sunken px-3 py-2', className)}>
         <LimitedText value={value} format={format} empty={placeholder ?? l.empty} maxHeight={maxHeight} labels={l} />
       </div>
     )

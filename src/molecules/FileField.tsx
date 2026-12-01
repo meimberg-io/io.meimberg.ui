@@ -348,7 +348,7 @@ function FileFieldView({
           onDragOver={handleDragOver}
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
-          className="flex flex-wrap items-center gap-3 rounded-md data-dragging:bg-primary/5"
+          className="flex flex-wrap items-center gap-3 rounded-md data-dragging:state-target"
         >
           <AvatarPreview file={current} name={avatarName} invalid={invalid} busy={uploading !== undefined} />
           {canAdd && (
@@ -481,7 +481,7 @@ function FileFieldView({
           onDrop={handleDrop}
           className={cn(
             'flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-dashed border-border px-3 py-2',
-            'data-dragging:border-primary data-dragging:bg-primary/5',
+            'data-dragging:border-primary data-dragging:state-target',
             invalid && !hasRows && 'border-destructive',
           )}
         >

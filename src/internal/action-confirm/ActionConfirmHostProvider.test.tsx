@@ -20,7 +20,7 @@ describe('Action.confirm', () => {
     const dialog = await screen.findByRole('alertdialog', {name: 'Delete signal?'})
     expect(run).not.toHaveBeenCalled()
     const confirm = within(dialog).getByRole('button', {name: 'Delete signal'})
-    expect(confirm.className).toContain('bg-destructive')
+    expect(confirm.className).toContain('tint-destructive')
     await user.click(confirm)
     expect(run).toHaveBeenCalledOnce()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()

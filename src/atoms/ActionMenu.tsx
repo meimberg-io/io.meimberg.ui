@@ -9,6 +9,7 @@
 // label. The shortcut is named in `aria-keyshortcuts`; its printed form is not
 // part of the item's name.
 
+import {Count} from '../particles/Count'
 import {Fragment} from 'react'
 import {IconButton} from './IconButton'
 import {afterConfirm, useActionConfirmHost} from '../hooks/action-confirm-context'
@@ -18,8 +19,7 @@ import {cn} from '../lib/cn'
 import {ariaKeyShortcuts, formatShortcut} from '../lib/shortcut'
 import type {ControlSize} from '../lib/variants'
 import {MoreVertical, OpenExternalIcon, SaveIcon as CheckIcon} from '../particles/icons'
-import {useLabels, useUiLocale} from '../i18n/context'
-import {formatNumber} from '../lib/format'
+import {useLabels} from '../i18n/context'
 import {ContextMenuItem, ContextMenuPortal, ContextMenuShortcut, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger} from '../ui/context-menu'
 import {
   DropdownMenu,
@@ -58,7 +58,7 @@ export function ExternalMark({label, className}: {label: string; className?: str
   )
 }
 
-const ITEM_TONE_CLASS = 'text-destructive-text focus:bg-destructive/10 focus:text-destructive-text'
+const ITEM_TONE_CLASS = 'tint-destructive text-destructive-text focus:state-soft'
 const SUB_TRIGGER_STATE_CLASS = 'data-[disabled]:pointer-events-none data-[disabled]:opacity-50'
 
 const MENU_PARTS = {
@@ -99,7 +99,6 @@ export function ActionMenuItems({actions, frame = 'dropdown', linkComponent, onD
   const {Item, Shortcut, Sub, SubTrigger, SubContent, Portal} = MENU_PARTS[frame]
   const host = useActionInputHost()
   const confirmHost = useActionConfirmHost()
-  const locale = useUiLocale()
   const l = useLabels('actionMenu', defaultLabels)
   const choose = (action: Action) => {
     if (opensActionInput(action)) {
@@ -136,9 +135,7 @@ export function ActionMenuItems({actions, frame = 'dropdown', linkComponent, onD
             </span>
             {action.count !== undefined && ' '}
             {action.count !== undefined && (
-              <span data-slot="count" className="ml-auto pl-4 caption tabular-nums text-muted-foreground">
-                {formatNumber(action.count, {locale})}
-              </span>
+              <Count value={action.count} className="ml-auto" />
             )}
             {shortcut && (
               <Shortcut aria-hidden className={cn('pl-4', action.count !== undefined && 'ml-0')}>

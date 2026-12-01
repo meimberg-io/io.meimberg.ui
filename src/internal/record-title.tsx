@@ -156,7 +156,7 @@ export function RecordTitle({form, name, fallback, errorId, labels: l, size = 'p
         aria-describedby={errorId}
         className={cn(
           '-mx-1 min-w-0 cursor-text rounded-md px-1 text-left break-words outline-none',
-          'hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring',
+          'state-hover focus-visible:ring-2 focus-visible:ring-ring',
           'aria-invalid:ring-1 aria-invalid:ring-destructive',
         )}
         onClick={start}

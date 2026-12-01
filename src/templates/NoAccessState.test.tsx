@@ -18,7 +18,7 @@ describe('NoAccessState', () => {
       <NoAccessState standalone actions={[{id: 'other', label: 'Sign in with another account', run: signOut}, {id: 'home', label: 'Go to start', href: '/'}]} />,
     )
     const other = screen.getByRole('button', {name: 'Sign in with another account'})
-    expect(other.className).toContain('bg-primary')
+    expect(other.className).toContain('tint-primary')
     await user.click(other)
     expect(signOut).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('main')).toBeInTheDocument()

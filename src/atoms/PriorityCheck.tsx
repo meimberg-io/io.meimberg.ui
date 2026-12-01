@@ -63,10 +63,10 @@ export interface PriorityCheckProps {
 }
 
 const COLOR: Record<Pressure, string> = {
-  1: '[--check:var(--pressure-1)]',
-  2: '[--check:var(--pressure-2)]',
-  3: '[--check:var(--pressure-3)]',
-  4: '[--check:var(--pressure-4)]',
+  1: 'tint-pressure-1',
+  2: 'tint-pressure-2',
+  3: 'tint-pressure-3',
+  4: 'tint-pressure-4',
 }
 
 const SIZE_CLASS: Record<PriorityCheckSize, string> = {
@@ -75,13 +75,13 @@ const SIZE_CLASS: Record<PriorityCheckSize, string> = {
 }
 
 const FILL: Record<PriorityCheckState, string> = {
-  open: 'bg-[color-mix(in_srgb,var(--check)_10%,transparent)]',
-  progress: 'bg-[linear-gradient(90deg,var(--check)_50%,color-mix(in_srgb,var(--check)_10%,transparent)_50%)]',
-  waiting: 'border-dashed bg-[color-mix(in_srgb,var(--check)_10%,transparent)]',
-  done: 'bg-(--check)',
+  open: 'fill-tinted',
+  progress: 'fill-half',
+  waiting: 'border-dashed fill-tinted',
+  done: 'bg-(--role-c)',
 }
 
-const CIRCLE = 'relative inline-flex shrink-0 items-center justify-center rounded-full border-[1.5px] border-(--check) p-0 text-white'
+const CIRCLE = 'relative inline-flex shrink-0 items-center justify-center rounded-full border-[1.5px] border-(--role-c) p-0 text-white'
 
 export function PriorityCheck({pressure, state, onCheckedChange, label, size = 20, disabled = false, labels, className}: PriorityCheckProps) {
   const l = useLabels('priorityCheck', defaultLabels, labels)
@@ -122,10 +122,10 @@ export function PriorityCheck({pressure, state, onCheckedChange, label, size = 2
       className={cn(
         look,
         'cursor-pointer transition-[background-color,box-shadow,scale]',
-        'pointer-fine:hover:scale-108 pointer-fine:hover:shadow-[0_0_0_3px_color-mix(in_srgb,var(--check)_16%,transparent)] active:scale-94',
+        'pointer-fine:hover:scale-108 pointer-fine:hover:ring-3 pointer-fine:hover:ring-halo active:scale-94',
         'motion-reduce:hover:scale-100 motion-reduce:active:scale-100',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-        'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 disabled:hover:shadow-none',
+        'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 disabled:hover:ring-0',
         'pointer-coarse:before:absolute pointer-coarse:before:left-1/2 pointer-coarse:before:top-1/2 pointer-coarse:before:size-tap pointer-coarse:before:-translate-1/2 pointer-coarse:before:content-[""]',
       )}
     >

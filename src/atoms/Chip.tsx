@@ -18,6 +18,7 @@ import type {ButtonHTMLAttributes, HTMLAttributes, ReactNode} from 'react'
 import {cn} from '../lib/cn'
 import {CONTROL_SIZE, SHOW_FROM, type Breakpoint, type IconComponent, type Tone} from '../lib/variants'
 import {useLabels} from '../i18n/context'
+import {Count} from '../particles/Count'
 import {Icon} from '../particles/Icon'
 import {CloseIcon} from '../particles/icons'
 
@@ -39,15 +40,15 @@ const SIZE_CLASS: Record<ChipSize, string> = {
 
 /** Getönter Zustand: aktiver Toggle und entfernbarer Chip. */
 const TINT_CLASS: Record<Tone, string> = {
-  neutral: 'border-foreground/20 bg-secondary text-foreground',
-  primary: 'border-primary/30 bg-primary/10 text-primary-text',
-  success: 'border-success/30 bg-success/10 text-success-text',
-  warning: 'border-warning/30 bg-warning/10 text-warning-text',
-  info: 'border-info/30 bg-info/10 text-info-text',
-  destructive: 'border-destructive/30 bg-destructive/10 text-destructive-text',
+  neutral: 'line-strong bg-secondary text-foreground',
+  primary: 'state-tinted tint-primary',
+  success: 'state-tinted tint-success',
+  warning: 'state-tinted tint-warning',
+  info: 'state-tinted tint-info',
+  destructive: 'state-tinted tint-destructive',
 }
 
-const IDLE_CLASS = 'border-border text-muted-foreground hover:text-foreground hover:bg-accent/40'
+const IDLE_CLASS = 'border-border text-muted-foreground hover:text-foreground state-hover'
 
 interface ChipCommon {
   /** Farbe des getönten Zustands. Default `primary`. */
@@ -72,8 +73,10 @@ export type ChipToggleProps = ChipCommon &
   Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'prefix'> & {
     /** Aktiver Toggle-Zustand (`aria-pressed`). */
     active?: boolean
-    /** Zahl rechts neben dem Label. */
+    /** Zahl rechts neben dem Label, als bündiges Fach am Rand des Chips. */
     count?: number
+    /** Was die Zahl zählt, für Screenreader („3 Treffer"); gesetzt, ist die Zahl selbst stumm. */
+    countLabel?: string
     onRemove?: undefined
     prefix?: undefined
     labels?: undefined
@@ -88,6 +91,7 @@ export type ChipRemovableProps = ChipCommon &
     labels?: Partial<ChipLabels>
     active?: undefined
     count?: undefined
+    countLabel?: undefined
   }
 
 export type ChipProps = ChipToggleProps | ChipRemovableProps
@@ -119,6 +123,7 @@ function ToggleChip({
   compactBelow,
   active = false,
   count,
+  countLabel,
   className,
   children,
   type = 'button',
@@ -140,7 +145,12 @@ function ToggleChip({
     >
       <Leading icon={icon} leading={leading} size={size} />
       {children != null && <span data-slot="label" className={labelClass(compactBelow)}>{children}</span>}
-      {typeof count === 'number' && <span data-slot="count" className="caption tabular-nums">{count}</span>}
+      {typeof count === 'number' && (
+        <>
+          <Count form="flush" tone={active ? 'inherit' : 'muted'} value={count} aria-hidden={countLabel === undefined ? undefined : true} />
+          {countLabel !== undefined && <span className="sr-only">, {countLabel}</span>}
+        </>
+      )}
     </button>
   )
 }

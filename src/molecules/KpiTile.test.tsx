@@ -31,7 +31,7 @@ describe('KpiTile', () => {
       const link = screen.getByRole('link', {name: /inbox.*68/i})
       expect(link).toHaveAttribute('href', '/inbox')
       expect(link).toHaveAttribute('data-app-link')
-      expect(link.className).toContain('hover:border-muted-foreground/40')
+      expect(link.className).toContain('hover:line-strong')
       expect(screen.queryByRole('button')).toBeNull()
     })
 
@@ -122,7 +122,7 @@ describe('KpiTile', () => {
       <KpiTile label="Active" value={3} variant="emphasis" />,
     )
     const tile = container.firstElementChild as HTMLElement
-    expect(tile.className).toContain('ring-success/30')
+    expect(tile.className).toContain('ring-halo')
     expect(tile.getAttribute('data-variant')).toBe('emphasis')
   })
 
@@ -193,7 +193,7 @@ describe('KpiTile', () => {
 
   it('accentBar colours a bar on the leading edge with the tone', () => {
     const cases: Array<[KpiTone, string]> = [
-      ['neutral', 'bg-muted-foreground/40'],
+      ['neutral', 'mark-neutral'],
       ['primary', 'bg-primary'],
       ['success', 'bg-success'],
       ['warning', 'bg-warning'],

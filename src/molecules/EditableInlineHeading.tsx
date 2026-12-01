@@ -154,7 +154,7 @@ export function EditableInlineHeading({
         title={l.edit}
         className={cn(
           SIZE_CLASSES[size],
-          '-mx-1 cursor-text rounded-sm px-1 text-left transition-colors hover:bg-muted/60',
+          '-mx-1 cursor-text rounded-sm px-1 text-left transition-colors state-hover',
         )}
       >
         {value || placeholder}

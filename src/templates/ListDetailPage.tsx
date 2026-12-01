@@ -466,7 +466,7 @@ function AreaMessage({icon: Icon, title, description, onClose, closeLabel}: Area
           <CloseIcon aria-hidden />
         </IconButton>
       )}
-      <Icon aria-hidden className="size-8 text-muted-foreground/60" />
+      <Icon aria-hidden className="size-8 text-faint" />
       {title !== undefined && <p className="body font-medium text-foreground">{title}</p>}
       <p className="body-sm max-w-xs text-muted-foreground">{description}</p>
     </div>

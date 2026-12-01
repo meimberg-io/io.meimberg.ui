@@ -36,15 +36,15 @@ const SHAPE_CLASS: Record<CheckboxShape, string> = {
 // Border and fill in the tone; unchecked, a faint tint of it. Every class is a complete literal for Tailwind's scan.
 const TONE_CLASS: Record<Tone, string> = {
   neutral:
-    'border-muted-foreground bg-muted-foreground/10 data-[state=checked]:bg-muted-foreground data-[state=checked]:text-background data-[state=indeterminate]:bg-muted-foreground',
-  primary: 'border-primary bg-primary/10',
+    'tint-neutral border-muted-foreground fill-tinted data-[state=checked]:bg-muted-foreground data-[state=checked]:text-background data-[state=indeterminate]:bg-muted-foreground',
+  primary: 'tint-primary border-primary fill-tinted',
   success:
-    'border-success bg-success/10 data-[state=checked]:bg-success data-[state=checked]:text-success-foreground data-[state=indeterminate]:bg-success',
+    'tint-success border-success fill-tinted data-[state=checked]:bg-success data-[state=checked]:text-success-foreground data-[state=indeterminate]:bg-success',
   warning:
-    'border-warning bg-warning/10 data-[state=checked]:bg-warning data-[state=checked]:text-warning-foreground data-[state=indeterminate]:bg-warning',
-  info: 'border-info bg-info/10 data-[state=checked]:bg-info data-[state=checked]:text-info-foreground data-[state=indeterminate]:bg-info',
+    'tint-warning border-warning fill-tinted data-[state=checked]:bg-warning data-[state=checked]:text-warning-foreground data-[state=indeterminate]:bg-warning',
+  info: 'tint-info border-info fill-tinted data-[state=checked]:bg-info data-[state=checked]:text-info-foreground data-[state=indeterminate]:bg-info',
   destructive:
-    'border-destructive bg-destructive/10 data-[state=checked]:bg-destructive data-[state=checked]:text-destructive-foreground data-[state=indeterminate]:bg-destructive',
+    'tint-destructive border-destructive fill-tinted data-[state=checked]:bg-destructive data-[state=checked]:text-destructive-foreground data-[state=indeterminate]:bg-destructive',
 }
 
 const DASH_TONE: Record<Tone, string> = {

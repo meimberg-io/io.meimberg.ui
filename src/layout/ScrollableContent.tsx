@@ -12,7 +12,7 @@ export interface ScrollableContentProps extends HTMLAttributes<HTMLDivElement> {
 
 /**
  * ScrollableContent — a scrolling frame for long content, e.g. the body of a
- * detail dialog: a `bg-muted/40` frame with a light border, calm padding and a
+ * detail dialog: a `surface-sunken` frame with a light border, calm padding and a
  * `max-h-96` clamp with `overflow-y-auto`.
  *
  * Content-agnostic: the content itself (MarkdownRenderer, sanitized HTML, …)
@@ -37,7 +37,7 @@ export function ScrollableContent({className, children, label, ...rest}: Scrolla
       role={label === undefined ? undefined : 'region'}
       aria-label={label}
       tabIndex={scrolls ? 0 : undefined}
-      className={cn('bg-muted/40 border border-border/60 rounded-md px-4 py-3 max-h-96 overflow-y-auto', SCROLL_FOCUS, className)}
+      className={cn('surface-sunken border line-subtle rounded-md px-4 py-3 max-h-96 overflow-y-auto', SCROLL_FOCUS, className)}
       {...rest}
     >
       {children}

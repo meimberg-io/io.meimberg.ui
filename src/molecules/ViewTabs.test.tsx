@@ -191,7 +191,7 @@ describe('ViewTabs', () => {
       expect(question).toHaveAccessibleDescription('The view is removed for good. The rows it shows are not affected.')
       expect(collection().views.some(view => view.id === 'view-urgent')).toBe(true)
       const confirm = within(question).getByRole('button', {name: 'Delete view'})
-      expect(confirm.className).toContain('bg-destructive')
+      expect(confirm.className).toContain('tint-destructive')
 
       await user.click(confirm)
       expect(collection().views.map(view => view.id)).toEqual(['all', 'open', 'due-this-week', 'billable'])

@@ -58,7 +58,6 @@
 // keep their size.
 
 import {useCallback, useLayoutEffect, useRef, useState} from 'react'
-import {Badge} from '../atoms/Badge'
 import {Button} from '../atoms/Button'
 import {IconButton} from '../atoms/IconButton'
 import {SearchInput} from '../atoms/SearchInput'
@@ -86,6 +85,7 @@ import {referencesInRows} from '../internal/collection/filters'
 import {formatNumber} from '../lib/format'
 import {ActionButton, type ActionLinkComponent} from '../atoms/ActionButton'
 import {ActionMenu} from '../atoms/ActionMenu'
+import {Count} from '../particles/Count'
 import {ChevronDown, PanelRight, SlidersHorizontal} from '../particles/icons'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger} from '../ui/sheet'
@@ -587,14 +587,12 @@ function MoreFilters({units, label, presentation, open, onOpenChange}: MoreFilte
           data-overflow-more
           data-slot="more-filters"
           data-active={active > 0}
-          className={cn(QUICK_FILTER_FORM, 'cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50', active > 0 ? QUICK_FILTER_ACTIVE : QUICK_FILTER_IDLE)}
+          className={cn(QUICK_FILTER_FORM, 'cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 ring-focus', active > 0 ? QUICK_FILTER_ACTIVE : QUICK_FILTER_IDLE)}
         >
           {label}
           {active > 0 && (
             <>
-              <Badge tone="primary" compact aria-hidden>
-                {active}
-              </Badge>
+              <Count form="flush" tone="inherit" value={active} aria-hidden />
               <span className="sr-only">, {fillLabel(filterLabels.activeCount, {count: active})}</span>
             </>
           )}
@@ -659,9 +657,7 @@ function NarrowToolbar({
             <span className="sr-only sm:not-sr-only">{l.filterAndDisplay}</span>
             {count > 0 && (
               <>
-                <Badge tone="primary" compact aria-hidden>
-                  {count}
-                </Badge>
+                <Count form="flush" value={count} aria-hidden />
                 <span className="sr-only">, {fillLabel(filterLabels.activeCount, {count})}</span>
               </>
             )}

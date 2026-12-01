@@ -57,7 +57,7 @@ export type SelectableTileProps = SelectableTileButtonProps | SelectableTileLink
 
 // `group` with `group-data-[on=true]:` styles label and check mark from the active state of the tile.
 const ROOT_CLASS =
-  'group relative flex min-h-[52px] cursor-pointer items-stretch overflow-hidden rounded-[calc(var(--radius)+2px)] border-[1.5px] border-border bg-card text-left text-inherit no-underline outline-none transition-[border-color,box-shadow,background-color] hover:border-muted-foreground/40 hover:shadow-[0_4px_12px_-6px_color-mix(in_srgb,var(--foreground)_10%,transparent)] focus-visible:ring-2 focus-visible:ring-ring data-[on=true]:border-primary data-[on=true]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_10%,transparent),0_4px_12px_-6px_color-mix(in_srgb,var(--primary)_20%,transparent)] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-55'
+  'group relative flex min-h-[52px] cursor-pointer items-stretch overflow-hidden rounded-[calc(var(--radius)+2px)] border-[1.5px] border-border bg-card text-left text-inherit no-underline outline-none transition-[border-color,box-shadow,background-color] hover:line-strong hover:lift focus-visible:ring-2 focus-visible:ring-ring data-[on=true]:border-primary data-[on=true]:lift-selected data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-55'
 
 export function SelectableTile({linkComponent, ...props}: SelectableTileProps) {
   return <SelectableTileView {...props} Link={useLinkComponent(linkComponent)} />
@@ -70,7 +70,7 @@ function SelectableTileView(props: SelectableTileViewProps & {Link: ActionLinkCo
   const content = (
     <>
       <span
-        className="flex w-[50px] shrink-0 items-center justify-center border-r border-[color-mix(in_srgb,var(--foreground)_6%,transparent)]"
+        className="flex w-[50px] shrink-0 items-center justify-center border-r line-subtle"
         style={{
           background: glyphBackground,
           color: glyphColor,

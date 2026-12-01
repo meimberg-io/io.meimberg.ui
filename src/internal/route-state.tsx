@@ -12,10 +12,10 @@ export type RouteStateTone = Exclude<Tone, 'primary'>
 
 const ICON_TILE: Record<RouteStateTone, string> = {
   neutral: 'bg-muted text-muted-foreground',
-  info: 'bg-info/10 text-info-text',
-  success: 'bg-success/10 text-success-text',
-  warning: 'bg-warning/10 text-warning-text',
-  destructive: 'bg-destructive/10 text-destructive-text',
+  info: 'state-soft tint-info',
+  success: 'state-soft tint-success',
+  warning: 'state-soft tint-warning',
+  destructive: 'state-soft tint-destructive',
 }
 
 export function RouteStateIcon({icon: Icon, tone = 'neutral', className}: {icon: IconComponent; tone?: RouteStateTone; className?: string}) {

@@ -20,21 +20,21 @@ describe('Chip — toggle', () => {
     render(<Chip active>Today</Chip>)
     const chip = screen.getByRole('button')
     expect(chip).toHaveAttribute('aria-pressed', 'true')
-    expect(chip.className).toContain('bg-primary/10')
-    expect(chip.className).toContain('text-primary-text')
+    expect(chip.className).toContain('state-tinted')
+    expect(chip.className).toContain('tint-primary')
   })
 
   it('active applies the tone', () => {
     render(<Chip active tone="warning">Due</Chip>)
     const chip = screen.getByRole('button')
-    expect(chip.className).toContain('bg-warning/10')
-    expect(chip.className).toContain('text-warning-text')
-    expect(chip.className).not.toContain('text-primary-text')
+    expect(chip.className).toContain('state-tinted')
+    expect(chip.className).toContain('tint-warning')
+    expect(chip.className).not.toContain('tint-primary')
   })
 
   it('tone is only visible when active', () => {
     render(<Chip tone="warning">Due</Chip>)
-    expect(screen.getByRole('button').className).not.toContain('text-warning-text')
+    expect(screen.getByRole('button').className).not.toContain('tint-warning')
   })
 
   it('maps sizes to 26/32 px', () => {
@@ -47,7 +47,9 @@ describe('Chip — toggle', () => {
   it('renders icon and count', () => {
     const {container} = render(<Chip icon={Folder} count={3}>Projects</Chip>)
     expect(container.querySelector('svg')).toBeTruthy()
-    expect(container.querySelector('[data-slot="count"]')?.textContent).toBe('3')
+    const count = container.querySelector('[data-slot="count"]')
+    expect(count?.textContent).toBe('3')
+    expect(count).toHaveAttribute('data-form', 'flush')
   })
 
   it('calls onClick', async () => {
@@ -83,8 +85,8 @@ describe('Chip — removable', () => {
     const {container} = render(<Chip onRemove={() => {}}>Alpha</Chip>)
     const root = container.firstElementChild as HTMLElement
     expect(root.tagName).toBe('SPAN')
-    expect(root.className).toContain('bg-primary/10')
-    expect(root.className).toContain('border-primary/30')
+    expect(root.className).toContain('state-tinted')
+    expect(root.className).toContain('tint-primary')
     const buttons = screen.getAllByRole('button')
     expect(buttons).toHaveLength(1)
     expect(buttons[0]).toHaveAccessibleName('Remove filter')
@@ -108,9 +110,8 @@ describe('Chip — removable', () => {
   it('applies tone and className override', () => {
     const {container} = render(<Chip onRemove={() => {}} tone="success" className="bg-sky-100">x</Chip>)
     const root = container.firstElementChild as HTMLElement
-    expect(root.className).toContain('text-success-text')
+    expect(root.className).toContain('tint-success')
     expect(root.className).toContain('bg-sky-100')
-    expect(root.className).not.toContain('bg-success/10')
   })
 
   it('compactBelow hides label and sets title', () => {

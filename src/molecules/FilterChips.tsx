@@ -153,18 +153,12 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
         )}
         disabled={isChipBlocked(set, chip, filters, me)}
         active={active}
+        count={count}
+        countLabel={number === undefined ? undefined : fillLabel(count === 1 ? l.chipCountOne : l.chipCount, {count: number})}
         leading={mark}
         onClick={() => toggleChip(set, chip, {filters, viewFilters: collection.baseState.filters, me}, writer)}
       >
         {chip.label}
-        {number !== undefined && (
-          <>
-            <span aria-hidden data-slot="count" className="ml-1.5 tabular-nums">
-              {number}
-            </span>
-            <span className="sr-only">, {fillLabel(count === 1 ? l.chipCountOne : l.chipCount, {count: number})}</span>
-          </>
-        )}
       </Chip>
     )
   })

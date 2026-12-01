@@ -165,9 +165,9 @@ export const CompactBelow: Story = {
 // ─── Compound ─────────────────────────────────────────────────────────────
 
 const FOLDERS = [
-  {id: 'favorites', label: 'Favorites', icon: <Folder className="size-3.5 text-sky-500" />, tint: 'bg-sky-500/15 text-sky-500'},
-  {id: 'documents', label: 'Documents', icon: <FileText className="size-3.5 text-violet-500" />, tint: 'bg-violet-500/15 text-violet-500'},
-  {id: 'archive', label: 'Archive', icon: <Archive className="size-3.5 text-zinc-500" />, tint: 'bg-zinc-500/15 text-zinc-500'},
+  {id: 'favorites', label: 'Favorites', icon: <Folder className="size-3.5 text-sky-500" />, tint: 'state-soft tint-context-sky'},
+  {id: 'documents', label: 'Documents', icon: <FileText className="size-3.5 text-violet-500" />, tint: 'state-soft tint-context-violet'},
+  {id: 'archive', label: 'Archive', icon: <Archive className="size-3.5 text-zinc-500" />, tint: 'state-soft tint-context-slate'},
 ]
 
 function CompoundDemo({size}: {size: ControlSize}) {

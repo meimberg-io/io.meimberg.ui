@@ -31,7 +31,6 @@
 // filter; when that filter changes, the dependent filter is removed.
 
 import {useState} from 'react'
-import {Badge} from '../atoms/Badge'
 import {Button} from '../atoms/Button'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useLabels, useUiLocale} from '../i18n/context'
@@ -47,6 +46,7 @@ import {defaultFilterOperatorLabels} from '../lib/collection'
 import {findFieldOption} from '../lib/field-format'
 import {fieldRoleOf, type FieldDefinition} from '../lib/fields'
 import {ContextTile} from '../particles/ContextTile'
+import {Count} from '../particles/Count'
 import {ChevronDown, LayoutGrid, ListFilter} from '../particles/icons'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/tooltip'
@@ -79,13 +79,11 @@ export function FilterMenu({defaultOpen = false, className, labels}: FilterMenuP
   )
 }
 
-/** A count as a badge; a screen reader hears what it counts instead of the bare number. */
+/** A count as a compartment of the button; a screen reader hears what it counts instead of the bare number. */
 function CountBadge({count, text}: {count: number; text: string}) {
   return (
     <>
-      <Badge tone="primary" compact aria-hidden>
-        {count}
-      </Badge>
+      <Count form="flush" value={count} aria-hidden />
       <span className="sr-only">{text}</span>
     </>
   )
@@ -93,7 +91,7 @@ function CountBadge({count, text}: {count: number; text: string}) {
 
 const PILL_CLASS = cn(
   QUICK_FILTER_FORM,
-  'max-w-60 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+  'max-w-60 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 ring-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
 )
 
 export interface FilterControlProps {

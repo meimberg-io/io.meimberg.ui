@@ -36,7 +36,7 @@ export interface PercentBarProps extends Omit<HTMLAttributes<HTMLSpanElement>, '
 }
 
 const FILL: Record<Tone, string> = {
-  neutral: 'bg-muted-foreground/60',
+  neutral: 'mark-neutral',
   primary: 'bg-primary',
   success: 'bg-success',
   warning: 'bg-warning',
