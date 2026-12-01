@@ -41,13 +41,11 @@ import {Chip} from '../atoms/Chip'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {filterChipSet, isChipActive, isChipBlocked, toggleChip} from '../internal/collection/filter-chips'
-import {countChips} from '../internal/collection/filter-when'
+import {countChips, isFixedByView} from '../internal/collection/filter-when'
 import {filterWriter, lockingField} from '../internal/collection/filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from '../internal/collection/labels'
 import {OptionMark} from '../internal/collection/option-mark'
-import {CHIP_ON_PRESSURE} from '../internal/chip-form'
-import {QUICK_FILTER_PRESSURE_ICON} from '../internal/collection/quick-filter'
-import {PressureDot} from '../internal/role-value'
+import {PressureChip} from '../internal/pressure-chip'
 import {cn} from '../lib/cn'
 import {defaultFilterOperatorLabels} from '../lib/collection'
 import {fieldRoleOf, filterPresentationOf} from '../lib/fields'
@@ -115,7 +113,7 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
   }, [given, set, collection, fieldId, wanted, matchesOnly])
   const counts = wanted === false ? undefined : known
 
-  if (field === undefined) return null
+  if (field === undefined || isFixedByView(field, collection)) return null
   if (set === null || lockingField(field, fields, dependencyFilters) !== null) {
     return <FilterControl field={fieldId} className={className} labels={labels} />
   }
@@ -137,34 +135,41 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
     // A chip that leads to no row dims its mark; its words keep their contrast.
     const empty = count === 0 && !active
     const {pressure} = chip
-    const mark =
-      pressure === undefined ? (
-        <OptionMark icon={chip.icon} tone={chip.tone} className="size-3" />
-      ) : chip.icon === undefined ? (
-        <PressureDot pressure={pressure} />
-      ) : (
-        <chip.icon aria-hidden data-slot="option-icon" className={cn('size-3 shrink-0', QUICK_FILTER_PRESSURE_ICON[pressure])} />
+    const countLabel = number === undefined ? undefined : fillLabel(count === 1 ? l.chipCountOne : l.chipCount, {count: number})
+    const common = {
+      'data-slot': 'filter-choice',
+      'data-value': chip.key,
+      disabled: isChipBlocked(set, chip, filters, me),
+      count,
+      countLabel,
+      onClick: () => toggleChip(set, chip, {filters, viewFilters: collection.baseState.filters, me}, writer),
+    }
+    if (pressure !== undefined) {
+      return (
+        <PressureChip
+          key={chip.key}
+          {...common}
+          pressure={pressure}
+          markIcon={chip.icon}
+          label={chip.label}
+          pressed={active}
+          empty={empty}
+          marksOnly={marksOnly}
+          nameWithCount={countLabel === undefined ? undefined : `${chip.label}, ${countLabel}`}
+        />
       )
+    }
     return (
       <Chip
         key={chip.key}
-        data-slot="filter-choice"
-        data-value={chip.key}
-        data-pressure={pressure}
+        {...common}
         data-empty={empty || undefined}
-        className={cn(
-          pressure !== undefined && CHIP_ON_PRESSURE[pressure],
-          empty && '[&_[data-slot=option-icon]]:opacity-40 [&_[data-slot=pressure-dot]]:opacity-40',
-        )}
+        className={cn(empty && '[&_[data-slot=option-icon]]:opacity-40')}
         tone={set.kind === 'either' ? 'neutral' : undefined}
-        disabled={isChipBlocked(set, chip, filters, me)}
         active={active}
-        count={count}
-        countLabel={number === undefined ? undefined : fillLabel(count === 1 ? l.chipCountOne : l.chipCount, {count: number})}
-        leading={mark}
+        leading={<OptionMark icon={chip.icon} tone={chip.tone} tint={chip.tint} className="size-3" />}
         title={marksOnly ? chip.label : undefined}
-        aria-label={marksOnly ? (number === undefined ? chip.label : `${chip.label}, ${fillLabel(count === 1 ? l.chipCountOne : l.chipCount, {count: number})}`) : undefined}
-        onClick={() => toggleChip(set, chip, {filters, viewFilters: collection.baseState.filters, me}, writer)}
+        aria-label={marksOnly ? (countLabel === undefined ? chip.label : `${chip.label}, ${countLabel}`) : undefined}
       >
         {marksOnly ? undefined : chip.label}
       </Chip>

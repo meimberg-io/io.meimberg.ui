@@ -16,7 +16,7 @@ const NO_LABELS: FilterChipLabels = {overdue: '', noDate: '', yes: '', no: '', p
 
 type CountingCollection<Row> = Pick<
   Collection<Row>,
-  'fields' | 'state' | 'mode' | 'allRows' | 'rowsIgnoringFilter' | 'filterCounts' | 'today' | 'weekStartsOn' | 'currentUser'
+  'fields' | 'state' | 'baseFilters' | 'mode' | 'allRows' | 'rowsIgnoringFilter' | 'filterCounts' | 'today' | 'weekStartsOn' | 'currentUser'
 >
 
 /** The number of rows behind each chip, counted over the rows that match everything but the field's own filter. */
@@ -58,7 +58,15 @@ function isBlank(value: unknown): boolean {
 }
 
 /**
- * Whether the toolbar offers the pinned filter of the field. Without `filterWhen`, and while the field carries a
+ * Whether the active view fixes a yes/no field with its `baseFilters`, e.g. "Done" is false in the view "Current".
+ * A switch or a pair of chips for that field would be pointless or would contradict the view, so none is offered.
+ */
+export function isFixedByView<Row>(field: FieldDefinition<Row>, collection: Pick<Collection<Row>, 'baseFilters'>): boolean {
+  return field.type === 'boolean' && collection.baseFilters.some(condition => condition.field === field.id)
+}
+
+/**
+ * Whether the toolbar offers the pinned filter of the field. A yes/no field the active view fixes is never offered. Without `filterWhen`, and while the field carries a
  * condition, always. A function decides from the rows the filter would narrow and the filters. `matches` asks for
  * a row behind one of its chips: in client mode counted over the rows, in server mode read from the numbers of
  * `filterCounts`; without numbers the filter stays. A pill without chips counts the rows that carry a value of the
@@ -67,6 +75,7 @@ function isBlank(value: unknown): boolean {
 export function isFilterOffered<Row>(field: FieldDefinition<Row>, collection: CountingCollection<Row>): boolean {
   const {filterWhen} = field
   const {filters} = collection.state
+  if (isFixedByView(field, collection)) return false
   if (filterWhen === undefined || filters.some(condition => condition.field === field.id)) return true
   if (typeof filterWhen === 'function') return filterWhen({rows: collection.rowsIgnoringFilter(field.id), filters})
   const set = filterChipSet(field, {filters, rows: collection.allRows, locale: 'en', labels: NO_LABELS})

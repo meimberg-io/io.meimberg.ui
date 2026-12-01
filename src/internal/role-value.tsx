@@ -6,8 +6,10 @@
 
 import type {ReactNode} from 'react'
 import {cn} from '../lib/cn'
+import type {Tone} from '../lib/variants'
 import {fieldRoleOf, getFieldReference, type FieldDefinition, type FieldOption} from '../lib/fields'
-import {PRESSURE_FILL, PRESSURE_TEXT, type ContextTint, type Pressure} from '../lib/visual-language'
+import {CONTEXT_TINT_FILL, PRESSURE_FILL, PRESSURE_TEXT, type ContextTint, type Pressure} from '../lib/visual-language'
+import {BadgeDot} from '../particles/BadgeDot'
 import {ContextTile, type ContextTileSize} from '../particles/ContextTile'
 
 /** What a context value needs for its tile. */
@@ -65,4 +67,15 @@ export function roleLeadingOf<Row>(field: FieldDefinition<Row>, option: FieldOpt
   const context = contextMarkOf(field, option)
   if (context !== undefined) return <ContextTile tint={context.tint} label={context.label} initials={context.initials} size={size} decorative />
   return undefined
+}
+
+/**
+ * What leads the badge of a chosen option outside a role: its icon, else a dot in its tint. The badge of an option with
+ * a tint is neutral, so the dot is the only colour: the tint wins over `tone`.
+ */
+export function optionBadgeOf(option: FieldOption | undefined): {tone: Tone; leading: ReactNode} {
+  if (option === undefined) return {tone: 'neutral', leading: undefined}
+  if (option.icon !== undefined) return {tone: option.tone ?? 'neutral', leading: <option.icon aria-hidden className="size-3" />}
+  if (option.tint !== undefined) return {tone: 'neutral', leading: <BadgeDot className={CONTEXT_TINT_FILL[option.tint]} />}
+  return {tone: option.tone ?? 'neutral', leading: undefined}
 }

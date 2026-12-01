@@ -12,15 +12,19 @@
 import type {MouseEvent, ReactNode} from 'react'
 import {Avatar} from '../atoms/Avatar'
 import {Badge} from '../atoms/Badge'
+import {Tag} from '../atoms/Tag'
 import {BadgeDot} from '../particles/BadgeDot'
 import {useLinkComponent} from '../hooks/link-context'
 import {useLabels, useUiLocale, useUiTimeZone} from '../i18n/context'
 import {initialsOf} from '../internal/data-table/cell-format'
+import {multiSelectInputOf} from '../internal/multi-select-input'
+import {optionBadgeOf} from '../internal/role-value'
 import {actionLinkTarget} from '../lib/actions'
 import {cn} from '../lib/cn'
-import {formatFieldText, isMissingFieldValue} from '../lib/field-format'
+import {findFieldOption, formatFieldText, isMissingFieldValue} from '../lib/field-format'
 import {getFieldTone, getFieldValue, type FieldDefinition, type FieldReference} from '../lib/fields'
 import type {IconComponent, Tone} from '../lib/variants'
+import type {ContextTint} from '../lib/visual-language'
 import type {ActionLinkComponent} from '../atoms/ActionButton'
 import {ExternalMark, type ActionMenuLabels} from '../atoms/ActionMenu'
 import {RecordField} from '../molecules/RecordField'
@@ -55,7 +59,9 @@ export interface MetaText extends MetaItemBase {
 
 /**
  * The value of a field of the record, formatted and toned as the field says, as a cell of its column reads, e.g. a
- * due date or an amount. A missing value shows `empty`, else nothing.
+ * due date or an amount. A missing value shows `empty`, else nothing. The values of a `multiSelect` with `input: 'tags'`
+ * stand as `Tag`s in the tint of their options, as `kind: 'tags'` shows them; the chosen option of a `select` with a
+ * `tint` stands after a dot in that tint.
  */
 export interface MetaValue extends MetaItemBase {
   kind: 'value'
@@ -93,6 +99,20 @@ export interface MetaCount extends MetaItemBase {
   tone?: Tone
   /** A filled surface in the tone instead of the tinted one, e.g. to set counts with entries off from empty ones. */
   solid?: boolean
+}
+
+/** The default number of tags of a `tags` entry shown before "+n". */
+export const META_TAGS_MAX = 3
+
+/**
+ * Keywords as `Tag`s, for data without a field, e.g. the labels of a record from an interface. The tags stand in one
+ * line at the height of the row; those beyond `max` are counted as "+n", named in its tooltip.
+ */
+export interface MetaTags extends MetaItemBase {
+  kind: 'tags'
+  tags: readonly {label: string; tint?: ContextTint}[]
+  /** The most tags shown; the rest read "+n". Default `META_TAGS_MAX`. */
+  max?: number
 }
 
 /** A link to another place, e.g. the source of a record; through the link component of the providers. */
@@ -153,7 +173,7 @@ export interface MetaField extends MetaItemBase {
 }
 
 /** One entry of a meta row. */
-export type MetaItem = MetaText | MetaValue | MetaBadge | MetaCount | MetaLink | MetaPerson | MetaMark | MetaOrigin | MetaField
+export type MetaItem = MetaText | MetaValue | MetaTags | MetaBadge | MetaCount | MetaLink | MetaPerson | MetaMark | MetaOrigin | MetaField
 
 export interface MetaRowProps {
   items: readonly (MetaItem | false | null | undefined)[] | undefined
@@ -246,6 +266,8 @@ function MetaEntry({item, linkComponent, height}: {item: MetaItem; linkComponent
       return <MetaTextView icon={item.icon} tone={item.tone} title={item.title} text={item.text} />
     case 'value':
       return <MetaValueView item={item} />
+    case 'tags':
+      return <MetaTagsView tags={item.tags} max={item.max} />
     case 'badge': {
       const Icon = item.icon
       return (
@@ -323,11 +345,25 @@ function isOpenControl(item: MetaItem): item is MetaField {
   return item.kind === 'field' && item.presentation === 'control'
 }
 
-function MetaTextView({icon: Icon, tone, title, text}: {icon?: IconComponent; tone?: Tone; title?: string; text: string}) {
+function MetaTextView({icon: Icon, leading, tone, title, text}: {icon?: IconComponent; leading?: ReactNode; tone?: Tone; title?: string; text: string}) {
   return (
     <span title={title} className={cn('inline-flex min-w-0 items-center gap-1 tabular-nums', tone !== undefined && TONE_TEXT[tone])}>
-      {Icon !== undefined && <Icon aria-hidden />}
+      {Icon !== undefined ? <Icon aria-hidden /> : leading}
       <span className="truncate">{text}</span>
+    </span>
+  )
+}
+
+function MetaTagsView({tags, max = META_TAGS_MAX}: {tags: MetaTags['tags']; max?: number}) {
+  if (tags.length === 0) return null
+  const shown = tags.slice(0, Math.max(max, 0))
+  const rest = tags.slice(shown.length)
+  return (
+    <span data-slot="meta-tags" className="inline-flex min-w-0 items-center gap-1">
+      {shown.map((tag, index) => (
+        <Tag key={`${tag.label}-${index}`} label={tag.label} tint={tag.tint} className="min-w-0 shrink" />
+      ))}
+      {rest.length > 0 && <Count sign value={rest.length} title={rest.map(tag => tag.label).join(', ')} />}
     </span>
   )
 }
@@ -340,6 +376,26 @@ function MetaValueView({item}: {item: MetaValue}) {
   const {row} = item
   const raw = item.value !== undefined || row === undefined ? item.value : getFieldValue(field, row)
   if (isMissingFieldValue(raw)) return item.empty === undefined ? null : <MetaTextView icon={item.icon} text={item.empty} />
+  if (field.type === 'multiSelect' && multiSelectInputOf(field) === 'tags' && Array.isArray(raw)) {
+    const tags = raw.map(entry => {
+      const option = findFieldOption(field, entry)
+      return {label: option?.label ?? String(entry), tint: option?.tint}
+    })
+    return <MetaTagsView tags={tags} />
+  }
+  if (field.type === 'select' && item.icon === undefined) {
+    const option = findFieldOption(field, raw)
+    if (option?.tint !== undefined) {
+      return (
+        <MetaTextView
+          icon={undefined}
+          leading={optionBadgeOf(option).leading}
+          tone={getFieldTone(field, raw, row)}
+          text={formatFieldText(field, raw, {locale, timeZone})}
+        />
+      )
+    }
+  }
   return <MetaTextView icon={item.icon} tone={getFieldTone(field, raw, row)} text={formatFieldText(field, raw, {locale, timeZone})} />
 }
 

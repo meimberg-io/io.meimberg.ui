@@ -16,7 +16,7 @@ import {allowedFilterValues, filterDependencyContext, isSameFilterSet, maxFilter
 import {MAX_FILTER_CHIPS, fieldRoleOf, filterPresentationOf, optionsForContext} from '../../lib/fields'
 import type {DateFilterChip, FieldDefinition, FieldOption, FieldReference, SelectFieldDefinition} from '../../lib/fields'
 import type {IconComponent, Tone} from '../../lib/variants'
-import type {Pressure} from '../../lib/visual-language'
+import type {ContextTint, Pressure} from '../../lib/visual-language'
 import {CalendarDays, Clock, TriangleAlert} from '../../particles/icons'
 import {referencesInRows, type FilterWriter} from './filters'
 
@@ -25,6 +25,8 @@ export interface FilterChipModel {
   key: string
   label: string
   tone?: Tone
+  /** The tint of the option the chip stands for: its dot, which wins over the dot of `tone`. */
+  tint?: ContextTint
   /** The icon of the option the chip stands for; wins over the dot of `tone`. */
   icon?: IconComponent
   /**
@@ -149,6 +151,7 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
           key: option.value,
           label: option.label,
           tone: option.tone,
+          tint: option.tint,
           icon: option.icon,
           ...(priority && option.pressure !== undefined ? {pressure: option.pressure} : {}),
           condition: {field: field.id, operator: 'in', values: [option.value]},

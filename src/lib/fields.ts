@@ -43,7 +43,10 @@ export interface FieldOption {
   description?: string
   /** On a field with `role: 'priority'`: the option's level of the pressure scale, its colour everywhere it stands. */
   pressure?: Pressure
-  /** On a field with `role: 'context'`: the tint of the context's tile; on a `multiSelect` with `input: 'tags'`: the colour of the tag. */
+  /**
+   * On a field with `role: 'context'`: the tint of the context's tile; on a `multiSelect` with `input: 'tags'`: the
+   * colour of the tag; on any other choice: a dot in the tint wherever the option shows, which wins over the dot of `tone`.
+   */
   tint?: ContextTint
   /** On a field with `role: 'context'`: the letters on the tile. Default: derived from `label`. */
   initials?: string

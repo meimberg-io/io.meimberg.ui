@@ -13,7 +13,8 @@
 //                  chevron or check), read-only (sunken, no border), add (dashed)
 //
 // `CHIP_FORM_ROOMY` is the same definition at the 32 px of a property bar next
-// to form triggers; nothing but the height differs.
+// to form triggers; nothing but the height differs. `CHIP_FORM_COMPACT` is the
+// 24 px tier for chips on a tile or a card.
 //
 // Every class is a full literal, so Tailwind finds it in the source.
 
@@ -31,6 +32,9 @@ export const CHIP_FORM = cn(
 
 /** The same form 32 px high, for a property bar beside form triggers. */
 export const CHIP_FORM_ROOMY = cn(CHIP_FORM, 'h-8')
+
+/** The same form 24 px high, for a chip on a tile or a card, beside text of 12 px; nothing but height, padding and the number's reach differ. */
+export const CHIP_FORM_COMPACT = cn(CHIP_FORM, 'h-6 px-2 [--count-bleed:8px]')
 
 /** Behaviour of a chip that can be pressed: pointer, focus ring, colour change. */
 export const CHIP_ACTION = 'cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 ring-focus disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50'

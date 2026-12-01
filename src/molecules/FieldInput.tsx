@@ -51,7 +51,7 @@ import {contextMarkOf, priorityPressureOf, roleLeadingOf} from '../internal/role
 import type {ContextTileSize} from '../particles/ContextTile'
 import {DueLabel} from '../atoms/DueLabel'
 import {ContextTile} from '../particles/ContextTile'
-import {DUE_PRESSURE, PRESSURE_SOFT, PRESSURE_TEXT, dueStatusOf} from '../lib/visual-language'
+import {CONTEXT_TINT_FILL, DUE_PRESSURE, PRESSURE_SOFT, PRESSURE_TEXT, dueStatusOf} from '../lib/visual-language'
 import {MonthPicker} from '../atoms/MonthPicker'
 import {MultiSelect} from './MultiSelect'
 import {NumberField} from '../atoms/NumberField'
@@ -227,12 +227,13 @@ const TONE_DOT: Record<Tone, string> = {
 
 /**
  * What leads an option: the mark of its field's role (the dot of a priority, the tile of a context at `size`), else
- * its icon, else a dot in its tone.
+ * its icon, else a dot in its tint, else a dot in its tone.
  */
 function optionLeading<Row>(option: FieldOption, field?: FieldDefinition<Row>, size: ContextTileSize = 16): ReactNode {
   const role = field === undefined ? undefined : roleLeadingOf(field, option, size)
   if (role !== undefined) return role
   if (option.icon !== undefined) return <option.icon aria-hidden data-slot="option-icon" className={cn('size-3.5 shrink-0', option.tone === undefined ? 'text-muted-foreground' : TONE_DOT[option.tone])} />
+  if (option.tint !== undefined) return <BadgeDot className={CONTEXT_TINT_FILL[option.tint]} />
   return option.tone === undefined ? undefined : <BadgeDot className={TONE_DOT[option.tone]} />
 }
 

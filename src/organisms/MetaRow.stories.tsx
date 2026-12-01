@@ -68,6 +68,36 @@ export const Values: Story = {
   },
 }
 
+const taggedFields = defineFields<{id: string; labels: string[]}>([
+  {
+    id: 'labels',
+    label: 'Labels',
+    type: 'multiSelect',
+    input: 'tags',
+    options: [
+      {value: 'urgent', label: 'Urgent', tint: 'plum'},
+      {value: 'onsite', label: 'On site', tint: 'olive'},
+      {value: 'quote', label: 'Quote', tint: 'sky'},
+      {value: 'repeat', label: 'Repeat', tint: 'sand'},
+    ],
+  },
+])
+
+/**
+ * The tags of a record stand as `Tag`s in the tint of their vocabulary: from a field with `input: 'tags'`, or as
+ * `{kind: 'tags'}` for data without a field. Beyond `max` (default 3) the rest reads "+n", named in its tooltip.
+ */
+export const Tags: Story = {
+  args: {
+    items: [
+      {kind: 'value', field: taggedFields[0]!, row: {id: 'r-1', labels: ['urgent', 'onsite']}},
+      {kind: 'value', field: taggedFields[0]!, row: {id: 'r-2', labels: ['urgent', 'onsite', 'quote', 'repeat']}, id: 'many'},
+      {kind: 'tags', tags: [{label: 'Imported', tint: 'slate'}, {label: 'Draft'}]},
+      {kind: 'text', text: 'Updated today', icon: Clock},
+    ],
+  },
+}
+
 function OfferHead() {
   const form = useRecordForm<Offer, Offer>({fields: offerFields, record: offer, save: {mode: 'field', saveField: async () => ({ok: true})}})
   return (

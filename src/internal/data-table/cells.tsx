@@ -34,7 +34,7 @@ import {fieldFilesOf, findOption, formatFieldText, initialsOf, isMissingValue, r
 import {lineClampStyle} from './table-styles'
 import type {ActionLinkComponent} from '../../atoms/ActionButton'
 import {DefaultRowLink, ROW_LINK_SLOT, rowLinkClick} from '../row-link'
-import {ContextValue, PriorityValue, contextMarkOf, priorityPressureOf} from '../role-value'
+import {ContextValue, PriorityValue, contextMarkOf, optionBadgeOf, priorityPressureOf} from '../role-value'
 import type {DataTableCellContext} from './types'
 
 export const TONE_TEXT: Record<Tone, string> = {
@@ -252,8 +252,9 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, href,
       if (fieldRoleOf(field) === 'priority') return <span>{option?.label ?? String(value)}</span>
       const context = contextMarkOf(field, option)
       if (context !== undefined) return <ContextValue mark={context} />
+      const badge = optionBadgeOf(option)
       return (
-        <Badge tone={option?.tone ?? 'neutral'} leading={option?.icon && <option.icon aria-hidden className="size-3" />}>
+        <Badge tone={badge.tone} leading={badge.leading}>
           {option?.label ?? String(value)}
         </Badge>
       )
@@ -272,8 +273,9 @@ export function FieldValueContent<Row>({field, row, value, format, onOpen, href,
         <span className="inline-flex items-center gap-1">
           {(value as unknown[]).map(entry => {
             const option = findOption(field, entry)
+            const badge = optionBadgeOf(option)
             return (
-              <Badge key={String(entry)} tone={option?.tone ?? 'neutral'} leading={option?.icon && <option.icon aria-hidden className="size-3" />}>
+              <Badge key={String(entry)} tone={badge.tone} leading={badge.leading}>
                 {option?.label ?? String(entry)}
               </Badge>
             )

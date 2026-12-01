@@ -142,6 +142,57 @@ describe('MetaRow', () => {
     expect(entries()[0]).toHaveClass('@md/entry:w-24', '@md/entry:justify-end')
   })
 
+  describe('tags', () => {
+    const labelled = defineFields<{id: string; labels: string[]; kind: string}>([
+      {
+        id: 'labels',
+        label: 'Labels',
+        type: 'multiSelect',
+        input: 'tags',
+        options: [
+          {value: 'a', label: 'Alpha', tint: 'teal'},
+          {value: 'b', label: 'Beta', tint: 'plum'},
+          {value: 'c', label: 'Gamma'},
+          {value: 'd', label: 'Delta', tint: 'sand'},
+        ],
+      },
+      {id: 'kind', label: 'Kind', type: 'select', options: [{value: 'x', label: 'Quick', tint: 'olive'}, {value: 'y', label: 'Slow', tone: 'warning'}]},
+    ])
+    const [labelsField, kindField] = labelled
+    const record = {id: 'r-1', labels: ['a', 'b', 'c', 'd'], kind: 'x'}
+
+    it('shows the values of a tags field as Tags in the tint of their options and counts the rest', () => {
+      renderWithUi(<MetaRow items={[{kind: 'value', field: labelsField!, row: record}]} />)
+      const tags = Array.from(document.querySelectorAll('[data-slot="tag"]'))
+      expect(tags.map(tag => [tag.textContent, tag.getAttribute('data-tint')])).toEqual([
+        ['Alpha', 'teal'],
+        ['Beta', 'plum'],
+        ['Gamma', null],
+      ])
+      const rest = document.querySelector('[data-slot="meta-tags"] [data-slot="count"]')
+      expect(rest).toHaveTextContent('+1')
+      expect(rest).toHaveAttribute('title', 'Delta')
+    })
+
+    it('shows explicit tags for data without a field, as many as `max` allows', () => {
+      renderWithUi(<MetaRow items={[{kind: 'tags', tags: [{label: 'One', tint: 'sky'}, {label: 'Two'}, {label: 'Three'}], max: 2}]} />)
+      expect(Array.from(document.querySelectorAll('[data-slot="tag"]')).map(tag => tag.textContent)).toEqual(['One', 'Two'])
+      expect(document.querySelector('[data-slot="count"]')).toHaveTextContent('+1')
+      expect(entries()[0]).toHaveClass('h-7')
+    })
+
+    it('shows nothing for a record without tags and the `empty` text when asked', () => {
+      renderWithUi(<MetaRow items={[{kind: 'value', field: labelsField!, row: {...record, labels: []}, empty: 'No labels'}, {kind: 'tags', tags: []}]} />)
+      expect(screen.getByText('No labels')).toBeInTheDocument()
+      expect(document.querySelectorAll('[data-slot="tag"]')).toHaveLength(0)
+    })
+
+    it('leads the text of a select value with a dot in the tint of its option', () => {
+      renderWithUi(<MetaRow items={[{kind: 'value', field: kindField!, row: record}]} />)
+      expect(entries()[0]!.querySelector('.bg-context-olive')).not.toBeNull()
+    })
+  })
+
   describe('a field of the surrounding form', () => {
     function Head({items}: {items: MetaItem[]}) {
       const form = useRecordForm<Task, Task>({fields, record: task, save: {mode: 'explicit', submit: () => undefined}})

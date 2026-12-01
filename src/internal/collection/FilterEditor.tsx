@@ -528,7 +528,7 @@ function OptionChecklist<Row>({field, values, ...rest}: ChecklistProps & {field:
   const entries = options.map(option => ({
     value: option.value,
     label: option.label,
-    leading: roleLeadingOf(field, option, 22) ?? <OptionMark icon={option.icon} tone={option.tone} />,
+    leading: roleLeadingOf(field, option, 22) ?? <OptionMark icon={option.icon} tone={option.tone} tint={option.tint} />,
   }))
   return <ValueRows name={field.label} entries={entries} allLeading={allContextsLeading(field)} values={values} counts={counts} {...rest} />
 }

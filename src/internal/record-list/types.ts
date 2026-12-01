@@ -14,7 +14,7 @@ import type {MetaRowProps} from '../../organisms/MetaRow'
  * tone, or the picture of a person, the initials without one; for a field with a role the tile of a context or the
  * dot of a priority's pressure. The header sets its size.
  */
-export type GroupMark = {icon?: IconComponent; tone?: Tone} | {person: FieldReference} | {context: {tint: ContextTint; label: string; initials?: string}} | {pressure: Pressure}
+export type GroupMark = {icon?: IconComponent; tone?: Tone; tint?: ContextTint} | {person: FieldReference} | {context: {tint: ContextTint; label: string; initials?: string}} | {pressure: Pressure}
 
 /** One group of a grouped list (R-10): header with label, count and sums, then its rows. */
 export interface RowListGroup<Row> {

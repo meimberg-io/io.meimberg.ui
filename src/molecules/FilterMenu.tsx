@@ -105,7 +105,7 @@ export interface FilterControlProps {
 function valueMark<Row>(field: FieldDefinition<Row>, value: string | undefined) {
   if (value === undefined || (field.type !== 'select' && field.type !== 'multiSelect')) return null
   const option = field.options.find(candidate => candidate.value === value)
-  return option === undefined ? null : (roleLeadingOf(field, option) ?? <OptionMark icon={option.icon} tone={option.tone} className="size-3.5" />)
+  return option === undefined ? null : (roleLeadingOf(field, option) ?? <OptionMark icon={option.icon} tone={option.tone} tint={option.tint} className="size-3.5" />)
 }
 
 /** The context a value of a field with `role: 'context'` names: its option, or its record among `options` and the rows. */

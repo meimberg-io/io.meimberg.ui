@@ -59,7 +59,7 @@ export function groupMarkOf<Row>(field: FieldDefinition<Row>, key: string, rows:
     const option = findFieldOption(field, known.value)
     const pressure = priorityPressureOf(field, option)
     if (pressure !== undefined) return {pressure}
-    return option === undefined || (option.icon === undefined && option.tone === undefined) ? undefined : {icon: option.icon, tone: option.tone}
+    return option === undefined || (option.icon === undefined && option.tone === undefined && option.tint === undefined) ? undefined : {icon: option.icon, tone: option.tone, tint: option.tint}
   }
   const reference = known.value as FieldReference
   return field.type === 'person' || reference.imageUrl !== undefined ? {person: reference} : undefined
@@ -91,10 +91,10 @@ export function GroupMarkView({mark, className}: {mark: GroupMark | undefined; c
       </span>
     )
   }
-  if (mark.icon === undefined && mark.tone === undefined) return null
+  if (mark.icon === undefined && mark.tone === undefined && mark.tint === undefined) return null
   return (
     <span data-slot="group-mark" className={cn('inline-flex shrink-0 items-center', className)}>
-      <OptionMark icon={mark.icon} tone={mark.tone} className="size-4" />
+      <OptionMark icon={mark.icon} tone={mark.tone} tint={mark.tint} className="size-4" />
     </span>
   )
 }

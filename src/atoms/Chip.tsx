@@ -8,7 +8,7 @@
 //     immer im `tone` getönt, `prefix` steht gedämpft vor dem Wert.
 // Die Form ist die eine Chip-Form (`internal/chip-form.ts`): `xs` 28 px
 // (Filterleisten), `sm` dieselbe Form mit 32 px (Property-Bars neben
-// Form-Triggern). Der Zähler steht als bündiges Fach rechts.
+// Form-Triggern), `compact` 24 px für Chips auf einer Kachel. Der Zähler steht als bündiges Fach rechts.
 // `compactBelow` blendet das Label unterhalb des Breakpoints aus; Icon,
 // Count und ✕ bleiben.
 //
@@ -18,13 +18,13 @@
 import type {ButtonHTMLAttributes, HTMLAttributes, ReactNode} from 'react'
 import {cn} from '../lib/cn'
 import {SHOW_FROM, type Breakpoint, type IconComponent, type Tone} from '../lib/variants'
-import {CHIP_ACTION, CHIP_REMOVE, CHIP_FORM, CHIP_FORM_ROOMY, CHIP_OFF} from '../internal/chip-form'
+import {CHIP_ACTION, CHIP_REMOVE, CHIP_FORM, CHIP_FORM_COMPACT, CHIP_FORM_ROOMY, CHIP_OFF} from '../internal/chip-form'
 import {useLabels} from '../i18n/context'
 import {Count} from '../particles/Count'
 import {Icon} from '../particles/Icon'
 import {CloseIcon} from '../particles/icons'
 
-export type ChipSize = 'xs' | 'sm'
+export type ChipSize = 'compact' | 'xs' | 'sm'
 
 export interface ChipLabels {
   /** a11y-Label des ✕-Buttons. */
@@ -36,6 +36,7 @@ const defaultLabels: ChipLabels = {
 }
 
 const SIZE_CLASS: Record<ChipSize, string> = {
+  compact: CHIP_FORM_COMPACT,
   xs: CHIP_FORM,
   sm: CHIP_FORM_ROOMY,
 }
@@ -53,7 +54,7 @@ const TINT_CLASS: Record<Tone, string> = {
 interface ChipCommon {
   /** Farbe des getönten Zustands. Default `primary`. */
   tone?: Tone
-  /** `xs` 28 px (Default) · `sm` 32 px. */
+  /** `compact` 24 px (Karten, Kacheln) · `xs` 28 px (Default) · `sm` 32 px. */
   size?: ChipSize
   /** Führendes Icon; der Chip setzt die Größe. */
   icon?: IconComponent
