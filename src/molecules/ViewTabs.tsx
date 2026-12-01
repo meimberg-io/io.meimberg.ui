@@ -4,8 +4,9 @@
 // as tabs in a segment group (E-12): a grey track at 28 px, the active tab
 // white with a light shadow, as the grouping beside it. Selecting a tab
 // activates the view. While the state deviates from
-// the active view, its tab is marked and a group of actions offers "Reset",
-// "Save" (a view of the user) and "Save as…". The active tab of a view of the
+// the active view, its tab is marked and a group of quiet icon buttons, named
+// by their tooltips, offers "Discard changes", "Save to this view" (a view of
+// the user) and "Save as new view". The active tab of a view of the
 // user opens a menu with "Rename" and "Delete"; shipped views are readonly and
 // have neither. While the collection takes the user's default view
 // (`onUserDefaultViewChange` of `useCollection`), the active tab of every view
@@ -22,6 +23,7 @@
 
 import {useId, useState, type FormEvent, type KeyboardEvent} from 'react'
 import {Button} from '../atoms/Button'
+import {IconButton} from '../atoms/IconButton'
 import {TextField} from '../atoms/TextField'
 import {useCollectionContext} from '../hooks/collection-context'
 import type {Collection} from '../hooks/use-collection'
@@ -33,7 +35,7 @@ import {cn} from '../lib/cn'
 import type {CollectionView} from '../lib/collection'
 import {formatNumber} from '../lib/format'
 import {Count} from '../particles/Count'
-import {ChevronDown} from '../particles/icons'
+import {BookmarkPlus, ChevronDown, RotateCcw, SaveIcon} from '../particles/icons'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -279,21 +281,21 @@ function ViewTabsBar({collection, className, labels}: ViewTabsBarProps) {
         )}
 
         {dirty && (
-          <div role="group" aria-label={l.actions} data-slot="view-actions" data-overflow-keep className="ml-1 flex shrink-0 items-center gap-1">
-            <Button variant="ghost" size="xs" onClick={collection.resetToView}>
-              {l.reset}
-            </Button>
+          <div role="group" aria-label={l.actions} data-slot="view-actions" data-overflow-keep className="ml-1 flex shrink-0 items-center">
+            <IconButton variant="quiet" size="xs" aria-label={l.reset} title={l.reset} onClick={collection.resetToView}>
+              <RotateCcw aria-hidden />
+            </IconButton>
             {collection.saveView && activeView !== null && !activeView.readonly && (
-              <Button variant="outline" size="xs" onClick={collection.saveView}>
-                {l.save}
-              </Button>
+              <IconButton variant="quiet" size="xs" aria-label={l.save} title={l.save} onClick={collection.saveView}>
+                <SaveIcon aria-hidden />
+              </IconButton>
             )}
             {collection.saveViewAs && (
               <Popover open={savingAs} onOpenChange={setSavingAs}>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" size="xs">
-                    {l.saveAs}
-                  </Button>
+                  <IconButton variant="quiet" size="xs" aria-label={l.saveAs} title={l.saveAs}>
+                    <BookmarkPlus aria-hidden />
+                  </IconButton>
                 </PopoverTrigger>
                 <PopoverContent align="end" aria-label={l.saveAs} className="w-72 p-3">
                   <ViewNameForm

@@ -21,7 +21,7 @@ describe('ViewTabs', () => {
     it('appears with a single view as soon as the state deviates', () => {
       renderZone(<ViewTabs />, {views: serviceRequestViews.slice(0, 1), initialState: {search: 'printer'}})
       expect(tab(/All requests/)).toHaveAttribute('aria-selected', 'true')
-      expect(screen.getByRole('button', {name: 'Reset'})).toBeInTheDocument()
+      expect(screen.getByRole('button', {name: 'Discard changes'})).toBeInTheDocument()
     })
   })
 
@@ -80,8 +80,8 @@ describe('ViewTabs', () => {
       renderZone(<ViewTabs />, {german: true, initialView: 'open', initialState: {search: 'drucker'}})
       expect(screen.getByRole('tablist', {name: 'Ansichten'})).toBeInTheDocument()
       expect(tab('Open, geändert')).toBeInTheDocument()
-      expect(screen.getByRole('button', {name: 'Zurücksetzen'})).toBeInTheDocument()
-      expect(screen.getByRole('button', {name: 'Speichern als…'})).toBeInTheDocument()
+      expect(screen.getByRole('button', {name: 'Änderungen verwerfen'})).toBeInTheDocument()
+      expect(screen.getByRole('button', {name: 'Als neue Ansicht speichern…'})).toBeInTheDocument()
     })
   })
 
@@ -90,12 +90,12 @@ describe('ViewTabs', () => {
       renderZone(<ViewTabs />, {initialView: 'open', initialState: {search: 'printer'}})
       expect(tab('Open, changed')).toHaveAttribute('aria-selected', 'true')
       const actions = screen.getByRole('group', {name: 'Changes to the view'})
-      expect(within(actions).getAllByRole('button').map(button => button.textContent)).toEqual(['Reset', 'Save as…'])
+      expect(within(actions).getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual(['Discard changes', 'Save as new view…'])
     })
 
     it('resets to the view', async () => {
       const {user, collection} = renderZone(<ViewTabs />, {initialView: 'open', initialState: {search: 'printer'}})
-      await user.click(screen.getByRole('button', {name: 'Reset'}))
+      await user.click(screen.getByRole('button', {name: 'Discard changes'}))
       expect(collection().dirty).toBe(false)
       expect(collection().state.search).toBe('')
       expect(screen.queryByRole('group', {name: 'Changes to the view'})).not.toBeInTheDocument()
@@ -108,16 +108,16 @@ describe('ViewTabs', () => {
         initialUserViews: serviceRequestUserViews,
         initialState: {density: 'compact'},
       })
-      await user.click(screen.getByRole('button', {name: 'Save'}))
+      await user.click(screen.getByRole('button', {name: 'Save to this view'}))
       expect(collection().dirty).toBe(false)
       expect(collection().views.find(view => view.id === 'view-urgent')?.state.density).toBe('compact')
-      expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', {name: 'Save to this view'})).not.toBeInTheDocument()
     })
 
     it('saves the state as a new view under the name from the form', async () => {
       const {user, collection} = renderZone(<ViewTabs />, {initialView: 'open', initialState: {search: 'printer'}})
-      await user.click(screen.getByRole('button', {name: 'Save as…'}))
-      const form = await screen.findByRole('dialog', {name: 'Save as…'})
+      await user.click(screen.getByRole('button', {name: 'Save as new view…'}))
+      const form = await screen.findByRole('dialog', {name: 'Save as new view…'})
       const submit = within(form).getByRole('button', {name: 'Save view'})
       expect(submit).toBeDisabled()
       await user.type(within(form).getByRole('textbox', {name: 'Name of the view'}), '  Printer requests ')
@@ -135,12 +135,12 @@ describe('ViewTabs', () => {
 
     it('submits the form with Enter and leaves it with cancel', async () => {
       const {user, collection} = renderZone(<ViewTabs />, {initialView: 'open', initialState: {search: 'printer'}})
-      await user.click(screen.getByRole('button', {name: 'Save as…'}))
+      await user.click(screen.getByRole('button', {name: 'Save as new view…'}))
       await user.click(await screen.findByRole('button', {name: 'Cancel'}))
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       expect(collection().views).toHaveLength(4)
 
-      await user.click(screen.getByRole('button', {name: 'Save as…'}))
+      await user.click(screen.getByRole('button', {name: 'Save as new view…'}))
       await user.type(await screen.findByRole('textbox', {name: 'Name of the view'}), 'Mine{Enter}')
       expect(collection().activeView?.label).toBe('Mine')
     })
@@ -148,7 +148,7 @@ describe('ViewTabs', () => {
     it('offers only reset without a place to save views', () => {
       renderZone(<ViewTabs />, {initialView: 'open', initialUserViews: null, initialState: {search: 'printer'}})
       const actions = screen.getByRole('group', {name: 'Changes to the view'})
-      expect(within(actions).getAllByRole('button').map(button => button.textContent)).toEqual(['Reset'])
+      expect(within(actions).getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual(['Discard changes'])
     })
   })
 
