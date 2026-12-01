@@ -11,7 +11,7 @@
 import {useMemo, useState, type KeyboardEvent} from 'react'
 import {TextField} from '../atoms/TextField'
 import {groupItems} from '../atoms/internal/itemList'
-import {ListGroup} from '../atoms/internal/ListGroup'
+import {ListGroup} from '../internal/ListGroup'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
 import type {FieldOption, FieldReferenceGroup} from '../lib/fields'

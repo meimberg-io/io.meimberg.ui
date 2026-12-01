@@ -2,8 +2,8 @@
 // grouped list draws its groups this way: the options of a combobox, the values of a filter.
 
 import {useId, type ReactNode} from 'react'
-import type {IconComponent} from '../../lib/variants'
-import {cn} from '../../lib/cn'
+import type {IconComponent} from '../lib/variants'
+import {cn} from '../lib/cn'
 
 export interface ListGroupHead {
   id: string

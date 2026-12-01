@@ -24,7 +24,7 @@ import {cn} from '../lib/cn'
 import {CHIP_EDITABLE, CHIP_FORM} from '../internal/chip-form'
 import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
 import {filterItems, findEnabled, groupItems} from './internal/itemList'
-import {ListGroup} from './internal/ListGroup'
+import {ListGroup} from '../internal/ListGroup'
 import type {IconComponent} from '../lib/variants'
 import {DEFAULT_LOAD_DELAY, DEFAULT_PAGE_SIZE, useAsyncItems, type AsyncItemsLoader} from './internal/useAsyncItems'
 

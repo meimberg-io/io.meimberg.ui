@@ -47,7 +47,7 @@ import {fieldRoleOf, isNumericField} from '../../lib/fields'
 import {groupItems} from '../../atoms/internal/itemList'
 import {isTagField} from '../record-tags'
 import {TagPicker} from '../../molecules/TagPicker'
-import {ListGroup} from '../../atoms/internal/ListGroup'
+import {ListGroup} from '../ListGroup'
 import {formatNumber} from '../../lib/format'
 import type {
   BooleanFieldDefinition,
