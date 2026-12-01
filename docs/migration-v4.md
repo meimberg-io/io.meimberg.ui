@@ -442,6 +442,25 @@ Nach `v4.0.0-next.3` haben sich noch die folgenden Teile geändert. Wer auf `nex
 
 Ohne Bruch kamen nach `next.3`: Command-Palette und feste Kürzel, `rowDraggable`, `removeRows` und `loadFromStart`, `alwaysGroups` je Feld, `filterScope: 'page'`, `titleField` an `Page` und `PageHeader`, `form.optionsOf`, `dependsOn` mit mehreren Feldern, `placeholder` an der Definition, `removable` und `avatarName` am Dateifeld, `MetaRow`, `Dashlet`, `TargetPicker`, `SingleCardPage`, `NotFoundState`, `NoAccessState`, `MarkdownRenderer format="html"`, `loading` und `collapsed` am Platz, und `useIsMobile` mit der Breite schon im ersten Render. Seit `next.4` ohne Bruch: Enter in Befehlspalette und Feldsuche wählt den ersten Treffer, `ScrollableContent label`, scrollende Rahmen per Tastatur erreichbar.
 
+## Von 4.1 auf 5.0 (`E-12`, Teil C)
+
+Die Filterleiste steht in einer Karte, die Ansichten und die Gruppierung über ihr sind Segmentgruppen, und der Hauptknopf ist fast schwarz. Kein Export entfällt; was sich in der Bedeutung ändert, steht hier und im Changeset. Eine Anwendung, die ihre Listen mit `ListPage` und `CollectionSection` baut, ändert nur Tests und Selektoren.
+
+| Bereich | Bruch | Umstellung |
+| --- | --- | --- |
+| `quickFilterGroups` | `label` ist nicht mehr eine sichtbare Überschrift über der Gruppe, sondern ihr zugänglicher Name; im Menü „Weitere Filter“ steht er weiter als Überschrift. Eine Gruppe bricht nie mehr in eine zweite Zeile um (`data-slot="filters"` trägt kein `flex-wrap`); was nicht passt, rückt als Ganzes in „Weitere Filter“. | Ein Name, der nur über der Gruppe stehen sollte, entfällt; die Gruppen so ordnen, dass die wichtigste vorn steht. Reihenfolge der angehefteten Filter: Auswahl, Priorität, Fälligkeit, Umfangsschalter. |
+| Suche | Die Suche der breiten Werkzeugleiste ist eine Lupe (`data-slot="search-toggle"`, Name „Suche“ / `labels.search`), die das Feld erst öffnet; vorher steht kein `role="search"` und kein Textfeld im Dokument. Unter `md` steht das Feld wie bisher. Die Taste `/` öffnet und fokussiert. | Tests öffnen die Suche vor dem Tippen (`user.click(getByRole('button', {name: 'Suche'}))`) oder drücken `/`. Kein Selektor auf das Feld ohne Öffnen. |
+| `FilterRow` | Neben einer `Toolbar` derselben Sammlung rendert sie nichts mehr: die Leiste zeigt die gesetzten Bedingungen selbst, im Sekundärbereich ihrer Karte, die Werte eines angehefteten Felds mit `input: 'tags'` als entfernbare Schlagwörter, den Suchbegriff in ihrem Feld statt als Chip. | `<FilterRow />` aus der eigenen Seite entfernen, wo daneben eine `Toolbar` steht; `ListPage` und `CollectionSection` tun es selbst. Ohne `Toolbar` bleibt sie die Reihe von Chips. |
+| Karte | `data-slot="toolbar"` ist die Karte (`Card`); die Zeile darin trägt `data-slot="toolbar-row"`, darunter `data-slot="card-secondary"`. `className` an `Toolbar` landet auf der Karte. | Selektoren und Tests, die Abstände der Leiste lesen, auf die Zeile umstellen. |
+| Gruppierung | Auf einer `ListPage` steht die Gruppierung als Segmentgruppe rechts über der Karte (Flach und ein Segment je gruppierbares Feld, höchstens vier Felder); das Anzeige-Menü hat dort keine Gruppierung mehr. Mit mehr gruppierbaren Feldern, ohne `ListPage` und in `CollectionSection` bleibt sie im Anzeige-Menü. | Felder, die keine Gruppierung sein sollen, mit `groupable: false` ausnehmen. |
+| Ansichten | `ViewTabs` ist eine Segmentgruppe in 28 px statt unterstrichener Tabs; die Dichte ändert nur noch Abstände. | Nichts zu tun, Tests nach Tab-Höhe anpassen. |
+| Anzeige | `DisplayMenu` ist ein Icon-Knopf; sein Name „Anzeige“ ist `aria-label` und Tooltip. | Tests finden ihn weiter über den Namen. |
+| Chips | Die Chips einer Priorität (`role: 'priority'`) zeigen in der Leiste Punkt und Zahl ohne Wort; das Wort ist Tooltip und Name („Hoch, 12 Zeilen“). Die Chips einer Fälligkeit (`role: 'due'`) zeigen keine Zahl mehr. | Tests, die nach dem Text eines Priorität-Chips suchen, suchen nach dem Namen. |
+| Texte | `ToolbarLabels` hat vier neue Schlüssel: `search`, `grouping`, `groupFlat`, `groupBy`. Das deutsche Paket bringt sie mit. | Wer ein eigenes, vollständiges `toolbar`-Paket pflegt, ergänzt sie. |
+| Schliff | `Button` und `IconButton` mit `variant="solid"` und `tone="primary"` sind fast schwarz (Rolle `state-ink`) statt blau. `eyebrow` und die Seitenleiste setzen Satzschrift in 12 px und Gewicht 500 statt Versalien; `ContextTile` und andere Stellen sind höchstens 600 stark. `KpiTile icon` steht ohne Kasten. | Ein Theme, das den Hauptknopf blau halten will, überschreibt `state-ink` in seinem Stylesheet. Eigene Klassen mit `uppercase tracking-*` für Beschriftungen entfallen. |
+
+Das Beispiel [`src/examples/aufgabenliste`](../src/examples/aufgabenliste/README.md) zeigt die Seite nach dem Entwurf: die Ansichten mit Zahlen links, die Gruppierung rechts, die Filterkarte mit Kontext, Bucket, Schlagwörtern, der Priorität als Chips, der Fälligkeit und den Schaltern „Erledigt“ und „Nur aktuell“ (ein abgeleitetes Feld über `value`).
+
 ## Abdeckung je Maske in Pulse
 
 Stand 29.11.2026. Grundlage sind die Notizen der Sitzung, die Pulse auf dem Zweig `ui-v4` gegen `v4.0.0-next.3` umstellt, und die Durchsicht von Pulse `main` gegen `next.3`; geprüft gegen den heutigen Stand der Bibliothek. Alle Lücken, die Pulse gemeldet hat, sind in der Bibliothek geschlossen (Konzept, Lücken 93 bis 156). „Bleibt in Pulse“ ist deshalb Umstellung in Pulse, keine fehlende Mechanik; eigen bleiben darf nach `R-30` nur Fachinhalt. Die Kürzel `A-nn` verweisen auf die Durchsicht von Pulse.
@@ -504,7 +523,7 @@ Die Durchsicht von Pulse schlägt einige Bausteine vor, die das Konzept nicht al
 - **Liste mit eigener Reihenfolge** (A-46): eine Sammlung, deren Einträge der Benutzer per Ziehen und Tastatur ordnet.
 - **Feste Farbe am `Avatar`** (A-08): `Avatar` färbt nur aus `colorSeed`.
 - **Kennzahlen im Seitenkopf** (A-54): `meta` mit Einträgen `count` und `value` trägt Zahlen, ein eigenes Format für Kennzahlen mit Ton gibt es nicht.
-- **Beschriftung der `KpiTile`** (A-23): Sie steht in Großbuchstaben und bricht in zwei Zeilen um, auch mitten in einem Wort ohne Trennstelle.
+- **Beschriftung der `KpiTile`** (A-23): Sie stand in Großbuchstaben (seit `E-12` Satzschrift) und bricht in zwei Zeilen um, auch mitten in einem Wort ohne Trennstelle.
 - **Platzhalter der Suche** (A-07): Die Vorgabe ist „Suchen…“, nicht der Titel der Sammlung.
 - **Platzhalter des Ladezustands** (A-51): `ListPageSkeleton` rendert Unterzeile und Aktionen so, wie die Anwendung sie übergibt, nicht als Platzhalter.
 - **Töne der Anwendung an `KpiTile`** (A-22): `tone` kennt nur die Töne der Bibliothek.
