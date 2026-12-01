@@ -348,6 +348,125 @@ const noRawToneText = {
   },
 }
 
+// Strengths live in the roles layer (`tokens/roles.css`). A class that sets one
+// itself, an opacity on a colour (`bg-primary/10`, `border-success/30`,
+// `hover:bg-accent/40`) or a colour value of its own (`bg-[color-mix(…)]`,
+// `bg-[#fff]`, `shadow-[0_0_0_3px_hsl(…)]`), makes one block draw a meaning at
+// its own strength. A block names a role (`state-tinted tint-*`, `state-soft`,
+// `state-hover`, `callout`, `line-subtle`, `text-faint`, `scrim`, …) instead.
+// Besides class contexts, a string that consists only of class tokens counts
+// (`const ACTIVE = 'border-primary/30 bg-primary/10'`), because class lists
+// live in constants as often as in `cn()`.
+const STRENGTH_PREFIX =
+  '(?:bg|border(?:-[xytrblse])?|divide|text|ring|inset-ring|ring-offset|fill|stroke|from|via|to|outline|shadow|inset-shadow|decoration|caret|accent|placeholder)'
+const TEXT_SIZES = new Set(['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl', '8xl', '9xl'])
+const OPACITY_CLASS = new RegExp(String.raw`^-?${STRENGTH_PREFIX}-([a-z][a-z0-9-]*)/(?:\d+|\[[^\]]+\]|\([^)]+\))$`)
+const ARBITRARY_CLASS = new RegExp(String.raw`^-?${STRENGTH_PREFIX}-\[(.*)\]$`)
+const COLOUR_VALUE = /#[0-9a-f]{3,8}(?![\w-])|(?<![a-z-])(?:hsla?|rgba?|oklch|oklab|lab|lch|hwb|color-mix|color)\(/i
+const CLASS_TOKEN = /^[!\w:\-/[\]()%.#&>*=+'"~|$@]+$/
+const BARE_UTILITIES = new Set([
+  'flex', 'grid', 'block', 'inline', 'hidden', 'relative', 'absolute', 'fixed', 'sticky', 'border', 'rounded', 'shadow',
+  'truncate', 'underline', 'italic', 'transition', 'ring', 'outline', 'group', 'peer', 'contents', 'container', 'static',
+])
+
+/** The class of a token without its variants and the important modifier, or null. */
+function baseClass(token) {
+  let depth = 0
+  let cut = -1
+  for (let i = 0; i < token.length; i++) {
+    const ch = token[i]
+    if (ch === '[' || ch === '(') depth++
+    else if (ch === ']' || ch === ')') depth--
+    else if (ch === ':' && depth === 0) cut = i
+  }
+  return token.slice(cut + 1).replace(/^!/, '').replace(/!$/, '')
+}
+
+/** The tokens of a class list that set a strength of their own. */
+function rawStrengths(text) {
+  const found = []
+  for (const token of text.split(/\s+/)) {
+    if (token === '') continue
+    const base = baseClass(token)
+    const opacity = OPACITY_CLASS.exec(base)
+    if (opacity !== null && !(base.startsWith('text-') && TEXT_SIZES.has(opacity[1]))) found.push(token)
+    else if (opacity === null) {
+      const arbitrary = ARBITRARY_CLASS.exec(base)
+      if (arbitrary !== null && COLOUR_VALUE.test(arbitrary[1])) found.push(token)
+    }
+  }
+  return found
+}
+
+/** A string that consists only of class tokens: each has a hyphen, a variant or a bracket, or is a bare utility. */
+function isClassList(text) {
+  const tokens = text.split(/\s+/).filter(token => token !== '')
+  return (
+    tokens.length > 0 &&
+    tokens.every(token => {
+      const flat = token.replace(/\[[^\]]*\]|\([^)]*\)/g, 'x')
+      return CLASS_TOKEN.test(flat) && (/[-:[]/.test(flat) || BARE_UTILITIES.has(flat))
+    })
+  )
+}
+
+/** Where a class list may stand outside a class context: a constant, an object or array member, a branch of a condition. */
+function isListPosition(node, ancestors) {
+  const parent = ancestors[ancestors.length - 1]
+  if (parent === undefined) return false
+  switch (parent.type) {
+    case 'VariableDeclarator':
+      return parent.init === node
+    case 'Property':
+      return parent.value === node
+    case 'ArrayExpression':
+    case 'LogicalExpression':
+      return true
+    case 'ConditionalExpression':
+      return parent.test !== node
+    case 'TemplateLiteral':
+      return false
+    default:
+      return false
+  }
+}
+
+const noRawStrength = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Disallow opacity modifiers on colour utilities and colour values of their own in class strings; use the roles of `tokens/roles.css`.',
+    },
+    schema: [],
+    messages: {
+      rawStrength:
+        '`{{token}}` sets a strength of its own. Name a role instead: `state-tinted tint-*`, `state-soft`, `state-solid`, `state-hover`, `callout`, `line-subtle`, `text-faint`, `scrim`, `ring-focus` or `ring-halo` (see `tokens/roles.css`); a theme changes a role once for every block.',
+    },
+  },
+  create(context) {
+    const {sourceCode} = context
+    // A test names the classes it expects as plain strings.
+    const isTestFile = /\.test\.[cm]?[jt]sx?$/.test(context.filename)
+    function check(node, text) {
+      const found = rawStrengths(text)
+      if (found.length === 0) return
+      const ancestors = sourceCode.getAncestors(node)
+      const inList = !isTestFile && node.type === 'Literal' && isListPosition(node, ancestors) && isClassList(text)
+      if (!isClassContext(node, ancestors) && !inList) return
+      for (const token of found) context.report({node, messageId: 'rawStrength', data: {token}})
+    }
+    return {
+      Literal(node) {
+        if (typeof node.value === 'string') check(node, node.value)
+      },
+      TemplateElement(node) {
+        check(node, node.value.cooked ?? node.value.raw)
+      },
+    }
+  },
+}
+
 // The list rules look at components of the library. A component counts as one
 // when its name is imported from a module whose specifier matches one of the
 // `sources` patterns (default: the root barrel `@meimberg/ui`); a renamed
@@ -1013,6 +1132,7 @@ export const plugin = {
     'no-server-icon-props': noServerIconProps,
     'no-raw-motion': noRawMotion,
     'no-raw-tone-text': noRawToneText,
+    'no-raw-strength': noRawStrength,
     'no-free-list-slots': noFreeListSlots,
     'intro-is-passive': introIsPassive,
     'collection-needs-list': collectionNeedsList,
@@ -1062,8 +1182,11 @@ export function motionRules(files, {ignores = []} = {}) {
 }
 
 /**
- * Flat-config block for the colour rule: reports the fill colour of a tone as
- * text colour (`text-success` instead of `text-success-text`).
+ * Flat-config block for the colour rules: `no-raw-tone-text` reports the fill
+ * colour of a tone as text colour (`text-success` instead of
+ * `text-success-text`), `no-raw-strength` an opacity on a colour or a colour
+ * value of its own in place of a role (`bg-primary/10` instead of
+ * `state-soft tint-primary`).
  *
  *   ...colorRules(['src/**\/*.{ts,tsx}'], {ignores: ['src/legacy/**']})
  *
@@ -1077,7 +1200,7 @@ export function colorRules(files, {ignores = []} = {}) {
       files,
       ignores,
       plugins: {meimberg: plugin},
-      rules: {'meimberg/no-raw-tone-text': 'error'},
+      rules: {'meimberg/no-raw-tone-text': 'error', 'meimberg/no-raw-strength': 'error'},
     },
   ]
 }
@@ -1153,6 +1276,7 @@ export const recommended = [
       'no-restricted-syntax': ['error', ...restrictedSyntax],
       'meimberg/no-raw-motion': 'warn',
       'meimberg/no-raw-tone-text': 'warn',
+      'meimberg/no-raw-strength': 'warn',
       'meimberg/no-free-list-slots': 'warn',
       'meimberg/intro-is-passive': 'warn',
       'meimberg/collection-needs-list': 'warn',

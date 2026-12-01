@@ -19,7 +19,7 @@ describe('config blocks', () => {
       list: [listRules(files), ['no-free-list-slots', 'intro-is-passive', 'collection-needs-list', 'toolbar-only-in-list', 'no-raw-number-format']],
       zone: [zoneRules(files), ['no-own-buttons-in-zones', 'no-badge-beside-chip-fields']],
       motion: [motionRules(files), ['no-raw-motion']],
-      color: [colorRules(files), ['no-raw-tone-text']],
+      color: [colorRules(files), ['no-raw-tone-text', 'no-raw-strength']],
       server: [serverComponentRules(files), ['no-server-icon-props']],
     }
     for (const [name, [block, expected]] of Object.entries(blocks)) {
