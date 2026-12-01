@@ -1,0 +1,12 @@
+---
+"@meimberg/ui": minor
+---
+
+**Muster, Teil A: Rollen, Zähler, Schlagwort.** Jede Bedeutung hat eine Form, und Stärken stehen nur noch an einer Stelle.
+
+- **Rollen-Schicht** (`@meimberg/ui/tokens`, neue Datei `roles.css`): `surface-*`, `state-hover`, `state-active`, `state-selected`, `state-tinted`, `state-soft`, `state-solid`, `callout`, `line-subtle`, `line-strong`, `line-tinted`, `text-faint`, `mark-neutral`, `ring-focus`, `ring-halo`, `ring-invalid`, `pressed-ring`, `scrim` und die Farbbedeutungen `tint-*`. Deckkraft, Mischanteil und Randstärke sind Custom Properties `--role-*`, die ein Theme überschreibt. Die Bausteine der Bibliothek zeichnen Zustände mit Rollen; das Aussehen bleibt gleich, nur wo zwei Stellen dieselbe Bedeutung in verschiedener Stärke zeichneten (`/30` und `/35`, `/40` und `/50`), teilen sie jetzt eine.
+- **`Count`** (Particle): der eine Zähler, frei als kleine Fläche (`form="free"`) oder bündiges Fach in einem Bedienelement mit Rand (`form="flush"`), `tone="muted"` oder `"inherit"`, `max`, `atLeast`, `sign`. Gruppenköpfe, Filter-Menü, „Weitere Filter“, Filter und Anzeige, Ansichten-Tabs, `Dashlet`, `MetaCount`, `ActionButton`, `ActionMenu`, Aufschlüsselung, Zielauswahl und `+N` der Mehrfachauswahl zeichnen ihre Zahl damit. `Chip count` ist ein bündiges Fach; neu `Chip countLabel` nennt, was die Zahl zählt.
+- **`Tag`** und **`TagAddButton`** (Atoms): das Schlagwort, rund, 20 px, weich in der Farbe seines Vokabulars (`tint` der Option). Die Werte eines Felds mit `input: 'tags'` sind überall Schlagwörter: Tabellenzelle, `FieldValue`, `RecordValue`, die Chip-Reihe eines Datensatzes und `TagInput`. Eine Mehrfachauswahl ohne `input: 'tags'` behält Chip und Badge. `Tag` hat deutsche Texte im Sprachpaket (`tag`).
+- **Neunte Kontextfarbe `sand`** (warmes Beige, kein Amber): `ContextTint`, `CONTEXT_TINTS`, `--context-sand`, `tint-context-sand` und das Demo-Theme. Ein Theme, das eigene Kontextfarben setzt, ergänzt `--context-sand`.
+- **`meimberg/no-raw-strength`** (`@meimberg/ui/eslint`): meldet Deckkraft auf Farbklassen (`bg-primary/10`) und eigene Farbwerte (`bg-[color-mix(…)]`) im Baustein. `recommended` setzt sie auf `warn`, `colorRules` auf `error`. Eine Anwendung, die Bausteine mit solchen Klassen überschreibt, stellt auf Rollen um.
+- `MetaCount` ohne `solid` zeichnet Symbol und Zahl in der Farbe des Tons ohne eigene Fläche; mit `solid` bleibt die gefüllte Fläche.
