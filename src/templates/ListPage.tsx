@@ -1,11 +1,10 @@
 'use client'
 
 // ListPage — the page type ST-01: one collection with fixed zones and no free
-// content. From top to bottom: header and banner (from `Page`), the views
-// (left) and the grouping (right) as two segment groups, intro, the toolbar (a
-// card whose secondary area holds the set conditions and the search), the
-// content in the active view type, bulk
-// action bar, footer; the aside stands beside them and below `md` under them.
+// content. From top to bottom: header and banner (from `Page`), intro, the
+// views (left) and the grouping (right) as two segment groups directly above
+// the toolbar (a card whose secondary area holds the set conditions and the
+// search), the content in the active view type, bulk action bar, footer; the aside stands beside them and below `md` under them.
 //
 // Every zone reads the collection from context, so filters, search, sorting
 // and selection have one state (R-02). A zone with nothing to show renders
@@ -209,15 +208,15 @@ export function ListPage<Row>({
   const listElement = (
     <div data-slot="list-page" data-density={density} className={cn('flex flex-col', compact ? 'gap-3' : 'gap-4', fill && 'md:min-h-0 md:flex-1', detail && 'min-w-0 lg:flex-1')}>
       <ListKeyboard<Row> content={contentRef} toolbarActions={toolbarActions} search={search ?? collection.fields.some(isSearchableField)} />
-      <div data-slot="view-bar" className="flex items-center justify-between gap-3 empty:hidden">
-        <ViewTabs className="min-w-0 flex-1" />
-        <GroupingControl className="ml-auto shrink-0" />
-      </div>
       {intro != null && intro !== false && (
         <div data-slot="intro" className="empty:hidden">
           {intro}
         </div>
       )}
+      <div data-slot="view-bar" className="flex items-center justify-between gap-3 empty:hidden">
+        <ViewTabs className="min-w-0 flex-1" />
+        <GroupingControl className="ml-auto shrink-0" />
+      </div>
       <div data-slot="toolbar-zone" className={cn('flex flex-col', compact ? 'gap-1.5' : 'gap-2')}>
         <Toolbar
           actions={toolbarActions}

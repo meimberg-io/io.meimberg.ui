@@ -379,7 +379,7 @@ const ALL_VALUE = '\u0000all'
 /** The tile of a record of a reference field with `role: 'context'`; nothing for any other. */
 function contextTileOf<Row>(field: FieldDefinition<Row>, reference: FieldReference): ReactNode {
   const mark = contextMarkOf(field, reference)
-  return mark === undefined ? undefined : <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} size={22} decorative />
+  return mark === undefined ? undefined : <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={22} decorative />
 }
 
 /** The neutral square before "All" of a context field: the place of the tiles beside it, with the grid of all of them. */

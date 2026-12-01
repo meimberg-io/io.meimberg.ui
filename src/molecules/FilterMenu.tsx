@@ -119,7 +119,7 @@ function contextOfValue<Row>(field: FieldDefinition<Row>, value: string | undefi
 
 /** What leads the pill of a choice of one context, in its well: the chosen context's tile, else the grid of all. */
 function ContextLead({mark}: {mark: ContextMark | undefined}) {
-  if (mark !== undefined) return <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} size={22} flush decorative className={CHIP_WELL_TILE} />
+  if (mark !== undefined) return <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={22} flush decorative className={CHIP_WELL_TILE} />
   return (
     <span aria-hidden data-slot="all-contexts" className={CHIP_WELL}>
       <LayoutGrid />

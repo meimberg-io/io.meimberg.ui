@@ -17,6 +17,7 @@ export interface ContextMark {
   tint: ContextTint
   label: string
   initials?: string
+  imageUrl?: string
 }
 
 /** The pressure of a priority value: the chosen option's, on a field with `role: 'priority'`. */
@@ -29,7 +30,7 @@ export function contextMarkOf<Row>(field: FieldDefinition<Row>, value: unknown):
   if (fieldRoleOf(field) !== 'context') return undefined
   const candidate = field.type === 'reference' ? getFieldReference(value) : (value as FieldOption | undefined)
   if (candidate === null || candidate === undefined || candidate.tint === undefined) return undefined
-  return {tint: candidate.tint, label: candidate.label, initials: candidate.initials}
+  return {tint: candidate.tint, label: candidate.label, initials: candidate.initials, imageUrl: candidate.imageUrl}
 }
 
 /** The dot of a level of the pressure scale, 8 px. */
@@ -51,7 +52,7 @@ export function PriorityValue({label, pressure}: {label: string; pressure: Press
 export function ContextValue({mark, size = 16}: {mark: ContextMark; size?: ContextTileSize}) {
   return (
     <span data-slot="context-value" className="inline-flex max-w-full items-center gap-1.5">
-      <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} size={size} decorative />
+      <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={size} decorative />
       <span className="truncate">{mark.label}</span>
     </span>
   )
@@ -65,7 +66,7 @@ export function roleLeadingOf<Row>(field: FieldDefinition<Row>, option: FieldOpt
   const pressure = priorityPressureOf(field, option)
   if (pressure !== undefined) return <PressureDot pressure={pressure} />
   const context = contextMarkOf(field, option)
-  if (context !== undefined) return <ContextTile tint={context.tint} label={context.label} initials={context.initials} size={size} decorative />
+  if (context !== undefined) return <ContextTile tint={context.tint} label={context.label} initials={context.initials} imageUrl={context.imageUrl} size={size} decorative />
   return undefined
 }
 

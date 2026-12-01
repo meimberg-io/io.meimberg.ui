@@ -80,7 +80,7 @@ export function GroupMarkView({mark, className}: {mark: GroupMark | undefined; c
     const {context} = mark
     return (
       <span data-slot="group-mark" className={cn('inline-flex shrink-0 items-center', className)}>
-        <ContextTile tint={context.tint} label={context.label} initials={context.initials} size={22} decorative />
+        <ContextTile tint={context.tint} label={context.label} initials={context.initials} imageUrl={context.imageUrl} size={22} decorative />
       </span>
     )
   }

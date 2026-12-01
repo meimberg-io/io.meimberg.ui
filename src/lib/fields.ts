@@ -50,6 +50,8 @@ export interface FieldOption {
   tint?: ContextTint
   /** On a field with `role: 'context'`: the letters on the tile. Default: derived from `label`. */
   initials?: string
+  /** On a field with `role: 'context'`: the context's logo, drawn on the tile instead of tint and initials. */
+  imageUrl?: string
 }
 
 /**
@@ -74,7 +76,7 @@ export type FieldRole = 'priority' | 'due' | 'context' | 'done'
 export interface FieldReference {
   id: string
   label: string
-  /** Image of a person; initials are derived from `label` without it. */
+  /** Image of a person, initials derived from `label` without it; on a field with `role: 'context'` the context's logo on its tile. */
   imageUrl?: string
   /** A second line under the label where candidates are listed, e.g. the area a record belongs to; part of the search. */
   description?: string

@@ -10,7 +10,7 @@ const meta: Meta<typeof ContextTile> = {
     docs: {
       description: {
         component:
-          'The mark of a context: a square in its tint with its initials. One form in four sizes: 16 in running text, chip and ' +
+          'The mark of a context: a square in its tint with its initials, or its logo (`imageUrl`) in the same square. One form in four sizes: 16 in running text, chip and ' +
           'property, 22 in a row, a menu and a group head, 28 in a card and a page head, 40 for a page. `flush` fills the height ' +
           'of the control it leads. `decorative` beside the context\'s name.',
       },
@@ -47,6 +47,23 @@ export const Tints: Story = {
           <ContextTile tint={tint} label={tint} size={22} decorative />
           {tint}
         </span>
+      ))}
+    </div>
+  ),
+}
+
+const LOGO =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#111827"/><circle cx="32" cy="32" r="16" fill="none" stroke="#fbbf24" stroke-width="8"/></svg>',
+  )
+
+/** A context with a logo shows it instead of tint and initials, in every size and cropped to the square. */
+export const WithLogo: Story = {
+  render: () => (
+    <div className="flex items-end gap-4">
+      {([16, 22, 28, 40] as const).map(size => (
+        <ContextTile key={size} tint="teal" label="Agentur" imageUrl={LOGO} size={size} />
       ))}
     </div>
   ),

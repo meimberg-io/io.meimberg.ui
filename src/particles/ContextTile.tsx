@@ -1,5 +1,5 @@
 // ContextTile — the mark of a context: a square in the context's tint with its
-// initials in white. A context has this one form in four sizes, and every place
+// initials in white, or the context's logo (`imageUrl`) in the same square. A context has this one form in four sizes, and every place
 // takes the size its role asks for: 16 in running text, chip and property, 22 in
 // a row, a menu and a group head, 28 in a card and a page head, 40 for a page.
 // `flush` fills the height of the control it leads, with square corners, e.g.
@@ -48,6 +48,8 @@ export interface ContextTileProps {
   label: string
   /** The letters on the tile. Default: derived from `label`, e.g. "KN" for "Kunde Nord", "AG" for "Agentur". */
   initials?: string
+  /** The context's logo: drawn instead of tint and initials, cropped to the square. */
+  imageUrl?: string
   /** Default 22. */
   size?: ContextTileSize
   /** Fills the height of the control it leads, at the width of `size`, with square corners. */
@@ -57,7 +59,7 @@ export interface ContextTileProps {
   className?: string
 }
 
-export function ContextTile({tint, label, initials, size = 22, flush = false, decorative = false, className}: ContextTileProps) {
+export function ContextTile({tint, label, initials, imageUrl, size = 22, flush = false, decorative = false, className}: ContextTileProps) {
   const letters = (initials ?? tileInitialsOf(label)).slice(0, 2)
   return (
     <span
@@ -68,14 +70,18 @@ export function ContextTile({tint, label, initials, size = 22, flush = false, de
       aria-hidden={decorative || undefined}
       title={decorative ? undefined : label}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center leading-none font-semibold tracking-[-0.02em] text-white select-none',
-        CONTEXT_TINT_FILL[tint],
+        'inline-flex shrink-0 items-center justify-center overflow-hidden leading-none font-semibold tracking-[-0.02em] text-white select-none',
+        imageUrl === undefined && CONTEXT_TINT_FILL[tint],
         TEXT_CLASS[size],
         flush ? cn('self-stretch rounded-none', FLUSH_CLASS[size]) : SIZE_CLASS[size],
         className,
       )}
     >
-      <span data-initials={letters} aria-hidden className="before:content-[attr(data-initials)]" />
+      {imageUrl === undefined ? (
+        <span data-initials={letters} aria-hidden className="before:content-[attr(data-initials)]" />
+      ) : (
+        <img src={imageUrl} alt="" draggable={false} className="size-full object-cover" />
+      )}
     </span>
   )
 }

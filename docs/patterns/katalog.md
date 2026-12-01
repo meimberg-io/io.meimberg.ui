@@ -81,8 +81,8 @@ Zeigt eine Sammlung. Die Zonen stehen in dieser Reihenfolge von oben nach unten.
 | Zone | Inhalt | Ruhezustand | Stand in `@meimberg/ui` |
 | --- | --- | --- | --- |
 | Seitenkopf | Titel, Beschreibung, rechts die Anlegen-Aktion | sichtbar | `Page`, `PageHeader`; Aktionen als Daten, die Aktion mit `create` bekommt das Kürzel `C` |
-| Ansichtenleiste | Gespeicherte Ansichten als Tabs | sichtbar ab der zweiten Ansicht oder sobald der Zustand von der gespeicherten Ansicht abweicht | `ViewTabs` |
 | Einstieg | Kennzahlen zur Sammlung | ausgeblendet, wenn leer | `ListPage` Slot `intro` |
+| Ansichtenleiste | Gespeicherte Ansichten als Tabs | sichtbar ab der zweiten Ansicht oder sobald der Zustand von der gespeicherten Ansicht abweicht | `ViewTabs` |
 | Werkzeugleiste | Vier Gruppen in fester Reihenfolge: Filter, Anzeige, Suche, Aktionen | sichtbar | `Toolbar`, von `ListPage` selbst gerendert: angeheftete Filter als Schnellfilter mit Überlauf in „Weitere Filter“, `FilterMenu`, `DisplayMenu`, Suche (abschaltbar mit `search`) und `toolbarActions` |
 | Filterzeile | Teil der Werkzeugleiste: aktive Filter als entfernbare Chips, soweit kein sichtbarer angehefteter Filter sie schon zeigt, dazu eine abweichende Sortierung | ausgeblendet, wenn leer | `FilterRow`, von `ListPage` unter der Werkzeugleiste gerendert |
 | Inhalt | Die Sammlung in einer Ansichtsart | sichtbar | `ListPage` `content` mit einem Inhalt-Baustein je Ansichtsart: `CollectionTable`, `CollectionList`, `CollectionTiles` |

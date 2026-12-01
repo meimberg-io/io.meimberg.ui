@@ -56,4 +56,12 @@ describe('ContextTile', () => {
     expect(screen.queryByRole('img')).toBeNull()
     expect(await axeFindings(container)).toEqual([])
   })
+  it('draws the logo instead of tint and initials', () => {
+    const {container} = render(<ContextTile tint="teal" label="Agentur" imageUrl="/logo.png" />)
+    const tile = container.querySelector('[data-slot="context-tile"]')!
+    expect(tile.querySelector('img')).toHaveAttribute('src', '/logo.png')
+    expect(tile.querySelector('[data-initials]')).toBeNull()
+    expect(tile.className).not.toContain('bg-')
+    expect(screen.getByRole('img', {name: 'Agentur'})).toBe(tile)
+  })
 })

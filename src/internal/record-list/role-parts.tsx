@@ -120,7 +120,7 @@ export function useEntryRoles<Row>(): EntryRoles<Row> | undefined {
       // A done record presses no more: its date reads quiet.
       due: typeof dueValue === 'string' && dueValue !== '' ? <DueLabel date={dueValue} today={today} className={isDone ? 'font-normal text-muted-foreground' : undefined} /> : null,
       contextColumn: context !== undefined,
-      context: mark === undefined ? null : <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} size={22} />,
+      context: mark === undefined ? null : <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={22} />,
       done: isDone,
     }
   }

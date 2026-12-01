@@ -37,6 +37,7 @@ const PRIORITIES: FieldOption[] = [
 const CONTEXTS: FieldOption[] = [
   {value: 'ag', label: 'Agentur', tint: 'teal', initials: 'AG'},
   {value: 'kn', label: 'Kunde Nord', tint: 'green'},
+  {value: 'lg', label: 'Mit Logo', tint: 'sky', imageUrl: '/logo.png'},
   {value: 'none', label: 'Ohne Farbe'},
 ]
 const STATUSES: FieldOption[] = [{value: 'open', label: 'Open', tone: 'info', pressure: 1}]
@@ -126,6 +127,13 @@ describe('field roles', () => {
     const record = value(of('area'), task.area).querySelector('[data-slot="context-value"]')!
     expect(record).toHaveTextContent('Beratung')
     expect(record.querySelector('[data-slot="context-tile"]')).toHaveAttribute('data-tint', 'indigo')
+  })
+
+  it('show the logo of a context on its tile, of an option and of a record', () => {
+    const option = value(of('context'), 'lg').querySelector('[data-slot="context-tile"]')!
+    expect(option.querySelector('img')).toHaveAttribute('src', '/logo.png')
+    const record = value(of('area'), {id: 'a-2', label: 'Werkstatt', tint: 'olive', imageUrl: '/werkstatt.png'})
+    expect(record.querySelector('[data-slot="context-tile"] img')).toHaveAttribute('src', '/werkstatt.png')
   })
 
   it('fall back to the look without a role where the value lacks what its role needs', () => {

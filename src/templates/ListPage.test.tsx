@@ -87,8 +87,8 @@ describe('ListPage', () => {
       const zones = [
         screen.getByRole('heading', {level: 1, name: 'Tickets'}),
         slot('banner')!,
-        slot('view-tabs')!,
         slot('intro')!,
+        slot('view-tabs')!,
         slot('toolbar')!,
         slot('filter-row')!,
         slot('content')!,

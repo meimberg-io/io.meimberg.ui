@@ -1704,7 +1704,7 @@ export function FieldValueChips<Row>({field, value, display, placeholder, title,
   const option = field.type === 'select' ? field.options.find(candidate => candidate.value === value) : undefined
   const context = field.type === 'reference' ? contextMarkOf(field, value) : undefined
   const leading =
-    option !== undefined ? optionLeading(option, field) : context !== undefined ? <ContextTile tint={context.tint} label={context.label} initials={context.initials} size={16} decorative /> : undefined
+    option !== undefined ? optionLeading(option, field) : context !== undefined ? <ContextTile tint={context.tint} label={context.label} initials={context.initials} imageUrl={context.imageUrl} size={16} decorative /> : undefined
   const rating = ratingOf(field)
   const pressure = priorityPressureOf(field, option)
   return (
