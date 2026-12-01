@@ -111,7 +111,8 @@ export const taskFields = defineFields<Task>([
     label: 'Fälligkeit',
     type: 'date',
     role: 'due',
-    filterChips: ['overdue', 'today'],
+    filterChips: ['overdue', 'today', 'thisWeek'],
+    filterChipLabels: {thisWeek: 'Woche'},
     // Groups as overdue, today, this week, next week, later and without a date.
     groupBy: 'due',
   },

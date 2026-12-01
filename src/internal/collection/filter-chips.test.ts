@@ -342,63 +342,27 @@ describe('toggleChip', () => {
     })
   })
 
-  describe('the conditions of the active view', () => {
+  describe('switching the last chip off', () => {
     const done = field({id: 'done', label: 'Done', type: 'boolean', filterAs: 'chips'})
     const doneSet = filterChipSet(done, context)!
-    const notDone: FilterCondition = {field: 'done', operator: 'is', values: ['false']}
 
-    it('returns a yes/no field to the condition of the view when its chip is switched off', () => {
-      const collection = writable(done, [notDone])
-      const press = () => toggleChip(doneSet, doneSet.chips[0]!, {filters: collection.state.filters, viewFilters: [notDone]}, filterWriter(collection))
-      expect(isChipActive(doneSet, doneSet.chips[1]!, collection.state.filters)).toBe(true)
-      press()
-      expect(collection.state.filters).toEqual([{field: 'done', operator: 'is', values: ['true']}])
-      expect(isChipActive(doneSet, doneSet.chips[0]!, collection.state.filters)).toBe(true)
-      press()
-      expect(collection.state.filters).toEqual([notDone])
-      expect(isChipActive(doneSet, doneSet.chips[0]!, collection.state.filters)).toBe(false)
-      expect(isChipActive(doneSet, doneSet.chips[1]!, collection.state.filters)).toBe(true)
-    })
-
-    it('writes the conditions of the view in the order of the view, so nothing deviates', () => {
-      const other: FilterCondition = {field: 'owner', operator: 'in', values: ['p-1']}
-      const base = [notDone, other]
-      const collection = {...writable(done, [other, {field: 'done', operator: 'is', values: ['true']}]), baseState: {filters: base}}
-      toggleChip(doneSet, doneSet.chips[0]!, {filters: collection.state.filters, viewFilters: base}, filterWriter(collection))
-      expect(collection.setFilters).toHaveBeenLastCalledWith(base)
-      expect(collection.setFilters.mock.lastCall![0]).toBe(base)
-    })
-
-    it('returns the values of a choice to those of the view when the last chip is switched off', () => {
-      const ofView: FilterCondition = {field: 'status', operator: 'in', values: ['open', 'done']}
-      const collection = writable(status, [{field: 'status', operator: 'in', values: ['open']}])
-      toggleChip(statusSet, statusSet.chips[0]!, {filters: collection.state.filters, viewFilters: [ofView]}, filterWriter(collection))
-      expect(collection.state.filters).toEqual([ofView])
-    })
-
-    it('removes the condition when switching off would only restore what was there: a click always changes something', () => {
-      const ofView: FilterCondition = {field: 'status', operator: 'in', values: ['open']}
-      const collection = writable(status, [ofView])
-      toggleChip(statusSet, statusSet.chips[0]!, {filters: collection.state.filters, viewFilters: [ofView]}, filterWriter(collection))
+    it('leaves a yes/no field without a condition', () => {
+      const collection = writable(done, [{field: 'done', operator: 'is', values: ['true']}])
+      toggleChip(doneSet, doneSet.chips[0]!, {filters: collection.state.filters}, filterWriter(collection))
       expect(collection.state.filters).toEqual([])
-      const yes: FilterCondition = {field: 'done', operator: 'is', values: ['true']}
-      const yesNo = writable(done, [yes])
-      toggleChip(doneSet, doneSet.chips[0]!, {filters: yesNo.state.filters, viewFilters: [yes]}, filterWriter(yesNo))
-      expect(yesNo.state.filters).toEqual([])
     })
 
-    it('returns the date chips to the period of the view', () => {
+    it('leaves a choice without a condition', () => {
+      const collection = writable(status, [{field: 'status', operator: 'in', values: ['open']}])
+      toggleChip(statusSet, statusSet.chips[0]!, {filters: collection.state.filters}, filterWriter(collection))
+      expect(collection.state.filters).toEqual([])
+    })
+
+    it('leaves a date field without a condition', () => {
       const due = field({id: 'due', label: 'Due', type: 'date', groupBy: 'due', filterAs: 'chips'})
       const set = filterChipSet(due, context)!
-      const ofView: FilterCondition = {field: 'due', operator: 'lte', values: ['@today']}
       const collection = writable(due, [{field: 'due', operator: 'lt', values: ['@today']}])
-      toggleChip(set, set.chips[0]!, {filters: collection.state.filters, viewFilters: [ofView]}, filterWriter(collection))
-      expect(collection.state.filters).toEqual([ofView])
-    })
-
-    it('removes the condition of a field the view does not filter', () => {
-      const collection = writable(done, [{field: 'done', operator: 'is', values: ['true']}])
-      toggleChip(doneSet, doneSet.chips[0]!, {filters: collection.state.filters, viewFilters: [{field: 'status', operator: 'in', values: ['open']}]}, filterWriter(collection))
+      toggleChip(set, set.chips[0]!, {filters: collection.state.filters}, filterWriter(collection))
       expect(collection.state.filters).toEqual([])
     })
   })
@@ -469,14 +433,14 @@ describe('the switch of a field with role done', () => {
     expect(isChipActive(set, chip, [])).toBe(true)
   })
 
-  it('writes no condition when it is switched on, and "is false" when it is switched off, whatever the view sets', () => {
+  it('writes no condition when it is switched on, and "is false" when it is switched off', () => {
     const set = filterChipSet(done, withLabel)!
     const chip = set.chips[0]!
     const off = writable(done, [{field: 'done', operator: 'is', values: ['false']}])
-    toggleChip(set, chip, {filters: off.state.filters, viewFilters: off.state.filters}, filterWriter(off))
+    toggleChip(set, chip, {filters: off.state.filters}, filterWriter(off))
     expect(off.state.filters).toEqual([])
     const on = writable(done)
-    toggleChip(set, chip, {filters: [], viewFilters: [{field: 'done', operator: 'is', values: ['false']}]}, filterWriter(on))
+    toggleChip(set, chip, {filters: []}, filterWriter(on))
     expect(on.state.filters).toEqual([{field: 'done', operator: 'is', values: ['false']}])
   })
 

@@ -421,6 +421,8 @@ interface DateFieldProps<Row> extends FieldBase<Row> {
    * by `due`; today, this week and this month for any other.
    */
   filterChips?: DateFilterChip[]
+  /** `date` with `filterAs: 'chips'`: names for chips in place of those of the language, e.g. `{thisWeek: 'Week'}`. */
+  filterChipLabels?: Partial<Record<DateFilterChip, string>>
 }
 
 /**

@@ -142,7 +142,7 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
       disabled: isChipBlocked(set, chip, filters, me),
       count,
       countLabel,
-      onClick: () => toggleChip(set, chip, {filters, viewFilters: collection.baseState.filters, me}, writer),
+      onClick: () => toggleChip(set, chip, {filters, me}, writer),
     }
     if (pressure !== undefined) {
       return (

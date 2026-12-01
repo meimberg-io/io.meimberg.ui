@@ -185,7 +185,7 @@ describe('Aufgabenliste', () => {
     expect(listEntries()).toHaveLength(high.length)
   })
 
-  it('narrows the view through the due date chips "Überfällig" and "Heute", which together are one condition', async () => {
+  it('narrows the view through the due date chips "Überfällig", "Heute" and "Woche"; overdue and a period are one condition', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
     await user.click(viewTab('Alle'))
@@ -194,8 +194,17 @@ describe('Aufgabenliste', () => {
     await user.click(chip('Fälligkeit', 'Überfällig'))
     expect(listEntries()).toHaveLength(open.filter(task => dueWithin(task, -1)).length)
     await user.click(chip('Fälligkeit', 'Heute'))
-    expect([chip('Fälligkeit', 'Überfällig'), chip('Fälligkeit', 'Heute')].map(button => button.getAttribute('aria-pressed'))).toEqual(['true', 'true'])
+    const pressedChips = () => ['Überfällig', 'Heute', 'Woche'].map(label => chip('Fälligkeit', label).getAttribute('aria-pressed'))
+    expect(pressedChips()).toEqual(['true', 'true', 'false'])
     expect(listEntries()).toHaveLength(open.filter(task => dueWithin(task, 0)).length)
+    // "Woche" is this week and takes the place of "Heute"; overdue stays beside it.
+    await user.click(chip('Fälligkeit', 'Woche'))
+    expect(pressedChips()).toEqual(['true', 'false', 'true'])
+    // Every chip switches off, so the list returns to every open task.
+    await user.click(chip('Fälligkeit', 'Woche'))
+    await user.click(chip('Fälligkeit', 'Überfällig'))
+    expect(pressedChips()).toEqual(['false', 'false', 'false'])
+    expect(listEntries()).toHaveLength(open.length)
   })
 
   it('chooses one bucket at a time through the menu of its quick filter, each with its icon', async () => {

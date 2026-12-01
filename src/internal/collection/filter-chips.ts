@@ -12,7 +12,7 @@
 
 import {ME_TOKEN} from '../../lib/collection'
 import type {FilterCondition} from '../../lib/collection'
-import {allowedFilterValues, filterDependencyContext, isSameFilterSet, maxFilterValues} from '../../lib/collection-state'
+import {allowedFilterValues, filterDependencyContext, maxFilterValues} from '../../lib/collection-state'
 import {MAX_FILTER_CHIPS, fieldRoleOf, filterPresentationOf, optionsForContext} from '../../lib/fields'
 import type {DateFilterChip, FieldDefinition, FieldOption, FieldReference, SelectFieldDefinition} from '../../lib/fields'
 import type {IconComponent, Tone} from '../../lib/variants'
@@ -211,7 +211,9 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
         kind: 'one',
         chips: [...new Set(listed)].map(chip => ({
           key: chip,
-          label: chip === 'overdue' ? context.labels.overdue : chip === 'none' ? context.labels.noDate : (context.labels.presets[chip] ?? chip),
+          label:
+            field.filterChipLabels?.[chip] ??
+            (chip === 'overdue' ? context.labels.overdue : chip === 'none' ? context.labels.noDate : (context.labels.presets[chip] ?? chip)),
           ...(due ? DUE_CHIP_LOOK[chip] : undefined),
           condition: dateChipCondition(field.id, chip),
         })),
@@ -364,25 +366,15 @@ function switchedConditions(set: FilterChipSet, chip: FilterChipModel, filters: 
 export interface ToggleChipContext {
   /** The filters of the state. */
   filters: FilterCondition[]
-  /** The filters of the active view: what the field falls back to when a chip leaves it without a condition. */
-  viewFilters?: FilterCondition[]
   /** Id of the current user. */
   me?: string
 }
 
 /**
- * Switches the chip. A switch that leaves the field without a condition returns it to the conditions the active
- * view sets for it, so a view that filters the field is not widened by switching a chip off; without such
- * conditions, or when they are what the field carried before the switch, the field ends up without a filter.
+ * Switches the chip and nothing else: what is pressed afterwards is the filter of the field. Switching off the last
+ * chip leaves the field without a condition, also where the active view sets one; a view that must not be widened
+ * keeps its condition in `baseFilters`, which no chip touches.
  */
-export function toggleChip(set: FilterChipSet, chip: FilterChipModel, {filters, viewFilters = [], me}: ToggleChipContext, writer: FilterWriter): void {
-  const fieldId = chip.condition.field
-  const before = filters.filter(condition => condition.field === fieldId)
-  let next = switchedConditions(set, chip, filters, me)
-  // A switch that is turned on leaves no condition on purpose: the view's `is false` is what it takes off.
-  if (next.length === 0 && chip.inverted !== true) {
-    const ofView = viewFilters.filter(condition => condition.field === fieldId)
-    if (ofView.length > 0 && !isSameFilterSet(ofView, before)) next = ofView
-  }
-  writer.setField(fieldId, next)
+export function toggleChip(set: FilterChipSet, chip: FilterChipModel, {filters, me}: ToggleChipContext, writer: FilterWriter): void {
+  writer.setField(chip.condition.field, switchedConditions(set, chip, filters, me))
 }

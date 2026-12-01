@@ -155,7 +155,7 @@ describe('FilterChips', () => {
       expect(collection().state.filters).toEqual([{field: 'billable', operator: 'is', values: ['false']}])
     })
 
-    it('stays off under a condition it does not express, which the filter row keeps showing', async () => {
+    it('stays off under a condition it does not express, which the filter row keeps showing until the toggle replaces it', async () => {
       const views: CollectionView[] = [{id: 'unbilled', label: 'Not billable', state: {filters: [{field: 'billable', operator: 'is', values: ['false']}]}}]
       const {user, collection} = renderZone(
         <>
@@ -170,7 +170,8 @@ describe('FilterChips', () => {
       await user.click(chip('Billable'))
       expect(collection().state.filters).toEqual([{field: 'billable', operator: 'is', values: ['true']}])
       await user.click(chip('Billable'))
-      expect(collection().state.filters).toBe(collection().baseState.filters)
+      expect(collection().state.filters).toEqual([])
+      expect(rowTexts()).toEqual([])
     })
   })
 
@@ -212,6 +213,17 @@ describe('FilterChips', () => {
       expect(collection().state.filters).toEqual([{field: 'due', operator: 'empty', values: []}])
       await user.click(chip(/^No date/))
       expect(collection().state.filters).toEqual([])
+    })
+
+    it('switches every chip off, also in a view that filters the field: what is pressed is the filter', async () => {
+      const upToToday: CollectionView = {id: 'mine', label: 'Mine', state: {filters: [{field: 'due', operator: 'lte', values: ['@today']}]}}
+      const {user, collection} = setup({field: 'due'}, {initialView: 'mine', initialUserViews: [upToToday]})
+      expect(pressed().map(text => text?.replace(/[\d,].*$/, ''))).toEqual(['Overdue', 'Today'])
+      await user.click(chip(/^Overdue/))
+      expect(collection().state.filters).toEqual([{field: 'due', operator: 'between', values: ['@today']}])
+      await user.click(chip(/^Today/))
+      expect(collection().state.filters).toEqual([])
+      expect(pressed()).toEqual([])
     })
 
     it('names its chips in the language of the package', () => {
@@ -305,7 +317,7 @@ describe('FilterChips', () => {
     )
     const rowTexts = () => [...document.querySelectorAll('[data-slot="filter-row"] [data-slot="filter-chip"]')].map(element => element.textContent)
 
-    it('returns to the condition of the view when the chip is switched off, and the view is unchanged again', async () => {
+    it('shows the condition of the view pressed and leaves the field without a condition when its chip is switched off', async () => {
       const {user, collection} = renderZone(zone, {fields: chipServiceRequestFields, views})
       const toggle = chip('Yes')
       expect(toggle).toHaveAttribute('aria-pressed', 'false')
@@ -320,24 +332,21 @@ describe('FilterChips', () => {
       expect(rowTexts()).toEqual(['Status is New', 'Billable is Yes'])
 
       await user.click(toggle)
-      // Not both kinds of rows: the list is back at what the view shows.
-      expect(collection().state.filters).toBe(collection().baseState.filters)
-      expect(toggle).toHaveAttribute('aria-pressed', 'false')
-      expect(chip('No')).toHaveAttribute('aria-pressed', 'true')
-      expect(collection().dirty).toBe(false)
-      expect(rowTexts()).toEqual(['Status is New', 'Billable is No'])
-      expect(collection().rows.every(row => !row.billable && row.status === 'new')).toBe(true)
+      // A click switches exactly the chip it hits: neither chip is pressed, and the field filters nothing.
+      expect(collection().state.filters).toEqual([{field: 'status', operator: 'in', values: ['new']}])
+      expect(pressed()).toEqual(['New'])
+      expect(collection().dirty).toBe(true)
+      expect(rowTexts()).toEqual(['Status is New'])
     })
 
-    it('holds for the chips of a choice: switching the last one off returns to the values of the view', async () => {
+    it('holds for the chips of a choice: switching the last one off leaves the field without a condition', async () => {
       const {user, collection} = renderZone(zone, {fields: chipServiceRequestFields, views})
       await user.click(chip('Done'))
       await user.click(chip('New'))
       expect(collection().state.filters).toContainEqual({field: 'status', operator: 'in', values: ['done']})
       await user.click(chip('Done'))
-      expect(collection().state.filters).toBe(collection().baseState.filters)
-      expect(pressed()).toEqual(['No', 'New'])
-      expect(collection().dirty).toBe(false)
+      expect(collection().state.filters).toEqual([notBillable])
+      expect(pressed()).toEqual(['No'])
     })
 
     it('removes the condition where the view sets none', async () => {
