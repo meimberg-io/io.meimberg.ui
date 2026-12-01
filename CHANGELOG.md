@@ -1,5 +1,30 @@
 # @meimberg/ui
 
+## 5.3.0
+
+### Minor Changes
+
+- 81869f8: **Auswahl in Gruppen, `TagPicker`, Anzeige neben der Gruppierung.**
+
+  - **Anzeige-Menü neben der Gruppierung:** `ListPage` stellt das Anzeige-Menü rechts neben die Gruppierung über der Karte. Neu `Toolbar display` (Vorgabe `true`); `ListPage` setzt es auf `false`.
+  - **Ein Zähler in einem Bedienelement ist sein bündiges Fach am Ende, ohne Pfeil dahinter**, auch auf „Weitere Filter“.
+  - **Auswahlfelder in Gruppen:** `FieldOption.group` und `SelectFieldProps.groups` gruppieren die Optionen wie bei Datensatzfeldern, im Combobox des Formulars und in der Werteliste des Filters, unter einem Kopf (`ListGroup`). Die Werteliste eines Filters sucht ab neun Werten.
+  - **Kontext-Töne:** Jeder `tint-context-*` gibt Text im eigenen Ton (`--role-text`), so unterscheiden sich Schlagwörter verschiedener Vokabulare.
+  - **`TagPicker`** (Molecule, `@meimberg/ui/forms`): die eine Art, Schlagwörter zu wählen, im Formular und im Filter. Suche, dann die Schlagwörter je Gruppe als Wolke in ihren Farben, gewählte mit Haken; ein neues Schlagwort in einer der Gruppen aus `createIn` anlegen. `FieldDefinition.create` bekommt die Gruppe als zweites Argument (`create(label, group)`), neu `createIn`. Typ `TagPickerLabels`, Labels unter `tagPicker`.
+  - **Hinzufügen-Chip in Chip-Höhe** neben den Chips eines Datensatzkopfs.
+
+- 81869f8: **Filterleiste neu geordnet.** Die Werkzeugleiste zeigt, was gilt, ohne ein Menü zu öffnen.
+
+  - **Ruhige Zeile in Zellen:** Die Zeile ist 48 px hoch und in Zellen geteilt (Filter, Suche, Änderungen an der Ansicht, Aktionen), getrennt durch Haarlinien über die volle Höhe. Ihre Bedienelemente stehen in 13 px, haben keine eigene Fläche und keinen Rand, solange sie aus sind, und tragen gewählt die getönte Fläche mit Rand, halbfett. Zahlen sind dort bloßer Text: neu `Count form="plain"`. Ansichten und Gruppierung stehen in 36 px mit 13 px Schrift, die Zahl einer Ansicht gedämpft als Text, ohne Pfeil am aktiven Tab; die Segmente der Gruppierung sind so breit wie ihr Text. Jede Segmentgruppe (`SegmentedControl`, Ansichten, Gruppierung, „Mehr“, Anzeige-Knopf) ist eine Pille: Bahn und gewähltes Segment ganz rund. Der Rand der Werkzeugleiste bleibt neutral, auch wenn ein Kontext gewählt ist. Neu `CollectionView.icon`: das Zeichen einer eigenen Ansicht im Tab statt des Lesezeichens, von der App gegeben und nicht gespeichert. Ein Schalter mit Ton zeigt die Farbe auch aus an seinem Icon. Der Kontext steht mit runder Kachel vor dem Namen, eine Option mit Icon in einem kleinen Kreis. Neu `CHIP_OFF_QUIET` und der Kontext `QuietChipsContext` (intern).
+  - **Suche als Feld:** Die Suche steht als Feld in der Zeile und nimmt den Platz, den die anderen Gruppen lassen, mindestens 160 px. Fehlt der Platz, wird sie zur Lupe, bevor ein Schnellfilter weicht; die Lupe öffnet das Feld in der Zeile. Das Suchfeld im Sekundärbereich entfällt; `/` fokussiert die Suche.
+  - **Verwerfen und Speichern am Ende der Karte:** Bei geänderter Ansicht stehen „Änderungen verwerfen“ und „Speichern“ (eine grüne Diskette, neu `SaveViewIcon`) als ruhige Symbolknöpfe in einer eigenen Zelle am Ende der `Toolbar`, auch in der schmalen Form. In einer eigenen Ansicht speichert „Speichern“ in sie, in einer mitgelieferten fragt es nach dem Namen einer neuen. Eine eigene Ansicht wird über das Menü ihres Tabs als neue gespeichert.
+  - **Ansichten in zwei Gruppen:** `ViewTabs` stellt die mitgelieferten und die eigenen Ansichten in je eine Segmentgruppe, die eigenen mit Lesezeichen. Die Leiste erscheint ab der zweiten Ansicht; eine geänderte einzelne Ansicht zeigt ihre Knöpfe in der Werkzeugleiste.
+  - **Gruppierung:** vor den Segmenten die Beschriftung „Gruppieren“ (`groupingCaption`), „Keine“ statt „Flach“, Segmente nur mit Text. Die Ansichten haben Vorrang: Würde eine unter „Mehr“ rücken, zeigt die Gruppierung nur Icons und keine Beschriftung (`GroupingControl compact`, `ViewTabs onOverflow`). „Mehr“ und das Anzeige-Menü stehen in der Form der Segmentgruppen.
+  - **Schlagwörter neben ihrer Pill:** Die gewählten Werte eines angehefteten Felds mit `input: 'tags'` stehen neben der Pill als entfernbare Schlagwörter, höchstens drei, der Rest als „+n“. Die Pill nennt nur das Feld und zählt nicht mehr; der Sekundärbereich wiederholt sie nicht.
+  - **Filter-Menü nur bei Bedarf:** „Filter“ steht nur, solange ein filterbares Feld nicht angeheftet ist.
+  - **Hinzufügen in der Form der Nachbarn:** Im Schlagwortbereich einer Karte bleibt das Hinzufügen ein gestricheltes Schlagwort; neben Chips ist es ein Chip.
+  - **Abstand zum Einstieg:** Der Einstieg (`intro`, etwa Kennzahl-Kacheln) steht mit 12 px mehr Abstand über Ansichten und Werkzeugleiste, in kompakter Dichte 8 px.
+
 ## 5.2.0
 
 ### Minor Changes
