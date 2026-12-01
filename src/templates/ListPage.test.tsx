@@ -110,9 +110,9 @@ describe('ListPage', () => {
     it('adds no wrapper for a zone that shows nothing', () => {
       setup()
       const zones = Array.from(slot('list-page')!.children).map(child => (child as HTMLElement).dataset.slot)
-      // The views stand beside the grouping in one bar; without views, the grouping stands alone.
+      // The views stand beside grouping and display menu in one bar; without views, those stand alone.
       expect(zones).toEqual(['view-bar', 'toolbar-zone', 'body'])
-      expect(Array.from(slot('view-bar')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['grouping'])
+      expect(Array.from(slot('view-settings')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['grouping', 'display-menu'])
       expect(Array.from(slot('toolbar-zone')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['toolbar'])
       expect(Array.from(slot('body')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['main'])
       expect(Array.from(slot('main')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['content-frame', 'list-footer'])
@@ -204,14 +204,15 @@ describe('ListPage', () => {
       expect(screen.getByTestId('page')).toHaveAttribute('data-slot', 'page')
     })
 
-    it('shows the grouping as a segment group above the list, beside the views, and leaves it out of the display menu', async () => {
+    it('shows the grouping as a segment group and the display menu above the list, beside the views', async () => {
       const user = userEvent.setup()
       const {collection} = setup({options: {views}})
       const bar = slot('view-bar')!
-      expect([...bar.children].map(child => (child as HTMLElement).dataset.slot)).toEqual(['view-tabs', 'grouping'])
+      expect([...bar.children].map(child => (child as HTMLElement).dataset.slot)).toEqual(['view-tabs', 'view-settings'])
       await user.click(within(bar).getByRole('radio', {name: 'By Status'}))
       expect(collection().state.grouping).toBe('status')
-      await user.click(within(slot('toolbar')!).getByRole('button', {name: 'Display'}))
+      expect(within(slot('toolbar')!).queryByRole('button', {name: 'Display'})).toBeNull()
+      await user.click(within(bar).getByRole('button', {name: 'Display'}))
       const menu = await screen.findByRole('dialog', {name: 'Display'})
       expect(within(menu).queryByText('Grouping')).toBeNull()
       expect(within(menu).getByText('Sorting')).toBeInTheDocument()
@@ -222,7 +223,7 @@ describe('ListPage', () => {
       const none = ticketFields.map(field => ({...field, groupable: false}))
       setup({options: {fields: none, views}})
       expect(slot('grouping')).toBeNull()
-      await user.click(within(slot('toolbar')!).getByRole('button', {name: 'Display'}))
+      await user.click(within(slot('view-bar')!).getByRole('button', {name: 'Display'}))
       const menu = await screen.findByRole('dialog', {name: 'Display'})
       expect(within(menu).getByText('Grouping')).toBeInTheDocument()
     })

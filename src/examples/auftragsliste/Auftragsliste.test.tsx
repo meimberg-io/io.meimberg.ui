@@ -156,7 +156,7 @@ describe('Auftragsliste', () => {
   it('offers a search in the column choice of its 22 columns', async () => {
     const user = userEvent.setup()
     render(<Auftragsliste />)
-    await user.click(toolbar().getByRole('button', {name: 'Anzeige'}))
+    await user.click(within(document.querySelector<HTMLElement>('[data-slot="view-bar"]')!).getByRole('button', {name: 'Anzeige'}))
     const dialog = await screen.findByRole('dialog', {name: 'Anzeige'})
     await user.type(within(dialog).getByRole('textbox', {name: 'Spalten durchsuchen…'}), 'stunden')
     const columns = within(within(dialog).getByRole('group', {name: 'Spalten'})).getAllByRole('checkbox')

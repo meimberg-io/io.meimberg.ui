@@ -1063,8 +1063,8 @@ Eigene Skalen haben nur Anzeige-Elemente: `Icon` (`xs`–`lg`, 12–20 px), `Ava
 | --- | --- | --- | --- |
 | Seitenkopf, Banner | `Page` | `title`, `description`, `actions`, `banner` | sichtbar, Banner nur wenn gesetzt |
 | Einstieg | Inhalt der Anwendung, passiv (`R-06`) | `intro` | ausgeblendet, wenn leer |
-| Ansichten und Gruppierung | `ViewTabs` links, die Gruppierung als Segmentgruppe rechts | keine, beides gehört zur Sammlung | die Ansichten ab der zweiten Ansicht oder sobald der Zustand abweicht; die Gruppierung, solange die Sammlung gruppierbare Felder hat |
-| Werkzeugleiste | `Toolbar`, eine Karte; ihr Sekundärbereich trägt die gesetzten Bedingungen (`FilterRow`) und die offene Suche | `toolbarActions`, `viewTypes`, `displayOptions`, `searchPlaceholder`, `search`, `countIn` | sichtbar; die Lupe, solange ein Feld durchsuchbar ist; der Sekundärbereich zu, solange nichts zu zeigen bleibt: keine Bedingung außerhalb der Werkzeugleiste, keine abweichende Sortierung, keine offene Suche |
+| Ansichten, Gruppierung, Anzeige | `ViewTabs` links, rechts die Gruppierung als Segmentgruppe und das Anzeige-Menü als Symbolknopf | `viewTypes`, `displayOptions` für das Anzeige-Menü | die Ansichten ab der zweiten Ansicht oder sobald der Zustand abweicht; die Gruppierung, solange die Sammlung gruppierbare Felder hat |
+| Werkzeugleiste | `Toolbar`, eine Karte; ihr Sekundärbereich trägt die gesetzten Bedingungen (`FilterRow`) und die offene Suche | `toolbarActions`, `searchPlaceholder`, `search`, `countIn` | sichtbar; die Lupe, solange ein Feld durchsuchbar ist; der Sekundärbereich zu, solange nichts zu zeigen bleibt: keine Bedingung außerhalb der Werkzeugleiste, keine abweichende Sortierung, keine offene Suche |
 | Inhalt | `CollectionTable`, `CollectionList`, `CollectionTiles` | `content`, `rowActions`, `onRowOpen`, `layout` | sichtbar |
 | Überlagerung | Inhalt der Anwendung | `overlay` | nur wenn gesetzt |
 | Auswahlleiste | `BulkActionBar` | `bulkActions` | nur bei Auswahl |

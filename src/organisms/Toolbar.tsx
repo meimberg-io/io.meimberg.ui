@@ -28,7 +28,8 @@
 // only while it would keep a row, or while it carries a condition; it stays
 // reachable through the filter menu.
 //
-// The display menu is an icon button. The search is a magnifier at the end of
+// The display menu is an icon button, unless `display` is false (on a list
+// page it stands beside the grouping). The search is a magnifier at the end of
 // the row (`aria-expanded`, pressed while open): it opens the search field in
 // the secondary area, right-aligned at the card's edge, with the focus in it.
 // The field stays open while it has a value or the focus; Escape in an empty
@@ -126,6 +127,11 @@ export interface ToolbarProps {
   viewTypes?: DisplayViewType[]
   /** Display options of the app, for the display menu. */
   displayOptions?: DisplayOption[]
+  /**
+   * Shows the display menu. Default true. `ListPage` sets false: its display menu stands beside the grouping, above
+   * the card, and the toolbar holds the filters and the search only.
+   */
+  display?: boolean
   searchPlaceholder?: string
   /** Shows the search. Default: while the search of the collection looks into a field (`searchable`). */
   search?: boolean
@@ -382,6 +388,7 @@ function WideToolbar({
   actions,
   viewTypes,
   displayOptions,
+  display = true,
   searchPlaceholder,
   search = true,
   showCount = false,
@@ -527,9 +534,11 @@ function WideToolbar({
           <div data-slot="filter-menu" className={FIRST_ROW_CLASS}>
             <FilterMenu />
           </div>
-          <div data-slot="display" className={FIRST_ROW_CLASS}>
-            <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
-          </div>
+          {display && (
+            <div data-slot="display" className={FIRST_ROW_CLASS}>
+              <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
+            </div>
+          )}
           {(search || showCount || shown.length > 0 || aside !== undefined) && (
             <div data-slot="end" className={cn(FIRST_ROW_CLASS, 'ml-auto', density === 'compact' ? 'gap-2' : 'gap-3')}>
               {showCount && <MatchCount labels={l} />}
@@ -690,6 +699,7 @@ function NarrowToolbar({
   actions,
   viewTypes,
   displayOptions,
+  display = true,
   searchPlaceholder,
   search = true,
   showCount = false,
@@ -733,7 +743,7 @@ function NarrowToolbar({
           <SheetTrigger asChild>
             <Button variant="outline" size="xs" icon={SlidersHorizontal} data-slot="filter-and-display" className={cn('shrink-0 pointer-coarse:min-w-tap', !search && 'mr-auto')}>
               {/* The name stays for assistive technology while the label is not shown. */}
-              <span className="sr-only sm:not-sr-only">{l.filterAndDisplay}</span>
+              <span className="sr-only sm:not-sr-only">{display ? l.filterAndDisplay : filterLabels.trigger}</span>
               {count > 0 && (
                 <>
                   <Count form="flush" value={count} aria-hidden />
@@ -744,8 +754,8 @@ function NarrowToolbar({
           </SheetTrigger>
           <SheetContent side="bottom" className="flex max-h-[85vh] flex-col gap-4 overflow-y-auto rounded-t-lg">
             <SheetHeader>
-              <SheetTitle>{l.filterAndDisplay}</SheetTitle>
-              <SheetDescription>{l.sheetDescription}</SheetDescription>
+              <SheetTitle>{display ? l.filterAndDisplay : filterLabels.trigger}</SheetTitle>
+              {display && <SheetDescription>{l.sheetDescription}</SheetDescription>}
             </SheetHeader>
             <section className="flex flex-col gap-2">
               <h2 className="body-sm font-medium text-foreground">{l.filterSection}</h2>
@@ -765,10 +775,12 @@ function NarrowToolbar({
               )}
               <FilterPanel />
             </section>
-            <section className="flex flex-col gap-2">
-              <h2 className="body-sm font-medium text-foreground">{l.displaySection}</h2>
-              <DisplayPanel viewTypes={viewTypes} options={displayOptions} />
-            </section>
+            {display && (
+              <section className="flex flex-col gap-2">
+                <h2 className="body-sm font-medium text-foreground">{l.displaySection}</h2>
+                <DisplayPanel viewTypes={viewTypes} options={displayOptions} />
+              </section>
+            )}
           </SheetContent>
         </Sheet>
         <ActionMenu actions={actions ?? []} size="xs" linkComponent={linkComponent} />

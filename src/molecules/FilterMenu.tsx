@@ -208,7 +208,8 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
       </span>
       {tagCount > 0 && (
         <>
-          <Count form="flush" tone="inherit" value={tagCount} aria-hidden />
+          {/* Free, not flush: a flush count is the end of a chip, and the chevron comes after it. */}
+          <Count tone="inherit" value={tagCount} aria-hidden />
           <span className="sr-only">, {fillLabel(l.activeCount, {count: tagCount})}</span>
         </>
       )}

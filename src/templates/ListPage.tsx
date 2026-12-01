@@ -2,9 +2,10 @@
 
 // ListPage — the page type ST-01: one collection with fixed zones and no free
 // content. From top to bottom: header and banner (from `Page`), intro, the
-// views (left) and the grouping (right) as two segment groups directly above
-// the toolbar (a card whose secondary area holds the set conditions and the
-// search), the content in the active view type, bulk action bar, footer; the aside stands beside them and below `md` under them.
+// view bar directly above the toolbar (the views at the left; the grouping as a
+// segment group and the display menu at the right), the toolbar (a card with
+// the filters and the search, whose secondary area holds the set conditions and
+// the open search), the content in the active view type, bulk action bar, footer; the aside stands beside them and below `md` under them.
 //
 // Every zone reads the collection from context, so filters, search, sorting
 // and selection have one state (R-02). A zone with nothing to show renders
@@ -52,7 +53,7 @@ import {isSearchableField} from '../lib/fields'
 import type {Action, RowActions} from '../lib/actions'
 import {cn} from '../lib/cn'
 import {BulkActionBar} from '../organisms/BulkActionBar'
-import type {DisplayOption, DisplayViewType} from '../organisms/DisplayMenu'
+import {DisplayMenu, type DisplayOption, type DisplayViewType} from '../organisms/DisplayMenu'
 import {ListAside} from '../organisms/ListAside'
 import {ListFooter} from '../molecules/ListFooter'
 import {Toolbar} from '../organisms/Toolbar'
@@ -213,15 +214,17 @@ export function ListPage<Row>({
           {intro}
         </div>
       )}
-      <div data-slot="view-bar" className="flex items-center justify-between gap-3 empty:hidden">
+      <div data-slot="view-bar" className="flex items-center justify-between gap-3">
         <ViewTabs className="min-w-0 flex-1" />
-        <GroupingControl className="ml-auto shrink-0" />
+        <div data-slot="view-settings" className="ml-auto flex shrink-0 items-center gap-1.5">
+          <GroupingControl />
+          <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
+        </div>
       </div>
       <div data-slot="toolbar-zone" className={cn('flex flex-col', compact ? 'gap-1.5' : 'gap-2')}>
         <Toolbar
           actions={toolbarActions}
-          viewTypes={viewTypes}
-          displayOptions={displayOptions}
+          display={false}
           searchPlaceholder={searchPlaceholder}
           search={search}
           showCount={countIn === 'toolbar'}

@@ -21,7 +21,7 @@ describe('GroupingControl', () => {
 
   it('shows the label only from `md` on; below it the icon is named by it', () => {
     renderZone(<GroupingControl />, {fields})
-    const label = within(screen.getByRole('radio', {name: 'By Status'})).getByText('By Status')
+    const label = within(screen.getByRole('radio', {name: 'By Status'})).getByText('Status')
     expect(label).toHaveClass('hidden', 'md:inline')
   })
 

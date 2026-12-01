@@ -84,7 +84,7 @@ describe('Aufgabenliste', () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
     const bar = document.querySelector<HTMLElement>('[data-slot="view-bar"]')!
-    expect([...bar.children].map(part => part.getAttribute('data-slot'))).toEqual(['view-tabs', 'grouping'])
+    expect([...bar.children].map(part => part.getAttribute('data-slot'))).toEqual(['view-tabs', 'view-settings'])
     expect(bar.compareDocumentPosition(document.querySelector('[data-slot="toolbar"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const grouping = within(bar).getByRole('radiogroup', {name: 'Gruppierung'})
     expect(within(grouping).getAllByRole('radio').map(radio => radio.getAttribute('aria-label'))).toEqual(['Flach', 'Pro Kontext', 'Pro Bucket', 'Pro Priorität', 'Pro Termin'])
@@ -99,7 +99,8 @@ describe('Aufgabenliste', () => {
   it('leaves the grouping out of the display menu, which keeps the sorting', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
-    await user.click(toolbar().getByRole('button', {name: 'Anzeige'}))
+    const bar = document.querySelector<HTMLElement>('[data-slot="view-bar"]')!
+    await user.click(within(bar).getByRole('button', {name: 'Anzeige'}))
     const menu = await screen.findByRole('dialog', {name: 'Anzeige'})
     expect(within(menu).queryByText('Gruppierung')).toBeNull()
     expect(within(menu).getByText('Sortierung')).toBeInTheDocument()

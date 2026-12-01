@@ -41,8 +41,8 @@ export function GroupingControl<Row>({className}: {className?: string}) {
   const options = [
     {value: FLAT, label: <span className="hidden md:inline">{l.groupFlat}</span>, ariaLabel: l.groupFlat, icon: List},
     ...fields.map(field => {
-      const name = fillLabel(l.groupBy, {field: field.label})
-      return {value: field.id, label: <span className="hidden md:inline">{name}</span>, ariaLabel: name, icon: groupIconOf(field)}
+      // The segment shows the field; its accessible name keeps the preposition ("By context") and contains what it shows.
+      return {value: field.id, label: <span className="hidden md:inline">{field.label}</span>, ariaLabel: fillLabel(l.groupBy, {field: field.label}), icon: groupIconOf(field)}
     }),
   ]
   return (
