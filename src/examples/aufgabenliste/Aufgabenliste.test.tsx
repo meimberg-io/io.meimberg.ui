@@ -277,7 +277,8 @@ describe('Aufgabenliste', () => {
   it('searches', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
-    await user.type(screen.getAllByRole('textbox', {name: 'Aufgaben durchsuchen'})[0]!, current[0]!.title)
+    await user.click(toolbar().getByRole('button', {name: 'Suche'}))
+    await user.type(screen.getByRole('textbox', {name: 'Aufgaben durchsuchen'}), current[0]!.title)
     await waitFor(() => expect(listEntries()).toHaveLength(1))
     expect(listEntries()[0]).toHaveTextContent(current[0]!.title)
   })

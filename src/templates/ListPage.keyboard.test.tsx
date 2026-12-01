@@ -71,27 +71,28 @@ describe('ListPage keyboard', () => {
     expect(collection().selection).toEqual([])
   })
 
-  it('focuses the search with /, and leaves J to the text there', async () => {
+  it('opens the search with / and focuses it, and leaves J to the text there', async () => {
     const user = userEvent.setup()
     setup()
-    const search = within(screen.getByRole('search')).getByRole('textbox')
-    expect(search).not.toHaveFocus()
+    expect(screen.getByRole('button', {name: 'Search'})).toBeInTheDocument()
+    expect(screen.queryByRole('search')).toBeNull()
     await user.keyboard('/')
+    const search = within(screen.getByRole('search')).getByRole('textbox')
     expect(search).toHaveFocus()
     await user.keyboard('j')
     expect(search).toHaveValue('j')
     expect(focusedKey()).toBeUndefined()
   })
 
-  it('focuses the search again with / once the focus has left it', async () => {
+  it('closes an empty search with Escape back to the magnifier, and opens it again with /', async () => {
     const user = userEvent.setup()
     setup()
     await user.keyboard('/')
-    const search = within(screen.getByRole('search')).getByRole('textbox')
-    act(() => search.blur())
-    expect(search).not.toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('search')).toBeNull()
+    expect(screen.getByRole('button', {name: 'Search'})).toHaveFocus()
     await user.keyboard('/')
-    expect(search).toHaveFocus()
+    expect(within(screen.getByRole('search')).getByRole('textbox')).toHaveFocus()
   })
 
   it('opens the filter menu with F', async () => {

@@ -62,35 +62,14 @@ import {Page, type PageProps} from './Page'
 
 export type {ListPageLabels}
 
-/**
- * The views at the left, the grouping and the display menu at the right. The views keep their room: the grouping gives
- * way to its icons when the views would otherwise move into "More". The widest bar at which the grouping with its
- * labels left a view hidden is kept, and the labels come back only in more room, so the two never take turns.
- */
+/** The views at the left, the grouping and the display menu at the right. */
 function ViewBar({viewTypes, displayOptions}: {viewTypes?: DisplayViewType[]; displayOptions?: DisplayOption[]}) {
-  const [bar, setBar] = useState<HTMLDivElement | null>(null)
-  const [width, setWidth] = useState(0)
-  const [crowdedAt, setCrowdedAt] = useState(0)
-  const compact = width > 0 && width <= crowdedAt
-  useLayoutEffect(() => {
-    if (bar === null || typeof ResizeObserver === 'undefined') return
-    setWidth(bar.clientWidth)
-    const observer = new ResizeObserver(() => setWidth(bar.clientWidth))
-    observer.observe(bar)
-    return () => observer.disconnect()
-  }, [bar])
-  const onOverflow = useCallback(
-    (hidden: number) => {
-      if (hidden > 0 && !compact && width > 0) setCrowdedAt(current => Math.max(current, width))
-    },
-    [compact, width],
-  )
   return (
-    <div ref={setBar} data-slot="view-bar" className="flex items-center justify-between gap-3">
-      <ViewTabs className="min-w-0 flex-1" onOverflow={onOverflow} />
+    <div data-slot="view-bar" className="flex items-center justify-between gap-3">
+      <ViewTabs className="min-w-0 flex-1" />
       <div data-slot="view-settings" className="ml-auto flex shrink-0 items-center gap-1.5">
-        <GroupingControl compact={compact} />
-        {/* The display menu in the form of the segment groups beside it: 32 px on their grey. */}
+        <GroupingControl />
+        {/* The display menu in the form of the segment groups beside it: a grey circle of their height. */}
         <DisplayMenu viewTypes={viewTypes} options={displayOptions} className="size-9 rounded-full border-transparent bg-surface-2 text-muted-foreground hover:text-foreground" />
       </div>
     </div>
@@ -149,6 +128,8 @@ export interface ListPageProps<Row> extends Omit<PageProps, 'children' | 'conten
   searchPlaceholder?: string
   /** Shows the search in the toolbar. Default: while the search of the collection looks into a field (`searchable`). */
   search?: boolean
+  /** Offers the filter menu ("Filter") in the toolbar for the fields the view does not pin. Default true. */
+  filterMenu?: boolean
   /**
    * Where the number of matches stands: `footer` (default) at the start of the footer, `toolbar` before the search,
    * and then not in the footer.
@@ -176,6 +157,7 @@ export function ListPage<Row>({
   totals,
   searchPlaceholder,
   search,
+  filterMenu,
   countIn = 'footer',
   labels,
   className,
@@ -255,6 +237,7 @@ export function ListPage<Row>({
         <Toolbar
           actions={toolbarActions}
           display={false}
+          filterMenu={filterMenu}
           searchPlaceholder={searchPlaceholder}
           search={search}
           showCount={countIn === 'toolbar'}

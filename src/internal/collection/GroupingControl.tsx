@@ -1,10 +1,9 @@
 'use client'
 
-// The grouping above a list (R-09, E-12), a segment group of the views' form: the caption "Group by", then "None" and one segment per field the collection
-// may be grouped by, as a segment group at the right of the views. The segments show their labels only, the caption
-// before them; `compact`, which the view bar sets so the views keep their room, drops the caption and shows an icon
-// by the kind of each field, named by its label. A collection with more groupable fields than a segment group holds
-// (`MAX_GROUP_SEGMENTS`) keeps the choice in the display menu, as one without groupable fields has none.
+// The grouping above a list (R-09, E-12), a segment group of the views' form: "None" and one segment per field the
+// collection may be grouped by, each an icon by the kind of its field, named by its label, which is also its tooltip.
+// A collection with more groupable fields than a segment group holds (`MAX_GROUP_SEGMENTS`) keeps the choice in the
+// display menu, as one without groupable fields has none.
 
 import type {KeyboardEvent} from 'react'
 import {useCollectionContext} from '../../hooks/collection-context'
@@ -36,15 +35,15 @@ function groupIconOf<Row>(field: FieldDefinition<Row>): IconComponent {
 
 const FLAT = ''
 
-export function GroupingControl<Row>({className, compact = false}: {className?: string; compact?: boolean}) {
+export function GroupingControl<Row>({className}: {className?: string}) {
   const collection = useCollectionContext<Row>()
   const l = useLabels('toolbar', defaultToolbarLabels)
   const fields = groupingSegmentFields(collection.fields)
   if (fields === null) return null
   const options = [
-    {value: FLAT, label: l.groupFlat, ariaLabel: l.groupFlat, icon: List},
-    // The segment shows the field; its accessible name keeps the preposition ("By context") and contains what it shows.
-    ...fields.map(field => ({value: field.id, label: field.label, ariaLabel: fillLabel(l.groupBy, {field: field.label}), icon: groupIconOf(field)})),
+    {value: FLAT, ariaLabel: l.groupFlat, icon: List},
+    // The name keeps the preposition ("By context").
+    ...fields.map(field => ({value: field.id, ariaLabel: fillLabel(l.groupBy, {field: field.label}), icon: groupIconOf(field)})),
   ]
   const value = collection.state.grouping ?? FLAT
   const choose = (next: string) => collection.setGrouping(next === FLAT ? null : next)
@@ -58,13 +57,7 @@ export function GroupingControl<Row>({className, compact = false}: {className?: 
     radios?.[next]?.focus()
   }
   return (
-    <div data-slot="grouping" className={cn('flex items-center gap-2', className)}>
-      {!compact && (
-        <span aria-hidden data-slot="grouping-caption" className="body-sm text-muted-foreground">
-          {l.groupingCaption}
-        </span>
-      )}
-      {/* The segments are as wide as their labels, as the tabs of the views beside them. */}
+    <div data-slot="grouping" className={cn('flex items-center', className)}>
       <div role="radiogroup" aria-label={l.grouping} className={cn('flex items-center gap-0.5', SEGMENT_TRACK_SM)}>
         {options.map((option, index) => {
           const Icon = option.icon
@@ -76,14 +69,14 @@ export function GroupingControl<Row>({className, compact = false}: {className?: 
               role="radio"
               aria-checked={on}
               aria-label={option.ariaLabel}
-              title={compact ? option.ariaLabel : undefined}
+              title={option.ariaLabel}
               tabIndex={on ? 0 : -1}
               data-value={option.value}
-              className={cn(SEGMENT_CLASS, compact && 'px-2.5')}
+              className={cn(SEGMENT_CLASS, 'px-2.5')}
               onClick={() => choose(option.value)}
               onKeyDown={event => move(event, index)}
             >
-              {compact ? <Icon aria-hidden className="size-3.5" /> : option.label}
+              <Icon aria-hidden className="size-3.5" />
             </button>
           )
         })}

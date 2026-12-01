@@ -29,13 +29,12 @@
 // reachable through the filter menu.
 //
 // The display menu is an icon button, unless `display` is false (on a list
-// page it stands beside the grouping). The search is a field in the row, after
-// a hairline, that takes the room the other groups leave, at least
-// `SEARCH_MIN_WIDTH`. Short of room it gives way to a magnifier before a
-// quick filter moves into "More filters"; the magnifier opens the field with
-// the focus in it, and the filters give way to the field then. The field opened
-// so stays while it has the focus or a term; Escape in it empty closes it and
-// hands the focus back to the magnifier. While the state deviates from the active view, the
+// page it stands beside the grouping). The search is a magnifier at the end of
+// the row. It opens the field in its place, with the focus in it; the field
+// takes the room the other groups leave, at least `SEARCH_MIN_WIDTH`, and the
+// filters give way to it. The field stays while it has the focus or a term, so
+// a term in the address opens it; Escape in it empty closes it and hands the
+// focus back to the magnifier. While the state deviates from the active view, the
 // changes to it follow after a second hairline: "Discard changes" and "Save"
 // (`ViewActions`).
 //
@@ -139,6 +138,12 @@ export interface ToolbarProps {
    * the card, and the toolbar holds the filters and the search only.
    */
   display?: boolean
+  /**
+   * Offers the filter menu ("Filter") for the fields the view does not pin. Default true. False when the pinned quick
+   * filters reach every filter that matters; conditions on other fields, such as from an address, still stand in the
+   * secondary area, where they can be changed and removed.
+   */
+  filterMenu?: boolean
   searchPlaceholder?: string
   /** Shows the search. Default: while the search of the collection looks into a field (`searchable`). */
   search?: boolean
@@ -168,30 +173,31 @@ function searchName(ariaLabel: string | undefined, ariaLabelledBy: string | unde
 interface WideFit {
   iconOnly: boolean
   buttons: number
-  /** The search stands as a field; else as a magnifier that opens the field. */
+  /** The search stands as an open field; else as a magnifier that opens it. */
   searchField: boolean
 }
 
 /**
  * The forms of the wide toolbar from the widest on; the narrow form comes after the last. The labels of the actions
- * give way first, then the search field to its magnifier, then the buttons one by one.
+ * give way first, then the buttons one by one. `searchField`: the search stands open as a field in every form.
  */
-function wideFitsOf(direct: readonly Action[], search: boolean): WideFit[] {
+function wideFitsOf(direct: readonly Action[], searchField: boolean): WideFit[] {
   const iconable = direct.some(action => action.icon !== undefined && action.iconOnly !== true)
-  const fits: WideFit[] = [{iconOnly: false, buttons: direct.length, searchField: search}]
-  if (iconable) fits.push({iconOnly: true, buttons: direct.length, searchField: search})
-  if (search) fits.push({iconOnly: iconable, buttons: direct.length, searchField: false})
-  for (let buttons = direct.length - 1; buttons >= 0; buttons -= 1) fits.push({iconOnly: true, buttons, searchField: false})
+  const fits: WideFit[] = [{iconOnly: false, buttons: direct.length, searchField}]
+  if (iconable) fits.push({iconOnly: true, buttons: direct.length, searchField})
+  for (let buttons = direct.length - 1; buttons >= 0; buttons -= 1) fits.push({iconOnly: true, buttons, searchField})
   return fits
 }
 
 /**
  * How many forms from the first give way before a pinned filter moves into "More filters": those that show the labels
- * of the actions or the search field while a later form shows the same buttons without them.
+ * of the actions while a later form shows the same buttons as icons. An open search keeps its field; the filters give
+ * way to it instead.
  */
 function roomyFormsOf(fits: readonly WideFit[], direct: readonly Action[]): number {
   const iconable = direct.some(action => action.icon !== undefined && action.iconOnly !== true)
-  const plain = fits.findIndex(fit => fit.buttons === direct.length && !fit.searchField && (fit.iconOnly || !iconable))
+  if (fits.some(fit => fit.searchField)) return 0
+  const plain = fits.findIndex(fit => fit.buttons === direct.length && (fit.iconOnly || !iconable))
   return Math.max(0, plain)
 }
 
@@ -228,7 +234,7 @@ const FIT_TOLERANCE = 0.5
  * filter menu does not fit either: the widest room at which that was seen is kept, and a labelled form is taken again
  * only in more room. Fewer filters fit in less room, so that room is a bound for every narrower width.
  */
-function useToolbarFit(fits: readonly WideFit[], labelledForms: number, signature: string, searchOpen: boolean) {
+function useToolbarFit(fits: readonly WideFit[], labelledForms: number, signature: string) {
   const forms = fits.length
   const [frame, setFrame] = useState<HTMLDivElement | null>(null)
   const [form, setForm] = useState(0)
@@ -253,8 +259,7 @@ function useToolbarFit(fits: readonly WideFit[], labelledForms: number, signatur
     let next = forms
     for (let index = 0; index < forms; index += 1) {
       // An open search keeps its field: the filters give way to it instead.
-      if (searchOpen && !fits[index]!.searchField) continue
-      if (!searchOpen && index < labelledForms && room <= cache.current.crowded) continue
+      if (index < labelledForms && room <= cache.current.crowded) continue
       const width = widths.get(index)
       if (width === undefined || width <= room + FIT_TOLERANCE) {
         next = index
@@ -262,7 +267,7 @@ function useToolbarFit(fits: readonly WideFit[], labelledForms: number, signatur
       }
     }
     setForm(current => (current === next ? current : next))
-  }, [frame, form, forms, fits, labelledForms, signature, searchOpen])
+  }, [frame, form, forms, labelledForms, signature])
 
   // Every render may change a width, such as the count on the filter menu.
   useLayoutEffect(() => {
@@ -299,7 +304,7 @@ export function Toolbar(given: ToolbarProps) {
   // The search opened by its magnifier, or holding a term, stands as a field.
   const [searchAsked, setSearchAsked] = useState(false)
   const searchOpen = props.search && (searchAsked || collection.state.search !== '')
-  const fits = wideFitsOf(direct, props.search)
+  const fits = wideFitsOf(direct, searchOpen)
   const signature = [
     shown.map(action => `${action.id}:${action.label}:${action.icon === undefined ? '' : 'icon'}:${action.iconOnly === true ? 'only' : ''}:${action.count ?? ''}`).join(','),
     direct.length,
@@ -317,7 +322,7 @@ export function Toolbar(given: ToolbarProps) {
   ].join('\n')
   // Only labels give way to the filters: the form with labels counts when the next one shows the same buttons as icons.
   const labelledForms = roomyFormsOf(fits, direct)
-  const fit = useToolbarFit(fits, labelledForms, `${signature}\n${searchOpen}`, searchOpen)
+  const fit = useToolbarFit(fits, labelledForms, `${signature}\n${searchOpen}`)
   // While both forms stand (server, hydration), CSS shows the one for the width.
   const both = screenForm === 'both'
   const wideProps = both ? {...props, className: cn(props.className, WIDE_FORM_CLASS)} : props
@@ -403,6 +408,7 @@ function WideToolbar({
   viewTypes,
   displayOptions,
   display = true,
+  filterMenu = true,
   searchPlaceholder,
   search = true,
   showCount = false,
@@ -425,7 +431,7 @@ function WideToolbar({
   const units = quickFilterUnits(pinned, collection.quickFilterGroups)
   const presentation = (fieldId: string) => filterPresentationOf(filterable.get(fieldId)!)
   const grouped = units.some(unit => unit.label !== undefined)
-  const offersMenu = filterableFields(collection.fields).some(field => !pinned.includes(field.id))
+  const offersMenu = filterMenu && filterableFields(collection.fields).some(field => !pinned.includes(field.id))
   const {aside} = useListPageContext()
   const hasEnd = search || showCount || visibleActions(actions).length > 0 || aside !== undefined || collection.dirty
   // Closing the field opened by the magnifier hands the focus back to the magnifier once it stands again.
@@ -714,6 +720,7 @@ function NarrowToolbar({
   viewTypes,
   displayOptions,
   display = true,
+  filterMenu = true,
   searchPlaceholder,
   search = true,
   showCount = false,
@@ -786,7 +793,7 @@ function NarrowToolbar({
                   )}
                 </div>
               )}
-              <FilterPanel />
+              {filterMenu && <FilterPanel />}
             </section>
             {display && (
               <section className="flex flex-col gap-2">

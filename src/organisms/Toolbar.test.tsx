@@ -33,10 +33,10 @@ describe('Toolbar', () => {
       const {container} = renderZone(<Toolbar actions={makeActions()} />)
       expect(slots(container)).toEqual(['filters', 'filter-menu', 'display', 'end'])
       const end = container.querySelector('[data-slot="end"]')!
-      expect([...end.children].map(group => group.getAttribute('data-slot'))).toEqual(['search', 'actions'])
+      expect([...end.children].map(group => group.querySelector('[data-slot="search-toggle"]') ? 'search' : group.getAttribute('data-slot'))).toEqual(['search', 'actions'])
       expect(within(container.querySelector<HTMLElement>('[data-slot="filter-menu"]')!).getByRole('button', {name: 'Filter'})).toBeInTheDocument()
       expect(within(container.querySelector<HTMLElement>('[data-slot="display"]')!).getByRole('button', {name: 'Display'})).toBeInTheDocument()
-      expect(screen.getByRole('textbox', {name: 'Search…'})).toBeInTheDocument()
+      expect(screen.getByRole('button', {name: 'Search'})).toHaveAttribute('data-slot', 'search-toggle')
     })
 
     it('is a card whose one row is followed by the secondary area', () => {
@@ -54,8 +54,9 @@ describe('Toolbar', () => {
       expect(display).toHaveAttribute('title', 'Display')
     })
 
-    it('names its search landmark by aria-label or aria-labelledby, wide and narrow', () => {
-      const {unmount} = renderZone(<Toolbar aria-label="Requests" />)
+    it('names its search landmark by aria-label or aria-labelledby, wide and narrow', async () => {
+      const {unmount, user} = renderZone(<Toolbar aria-label="Requests" />)
+      await user.click(screen.getByRole('button', {name: 'Search'}))
       expect(screen.getByRole('search', {name: 'Requests'})).toBeInTheDocument()
       unmount()
       isMobile.value = true
@@ -75,16 +76,29 @@ describe('Toolbar', () => {
       expect(screen.queryByRole('button', {name: 'Search'})).not.toBeInTheDocument()
     })
 
-    it('takes the German labels from the language package', () => {
-      renderZone(<Toolbar actions={makeActions()} />, {german: true})
+    it('takes the German labels from the language package', async () => {
+      const {user} = renderZone(<Toolbar actions={makeActions()} />, {german: true})
       expect(screen.getByRole('group', {name: 'Filter'})).toBeInTheDocument()
       expect(screen.getByRole('button', {name: 'Anzeige'})).toBeInTheDocument()
       expect(screen.getByRole('group', {name: 'Aktionen'})).toBeInTheDocument()
+      await user.click(screen.getByRole('button', {name: 'Suche'}))
       expect(screen.getByRole('textbox', {name: 'Suchen…'})).toBeInTheDocument()
     })
   })
 
   describe('filters', () => {
+    it('leaves out the filter menu with filterMenu false, wide and in the sheet of the narrow form, and keeps the conditions in the secondary area', async () => {
+      const {unmount} = renderZone(<Toolbar filterMenu={false} />, {initialView: 'open', initialState: {filters: [{field: 'team', operator: 'in', values: ['workplace']}]}})
+      expect(screen.queryByRole('button', {name: /^Filter/})).not.toBeInTheDocument()
+      expect(document.querySelector('[data-slot="card-secondary"] [data-slot="filter-chip"]')).not.toBeNull()
+      unmount()
+      isMobile.value = true
+      const {user} = renderZone(<Toolbar filterMenu={false} />, {initialView: 'open'})
+      await user.click(document.querySelector<HTMLElement>('[data-slot="filter-and-display"]')!)
+      expect(await screen.findByRole('dialog')).toBeInTheDocument()
+      expect(document.querySelector('[data-slot="filter-panel"]')).toBeNull()
+    })
+
     it('leaves out the filter menu while every filterable field is pinned', () => {
       const fields = chipServiceRequestFields.map(field => (field.id === 'status' || field.id === 'priority' ? field : {...field, filterable: false}))
       const {container} = renderZone(<Toolbar />, {fields, views: [], defaults: {pinnedFilters: ['status', 'priority']}})
@@ -472,6 +486,7 @@ describe('Toolbar', () => {
   describe('search', () => {
     it('writes the search term a moment after the last keystroke', async () => {
       const {user, collection} = renderZone(<Toolbar searchPlaceholder="Search requests…" />)
+      await user.click(screen.getByRole('button', {name: 'Search'}))
       const input = screen.getByRole('textbox', {name: 'Search requests…'})
       await user.type(input, 'toner')
       expect(collection().state.search).toBe('')
@@ -487,9 +502,8 @@ describe('Toolbar', () => {
       expect(input).not.toHaveFocus()
     })
 
-    it('gives way to a magnifier before a quick filter moves, opens the field from it and closes it empty with Escape', async () => {
-      // A row of 270 px holds two quick filters of 100 px: the field would leave the third behind.
-      const restore = mockLayout({containerWidth: 270, itemWidth: 100})
+    it('is a magnifier at the end of the row that opens the field in its place and closes it empty with Escape', async () => {
+      const restore = mockLayout({containerWidth: 800, itemWidth: 100})
       try {
         const {container, user} = renderZone(<Toolbar />, {initialView: 'open'})
         expect(screen.queryByRole('search')).not.toBeInTheDocument()
@@ -518,8 +532,9 @@ describe('Toolbar', () => {
       }
     })
 
-    it('stands in the row after a hairline and grows into the room the other groups leave, never below its least width', () => {
-      const {container} = renderZone(<Toolbar />)
+    it('opens in the row after a hairline and grows into the room the other groups leave, never below its least width', async () => {
+      const {container, user} = renderZone(<Toolbar />)
+      await user.click(screen.getByRole('button', {name: 'Search'}))
       const search = screen.getByRole('search')
       expect(container.querySelector('[data-slot="toolbar-row"]')).toContainElement(search)
       expect(container.querySelector('[data-slot="card-secondary"]')).toHaveAttribute('data-state', 'closed')
@@ -738,7 +753,7 @@ describe('Toolbar', () => {
       const count = container.querySelector<HTMLElement>('[data-slot="match-count"]')!
       expect(count).toHaveTextContent(`${all} results`)
       expect(count).toHaveAttribute('role', 'status')
-      expect(count.parentElement!.nextElementSibling).toBe(container.querySelector('[data-slot="search"]'))
+      expect(count.parentElement!.nextElementSibling).toContainElement(container.querySelector('[data-slot="search-toggle"]'))
       act(() => collection().setSearch('printer'))
       await waitFor(() => expect(count).toHaveTextContent(`${collection().total} of ${all}`))
     })

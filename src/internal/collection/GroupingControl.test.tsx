@@ -9,30 +9,27 @@ const GROUPABLE = ['status', 'priority', 'team']
 const fields = serviceRequestFields.map(field => (GROUPABLE.includes(field.id) ? field : {...field, groupable: false}))
 
 describe('GroupingControl', () => {
-  it('offers "None" and one segment per groupable field as a segment group after the caption "Group by"', () => {
+  it('offers "None" and one segment per groupable field as a segment group, each an icon named by its label, which is its tooltip', () => {
     const {container} = renderZone(<GroupingControl />, {fields})
     const group = screen.getByRole('radiogroup', {name: 'Grouping'})
     expect(group).toHaveClass('h-9', 'rounded-full', 'bg-surface-2')
     const radios = within(group).getAllByRole('radio')
     expect(radios.map(radio => radio.getAttribute('aria-label'))).toEqual(['None', 'By Status', 'By Priority', 'By Team'])
     expect(radios[0]).toHaveAttribute('aria-checked', 'true')
-    const caption = container.querySelector('[data-slot="grouping-caption"]')!
-    expect(caption).toHaveTextContent('Group by')
-    expect(caption).toHaveAttribute('aria-hidden')
-    expect(caption.nextElementSibling).toContainElement(group)
+    for (const radio of radios) {
+      expect(radio).toHaveTextContent('')
+      expect(radio.querySelector('svg')).not.toBeNull()
+      expect(radio).toHaveAttribute('title', radio.getAttribute('aria-label'))
+    }
+    expect(container.querySelector('[data-slot="grouping-caption"]')).toBeNull()
   })
 
-  it('shows the labels without icons, and compact only icons named by their label and no caption', () => {
-    const {unmount} = renderZone(<GroupingControl />, {fields})
-    const segment = screen.getByRole('radio', {name: 'By Status'})
-    expect(segment).toHaveTextContent('Status')
-    expect(segment.querySelector('svg')).toBeNull()
-    unmount()
-    renderZone(<GroupingControl compact />, {fields})
-    const compact = screen.getByRole('radio', {name: 'By Status'})
-    expect(compact).toHaveTextContent('')
-    expect(compact.querySelector('svg')).not.toBeNull()
-    expect(screen.queryByText('Group by')).not.toBeInTheDocument()
+  it('moves the grouping with the arrow keys', async () => {
+    const {user, collection} = renderZone(<GroupingControl />, {fields})
+    screen.getByRole('radio', {name: 'None'}).focus()
+    await user.keyboard('{ArrowRight}')
+    expect(collection().state.grouping).toBe('status')
+    expect(screen.getByRole('radio', {name: 'By Status'})).toHaveFocus()
   })
 
   it('writes the grouping of the collection and back to none', async () => {
@@ -54,7 +51,6 @@ describe('GroupingControl', () => {
     renderZone(<GroupingControl />, {fields, german: true})
     expect(screen.getByRole('radiogroup', {name: 'Gruppierung'})).toBeInTheDocument()
     expect(screen.getAllByRole('radio').map(radio => radio.getAttribute('aria-label'))).toEqual(['Keine', 'Pro Status', 'Pro Priority', 'Pro Team'])
-    expect(screen.getByText('Gruppieren')).toBeInTheDocument()
   })
 
   it('renders nothing without a groupable field, or with more than a segment group holds', () => {

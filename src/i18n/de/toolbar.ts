@@ -13,7 +13,6 @@ export const toolbar: ToolbarLabels = {
   moreFilters: 'Weitere Filter',
   search: 'Suche',
   grouping: 'Gruppierung',
-  groupingCaption: 'Gruppieren',
   groupFlat: 'Keine',
   groupBy: 'Pro {field}',
 }
