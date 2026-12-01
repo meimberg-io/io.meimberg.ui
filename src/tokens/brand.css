@@ -103,6 +103,7 @@
   --context-green: hsl(145 42% 34%);
   --context-slate: hsl(190 12% 40%);
   --context-olive: hsl(85 35% 36%);
+  --context-sand: hsl(34 22% 42%);
 }
 
 .dark {
@@ -193,6 +194,7 @@
   --context-green: hsl(145 40% 37%);
   --context-slate: hsl(190 12% 44%);
   --context-olive: hsl(85 34% 37%);
+  --context-sand: hsl(34 20% 43%);
 }
 
 /* The font comes from the app in `--font-inter` (e.g. through `next/font`). */

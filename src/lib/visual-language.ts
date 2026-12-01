@@ -14,9 +14,9 @@ export type Pressure = 1 | 2 | 3 | 4
 export const PRESSURES: readonly Pressure[] = [1, 2, 3, 4]
 
 /** The tint of a context's tile. None is red or amber: those mean pressure. */
-export type ContextTint = 'teal' | 'sky' | 'indigo' | 'violet' | 'plum' | 'green' | 'slate' | 'olive'
+export type ContextTint = 'teal' | 'sky' | 'indigo' | 'violet' | 'plum' | 'green' | 'slate' | 'olive' | 'sand'
 
-export const CONTEXT_TINTS: readonly ContextTint[] = ['teal', 'sky', 'indigo', 'violet', 'plum', 'green', 'slate', 'olive']
+export const CONTEXT_TINTS: readonly ContextTint[] = ['teal', 'sky', 'indigo', 'violet', 'plum', 'green', 'slate', 'olive', 'sand']
 
 /** A level of the scale as a fill, e.g. of a dot. */
 export const PRESSURE_FILL: Record<Pressure, string> = {
@@ -51,6 +51,20 @@ export const CONTEXT_TINT_FILL: Record<ContextTint, string> = {
   green: 'bg-context-green',
   slate: 'bg-context-slate',
   olive: 'bg-context-olive',
+  sand: 'bg-context-sand',
+}
+
+/** A tint as the colour a role takes (`state-soft`, `state-tinted`, …): the `tint-*` utility of the vocabulary. */
+export const CONTEXT_TINT_ROLE: Record<ContextTint, string> = {
+  teal: 'tint-context-teal',
+  sky: 'tint-context-sky',
+  indigo: 'tint-context-indigo',
+  violet: 'tint-context-violet',
+  plum: 'tint-context-plum',
+  green: 'tint-context-green',
+  slate: 'tint-context-slate',
+  olive: 'tint-context-olive',
+  sand: 'tint-context-sand',
 }
 
 /** A tint as the colour of a border, e.g. of the toolbar while it is filtered to one context. */
@@ -63,6 +77,7 @@ export const CONTEXT_TINT_BORDER: Record<ContextTint, string> = {
   green: 'border-context-green',
   slate: 'border-context-slate',
   olive: 'border-context-olive',
+  sand: 'border-context-sand',
 }
 
 /**

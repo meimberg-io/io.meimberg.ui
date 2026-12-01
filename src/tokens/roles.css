@@ -1,0 +1,270 @@
+/* ============================================================================
+ * Roles: what a surface or a state means, set once.
+ *
+ * A building block names a role and, where the role takes a colour, the
+ * colour's meaning (`tint-*`). It never sets a strength, an opacity or a
+ * value of its own: `bg-primary/10`, `border-success/30` or `bg-[…]` in a
+ * component are errors (lint rule `meimberg/no-raw-strength`). Changing a role
+ * here changes every block that uses it.
+ *
+ *   Surfaces   surface-page · surface-card · surface-sunken · surface-raised
+ *              · surface-overlay · scrim · surface-count (the surface of a
+ *              `Count`)
+ *   States     state-hover · state-active · state-selected · state-tinted
+ *              · state-tinted-hover · state-soft · state-solid · state-target
+ *              · state-grip · callout
+ *   Lines      line-subtle · line-strong · line-tinted (border colours)
+ *              · line-subtle-fill (a rule drawn as a fill)
+ *              · text-faint (text colour) · mark-neutral (a neutral dot or bar)
+ *   Fills      fill-tinted · fill-half · fill-emphasis
+ *   Lift       lift · lift-selected · edge-start · edge-end
+ *   Rings      ring-focus (keyboard focus) · ring-halo (a halo in the colour
+ *              of `tint-*`) · ring-invalid · pressed-ring (inset ring of a
+ *              pressed solid)
+ *   Colour     tint-primary · tint-success · tint-warning · tint-info
+ *              · tint-destructive · tint-neutral · tint-pressure-1…4
+ *              · tint-context-<name>
+ *
+ * The strengths live in the custom properties below; a theme may override
+ * them like any brand value.
+ * ==========================================================================*/
+
+:root {
+  /* State strengths */
+  --role-tinted-border: 30%;
+  --role-tinted-fill: 10%;
+  --role-callout-border: 40%;
+  --role-callout-fill: 8%;
+  --role-hover-fill: 50%;
+  --role-selected-fill: 7%;
+  --role-solid-hover: 90%;
+  --role-subtle-line: 60%;
+  --role-faint-text: 70%;
+  --role-tinted-hover-fill: 15%;
+  --role-target-fill: 5%;
+  --role-grip-fill: 30%;
+  --role-strong-line: 40%;
+  --role-neutral-mark: 50%;
+  --role-focus-ring: 50%;
+  --role-halo: 15%;
+  --role-pressed-ring: 25%;
+  --role-lift: 10%;
+  --role-selected-lift: 20%;
+  --role-edge-shadow: 18%;
+  --role-emphasis-fill: 6%;
+  --role-count-fill: 12%;
+  --role-count-flush: 8%;
+  --role-count-line: 20%;
+  --role-scrim: color-mix(in srgb, hsl(0 0% 0%) 60%, transparent);
+
+  /* Default colour of the tint parameter */
+  --role-c: var(--primary);
+  --role-text: var(--primary-text);
+  --role-on: var(--primary-foreground);
+}
+
+.dark {
+  --role-scrim: color-mix(in srgb, hsl(0 0% 0%) 75%, transparent);
+}
+
+/* ---- Colour parameter: the meaning a tinted role takes -------------------- */
+
+@utility tint-secondary { --role-c: var(--secondary); --role-text: var(--foreground); --role-on: var(--secondary-foreground); }
+@utility tint-primary { --role-c: var(--primary); --role-text: var(--primary-text); --role-on: var(--primary-foreground); }
+@utility tint-success { --role-c: var(--success); --role-text: var(--success-text); --role-on: var(--success-foreground); }
+@utility tint-warning { --role-c: var(--warning); --role-text: var(--warning-text); --role-on: var(--warning-foreground); }
+@utility tint-info { --role-c: var(--info); --role-text: var(--info-text); --role-on: var(--info-foreground); }
+@utility tint-destructive { --role-c: var(--destructive); --role-text: var(--destructive-text); --role-on: var(--destructive-foreground); }
+@utility tint-neutral { --role-c: var(--foreground); --role-text: var(--foreground); --role-on: var(--background); }
+@utility tint-pressure-1 { --role-c: var(--pressure-1); --role-text: var(--pressure-1-text); --role-on: var(--background); }
+@utility tint-pressure-2 { --role-c: var(--pressure-2); --role-text: var(--pressure-2-text); --role-on: var(--background); }
+@utility tint-pressure-3 { --role-c: var(--pressure-3); --role-text: var(--pressure-3-text); --role-on: var(--background); }
+@utility tint-pressure-4 { --role-c: var(--pressure-4); --role-text: var(--pressure-4-text); --role-on: var(--background); }
+@utility tint-context-teal { --role-c: var(--context-teal); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
+@utility tint-context-sky { --role-c: var(--context-sky); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
+@utility tint-context-indigo { --role-c: var(--context-indigo); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
+@utility tint-context-violet { --role-c: var(--context-violet); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
+@utility tint-context-plum { --role-c: var(--context-plum); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
+@utility tint-context-green { --role-c: var(--context-green); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
+@utility tint-context-slate { --role-c: var(--context-slate); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
+@utility tint-context-olive { --role-c: var(--context-olive); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
+@utility tint-context-sand { --role-c: var(--context-sand); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
+
+/* ---- Surfaces ------------------------------------------------------------- */
+
+/* The ground of a page. */
+@utility surface-page { background-color: var(--background); color: var(--foreground); }
+
+/* A section: a card on the page ground. Inside it, group with spacing and lines only. */
+@utility surface-card {
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-card);
+}
+
+/* A recessed area inside a card or a field: code, a read-only value among inputs, a bubble of a note. */
+@utility surface-sunken { background-color: var(--surface-2); }
+
+/* Something that floats over the page while it is in use: a card being dragged, a sticky bar. */
+@utility surface-raised {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--elev-floating);
+}
+
+/* Menus, popovers, dialogs. */
+@utility surface-overlay {
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  box-shadow: var(--elev-floating);
+}
+
+/* The dimmed page behind a modal. */
+@utility scrim { background-color: var(--role-scrim); }
+
+/* ---- States --------------------------------------------------------------- */
+
+/* Hover of an interactive row, item or quiet control. */
+@utility state-hover {
+  @media (hover: hover) {
+    &:hover { background-color: color-mix(in srgb, var(--accent) var(--role-hover-fill), transparent); }
+  }
+}
+
+/* The same fill without the hover: the highlighted item of a menu, an open trigger, a pressed row. Use it with a variant. */
+@utility state-active { background-color: color-mix(in srgb, var(--accent) var(--role-hover-fill), transparent); }
+
+/* The selected row or item of a list, the current entry of a navigation. */
+@utility state-selected { background-color: color-mix(in srgb, var(--primary) var(--role-selected-fill), transparent); }
+
+/* On: a pressed toggle, an active filter, a chip that carries a value, an active icon button. Takes a `tint-*`. */
+@utility state-tinted {
+  border-color: color-mix(in srgb, var(--role-c) var(--role-tinted-border), transparent);
+  background-color: color-mix(in srgb, var(--role-c) var(--role-tinted-fill), var(--card));
+  color: var(--role-text);
+}
+
+/* The stronger fill of a pressed control under the pointer. Takes a `tint-*`. */
+@utility state-tinted-hover {
+  @media (hover: hover) {
+    &:hover { background-color: color-mix(in srgb, var(--role-c) var(--role-tinted-hover-fill), var(--card)); }
+  }
+}
+
+/* A label or badge that carries a colour without a frame. Takes a `tint-*`. */
+@utility state-soft {
+  background-color: color-mix(in srgb, var(--role-c) var(--role-tinted-fill), transparent);
+  color: var(--role-text);
+}
+
+/* A solid control in its colour, e.g. a primary button; hover darkens by one step. Takes a `tint-*`. */
+@utility state-solid {
+  background-color: var(--role-c);
+  color: var(--role-on);
+  &:hover:not(:disabled) { background-color: color-mix(in srgb, var(--role-c) var(--role-solid-hover), var(--foreground)); }
+}
+
+/* Where something may be dropped, and is being dragged over. Takes a `tint-*`. */
+@utility state-target { background-color: color-mix(in srgb, var(--role-c) var(--role-target-fill), transparent); }
+
+/* The edge of a column or a panel that can be grabbed, lit while it is hovered or focused. Takes a `tint-*`. */
+@utility state-grip { background-color: color-mix(in srgb, var(--role-c) var(--role-grip-fill), transparent); }
+
+/* A notice that stands in the flow: a banner, a summary of errors. Takes a `tint-*`. */
+@utility callout {
+  border: 1px solid color-mix(in srgb, var(--role-c) var(--role-callout-border), transparent);
+  background-color: color-mix(in srgb, var(--role-c) var(--role-callout-fill), var(--card));
+}
+
+/* ---- Lines and faint text ------------------------------------------------- */
+
+@utility line-subtle { border-color: color-mix(in srgb, var(--border) var(--role-subtle-line), transparent); }
+@utility line-subtle-fill { background-color: color-mix(in srgb, var(--border) var(--role-subtle-line), transparent); }
+@utility line-strong { border-color: color-mix(in srgb, var(--muted-foreground) var(--role-strong-line), transparent); }
+@utility line-tinted { border-color: color-mix(in srgb, var(--role-c) var(--role-tinted-border), transparent); }
+@utility text-faint { color: color-mix(in srgb, var(--muted-foreground) var(--role-faint-text), transparent); }
+
+/* A neutral dot, bar or mark where a state has no colour. */
+@utility mark-neutral { background-color: color-mix(in srgb, var(--muted-foreground) var(--role-neutral-mark), transparent); }
+
+/* ---- Rings ---------------------------------------------------------------- */
+
+/* The colour of the keyboard focus ring; the width stays with `ring-2` or `ring-[3px]`. */
+@utility ring-focus { --tw-ring-color: color-mix(in srgb, var(--ring) var(--role-focus-ring), transparent); }
+
+/* A halo in the colour of `tint-*`: a focused field group, an emphasised card. */
+@utility ring-halo { --tw-ring-color: color-mix(in srgb, var(--role-c) var(--role-halo), transparent); }
+
+/* The inset ring that marks a pressed solid control; with `inset-ring-2`. Takes a `tint-*`. */
+@utility pressed-ring { --tw-inset-ring-color: color-mix(in srgb, var(--role-on) var(--role-pressed-ring), transparent); }
+
+/* The two-line ring of an invalid field that has the focus or is open. */
+@utility ring-invalid {
+  box-shadow:
+    0 0 0 1.5px var(--destructive),
+    0 0 0 4.5px color-mix(in srgb, var(--destructive) var(--role-halo), transparent);
+}
+
+/* ---- Lift ----------------------------------------------------------------- */
+
+/* The shadows below join Tailwind's shadow chain, so a ring on the same element stays. */
+
+/* A tile that rises under the pointer. */
+@utility lift {
+  --tw-shadow: 0 4px 12px -6px color-mix(in srgb, var(--foreground) var(--role-lift), transparent);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+/* A tile that is chosen: a halo and a lift in the primary colour. */
+@utility lift-selected {
+  --tw-shadow:
+    0 0 0 3px color-mix(in srgb, var(--primary) var(--role-halo), transparent),
+    0 4px 12px -6px color-mix(in srgb, var(--primary) var(--role-selected-lift), transparent);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+/* The pinned edge of a table column that faces scrolled content, on the start or the end side. */
+@utility edge-start {
+  --tw-shadow:
+    inset -1px 0 0 var(--border),
+    4px 0 6px -4px color-mix(in srgb, var(--foreground) var(--role-edge-shadow), transparent);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+@utility edge-end {
+  --tw-shadow:
+    inset 1px 0 0 var(--border),
+    -4px 0 6px -4px color-mix(in srgb, var(--foreground) var(--role-edge-shadow), transparent);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+/* ---- Fills ---------------------------------------------------------------- */
+
+/* A fill of the soft strength without a text colour, e.g. behind a mark that sets its own. Takes a `tint-*`. */
+@utility fill-tinted { background-color: color-mix(in srgb, var(--role-c) var(--role-tinted-fill), transparent); }
+
+/* Half of a mark in the full colour, half soft: a task in progress. Takes a `tint-*`. */
+@utility fill-half {
+  background-image: linear-gradient(90deg, var(--role-c) 50%, color-mix(in srgb, var(--role-c) var(--role-tinted-fill), transparent) 50%);
+}
+
+/* The tint of an emphasised column. It lies as an image over the cell's own background. */
+@utility fill-emphasis {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--primary) var(--role-emphasis-fill), transparent),
+    color-mix(in srgb, var(--primary) var(--role-emphasis-fill), transparent)
+  );
+}
+
+/* ---- Count ---------------------------------------------------------------- */
+
+/* The surface of a `Count` free on the ground: a share of the element's own text colour. */
+@utility surface-count { background-color: color-mix(in srgb, currentColor var(--role-count-fill), transparent); }
+
+/* The compartment of a `Count` flush in a bordered control. */
+@utility surface-count-flush {
+  background-color: color-mix(in srgb, currentColor var(--role-count-flush), transparent);
+  border-left: 1px solid color-mix(in srgb, currentColor var(--role-count-line), transparent);
+}

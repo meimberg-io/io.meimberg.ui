@@ -5,9 +5,9 @@ import {CONTEXT_TINTS, CONTEXT_TINT_FILL, PRESSURES, PRESSURE_FILL, PRESSURE_SOF
 const today = new Date(2026, 10, 29, 9)
 
 describe('the pressure scale and the context tints', () => {
-  it('has four levels and eight tints, none of them red or amber', () => {
+  it('has four levels and nine tints, none of them red or amber', () => {
     expect(PRESSURES).toEqual([1, 2, 3, 4])
-    expect(CONTEXT_TINTS).toHaveLength(8)
+    expect(CONTEXT_TINTS).toHaveLength(9)
     expect(CONTEXT_TINTS.filter(tint => /red|amber|orange|yellow/.test(tint))).toEqual([])
   })
 

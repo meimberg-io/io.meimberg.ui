@@ -6,6 +6,8 @@
  *                animations, base resets and shared utilities
  *   motion.css   durations, curves and motion roles
  *   density.css  the two density tiers
+ *   roles.css    what a surface or a state means: the only place that sets
+ *                a strength; blocks name a role and a `tint-*`
  *
  * No component CSS and no product-specific content; those stay in the app.
  * Consume with `@import "@meimberg/ui/tokens";` AFTER `@import "tailwindcss";`
@@ -16,6 +18,7 @@
 @import "./density.css";
 @import "./brand.css";
 @import "./system.css";
+@import "./roles.css";
 
 /* Tailwind v4 does not scan `node_modules`. Without this line the consuming
  * app lacks every utility class that only occurs in @meimberg/ui components.

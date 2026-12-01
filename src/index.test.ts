@@ -193,7 +193,7 @@ describe('@meimberg/ui', () => {
       expect(ui, name).toHaveProperty(name)
     }
     expectTypeOf<ui.Pressure>().toEqualTypeOf<1 | 2 | 3 | 4>()
-    expectTypeOf<ui.ContextTint>().toEqualTypeOf<'teal' | 'sky' | 'indigo' | 'violet' | 'plum' | 'green' | 'slate' | 'olive'>()
+    expectTypeOf<ui.ContextTint>().toEqualTypeOf<'teal' | 'sky' | 'indigo' | 'violet' | 'plum' | 'green' | 'slate' | 'olive' | 'sand'>()
     expectTypeOf<ui.FieldRole>().toEqualTypeOf<'priority' | 'due' | 'context' | 'done'>()
     expectTypeOf<NonNullable<ui.CollectionDefaults['quickFilterGroups']>[number]>().toEqualTypeOf<ui.QuickFilterGroup>()
   })

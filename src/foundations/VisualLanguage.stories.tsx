@@ -41,6 +41,7 @@ const TINT_NAME: Record<ContextTint, string> = {
   green: 'Grün',
   slate: 'Schiefer',
   olive: 'Oliv',
+  sand: 'Sand',
 }
 
 const CONTEXTS: {tint: ContextTint; label: string; initials: string}[] = [
