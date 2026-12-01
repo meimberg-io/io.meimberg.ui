@@ -1,5 +1,11 @@
 # @meimberg/ui
 
+## 5.4.1
+
+### Patch Changes
+
+- 6fae376: **Beispiel Aufgabenliste wie das Todo von Pulse.** Bucket als eine Wahl mit Symbol, Tags unter den Köpfen ihrer Vokabulare am Ende der Leiste, Fälligkeit als „Überfällig“ und „Heute“, die Ansichten mit Grundfiltern und „Erledigt“, kein allgemeines Filter-Menü.
+
 ## 5.4.0
 
 ### Minor Changes
