@@ -15,6 +15,6 @@ Teile, die mehrere Bausteine verschiedener Ebenen teilen und die nicht Teil der 
 | `list-page/` | Tastatur und Ladestatus der Listenseite |
 | `record-list/` | Gemeinsamer Kern von `RowList`, `CollectionList` und `CollectionTiles`: Zeilen, Kacheln, `RowParts`, `TileParts`, Formular je Zeile |
 
-Die Dateien direkt in diesem Ordner sind einzelne Teile, etwa `row-link.tsx`, `field-chip.tsx`, `role-value.tsx` (wie ein Wert eines Felds mit Rolle aussieht, in Zelle, Chip und Menü), `page-header-actions.tsx`, `route-state.tsx` und `use-scrolls.ts` (misst, ob ein Rahmen scrollt, damit er nur dann per Tastatur erreichbar ist).
+Die Dateien direkt in diesem Ordner sind einzelne Teile, etwa `row-link.tsx`, `chip-form.ts` (die eine Chip-Form mit Familien: Filter-Chip, Auswahl-Knopf, Wert-Chip; sonst schreibt niemand ihre Geometrie), `field-chip.tsx`, `record-tags.tsx` (die Schlagwörter eines Datensatzes im Sekundärbereich der Karte), `section-card.ts`, `role-value.tsx` (wie ein Wert eines Felds mit Rolle aussieht, in Zelle, Chip und Menü), `page-header-actions.tsx`, `route-state.tsx` und `use-scrolls.ts` (misst, ob ein Rahmen scrollt, damit er nur dann per Tastatur erreichbar ist).
 
 Ändern: Ein Teil kommt hierher, sobald ihn zwei Bausteine brauchen. Was eine Anwendung importieren soll, gehört nicht hierher, sondern in eine Ebene. Typen, die eine Anwendung braucht, exportiert der Baustein, der sie nutzt.

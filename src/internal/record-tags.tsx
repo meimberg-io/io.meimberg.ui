@@ -1,0 +1,58 @@
+// The keywords of a record in the secondary area of its card. A section card whose fields include a field with
+// `input: 'tags'` shows that field's tags at the foot of the card (E-12): the field's label muted at the left, the tags,
+// and for an editable field the dashed place that adds one. The field then stands no more as a row among the others.
+//
+// A field with its own place that a row cannot give up stays where it is: one that is `collapsed` or has a `span`
+// beyond one column is left in the section's rows.
+
+import type {ReactNode} from 'react'
+import {fieldPlacementOf, type FieldEntry, type FieldPlacement} from '../lib/form'
+import type {FieldDefinition} from '../lib/fields'
+import {RecordField} from '../molecules/RecordField'
+import {CardSecondary} from '../ui/card'
+import {multiSelectInputOf} from './multi-select-input'
+
+/** Whether a field is a field of keywords. */
+export function isTagField<Row>(field: FieldDefinition<Row> | undefined): boolean {
+  return field !== undefined && field.type === 'multiSelect' && multiSelectInputOf(field) === 'tags'
+}
+
+export interface TagSplit {
+  /** The entries that stay among the section's rows. */
+  rows: readonly FieldEntry[]
+  /** The placements of the fields that stand in the secondary area. */
+  tags: readonly FieldPlacement[]
+}
+
+/** Splits the entries of a section into those that stay rows and the tag fields. */
+export function splitTagEntries<Row>(fields: readonly FieldDefinition<Row>[], entries: readonly FieldEntry[]): TagSplit {
+  const rows: FieldEntry[] = []
+  const tags: FieldPlacement[] = []
+  for (const entry of entries) {
+    const placement = fieldPlacementOf(entry)
+    const field = fields.find(candidate => candidate.id === placement.field)
+    if (isTagField(field) && placement.collapsed === undefined && (placement.span === undefined || placement.span === 1)) tags.push(placement)
+    else rows.push(entry)
+  }
+  return {rows, tags}
+}
+
+/** The secondary area holding the tag fields; nothing without one. */
+export function RecordTagsArea<Row>({fields, tags}: {fields: readonly FieldDefinition<Row>[]; tags: readonly FieldPlacement[]}): ReactNode {
+  if (tags.length === 0) return null
+  return (
+    <CardSecondary open>
+      {tags.map(({field: id, ...placement}) => {
+        const field = fields.find(candidate => candidate.id === id)
+        return (
+          <div key={id} data-slot="record-tags-field" data-field={id} className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            <span aria-hidden className="caption shrink-0 text-muted-foreground">
+              {field?.label}
+            </span>
+            <RecordField name={id} {...placement} appearance="chip" />
+          </div>
+        )
+      })}
+    </CardSecondary>
+  )
+}

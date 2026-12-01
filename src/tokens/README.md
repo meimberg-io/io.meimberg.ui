@@ -8,8 +8,8 @@ Die Ebene Tokens: nur CSS, keine Bausteine. Als einzige Ebene ist sie je Marke a
 
 - `brand.css`: Farben in Hell und Dunkel, darunter die Druckskala `--pressure-*` und die Kontextfarben `--context-*` der Bildsprache, `--radius`, die Schatten `--elev-*` und die Schriftfamilie. Nur diese Tokens setzt ein Theme.
 - `system.css`: Typo-Skala, benannte Abstände, die Brücke zu Tailwind, Varianten, Animationen, Base und Utilities; in jeder Marke gleich.
-- `roles.css`: was eine Fläche oder ein Zustand bedeutet (`surface-*`, `state-*`, `callout`, `line-*`, `ring-*`, `tint-*`, die Flächen von `Count`). Als einzige Datei setzt sie Stärken (Deckkraft, Mischanteil, Randstärke) und hält sie als Custom Properties `--role-*`; ein Baustein nennt nur die Rolle, `meimberg/no-raw-strength` meldet jede Stärke im Baustein. Ein Theme überschreibt eine Stärke wie jeden Markenwert.
-- `density.css`: die zwei Stufen der Dichte über `data-density`.
+- `roles.css`: was eine Fläche oder ein Zustand bedeutet (`surface-*` mit Karte, Sekundärbereich und Chip-Grund, `edge-tinted`, `state-*`, `callout`, `line-*`, `ring-*`, `tint-*`, die Flächen von `Count`, die Rundungen `--role-radius-control` 6 px und `--role-radius-card` 10 px). Als einzige Datei setzt sie Stärken (Deckkraft, Mischanteil, Randstärke) und hält sie als Custom Properties `--role-*`; ein Baustein nennt nur die Rolle, `meimberg/no-raw-strength` meldet jede Stärke im Baustein. Ein Theme überschreibt eine Stärke wie jeden Markenwert.
+- `density.css`: die zwei Stufen der Dichte über `data-density`, darunter der Innenabstand einer Karte (`--density-card-x`, `--density-card-y`) und die Controls der Skala 28, 32, 36, 40 px.
 - `motion.css`: Dauern, Kurven und die Rollen `motion-feedback`, `motion-overlay`, `motion-panel`, `motion-layout`, `motion-move`, `motion-spring`.
 - [`themes/`](themes/README.md): das erfundene Demo-Theme.
 

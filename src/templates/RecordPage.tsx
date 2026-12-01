@@ -92,6 +92,7 @@ import {RecordHistory} from '../organisms/RecordHistory'
 import {PageContainer} from '../layout/PageContainer'
 import {AlertTriangle, ArrowLeft, ChevronDown, ChevronUp, FileQuestion} from '../particles/icons'
 import {useOverflow} from '../internal/collection/use-overflow'
+import {RecordTagsArea, splitTagEntries} from '../internal/record-tags'
 import {SECTION_CARD, SECTION_CARD_BODY, SECTION_CARD_HEAD, SECTION_CARD_TITLE} from '../internal/section-card'
 import {PriorityCheck} from '../atoms/PriorityCheck'
 import {findFieldOption} from '../lib/field-format'
@@ -642,12 +643,13 @@ function RecordBody({sections, tabs, activeTab, errorTabs, onSelectTab, properti
                 {properties.title ?? l.properties}
               </h2>
             </div>
-            <RecordFields fields={properties.fields} layout="property" className="px-2 pt-1.5 pb-2.5" />
+            <PropertyFields fields={properties.fields} />
             {properties.content != null && properties.content !== false && (
               <div data-slot="record-properties-content" className="border-t border-border px-4 pt-3 pb-4 md:px-4.5">
                 {properties.content}
               </div>
             )}
+            <PropertyTags fields={properties.fields} />
           </div>
         </aside>
       )}
@@ -798,15 +800,39 @@ function framesItself(content: ReactNode): boolean {
  */
 function SectionFields({section, fields}: {section: RecordFieldsSection; fields: readonly FieldEntry[]}) {
   const form = useRecordFormContext()
+  const split = form !== null && section.layout !== 'chips' ? splitTagEntries(form.fields, fields) : null
+  const shown = split === null ? fields : split.rows
   const entries =
     section.presentation !== undefined || form === null
-      ? fields
-      : fields.map(entry => {
+      ? shown
+      : shown.map(entry => {
           const placement = fieldPlacementOf(entry)
           const field = form.fields.find(candidate => candidate.id === placement.field)
           return field?.type === 'richText' && placement.presentation === undefined ? {...placement, presentation: 'quiet' as const} : entry
         })
+  if (split !== null && entries.length === 0) return null
   return <RecordFields fields={entries} columns={section.columns} layout={section.layout} presentation={section.presentation} />
+}
+
+/** The secondary area of a section card: the section's tag fields, none for a section without. */
+function SectionTags({section}: {section: RecordFieldsSection}) {
+  const form = useRecordFormContext()
+  if (form === null || section.layout === 'chips') return null
+  const {tags} = splitTagEntries(form.fields, section.fields)
+  return <RecordTagsArea fields={form.fields} tags={tags} />
+}
+
+/** The rows of the property column; its tag fields stand in the card's secondary area. */
+function PropertyFields({fields}: {fields: readonly FieldEntry[]}) {
+  const form = useRecordFormContext()
+  const rows = form === null ? fields : splitTagEntries(form.fields, fields).rows
+  return <RecordFields fields={rows} layout="property" className="px-2 pt-1.5 pb-2.5" />
+}
+
+function PropertyTags({fields}: {fields: readonly FieldEntry[]}) {
+  const form = useRecordFormContext()
+  if (form === null) return null
+  return <RecordTagsArea fields={form.fields} tags={splitTagEntries(form.fields, fields).tags} />
 }
 
 function SectionView({section, linkComponent}: {section: RecordSection; linkComponent: ActionLinkComponent | undefined}) {
@@ -820,7 +846,7 @@ function SectionView({section, linkComponent}: {section: RecordSection; linkComp
   }
   if (section.fields !== undefined) {
     return (
-      <SectionFrame section={section} width={width} linkComponent={linkComponent}>
+      <SectionFrame section={section} width={width} linkComponent={linkComponent} secondary={<SectionTags section={section as RecordFieldsSection} />}>
         <SectionFields section={section as RecordFieldsSection} fields={section.fields} />
         {section.content}
       </SectionFrame>
@@ -844,10 +870,12 @@ interface SectionFrameProps {
   section: RecordSection
   width: string
   linkComponent: ActionLinkComponent | undefined
+  /** The secondary area at the foot of the card. */
+  secondary?: ReactNode
   children: ReactNode
 }
 
-function SectionFrame({section, width, linkComponent, children}: SectionFrameProps) {
+function SectionFrame({section, width, linkComponent, secondary, children}: SectionFrameProps) {
   const headingId = useId()
   const shown: Action[] = visibleActions(section.actions)
   const buttons = shown.slice(0, MAX_SECTION_ACTIONS)
@@ -874,6 +902,7 @@ function SectionFrame({section, width, linkComponent, children}: SectionFramePro
         <div data-slot="record-section-body" className={cn(SECTION_CARD_BODY, 'flex min-w-0 flex-1 flex-col gap-4')}>
           {children}
         </div>
+        {secondary}
       </div>
     </section>
   )
