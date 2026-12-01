@@ -98,7 +98,7 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
       dependencyFilters,
       rows: allRows,
       locale,
-      labels: {overdue: l.chipOverdue, noDate: l.chipNoDate, yes: operatorLabels.true, no: operatorLabels.false, presets: {...presetLabels}},
+      labels: {overdue: l.chipOverdue, noDate: l.chipNoDate, done: l.chipDone, yes: operatorLabels.true, no: operatorLabels.false, presets: {...presetLabels}},
       countedIds: given === undefined ? undefined : Object.keys(given),
       referenceLabel: id => referenceLabel(fieldId, id),
     })

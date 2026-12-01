@@ -34,6 +34,12 @@ export interface FilterChipModel {
   pressure?: Pressure
   /** The condition that keeps exactly the rows of this chip. */
   condition: FilterCondition
+  /**
+   * The chip is a switch that states its condition by its state (the switch of a field with `role: 'done'`): on shows
+   * the rows of `condition` as well, so it is on while the field carries no `is false`; off is the condition `is
+   * false`, which the switch itself expresses, so no chip repeats it.
+   */
+  inverted?: boolean
 }
 
 export interface FilterChipSet {
@@ -65,6 +71,8 @@ export interface FilterChipLabels {
   /** Labels of the chips of a yes/no field that names none of its own. */
   yes: string
   no: string
+  /** Label of the switch of a field with `role: 'done'` that names none of its own (`labels.true`). */
+  done?: string
   /** Labels of the date presets by id. */
   presets: Record<string, string>
 }
@@ -163,6 +171,14 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
     case 'boolean': {
       const allowed = allowedFilterValues(field)
       const values = (['true', 'false'] as const).filter(value => allowed === null || allowed.has(value))
+      if (fieldRoleOf(field) === 'done' && filterPresentationOf(field) === 'toggle' && values.includes('true') && values.includes('false')) {
+        // "Done": off hides the finished rows (`is false`), on shows them.
+        set = {
+          kind: 'either',
+          chips: [{key: 'true', label: field.labels?.true ?? context.labels.done ?? field.label, inverted: true, condition: {field: field.id, operator: 'is', values: ['true']}}],
+        }
+        break
+      }
       if (filterPresentationOf(field) === 'toggle' || values.length === 1) {
         // One chip for the first value the field offers: "true" is named by the field, "false" by its label for it.
         set = {
@@ -275,9 +291,25 @@ export function isChipBlocked(set: FilterChipSet, chip: FilterChipModel, filters
   return members !== undefined && members.values.length >= set.max
 }
 
+/** The condition `is false` on the field: what the switch of a done field states while it is off. */
+function isHidingDone(condition: FilterCondition, fieldId: string): boolean {
+  return condition.field === fieldId && condition.operator === 'is' && condition.values.length === 1 && condition.values[0] === 'false'
+}
+
+/**
+ * Whether a control of the set already expresses the condition, so a row of conditions need not repeat it: a pressed
+ * chip stands for its own condition; the switch of a done field also stands for `is false`, which is its off state.
+ */
+export function expressesCondition(set: FilterChipSet, condition: FilterCondition, filters: FilterCondition[], me?: string): boolean {
+  const inverted = set.chips.find(chip => chip.inverted === true)
+  if (inverted !== undefined) return isHidingDone(condition, inverted.condition.field)
+  return set.chips.some(chip => isChipActive(set, chip, filters, me))
+}
+
 /** Whether the state carries the filter of the chip. */
 export function isChipActive(set: FilterChipSet, chip: FilterChipModel, filters: FilterCondition[], me?: string): boolean {
   const fieldId = chip.condition.field
+  if (chip.inverted === true) return !filters.some(condition => isHidingDone(condition, fieldId))
   if (set.kind === 'either') return filters.some(condition => sameCondition(condition, chip.condition))
   if (set.kind === 'one') {
     const state = readDateChips(set, filters.filter(condition => condition.field === fieldId))
@@ -310,6 +342,7 @@ function switchedConditions(set: FilterChipSet, chip: FilterChipModel, filters: 
   if (set.kind === 'either') {
     // The chips exclude each other: a chip switched on takes the place of the other.
     const others = own.filter(condition => condition.operator !== 'is')
+    if (chip.inverted === true) return isChipActive(set, chip, filters, me) ? [...others, {field: chip.condition.field, operator: 'is', values: ['false']}] : others
     return isChipActive(set, chip, filters, me) ? others : [...withoutPresence(others), chip.condition]
   }
   const value = memberValue(filters, chip, me)
@@ -343,7 +376,8 @@ export function toggleChip(set: FilterChipSet, chip: FilterChipModel, {filters, 
   const fieldId = chip.condition.field
   const before = filters.filter(condition => condition.field === fieldId)
   let next = switchedConditions(set, chip, filters, me)
-  if (next.length === 0) {
+  // A switch that is turned on leaves no condition on purpose: the view's `is false` is what it takes off.
+  if (next.length === 0 && chip.inverted !== true) {
     const ofView = viewFilters.filter(condition => condition.field === fieldId)
     if (ofView.length > 0 && !isSameFilterSet(ofView, before)) next = ofView
   }

@@ -464,8 +464,9 @@ function WideToolbar({
   if (hiddenUnits.length > 0 && unitsKey(hiddenUnits) !== unitsKey(heldUnits)) setHeldUnits(hiddenUnits)
   const moreUnits = hiddenUnits.length > 0 ? hiddenUnits : moreOpen ? heldUnits : []
 
-  // The conditions of the pinned controls that stand here are left out of the secondary area.
-  useReportShownFilterFields(visible === null ? pinned : units.filter((_, index) => visible.includes(index)).flatMap(unit => unit.fields))
+  // The conditions of the pinned controls are left out of the secondary area: those in the row show them, and the count
+  // on "More filters" stands for those of the controls inside it.
+  useReportShownFilterFields(pinned)
   useLayoutEffect(() => onHiddenFilters(hidden.length), [onHiddenFilters, hidden.length])
 
   const shown = visibleActions(actions)

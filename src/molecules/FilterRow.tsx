@@ -31,7 +31,7 @@ import {useLabels, useUiLocale} from '../i18n/context'
 import {CHIP_FORM, CHIP_REMOVE} from '../internal/chip-form'
 import {isTagField} from '../internal/record-tags'
 import {FilterEditor} from '../internal/collection/FilterEditor'
-import {filterChipSet, isChipActive} from '../internal/collection/filter-chips'
+import {expressesCondition, filterChipSet} from '../internal/collection/filter-chips'
 import {descriptionText, filterDescriber, filterWriter} from '../internal/collection/filters'
 import {useConditionsInToolbar, useShownFilterFields} from '../internal/collection/shown-filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, defaultFilterRowLabels, fillLabel, type FilterRowLabels} from '../internal/collection/labels'
@@ -101,10 +101,10 @@ export function useFilterRowContent<Row>({labels, inToolbar = false}: FilterRowO
     const set = filterChipSet(field, {
       rows: collection.allRows,
       locale,
-      labels: {overdue: menuLabels.chipOverdue, noDate: menuLabels.chipNoDate, yes: operatorLabels.true, no: operatorLabels.false, presets: {...presetLabels}},
+      labels: {overdue: menuLabels.chipOverdue, noDate: menuLabels.chipNoDate, done: menuLabels.chipDone, yes: operatorLabels.true, no: operatorLabels.false, presets: {...presetLabels}},
       referenceLabel: id => collection.referenceLabel(condition.field, id),
     })
-    return set === null || set.chips.some(chip => isChipActive(set, chip, state.filters, collection.currentUser?.id))
+    return set === null || expressesCondition(set, condition, state.filters, collection.currentUser?.id)
   }
 
   const describe = filterDescriber({

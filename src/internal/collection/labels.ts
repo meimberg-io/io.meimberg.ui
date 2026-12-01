@@ -93,6 +93,8 @@ export interface FilterMenuLabels {
   chipOverdue: string
   /** The chip of a date filter for the rows without a date. */
   chipNoDate: string
+  /** The switch of a field with `role: 'done'`: on it shows the finished rows. */
+  chipDone: string
   /** Heading of the conditions the active view always applies (`baseFilters`); `{view}` is the label of the view. */
   ofView: string
   /** Hint below the values of a filter that takes a limited number of them; `{count}` is that number. */
@@ -125,6 +127,7 @@ export const defaultFilterMenuLabels: FilterMenuLabels = {
   chipCountOne: '{count} row',
   chipOverdue: 'Overdue',
   chipNoDate: 'No date',
+  chipDone: 'Done',
   ofView: 'Always in "{view}"',
   maxValues: 'At most {count}',
   all: 'All',

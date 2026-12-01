@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from 'vitest'
 import type {FilterCondition} from '../../lib/collection'
 import {defineFields, type FieldDefinition} from '../../lib/fields'
-import {filterChipSet, filterOptionsOf, isChipActive, toggleChip, type FilterChipContext, type FilterChipModel} from './filter-chips'
+import {expressesCondition, filterChipSet, filterOptionsOf, isChipActive, toggleChip, type FilterChipContext, type FilterChipModel} from './filter-chips'
 import {filterWriter} from './filters'
 
 interface Task {
@@ -450,5 +450,44 @@ describe('the chips of a dependent choice (R-04)', () => {
       'n2',
       's1',
     ])
+  })
+})
+
+describe('the switch of a field with role done', () => {
+  const done = field({id: 'done', label: 'Done', type: 'boolean', role: 'done'})
+  const withLabel = {...context, labels: {...context.labels, done: 'Finished'}}
+
+  it('is one inverted chip, named by the labels of the language', () => {
+    const set = filterChipSet(done, withLabel)!
+    expect(set.chips.map(chip => [chip.label, chip.inverted])).toEqual([['Finished', true]])
+  })
+
+  it('is off while the field carries "is false" and on without it', () => {
+    const set = filterChipSet(done, withLabel)!
+    const chip = set.chips[0]!
+    expect(isChipActive(set, chip, [{field: 'done', operator: 'is', values: ['false']}])).toBe(false)
+    expect(isChipActive(set, chip, [])).toBe(true)
+  })
+
+  it('writes no condition when it is switched on, and "is false" when it is switched off, whatever the view sets', () => {
+    const set = filterChipSet(done, withLabel)!
+    const chip = set.chips[0]!
+    const off = writable(done, [{field: 'done', operator: 'is', values: ['false']}])
+    toggleChip(set, chip, {filters: off.state.filters, viewFilters: off.state.filters}, filterWriter(off))
+    expect(off.state.filters).toEqual([])
+    const on = writable(done)
+    toggleChip(set, chip, {filters: [], viewFilters: [{field: 'done', operator: 'is', values: ['false']}]}, filterWriter(on))
+    expect(on.state.filters).toEqual([{field: 'done', operator: 'is', values: ['false']}])
+  })
+
+  it('expresses "is false" and nothing else', () => {
+    const set = filterChipSet(done, withLabel)!
+    expect(expressesCondition(set, {field: 'done', operator: 'is', values: ['false']}, [])).toBe(true)
+    expect(expressesCondition(set, {field: 'done', operator: 'is', values: ['true']}, [])).toBe(false)
+  })
+
+  it('is no switch of its own for a field without the role', () => {
+    const plain = field({id: 'done', label: 'Done', type: 'boolean'})
+    expect(filterChipSet(plain, context)!.chips[0]!.inverted).toBeUndefined()
   })
 })

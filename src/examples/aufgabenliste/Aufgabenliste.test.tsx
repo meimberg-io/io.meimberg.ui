@@ -67,14 +67,17 @@ describe('Aufgabenliste', () => {
     expect(header).toHaveTextContent(`${open.filter(task => dueWithin(task, -1)).length} überfällig`)
   })
 
-  it('reads a condition no control shows as a sentence, in the secondary area of the filter card', () => {
+  it('keeps the secondary area closed while every condition is expressed by a control of the row', async () => {
+    const user = userEvent.setup()
     render(<Aufgabenliste />)
-    const secondary = document.querySelector('[data-slot="toolbar"] [data-slot="card-secondary"]')!
-    expect(secondary).toHaveAttribute('data-state', 'open')
-    expect(within(secondary as HTMLElement).getByRole('group', {name: 'Aktive Filter'})).toHaveTextContent('Erledigt ist Nein')
-    // The switch "Nur aktuell" is pressed by the view, so its condition is no sentence of its own.
+    const secondary = document.querySelector<HTMLElement>('[data-slot="toolbar"] [data-slot="card-secondary"]')!
+    // "Done is false" is the off state of the switch "Erledigte", "Nur aktuell" is pressed, the date is pressed chips.
+    expect(secondary).toHaveAttribute('data-state', 'closed')
     expect(within(toolbar().getByRole('group', {name: 'Umfang'})).getByRole('button', {name: /^Nur aktuell/})).toHaveAttribute('aria-pressed', 'true')
-    expect(secondary).not.toHaveTextContent('Nur aktuell')
+    // A condition no control expresses reads as a sentence in the secondary area.
+    await user.click(viewTab('Warten'))
+    expect(secondary).toHaveAttribute('data-state', 'open')
+    expect(within(secondary).getByRole('group', {name: 'Aktive Filter'})).toHaveTextContent('Wartet ist Ja')
   })
 
   it('has the views with their numbers at the left and the grouping at the right, above the filter card', async () => {
@@ -197,18 +200,17 @@ describe('Aufgabenliste', () => {
     expect(listEntries()).toHaveLength(open.filter(task => dueWithin(task, 0)).length)
   })
 
-  it('shows the finished tasks through the toggle "Erledigt" and returns to the open ones of the view', async () => {
+  it('shows the finished tasks through the switch "Erledigte": off is "done is false", on is no condition', async () => {
     const user = userEvent.setup()
     render(<Aufgabenliste />)
-    const toggle = () => within(toolbar().getByRole('group', {name: 'Erledigt'})).getByRole('button', {name: /^Erledigt, /})
+    const toggle = () => within(toolbar().getByRole('group', {name: 'Umfang'})).getByRole('button', {name: /^Erledigte/})
     expect(toggle()).toHaveAttribute('aria-pressed', 'false')
-    // The open tasks of the view are a condition the toggle does not show: the filter row names it.
-    expect(document.querySelector('[data-slot="filter-row"]')).toHaveTextContent('Erledigt ist Nein')
+    expect(document.querySelector('[data-slot="filter-row"]')).toBeNull()
 
     await user.click(toggle())
     expect(toggle()).toHaveAttribute('aria-pressed', 'true')
-    expect(listEntries().length).toBeGreaterThan(0)
-    for (const entry of listEntries()) expect(within(entry).getByRole('checkbox')).toBeChecked()
+    expect(listEntries()).toHaveLength(current.length + tasks.filter(task => task.done && !task.waiting && dueWithin(task, 4)).length)
+    expect(listEntries().some(entry => within(entry).getByRole('checkbox').getAttribute('aria-checked') === 'true' || (within(entry).getByRole('checkbox') as HTMLInputElement).checked)).toBe(true)
 
     await user.click(toggle())
     expect(toggle()).toHaveAttribute('aria-pressed', 'false')
@@ -256,7 +258,7 @@ describe('Aufgabenliste', () => {
     expect(within(groups[0]!).getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)).toEqual(['Kontext', 'Bucket', 'Tags'])
     expect(within(groups[1]!).getAllByRole('button').map(button => button.getAttribute('title'))).toEqual(PRIORITY_OPTIONS.map(option => option.label))
     expect(within(groups[2]!).getByRole('group', {name: 'Termin'})).toBeInTheDocument()
-    expect(within(groups[3]!).getAllByRole('button').map(button => button.querySelector('[data-slot="label"]')?.textContent)).toEqual(['Erledigt', 'Nur aktuell'])
+    expect(within(groups[3]!).getAllByRole('button').map(button => button.querySelector('[data-slot="label"]')?.textContent)).toEqual(['Erledigte', 'Nur aktuell'])
   })
 
   it('stands the priority as four chips with the dot and the number, the word as tooltip and name', () => {

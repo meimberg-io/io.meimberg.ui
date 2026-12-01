@@ -1,6 +1,24 @@
 import {describe, expect, it} from 'vitest'
 import {visibleInRows, visibleItems} from './overflow'
 
+describe('visibleItems with the units of a list page toolbar', () => {
+  // The measured widths of the four groups of the task list in the browser: choices, priority, due date, scope; the
+  // 16 px between groups; "More filters" with its count at 137 px; a row of 1118 px less its padding, the filter
+  // menu, the display button, the magnifier and the three 12 px gaps between them.
+  const units = [264, 227, 306, 202]
+  const room = (row: number) => row - 24 - (91 + 28 + 28) - 3 * 12
+
+  it('moves only what does not fit: the next group would need more than what is left', () => {
+    const input = {widths: units, gap: 16, moreWidth: 137}
+    expect(visibleItems({...input, available: room(1118)})).toEqual([0, 1])
+    // 911 px minus the two groups and the more control leave 251 px, the due group needs 322.
+    expect(room(1118) - (137 + 16 + 264 + 16 + 227)).toBe(251)
+    expect(visibleItems({...input, available: room(1118) + 71})).toEqual([0, 1, 2])
+    expect(visibleItems({...input, available: room(1278)})).toEqual([0, 1, 2, 3])
+    expect(visibleItems({...input, available: room(678)})).toEqual([0])
+  })
+})
+
 describe('visibleItems', () => {
   const widths = [100, 100, 100, 100]
 
