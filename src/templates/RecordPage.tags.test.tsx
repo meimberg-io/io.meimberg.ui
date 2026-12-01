@@ -101,4 +101,15 @@ describe('RecordPage: the tags of a section in the secondary area of its card', 
     expect(secondary.querySelectorAll('[data-slot="tag"]')).toHaveLength(2)
     expect(slot('record-fields', aside)!.querySelector('[data-slot="tag"]')).toBeNull()
   })
+
+  it('leaves the secondary area closed while no tag field stands: a field with visibleWhen that does not hold shows nothing', () => {
+    const hidden = fields.map(field => (field.id === 'tags' ? {...field, visibleWhen: () => false} : field))
+    function Hidden() {
+      const form = useRecordForm<Ticket, Values>({fields: hidden, record: ticket, recordKey: ticket.id, save: {mode: 'explicit', submit: () => ({ok: true})}})
+      return <RecordPage form={form} title={ticket.title} titleField="title" sections={[{id: 'details', title: 'Details', fields: ['note', 'tags']}]} />
+    }
+    render(<Hidden />)
+    expect(slot('card-secondary')).toBeNull()
+    expect(document.querySelector('[data-slot="record-tags-field"]')).toBeNull()
+  })
 })

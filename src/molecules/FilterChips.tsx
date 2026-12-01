@@ -19,6 +19,8 @@
 // level, the word as the tooltip and the accessible name (E-12). Where the chips wrap (`wrap`: a sheet, the menu of
 // further filters) they keep their words. The chips of a due date (`role: 'due'`) show no number.
 //
+// A yes/no switch is tinted neutral while it is on; a priority and a due date take the tint of their pressure.
+//
 // A chip can show the number of rows behind it. The rows are counted without
 // the filter on the chip's own field, so the chips beside a pressed one keep
 // their numbers. In client mode the collection counts when it is asked to
@@ -102,7 +104,7 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
       countedIds: given === undefined ? undefined : Object.keys(given),
       referenceLabel: id => referenceLabel(fieldId, id),
     })
-  }, [field, filters, dependencyFilters, allRows, locale, l.chipOverdue, l.chipNoDate, operatorLabels.true, operatorLabels.false, presetLabels, given, referenceLabel, fieldId])
+  }, [field, filters, dependencyFilters, allRows, locale, l.chipOverdue, l.chipNoDate, l.chipDone, operatorLabels.true, operatorLabels.false, presetLabels, given, referenceLabel, fieldId])
 
   const matchesOnly = field?.filterWhen === 'matches'
   // The chips that keep a row decide under `filterWhen: 'matches'`, also when no number is shown.
@@ -154,6 +156,7 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
           pressure !== undefined && CHIP_ON_PRESSURE[pressure],
           empty && '[&_[data-slot=option-icon]]:opacity-40 [&_[data-slot=pressure-dot]]:opacity-40',
         )}
+        tone={set.kind === 'either' ? 'neutral' : undefined}
         disabled={isChipBlocked(set, chip, filters, me)}
         active={active}
         count={count}

@@ -6,7 +6,9 @@
 // beyond one column is left in the section's rows.
 
 import type {ReactNode} from 'react'
-import {fieldPlacementOf, type FieldEntry, type FieldPlacement} from '../lib/form'
+import {useWatch} from 'react-hook-form'
+import {useRecordFormContext} from '../hooks/form-context'
+import {fieldPlacementOf, isFieldVisible, type FieldEntry, type FieldPlacement} from '../lib/form'
 import type {FieldDefinition} from '../lib/fields'
 import {RecordField} from '../molecules/RecordField'
 import {CardSecondary} from '../ui/card'
@@ -37,12 +39,22 @@ export function splitTagEntries<Row>(fields: readonly FieldDefinition<Row>[], en
   return {rows, tags}
 }
 
-/** The secondary area holding the tag fields; nothing without one. */
+/**
+ * The secondary area holding the tag fields; closed when none of them stands. A field whose `visibleWhen` does not hold
+ * renders nothing, so it leaves nothing but its label behind.
+ */
 export function RecordTagsArea<Row>({fields, tags}: {fields: readonly FieldDefinition<Row>[]; tags: readonly FieldPlacement[]}): ReactNode {
-  if (tags.length === 0) return null
+  const form = useRecordFormContext()
+  const values = useWatch({control: form?.methods.control, disabled: form === null}) as Record<string, unknown> | undefined
+  const current = values ?? (form === null ? {} : (form.methods.getValues() as Record<string, unknown>))
+  const standing = tags.filter(({field: id}) => {
+    const field = fields.find(candidate => candidate.id === id)
+    return field === undefined || isFieldVisible(field, current)
+  })
+  if (standing.length === 0) return null
   return (
     <CardSecondary open>
-      {tags.map(({field: id, ...placement}) => {
+      {standing.map(({field: id, ...placement}) => {
         const field = fields.find(candidate => candidate.id === id)
         return (
           <div key={id} data-slot="record-tags-field" data-field={id} className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">

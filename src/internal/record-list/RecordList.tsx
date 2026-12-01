@@ -621,7 +621,7 @@ function Entry<Row>({
         data-tone={tone}
         data-weight={weightStep(item.row)}
         className={cn(
-          'group relative inline-flex max-w-full items-center gap-1.5 rounded-full border bg-card px-3 py-1 transition-colors hover:line-strong data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
+          'group relative inline-flex max-w-full items-center gap-1.5 rounded-control border bg-card px-3 py-1 transition-colors hover:line-strong data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
           WEIGHT_STEPS[weightStep(item.row)],
           emphasisClass,
           ITEM_FOCUS,

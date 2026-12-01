@@ -78,10 +78,11 @@ import {useListPageContext} from '../hooks/list-page-context'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {DisplayPanel} from '../internal/collection/DisplayPanel'
 import {FilterPanel} from '../internal/collection/FilterPanel'
+import {filterChipSet, isChipActive} from '../internal/collection/filter-chips'
 import {isFilterOffered} from '../internal/collection/filter-when'
 import {filterableFields} from '../internal/collection/filters'
 import {defaultFilterMenuLabels, defaultToolbarLabels, fillLabel, type ToolbarLabels} from '../internal/collection/labels'
-import {useReportConditionsInToolbar, useReportShownFilterFields} from '../internal/collection/shown-filters'
+import {InToolbar, useReportConditionsInToolbar, useReportShownFilterFields} from '../internal/collection/shown-filters'
 import {CHIP_ACTION, CHIP_CHEVRON, CHIP_FORM, CHIP_OFF, CHIP_ON} from '../internal/chip-form'
 import {useOverflow} from '../internal/collection/use-overflow'
 import {NARROW_FORM_CLASS, WIDE_FORM_CLASS, useScreenForm} from '../internal/screen-form'
@@ -369,6 +370,9 @@ function MatchCount({labels}: {labels: ToolbarLabels}) {
 
 const noFrame = () => {}
 
+/** The narrow form shows no pinned control in its row: every condition reads as a chip. */
+const NO_FIELDS: ReadonlySet<string> = new Set()
+
 interface FrameProps {
   /** Receives the frame, whose width decides the form. */
   frameRef: (frame: HTMLDivElement | null) => void
@@ -415,6 +419,7 @@ function WideToolbar({
       return
     }
     setAsked(false)
+    toggleButton?.focus()
   }
   const searchField = searchOpen ? (
     <div
@@ -483,94 +488,96 @@ function WideToolbar({
 
   return (
     <Card ref={setCard} data-slot="toolbar" data-density={density} className={cn(FRAME_CLASS, frameTint, className)}>
-      <div ref={setFrame} data-slot="toolbar-row" className={cn(ROW_CLASS, FRAME_DENSITY[density])}>
-        {pinned.length > 0 && (
-          <div
-            role="group"
-            aria-label={l.filters}
-            data-slot="filters"
-            data-overflow-list
-            // Grouped, the gap is wider than inside a group: its middle holds the hairline.
-            className={cn('flex min-w-0 items-center', grouped ? 'gap-x-4' : GROUP_GAP)}
-          >
-            {units.map((unit, index) =>
-              visible === null || visible.includes(index) ? (
-                <span
-                  key={unit.key}
-                  data-overflow-item={index}
-                  data-overflow-whole={unit.label !== undefined || undefined}
-                  className="group/unit relative inline-flex shrink-0 items-center"
+      <InToolbar>
+        <div ref={setFrame} data-slot="toolbar-row" className={cn(ROW_CLASS, FRAME_DENSITY[density])}>
+          {pinned.length > 0 && (
+            <div
+              role="group"
+              aria-label={l.filters}
+              data-slot="filters"
+              data-overflow-list
+              // Grouped, the gap is wider than inside a group: its middle holds the hairline.
+              className={cn('flex min-w-0 items-center', grouped ? 'gap-x-4' : GROUP_GAP)}
+            >
+              {units.map((unit, index) =>
+                visible === null || visible.includes(index) ? (
+                  <span
+                    key={unit.key}
+                    data-overflow-item={index}
+                    data-overflow-whole={unit.label !== undefined || undefined}
+                    className="group/unit relative inline-flex shrink-0 items-center"
+                  >
+                    {separatesFrom(units, index) && (
+                      <span
+                        aria-hidden
+                        data-slot="quick-filter-separator"
+                        // In the middle of the gap before the unit, outside the flow.
+                        className="absolute top-1/2 -left-2 h-5.5 w-px -translate-x-1/2 -translate-y-1/2 bg-border"
+                      />
+                    )}
+                    <QuickFilterUnitView unit={unit} presentation={presentation} />
+                  </span>
+                ) : null,
+              )}
+              {moreUnits.length > 0 && (
+                <MoreFilters units={moreUnits} label={l.moreFilters} presentation={presentation} open={moreOpen} onOpenChange={setMoreOpen} />
+              )}
+            </div>
+          )}
+          <div data-slot="filter-menu" className={FIRST_ROW_CLASS}>
+            <FilterMenu />
+          </div>
+          <div data-slot="display" className={FIRST_ROW_CLASS}>
+            <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
+          </div>
+          {(search || showCount || shown.length > 0 || aside !== undefined) && (
+            <div data-slot="end" className={cn(FIRST_ROW_CLASS, 'ml-auto', density === 'compact' ? 'gap-2' : 'gap-3')}>
+              {showCount && <MatchCount labels={l} />}
+              {search && (
+                <IconButton
+                  ref={setToggleButton}
+                  variant="outline"
+                  size="xs"
+                  data-slot="search-toggle"
+                  aria-label={l.search}
+                  title={l.search}
+                  aria-expanded={searchOpen}
+                  pressed={searchOpen}
+                  aria-pressed={undefined}
+                  // While the field is open the press keeps the focus in it, so that the click does not close the field and open it again.
+                  onMouseDown={event => searchOpen && event.preventDefault()}
+                  onClick={toggleSearch}
                 >
-                  {separatesFrom(units, index) && (
-                    <span
-                      aria-hidden
-                      data-slot="quick-filter-separator"
-                      // In the middle of the gap before the unit, outside the flow.
-                      className="absolute top-1/2 -left-2 h-5.5 w-px -translate-x-1/2 -translate-y-1/2 bg-border"
-                    />
-                  )}
-                  <QuickFilterUnitView unit={unit} presentation={presentation} />
-                </span>
-              ) : null,
-            )}
-            {moreUnits.length > 0 && (
-              <MoreFilters units={moreUnits} label={l.moreFilters} presentation={presentation} open={moreOpen} onOpenChange={setMoreOpen} />
-            )}
-          </div>
-        )}
-        <div data-slot="filter-menu" className={FIRST_ROW_CLASS}>
-          <FilterMenu />
+                  <Search aria-hidden />
+                </IconButton>
+              )}
+              {shown.length > 0 && (
+                <div role="group" aria-label={l.actions} data-slot="actions" className="flex items-center gap-2">
+                  {direct.map(action => (
+                    <ActionButton key={action.id} action={action} size="xs" variant="ghost" iconOnly={fit.iconOnly || undefined} linkComponent={linkComponent} />
+                  ))}
+                  <ActionMenu actions={rest} size="xs" linkComponent={linkComponent} />
+                </div>
+              )}
+              {aside !== undefined && (
+                // The side panel opens beside the content; the toggle keeps its name and says whether it is open.
+                <IconButton size="xs" variant="ghost" data-slot="aside-toggle" aria-label={aside.title} title={aside.title} pressed={aside.open} onClick={() => aside.setOpen(!aside.open)}>
+                  <PanelRight aria-hidden />
+                </IconButton>
+              )}
+            </div>
+          )}
         </div>
-        <div data-slot="display" className={FIRST_ROW_CLASS}>
-          <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
-        </div>
-        {(search || showCount || shown.length > 0 || aside !== undefined) && (
-          <div data-slot="end" className={cn(FIRST_ROW_CLASS, 'ml-auto', density === 'compact' ? 'gap-2' : 'gap-3')}>
-            {showCount && <MatchCount labels={l} />}
-            {search && (
-              <IconButton
-                ref={setToggleButton}
-                variant="outline"
-                size="xs"
-                data-slot="search-toggle"
-                aria-label={l.search}
-                title={l.search}
-                aria-expanded={searchOpen}
-                pressed={searchOpen}
-                aria-pressed={undefined}
-                // While the field is open the press keeps the focus in it, so that the click does not close the field and open it again.
-                onMouseDown={event => searchOpen && event.preventDefault()}
-                onClick={toggleSearch}
-              >
-                <Search aria-hidden />
-              </IconButton>
-            )}
-            {shown.length > 0 && (
-              <div role="group" aria-label={l.actions} data-slot="actions" className="flex items-center gap-2">
-                {direct.map(action => (
-                  <ActionButton key={action.id} action={action} size="xs" variant="ghost" iconOnly={fit.iconOnly || undefined} linkComponent={linkComponent} />
-                ))}
-                <ActionMenu actions={rest} size="xs" linkComponent={linkComponent} />
-              </div>
-            )}
-            {aside !== undefined && (
-              // The side panel opens beside the content; the toggle keeps its name and says whether it is open.
-              <IconButton size="xs" variant="ghost" data-slot="aside-toggle" aria-label={aside.title} title={aside.title} pressed={aside.open} onClick={() => aside.setOpen(!aside.open)}>
-                <PanelRight aria-hidden />
-              </IconButton>
-            )}
-          </div>
-        )}
-      </div>
-      <ConditionsArea end={searchField} />
+        <ConditionsArea end={searchField} shown={new Set(pinned)} />
+      </InToolbar>
     </Card>
   )
 }
 
 /** The secondary area of the toolbar's card: the set conditions at the left, the open search at the right edge. */
-function ConditionsArea({end}: {end?: ReactNode}) {
+function ConditionsArea({end, shown}: {end?: ReactNode; shown: ReadonlySet<string>}) {
   useReportConditionsInToolbar()
-  const {content, region, density} = useFilterRowContent({inToolbar: true})
+  const {content, region, density} = useFilterRowContent({inToolbar: true, shown})
   return (
     <CardSecondary end={end}>
       {content !== null && (
@@ -622,12 +629,34 @@ interface MoreFiltersProps {
   onOpenChange: (open: boolean) => void
 }
 
+/** Whether the pinned control of a field is on: it carries a condition, or a chip of it is pressed. */
+function isControlOn<Row>(collection: Collection<Row>, fieldId: string, locale: string): boolean {
+  const field = collection.fields.find(candidate => candidate.id === fieldId)
+  if (field === undefined) return false
+  const {filters} = collection.state
+  const set = filterChipSet(field, {
+    filters,
+    dependencyFilters: [...collection.baseFilters, ...filters],
+    rows: collection.allRows,
+    locale,
+    labels: {overdue: '', noDate: '', yes: '', no: '', presets: {}},
+    referenceLabel: id => collection.referenceLabel(fieldId, id),
+  })
+  const carries = filters.some(condition => condition.field === fieldId)
+  if (set === null) return carries
+  const pressed = set.chips.some(chip => isChipActive(set, chip, filters, collection.currentUser?.id))
+  // The switch of a done field states "is false" by being off; every other chip field is on with any condition of its own.
+  return set.chips.some(chip => chip.inverted === true) ? pressed : pressed || carries
+}
+
 /** The menu at the end of the quick filters: the ones without room in the row, each in its form. */
 function MoreFilters({units, label, presentation, open, onOpenChange}: MoreFiltersProps) {
   const collection = useCollectionContext()
   const filterLabels = useLabels('filterMenu', defaultFilterMenuLabels)
-  const fields = units.flatMap(unit => unit.fields)
-  const active = collection.state.filters.filter(condition => fields.includes(condition.field)).length
+  const locale = useUiLocale()
+  // How many of the controls inside are on: a pill with a value, a pressed switch or chip. A switch that is off, such
+  // as "Done" while the view hides the finished rows, is not on.
+  const active = units.flatMap(unit => unit.fields).filter(fieldId => isControlOn(collection, fieldId, locale)).length
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
@@ -744,7 +773,7 @@ function NarrowToolbar({
         </Sheet>
         <ActionMenu actions={actions ?? []} size="xs" linkComponent={linkComponent} />
       </div>
-      <ConditionsArea />
+      <ConditionsArea shown={NO_FIELDS} />
     </Card>
   )
 }

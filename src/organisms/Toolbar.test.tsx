@@ -4,7 +4,8 @@ import {mockLayout, renderZone} from '../internal/collection/test-harness'
 import type {Action} from '../lib/actions'
 import type {CollectionView} from '../lib/collection'
 import {Download, Printer, RefreshCw} from '../particles/icons'
-import {chipServiceRequestFields, chipServiceRequestViews, serviceRequests} from './collection-story-data'
+import {chipServiceRequestFields, chipServiceRequestViews, serviceRequests, StoryCollection} from './collection-story-data'
+import {renderToString} from 'react-dom/server'
 import {Toolbar} from './Toolbar'
 
 const isMobile = vi.hoisted(() => ({value: false}))
@@ -336,9 +337,41 @@ describe('Toolbar', () => {
       expect(secondary.querySelector('[data-slot="filter-chip"]')).toBeNull()
       const tags = [...secondary.querySelectorAll<HTMLElement>('[data-slot="tag"]')]
       expect(tags.map(tag => [tag.textContent, tag.dataset.tint])).toEqual([['Hardware', 'sky'], ['Software', 'olive']])
+      // The pill of the field names no value, it counts them.
+      const pill = within(container.querySelector<HTMLElement>('[data-slot="filters"]')!).getByRole('button', {name: /^Tags/})
+      expect(pill).toHaveTextContent('Tags2')
+      expect(pill).not.toHaveTextContent('Hardware')
       await user.click(within(secondary).getByRole('button', {name: 'Remove Hardware'}))
       expect(collection().state.filters).toEqual([{field: 'tags', operator: 'in', values: ['software']}])
       expect([...secondary.querySelectorAll('[data-slot="tag"]')].map(tag => tag.textContent)).toEqual(['Software'])
+    })
+
+    it('renders the first time without a chip for a condition a control of the row expresses, in a closed area', () => {
+      // The server renders both forms; the wide one is the one a desktop shows. Nothing arrives by an effect.
+      const html = renderToString(
+        <StoryCollection initialView="open" initialState={{filters: [{field: 'status', operator: 'in', values: ['new']}]}}>
+          <Toolbar />
+        </StoryCollection>,
+      )
+      const host = document.createElement('div')
+      host.innerHTML = html
+      const wide = host.querySelector<HTMLElement>('[data-slot="toolbar"][class*="max-md:hidden"]')!
+      expect(wide.querySelector('[data-slot="filter-chip"]')).toBeNull()
+      expect(wide.querySelector('[data-slot="card-secondary"]')).toHaveAttribute('data-state', 'closed')
+    })
+
+    it('counts on "More filters" the controls inside that are on, not the raw conditions', () => {
+      const restore = mockLayout({containerWidth: 270, itemWidth: 100})
+      try {
+        // Hidden: the owner pill. Without a value it is off; with one it is on.
+        const {unmount} = renderZone(<Toolbar />, {initialView: 'open'})
+        expect(screen.getByRole('button', {name: 'More filters'})).toHaveAttribute('data-active', 'false')
+        unmount()
+        renderZone(<Toolbar />, {initialView: 'open', initialState: {filters: [{field: 'status', operator: 'in', values: ['new']}, {field: 'owner', operator: 'in', values: ['p-03']}]}})
+        expect(screen.getByRole('button', {name: 'More filters, 1 active'})).toBeInTheDocument()
+      } finally {
+        restore()
+      }
     })
 
     it('clears every condition with "Clear all"', async () => {
@@ -440,6 +473,15 @@ describe('Toolbar', () => {
       await user.clear(screen.getByRole('textbox', {name: 'Search…'}))
       await user.tab({shift: true})
       await waitFor(() => expect(screen.queryByRole('search')).not.toBeInTheDocument())
+    })
+
+    it('returns the focus to the magnifier when the magnifier closes an empty field', async () => {
+      const {user} = renderZone(<Toolbar />)
+      const magnifier = screen.getByRole('button', {name: 'Search'})
+      await user.click(magnifier)
+      await user.click(magnifier)
+      expect(screen.queryByRole('search')).not.toBeInTheDocument()
+      expect(magnifier).toHaveFocus()
     })
 
     it('closes by the magnifier while the field is empty, and only focuses the field while it has a value', async () => {

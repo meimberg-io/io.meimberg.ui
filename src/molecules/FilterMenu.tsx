@@ -40,7 +40,9 @@ import {filterDescriber, lockingField, referencesInRows} from '../internal/colle
 import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from '../internal/collection/labels'
 import {OptionMark} from '../internal/collection/option-mark'
 import {CHIP_ACTION, CHIP_CHEVRON, CHIP_CHOICE, CHIP_FORM, CHIP_OFF, CHIP_ON, CHIP_WELL, CHIP_WELL_TILE} from '../internal/chip-form'
+import {useInToolbar} from '../internal/collection/shown-filters'
 import {expressesConditions, quickFilterOf} from '../internal/collection/quick-filter'
+import {isTagField} from '../internal/record-tags'
 import {contextMarkOf, roleLeadingOf, type ContextMark} from '../internal/role-value'
 import {cn} from '../lib/cn'
 import {defaultFilterOperatorLabels} from '../lib/collection'
@@ -141,6 +143,7 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
   const presetLabels = useLabels('dateRangePicker', defaultDatePresetLabels)
   const locale = useUiLocale()
   const [open, setOpen] = useState(false)
+  const inToolbar = useInToolbar()
 
   const field = collection.fields.find(candidate => candidate.id === fieldId)
   const quick = field === undefined ? null : quickFilterOf(field)
@@ -149,6 +152,8 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
   const conditions = collection.state.filters.filter(condition => condition.field === fieldId)
   const waitsFor = lockingField(field, collection.fields, [...collection.baseFilters, ...collection.state.filters])
   const editable = expressesConditions(quick, conditions)
+  // In a toolbar the chosen tags stand in the secondary area of its card; the trigger only counts them.
+  const tagCount = inToolbar && editable && isTagField(field) ? conditions.reduce((sum, condition) => sum + condition.values.length, 0) : 0
   const describe = filterDescriber({
     collectionId: collection.id,
     fields: collection.fields,
@@ -160,7 +165,8 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
   })
 
   let summary: string | null = null
-  if (conditions.length > 1) summary = fillLabel(l.conditions, {count: conditions.length})
+  if (tagCount > 0) summary = null
+  else if (conditions.length > 1) summary = fillLabel(l.conditions, {count: conditions.length})
   else if (conditions.length === 1) {
     const description = describe(conditions[0])
     if (description !== null) {
@@ -200,6 +206,12 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
           </>
         )}
       </span>
+      {tagCount > 0 && (
+        <>
+          <Count form="flush" tone="inherit" value={tagCount} aria-hidden />
+          <span className="sr-only">, {fillLabel(l.activeCount, {count: tagCount})}</span>
+        </>
+      )}
       <ChevronDown aria-hidden className={CHIP_CHEVRON} />
     </>
   )

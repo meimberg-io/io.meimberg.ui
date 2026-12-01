@@ -334,7 +334,7 @@ export function DesktopTable<Row extends object>({model, props, format, onSumWid
   const rowCountForAria = items.length + 1 + (hasFooter ? 1 : 0)
 
   return (
-    <div className={cn('relative overflow-hidden rounded-card border bg-card', className)} {...dataAttributes(props)} data-slot="data-table">
+    <div className={cn('surface-card relative overflow-hidden', className)} {...dataAttributes(props)} data-slot="data-table">
       {/* Outside the scroll area, so it stays under the header row while the rows scroll. */}
       <LoadingLine active={loading && showRows} className="top-row-head" />
       <span ref={sumProbeRef} aria-hidden data-slot="sum-probe" className="pointer-events-none invisible absolute top-0 left-0 font-medium whitespace-nowrap tabular-nums" />

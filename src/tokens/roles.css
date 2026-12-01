@@ -11,6 +11,8 @@
  *              edge-tinted) · surface-secondary (the area at the bottom of a
  *              card) · surface-control (the ground and edge of a chip or
  *              trigger) · surface-sunken · surface-raised
+ *              · surface-hero · surface-hero-tinted (the head of a dialog,
+ *              plain or with a glow in the colour of `tint-*`)
  *              · surface-overlay · scrim · surface-count (the surface of a
  *              `Count`)
  *   States     state-hover · state-active · state-selected · state-tinted
@@ -60,6 +62,7 @@
   --role-count-line: 20%;
   --role-card-edge: 12%;
   --role-secondary-fill: 3%;
+  --role-hero-tint: 12%;
 
   /* Rounding: a control, and a card or bar */
   --role-radius-control: calc(var(--radius) - 2px);
@@ -137,6 +140,16 @@
   background-color: var(--card);
   border: 1px solid var(--border);
   box-shadow: var(--elev-floating);
+}
+
+/* The head of a dialog: a vertical step from the sunken ground to the card. */
+@utility surface-hero { background: linear-gradient(180deg, var(--surface-2) 0%, var(--card) 100%); }
+
+/* The same head with a glow in the colour of `tint-*` (or `--role-c`) in its top right corner. */
+@utility surface-hero-tinted {
+  background:
+    radial-gradient(600px 200px at 100% 0%, color-mix(in srgb, var(--role-c) var(--role-hero-tint), transparent), transparent 70%),
+    linear-gradient(180deg, var(--surface-2) 0%, var(--card) 100%);
 }
 
 /* Menus, popovers, dialogs. */

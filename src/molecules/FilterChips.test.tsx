@@ -141,6 +141,9 @@ describe('FilterChips', () => {
       await user.click(toggle)
       expect(collection().state.filters).toEqual([{field: 'billable', operator: 'is', values: ['true']}])
       expect(toggle).toHaveAttribute('aria-pressed', 'true')
+      // A switch is tinted neutral while it is on.
+      expect(toggle).toHaveClass('state-tinted', 'tint-neutral')
+      expect(toggle).not.toHaveClass('tint-primary')
       await user.click(toggle)
       expect(collection().state.filters).toEqual([])
     })

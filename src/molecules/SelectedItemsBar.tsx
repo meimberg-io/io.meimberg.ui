@@ -53,7 +53,7 @@ export function SelectedItemsBar({
 }: SelectedItemsBarProps) {
   const l = useLabels('selectedItemsBar', defaultLabels, labels)
   return (
-    <div className={cn('flex flex-wrap items-center gap-2 rounded-card border border-border bg-card px-3 py-2', className)}>
+    <div className={cn('flex flex-wrap items-center gap-2 surface-card px-3 py-2', className)}>
       <span className="caption text-muted-foreground">{label ?? l.selected}</span>
       {children}
       <Button type="button" variant="ghost" icon={CloseIcon} className="ml-auto" onClick={onClearAll}>

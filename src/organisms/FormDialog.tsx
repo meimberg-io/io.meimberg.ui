@@ -33,7 +33,7 @@
 // If a form doesn't fit this pattern, extend this component rather than
 // bending the form.
 
-import {useId, useLayoutEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode} from 'react'
+import {useId, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode} from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import type {FieldValues} from 'react-hook-form'
 import {Check, Info, Loader2, Plus, X} from '../particles/icons'
@@ -373,11 +373,8 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
   const isMobile = useIsMobile()
   const mobileSheet = isMobile && !disableMobileSheet
 
-  const heroStyle = heroTint
-    ? {
-        background: `radial-gradient(600px 200px at 100% 0%, color-mix(in srgb, ${heroTint} 12%, transparent), transparent 70%), linear-gradient(180deg, var(--surface-2) 0%, var(--card) 100%)`,
-      }
-    : {background: 'linear-gradient(180deg, var(--surface-2) 0%, var(--card) 100%)'}
+  // The tint is the colour of the role `surface-hero-tinted`; its strength lives in `roles.css`.
+  const heroStyle = heroTint ? ({'--role-c': heroTint} as CSSProperties) : undefined
 
   const closeButton = (
     <button
@@ -482,7 +479,7 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
              hits `max-height`; without it all three flex children would
              shrink and the hero (overflow-hidden) would clip its content. */}
           <div
-            className="px-6 pt-6 pb-5 relative overflow-hidden border-b border-border shrink-0"
+            className={cn('px-6 pt-6 pb-5 relative overflow-hidden border-b border-border shrink-0', heroTint ? 'surface-hero-tinted' : 'surface-hero')}
             style={heroStyle}
           >
             <div className="flex items-start justify-between gap-4 mb-4">

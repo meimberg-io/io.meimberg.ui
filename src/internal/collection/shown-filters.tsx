@@ -65,3 +65,15 @@ export function useReportConditionsInToolbar(): void {
     return () => report(-1)
   }, [report])
 }
+
+const InToolbarContext = createContext(false)
+
+/** Marks what renders inside a toolbar's card, synchronously, so the first render of the server and the client agree. */
+export function InToolbar({children}: {children: ReactNode}) {
+  return <InToolbarContext.Provider value>{children}</InToolbarContext.Provider>
+}
+
+/** Whether the caller renders inside a toolbar, whose secondary area shows the chosen tags. */
+export function useInToolbar(): boolean {
+  return useContext(InToolbarContext)
+}

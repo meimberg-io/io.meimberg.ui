@@ -12,8 +12,8 @@
 // A condition on a field whose pinned control stands visible in the toolbar is
 // not repeated: the pill shows it, and so do chips as long as one of them is
 // pressed. A condition the chips cannot show, such as a period of its own on a
-// field with date chips, stays in the row; so does a condition whose quick
-// filter has moved into "More filters".
+// field with date chips, stays in the row. A quick filter that has moved into
+// "More filters" counts as shown too: the count on that menu stands for it.
 //
 // Resting state: with nothing left to show the row renders nothing. The gaps
 // follow the density of the collection's state.
@@ -72,17 +72,23 @@ export interface FilterRowOptions {
    * its own field, gets no chip. Default false.
    */
   inToolbar?: boolean
+  /**
+   * The fields whose pinned control stands in the toolbar, when the caller knows them while it renders; the toolbar
+   * does, so the server and the first render of the client agree. Default: what a toolbar reported to the collection.
+   */
+  shown?: ReadonlySet<string>
 }
 
 /** The content of the filter row. The toolbar takes it for its secondary area; `FilterRow` stands it on its own. */
-export function useFilterRowContent<Row>({labels, inToolbar = false}: FilterRowOptions = {}): FilterRowContent {
+export function useFilterRowContent<Row>({labels, inToolbar = false, shown}: FilterRowOptions = {}): FilterRowContent {
   const collection = useCollectionContext<Row>()
   const l = useLabels('filterRow', defaultFilterRowLabels, labels)
   const operatorLabels = useLabels('filterOperators', defaultFilterOperatorLabels)
   const presetLabels = useLabels('dateRangePicker', defaultDatePresetLabels)
   const menuLabels = useLabels('filterMenu', defaultFilterMenuLabels)
   const locale = useUiLocale()
-  const shownFields = useShownFilterFields()
+  const reportedFields = useShownFilterFields()
+  const shownFields = shown ?? reportedFields
   const {state, baseState, fields} = collection
   const writer = filterWriter(collection)
   const density = state.density
