@@ -76,8 +76,9 @@ describe('the chip family of a record’s head row', () => {
       expect(chip).toHaveClass('h-7', 'rounded-control', 'caption', 'font-medium')
       expect(chip).not.toHaveClass('h-8')
     }
-    // The place that adds a tag is a dashed tag, the one round shape of the system.
-    expect(row.querySelector('[data-slot="tag-add"]')).toHaveClass('rounded-full', 'border-dashed')
+    // The place that adds a tag is the dashed chip that adds a value, at the height of the chips beside it.
+    const add = within(row).getByRole('button', {name: /^Tags/})
+    expect(add).toHaveClass('h-7', 'border-dashed')
     // The values of a field with `input: 'tags'` are tags, the one round and smaller form.
     const tags = [...row.querySelectorAll<HTMLElement>('[data-slot="tag"]')]
     expect(tags).toHaveLength(2)
@@ -120,12 +121,13 @@ describe('the chip family of a record’s head row', () => {
     await user.click(within(row).getByRole('button', {name: 'Call entfernen'}))
     expect(values().tags).toEqual(['mail'])
 
-    // The chip that adds opens the tag input in its popover; the row itself holds no input of field height.
-    expect(within(row).queryByRole('combobox')).toBeNull()
+    // The chip that adds opens the picker of tags in its popover; the row itself holds no input of field height.
+    expect(within(row).queryByRole('textbox')).toBeNull()
     await user.click(within(row).getByRole('button', {name: 'Tags: Mail'}))
     const popover = await screen.findByRole('dialog', {name: 'Tags'})
-    await user.type(within(popover).getByRole('combobox', {name: 'Tags'}), 'Visit{Enter}')
-    await user.keyboard('{Escape}')
+    await user.type(within(popover).getByRole('textbox'), 'Visit{Enter}')
+    // Leaving the popover keeps the choice; Escape would drop it.
+    await user.click(document.body)
     await waitFor(() => expect(values().tags).toEqual(['mail', 'visit']))
     expect(within(row).getByText('Visit').closest('[data-slot="tag"]')).not.toBeNull()
   })

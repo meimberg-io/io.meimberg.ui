@@ -14,6 +14,7 @@ import type {
   RichTextFieldLabels,
   SaveBarLabels,
   TagInputLabels,
+  TagPickerLabels,
 } from '../../lib/record-components'
 
 export interface RecordsMessages {
@@ -30,4 +31,5 @@ export interface RecordsMessages {
   richTextField: RichTextFieldLabels
   saveBar: SaveBarLabels
   tagInput: TagInputLabels
+  tagPicker: TagPickerLabels
 }

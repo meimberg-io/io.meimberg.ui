@@ -14,6 +14,7 @@ import {recordRows} from '../recordRows'
 import {richTextField} from '../richTextField'
 import {saveBar} from '../saveBar'
 import {tagInput} from '../tagInput'
+import {tagPicker} from '../tagPicker'
 
 export const recordsMessages: RecordsMessages = {
   detailPanel,
@@ -29,4 +30,5 @@ export const recordsMessages: RecordsMessages = {
   richTextField,
   saveBar,
   tagInput,
+  tagPicker,
 }

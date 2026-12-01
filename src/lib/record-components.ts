@@ -1100,3 +1100,5 @@ export interface UrlDetail {
   openId: string | null
   onOpenIdChange: (id: string | null) => void
 }
+
+export type {TagPickerLabels} from '../molecules/TagPicker'

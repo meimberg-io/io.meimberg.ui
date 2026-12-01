@@ -62,6 +62,7 @@ export type {RichTextFieldLabels, RichTextFieldProps} from '../organisms/RichTex
 export {FileField} from '../molecules/FileField'
 export type {FileFieldLabels, FileFieldProps} from '../molecules/FileField'
 export * from '../molecules/TagInput'
+export * from '../molecules/TagPicker'
 export {RecordField, RecordFieldScope} from '../molecules/RecordField'
 export type {RecordFieldEdits, RecordFieldLabels, RecordFieldProps, RecordFieldScopeProps} from '../molecules/RecordField'
 export * from '../organisms/RecordFields'

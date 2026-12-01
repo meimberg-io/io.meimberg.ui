@@ -468,10 +468,12 @@ interface SelectFieldProps<Row> extends FieldBase<Row> {
   filterAs?: FieldFilterPresentation
   /**
    * `multiSelect`: lets the user add a value that is not among the options, e.g. a new tag. Receives the typed
-   * text and returns the option it stands for; the editor shows that option until `options` hold it. `null` or a
+   * text and the group the user chose for it (`createIn`) and returns the option it stands for; the editor shows that option until `options` hold it. `null` or a
    * rejection means it could not be created: the editor says so and keeps the text.
    */
-  create?: (label: string) => FieldOption | null | Promise<FieldOption | null>
+  create?: (label: string, group?: string) => FieldOption | null | Promise<FieldOption | null>
+  /** `multiSelect` with `create`: the groups among `groups` a new value may join, the first by default. Default: every group. */
+  createIn?: readonly string[]
   /**
    * How a form edits the value. `multiSelect`: `list` opens the options with a check box each, `tags` is a text
    * input with suggestions that adds a tag per value; default `tags` with `create`, `list` without. `select`:

@@ -46,7 +46,7 @@ import {cn} from '../../lib/cn'
 import {fieldRoleOf, isNumericField} from '../../lib/fields'
 import {groupItems} from '../../atoms/internal/itemList'
 import {isTagField} from '../record-tags'
-import {Tag} from '../../atoms/Tag'
+import {TagPicker} from '../../molecules/TagPicker'
 import {ListGroup} from '../../atoms/internal/ListGroup'
 import {formatNumber} from '../../lib/format'
 import type {
@@ -404,8 +404,6 @@ interface ValueEntry {
   leading?: ReactNode
   /** Id of the entry's group among the list's `groups`. */
   group?: string
-  /** How the entry reads in place of its label, e.g. a tag in its form. */
-  content?: ReactNode
 }
 
 interface ValueRowsProps {
@@ -478,7 +476,7 @@ function ValueRows({name, entries, groups, allLeading, values, single, allLabel,
                   {entry.leading}
                 </span>
               )}
-              <span className="flex min-w-0 flex-1 truncate">{entry.content ?? entry.label}</span>
+              <span className="min-w-0 flex-1 truncate">{entry.label}</span>
               {entry.value !== ALL_VALUE && countOf(entry.value)}
               <Check aria-hidden strokeWidth={3} className={cn('size-3 shrink-0 text-primary-text', !checked && 'invisible')} />
             </button>
@@ -497,7 +495,7 @@ function ValueRows({name, entries, groups, allLeading, values, single, allLabel,
           <label key={entry.value} className={cn(CHECK_ROW, disabled && 'cursor-not-allowed text-muted-foreground hover:bg-transparent')}>
             <Checkbox checked={checked} disabled={disabled} onCheckedChange={() => onToggle(entry.value)} />
             {entry.leading}
-            <span className="flex min-w-0 flex-1 truncate">{entry.content ?? entry.label}</span>
+            <span className="min-w-0 flex-1 truncate">{entry.label}</span>
             {countOf(entry.value)}
           </label>
         )
@@ -556,16 +554,15 @@ function OptionChecklist<Row>({field, values, labels, ...rest}: ChecklistProps &
   const found = needle === '' ? options : options.filter(option => option.label.toLowerCase().includes(needle))
   const counts = useValueCounts(field.id, options.map(option => option.value))
   // A value of a field with a role leads with its mark: a context's tile, a priority's dot.
-  // A tag reads as a tag, in the tint of its vocabulary, as everywhere else; any other value leads with its mark.
-  const tags = isTagField(field)
+  // A value of a field with a role leads with its mark: a context's tile, a priority's dot.
   const entries = found.map(option => ({
     value: option.value,
     label: option.label,
     group: option.group,
-    ...(tags
-      ? {content: <Tag label={option.label} tint={option.tint} className="min-w-0 shrink" />}
-      : {leading: roleLeadingOf(field, option, 22) ?? <OptionMark icon={option.icon} tone={option.tone} tint={option.tint} />}),
+    leading: roleLeadingOf(field, option, 22) ?? <OptionMark icon={option.icon} tone={option.tone} tint={option.tint} />,
   }))
+  // Tags are chosen in the one picker of tags, in a filter as in a form.
+  if (isTagField(field)) return <TagPicker options={options} groups={field.groups} value={values} onToggle={rest.onToggle} full={rest.full} />
   const rows = <ValueRows name={field.label} entries={entries} groups={field.groups} allLeading={allContextsLeading(field)} values={values} counts={counts} labels={labels} {...rest} />
   if (!searchable) return rows
   return (
