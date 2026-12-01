@@ -52,6 +52,8 @@ export interface FieldOption {
   initials?: string
   /** On a field with `role: 'context'`: the context's logo, drawn on the tile instead of tint and initials. */
   imageUrl?: string
+  /** Id of the group among the field's `groups` the option is listed in, e.g. the vocabulary of a tag. */
+  group?: string
 }
 
 /**
@@ -446,6 +448,12 @@ export interface DateTimeFieldDefinition<Row> extends FieldBase<Row> {
 
 interface SelectFieldProps<Row> extends FieldBase<Row> {
   options: FieldOption[]
+  /**
+   * Lists the options in groups, in this order, each under its head with its icon, wherever they are listed: the
+   * input of a form and the values of a filter. An option names its group in `group`; options of no listed group
+   * stand first, without a head. A search keeps the groups and hides those without a hit.
+   */
+  groups?: readonly FieldReferenceGroup[]
   /**
    * The options while the fields this one depends on (`dependsOn`) hold `context`, e.g. the lists of one area.
    * In a form `context` holds each such field's value by its id, in a filter the values its conditions select

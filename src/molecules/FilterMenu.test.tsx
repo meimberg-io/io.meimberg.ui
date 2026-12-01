@@ -678,6 +678,33 @@ describe('FilterControl as a quick filter', () => {
       : field,
   )
 
+  it('lists the options in their groups, each under its head, and searches them from nine on', async () => {
+    const grouped = serviceRequestFields.map(field =>
+      field.id === 'team' && field.type === 'select'
+        ? {
+            ...field,
+            groups: [
+              {id: 'front', label: 'Front'},
+              {id: 'back', label: 'Back'},
+            ],
+            options: [
+              ...field.options.map((option, index) => ({...option, group: index < 2 ? 'back' : 'front'})),
+              ...Array.from({length: 5}, (_, index) => ({value: `extra-${index}`, label: `Extra ${index}`})),
+            ],
+          }
+        : field,
+    )
+    const {user} = renderZone(<FilterControl field="team" />, {fields: grouped, views: []})
+    await user.click(screen.getByRole('button', {name: 'Team'}))
+    const dialog = await screen.findByRole('dialog', {name: 'Team'})
+    const heads = within(dialog).getAllByRole('group').filter(group => group.dataset.slot === 'list-group')
+    expect(heads.map(group => group.dataset.group)).toEqual(['front', 'back'])
+    expect(within(heads[1]!).getAllByRole('checkbox')).toHaveLength(2)
+    await user.type(within(dialog).getByRole('textbox'), 'infra')
+    expect(within(dialog).getAllByRole('checkbox')).toHaveLength(1)
+    expect(within(dialog).getAllByRole('group').filter(group => group.dataset.slot === 'list-group').map(group => group.dataset.group)).toEqual(['back'])
+  })
+
   it('opens a field that takes one value as a menu with "All", an icon per option and a check mark at the chosen one', async () => {
     const {user, collection} = renderZone(<FilterControl field="team" />, {fields: oneTeam, views: []})
     const trigger = screen.getByRole('button', {name: 'Team'})

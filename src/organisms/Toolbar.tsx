@@ -677,13 +677,15 @@ function MoreFilters({units, label, presentation, open, onOpenChange}: MoreFilte
           className={cn(CHIP_FORM, CHIP_ACTION, active > 0 ? CHIP_ON : CHIP_OFF)}
         >
           {label}
-          {active > 0 && (
+          {/* A count in a control is its flush compartment at the end: nothing follows it, not even the chevron. */}
+          {active > 0 ? (
             <>
               <Count form="flush" tone="inherit" value={active} aria-hidden />
               <span className="sr-only">, {fillLabel(filterLabels.activeCount, {count: active})}</span>
             </>
+          ) : (
+            <ChevronDown aria-hidden className={CHIP_CHEVRON} />
           )}
-          <ChevronDown aria-hidden className={CHIP_CHEVRON} />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={label} className="flex w-80 flex-col items-start gap-3 p-3">

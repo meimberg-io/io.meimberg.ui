@@ -93,15 +93,15 @@
 @utility tint-pressure-2 { --role-c: var(--pressure-2); --role-text: var(--pressure-2-text); --role-on: var(--background); }
 @utility tint-pressure-3 { --role-c: var(--pressure-3); --role-text: var(--pressure-3-text); --role-on: var(--background); }
 @utility tint-pressure-4 { --role-c: var(--pressure-4); --role-text: var(--pressure-4-text); --role-on: var(--background); }
-@utility tint-context-teal { --role-c: var(--context-teal); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
-@utility tint-context-sky { --role-c: var(--context-sky); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
-@utility tint-context-indigo { --role-c: var(--context-indigo); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
-@utility tint-context-violet { --role-c: var(--context-violet); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
-@utility tint-context-plum { --role-c: var(--context-plum); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
-@utility tint-context-green { --role-c: var(--context-green); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
-@utility tint-context-slate { --role-c: var(--context-slate); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
-@utility tint-context-olive { --role-c: var(--context-olive); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
-@utility tint-context-sand { --role-c: var(--context-sand); --role-text: var(--foreground); --role-on: hsl(0 0% 100%); }
+@utility tint-context-teal { --role-c: var(--context-teal); --role-text: color-mix(in oklab, var(--context-teal) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
+@utility tint-context-sky { --role-c: var(--context-sky); --role-text: color-mix(in oklab, var(--context-sky) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
+@utility tint-context-indigo { --role-c: var(--context-indigo); --role-text: color-mix(in oklab, var(--context-indigo) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
+@utility tint-context-violet { --role-c: var(--context-violet); --role-text: color-mix(in oklab, var(--context-violet) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
+@utility tint-context-plum { --role-c: var(--context-plum); --role-text: color-mix(in oklab, var(--context-plum) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
+@utility tint-context-green { --role-c: var(--context-green); --role-text: color-mix(in oklab, var(--context-green) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
+@utility tint-context-slate { --role-c: var(--context-slate); --role-text: color-mix(in oklab, var(--context-slate) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
+@utility tint-context-olive { --role-c: var(--context-olive); --role-text: color-mix(in oklab, var(--context-olive) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
+@utility tint-context-sand { --role-c: var(--context-sand); --role-text: color-mix(in oklab, var(--context-sand) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
 
 /* ---- Surfaces ------------------------------------------------------------- */
 

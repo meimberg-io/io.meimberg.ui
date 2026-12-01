@@ -24,6 +24,7 @@ import {cn} from '../lib/cn'
 import {CHIP_EDITABLE, CHIP_FORM} from '../internal/chip-form'
 import {FIELD_INVALID_CLASS} from './internal/fieldInvalid'
 import {filterItems, findEnabled, groupItems} from './internal/itemList'
+import {ListGroup} from './internal/ListGroup'
 import type {IconComponent} from '../lib/variants'
 import {DEFAULT_LOAD_DELAY, DEFAULT_PAGE_SIZE, useAsyncItems, type AsyncItemsLoader} from './internal/useAsyncItems'
 
@@ -426,21 +427,10 @@ export function Combobox<T extends ComboboxItem>({
                   </div>
                 ))
                 if (run.group === null) return <Fragment key="">{options}</Fragment>
-                const headId = `${listId}-group-${run.group.id}`
-                const GroupIcon = run.group.icon
                 return (
-                  <div key={run.group.id} role="group" aria-labelledby={headId} data-slot="combobox-group">
-                    <div
-                      id={headId}
-                      role="presentation"
-                      data-slot="combobox-group-label"
-                      className="caption flex items-center gap-1.5 px-3 pt-2.5 pb-1 font-medium text-muted-foreground [&_svg]:size-3.5"
-                    >
-                      {GroupIcon && <GroupIcon aria-hidden />}
-                      {run.group.label}
-                    </div>
+                  <ListGroup key={run.group.id} group={run.group} className="px-3">
                     {options}
-                  </div>
+                  </ListGroup>
                 )
               })}
             </div>

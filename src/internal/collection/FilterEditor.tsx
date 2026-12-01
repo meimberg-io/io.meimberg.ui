@@ -17,7 +17,7 @@
 // operator and offers no choice of operator; a choice of one starts with
 // "All", which clears the filter.
 
-import {useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
+import {Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
 import {Button} from '../../atoms/Button'
 import {Chip} from '../../atoms/Chip'
 import {CurrencyField} from '../../atoms/CurrencyField'
@@ -44,11 +44,16 @@ import type {FilterCondition, FilterOperator} from '../../lib/collection'
 import {allowedFilterValues, datePresetId, filterDependencyContext, maxFilterValues} from '../../lib/collection-state'
 import {cn} from '../../lib/cn'
 import {fieldRoleOf, isNumericField} from '../../lib/fields'
+import {groupItems} from '../../atoms/internal/itemList'
+import {isTagField} from '../record-tags'
+import {Tag} from '../../atoms/Tag'
+import {ListGroup} from '../../atoms/internal/ListGroup'
 import {formatNumber} from '../../lib/format'
 import type {
   BooleanFieldDefinition,
   FieldDefinition,
   FieldReference,
+  FieldReferenceGroup,
   NumericFieldDefinition,
   ReferenceFieldDefinition,
   SelectFieldDefinition,
@@ -397,12 +402,18 @@ interface ValueEntry {
   value: string
   label: string
   leading?: ReactNode
+  /** Id of the entry's group among the list's `groups`. */
+  group?: string
+  /** How the entry reads in place of its label, e.g. a tag in its form. */
+  content?: ReactNode
 }
 
 interface ValueRowsProps {
   /** Accessible name of the list: the label of the field. */
   name: string
   entries: ValueEntry[]
+  /** The groups of the entries, in this order, each under its head; entries of no listed group stand first. */
+  groups?: readonly FieldReferenceGroup[]
   /** What stands before "All" in a choice of one, e.g. a neutral square where every value leads with a context tile. */
   allLeading?: ReactNode
   values: readonly string[]
@@ -433,7 +444,7 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
 }
 
 /** The values of a choice field or of a reference field, as a choice of one or as check boxes. */
-function ValueRows({name, entries, allLeading, values, single, allLabel, onToggle, onChoose, full, counts, busy, labels}: ValueRowsProps) {
+function ValueRows({name, entries, groups, allLeading, values, single, allLabel, onToggle, onChoose, full, counts, busy, labels}: ValueRowsProps) {
   const locale = useUiLocale()
   const countOf = (value: string) => {
     const count = counts?.[value]
@@ -449,9 +460,7 @@ function ValueRows({name, entries, allLeading, values, single, allLabel, onToggl
   if (single) {
     const chosen = values[0] ?? ALL_VALUE
     const choices: ValueEntry[] = allLabel === undefined ? entries : [{value: ALL_VALUE, label: allLabel, leading: allLeading}, ...entries]
-    return (
-      <div role="menu" aria-label={name} aria-busy={busy || undefined} onKeyDown={moveFocus} className="-mx-1 flex max-h-64 flex-col overflow-y-auto">
-        {choices.map(entry => {
+    const choice = (entry: ValueEntry) => {
           const checked = entry.value === chosen
           return (
             <button
@@ -469,30 +478,48 @@ function ValueRows({name, entries, allLeading, values, single, allLabel, onToggl
                   {entry.leading}
                 </span>
               )}
-              <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+              <span className="flex min-w-0 flex-1 truncate">{entry.content ?? entry.label}</span>
               {entry.value !== ALL_VALUE && countOf(entry.value)}
               <Check aria-hidden strokeWidth={3} className={cn('size-3 shrink-0 text-primary-text', !checked && 'invisible')} />
             </button>
           )
-        })}
+    }
+    return (
+      <div role="menu" aria-label={name} aria-busy={busy || undefined} onKeyDown={moveFocus} className="-mx-1 flex max-h-64 flex-col overflow-y-auto">
+        <GroupedRows entries={choices} groups={groups} render={choice} />
       </div>
     )
   }
-  return (
-    <div role="group" aria-label={name} aria-busy={busy || undefined} className="-mx-1 flex max-h-64 flex-col overflow-y-auto">
-      {entries.map(entry => {
+  const check = (entry: ValueEntry) => {
         const checked = values.includes(entry.value)
         const disabled = full && !checked
         return (
           <label key={entry.value} className={cn(CHECK_ROW, disabled && 'cursor-not-allowed text-muted-foreground hover:bg-transparent')}>
             <Checkbox checked={checked} disabled={disabled} onCheckedChange={() => onToggle(entry.value)} />
             {entry.leading}
-            <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+            <span className="flex min-w-0 flex-1 truncate">{entry.content ?? entry.label}</span>
             {countOf(entry.value)}
           </label>
         )
-      })}
+  }
+  return (
+    <div role="group" aria-label={name} aria-busy={busy || undefined} className="-mx-1 flex max-h-64 flex-col overflow-y-auto">
+      <GroupedRows entries={entries} groups={groups} render={check} />
     </div>
+  )
+}
+
+/** The entries of a list in their groups, each group under its head; without groups the entries as they come. */
+function GroupedRows({entries, groups, render}: {entries: ValueEntry[]; groups: readonly FieldReferenceGroup[] | undefined; render: (entry: ValueEntry) => ReactNode}) {
+  const {runs} = groupItems(entries, groups)
+  return runs.map(run =>
+    run.group === null ? (
+      <Fragment key="">{run.items.map(({item}) => <Fragment key={item.value}>{render(item)}</Fragment>)}</Fragment>
+    ) : (
+      <ListGroup key={run.group.id} group={run.group} className="px-1">
+        {run.items.map(({item}) => <Fragment key={item.value}>{render(item)}</Fragment>)}
+      </ListGroup>
+    ),
   )
 }
 
@@ -518,19 +545,36 @@ function useValueCounts(fieldId: string, values: readonly string[]): Record<stri
  * The options of a choice field. A field with `optionsFor` offers the options for what the filter it depends on
  * selects (R-04); a value that is set and no longer among them stays listed, so it can be cleared.
  */
-function OptionChecklist<Row>({field, values, ...rest}: ChecklistProps & {field: SelectFieldDefinition<Row>}) {
+function OptionChecklist<Row>({field, values, labels, ...rest}: ChecklistProps & {field: SelectFieldDefinition<Row>}) {
   const collection = useCollectionContext<Row>()
+  const [query, setQuery] = useState('')
   const {filters} = collection.state
   const {baseFilters} = collection
   const options = useMemo(() => filterOptionsOf(field, [...baseFilters, ...filters], values), [field, baseFilters, filters, values])
+  const searchable = options.length >= SEARCHABLE_FROM
+  const needle = query.trim().toLowerCase()
+  const found = needle === '' ? options : options.filter(option => option.label.toLowerCase().includes(needle))
   const counts = useValueCounts(field.id, options.map(option => option.value))
   // A value of a field with a role leads with its mark: a context's tile, a priority's dot.
-  const entries = options.map(option => ({
+  // A tag reads as a tag, in the tint of its vocabulary, as everywhere else; any other value leads with its mark.
+  const tags = isTagField(field)
+  const entries = found.map(option => ({
     value: option.value,
     label: option.label,
-    leading: roleLeadingOf(field, option, 22) ?? <OptionMark icon={option.icon} tone={option.tone} tint={option.tint} />,
+    group: option.group,
+    ...(tags
+      ? {content: <Tag label={option.label} tint={option.tint} className="min-w-0 shrink" />}
+      : {leading: roleLeadingOf(field, option, 22) ?? <OptionMark icon={option.icon} tone={option.tone} tint={option.tint} />}),
   }))
-  return <ValueRows name={field.label} entries={entries} allLeading={allContextsLeading(field)} values={values} counts={counts} {...rest} />
+  const rows = <ValueRows name={field.label} entries={entries} groups={field.groups} allLeading={allContextsLeading(field)} values={values} counts={counts} labels={labels} {...rest} />
+  if (!searchable) return rows
+  return (
+    <div className="flex flex-col gap-2">
+      <TextField className={FIELD_CLASS} aria-label={labels.searchValues} placeholder={labels.searchValues} value={query} onChange={event => setQuery(event.target.value)} />
+      {rows}
+      {entries.length === 0 && <p className="body-sm text-muted-foreground">{labels.noValues}</p>}
+    </div>
+  )
 }
 
 /**
@@ -574,7 +618,7 @@ function ReferenceChecklist<Row>({field, values, labels, ...rest}: ChecklistProp
     operatorLabels.me.toLowerCase().includes(needle)
   const entries: ValueEntry[] = [
     ...(offersMe ? [{value: ME_TOKEN, label: operatorLabels.me}] : []),
-    ...items.map(reference => ({value: reference.id, label: reference.label, leading: contextTileOf(field, reference)})),
+    ...items.map(reference => ({value: reference.id, label: reference.label, group: reference.group, leading: contextTileOf(field, reference)})),
   ]
   const counts = useValueCounts(field.id, entries.map(entry => entry.value))
   return (
@@ -582,7 +626,7 @@ function ReferenceChecklist<Row>({field, values, labels, ...rest}: ChecklistProp
       {searchable && (
         <TextField className={FIELD_CLASS} aria-label={labels.searchValues} placeholder={labels.searchValues} value={query} onChange={event => setQuery(event.target.value)} />
       )}
-      <ValueRows name={field.label} entries={entries} allLeading={allContextsLeading(field)} values={values} counts={counts} busy={waiting} labels={labels} {...rest} />
+      <ValueRows name={field.label} entries={entries} groups={field.groups} allLeading={allContextsLeading(field)} values={values} counts={counts} busy={waiting} labels={labels} {...rest} />
       {loaded.status === 'error' ? (
         <div role="alert" className="flex items-center justify-between gap-2 body-sm text-muted-foreground">
           {labels.loadError}

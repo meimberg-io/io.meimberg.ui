@@ -259,7 +259,7 @@ interface OptionItem extends ComboboxItem {
 }
 
 function optionItemOf(option: FieldOption): OptionItem {
-  return {id: option.value, label: option.label, sub: option.description, option}
+  return {id: option.value, label: option.label, sub: option.description, group: option.group, option}
 }
 
 function OptionContent<Row>({option, field, sub = true}: {option: FieldOption; field?: FieldDefinition<Row>; sub?: boolean}) {
@@ -866,6 +866,7 @@ function OptionCombobox<Row>({
       size={chip ? 'xs' : undefined}
       className={className}
       items={options.map(optionItemOf)}
+      groups={field.type === 'select' ? field.groups : undefined}
       value={selectedValue}
       selectedItem={selected === undefined ? null : optionItemOf(selected)}
       searchable
