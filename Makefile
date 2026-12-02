@@ -1,4 +1,4 @@
-.PHONY: help install storybook storybook-build typecheck lint test check-stories check visual visual-update visual-a11y-update changeset release-version
+.PHONY: help install storybook storybook-build typecheck lint test check-stories check visual visual-a11y-update changeset release-version
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-22s\033[0m %s\n", $$1, $$2}'
@@ -39,11 +39,8 @@ VISUAL_DOCKER := docker run --rm --ipc=host -v "$(CURDIR)":/work -w /work
 VISUAL_TEST := npx playwright test -c tests/visual/playwright.config.ts
 
 # VISUAL_ARGS passes extra arguments to Playwright, e.g. VISUAL_ARGS="--shard=1/4".
-visual: storybook-build ## Compare every story with its baseline screenshot and run axe (needs Docker)
+visual: storybook-build ## Run axe on every story and measure the rules of the look in the browser (needs Docker)
 	$(VISUAL_DOCKER) $(PLAYWRIGHT_IMAGE) $(VISUAL_TEST) $(VISUAL_ARGS)
-
-visual-update: storybook-build ## Rewrite the baseline screenshots after an intended change
-	$(VISUAL_DOCKER) $(PLAYWRIGHT_IMAGE) $(VISUAL_TEST) --grep-invert "a11y (light|dark)$$" --update-snapshots
 
 visual-a11y-update: storybook-build ## Rewrite the list of known accessibility findings (it may only shrink; ALLOW_NEW=1 admits new findings)
 	node tests/visual/merge-a11y.mjs --reset

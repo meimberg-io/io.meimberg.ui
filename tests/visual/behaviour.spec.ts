@@ -1,6 +1,7 @@
-// Behaviour that jsdom cannot show: virtualisation against real layout and the
-// keyboard of the table. The stories come from the built Storybook; a story is
-// found by its title and export name, not by a hard-coded id.
+// Behaviour that jsdom cannot show: virtualisation against real layout, the
+// keyboard of the table, and the rules of the look measured in a real browser.
+// The stories come from the built Storybook; a story is found by its title and
+// export name, not by a hard-coded id.
 
 import {readFileSync} from 'node:fs'
 import path from 'node:path'
@@ -655,5 +656,70 @@ test.describe('rows and headers', () => {
     await expect(page.locator('th[data-column="due"]')).toHaveAttribute('aria-sort', 'ascending')
     expect(await label.evaluate(element => element.getBoundingClientRect().width)).toBe(before)
     await expect(page.locator('th[data-column="due"] [data-slot="sort-indicator"]')).toBeVisible()
+  })
+})
+
+// The rules of the look, measured in the browser: each states how a part must stand, not how it stood last time.
+test.describe('rules of the look', () => {
+  const TASKS = '08 Beispiele/Aufgabenliste'
+
+  test('Toolbar: the row is 48 px high and a control stands 10 px from every edge of the card, in the cells of the end too', async ({page}) => {
+    await openStory(page, 'Default', TASKS)
+    const frame = await page.locator('[data-slot="toolbar"]').first().evaluate(card => {
+      const inner = card.getBoundingClientRect()
+      const border = parseFloat(getComputedStyle(card).borderLeftWidth)
+      const row = card.querySelector<HTMLElement>('[data-slot="toolbar-row"]')!.getBoundingClientRect()
+      const first = card.querySelector<HTMLElement>('[data-slot="filters"] button')!.getBoundingClientRect()
+      const cells = Array.from(card.querySelectorAll<HTMLElement>('[data-slot="end"] > *')).flatMap(cell => {
+        const control = cell.querySelector('button')?.getBoundingClientRect()
+        if (control === undefined) return []
+        const box = cell.getBoundingClientRect()
+        const hairline = parseFloat(getComputedStyle(cell).borderLeftWidth)
+        return [{left: Math.round(control.left - box.left - hairline), right: Math.round(box.right - control.right)}]
+      })
+      return {
+        row: Math.round(row.height),
+        left: Math.round(first.left - inner.left - border),
+        top: Math.round(first.top - row.top),
+        bottom: Math.round(row.bottom - first.bottom),
+        cells,
+      }
+    })
+    expect(frame).toMatchObject({row: 48, left: 10, top: 10, bottom: 10})
+    expect(frame.cells.length).toBeGreaterThan(0)
+    for (const cell of frame.cells) expect(cell).toEqual({left: 10, right: 10})
+  })
+
+  test('List: an entry has a title of 13 px in regular weight and a circle of 16 px, and 16 px stand between two groups', async ({page}) => {
+    await openStory(page, 'Default', TASKS)
+    const look = await page.locator('[data-slot="collection-list"]').evaluate(list => {
+      const title = getComputedStyle(list.querySelector('[data-slot="row-title"]')!)
+      const check = list.querySelector('[data-slot="priority-check"]')!.getBoundingClientRect()
+      // Heads and entries in the order of the list: the gap is measured from the entry above a head to its band.
+      const items = Array.from(list.querySelectorAll<HTMLElement>('[data-key]'))
+      const gaps = items.flatMap((item, position) => {
+        if (item.dataset.slot !== 'group-header' || position === 0) return []
+        const above = items[position - 1]!.getBoundingClientRect()
+        const band = item.getBoundingClientRect().top + parseFloat(getComputedStyle(item).borderTopWidth)
+        return [Math.round(band - above.bottom)]
+      })
+      return {size: title.fontSize, weight: title.fontWeight, check: Math.round(check.width), gaps}
+    })
+    expect(look).toMatchObject({size: '13px', weight: '400', check: 16})
+    expect(look.gaps.length).toBeGreaterThan(0)
+    expect(new Set(look.gaps)).toEqual(new Set([16]))
+  })
+
+  test('Dialog: the toolbar of a rich text field stands in one line in a dialog of the default size', async ({page}) => {
+    await openStory(page, 'Default', TASKS)
+    await page.locator('[data-slot="row-title"]').first().click()
+    const dialog = page.getByRole('dialog')
+    // The editor loads on its own after the dialog opens.
+    await expect(dialog.locator('[data-slot="markdown-editor"] button').first()).toBeVisible()
+    const lines = await dialog.locator('[data-slot="markdown-editor"]').evaluateAll(editors =>
+      editors.map(editor => new Set(Array.from(editor.querySelectorAll('button')).slice(0, 17).map(button => Math.round(button.getBoundingClientRect().top))).size),
+    )
+    expect(lines.length).toBeGreaterThan(0)
+    expect(lines.every(count => count === 1)).toBe(true)
   })
 })

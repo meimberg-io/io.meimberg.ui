@@ -1,0 +1,188 @@
+import {mkdirSync, readFileSync, writeFileSync} from 'node:fs'
+import path from 'node:path'
+import {fileURLToPath} from 'node:url'
+import AxeBuilder from '@axe-core/playwright'
+import {expect, test, type Page} from '@playwright/test'
+
+interface StoryEntry {
+  id: string
+  type: string
+  title: string
+  name: string
+}
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const ROOT = path.resolve(HERE, '../..')
+const KNOWN_A11Y_FILE = path.join(HERE, 'a11y-known.json')
+const FOUND_A11Y_DIR = path.join(HERE, 'results-a11y')
+const FIXED_NOW = new Date('2026-06-15T09:00:00+02:00')
+const SCHEMES = ['light', 'dark'] as const
+
+const index = JSON.parse(readFileSync(path.join(ROOT, 'storybook-static/index.json'), 'utf8')) as {
+  entries: Record<string, StoryEntry>
+}
+const stories = Object.values(index.entries).filter(entry => entry.type === 'story')
+
+/**
+ * Key of a story without the layer: `Atoms/Avatar` + `atoms-avatar--sizes`
+ * gives `avatar--sizes`. A component keeps its entry in `a11y-known.json`
+ * when it moves to another layer.
+ */
+function storyKey(story: StoryEntry): string {
+  const component = story.title
+    .split('/')
+    .pop()!
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .toLowerCase()
+  const exportName = story.id.split('--').pop()!
+  return `${component}--${exportName}`
+}
+
+const keys = new Map<string, string>()
+for (const story of stories) {
+  const key = storyKey(story)
+  const clash = keys.get(key)
+  if (clash) throw new Error(`Story key "${key}" is used by ${clash} and ${story.id}`)
+  keys.set(key, story.id)
+}
+
+/** Affected nodes per axe rule. */
+type A11yFindings = Record<string, number>
+
+const knownA11y: Record<string, Partial<Record<(typeof SCHEMES)[number], A11yFindings>>> = JSON.parse(readFileSync(KNOWN_A11Y_FILE, 'utf8'))
+const updateA11y = process.env.A11Y_UPDATE === '1'
+
+// `region` asks for page landmarks; an isolated component has none by design.
+const DISABLED_A11Y_RULES = ['region']
+
+// A story that needs the network would render differently from run to run.
+test.beforeEach(async ({context}) => {
+  await context.route(url => url.hostname !== '127.0.0.1', route => route.abort())
+})
+
+/** `args` sets story args in the notation of the address, e.g. `view:open`. */
+async function openStory(page: Page, story: StoryEntry, scheme: string, args?: string) {
+  await page.clock.setFixedTime(FIXED_NOW)
+  const globals = `theme:${encodeURIComponent(scheme)}`
+  await page.goto(`/iframe.html?id=${story.id}&viewMode=story&globals=${globals}${args ? `&args=${args}` : ''}`)
+  await page.waitForSelector('body.sb-show-main:not(.sb-show-preparing-story)')
+  await expect(page.locator('body.sb-show-errordisplay')).toHaveCount(0)
+  // A play function moves focus and scrolls after the story renders; axe runs once it has.
+  await page.waitForFunction(() => {
+    const phase = (window as unknown as {__STORYBOOK_PREVIEW__?: {currentRender?: {phase?: string}}}).__STORYBOOK_PREVIEW__?.currentRender?.phase
+    return phase === undefined || ['completed', 'finished', 'errored', 'aborted'].includes(phase)
+  })
+  await page.evaluate(() => document.fonts.ready)
+  // Text measured before a web font arrived is measured again once it has: two frames let that render land.
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+  await finiteAnimationsDone(page)
+  await scrollingSettled(page)
+}
+
+/**
+ * Resolves once no element has changed its scroll position for ten frames: focus and a component's own scrolling
+ * may land in either order after a play function, and axe runs where they end.
+ */
+async function scrollingSettled(page: Page, maxMs = 2000) {
+  await page.evaluate(async max => {
+    const positions = () =>
+      Array.from(document.querySelectorAll<HTMLElement>('*'))
+        .filter(element => element.scrollHeight > element.clientHeight || element.scrollWidth > element.clientWidth)
+        .map(element => `${element.scrollTop},${element.scrollLeft}`)
+        .join(';') + `;${window.scrollY}`
+    let expired = false
+    setTimeout(() => {
+      expired = true
+    }, max)
+    let last = positions()
+    let still = 0
+    while (still < 10 && !expired) {
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      const now = positions()
+      still = now === last ? still + 1 : 0
+      last = now
+    }
+  }, maxMs)
+}
+
+/**
+ * Resolves once every finite CSS animation and transition has ended, such as
+ * the fade of a page or the colours of a theme that was just set. axe would
+ * otherwise check a frame in between. Endless animations (a spinner,
+ * a loading line) are left running.
+ */
+async function finiteAnimationsDone(page: Page, maxMs = 3000) {
+  // The page clock is fixed (`Date.now()` does not move), so the limit is one timer, not a comparison of times.
+  await page.evaluate(async max => {
+    const finite = () =>
+      document.getAnimations().filter(animation => animation.playState === 'running' && animation.effect?.getComputedTiming().endTime !== Infinity)
+    let expired = false
+    const limit = new Promise<void>(resolve =>
+      setTimeout(() => {
+        expired = true
+        resolve()
+      }, max),
+    )
+    for (let running = finite(); running.length > 0 && !expired; running = finite()) {
+      await Promise.race([Promise.all(running.map(animation => animation.finished.catch(() => undefined))), limit])
+    }
+  }, maxMs)
+}
+
+/**
+ * Resolves once the DOM has not changed for `quietMs`, so that axe does not
+ * run against a story that is still mounting.
+ */
+async function settle(page: Page, quietMs = 150, maxMs = 3000) {
+  await page.evaluate(
+    ([quiet, max]) =>
+      new Promise<void>(resolve => {
+        let timer = setTimeout(done, quiet)
+        const observer = new MutationObserver(() => {
+          clearTimeout(timer)
+          timer = setTimeout(done, quiet)
+        })
+        const limit = setTimeout(done, max)
+        function done() {
+          observer.disconnect()
+          clearTimeout(timer)
+          clearTimeout(limit)
+          resolve()
+        }
+        observer.observe(document.body, {subtree: true, childList: true, attributes: true, characterData: true})
+      }),
+    [quietMs, maxMs],
+  )
+}
+
+for (const story of stories) {
+  const key = storyKey(story)
+
+  for (const scheme of SCHEMES) {
+    test(`${story.title} › ${story.name} › a11y ${scheme}`, async ({page}) => {
+      await openStory(page, story, scheme)
+      await settle(page)
+      const result = await new AxeBuilder({page}).include('body').disableRules(DISABLED_A11Y_RULES).analyze()
+      const found: A11yFindings = {}
+      for (const violation of result.violations) found[violation.id] = violation.nodes.length
+      if (updateA11y) {
+        // One file per story and scheme: safe with parallel workers and worker
+        // restarts; `merge-a11y.mjs` folds them into a11y-known.json afterwards.
+        mkdirSync(FOUND_A11Y_DIR, {recursive: true})
+        writeFileSync(path.join(FOUND_A11Y_DIR, `${key}.${scheme}.json`), JSON.stringify(found))
+        return
+      }
+      const known = knownA11y[key]?.[scheme] ?? {}
+      const grown = Object.entries(found)
+        .filter(([rule, count]) => count > (known[rule] ?? 0))
+        .map(([rule, count]) => `${rule}: ${count} node(s), listed ${known[rule] ?? 0}`)
+      expect(grown, 'new accessibility violations').toEqual([])
+      const shrunk = Object.entries(known)
+        .filter(([rule, count]) => (found[rule] ?? 0) < count)
+        .map(([rule, count]) => `${rule}: ${found[rule] ?? 0} node(s), listed ${count}`)
+      expect(shrunk, 'a11y-known.json lists more than was found; run make visual-a11y-update').toEqual([])
+    })
+  }
+}

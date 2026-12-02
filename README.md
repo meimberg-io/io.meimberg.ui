@@ -785,7 +785,7 @@ Ein `CommandRecord` hat `id`, `label`, wahlweise `description`, `icon`, `group` 
 
 ## Themes, Maße, Bewegung
 
-**Theme.** Ein Theme ist eine CSS-Datei, die nach `@meimberg/ui/tokens` importiert wird und die Tokens aus `brand.css` unter einer Klasse auf `<html>` setzt; welche Tokens das sind, steht unter „4. Eigene Marke und Produkt-Tokens“. Das neutrale Theme ist die Vorgabe ohne Klasse. `@meimberg/ui/themes/demo` ist ein erfundenes zweites Theme unter `.theme-demo`; es setzt jeden Farb-Token, nutzt halbtransparente Linien und dient als Vorlage. Die Screenshot-Vergleiche rendern Organisms und Templates zusätzlich darin, damit auffällt, wenn eine Komponente einen Token umgeht. Marken-Themes gehören zur jeweiligen Anwendung und nicht in dieses Repository.
+**Theme.** Ein Theme ist eine CSS-Datei, die nach `@meimberg/ui/tokens` importiert wird und die Tokens aus `brand.css` unter einer Klasse auf `<html>` setzt; welche Tokens das sind, steht unter „4. Eigene Marke und Produkt-Tokens“. Das neutrale Theme ist die Vorgabe ohne Klasse. `@meimberg/ui/themes/demo` ist ein erfundenes zweites Theme unter `.theme-demo`; es setzt jeden Farb-Token, nutzt halbtransparente Linien und dient als Vorlage. Marken-Themes gehören zur jeweiligen Anwendung und nicht in dieses Repository.
 
 **Maße.** Es gibt eine Stufe und keine Umschaltung der Dichte. Feld, Zeile, Tabellenkopf und Zelle haben feste Maße auf der Skala der Bedienelemente (28, 32, 36, 40 px); eine ausdrücklich gesetzte `size` bleibt. Der Rahmen einer Liste ist ebenso fest: Ansichtenleiste, Werkzeugleiste, Fuß, Auswahlleiste, Seitenleiste und die Abstände der `ListPage` haben in jeder Liste dieselben Maße.
 
@@ -965,24 +965,23 @@ Ein app-eigener Helper baut darauf auf und ergänzt nur, was die App zusätzlich
 | `--ignore-dirs <liste>` | `__tests__` |
 | `--allowlist <datei>` | keine; JSON `{"files": ["molecules/Foo.tsx"]}`, Pfade relativ zu `--src`. Einträge, die inzwischen eine Story haben oder gelöscht sind, schlagen fehl. |
 
-## Screenshot-Vergleiche und Barrierefreiheit
+## Barrierefreiheit und Gestaltungsregeln im Browser
 
-`make visual` rendert jede Story des gebauten Storybooks in Hell und Dunkel, Organisms und Templates zusätzlich im Demo-Theme, die Beispiele außerdem als ganze Seite in allen vier Themes (`<Schlüssel>--page-light.png`) und auf schmalem Bildschirm. Es vergleicht die Bilder pixelgenau (`threshold: 0`, höchstens 16 abweichende Pixel für die Kantenglättung abgerundeter Ränder, die zwischen Rechnern abweicht) mit den Vergleichsbildern unter `tests/visual/__screenshots__/` und prüft jede Story in Hell und Dunkel mit axe. Der Lauf braucht Docker: Er startet den Playwright-Container, damit lokal und in der CI dieselben Bilder entstehen. Der Abgleich läuft nur lokal und auf Anforderung, nicht in der CI; die CI prüft Typecheck, Lint, Tests und den Build des Starters.
+`make visual` prüft jede Story des gebauten Storybooks in Hell und Dunkel mit axe und misst im echten Browser, was jsdom nicht zeigen kann: Verhalten wie das Fenster einer virtualisierten Tabelle oder die Tastatur, und die Regeln der Gestaltung (`tests/visual/behaviour.spec.ts`, Abschnitt „rules of the look“), etwa die 48 px der Werkzeugleiste mit 10 px Rand um jedes Bedienelement. Eine Regel sagt, wie ein Teil aussehen soll; wer sie ändert, ändert den Test mit. Pixel-Vergleichsbilder gibt es nicht: Sie hielten nur fest, wie es zuletzt aussah. Der Lauf braucht Docker: Er startet den Playwright-Container, damit jeder Rechner mit demselben Browser und denselben Schriften misst. Er läuft nur lokal und auf Anforderung, nicht in der CI; die CI prüft Typecheck, Lint, Tests und den Build des Starters.
 
 | Befehl | Wofür |
 | --- | --- |
-| `make visual` | Vergleichen und mit axe prüfen. Schlägt bei jeder Abweichung fehl; der Bericht liegt danach unter `tests/visual/report/`. |
-| `make visual-update` | Vergleichsbilder nach einer gewollten Änderung neu schreiben. Die geänderten Bilder gehören in denselben Commit wie die Änderung. |
+| `make visual` | Mit axe prüfen und die Regeln messen. Schlägt bei jedem neuen Befund und jeder gebrochenen Regel fehl; der Bericht liegt danach unter `tests/visual/report/`. |
 | `make visual-a11y-update` | Liste der bekannten axe-Befunde in `tests/visual/a11y-known.json` neu schreiben. Schlägt mit Exit-Code 1 und einer Liste fehl, wenn ein Eintrag neu ist oder eine Zahl gewachsen ist; `make visual-a11y-update ALLOW_NEW=1` nimmt solche Befunde bewusst auf. |
 
 **Regeln:**
 
 - Eine Story hängt nicht am Netz und nicht an der Uhrzeit. Der Lauf sperrt fremde Adressen und hält die Uhr auf einem festen Datum an.
-- Ein Bild heißt nach Komponente und Story, ohne die Ebene. Zieht eine Komponente in eine andere Ebene, bleibt ihr Vergleichsbild gültig.
+- Eine Story heißt in `a11y-known.json` nach Komponente und Story, ohne die Ebene. Zieht eine Komponente in eine andere Ebene, bleibt ihr Eintrag gültig.
 - `a11y-known.json` hält je Story, Farbschema (`light`, `dark`) und axe-Regel die Zahl der betroffenen Knoten: `{"<schlüssel>": {"light": {"<regel>": <anzahl>}, "dark": {…}}}`. Die Liste darf nur kürzer werden: Eine Regel, die nicht aufgeführt ist, oder eine höhere Zahl schlägt fehl („new accessibility violations"). Eine aufgeführte Regel, die verschwunden ist, oder eine niedrigere Zahl schlägt ebenfalls fehl („a11y-known.json lists more than was found"); `make visual-a11y-update` schreibt das Schrumpfen immer.
 - Die axe-Regel `region` ist abgeschaltet: Sie verlangt Seiten-Landmarken, die eine einzelne Komponente nicht hat.
 - Die Version von `@playwright/test` in `package.json` und das Image im `Makefile` müssen übereinstimmen.
-- Farben werden exakt verglichen. Bis zu acht abweichende Pixel je Bild gelten als gleich, weil die Kantenglättung zwischen zwei Läufen desselben Stands einzelne Pixel anders setzt. Ein Test, dessen Browser abstürzt, läuft einmal neu und steht im Bericht als wackelig.
+- Eine Gestaltungsregel, die wir festlegen, wird eine Messung in `behaviour.spec.ts`. Ein Test, dessen Browser abstürzt, läuft einmal neu und steht im Bericht als wackelig.
 
 ## API-Konventionen
 
