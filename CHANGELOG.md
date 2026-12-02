@@ -1,5 +1,21 @@
 # @meimberg/ui
 
+## 6.1.0
+
+### Minor Changes
+
+- 10fa6ad: Ein Filter-Chip schaltet genau sich selbst um. Bisher kehrte ein Feld, dessen letzter Chip ausgeschaltet wurde, zur Bedingung der aktiven Ansicht zurück: In einer Ansicht mit „fällig bis heute“ ließen sich „Überfällig“ und „Heute“ nie beide abwählen, ein Klick auf „Heute“ drückte wieder „Überfällig“ und „Heute“. Jetzt ist, was gedrückt ist, der Filter des Feldes; der letzte Chip lässt das Feld ohne Bedingung. Eine Ansicht, die nicht weiter werden darf, hält ihre Bedingung in `baseFilters`.
+
+  Neu: `filterChipLabels` an einem Datumsfeld benennt einzelne Chips, etwa `{thisWeek: 'Woche'}`. Das Beispiel Aufgabenliste bietet Überfällig, Heute und Woche.
+
+- c5dbb54: Ruhigere Liste und breiterer Dialog:
+
+  - Der Titel eines Eintrags steht in 13 px und normaler Schrift statt größer und halbfett; zwischen den Gruppen einer Liste stehen 16 px Abstand; der Kreis vor einem Eintrag ist 16 statt 20 px groß (`PriorityCheck` kennt dafür die Größe `16`).
+  - Der Dialog der mittleren Größe (`FormDialog`, Vorgabe `md`) ist 680 statt 620 px breit, sodass die Werkzeugleiste eines Rich-Text-Felds in eine Zeile passt.
+  - Ein Feld zeigt sein Symbol überall gleich: Die Gruppierung über der Liste und die Pill seines Filters nutzen dasselbe (der Kontext das Raster, eine Auswahl die Ebenen). Eine Auswahl, deren Optionen Symbole tragen, zeigt es in ihrer Pill auch, solange nichts gewählt ist. In der ruhigen Filterleiste steht das Symbol ohne grauen Grund.
+
+- ffb3b16: Die Ansichten-Tabs und die Gruppierung über einer Liste stehen ohne graue Bahn als Reihe von Tabs auf der Seite; der gewählte Tab ist halbfett und trägt eine Linie in der Primärfarbe an seinem Fuß (neue Rolle `edge-chosen`). Grau auf grauer Seite ging unter.
+
 ## 6.0.0
 
 ### Major Changes
