@@ -78,6 +78,8 @@
 
 .dark {
   --role-secondary-fill: 4%;
+  /* A lighter ground on dark lifts grey numbers below 4.5:1 on the grey band of a group head. */
+  --role-count-fill: 8%;
   --role-scrim: color-mix(in srgb, hsl(0 0% 0%) 75%, transparent);
 }
 

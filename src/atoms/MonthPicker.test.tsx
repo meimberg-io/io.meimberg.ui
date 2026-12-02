@@ -56,6 +56,14 @@ describe('MonthPicker', () => {
     expect(cell('May 2026')).toHaveAttribute('aria-current', 'date')
   })
 
+  it('shows the chosen month of the current month as chosen, not under the mark of today', async () => {
+    const {user} = renderWithUi(<MonthPicker value="2026-05" onChange={() => {}} referenceDate={reference} />)
+    await user.click(trigger())
+    expect(cell('May 2026')).toHaveAttribute('aria-current', 'date')
+    expect(cell('May 2026')).toHaveClass('bg-primary', 'text-primary-foreground')
+    expect(cell('May 2026')).not.toHaveClass('state-active')
+  })
+
   it('renders twelve months in a 4x3 grid', async () => {
     const {user} = renderWithUi(<MonthPicker value={null} onChange={() => {}} referenceDate={reference} />)
     await user.click(trigger())

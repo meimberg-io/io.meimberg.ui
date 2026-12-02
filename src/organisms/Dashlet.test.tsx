@@ -23,6 +23,8 @@ describe('Dashlet', () => {
     expect(dashlet).toHaveTextContent('Tasks of this area')
     expect(dashlet.querySelector('[data-slot="meta-item"]')).toHaveTextContent('Synced 5 min ago')
     expect(dashlet.querySelector('[data-slot="dashlet-body"]')).toHaveTextContent('Rows')
+    // Its head is part of the card, not a banner of the page.
+    expect(screen.queryByRole('banner')).toBeNull()
   })
 
   it('takes actions as data: two quiet buttons, the rest in a menu, "Show all" as a link of its own', async () => {

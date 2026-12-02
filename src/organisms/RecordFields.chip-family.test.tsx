@@ -77,7 +77,7 @@ describe('the chip family of a record’s head row', () => {
       expect(chip).not.toHaveClass('h-8')
     }
     // The place that adds a tag is the dashed chip that adds a value, at the height of the chips beside it.
-    const add = within(row).getByRole('button', {name: /^Tags/})
+    const add = within(row).getByRole('button', {name: /, Tags: /})
     expect(add).toHaveClass('h-7', 'border-dashed')
     // The values of a field with `input: 'tags'` are tags, the one round and smaller form.
     const tags = [...row.querySelectorAll<HTMLElement>('[data-slot="tag"]')]
@@ -123,7 +123,7 @@ describe('the chip family of a record’s head row', () => {
 
     // The chip that adds opens the picker of tags in its popover; the row itself holds no input of field height.
     expect(within(row).queryByRole('textbox')).toBeNull()
-    await user.click(within(row).getByRole('button', {name: 'Tags: Mail'}))
+    await user.click(within(row).getByRole('button', {name: 'Hinzufügen, Tags: Mail'}))
     const popover = await screen.findByRole('dialog', {name: 'Tags'})
     await user.type(within(popover).getByRole('textbox'), 'Visit{Enter}')
     // Leaving the popover keeps the choice; Escape would drop it.

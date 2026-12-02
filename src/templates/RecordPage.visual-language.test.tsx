@@ -231,7 +231,8 @@ describe('RecordPage in the visual language', () => {
       const column = screen.getByRole('complementary', {name: 'Properties'})
       expect(within(column).getByRole('button', {name: 'Remove Offer'})).toBeInTheDocument()
       expect(within(column).getByRole('button', {name: 'Remove Relaunch'})).toBeInTheDocument()
-      const add = within(column).getByRole('button', {name: /^Tags/})
+      // Its name starts with what it shows, so speech input finds it, and goes on with the field and its values.
+      const add = within(column).getByRole('button', {name: /^Add, Tags: /})
       expect(add).toHaveTextContent('Add')
       expect(add).toHaveClass('border-dashed')
       expect(within(column).queryByRole('button', {name: /clear/i})).toBeNull()

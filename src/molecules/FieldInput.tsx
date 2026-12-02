@@ -1505,20 +1505,24 @@ function ChipPopover<Row>(props: ControlProps<Row> & ChipTexts & {adds?: boolean
   // A chosen option leads with its icon or dot, as in the menu of a select.
   const option = field.type === 'select' && !display ? withMissing(field.options, props.created).find(candidate => candidate.value === value) : undefined
   const inTagsArea = useInTagsArea()
+  // The place that adds a value shows the word for adding, or the field while it has none; its name starts with what
+  // it shows, so speech input finds it, and goes on with the field and its values.
+  const addText = asStrings(value).length === 0 ? (placeholder ?? field.label) : props.labels.addValue
+  const addName = addText === name ? chipName : `${addText}, ${chipName}`
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         {adds && inTagsArea && multiSelectInputOf(field) === 'tags' ? (
           // Among nothing but tags the place that adds one is a tag; beside chips it is a chip.
-          <TagAddButton id={id} disabled={disabled} aria-label={chipName} aria-describedby={ariaDescribedBy} aria-invalid={invalid || undefined}>
-            {asStrings(value).length === 0 ? (placeholder ?? field.label) : props.labels.addValue}
+          <TagAddButton id={id} disabled={disabled} aria-label={addName} aria-describedby={ariaDescribedBy} aria-invalid={invalid || undefined}>
+            {addText}
           </TagAddButton>
         ) : (
           <ChipButton
             id={id}
             disabled={disabled}
-            aria-label={chipName}
+            aria-label={adds ? addName : chipName}
             aria-describedby={ariaDescribedBy}
             aria-invalid={invalid || undefined}
             empty={!adds && text === ''}
@@ -1527,7 +1531,7 @@ function ChipPopover<Row>(props: ControlProps<Row> & ChipTexts & {adds?: boolean
             className={adds ? CHIP_ADD : optionTextClass(field, option)}
           >
             {adds ? (
-              <span className="truncate">{asStrings(value).length === 0 ? (placeholder ?? field.label) : props.labels.addValue}</span>
+              <span className="truncate">{addText}</span>
             ) : display ? (
               <span data-slot="chip-display" className="inline-flex min-w-0 items-center gap-1.5 truncate">
                 {props.chipDisplay}

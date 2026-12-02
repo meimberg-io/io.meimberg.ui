@@ -379,7 +379,8 @@ describe('Aufgabenliste', () => {
       expect(within(chips).getByRole('button', {name: /^Priorität/})).toBeInTheDocument()
       expect(within(chips).getByRole('button', {name: 'Wartet'})).toBeInTheDocument()
       // The tags stand as tags beside the dashed chip that adds them, as high as the chips around; the list reads as a chip.
-      const tags = within(chips).getByRole('button', {name: edited.tags.length === 0 ? 'Tags' : /^Tags: /})
+      // Its name starts with what it shows, then the field and its values.
+      const tags = within(chips).getByRole('button', {name: /, Tags(: |$)/})
       expect(tags).toHaveClass('h-7', 'border-dashed')
       const list = LISTS.find(entry => entry.value === edited.list)!.label
       expect(within(chips).getByText(list).closest('[data-slot="field-chip-value"]')).not.toBeNull()

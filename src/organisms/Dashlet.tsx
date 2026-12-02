@@ -146,7 +146,7 @@ export function Dashlet({
       data-slot="dashlet"
       className={cn('flex min-w-0 flex-col overflow-hidden', className)}
     >
-      <header data-slot="dashlet-head" className="flex items-start justify-between gap-x-3 px-5 pt-5 pb-3">
+      <div data-slot="dashlet-head" className="flex items-start justify-between gap-x-3 px-5 pt-5 pb-3">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
             <Heading level={3} as={HEADING_ELEMENT[headingLevel]} id={headingId} className="min-w-0 break-words">
@@ -168,7 +168,7 @@ export function Dashlet({
             {showAll !== undefined && <ActionButton action={showAll} size="sm" linkComponent={linkComponent} />}
           </div>
         )}
-      </header>
+      </div>
       <div data-slot="dashlet-body" className={cn('min-w-0 flex-1', flush ? FLUSH_BODY : 'px-5 pb-5')}>
         {body}
       </div>
