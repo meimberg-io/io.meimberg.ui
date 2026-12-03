@@ -77,31 +77,65 @@ describe('Ticket', () => {
     expect(screen.getByText(`${ticket.customer.label} · ${ticket.project.label}`)).toBeInTheDocument()
   })
 
-  it('stands in eight sections without tabs, beside the property column', () => {
+  it('stands in four areas on one page, the cards in the columns of their areas', () => {
     renderTicket(inWork)
-    const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="record-section"]')).map(element => element.dataset.section)
-    expect(sections).toEqual(['ticket', 'base', 'work', 'figures', 'workflow', 'booking', 'bookings', 'history'])
+    const areas = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="record-area"]'))
+    expect(areas.map(area => [area.dataset.area, area.querySelector('h2')!.textContent])).toEqual([
+      ['content', 'Inhalt'],
+      ['data', 'Ticketdaten'],
+      ['workflow', 'Workflow'],
+      ['log', 'Verlauf'],
+    ])
+    const cards = (area: string) => Array.from(document.querySelectorAll<HTMLElement>(`[data-area="${area}"] [data-slot="record-section"]`)).map(element => element.dataset.section)
+    expect(cards('content')).toEqual(['description'])
+    expect(cards('data')).toEqual(['base', 'work', 'planning', 'billing'])
+    expect(cards('workflow')).toEqual(['bookings', 'workflow', 'booking'])
+    expect(cards('log')).toEqual(['history'])
+    const columns = (area: string) => Array.from(document.querySelectorAll<HTMLElement>(`[data-area="${area}"] [data-slot="record-column"]`)).map(column => column.querySelectorAll('[data-slot="record-section"]').length)
+    expect(columns('data')).toEqual([1, 1, 2])
+    expect(columns('workflow')).toEqual([1, 2])
     expect(screen.queryByRole('tablist')).toBeNull()
-    const properties = within(screen.getByRole('complementary', {name: 'Eigenschaften'}))
-    for (const label of ['Status', 'Bearbeiter', 'Berechnung', 'Stundensatz', 'Sprint']) expect(properties.getByText(label)).toBeInTheDocument()
+    expect(screen.queryByRole('complementary')).toBeNull()
     expect(screen.getByRole('heading', {name: 'Historie'})).toBeInTheDocument()
+  })
+
+  it('shows the key figures as a strip in the framed header, under the number and title', () => {
+    renderTicket(inWork)
+    const ticket = recordOf(inWork)
+    const strip = document.querySelector<HTMLElement>('[data-framed] [data-slot="header-strip"]')!
+    expect(strip).toHaveTextContent('Fortschritt')
+    expect(strip).toHaveTextContent('Gebucht')
+    expect(strip).toHaveTextContent('Aufwand offen')
+    if (ticket.checklist > 0) expect(strip).toHaveTextContent(`${ticket.checklistDone}von ${ticket.checklist}`)
+    expect(heading().compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('puts what classifies the description into the foot of its card', () => {
+    renderTicket(inWork)
+    const foot = document.querySelector<HTMLElement>('[data-section="description"] [data-slot="card-secondary"]')!
+    expect([...foot.querySelectorAll<HTMLElement>('[data-slot="record-tags-field"]')].map(entry => entry.dataset.field)).toEqual(['files', 'followUpOf', 'tags'])
+  })
+
+  it('shares one label column in the planning and splits it by a hairline', () => {
+    renderTicket(inWork)
+    const planning = section('Planung')
+    const grid = planning.querySelector<HTMLElement>('[data-slot="record-fields"]')!
+    expect(grid).toHaveAttribute('data-label-column', 'true')
+    expect(grid.querySelectorAll('hr')).toHaveLength(1)
+    expect(within(planning).getByText('Aufwand geplant')).toBeInTheDocument()
   })
 
   it('edits the record in open inputs and shows the figures read only', () => {
     renderTicket(inWork)
-    expect(within(section('Ticket')).getByRole('textbox', {name: 'Titel'})).toHaveValue(recordOf(inWork).title)
+    // The title is edited in place in the header.
+    expect(within(heading()).getByRole('button')).toHaveTextContent(recordOf(inWork).title)
     expect(within(section('Basisdaten')).getByRole('textbox', {name: 'Kundenreferenz'})).toBeInTheDocument()
-    // The two dates clear inside their fields, while they hold a value, not with a button beside them.
-    const work = section('Bearbeitung')
-    const dated = [recordOf(inWork).deadline, recordOf(inWork).delivery].filter(date => date !== null).length
-    expect(within(work).queryAllByRole('button', {name: 'Leeren'})).toHaveLength(dated)
-    expect(work.querySelector('[data-slot="field-actions"] [aria-label="Leeren"]')).toBeNull()
-    const figures = section('Aufwand')
-    expect(within(figures).queryByRole('textbox')).toBeNull()
-    // Progress, booked against planned and the checklist read as bars of their fields.
-    expect(figures.querySelectorAll('[data-slot="percent-bar"]')).toHaveLength(3)
-    const ticket = recordOf(inWork)
-    expect(within(figures).getByText(ticket.checklist === 0 ? 'Keine Checkliste' : `${ticket.checklistDone} von ${ticket.checklist}`)).toBeInTheDocument()
+    // The deadline clears inside its field, while it holds a value, not with a button beside it.
+    const planning = section('Planung')
+    expect(within(planning).queryAllByRole('button', {name: 'Leeren'})).toHaveLength(recordOf(inWork).deadline === null ? 0 : 1)
+    expect(planning.querySelector('[data-slot="field-actions"] [aria-label="Leeren"]')).toBeNull()
+    // Booked and open read only; the planned effort is edited.
+    expect(within(planning).getByRole('textbox', {name: 'Aufwand geplant'})).toBeInTheDocument()
   })
 
   it('shows another ticket behind the dot of its status, in the input and in its list of options', async () => {
@@ -124,13 +158,12 @@ describe('Ticket', () => {
     }
   })
 
-  it('shows the newest message in the property column (gap 87)', () => {
+  it('shows the newest message in the card of the processing (gap 87)', () => {
     const ticket = recordOf(inWork)
     const messages = ticket.history.filter(entry => entry.kind === 'message').sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     expect(messages.length).toBeGreaterThan(0)
     renderTicket(inWork)
-    const properties = within(screen.getByRole('complementary', {name: 'Eigenschaften'}))
-    const last = within(properties.getByRole('region', {name: 'Letzte Mitteilung'}))
+    const last = within(within(section('Bearbeitung')).getByRole('region', {name: 'Letzte Mitteilung'}))
     const entries = last.getAllByRole('article')
     expect(entries).toHaveLength(1)
     expect(entries[0]).toHaveAttribute('data-kind', 'message')
@@ -168,7 +201,8 @@ describe('Ticket', () => {
   it('saves explicitly through the save bar and shows the stored ticket', async () => {
     const user = renderTicket(inWork)
     expect(document.querySelector('[data-slot="save-bar"]')).toBeNull()
-    const title = within(section('Ticket')).getByRole('textbox', {name: 'Titel'})
+    await user.click(within(heading()).getByRole('button'))
+    const title = screen.getByRole('textbox', {name: 'Titel'})
     await user.clear(title)
     await user.type(title, 'Einrichtung beim Kunden abschließen')
     const bar = screen.getByRole('region', {name: 'Ungespeicherte Änderungen'})
@@ -238,11 +272,24 @@ describe('Ticket', () => {
     expect(section('Zeit buchen')).toHaveTextContent('50 % erledigt')
   })
 
-  it('stands the workflow two thirds wide beside the booking', () => {
+  it('stands the working times beside the two steps, which grow to the bottom of the area', () => {
     renderTicket(inWork)
-    const width = (id: string) => document.querySelector<HTMLElement>(`[data-section="${id}"]`)!.className
-    expect(width('workflow')).toMatch(/lg:col-span-8\b/)
-    expect(width('booking')).toMatch(/lg:col-span-4\b/)
+    const columns = document.querySelector<HTMLElement>('[data-area="workflow"] [data-slot="record-columns"]')!
+    expect(columns.style.getPropertyValue('--area-columns')).toBe('minmax(0,1fr) minmax(0,var(--record-side-width))')
+    const column = (index: number) => Array.from(columns.querySelectorAll<HTMLElement>(`[data-column="${index}"] > [data-slot="record-section"]`)).map(element => element.dataset.section)
+    expect(column(1)).toEqual(['bookings'])
+    expect(column(2)).toEqual(['workflow', 'booking'])
+    expect(document.querySelector('[data-section="booking"]')).toHaveClass('lg:flex-1')
+  })
+
+  it('shows the optional billing fields as one row while they are empty, and opens all of them with a click', async () => {
+    const empty = ticketRecords.find(record => record.quoted === null && record.sprint === null && record.delivery === null)
+    expect(empty).toBeDefined()
+    const user = renderTicket(empty!.id)
+    const billing = within(section('Abrechnung'))
+    await user.click(billing.getByRole('button', {name: /Aufwand angeboten, Sprint, Lieferdatum\s*leer/}))
+    expect(document.querySelector('[data-slot="record-field-group"]')).toBeNull()
+    for (const label of ['Aufwand angeboten', 'Sprint', 'Lieferdatum']) expect(billing.getByText(label, {selector: 'label'})).toBeInTheDocument()
   })
 
   it('sets the status through the workflow step and records it in the history', async () => {

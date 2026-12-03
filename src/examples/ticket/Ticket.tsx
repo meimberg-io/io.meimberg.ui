@@ -1,10 +1,13 @@
 'use client'
 
-// Ticket — a record page (ST-03) that saves explicitly: header with number,
-// title, status and actions, paging through "Meine offenen" (R-15), seven
-// sections without tabs (R-16), the property column with the last message, the
-// history with the message composer, the save bar with the errors of a simulated server, two
-// steps with input (R-18) and the working times as a child collection (R-20).
+// Ticket — a record page (ST-03) that saves explicitly: a framed header with
+// number, title, status, actions and the key figures as a strip, paging through
+// "Meine offenen" (R-15), four areas on one page (R-16): the description with
+// what classifies it in the card's foot; the ticket data in three columns, the
+// planning with a label column and a hairline, the billing with optional fields
+// that stand as one row while they are empty; the workflow with the working
+// times (R-20) beside two steps with input (R-18); the history as a card with
+// the message composer. The save bar shows the errors of a simulated server.
 //
 // The head reads priority and deadline as chips of their role and names where
 // the ticket came in, with the customer's reference.
@@ -21,10 +24,11 @@ import {
   InfoBanner,
   RecordHistory,
   RecordPage,
+  SEPARATOR,
   toast,
+  useUiLocale,
   useCollection,
   useRecordForm,
-  type FieldEntry,
   type FormSaveResult,
   type MetaItem,
   type RecordArea,
@@ -49,6 +53,7 @@ import {
 import {CLOSED_RELEASE, SOURCE_OPTIONS, bookingFields, getBookingId, ticketRecordFields, type TicketRecord, type TicketSource} from './fields'
 import {ticketSchema, type TicketOutput, type TicketValues} from './schema'
 import {EXAMPLE_NOW, createTicketServer, myOpenTicketIds, type TicketServer} from './server'
+import {ticketKpis} from './kpis'
 import {TICKET_REFERENCE} from './TicketParts'
 
 export interface TicketProps {
@@ -60,18 +65,10 @@ export interface TicketProps {
   onBack?: () => void
 }
 
-const PROPERTIES: FieldEntry[] = [
-  'status',
-  'assignee',
-  'billing',
-  'rate',
-  'sprint',
-]
-
 const AREAS: RecordArea[] = [
   {id: 'content', title: 'Inhalt'},
-  {id: 'data', title: 'Ticketdaten'},
-  {id: 'workflow', title: 'Workflow'},
+  {id: 'data', title: 'Ticketdaten', columns: 3},
+  {id: 'workflow', title: 'Workflow', columns: ['fill', 'side']},
   {id: 'log', title: 'Verlauf'},
 ]
 
@@ -121,6 +118,7 @@ interface TicketRecordPageProps {
 
 function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
   const [ticket, setTicket] = useState(() => server.load(id))
+  const locale = useUiLocale()
 
   /** Keeps the ticket a successful answer carries, so header, figures, working times and history show it. */
   const keep = useCallback(async (answer: Promise<FormSaveResult>): Promise<FormSaveResult> => {
@@ -158,18 +156,19 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
     if (ticket === undefined) return []
     return [
       {
-        id: 'ticket',
+        id: 'description',
         area: 'content',
-        title: 'Ticket',
-        layout: 'inline',
-        // The long text reads as rendered Markdown and turns into the editor through its pencil.
-        fields: ['title', {field: 'followUpOf', ...TICKET_REFERENCE}, {field: 'text', presentation: 'quiet'}, 'files', 'tags'],
+        title: 'Beschreibung',
+        // The long text reads as rendered Markdown and turns into the editor through its pencil. What classifies it
+        // stands in the foot of the card.
+        fields: [{field: 'text', presentation: 'quiet'}],
+        footer: ['files', {field: 'followUpOf', ...TICKET_REFERENCE}, 'tags'],
       },
       {
         id: 'base',
         area: 'data',
+        column: 1,
         title: 'Basisdaten',
-        width: 'half',
         fields: [
           {field: 'customer', actions: [createCustomer]},
           {field: 'project', actions: [openProject]},
@@ -185,32 +184,37 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
       {
         id: 'work',
         area: 'data',
+        column: 2,
         title: 'Bearbeitung',
-        width: 'half',
-        fields: [
-          'priority',
-          'release',
-          'planned',
-          'quoted',
-          {field: 'deadline', actions: ['now', 'clear'], menuActions: [deadlineNextWeek]},
-          {field: 'delivery', actions: ['clear']},
-          {field: 'dependsOn', actions: [createDependency], ...TICKET_REFERENCE},
-        ],
+        fields: ['assignee', 'priority', 'release', {field: 'dependsOn', actions: [createDependency], ...TICKET_REFERENCE}],
+        content: (
+          <RecordHistory entries={ticket.history} variant="compact" filter="messages" limit={1} title="Letzte Mitteilung" timeZone="Europe/Berlin" now={() => EXAMPLE_NOW} />
+        ),
       },
       {
-        id: 'figures',
+        id: 'planning',
         area: 'data',
-        title: 'Aufwand',
-        description: 'Aus den gebuchten Zeiten, gilt für den gespeicherten Stand.',
-        columns: 4,
-        fields: [{field: 'progress', span: 'full'}, 'booked', 'open', 'billable', 'value', {field: 'bookedShare', span: 2}, {field: 'todoShare', span: 2}],
+        column: 3,
+        title: 'Planung',
+        description: 'Gebucht und offen aus den Arbeitszeiten, gilt für den gespeicherten Stand.',
+        layout: 'inline',
+        fields: ['planned', 'booked', 'open', SEPARATOR, {field: 'deadline', actions: ['now', 'clear'], menuActions: [deadlineNextWeek]}],
       },
-      // The steps and the working times stand below the property column, over the width of the page.
-      {id: 'workflow', area: 'workflow', title: 'Statuswechsel', width: 'twoThirds', action: statusStepAction(ticket, handlers)},
-      {id: 'booking', area: 'workflow', title: 'Zeit buchen', width: 'third', action: bookTimeAction(ticket, handlers, server.dayEnd())},
+      {
+        id: 'billing',
+        area: 'data',
+        column: 3,
+        title: 'Abrechnung',
+        layout: 'inline',
+        // The optional fields stand as one row while they are empty.
+        fields: ['billing', 'rate', 'billable', 'value', {field: 'quoted', collapsed: true}, {field: 'sprint', collapsed: true}, {field: 'delivery', actions: ['clear'], collapsed: true}],
+      },
+      {id: 'workflow', area: 'workflow', column: 2, title: 'Statuswechsel', action: statusStepAction(ticket, handlers)},
+      {id: 'booking', area: 'workflow', column: 2, title: 'Zeit buchen', action: bookTimeAction(ticket, handlers, server.dayEnd())},
       {
         id: 'bookings',
         area: 'workflow',
+        column: 1,
         title: 'Arbeitszeiten',
         content: (
           <CollectionSection framed title="Arbeitszeiten" description="Alle Buchungen auf dieses Ticket." collection={bookings}>
@@ -237,6 +241,9 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
       form={form}
       identifier={id}
       title={ticket?.title ?? ''}
+      titleField="title"
+      framedHeader
+      kpis={ticket === undefined ? undefined : ticketKpis(ticket, locale)}
       status={ticket === undefined ? undefined : [{kind: 'field', name: 'status', readOnly: true}]}
       meta={ticket === undefined ? undefined : ticketMeta(ticket)}
       description={ticket === undefined ? undefined : `${ticket.customer.label} · ${ticket.project.label}`}
@@ -253,13 +260,6 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
       notFound={ticket === undefined}
       sections={sections}
       areas={AREAS}
-      properties={{
-        fields: PROPERTIES,
-        content:
-          ticket === undefined ? undefined : (
-            <RecordHistory entries={ticket.history} variant="compact" filter="messages" limit={1} title="Letzte Mitteilung" timeZone="Europe/Berlin" now={() => EXAMPLE_NOW} />
-          ),
-      }}
     />
   )
 }
