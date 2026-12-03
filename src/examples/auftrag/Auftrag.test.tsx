@@ -15,7 +15,7 @@ vi.mock('../../hooks/use-mobile', () => ({useIsMobile: () => false}))
 // `toHaveTextContent` reads the text with plain spaces; the formats separate with no-break spaces.
 const plain = (text: string) => text.replace(/\s+/g, ' ')
 const euro = (value: number, decimals = 2) => plain(formatCurrency(value, {locale: 'de-DE', currency: 'EUR', decimals}))
-const tile = (id: string) => document.querySelector<HTMLElement>(`[data-figure="${id}"]`)!
+const tile = (label: string) => screen.getByText(label, {selector: '[data-slot="kpi"] *'}).closest<HTMLElement>('[data-slot="kpi"]')!
 // The table of positions is a grid, since its cells are edited.
 const positionsTable = () => screen.getByRole('grid', {name: 'Positionen'})
 const positionRows = () => Array.from(positionsTable().querySelectorAll<HTMLElement>('tbody > tr[data-key]'))
@@ -45,16 +45,16 @@ describe('Auftrag', () => {
 
   it('shows the key figures of the order, coloured by their thresholds', () => {
     render(<Auftrag />)
-    expect(tile('hoursPlanned')).toHaveTextContent('264:00')
-    expect(tile('hoursPlanned')).toHaveTextContent('von 240:00 verkauft')
+    expect(tile('Stunden verplant')).toHaveTextContent('264:00')
+    expect(tile('Stunden verplant')).toHaveTextContent('von 240:00 verkauft')
     // More is planned than sold.
-    expect(tile('hoursPlanned')).toHaveAttribute('data-tone', 'warning')
-    expect(tile('hoursBooked')).toHaveTextContent('96:00')
-    expect(tile('hoursLeft')).toHaveTextContent('144:00')
-    expect(tile('hoursLeft')).toHaveAttribute('data-tone', 'neutral')
-    expect(tile('value')).toHaveTextContent(euro(32400, 0))
-    expect(tile('utilisation')).toHaveTextContent('40 %')
-    expect(tile('utilisation')).toHaveAttribute('data-tone', 'neutral')
+    expect(tile('Stunden verplant')).toHaveAttribute('data-tone', 'warning')
+    expect(tile('Stunden gebucht')).toHaveTextContent('96:00')
+    expect(tile('Stunden Rest')).toHaveTextContent('144:00')
+    expect(tile('Stunden Rest')).toHaveAttribute('data-tone', 'neutral')
+    expect(tile('Auftragswert')).toHaveTextContent(euro(32400, 0))
+    expect(tile('Auslastung')).toHaveTextContent('40 %')
+    expect(tile('Auslastung')).toHaveAttribute('data-tone', 'neutral')
   })
 
   it('shows the order data in the property column beside the sections, the positions below both, and the history', () => {
@@ -107,12 +107,12 @@ describe('Auftrag', () => {
     expect(positionRows()).toHaveLength(3)
     expect(positionsTable().querySelector('tfoot')).toHaveTextContent(euro(32400 - 24 * 135))
     // The figures are those of the stored order until it is saved.
-    expect(tile('value')).toHaveTextContent(euro(32400, 0))
+    expect(tile('Auftragswert')).toHaveTextContent(euro(32400, 0))
 
     const bar = screen.getByRole('region', {name: 'Ungespeicherte Änderungen'})
     await user.click(within(bar).getByRole('button', {name: 'Speichern'}))
-    await waitFor(() => expect(tile('value')).toHaveTextContent(euro(32400 - 24 * 135, 0)), {timeout: 3000})
-    expect(tile('hoursPlanned')).toHaveTextContent('von 216:00 verkauft')
+    await waitFor(() => expect(tile('Auftragswert')).toHaveTextContent(euro(32400 - 24 * 135, 0)), {timeout: 3000})
+    expect(tile('Stunden verplant')).toHaveTextContent('von 216:00 verkauft')
     expect(screen.queryByRole('region', {name: 'Ungespeicherte Änderungen'})).not.toBeInTheDocument()
   })
 

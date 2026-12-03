@@ -102,6 +102,7 @@ import {RecordHistory} from '../organisms/RecordHistory'
 import {PageContainer} from '../layout/PageContainer'
 import {AlertTriangle, ArrowLeft, ChevronDown, ChevronUp, FileQuestion} from '../particles/icons'
 import {useOverflow} from '../internal/collection/use-overflow'
+import {RecordKpiStrip, RecordKpiTiles} from '../internal/record-kpis'
 import {RecordTagsArea, splitTagEntries} from '../internal/record-tags'
 import {SECTION_CARD, SECTION_CARD_BODY, SECTION_CARD_HEAD, SECTION_CARD_TITLE} from '../internal/section-card'
 import {PriorityCheck} from '../atoms/PriorityCheck'
@@ -131,6 +132,7 @@ export const DEFAULT_RECORD_PAGE_LABELS: RecordPageLabels = {
   retry: 'Try again',
   more: 'More',
   tabErrors: 'has errors',
+  kpiOf: 'of {value}',
 }
 
 /** Actions shown as buttons in a section header; the rest moves into the menu. */
@@ -296,6 +298,9 @@ function RecordPageView({
       labels={l}
     />
   )
+  const hasKpis = kpis !== undefined && kpis.length > 0
+  // In a framed header the figures stand inside its card; otherwise as tiles above the sections.
+  const strip = hasKpis && framedHeader === true
   const hasNavigation = back !== undefined || paging !== null
   const body = (
     <>
@@ -315,15 +320,12 @@ function RecordPageView({
           linkComponent={linkComponent}
           aboveHeader={aboveHeader}
           framedHeader={framedHeader}
+          headerStrip={strip ? <RecordKpiStrip kpis={kpis} labels={l} /> : undefined}
           banner={banner}
         >
           {state === null ? (
             <div data-slot="record-content" className="flex flex-col gap-6">
-              {kpis != null && kpis !== false && (
-                <div data-slot="kpis" className="empty:hidden">
-                  {kpis}
-                </div>
-              )}
+              {hasKpis && !strip && <RecordKpiTiles kpis={kpis} labels={l} />}
               {readOnly ? (
                 <RecordFormProvider form={form}>
                   <RecordFieldScope edits="editable">{recordBody}</RecordFieldScope>

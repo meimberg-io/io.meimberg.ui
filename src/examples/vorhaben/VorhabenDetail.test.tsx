@@ -62,12 +62,12 @@ describe('Vorhaben-Detail', () => {
     expect(within(header).queryByRole('button', {name: 'Aufgabe anlegen'})).toBeNull()
   })
 
-  it('shows three KPI tiles', () => {
+  it('shows three key figures as tiles', () => {
     render(<VorhabenDetail />)
     const kpis = document.querySelector<HTMLElement>('[data-slot="kpis"]')!
     expect(kpis).toHaveTextContent(`Offene Aufgaben${openTasks(record)}`)
     expect(kpis).toHaveTextContent(`Erledigt${record.done.reduce((total, week) => total + week, 0)}`)
-    expect(kpis).toHaveTextContent(`Ziele erreicht1von ${record.objectives.length} Zielen`)
+    expect(kpis).toHaveTextContent(`Ziele erreicht1von ${record.objectives.length}`)
   })
 
   it('shows the weighted progress with a legend that counts the objectives by status', () => {

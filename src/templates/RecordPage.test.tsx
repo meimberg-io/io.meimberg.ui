@@ -165,7 +165,7 @@ describe('RecordPage', () => {
           save={fieldSave()}
           status={[{kind: 'text', text: 'Open'}]}
           actions={actions}
-          kpis={<div>Hours booked: 4</div>}
+          kpis={[{label: 'Hours booked', value: 4}]}
           back={{href: '/requests'}}
           sections={[detailsSection, historySection()]}
         />,
@@ -173,7 +173,7 @@ describe('RecordPage', () => {
       expect(screen.getByRole('heading', {level: 1, name: 'R-7 Replace the printer'})).toBeInTheDocument()
       expect(within(document.querySelector('[data-slot="meta"]') as HTMLElement).getByText('Open')).toBeInTheDocument()
       expect(screen.getByRole('button', {name: 'Close request'})).toBeInTheDocument()
-      expect(screen.getByText('Hours booked: 4')).toBeInTheDocument()
+      expect(screen.getByText('Hours booked')).toBeInTheDocument()
       expect(screen.getByRole('link', {name: 'Back'})).toHaveAttribute('href', '/requests')
       const details = screen.getByRole('region', {name: 'Details'})
       expect(within(details).getByText('The printer on floor 2 jams.')).toBeInTheDocument()

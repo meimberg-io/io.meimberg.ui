@@ -16,13 +16,12 @@ import {useRecordForm} from '../hooks/use-record-form'
 import type {Action} from '../lib/actions'
 import {defineFields, type FieldReference} from '../lib/fields'
 import {actionInput, formValuesOf, type FormSaveResult} from '../lib/form'
-import {recordPaging, SEPARATOR, type RecordArea, type RecordHistoryEntry, type RecordSection} from '../lib/record'
+import {recordPaging, SEPARATOR, type RecordArea, type RecordHistoryEntry, type RecordKpi, type RecordSection} from '../lib/record'
 import type {RecordPageBaseProps, RecordSave} from '../lib/record-components'
-import {KpiTile} from '../molecules/KpiTile'
 import {CollectionSection} from '../organisms/CollectionSection'
 import {CollectionTable} from '../organisms/CollectionTable'
 import {RecordRows} from '../organisms/RecordRows'
-import {CheckCircle2, Clock, Mail, Plus, Timer, UserRoundPlus} from '../particles/icons'
+import {CheckCircle2, Mail, Plus, UserRoundPlus} from '../particles/icons'
 import {RecordPage} from './RecordPage'
 
 /** An area with a definite height that scrolls, as the main area of `AppShell` is. */
@@ -326,14 +325,12 @@ function useWorkLog() {
   return useCollection<WorkLogEntry>({id: 'work-log', fields: workLogFields, rows: workLog, getRowId: entry => entry.id})
 }
 
-const kpis = (
-  <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-    <KpiTile label="Time booked" value="0:45" icon={Timer} />
-    <KpiTile label="Estimate left" value="0:45" icon={Clock} />
-    <KpiTile label="Parts" value="237 €" />
-    <KpiTile label="Open for" value="2 days" tone="warning" />
-  </div>
-)
+const kpis: RecordKpi[] = [
+  {label: 'Time booked', value: '0:45', of: '2:00', progress: 0.375},
+  {label: 'Estimate left', value: '1:15'},
+  {label: 'Parts', value: '237 €'},
+  {label: 'Open for', value: '2 days', tone: 'warning'},
+]
 
 const historySection: RecordSection = {
   id: 'history',
@@ -733,6 +730,14 @@ function sectionsWithFooter(): RecordSection[] {
  */
 export const CardFooter: Story = {
   render: () => <RequestPage save={{mode: 'explicit', submit: submitOnServer}} sectionsWith={sectionsWithFooter} properties={undefined} kpis={undefined} />,
+}
+
+/**
+ * With `framedHeader` the key figures (`kpis`: label, value, `of`, `progress`, `tone`) stand as a strip inside the
+ * header's card under the identity line; without it as tiles above the sections. They are computed, never editable.
+ */
+export const KeyFiguresInFramedHeader: Story = {
+  render: () => <RequestPage save={{mode: 'explicit', submit: submitOnServer}} framedHeader />,
 }
 
 /**

@@ -78,6 +78,7 @@ export type {
   RecordHistoryEntry,
   RecordHistoryKind,
   RecordHistorySection,
+  RecordKpi,
   RecordPaging,
   RecordPagingOptions,
   RecordPagingTarget,

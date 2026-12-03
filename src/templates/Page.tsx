@@ -50,6 +50,8 @@ export interface PageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' 
   aboveHeader?: ReactNode
   /** Frames the page header as a panel, as a card around title, description, meta and actions. Default false. */
   framedHeader?: boolean
+  /** A band inside the framed header under the identity line (`PageHeader strip`), e.g. key figures; needs `framedHeader`. */
+  headerStrip?: ReactNode
   /** A state of the page, e.g. an `InfoBanner`; sits directly under the header (R-23). */
   banner?: ReactNode
   /** Default `true`: wraps the page in a `PageContainer`. `false` when a layout provides the container. */
@@ -68,6 +70,7 @@ export function Page({
   linkComponent,
   aboveHeader,
   framedHeader = false,
+  headerStrip,
   banner,
   contained = true,
   children,
@@ -90,6 +93,7 @@ export function Page({
         actions={actions}
         linkComponent={linkComponent}
         framed={framedHeader}
+        strip={headerStrip}
       />
       {banner != null && banner !== false && (
         <div data-slot="banner" className="mb-6 empty:hidden">

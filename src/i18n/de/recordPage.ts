@@ -15,4 +15,5 @@ export const recordPage: RecordPageLabels = {
   retry: 'Erneut versuchen',
   more: 'Mehr',
   tabErrors: 'enthält Fehler',
+  kpiOf: 'von {value}',
 }

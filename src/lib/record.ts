@@ -8,9 +8,24 @@
 import type {ReactNode} from 'react'
 import type {Action} from './actions'
 import type {FieldReference} from './fields'
-import type {IconComponent} from './variants'
+import type {IconComponent, Tone} from './variants'
 import {fieldPlacementOf, isWithin, type FieldEntry, type FieldPresentation} from './form'
 import type {RecordHistoryProps} from './record-components'
+
+// --- Key figures --------------------------------------------------------------
+
+/** A computed key figure of a record, e.g. "5 of 12 todos done"; never editable. */
+export interface RecordKpi {
+  label: string
+  /** The value as it reads, already formatted. */
+  value: string | number
+  /** The whole the value is a part of: "of 12" after the value. */
+  of?: string | number
+  /** The share from 0 to 1 as a bar under the value; values outside it are clamped. */
+  progress?: number
+  /** Colours the value and the bar. Default `neutral`. */
+  tone?: Tone
+}
 
 // --- Sections (R-16) ---------------------------------------------------------
 

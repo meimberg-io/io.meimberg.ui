@@ -57,6 +57,11 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   linkComponent?: ActionLinkComponent;
   /** Frames the header as a panel: a card around title, description, meta and actions. Default false. */
   framed?: boolean;
+  /**
+   * A band inside the panel under the identity line, separated by a hairline, e.g. key figures. Only a framed header
+   * shows it.
+   */
+  strip?: ReactNode;
 }
 
 const LAYOUT = 'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between';
@@ -71,6 +76,7 @@ export function PageHeader({
   actions,
   linkComponent,
   framed = false,
+  strip,
   className,
   ...rest
 }: PageHeaderProps) {
@@ -120,6 +126,16 @@ export function PageHeader({
       )}
     </>
   );
+  if (framed && strip != null && strip !== false) {
+    return (
+      <Card data-framed="" className={cn('mb-6 flex flex-col gap-4 p-4 md:p-5', className)} {...rest}>
+        <div className={LAYOUT}>{content}</div>
+        <div data-slot="header-strip" className="border-t border-border pt-4">
+          {strip}
+        </div>
+      </Card>
+    );
+  }
   return framed ? (
     <Card data-framed="" className={cn(LAYOUT, 'mb-6 p-4 md:p-5', className)} {...rest}>
       {content}

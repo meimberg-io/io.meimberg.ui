@@ -11,12 +11,12 @@
 // bar, Cmd+S and the question before leaving are the form's. It defines the
 // fields, the sections, the actions and what the server answers.
 
-import {RecordPage, RecordRows, recordPaging, useRecordForm, type FieldEntry, type RecordSection} from '../../index'
+import {RecordPage, RecordRows, recordPaging, useRecordForm, useUiLocale, type FieldEntry, type RecordSection} from '../../index'
 import {ExampleFrame} from '../frame'
 import {announceSaved, orderActions} from './actions'
 import {HOURLY_RATE, NOW, listIds, order, orderHistory} from './data'
 import {orderRecordFields, positionFields, type OrderPosition, type OrderRecord} from './fields'
-import {OrderFigures} from './OrderFigures'
+import {orderKpis} from './order-kpis'
 import {orderSchema, type OrderOutput, type OrderValues} from './schema'
 import {saveOrder} from './server'
 
@@ -87,6 +87,7 @@ function AuftragPage({record}: {record: OrderRecord}) {
     },
   })
   const stored = form.record ?? record
+  const locale = useUiLocale()
 
   return (
     <RecordPage
@@ -99,7 +100,7 @@ function AuftragPage({record}: {record: OrderRecord}) {
       actions={orderActions(stored)}
       back={{label: 'Aufträge', href: '/auftraege'}}
       paging={recordPaging(listIds, stored.id, {href: id => `/auftraege/${id}`})}
-      kpis={<OrderFigures order={stored} />}
+      kpis={orderKpis(stored, locale)}
       sections={SECTIONS}
       properties={{title: 'Auftragsdaten', fields: PROPERTIES}}
     />

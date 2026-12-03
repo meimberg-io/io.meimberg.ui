@@ -19,8 +19,6 @@ import {
   CollectionList,
   CollectionSection,
   EmptyState,
-  Grid,
-  KpiTile,
   RecordPage,
   Text,
   formatDateValue,
@@ -32,7 +30,7 @@ import {
   type RecordBack,
   type RecordSection,
 } from '../../index'
-import {CalendarDays, CheckCircle2, ListChecks, Target} from '../../particles/icons'
+import {CalendarDays} from '../../particles/icons'
 import {ContextGlyph} from '../ContextGlyph'
 import {ExampleFrame} from '../frame'
 import {bucketRow} from './BucketRow'
@@ -44,7 +42,6 @@ import {
   getBucketId,
   getObjectiveId,
   objectiveFields,
-  openHistory,
   statusAfterProgress,
   type Bucket,
   type Objective,
@@ -225,19 +222,11 @@ function VorhabenDetailPage({record, onChange, back}: VorhabenDetailPageProps) {
       ]}
       actions={undertakingHeaderActions(record, handlers)}
       back={back}
-      kpis={
-        <Grid columns={{base: 1, md: 3}} gap="md">
-          <KpiTile
-            label="Offene Aufgaben"
-            value={open}
-            sublabel={`in ${record.buckets.length} ${record.buckets.length === 1 ? 'Liste' : 'Listen'}`}
-            icon={ListChecks}
-            sparklineValues={openHistory(open, record.opened, record.done)}
-          />
-          <KpiTile label="Erledigt" value={done} sublabel="in den letzten sechs Wochen" icon={CheckCircle2} tone="success" sparklineValues={record.done} />
-          <KpiTile label="Ziele erreicht" value={reached} sublabel={`von ${record.objectives.length} Zielen`} icon={Target} sparklineValues={record.trend} />
-        </Grid>
-      }
+      kpis={[
+        {label: 'Offene Aufgaben', value: open},
+        {label: 'Erledigt', value: done, tone: 'success'},
+        {label: 'Ziele erreicht', value: reached, of: record.objectives.length, progress: record.objectives.length === 0 ? undefined : reached / record.objectives.length},
+      ]}
       sections={sections}
     />
   )

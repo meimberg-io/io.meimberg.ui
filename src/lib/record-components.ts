@@ -30,7 +30,7 @@ import type {
   FormSaveResult,
   StandardSchema,
 } from './form'
-import type {RecordArea, RecordBack, RecordFieldsLayout, RecordFieldsSection, RecordSectionEntry, RecordHistoryEntry, RecordPaging, RecordSection} from './record'
+import type {RecordArea, RecordBack, RecordFieldsLayout, RecordFieldsSection, RecordSectionEntry, RecordHistoryEntry, RecordKpi, RecordPaging, RecordSection} from './record'
 import type {ControlSize} from './variants'
 
 // --- Saving (R-17) -----------------------------------------------------------
@@ -880,6 +880,8 @@ export interface RecordPageLabels {
   more: string
   /** Read after the name of a tab whose sections hold a field with an error. */
   tabErrors: string
+  /** The whole behind a key figure, after its value; `{value}` is `RecordKpi.of`, e.g. "of 12". */
+  kpiOf: string
 }
 
 /** The property column: short fields that place the record (R-16); under the main area on narrow screens. */
@@ -908,8 +910,11 @@ export interface RecordPageBaseProps extends Omit<PageProps, 'children' | 'title
   /** R-15; absent outside a list context. */
   paging?: RecordPaging | null
   back?: RecordBack
-  /** KPI tiles, only for a record that sums something up itself. */
-  kpis?: ReactNode
+  /**
+   * Computed key figures, only for a record that sums something up itself; never editable. With `framedHeader` they
+   * stand as a strip inside the header's card under the identity line, otherwise as tiles above the sections.
+   */
+  kpis?: readonly RecordKpi[]
   sections: readonly RecordSection[]
   /**
    * Groups the sections under headings without a card. With it every section names its area (`area`), the tabs are
