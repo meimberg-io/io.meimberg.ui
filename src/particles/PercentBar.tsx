@@ -79,7 +79,7 @@ export function PercentBar({
     : {'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy}
 
   const track = (
-    <span aria-hidden data-slot="percent-bar-track" className={cn('relative w-24 min-w-8 grow overflow-hidden rounded-full bg-secondary', TRACK[size])}>
+    <span aria-hidden data-slot="percent-bar-track" className={cn('relative w-24 min-w-8 grow overflow-hidden rounded-full bg-surface-3', TRACK[size])}>
       <span data-slot="percent-bar-fill" className={cn('absolute inset-y-0 left-0 rounded-full', FILL[tone ?? 'primary'])} style={{width: `${width}%`}} />
     </span>
   )

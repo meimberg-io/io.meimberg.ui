@@ -40,7 +40,7 @@ const Slider = React.forwardRef<
       className={cn("relative flex w-full touch-none select-none items-center", className)}
       {...props}
     >
-      <SliderPrimitive.Track className="relative h-2 w-full grow overflow-hidden rounded-full bg-secondary cursor-pointer">
+      <SliderPrimitive.Track className="relative h-2 w-full grow overflow-hidden rounded-full bg-surface-3 cursor-pointer">
         <SliderPrimitive.Range className={cn("absolute h-full transition-colors", rangeColor)} />
       </SliderPrimitive.Track>
       {(values.length === 0 ? [undefined] : values).map((value, index) => (

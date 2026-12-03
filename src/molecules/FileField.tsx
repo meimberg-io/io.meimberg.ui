@@ -432,7 +432,7 @@ function FileFieldView({
                           aria-valuemin={0}
                           aria-valuemax={100}
                           aria-valuenow={Math.round(entry.progress * 100)}
-                          className="relative h-1.5 min-w-12 flex-1 overflow-hidden rounded-full bg-secondary"
+                          className="relative h-1.5 min-w-12 flex-1 overflow-hidden rounded-full bg-surface-3"
                         >
                           <span className="motion-move block h-full rounded-full bg-primary" style={{width: `${Math.round(entry.progress * 100)}%`}} />
                         </span>
