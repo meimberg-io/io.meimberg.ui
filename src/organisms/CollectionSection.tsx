@@ -51,9 +51,9 @@ const HEADING_ELEMENT = {2: 'h2', 3: 'h3'} as const
  */
 const FRAMED_BODY = cn(
   'min-w-0 flex-1 border-t',
-  '[&_[data-slot=row-list]]:rounded-none [&_[data-slot=row-list]]:border-0 [&_[data-slot=row-list]]:bg-transparent',
-  '[&_[data-slot=data-table]]:rounded-none [&_[data-slot=data-table]]:border-0',
-  '[&_[data-slot=tiles]]:p-4 md:[&_[data-slot=tiles]]:p-5',
+  '[&_[data-slot=row-list]]:rounded-none [&_[data-slot=row-list]]:border-0 [&_[data-slot=row-list]]:bg-transparent [&_[data-slot=row-list]]:shadow-none',
+  '[&_[data-slot=data-table]]:rounded-none [&_[data-slot=data-table]]:border-0 [&_[data-slot=data-table]]:shadow-none',
+  '[&_[data-slot=tiles]]:p-4 md:[&_[data-slot=tiles]]:p-5 [&_[data-slot=entry]]:shadow-none',
 )
 
 export interface CollectionSectionProps<Row> {
@@ -166,7 +166,7 @@ export function CollectionSection<Row>({
   )
   const toolbarProps = typeof toolbar === 'object' ? toolbar : {}
   const toolbarZone = toolbar !== false && (
-    <div data-slot="toolbar-zone" className={cn('flex flex-col gap-2', framed && 'px-4 pb-3 md:px-5')}>
+    <div data-slot="toolbar-zone" className={cn('flex flex-col gap-2', framed && 'px-4 pb-3 md:px-5 [&_[data-slot=toolbar]]:shadow-none')}>
       <Toolbar
         linkComponent={linkComponent}
         viewTypes={viewTypes}

@@ -110,7 +110,7 @@ export const Overview: Story = {
         <RowList aria-label="Due today" rows={DUE} getRowId={getServiceRequestId} renderRow={requestRow} />
       </Dashlet>
       <Dashlet title="Throughput" description="Closed in the last 14 days">
-        <KpiTile label="Closed" value={38} sparklineValues={[2, 3, 1, 4, 3, 5, 2, 4, 3, 2, 5, 4, 3, 6]} tone="success" className="border-0 p-0" />
+        <KpiTile label="Closed" value={38} sparklineValues={[2, 3, 1, 4, 3, 5, 2, 4, 3, 2, 5, 4, 3, 6]} tone="success" className="border-0 p-0 shadow-none" />
       </Dashlet>
       <Dashlet title="Backlog" empty={{title: 'No open requests', description: 'Everything is planned.'}} />
       <Dashlet title="Activity" loading className="lg:col-span-2" />

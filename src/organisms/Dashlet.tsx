@@ -84,8 +84,8 @@ const HEADING_ELEMENT = {2: 'h2', 3: 'h3'} as const
 /** A list in a flush body gives up its own frame and runs to the card's edges. */
 const FLUSH_BODY = cn(
   'border-t',
-  '[&_[data-slot=row-list]]:rounded-none [&_[data-slot=row-list]]:border-0 [&_[data-slot=row-list]]:bg-transparent',
-  '[&_[data-slot=data-table]]:rounded-none [&_[data-slot=data-table]]:border-0',
+  '[&_[data-slot=row-list]]:rounded-none [&_[data-slot=row-list]]:border-0 [&_[data-slot=row-list]]:bg-transparent [&_[data-slot=row-list]]:shadow-none',
+  '[&_[data-slot=data-table]]:rounded-none [&_[data-slot=data-table]]:border-0 [&_[data-slot=data-table]]:shadow-none',
 )
 
 export function Dashlet({
