@@ -94,9 +94,15 @@ function Harness({save, withRoles = true}: HarnessProps) {
         {kind: 'field', name: 'area', readOnly: true},
         {kind: 'origin', label: 'Mail', icon: Mail, reference: 'M-12'},
       ]}
-      sections={[{id: 'details', title: 'Details', fields: ['note', 'body']}]}
+      sections={[
+        {id: 'details', title: 'Details', fields: ['note', 'body']},
+        {
+          id: 'history',
+          title: 'History',
+          history: {entries: [{id: 'h1', kind: 'event', at: '2026-11-27T08:00:00+01:00', text: 'Created from a mail', icon: Mail}], timeZone: 'Europe/Berlin', now: () => TODAY},
+        },
+      ]}
       properties={{fields: ['priority', 'due', 'estimate', 'area', 'tags']}}
-      history={{entries: [{id: 'h1', kind: 'event', at: '2026-11-27T08:00:00+01:00', text: 'Created from a mail', icon: Mail}], timeZone: 'Europe/Berlin', now: () => TODAY}}
     />
   )
 }

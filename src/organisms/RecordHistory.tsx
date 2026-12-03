@@ -225,6 +225,7 @@ export function RecordHistory<Row>({
   filter: givenFilter = 'all',
   limit,
   order = 'newest',
+  headingLevel = 2,
   timeZone: givenTimeZone,
   now,
   hasMore = false,
@@ -533,6 +534,7 @@ export function RecordHistory<Row>({
     )
   }
 
+  const Heading = headingLevel === 3 ? 'h3' : 'h2'
   return (
     <section
       ref={rootRef}
@@ -542,9 +544,9 @@ export function RecordHistory<Row>({
       className={cn(SECTION_CARD, 'flex min-w-0 flex-col', className)}
     >
       <div className={cn(SECTION_CARD_HEAD, 'items-center')}>
-        <h2 id={titleId} className={SECTION_CARD_TITLE}>
+        <Heading id={titleId} className={SECTION_CARD_TITLE}>
           {title ?? l.title}
-        </h2>
+        </Heading>
         <SegmentedControl
           size="xs"
           aria-label={l.filter}

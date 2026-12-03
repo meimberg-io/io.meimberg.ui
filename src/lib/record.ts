@@ -1,5 +1,5 @@
-// Record pages (ST-03) as data: the sections of the main area and when they
-// turn into tabs (R-16), paging through the list a record was opened from
+// Record pages (ST-03) as data: the sections of the main area, the areas that
+// group them and when these turn into tabs (R-16), paging through the list a record was opened from
 // (R-15), the next entry after an action in the work-through variant of ST-02,
 // and the entries of a record's history.
 //
@@ -10,6 +10,7 @@ import type {Action} from './actions'
 import type {FieldReference} from './fields'
 import type {IconComponent} from './variants'
 import {fieldPlacementOf, isWithin, type FieldEntry, type FieldPresentation} from './form'
+import type {RecordHistoryProps} from './record-components'
 
 // --- Sections (R-16) ---------------------------------------------------------
 
@@ -32,6 +33,32 @@ export type RecordSectionPlacement = 'main' | 'below'
  */
 export type RecordFieldsLayout = 'stacked' | 'inline' | 'property' | 'chips'
 
+/** The width of a column of an area: `side` is the width of the property column, `fill` takes the rest. */
+export type RecordAreaColumn = 'fill' | 'side'
+
+/**
+ * A group of sections under a heading without a card of its own: the title, an optional short description, and the
+ * cards of the area below. The areas of a page stand one below the other, in the order of `areas`.
+ */
+export interface RecordArea {
+  /** Stable key; a section names its area by it, and the tab uses it. */
+  id: string
+  title: string
+  description?: string
+  /**
+   * Without it the sections of the area stand in rows on the grid of twelve columns (`width`), the cards of a row
+   * equally high. With a number the area has that many equally wide columns, with a list the given kinds, e.g.
+   * `['fill', 'side']`: each section names its `column` (1-based), the cards of a column stand one below the other,
+   * and the last of each grows to the bottom of the area. Narrower than `lg` the cards stack in section order.
+   */
+  columns?: number | readonly RecordAreaColumn[]
+  /**
+   * The label of the tab this area belongs to once the page shows tabs (from `RECORD_TAB_THRESHOLD` areas on).
+   * Areas with the same label share a tab; an area without one is a tab of its own, named by its title.
+   */
+  tab?: string
+}
+
 interface RecordSectionBase {
   /** Stable key; the tab, the anchor and the jump from the error overview use it. */
   id: string
@@ -42,17 +69,28 @@ interface RecordSectionBase {
   /**
    * The label of the tab this section belongs to once the page shows tabs (from `RECORD_TAB_THRESHOLD` sections
    * on). Sections with the same label share a tab; a section without one is a tab of its own, named by its title.
+   * On a page with `areas` the tab label sits on the area and this one is ignored.
    */
   tab?: string
-  /** Default `full`; with `placement: 'below'` the share of the page's width. */
+  /** Default `full`; with `placement: 'below'` the share of the page's width. In an area with `columns` it is ignored. */
   width?: RecordSectionWidth
-  /** Default `main`. In tabs a `below` section shows under the property column while its tab is open. */
+  /** Default `main`. In tabs a `below` section shows under the property column while its tab is open. Ignored on a page with `areas`. */
   placement?: RecordSectionPlacement
+  /** The `id` of the area the section stands in; required for every section of a page with `areas`, otherwise ignored. */
+  area?: string
+  /** The 1-based column of the section in an area with `columns`. Default 1. */
+  column?: number
 }
 
 /** Fields from the form's definitions, optionally followed by content of the app. */
 export interface RecordFieldsSection extends RecordSectionBase {
-  fields: readonly FieldEntry[]
+  /** The fields in order; `SEPARATOR` entries split the card into sub-groups by a hairline. */
+  fields: readonly RecordSectionEntry[]
+  /**
+   * Fields that classify the content, e.g. files, references and tags: they stand in one row at the foot of the card,
+   * below a hairline, on the surface of the card's head. Tag fields among `fields` move there on their own.
+   */
+  footer?: readonly FieldEntry[]
   /** Grid columns of the fields from `md` on. Default 1. */
   columns?: 1 | 2 | 3 | 4
   /** Default `stacked`. */
@@ -65,6 +103,7 @@ export interface RecordFieldsSection extends RecordSectionBase {
   /** Domain content after the fields (R-30), e.g. a progress bar. */
   content?: ReactNode
   action?: never
+  history?: never
 }
 
 /**
@@ -81,6 +120,7 @@ export interface RecordContentSection extends RecordSectionBase {
   framed?: boolean
   fields?: never
   action?: never
+  history?: never
 }
 
 /** An action with input pinned as a section (R-18): its small form stands open on the page and saves on its own. */
@@ -89,32 +129,120 @@ export interface RecordActionSection extends RecordSectionBase {
   action: Action
   fields?: never
   content?: never
+  history?: never
 }
 
-export type RecordSection = RecordFieldsSection | RecordContentSection | RecordActionSection
+/**
+ * The history of the record as a card among the others, e.g. `{id: 'history', area: 'log', title: 'Historie', history}`;
+ * `title` is the card's heading.
+ */
+export interface RecordHistorySection extends RecordSectionBase {
+  history: RecordHistoryProps<never>
+  fields?: never
+  content?: never
+  action?: never
+}
+
+export type RecordSection = RecordFieldsSection | RecordContentSection | RecordActionSection | RecordHistorySection
+
+/** A hairline among the `fields` of a section: it splits the card into sub-groups. */
+export const SEPARATOR = Object.freeze({separator: true as const})
+
+export type RecordSeparator = typeof SEPARATOR
+
+/** What a section's `fields` hold: a field at its place, or `SEPARATOR`. */
+export type RecordSectionEntry = FieldEntry | RecordSeparator
+
+export function isSeparator(entry: RecordSectionEntry): entry is RecordSeparator {
+  return typeof entry === 'object' && 'separator' in entry
+}
+
+/** The fields of a section without its separators. */
+export function fieldEntriesOf(entries: readonly RecordSectionEntry[] | undefined): FieldEntry[] {
+  return (entries ?? []).filter((entry): entry is FieldEntry => !isSeparator(entry))
+}
 
 /** From this many sections on the main area groups them into tabs (R-16). */
 export const RECORD_TAB_THRESHOLD = 8
 
 export interface RecordTab {
+  /** The id of the first section of the tab; on a page with areas the id of its first area. */
   id: string
   label: string
   /** The sections of the tab in page order. */
   sectionIds: string[]
+  /** On a page with areas: the areas of the tab in page order. */
+  areaIds?: string[]
 }
 
 export type RecordSectionLayout = {kind: 'stack'} | {kind: 'tabs'; tabs: RecordTab[]}
+
+/** The number of columns of an area; `undefined` for an area that stands in rows. */
+export function areaColumnCount(area: RecordArea): number | undefined {
+  if (area.columns === undefined) return undefined
+  const count = typeof area.columns === 'number' ? area.columns : area.columns.length
+  if (!Number.isInteger(count) || count < 1) throw new Error(`Area "${area.id}" needs at least one column`)
+  return count
+}
+
+/** The sections of an area in section order. */
+export function sectionsOfArea(sections: readonly RecordSection[], areaId: string): RecordSection[] {
+  return sections.filter(section => section.area === areaId)
+}
+
+function checkAreas(sections: readonly RecordSection[], areas: readonly RecordArea[]) {
+  const areaById = new Map<string, RecordArea>()
+  for (const area of areas) {
+    if (areaById.has(area.id)) throw new Error(`Duplicate area id "${area.id}"`)
+    areaById.set(area.id, area)
+  }
+  for (const section of sections) {
+    const area = section.area === undefined ? undefined : areaById.get(section.area)
+    if (area === undefined) throw new Error(`Section "${section.id}" names no area of the page`)
+    const count = areaColumnCount(area)
+    if (section.column !== undefined && (!Number.isInteger(section.column) || section.column < 1 || (count !== undefined && section.column > count))) {
+      throw new Error(`Section "${section.id}" names column ${section.column}, but area "${area.id}" has ${count ?? 'no'} columns`)
+    }
+  }
+}
 
 /**
  * How the main area shows its sections: one below the other up to `threshold - 1` sections, from `threshold` on
  * in tabs. A tab is formed by the sections that share a `tab` label, in the order the first of them stands; its id
  * is the id of that first section. Duplicate section ids are a mistake of the page and throw.
+ *
+ * With `areas` the areas count instead of the sections, and the tab label sits on the area: a tab is formed by the
+ * areas that share a `tab` label, its id is the id of the first of them, and it holds all their sections. A section
+ * that names no area of the page, a duplicate area id and a column beyond the area's columns throw.
  */
-export function recordSectionLayout(sections: readonly RecordSection[], threshold = RECORD_TAB_THRESHOLD): RecordSectionLayout {
+export function recordSectionLayout(
+  sections: readonly RecordSection[],
+  threshold = RECORD_TAB_THRESHOLD,
+  areas?: readonly RecordArea[],
+): RecordSectionLayout {
   const ids = new Set<string>()
   for (const section of sections) {
     if (ids.has(section.id)) throw new Error(`Duplicate section id "${section.id}"`)
     ids.add(section.id)
+  }
+  if (areas !== undefined) {
+    checkAreas(sections, areas)
+    if (areas.length < threshold) return {kind: 'stack'}
+    const tabs: RecordTab[] = []
+    const byLabel = new Map<string, RecordTab>()
+    for (const area of areas) {
+      const own = sectionsOfArea(sections, area.id).map(section => section.id)
+      const shared = area.tab === undefined ? undefined : byLabel.get(area.tab)
+      if (shared) {
+        shared.sectionIds.push(...own)
+        shared.areaIds?.push(area.id)
+        continue
+      }
+      const tab = {id: area.id, label: area.tab ?? area.title, sectionIds: own, areaIds: [area.id]}
+      tabs.push(tab)
+      if (area.tab !== undefined) byLabel.set(area.tab, tab)
+    }
+    return {kind: 'tabs', tabs}
   }
   if (sections.length < threshold) return {kind: 'stack'}
   const tabs: RecordTab[] = []
@@ -132,10 +260,15 @@ export function recordSectionLayout(sections: readonly RecordSection[], threshol
   return {kind: 'tabs', tabs}
 }
 
+/** The fields a section places: its `fields` without separators, then its `footer`. */
+function placedEntriesOf(section: RecordSection): FieldEntry[] {
+  return section.fields === undefined ? [] : [...fieldEntriesOf(section.fields), ...(section.footer ?? [])]
+}
+
 /** The id of the section that places the field `name` or the field it lies inside; `null` when none does. */
 export function sectionOfField(sections: readonly RecordSection[], name: string): string | null {
   for (const section of sections) {
-    if (section.fields?.some(entry => isWithin(name, fieldPlacementOf(entry).field))) return section.id
+    if (placedEntriesOf(section).some(entry => isWithin(name, fieldPlacementOf(entry).field))) return section.id
   }
   return null
 }
@@ -148,7 +281,7 @@ export function tabOfSection(layout: RecordSectionLayout, sectionId: string): st
 
 /** The names of the fields the sections place, in page order: the order of the error overview. */
 export function fieldOrderOfSections(sections: readonly RecordSection[]): string[] {
-  return sections.flatMap(section => (section.fields ?? []).map(entry => fieldPlacementOf(entry).field))
+  return sections.flatMap(section => placedEntriesOf(section).map(entry => fieldPlacementOf(entry).field))
 }
 
 // --- Paging in the list context (R-15) ---------------------------------------

@@ -4,11 +4,14 @@
 // bottom: back link and paging in the list context (R-15), the record header
 // (identifier, title, status, meta, actions), banner, KPI tiles, then the main
 // area in sections beside the property column, the sections placed `below`
-// across the width of the page, then the history. Below `lg` the property
-// column stands under the main area and above the history (R-26). Slots only.
+// across the width of the page. Below `lg` the property column stands under
+// the main area (R-26). The history is a section like any other. Slots only.
 //
 // Sections (R-16) stand one below the other up to seven; from the eighth they
-// are grouped into tabs, sections with the same `tab` in one. Panels of
+// are grouped into tabs, sections with the same `tab` in one. With `areas`
+// the sections stand under the headings of their areas, in rows on a grid of
+// twelve columns or, in an area with `columns`, in columns whose cards stack;
+// the tabs then count and label the areas. Panels of
 // inactive tabs stay mounted and hidden, so a field in a closed tab keeps its
 // element: the error overview finds the tab through the field's section or,
 // for content such as child rows, through the panel that holds its element,
@@ -25,8 +28,8 @@
 // while the page is in front and the focus is not in an input or a grid of
 // child rows, and go through the same link or button a click would.
 //
-// Surfaces: the page stands on the tinted ground, every section, the property
-// column and the history each in one card; the tabs are page chrome above the
+// Surfaces: the page stands on the tinted ground, every section and the
+// property column each in one card; the tabs are page chrome above the
 // cards. The property column shows its fields as property rows.
 //
 // The head: a record whose fields have a priority (`role: 'priority'`) and a
@@ -46,6 +49,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
+import type {CSSProperties} from 'react'
 import type {FieldValues} from 'react-hook-form'
 import {Button} from '../atoms/Button'
 import {IconButton} from '../atoms/IconButton'
@@ -61,14 +65,20 @@ import {fieldPlacementOf, type FieldEntry} from '../lib/form'
 import {formatNumber} from '../lib/format'
 import {requestLeave} from '../lib/leave-guard'
 import {
+  areaColumnCount,
+  fieldEntriesOf,
   recordSectionLayout,
   sectionOfField,
+  sectionsOfArea,
   tabOfSection,
+  type RecordArea,
+  type RecordAreaColumn,
   type RecordBack,
   type RecordFieldsSection,
   type RecordPaging,
   type RecordPagingTarget,
   type RecordSection,
+  type RecordSectionEntry,
   type RecordSectionLayout,
   type RecordSectionWidth,
   type RecordTab,
@@ -158,7 +168,7 @@ const NO_SAVE: RecordSave<FieldValues, FieldValues> = {mode: 'field', saveField:
 
 const NO_FIELDS: readonly FieldDefinition<never>[] = []
 
-interface ReadOnlyRecordPageProps<Row> extends RecordPageBaseProps<Row> {
+interface ReadOnlyRecordPageProps<Row> extends RecordPageBaseProps {
   fields: readonly FieldDefinition<Row>[] | undefined
   record: Row | undefined
 }
@@ -167,16 +177,16 @@ interface ReadOnlyRecordPageProps<Row> extends RecordPageBaseProps<Row> {
 function ReadOnlyRecordPage<Row>({fields = NO_FIELDS as readonly FieldDefinition<Row>[], record, ...rest}: ReadOnlyRecordPageProps<Row>) {
   const readFields = useMemo(() => fields.map(field => ({...field, editable: false})), [fields])
   const form = useRecordForm<Row, FieldValues>({fields: readFields, record, save: NO_SAVE, leaveGuard: false})
-  return <RecordPageView<Row> {...rest} form={form as unknown as AnyRecordForm} readOnly />
+  return <RecordPageView {...rest} form={form as unknown as AnyRecordForm} readOnly />
 }
 
-interface RecordPageViewProps<Row> extends RecordPageBaseProps<Row> {
+interface RecordPageViewProps extends RecordPageBaseProps {
   form: AnyRecordForm
   /** No form was given: no `<form>`, no leave guard, no error overview and no save bar. */
   readOnly: boolean
 }
 
-function RecordPageView<Row>({
+function RecordPageView({
   form,
   readOnly,
   title,
@@ -188,8 +198,8 @@ function RecordPageView<Row>({
   back,
   kpis,
   sections,
+  areas,
   properties,
-  history,
   tab,
   onTabChange,
   loading = false,
@@ -206,10 +216,10 @@ function RecordPageView<Row>({
   contained = true,
   className,
   ...rest
-}: RecordPageViewProps<Row>) {
+}: RecordPageViewProps) {
   const l = useLabels('recordPage', DEFAULT_RECORD_PAGE_LABELS, labels)
   const fieldLabels = useLabels('recordField', DEFAULT_RECORD_FIELD_LABELS)
-  const layout = useMemo(() => recordSectionLayout(sections), [sections])
+  const layout = useMemo(() => recordSectionLayout(sections, undefined, areas), [sections, areas])
   useRecordFormSections(form, sections, layout)
   const state: PageState = error !== null ? 'error' : notFound ? 'not-found' : loading ? 'loading' : null
 
@@ -276,12 +286,12 @@ function RecordPageView<Row>({
   const recordBody = (
     <RecordBody
       sections={sections}
+      areas={areas}
       tabs={tabs}
       activeTab={activeTab}
       errorTabs={errorTabs}
       onSelectTab={selectTab}
       properties={properties}
-      history={history === undefined ? null : <RecordHistory {...history} />}
       linkComponent={linkComponent}
       labels={l}
     />
@@ -580,27 +590,28 @@ function PagingControl({kind, target, paging, Link, label}: PagingControlProps) 
   )
 }
 
-// --- Main area, property column, history ---------------------------------------
+// --- Main area, property column ------------------------------------------------
 
 interface RecordBodyProps {
   sections: readonly RecordSection[]
+  areas: readonly RecordArea[] | undefined
   tabs: RecordTab[] | null
   activeTab: string | null
   /** Tabs whose sections hold a field with an error. */
   errorTabs: ReadonlySet<string>
   onSelectTab: (id: string) => void
   properties: RecordProperties | undefined
-  history: ReactNode
   linkComponent: ActionLinkComponent | undefined
   labels: RecordPageLabels
 }
 
-function RecordBody({sections, tabs, activeTab, errorTabs, onSelectTab, properties, history, linkComponent, labels: l}: RecordBodyProps) {
+function RecordBody({sections, areas, tabs, activeTab, errorTabs, onSelectTab, properties, linkComponent, labels: l}: RecordBodyProps) {
   const propertiesId = useId()
   const aside = properties !== undefined
   const byId = new Map(sections.map(section => [section.id, section]))
-  const isBelow = (id: string) => byId.get(id)?.placement === 'below'
-  const below = sections.some(section => section.placement === 'below')
+  // Areas replace the placement of a section: every section stands in its area.
+  const isBelow = (id: string) => areas === undefined && byId.get(id)?.placement === 'below'
+  const below = areas === undefined && sections.some(section => section.placement === 'below')
   const grid = (ids: readonly string[]) => (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       {ids.map(id => {
@@ -611,6 +622,16 @@ function RecordBody({sections, tabs, activeTab, errorTabs, onSelectTab, properti
   )
   const mainOf = (ids: readonly string[]) => ids.filter(id => !isBelow(id))
   const belowOf = (ids: readonly string[]) => ids.filter(isBelow)
+  const areasView = (areaIds: readonly string[] | undefined) => (
+    <div className="flex flex-col gap-8">
+      {(areas ?? [])
+        .filter(area => areaIds === undefined || areaIds.includes(area.id))
+        .map(area => (
+          <AreaView key={area.id} area={area} sections={sections} linkComponent={linkComponent} />
+        ))}
+    </div>
+  )
+  const mainView = (ids: readonly string[], areaIds: readonly string[] | undefined) => (areas === undefined ? grid(mainOf(ids)) : areasView(areaIds))
 
   return (
     <div
@@ -619,15 +640,17 @@ function RecordBody({sections, tabs, activeTab, errorTabs, onSelectTab, properti
       className={cn(
         'grid grid-cols-1 gap-6',
         aside && 'lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]',
-        aside && (below ? 'lg:grid-rows-[auto_auto_1fr]' : 'lg:grid-rows-[auto_1fr]'),
       )}
     >
       <div data-slot="record-main" className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
         {tabs === null ? (
-          grid(mainOf(sections.map(section => section.id)))
+          mainView(
+            sections.map(section => section.id),
+            undefined,
+          )
         ) : (
           <SectionTabs tabs={tabs} activeTab={activeTab as string} errorTabs={errorTabs} onSelect={onSelectTab} labels={l}>
-            {current => grid(mainOf(current.sectionIds))}
+            {current => mainView(current.sectionIds, current.areaIds)}
           </SectionTabs>
         )}
       </div>
@@ -635,7 +658,7 @@ function RecordBody({sections, tabs, activeTab, errorTabs, onSelectTab, properti
         <aside
           data-slot="record-properties"
           aria-labelledby={propertiesId}
-          className={cn('min-w-0 lg:col-start-2 lg:row-start-1 lg:self-start', !below && 'lg:row-span-2')}
+          className="min-w-0 lg:col-start-2 lg:row-start-1 lg:self-start"
         >
           <div className={cn(SECTION_CARD, 'flex flex-col')}>
             <div className={SECTION_CARD_HEAD}>
@@ -667,12 +690,79 @@ function RecordBody({sections, tabs, activeTab, errorTabs, onSelectTab, properti
               })}
         </div>
       )}
-      {history !== null && (
-        <div data-slot="record-history-zone" className={cn('min-w-0 lg:col-start-1', below ? 'lg:row-start-3' : 'lg:row-start-2')}>
-          {history}
+    </div>
+  )
+}
+
+// --- Areas ------------------------------------------------------------------------
+
+const AREA_COLUMN: Record<RecordAreaColumn, string> = {
+  fill: 'minmax(0,1fr)',
+  side: 'minmax(0,var(--record-side-width))',
+}
+
+/** The track list of an area's columns from `lg` on. */
+function areaTemplate(area: RecordArea, count: number): string {
+  const kinds = typeof area.columns === 'object' ? area.columns : Array.from({length: count}, (): RecordAreaColumn => 'fill')
+  return kinds.map(kind => AREA_COLUMN[kind]).join(' ')
+}
+
+interface AreaViewProps {
+  area: RecordArea
+  sections: readonly RecordSection[]
+  linkComponent: ActionLinkComponent | undefined
+}
+
+/**
+ * An area: its heading without a card, then its sections in rows or in columns. In columns the cards of a column
+ * stand one below the other and the last grows to the bottom of the area. Narrower than `lg` the columns give way
+ * and the cards stack in section order.
+ */
+function AreaView({area, sections, linkComponent}: AreaViewProps) {
+  const headingId = useId()
+  const own = sectionsOfArea(sections, area.id)
+  const count = areaColumnCount(area)
+  return (
+    <section data-slot="record-area" data-area={area.id} aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
+      <div className="min-w-0">
+        <h2 id={headingId} className="heading-3 text-foreground">
+          {area.title}
+        </h2>
+        {area.description !== undefined && <p className="body-sm mt-0.5 text-muted-foreground">{area.description}</p>}
+      </div>
+      {count === undefined ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          {own.map(section => (
+            <SectionView key={section.id} section={section} linkComponent={linkComponent} inArea />
+          ))}
+        </div>
+      ) : (
+        <div
+          data-slot="record-columns"
+          style={{'--area-columns': areaTemplate(area, count)} as CSSProperties}
+          className="grid grid-cols-1 gap-4 [--record-side-width:22rem] xl:[--record-side-width:24rem] lg:grid-cols-(--area-columns)"
+        >
+          {Array.from({length: count}, (_, index) => {
+            const column = own.filter(section => (section.column ?? 1) === index + 1)
+            return (
+              <div key={index} data-slot="record-column" data-column={index + 1} className="flex min-w-0 flex-col gap-4 max-lg:contents">
+                {column.map((section, position) => (
+                  <SectionView
+                    key={section.id}
+                    section={section}
+                    linkComponent={linkComponent}
+                    inArea
+                    inColumn
+                    grow={position === column.length - 1}
+                    order={sections.indexOf(section)}
+                  />
+                ))}
+              </div>
+            )
+          })}
         </div>
       )}
-    </div>
+    </section>
   )
 }
 
@@ -798,7 +888,8 @@ function framesItself(content: ReactNode): boolean {
  * The fields of a section. Formatted text reads as text until it is edited, whatever the form's saving: its editor
  * and toolbar stand only while the user writes. A presentation of the section or of the place wins.
  */
-function SectionFields({section, fields}: {section: RecordFieldsSection; fields: readonly FieldEntry[]}) {
+function SectionFields({section, fields: given}: {section: RecordFieldsSection; fields: readonly RecordSectionEntry[]}) {
+  const fields = fieldEntriesOf(given)
   const form = useRecordFormContext()
   const split = form !== null && section.layout !== 'chips' ? splitTagEntries(form.fields, fields) : null
   const shown = split === null ? fields : split.rows
@@ -818,7 +909,7 @@ function SectionFields({section, fields}: {section: RecordFieldsSection; fields:
 function SectionTags({section}: {section: RecordFieldsSection}) {
   const form = useRecordFormContext()
   if (form === null || section.layout === 'chips') return null
-  const {tags} = splitTagEntries(form.fields, section.fields)
+  const {tags} = splitTagEntries(form.fields, fieldEntriesOf(section.fields))
   return <RecordTagsArea fields={form.fields} tags={tags} />
 }
 
@@ -835,18 +926,50 @@ function PropertyTags({fields}: {fields: readonly FieldEntry[]}) {
   return <RecordTagsArea fields={form.fields} tags={splitTagEntries(form.fields, fields).tags} />
 }
 
-function SectionView({section, linkComponent}: {section: RecordSection; linkComponent: ActionLinkComponent | undefined}) {
-  const width = SECTION_WIDTH[section.width ?? 'full']
+interface SectionPlace {
+  /** The section stands in an area: its card heading is one level below the area's. */
+  inArea?: boolean
+  /** The section stands in a column of an area: its width is the column's. */
+  inColumn?: boolean
+  /** The last card of a column: it grows to the bottom of the area. */
+  grow?: boolean
+  /** The position in the page's sections; narrower than `lg` the cards of columns stack in this order. */
+  order?: number
+}
+
+interface SectionViewProps extends SectionPlace {
+  section: RecordSection
+  linkComponent: ActionLinkComponent | undefined
+}
+
+/** The classes a section's wrapper takes from its place. */
+function placeClass(place: SectionPlace): string {
+  return cn(place.grow && 'lg:flex-1', place.order !== undefined && 'max-lg:order-(--section-order)')
+}
+
+function placeStyle(place: SectionPlace): CSSProperties | undefined {
+  return place.order === undefined ? undefined : ({'--section-order': place.order} as CSSProperties)
+}
+
+function SectionView({section, linkComponent, ...place}: SectionViewProps) {
+  const width = place.inColumn ? '' : SECTION_WIDTH[section.width ?? 'full']
+  if (section.history !== undefined) {
+    return (
+      <div id={section.id} data-slot="record-section" data-section={section.id} className={cn('flex min-w-0 flex-col', width, placeClass(place))} style={placeStyle(place)}>
+        <RecordHistory {...section.history} title={section.title} headingLevel={place.inArea ? 3 : 2} className="flex-1" />
+      </div>
+    )
+  }
   if (section.action !== undefined) {
     return (
-      <SectionFrame section={section} width={width} linkComponent={linkComponent}>
+      <SectionFrame section={section} width={width} place={place} linkComponent={linkComponent}>
         <ActionInputForm action={section.action} />
       </SectionFrame>
     )
   }
   if (section.fields !== undefined) {
     return (
-      <SectionFrame section={section} width={width} linkComponent={linkComponent} secondary={<SectionTags section={section as RecordFieldsSection} />}>
+      <SectionFrame section={section} width={width} place={place} linkComponent={linkComponent} secondary={<SectionTags section={section as RecordFieldsSection} />}>
         <SectionFields section={section as RecordFieldsSection} fields={section.fields} />
         {section.content}
       </SectionFrame>
@@ -854,13 +977,13 @@ function SectionView({section, linkComponent}: {section: RecordSection; linkComp
   }
   if (section.framed === false || framesItself(section.content)) {
     return (
-      <div id={section.id} data-slot="record-section" data-section={section.id} className={cn('min-w-0', width)}>
+      <div id={section.id} data-slot="record-section" data-section={section.id} className={cn('flex min-w-0 flex-col', width, placeClass(place))} style={placeStyle(place)}>
         {section.content}
       </div>
     )
   }
   return (
-    <SectionFrame section={section} width={width} linkComponent={linkComponent}>
+    <SectionFrame section={section} width={width} place={place} linkComponent={linkComponent}>
       {section.content}
     </SectionFrame>
   )
@@ -869,25 +992,34 @@ function SectionView({section, linkComponent}: {section: RecordSection; linkComp
 interface SectionFrameProps {
   section: RecordSection
   width: string
+  place: SectionPlace
   linkComponent: ActionLinkComponent | undefined
   /** The secondary area at the foot of the card. */
   secondary?: ReactNode
   children: ReactNode
 }
 
-function SectionFrame({section, width, linkComponent, secondary, children}: SectionFrameProps) {
+function SectionFrame({section, width, place, linkComponent, secondary, children}: SectionFrameProps) {
   const headingId = useId()
+  const Heading = place.inArea ? 'h3' : 'h2'
   const shown: Action[] = visibleActions(section.actions)
   const buttons = shown.slice(0, MAX_SECTION_ACTIONS)
   const overflow = shown.slice(MAX_SECTION_ACTIONS)
   return (
-    <section id={section.id} data-slot="record-section" data-section={section.id} aria-labelledby={headingId} className={cn('min-w-0', width)}>
-      <div className={cn(SECTION_CARD, 'flex h-full flex-col')}>
+    <section
+      id={section.id}
+      data-slot="record-section"
+      data-section={section.id}
+      aria-labelledby={headingId}
+      className={cn('flex min-w-0 flex-col', width, placeClass(place))}
+      style={placeStyle(place)}
+    >
+      <div className={cn(SECTION_CARD, 'flex h-full flex-1 flex-col')}>
         <header className={SECTION_CARD_HEAD}>
           <div className="min-w-0">
-            <h2 id={headingId} className={SECTION_CARD_TITLE}>
+            <Heading id={headingId} className={SECTION_CARD_TITLE}>
               {section.title}
-            </h2>
+            </Heading>
             {section.description !== undefined && <p className="body-sm mt-0.5 text-muted-foreground">{section.description}</p>}
           </div>
           {shown.length > 0 && (

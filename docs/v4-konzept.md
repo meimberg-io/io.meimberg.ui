@@ -464,8 +464,11 @@ const form = useRecordForm({
   save: {mode: 'field', saveField: ({name, value}) => saveRequestField(request.id, name, value)},
 })
 <RecordPage form={form} identifier={request.number} title={request.title} titleField="title" paging={paging} back={back}
-  sections={[{id: 'details', title: 'Details', fields: ['title', 'description', {field: 'due', actions: ['now', 'clear']}]}]}
-  properties={{fields: ['status', 'owner', 'priority']}} history={{entries: request.history}} />
+  sections={[
+    {id: 'details', title: 'Details', fields: ['title', 'description', {field: 'due', actions: ['now', 'clear']}]},
+    {id: 'history', title: 'Verlauf', history: {entries: request.history}},
+  ]}
+  properties={{fields: ['status', 'owner', 'priority']}} />
 ```
 
 ### Command-Palette und Tastatur

@@ -16,7 +16,7 @@ import {useRecordForm} from '../hooks/use-record-form'
 import type {Action} from '../lib/actions'
 import {defineFields, type FieldReference} from '../lib/fields'
 import {actionInput, formValuesOf, type FormSaveResult} from '../lib/form'
-import {recordPaging, type RecordHistoryEntry, type RecordSection} from '../lib/record'
+import {recordPaging, type RecordArea, type RecordHistoryEntry, type RecordSection} from '../lib/record'
 import type {RecordPageBaseProps, RecordSave} from '../lib/record-components'
 import {KpiTile} from '../molecules/KpiTile'
 import {CollectionSection} from '../organisms/CollectionSection'
@@ -220,7 +220,7 @@ const historyEntries: RecordHistoryEntry[] = [
 ]
 
 /** The head's meta row: priority, due date and area as chips of their role, and where the request came from. */
-const requestMeta: RecordPageBaseProps<ServiceRequest>['meta'] = [
+const requestMeta: RecordPageBaseProps['meta'] = [
   {kind: 'field', name: 'priority', readOnly: true},
   {kind: 'field', name: 'due', readOnly: true},
   {kind: 'field', name: 'area', readOnly: true},
@@ -335,7 +335,24 @@ const kpis = (
   </div>
 )
 
-type PageOverrides = Partial<RecordPageBaseProps<ServiceRequest>>
+const historySection: RecordSection = {
+  id: 'history',
+  title: 'History',
+  history: {
+    entries: historyEntries,
+    timeZone: 'Europe/Berlin',
+    now,
+    compose: {
+      author: people[2],
+      submit: async () => {
+        await wait(400)
+        return {ok: true}
+      },
+    },
+  },
+}
+
+type PageOverrides = Partial<RecordPageBaseProps>
 
 interface RequestPageProps extends PageOverrides {
   save: RecordSave<RequestValues, RequestValues>
@@ -378,21 +395,12 @@ function RequestPage({save, sectionsWith = defaultSections, ...props}: RequestPa
       back={{label: 'Service requests', onClick: () => {}}}
       paging={paging === null ? null : {...paging, onNavigate: setCurrent}}
       kpis={kpis}
-      sections={sectionsWith(workLogSection)}
+      sections={[
+        ...sectionsWith(workLogSection),
+        ...(props.areas === undefined ? [historySection] : []),
+      ]}
       properties={{
         fields: ['priority', 'owner', {field: 'due', actions: ['now', 'clear']}, 'estimate', 'area', 'tags'],
-      }}
-      history={{
-        entries: historyEntries,
-        timeZone: 'Europe/Berlin',
-        now,
-        compose: {
-          author: people[2],
-          submit: async () => {
-            await wait(400)
-            return {ok: true}
-          },
-        },
       }}
       {...props}
     />
@@ -642,6 +650,41 @@ export const SectionsInThirdsAndQuarters: Story = {
   render: () => <RequestPage save={{mode: 'field', saveField: saveFieldOnServer}} sectionsWith={sectionsInThirds} properties={undefined} kpis={undefined} />,
 }
 
+const requestAreas: RecordArea[] = [
+  {id: 'request', title: 'The request', description: 'What was reported and where it belongs.'},
+  {id: 'purchasing', title: 'Purchasing', columns: 3},
+  {id: 'work', title: 'Work', columns: ['fill', 'side']},
+  {id: 'log', title: 'Log'},
+]
+
+/** Every section names its area; `purchasing` and `work` stand in columns, the others in rows of twelve columns. */
+function sectionsInAreas(workLogSection: RecordSection): RecordSection[] {
+  return [
+    {id: 'request', area: 'request', title: 'Request', width: 'twoThirds', fields: ['description']},
+    {id: 'classification', area: 'request', title: 'Classification', width: 'third', fields: ['category', 'location']},
+    {id: 'costs', area: 'purchasing', title: 'Costs', column: 1, fields: ['costCentre', 'approver']},
+    {id: 'supply', area: 'purchasing', title: 'Supply', column: 2, fields: ['supplier', 'orderNumber']},
+    {id: 'terms', area: 'purchasing', title: 'Terms', column: 3, fields: ['warranty']},
+    {...workLogSection, area: 'work', column: 1},
+    {id: 'booking', area: 'work', title: 'Book time', column: 2, action: bookTime},
+    {
+      id: 'history',
+      area: 'log',
+      title: 'History',
+      history: {entries: historyEntries, timeZone: 'Europe/Berlin', now},
+    },
+  ]
+}
+
+/**
+ * Areas group the cards under headings without a card of their own. An area with `columns` stacks its cards in
+ * columns: three equal ones for the purchasing, and a wide one with a side column of the property column's width for
+ * the work, whose last cards grow to the bottom of the area. Narrower than `lg` everything stacks in section order.
+ */
+export const AreasAndColumns: Story = {
+  render: () => <RequestPage save={{mode: 'explicit', submit: submitOnServer}} sectionsWith={sectionsInAreas} areas={requestAreas} properties={undefined} kpis={undefined} />,
+}
+
 /**
  * Without a form (gap 67) the page reads: every field shows its value, also those the definitions mark editable, the
  * title is no input, and there is no save bar. Header actions, the pinned booking and the history work.
@@ -663,9 +706,9 @@ export const ReadOnly: Story = {
         {id: 'classification', title: 'Classification', width: 'third', fields: ['category', 'location']},
         {id: 'purchasing', title: 'Purchasing', columns: 3, fields: ['costCentre', 'approver', 'supplier', 'orderNumber', 'warranty']},
         {id: 'booking', title: 'Book time', action: bookTime},
+        {id: 'history', title: 'History', history: {entries: historyEntries, timeZone: 'Europe/Berlin', now}},
       ]}
       properties={{fields: ['priority', 'owner', 'due', 'estimate', 'area', 'tags']}}
-      history={{entries: historyEntries, timeZone: 'Europe/Berlin', now}}
     />
   ),
 }

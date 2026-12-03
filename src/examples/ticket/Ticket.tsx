@@ -27,6 +27,7 @@ import {
   type FieldEntry,
   type FormSaveResult,
   type MetaItem,
+  type RecordArea,
   type RecordPaging,
   type RecordSection,
 } from '../../index'
@@ -65,6 +66,13 @@ const PROPERTIES: FieldEntry[] = [
   'billing',
   'rate',
   'sprint',
+]
+
+const AREAS: RecordArea[] = [
+  {id: 'content', title: 'Inhalt'},
+  {id: 'data', title: 'Ticketdaten'},
+  {id: 'workflow', title: 'Workflow'},
+  {id: 'log', title: 'Verlauf'},
 ]
 
 /** The glyph of each way a ticket comes in. */
@@ -151,6 +159,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
     return [
       {
         id: 'ticket',
+        area: 'content',
         title: 'Ticket',
         layout: 'inline',
         // The long text reads as rendered Markdown and turns into the editor through its pencil.
@@ -158,6 +167,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
       },
       {
         id: 'base',
+        area: 'data',
         title: 'Basisdaten',
         width: 'half',
         fields: [
@@ -174,6 +184,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
       },
       {
         id: 'work',
+        area: 'data',
         title: 'Bearbeitung',
         width: 'half',
         fields: [
@@ -188,26 +199,38 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
       },
       {
         id: 'figures',
-        title: 'Ticketdaten',
+        area: 'data',
+        title: 'Aufwand',
         description: 'Aus den gebuchten Zeiten, gilt für den gespeicherten Stand.',
         columns: 4,
         fields: [{field: 'progress', span: 'full'}, 'booked', 'open', 'billable', 'value', {field: 'bookedShare', span: 2}, {field: 'todoShare', span: 2}],
       },
       // The steps and the working times stand below the property column, over the width of the page.
-      {id: 'workflow', title: 'Workflow', placement: 'below', width: 'twoThirds', action: statusStepAction(ticket, handlers)},
-      {id: 'booking', title: 'Zeit buchen', placement: 'below', width: 'third', action: bookTimeAction(ticket, handlers, server.dayEnd())},
+      {id: 'workflow', area: 'workflow', title: 'Statuswechsel', width: 'twoThirds', action: statusStepAction(ticket, handlers)},
+      {id: 'booking', area: 'workflow', title: 'Zeit buchen', width: 'third', action: bookTimeAction(ticket, handlers, server.dayEnd())},
       {
         id: 'bookings',
+        area: 'workflow',
         title: 'Arbeitszeiten',
-        placement: 'below',
         content: (
           <CollectionSection framed title="Arbeitszeiten" description="Alle Buchungen auf dieses Ticket." collection={bookings}>
             <CollectionTable aria-label="Arbeitszeiten" />
           </CollectionSection>
         ),
       },
+      {
+        id: 'history',
+        area: 'log',
+        title: 'Historie',
+        history: {
+          entries: ticket.history,
+          timeZone: 'Europe/Berlin',
+          now: () => EXAMPLE_NOW,
+          compose: {richText: true, author: CURRENT_USER, placeholder: 'Notiz an das Team …', submit: text => keep(server.post(id, text))},
+        },
+      },
     ]
-  }, [ticket, bookings, handlers, server])
+  }, [ticket, bookings, handlers, server, id, keep])
 
   return (
     <RecordPage<TicketRecord, TicketValues, TicketOutput>
@@ -229,6 +252,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
       }
       notFound={ticket === undefined}
       sections={sections}
+      areas={AREAS}
       properties={{
         fields: PROPERTIES,
         content:
@@ -236,16 +260,6 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
             <RecordHistory entries={ticket.history} variant="compact" filter="messages" limit={1} title="Letzte Mitteilung" timeZone="Europe/Berlin" now={() => EXAMPLE_NOW} />
           ),
       }}
-      history={
-        ticket === undefined
-          ? undefined
-          : {
-              entries: ticket.history,
-              timeZone: 'Europe/Berlin',
-              now: () => EXAMPLE_NOW,
-              compose: {richText: true, author: CURRENT_USER, placeholder: 'Notiz an das Team …', submit: text => keep(server.post(id, text))},
-            }
-      }
     />
   )
 }

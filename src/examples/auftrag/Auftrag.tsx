@@ -50,6 +50,7 @@ const SECTIONS: RecordSection[] = [
   {id: 'customer', title: 'Kunde', width: 'half', fields: ['customer', 'project', 'contact', 'customerOrderNumber']},
   {id: 'contract', title: 'Vertrag', width: 'half', fields: ['contract', 'billingCycle', 'proof', 'paymentTerms', 'target', 'contracts']},
   {id: 'positions', title: 'Positionen', description: 'Die Summe der Positionen ist der Auftragswert.', placement: 'below', content: POSITIONS},
+  {id: 'history', title: 'Verlauf', placement: 'below', history: {entries: orderHistory, timeZone: 'Europe/Berlin', now}},
 ]
 
 const PROPERTIES: FieldEntry[] = ['type', 'owner', 'orderedOn', 'start', {field: 'end', actions: ['clear']}]
@@ -101,7 +102,6 @@ function AuftragPage({record}: {record: OrderRecord}) {
       kpis={<OrderFigures order={stored} />}
       sections={SECTIONS}
       properties={{title: 'Auftragsdaten', fields: PROPERTIES}}
-      history={{entries: orderHistory, timeZone: 'Europe/Berlin', now}}
     />
   )
 }

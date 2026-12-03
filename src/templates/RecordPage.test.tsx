@@ -10,7 +10,7 @@ import type {Action} from '../lib/actions'
 import {defineFields} from '../lib/fields'
 import {actionInput, formValuesOf, type FormSaveResult} from '../lib/form'
 import type {RecordHistoryEntry, RecordPaging, RecordSection} from '../lib/record'
-import type {RecordForm, RecordPageBaseProps, RecordSave} from '../lib/record-components'
+import type {RecordForm, RecordHistoryProps, RecordPageBaseProps, RecordSave} from '../lib/record-components'
 import {FormField} from '../molecules/FormField'
 import {CollectionSection} from '../organisms/CollectionSection'
 import {CollectionTable} from '../organisms/CollectionTable'
@@ -94,6 +94,12 @@ const historyEntries: RecordHistoryEntry[] = [
   {id: 'h2', kind: 'change', at: '2026-11-28T16:00:00+01:00', changes: [{field: 'status', from: null, to: 'open'}]},
 ]
 
+const historySection = (props: Partial<RecordHistoryProps<Request>> = {}): RecordSection => ({
+  id: 'history',
+  title: 'History',
+  history: {entries: historyEntries, timeZone: 'Europe/Berlin', now: () => NOW, ...props} as RecordHistoryProps<never>,
+})
+
 const detailsSection: RecordSection = {id: 'details', title: 'Details', fields: ['description', 'reference']}
 
 /** Nine sections: the first eight have tabs of their own but `notes` and `extra` share one. */
@@ -109,7 +115,7 @@ const nineSections: RecordSection[] = [
   {id: 's9', title: 'Ninth', content: <p>Ninth content</p>},
 ]
 
-type PageProps = Partial<RecordPageBaseProps<Request>>
+type PageProps = Partial<RecordPageBaseProps>
 
 interface HarnessProps extends PageProps {
   save: RecordSave<RequestValues, RequestValues>
@@ -161,7 +167,7 @@ describe('RecordPage', () => {
           actions={actions}
           kpis={<div>Hours booked: 4</div>}
           back={{href: '/requests'}}
-          history={{entries: historyEntries, timeZone: 'Europe/Berlin', now: () => NOW}}
+          sections={[detailsSection, historySection()]}
         />,
       )
       expect(screen.getByRole('heading', {level: 1, name: 'R-7 Replace the printer'})).toBeInTheDocument()
@@ -177,7 +183,7 @@ describe('RecordPage', () => {
     })
 
     it('passes now and the time zone to the history', () => {
-      render(<Harness save={fieldSave()} history={{entries: historyEntries, timeZone: 'Europe/Berlin', now: () => NOW}} />)
+      render(<Harness save={fieldSave()} sections={[detailsSection, historySection()]} />)
       const history = screen.getByRole('region', {name: 'History'})
       expect(within(history).getByRole('heading', {name: 'Today'})).toBeInTheDocument()
       expect(within(history).getByRole('heading', {name: 'Yesterday'})).toBeInTheDocument()
@@ -191,14 +197,15 @@ describe('RecordPage', () => {
       expect(screen.queryByRole('region', {name: 'History'})).toBeNull()
     })
 
-    it('stacks the property column under the main area and above the history on narrow screens', () => {
-      const {container} = render(<Harness save={fieldSave()} history={{entries: historyEntries, now: () => NOW}} />)
+    it('stacks the property column under the main area on narrow screens, the history among the sections', () => {
+      const {container} = render(<Harness save={fieldSave()} sections={[detailsSection, historySection()]} />)
       const body = container.querySelector('[data-slot="record-body"]') as HTMLElement
       const zones = [...body.children].map(child => child.getAttribute('data-slot'))
-      expect(zones).toEqual(['record-main', 'record-properties', 'record-history-zone'])
+      expect(zones).toEqual(['record-main', 'record-properties'])
       expect(body).toHaveClass('grid-cols-1', 'lg:grid-cols-[minmax(0,1fr)_22rem]')
-      expect(body.querySelector('[data-slot="record-properties"]')).toHaveClass('lg:col-start-2', 'lg:row-span-2')
-      expect(body.querySelector('[data-slot="record-history-zone"]')).toHaveClass('lg:col-start-1', 'lg:row-start-2')
+      expect(body.querySelector('[data-slot="record-properties"]')).toHaveClass('lg:col-start-2', 'lg:row-start-1')
+      const main = body.querySelector('[data-slot="record-main"]') as HTMLElement
+      expect(follows(within(main).getByRole('region', {name: 'Details'}), within(main).getByRole('region', {name: 'History'}))).toBe(true)
     })
 
     it('gives a section its share of the width from lg on', () => {
@@ -243,20 +250,15 @@ describe('RecordPage', () => {
         <Harness
           save={fieldSave()}
           sections={[detailsSection, {id: 'positions', title: 'Positions', placement: 'below', content: <p>Wide table</p>}]}
-          history={{entries: historyEntries, now: () => NOW}}
         />,
       )
       const body = container.querySelector('[data-slot="record-body"]') as HTMLElement
-      expect([...body.children].map(child => child.getAttribute('data-slot'))).toEqual(['record-main', 'record-properties', 'record-below', 'record-history-zone'])
+      expect([...body.children].map(child => child.getAttribute('data-slot'))).toEqual(['record-main', 'record-properties', 'record-below'])
       const below = body.querySelector('[data-slot="record-below"]') as HTMLElement
       expect(within(below).getByRole('region', {name: 'Positions'})).toHaveTextContent('Wide table')
       expect(within(body.querySelector('[data-slot="record-main"]') as HTMLElement).queryByRole('region', {name: 'Positions'})).toBeNull()
       expect(below).toHaveClass('lg:col-span-full', 'lg:row-start-2')
-      expect(body).toHaveClass('lg:grid-rows-[auto_auto_1fr]')
-      const properties = body.querySelector('[data-slot="record-properties"]')
-      expect(properties).toHaveClass('lg:col-start-2', 'lg:row-start-1')
-      expect(properties).not.toHaveClass('lg:row-span-2')
-      expect(body.querySelector('[data-slot="record-history-zone"]')).toHaveClass('lg:col-start-1', 'lg:row-start-3')
+      expect(body.querySelector('[data-slot="record-properties"]')).toHaveClass('lg:col-start-2', 'lg:row-start-1')
     })
 
     it('shows a section placed below with its tab', async () => {

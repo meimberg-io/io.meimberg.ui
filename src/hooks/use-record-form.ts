@@ -44,7 +44,7 @@ import {
   type StandardSchema,
 } from '../lib/form'
 import {dependencyIdsOf, type FieldDefinition, type FieldOption} from '../lib/fields'
-import {sectionOfField} from '../lib/record'
+import {fieldEntriesOf, sectionOfField} from '../lib/record'
 import type {
   FieldOptionsState,
   FieldSaveStatus,
@@ -197,7 +197,7 @@ function placeKey(shared: RecordFormShared, definitionOrder: readonly string[], 
   const sectionIndex = page.sections.findIndex(section => section.id === sectionId)
   const section = page.sections[sectionIndex]
   const tabIndex = page.layout.kind === 'stack' ? 0 : page.layout.tabs.findIndex(tab => tab.sectionIds.includes(sectionId))
-  const entryIndex = (section.fields ?? []).findIndex(entry => isWithin(name, fieldPlacementOf(entry).field))
+  const entryIndex = fieldEntriesOf(section.fields).findIndex(entry => isWithin(name, fieldPlacementOf(entry).field))
   return [tabIndex, sectionIndex, entryIndex, place[3]]
 }
 

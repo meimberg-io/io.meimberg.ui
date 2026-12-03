@@ -63,10 +63,12 @@ export type {
   StandardSchemaResult,
 } from '../lib/form'
 
-export {historyDays, idAfter, recordPaging, recordSectionLayout, sectionOfField} from '../lib/record'
+export {historyDays, idAfter, recordPaging, recordSectionLayout, sectionOfField, SEPARATOR} from '../lib/record'
 export type {
   HistoryDaysOptions,
   RecordActionSection,
+  RecordArea,
+  RecordAreaColumn,
   RecordBack,
   RecordContentSection,
   RecordFieldChange,
@@ -75,11 +77,14 @@ export type {
   RecordHistoryDay,
   RecordHistoryEntry,
   RecordHistoryKind,
+  RecordHistorySection,
   RecordPaging,
   RecordPagingOptions,
   RecordPagingTarget,
   RecordSection,
+  RecordSectionEntry,
   RecordSectionLayout,
+  RecordSeparator,
   RecordSectionWidth,
   RecordTab,
 } from '../lib/record'

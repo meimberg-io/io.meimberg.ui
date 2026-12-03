@@ -30,7 +30,7 @@ import type {
   FormSaveResult,
   StandardSchema,
 } from './form'
-import type {RecordBack, RecordFieldsLayout, RecordHistoryEntry, RecordPaging, RecordSection} from './record'
+import type {RecordArea, RecordBack, RecordFieldsLayout, RecordFieldsSection, RecordHistoryEntry, RecordPaging, RecordSection} from './record'
 import type {ControlSize} from './variants'
 
 // --- Saving (R-17) -----------------------------------------------------------
@@ -828,6 +828,8 @@ export interface RecordHistoryProps<Row> {
   limit?: number
   /** Default `newest`. */
   order?: 'newest' | 'oldest'
+  /** The level of the full form's heading. Default 2. */
+  headingLevel?: 2 | 3
   /**
    * IANA time zone the days and times are formed in. Default: the time zone of the browser. The server and the first
    * render in the browser use UTC until the history is mounted, so the server HTML hydrates in any time zone.
@@ -884,7 +886,7 @@ export interface RecordProperties {
 }
 
 /** What `RecordPage` takes besides the form or the fields of a page that only reads. */
-export interface RecordPageBaseProps<Row> extends Omit<PageProps, 'children' | 'title' | 'actions'> {
+export interface RecordPageBaseProps extends Omit<PageProps, 'children' | 'title' | 'actions'> {
   title: ReactNode
   /** The field the title shows; with it the title is edited in place as that field. */
   titleField?: string
@@ -903,8 +905,12 @@ export interface RecordPageBaseProps<Row> extends Omit<PageProps, 'children' | '
   /** KPI tiles, only for a record that sums something up itself. */
   kpis?: ReactNode
   sections: readonly RecordSection[]
+  /**
+   * Groups the sections under headings without a card. With it every section names its area (`area`), the tabs are
+   * counted by areas and labelled by `RecordArea.tab`. Without it the sections stand as before.
+   */
+  areas?: readonly RecordArea[]
   properties?: RecordProperties
-  history?: RecordHistoryProps<Row>
   /** The open tab once the page shows tabs; controlled with `onTabChange`, e.g. from the address. */
   tab?: string
   onTabChange?: (tab: string) => void
@@ -921,14 +927,14 @@ export interface RecordPageBaseProps<Row> extends Omit<PageProps, 'children' | '
 
 /**
  * The page type ST-03. Zones from top to bottom: back link and paging, record header (identifier, title, status,
- * meta, actions), banner, KPI tiles, then the main area in sections (tabs from the eighth, R-16) beside the property
- * column, then the history. Explicit mode adds the error overview above the sections and the save bar. Slots only.
+ * meta, actions), banner, KPI tiles, then the main area in sections (tabs from the eighth, R-16), optionally grouped
+ * in areas, beside the property column. The history is a section like any other (`RecordHistorySection`). Explicit mode adds the error overview above the sections and the save bar. Slots only.
  *
  * With `form` the page edits and saves (R-17). Without it the page only reads: every field shows its value from
  * `record` through `fields`, the title is not edited, and there is no save bar and no error overview; actions, pinned
  * actions with input and the history work as with a form.
  */
-export type RecordPageProps<Row, Values extends FieldValues, Output> = RecordPageBaseProps<Row> &
+export type RecordPageProps<Row, Values extends FieldValues, Output> = RecordPageBaseProps &
   (
     | {form: RecordForm<Row, Values, Output>; fields?: never; record?: never}
     | {
@@ -943,7 +949,9 @@ export type RecordPageProps<Row, Values extends FieldValues, Output> = RecordPag
 // --- ST-04 Form page and dialog ----------------------------------------------
 
 /** The sections of a form page: fields and content, no pinned actions. */
-export type FormPageSection = Exclude<RecordSection, {action: Action}>
+export type FormPageSection =
+  | Exclude<RecordSection, {action: Action} | {history: unknown} | RecordFieldsSection>
+  | (Omit<RecordFieldsSection, 'fields' | 'footer'> & {fields: readonly FieldEntry[]; footer?: never})
 
 export interface FormPageLabels {
   save: string

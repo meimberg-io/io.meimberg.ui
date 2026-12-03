@@ -29,7 +29,7 @@ const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.
 
 const section = (name: string) => screen.getByRole('region', {name})
 const heading = () => screen.getByRole('heading', {level: 1})
-const history = () => document.querySelector<HTMLElement>('[data-slot="record-history-zone"]')!
+const history = () => document.querySelector<HTMLElement>('[data-section="history"]')!
 
 function renderTicket(ticketId: string) {
   const user = userEvent.setup()
@@ -77,14 +77,14 @@ describe('Ticket', () => {
     expect(screen.getByText(`${ticket.customer.label} · ${ticket.project.label}`)).toBeInTheDocument()
   })
 
-  it('stands in seven sections without tabs, beside the property column and above the history', () => {
+  it('stands in eight sections without tabs, beside the property column', () => {
     renderTicket(inWork)
     const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="record-section"]')).map(element => element.dataset.section)
-    expect(sections).toEqual(['ticket', 'base', 'work', 'figures', 'workflow', 'booking', 'bookings'])
+    expect(sections).toEqual(['ticket', 'base', 'work', 'figures', 'workflow', 'booking', 'bookings', 'history'])
     expect(screen.queryByRole('tablist')).toBeNull()
     const properties = within(screen.getByRole('complementary', {name: 'Eigenschaften'}))
     for (const label of ['Status', 'Bearbeiter', 'Berechnung', 'Stundensatz', 'Sprint']) expect(properties.getByText(label)).toBeInTheDocument()
-    expect(screen.getByRole('heading', {name: 'Verlauf'})).toBeInTheDocument()
+    expect(screen.getByRole('heading', {name: 'Historie'})).toBeInTheDocument()
   })
 
   it('edits the record in open inputs and shows the figures read only', () => {
@@ -96,7 +96,7 @@ describe('Ticket', () => {
     const dated = [recordOf(inWork).deadline, recordOf(inWork).delivery].filter(date => date !== null).length
     expect(within(work).queryAllByRole('button', {name: 'Leeren'})).toHaveLength(dated)
     expect(work.querySelector('[data-slot="field-actions"] [aria-label="Leeren"]')).toBeNull()
-    const figures = section('Ticketdaten')
+    const figures = section('Aufwand')
     expect(within(figures).queryByRole('textbox')).toBeNull()
     // Progress, booked against planned and the checklist read as bars of their fields.
     expect(figures.querySelectorAll('[data-slot="percent-bar"]')).toHaveLength(3)
@@ -247,7 +247,7 @@ describe('Ticket', () => {
 
   it('sets the status through the workflow step and records it in the history', async () => {
     const user = renderTicket(inWork)
-    const workflow = within(section('Workflow'))
+    const workflow = within(section('Statuswechsel'))
     await user.click(workflow.getByRole('combobox', {name: 'Aktion'}))
     await user.click(await screen.findByRole('option', {name: 'In Prüfung'}))
     await user.click(workflow.getByRole('button', {name: 'Ausführen'}))
@@ -257,7 +257,7 @@ describe('Ticket', () => {
 
   it('asks for a message when the step is a question to the customer', async () => {
     const user = renderTicket(inWork)
-    const workflow = within(section('Workflow'))
+    const workflow = within(section('Statuswechsel'))
     await user.click(workflow.getByRole('combobox', {name: 'Aktion'}))
     await user.click(await screen.findByRole('option', {name: 'Rückfrage'}))
     await user.click(workflow.getByRole('button', {name: 'Ausführen'}))
@@ -266,7 +266,7 @@ describe('Ticket', () => {
 
   it('refuses to close a ticket with open todos', async () => {
     const user = renderTicket(withOpenTodos)
-    const workflow = within(section('Workflow'))
+    const workflow = within(section('Statuswechsel'))
     await user.click(workflow.getByRole('combobox', {name: 'Aktion'}))
     await user.click(await screen.findByRole('option', {name: 'Erledigt'}))
     await user.click(workflow.getByRole('button', {name: 'Ausführen'}))
@@ -275,7 +275,7 @@ describe('Ticket', () => {
 
   it('hands the ticket on through the quick buttons of "Zuweisen an"', async () => {
     const user = renderTicket(inWork)
-    const workflow = within(section('Workflow'))
+    const workflow = within(section('Statuswechsel'))
     const creator = recordOf(inWork).creator
     await user.click(workflow.getByRole('button', {name: `Zurück an ${creator.label}`}))
     expect(workflow.getByRole('combobox', {name: 'Zuweisen an'})).toHaveTextContent(creator.label)
