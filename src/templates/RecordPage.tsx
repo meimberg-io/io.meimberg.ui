@@ -979,7 +979,7 @@ function SectionView({section, linkComponent, ...place}: SectionViewProps) {
   }
   if (section.framed === false || framesItself(section.content)) {
     return (
-      <div id={section.id} data-slot="record-section" data-section={section.id} className={cn('flex min-w-0 flex-col', width, placeClass(place))} style={placeStyle(place)}>
+      <div id={section.id} data-slot="record-section" data-section={section.id} className={cn('flex min-w-0 flex-col', width, placeClass(place), place.grow && framesItself(section.content) && 'lg:*:flex-1')} style={placeStyle(place)}>
         {section.content}
       </div>
     )
