@@ -107,6 +107,13 @@ function tokensOf(css: string, selector: string): Record<string, string> {
   return Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(match => [match[1], match[2].trim()]))
 }
 
+/** The value of `name`, following `var(--other)` references inside the same rule. */
+function resolve(tokens: Record<string, string>, name: string): string {
+  const value = tokens[name]
+  const reference = /^var\((--[\w-]+)\)$/.exec(value ?? '')
+  return reference === null ? value : resolve(tokens, reference[1])
+}
+
 const TOKENS = path.resolve(process.cwd(), 'src/tokens')
 const theme = readFileSync(path.join(TOKENS, 'brand.css'), 'utf8')
 const demo = readFileSync(path.join(TOKENS, 'themes/demo.css'), 'utf8')
@@ -128,9 +135,9 @@ describe('the destructive border against the field surfaces', () => {
     const destructive = parseHsl(tokens['--destructive'])
     expect(destructive[3]).toBe(1)
     for (const surface of ['--card', '--background', '--popover']) {
-      const background = parseHsl(tokens[surface])
+      const background = parseHsl(resolve(tokens, surface))
       expect(background[3]).toBe(1)
-      expect(contrast(destructive, background), `${surface} ${tokens[surface]}`).toBeGreaterThanOrEqual(3)
+      expect(contrast(destructive, background), `${surface} ${resolve(tokens, surface)}`).toBeGreaterThanOrEqual(3)
     }
   })
 })

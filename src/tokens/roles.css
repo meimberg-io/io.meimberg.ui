@@ -11,8 +11,9 @@
  *              edge-tinted) · surface-secondary (the area at the bottom of a
  *              card) · surface-control (the ground and edge of a chip or
  *              trigger) · surface-sunken · surface-raised
+ *              · surface-card-head (the head of a section card)
  *              · surface-hero · surface-hero-tinted (the head of a dialog,
- *              plain or with a glow in the colour of `tint-*`)
+ *              plain or washed with the colour of `tint-*`)
  *              · surface-overlay · scrim · surface-count (the surface of a
  *              `Count`)
  *   States     state-hover · state-active · state-selected · state-tinted
@@ -61,9 +62,8 @@
   --role-count-fill: 12%;
   --role-count-flush: 8%;
   --role-count-line: 20%;
-  --role-card-edge: 12%;
-  --role-secondary-fill: 3%;
-  --role-hero-tint: 12%;
+  --role-card-edge: 6%;
+  --role-hero-tint: 6%;
 
   /* Rounding: a control, and a card or bar */
   --role-radius-control: calc(var(--radius) - 2px);
@@ -77,9 +77,9 @@
 }
 
 .dark {
-  --role-secondary-fill: 4%;
   /* A lighter ground on dark lifts grey numbers below 4.5:1 on the grey band of a group head. */
   --role-count-fill: 8%;
+  --role-card-edge: 7%;
   --role-scrim: color-mix(in srgb, hsl(0 0% 0%) 75%, transparent);
 }
 
@@ -111,21 +111,29 @@
 /* The ground of a page. */
 @utility surface-page { background-color: var(--background); color: var(--foreground); }
 
-/* A section: a card on the page ground. Its edge is the text colour at `--role-card-edge`; inside it, group with spacing and hairlines only. */
+/* A section: a card on the page ground. Its edge is a hairline of the text colour at `--role-card-edge` over the ground, never over the card's own fill, so a sunken head meets it without a light seam; the separation comes from `--elev-section`. Inside, group with spacing and hairlines only. */
 @utility surface-card {
   background-color: var(--card);
   color: var(--card-foreground);
   border: 1px solid var(--role-card-line, color-mix(in srgb, var(--foreground) var(--role-card-edge), transparent));
   border-radius: var(--role-radius-card);
-  box-shadow: var(--elev-card);
+  background-clip: padding-box;
+  box-shadow: var(--elev-section);
 }
 
 /* The edge of a `surface-card` in the colour of `tint-*`: a card that stands for one context. */
 @utility edge-tinted { --role-card-line: var(--role-c); }
 
+/* The head of a section card: the sunken step of the surface ladder, as its foot. */
+@utility surface-card-head {
+  background-color: var(--surface-2);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) var(--role-subtle-line), transparent);
+  border-radius: calc(var(--role-radius-card) - 1px) calc(var(--role-radius-card) - 1px) 0 0;
+}
+
 /* The area at the bottom of a card, one step below it, with a hairline above. The card clips it with `overflow: hidden`. */
 @utility surface-secondary {
-  background-color: color-mix(in srgb, var(--foreground) var(--role-secondary-fill), var(--card));
+  background-color: var(--surface-2);
   border-top: 1px solid color-mix(in srgb, var(--border) var(--role-subtle-line), transparent);
 }
 
@@ -145,14 +153,12 @@
   box-shadow: var(--elev-floating);
 }
 
-/* The head of a dialog: a vertical step from the sunken ground to the card. */
-@utility surface-hero { background: linear-gradient(180deg, var(--surface-2) 0%, var(--card) 100%); }
+/* The head of a dialog: the sunken step of the surface ladder, flat. */
+@utility surface-hero { background-color: var(--surface-2); }
 
-/* The same head with a glow in the colour of `tint-*` (or `--role-c`) in its top right corner. */
+/* The same head washed with the colour of `tint-*` (or `--role-c`) at `--role-hero-tint`. */
 @utility surface-hero-tinted {
-  background:
-    radial-gradient(600px 200px at 100% 0%, color-mix(in srgb, var(--role-c) var(--role-hero-tint), transparent), transparent 70%),
-    linear-gradient(180deg, var(--surface-2) 0%, var(--card) 100%);
+  background-color: color-mix(in srgb, var(--role-c) var(--role-hero-tint), var(--surface-2));
 }
 
 /* Menus, popovers, dialogs. */

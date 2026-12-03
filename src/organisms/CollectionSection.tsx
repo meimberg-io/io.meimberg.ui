@@ -140,7 +140,7 @@ export function CollectionSection<Row>({
 
   const header = (
     // The actions stay at the top right however narrow the section is; title and description break beside them.
-    <header className={cn('flex items-start justify-between gap-x-4', framed && 'px-4 pt-3.5 pb-3 md:px-4.5')}>
+    <header className={cn('flex items-start justify-between gap-x-4', framed && 'surface-card-head px-4 py-3 md:px-4.5')}>
       <div data-slot="heading" className="min-w-0 flex-1 break-words">
         {framed ? (
           // A card titles itself as every section card of a record does.

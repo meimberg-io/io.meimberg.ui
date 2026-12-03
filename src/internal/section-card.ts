@@ -6,7 +6,7 @@
 export const SECTION_CARD = 'surface-card has-[>[data-slot=card-secondary]]:overflow-hidden'
 
 /** The head: the title and, at its end, the section's actions or filter. */
-export const SECTION_CARD_HEAD = 'flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-3.5 md:px-4.5'
+export const SECTION_CARD_HEAD = 'surface-card-head flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 py-3 md:px-4.5'
 
 /** The title of a section. */
 export const SECTION_CARD_TITLE = 'body font-semibold text-foreground'
@@ -16,6 +16,6 @@ export const SECTION_CARD_TITLE = 'body font-semibold text-foreground'
  * the sides, no radius.
  */
 export const SECTION_CARD_BODY = [
-  'px-4 pt-3 pb-4 md:px-4.5 md:pb-4.5',
+  'px-4 pt-3.5 pb-4 md:px-4.5 md:pb-4.5',
   '[&_[data-slot=record-rows]_[data-slot=data-table]]:rounded-none [&_[data-slot=record-rows]_[data-slot=data-table]]:border-x-0 [&_[data-slot=record-rows]_[data-slot=data-table]]:shadow-none',
 ].join(' ')
