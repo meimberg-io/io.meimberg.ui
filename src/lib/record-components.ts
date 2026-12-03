@@ -30,7 +30,7 @@ import type {
   FormSaveResult,
   StandardSchema,
 } from './form'
-import type {RecordArea, RecordBack, RecordFieldsLayout, RecordFieldsSection, RecordHistoryEntry, RecordPaging, RecordSection} from './record'
+import type {RecordArea, RecordBack, RecordFieldsLayout, RecordFieldsSection, RecordSectionEntry, RecordHistoryEntry, RecordPaging, RecordSection} from './record'
 import type {ControlSize} from './variants'
 
 // --- Saving (R-17) -----------------------------------------------------------
@@ -425,6 +425,8 @@ export interface RecordFieldLabels {
   optional: string
   /** The button in place of a field shown on request (`collapsed: true`); `{field}` is its label. */
   reveal: string
+  /** Beside the labels of several adjacent empty fields shown on request, which stand as one row. */
+  revealGroupEmpty: string
   /** Announced while a field waits for what the app loads (`loading`); `{field}` is its label. */
   loading: string
 }
@@ -452,7 +454,11 @@ export interface RecordFieldProps extends Omit<FieldPlacement, 'field'> {
 
 /** Several fields of the surrounding `Form` in one layout: a section's fields, a panel's, a form page's. */
 export interface RecordFieldsProps {
-  fields: readonly FieldEntry[]
+  /**
+   * The fields in order. `SEPARATOR` entries split the fields into sub-groups by a hairline; the layouts `property`
+   * and `chips` leave them out.
+   */
+  fields: readonly RecordSectionEntry[]
   /** Default `stacked`. `chips` is the property row of a dialog. */
   layout?: RecordFieldsLayout
   /** Grid columns from `md` on; ignored by `chips`. Default 1. */

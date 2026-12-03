@@ -64,7 +64,7 @@ import {useKnownOptions, useResolvedRecordForm} from '../hooks/form-context'
 import {useLabels} from '../i18n/context'
 import {fillLabel} from '../internal/collection/labels'
 import {editorKindOf} from '../internal/data-table/cell-edit'
-import {INLINE_FIELD_CONTAINER, INLINE_FIELD_FRAME, PROPERTY_EDIT_SLOT, PROPERTY_FIELD_FRAME, PROPERTY_REVEAL} from '../internal/inline-field-frame'
+import {INLINE_FIELD_CONTAINER, INLINE_FIELD_FRAME, INLINE_GRID_FRAME, INLINE_GRID_VALUE_ROW, InlineGridContext, PROPERTY_EDIT_SLOT, PROPERTY_FIELD_FRAME, PROPERTY_REVEAL} from '../internal/inline-field-frame'
 import {DEFAULT_RECORD_TITLE_LABELS, SaveStatus} from '../internal/record-title'
 import {cn} from '../lib/cn'
 import {isMissingFieldValue} from '../lib/field-format'
@@ -105,6 +105,7 @@ export const DEFAULT_RECORD_FIELD_LABELS: RecordFieldLabels = {
   addValue: 'Add',
   optional: 'optional',
   reveal: 'Add {field}',
+  revealGroupEmpty: 'empty',
   loading: 'Loading {field}…',
 }
 
@@ -135,6 +136,15 @@ function editsField(field: FieldDefinition<unknown>, record: unknown, scope: Rec
   const edits = scope ?? (record === undefined ? 'placed' : 'editable')
   if (edits === 'placed') return true
   return record === undefined ? field.editable !== undefined && field.editable !== false : isFieldEditable(field, record)
+}
+
+/**
+ * Whether a field at a place is edited, as `RecordField` decides it for `mode`: the answer of the surrounding scope
+ * and the record. For a row that stands for several fields shown on request and must know which of them would edit.
+ */
+export function useEditsPlacement(form: AnyRecordForm, mode: NonNullable<RecordFieldProps['mode']> = 'auto'): (field: FieldDefinition<unknown>, placement: Pick<FieldPlacement, 'readOnly'>) => boolean {
+  const scope = useContext(RecordFieldScopeContext)
+  return (field, placement) => mode === 'edit' || (mode === 'auto' && placement.readOnly !== true && editsField(field, form.record, scope))
 }
 
 /** Types whose input reads well enough to stand open even in a quiet presentation: a switch, a file list, a rating. */
@@ -222,6 +232,7 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
   const disabledReason = typeof placement.disabled === 'string' && placement.disabled !== '' ? placement.disabled : undefined
   const chip = (placement.appearance ?? 'field') === 'chip'
   const chipReasons = useContext(ChipReasonsContext)
+  const inGrid = useContext(InlineGridContext)
   // In a row of chips the row states the reason of a locked chip, once for every chip it locks.
   const rowReason = visible && chip && editable && chipReasons !== null ? disabledReason : undefined
   const registerReason = chipReasons?.register
@@ -243,7 +254,7 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
   if (collapsible && !revealed) {
     const text = placement.collapsed === true ? fillLabel(l.reveal, {field: placement.label ?? field.label}) : placement.collapsed
     return (
-      <div data-slot="record-field" data-state="collapsed" className={cn('flex', className)}>
+      <div data-slot="record-field" data-state="collapsed" className={cn('flex', layout === 'inline' && inGrid && INLINE_GRID_VALUE_ROW, className)}>
         <Button
           variant="link"
           size="sm"
@@ -262,6 +273,8 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
   const hiddenLabel = placement.labelHidden === true
   // A label column without a visible label would stand empty.
   const inline = !chip && !hiddenLabel && layout === 'inline'
+  // In the label column of a card the frame is a subgrid; it needs no container of its own.
+  const gridded = inline && inGrid
   const property = !chip && !hiddenLabel && layout === 'property'
   const shown = presentation ?? (property || form.saveMode === 'field' ? 'quiet' : 'control')
   const quiet = editable && !chip && shown === 'quiet' && hasQuietForm(field)
@@ -275,7 +288,7 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
       required={placement.required}
       optional={placement.optional}
       description={placement.description}
-      className={cn(chip ? CHIP_FRAME : inline ? INLINE_FIELD_FRAME : property && PROPERTY_FIELD_FRAME, hiddenLabel && HIDDEN_LABEL, !inline && className)}
+      className={cn(chip ? CHIP_FRAME : gridded ? INLINE_GRID_FRAME : inline ? INLINE_FIELD_FRAME : property && PROPERTY_FIELD_FRAME, hiddenLabel && HIDDEN_LABEL, !inline && className)}
       disabled={editable && Boolean(placement.disabled)}
       note={editable && rowReason === undefined ? disabledReason : undefined}
       labels={l}
@@ -298,7 +311,7 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
       )}
     </FormField>
   )
-  if (!inline) return frame
+  if (!inline || gridded) return frame
   return (
     <div data-slot="record-field-frame" className={cn(INLINE_FIELD_CONTAINER, className)}>
       {frame}

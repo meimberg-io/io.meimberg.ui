@@ -20,5 +20,6 @@ export const recordField: RecordFieldLabels = {
   addValue: 'Hinzufügen',
   optional: 'optional',
   reveal: '{field} hinzufügen',
+  revealGroupEmpty: 'leer',
   loading: '{field} wird geladen…',
 }

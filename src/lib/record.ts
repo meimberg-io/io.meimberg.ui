@@ -153,8 +153,8 @@ export type RecordSeparator = typeof SEPARATOR
 /** What a section's `fields` hold: a field at its place, or `SEPARATOR`. */
 export type RecordSectionEntry = FieldEntry | RecordSeparator
 
-export function isSeparator(entry: RecordSectionEntry): entry is RecordSeparator {
-  return typeof entry === 'object' && 'separator' in entry
+export function isSeparator(entry: unknown): entry is RecordSeparator {
+  return typeof entry === 'object' && entry !== null && 'separator' in entry
 }
 
 /** The fields of a section without its separators. */

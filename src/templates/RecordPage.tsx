@@ -66,7 +66,7 @@ import {formatNumber} from '../lib/format'
 import {requestLeave} from '../lib/leave-guard'
 import {
   areaColumnCount,
-  fieldEntriesOf,
+  isSeparator,
   recordSectionLayout,
   sectionOfField,
   sectionsOfArea,
@@ -888,8 +888,7 @@ function framesItself(content: ReactNode): boolean {
  * The fields of a section. Formatted text reads as text until it is edited, whatever the form's saving: its editor
  * and toolbar stand only while the user writes. A presentation of the section or of the place wins.
  */
-function SectionFields({section, fields: given}: {section: RecordFieldsSection; fields: readonly RecordSectionEntry[]}) {
-  const fields = fieldEntriesOf(given)
+function SectionFields({section, fields}: {section: RecordFieldsSection; fields: readonly RecordSectionEntry[]}) {
   const form = useRecordFormContext()
   const split = form !== null && section.layout !== 'chips' ? splitTagEntries(form.fields, fields) : null
   const shown = split === null ? fields : split.rows
@@ -897,6 +896,7 @@ function SectionFields({section, fields: given}: {section: RecordFieldsSection; 
     section.presentation !== undefined || form === null
       ? shown
       : shown.map(entry => {
+          if (isSeparator(entry)) return entry
           const placement = fieldPlacementOf(entry)
           const field = form.fields.find(candidate => candidate.id === placement.field)
           return field?.type === 'richText' && placement.presentation === undefined ? {...placement, presentation: 'quiet' as const} : entry
@@ -905,12 +905,12 @@ function SectionFields({section, fields: given}: {section: RecordFieldsSection; 
   return <RecordFields fields={entries} columns={section.columns} layout={section.layout} presentation={section.presentation} />
 }
 
-/** The secondary area of a section card: the section's tag fields, none for a section without. */
+/** The foot of a section card: its tag fields and its `footer` fields, none for a section without. */
 function SectionTags({section}: {section: RecordFieldsSection}) {
   const form = useRecordFormContext()
-  if (form === null || section.layout === 'chips') return null
-  const {tags} = splitTagEntries(form.fields, fieldEntriesOf(section.fields))
-  return <RecordTagsArea fields={form.fields} tags={tags} />
+  if (form === null) return null
+  const tags = section.layout === 'chips' ? [] : splitTagEntries(form.fields, section.fields).tags
+  return <RecordTagsArea fields={form.fields} tags={[...tags, ...(section.footer ?? []).map(fieldPlacementOf)]} />
 }
 
 /** The rows of the property column; its tag fields stand in the card's secondary area. */

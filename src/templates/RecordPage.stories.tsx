@@ -16,7 +16,7 @@ import {useRecordForm} from '../hooks/use-record-form'
 import type {Action} from '../lib/actions'
 import {defineFields, type FieldReference} from '../lib/fields'
 import {actionInput, formValuesOf, type FormSaveResult} from '../lib/form'
-import {recordPaging, type RecordArea, type RecordHistoryEntry, type RecordSection} from '../lib/record'
+import {recordPaging, SEPARATOR, type RecordArea, type RecordHistoryEntry, type RecordSection} from '../lib/record'
 import type {RecordPageBaseProps, RecordSave} from '../lib/record-components'
 import {KpiTile} from '../molecules/KpiTile'
 import {CollectionSection} from '../organisms/CollectionSection'
@@ -683,6 +683,56 @@ function sectionsInAreas(workLogSection: RecordSection): RecordSection[] {
  */
 export const AreasAndColumns: Story = {
   render: () => <RequestPage save={{mode: 'explicit', submit: submitOnServer}} sectionsWith={sectionsInAreas} areas={requestAreas} properties={undefined} kpis={undefined} />,
+}
+
+function sectionsWithLabelColumn(): RecordSection[] {
+  return [
+    {
+      id: 'purchasing',
+      title: 'Purchasing',
+      layout: 'inline',
+      fields: [
+        'costCentre',
+        'approver',
+        SEPARATOR,
+        'supplier',
+        'orderNumber',
+        SEPARATOR,
+        {field: 'estimate', collapsed: true},
+        {field: 'due', collapsed: true},
+        {field: 'warranty', collapsed: true},
+      ],
+    },
+  ]
+}
+
+/**
+ * `layout: 'inline'` puts one label column over the whole card: as wide as the longest label, at most 40 %, labels
+ * right-aligned; below a card width of 28rem the labels stand above their fields. `SEPARATOR` splits the card into
+ * sub-groups by a hairline. Adjacent empty fields shown on request (`collapsed`) stand as one row naming their
+ * labels with "empty"; a click opens all of them, and a field with a value always stands open.
+ */
+export const LabelColumnSeparatorAndCollapsedGroup: Story = {
+  render: () => <RequestPage save={{mode: 'explicit', submit: submitOnServer}} sectionsWith={sectionsWithLabelColumn} properties={undefined} kpis={undefined} />,
+}
+
+function sectionsWithFooter(): RecordSection[] {
+  return [
+    {
+      id: 'request',
+      title: 'Request',
+      fields: ['description'],
+      footer: ['owner', 'approver', 'tags'],
+    },
+  ]
+}
+
+/**
+ * `footer` names fields that classify the content: they stand in one row at the foot of the card, below a hairline, on
+ * the surface of the card's head. Tag fields among `fields` move there on their own.
+ */
+export const CardFooter: Story = {
+  render: () => <RequestPage save={{mode: 'explicit', submit: submitOnServer}} sectionsWith={sectionsWithFooter} properties={undefined} kpis={undefined} />,
 }
 
 /**

@@ -84,16 +84,21 @@ describe.each(saves)('RecordFields saving %s', (_mode, makeSave) => {
     expect(title.className).toContain('col-span-full')
   })
 
-  it('puts the label beside the value in the inline layout', () => {
+  it('puts the label beside the value in one label column for the card in the inline layout', () => {
     render(<Harness save={makeSave()} entries={['status', 'priority']} layout="inline" />)
     const grid = document.querySelector('[data-slot="record-fields"]') as HTMLElement
     expect(grid).toHaveAttribute('data-layout', 'inline')
-    for (const child of grid.children) {
-      // Each field is the container its own width is read from: from 28rem the label stands beside, below above (R-26).
-      expect(child).toHaveClass('@container')
-      const frame = child.firstElementChild as HTMLElement
-      expect(frame.className).toContain('@min-[28rem]:grid-cols-[minmax(6rem,40%)_minmax(0,1fr)]')
-      expect(frame).not.toHaveClass('grid')
+    // The card's grid has a label track as wide as the longest label, at most 40 %, and is the container the width is read from.
+    expect(grid.className).toContain('@min-[28rem]:grid-cols-[fit-content(40%)_minmax(0,1fr)]')
+    expect(grid.parentElement).toHaveClass('@container')
+    expect(grid.children).toHaveLength(2)
+    for (const frame of grid.children) {
+      // Each field is a subgrid of it from 28rem on, with its label right-aligned; below that the label stands above.
+      expect(frame).not.toHaveClass('@container')
+      expect(frame.className).toContain('@min-[28rem]:grid-cols-subgrid')
+      expect(frame.className).toContain('@min-[28rem]:[&>label]:justify-end')
+      expect(frame.className).toContain('@min-[28rem]:[&>label]:text-right')
+      expect(frame).toHaveClass('col-span-full')
     }
   })
 

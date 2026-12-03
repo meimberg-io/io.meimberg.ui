@@ -1,3 +1,4 @@
+// The classification of a record in the secondary area of its card: its keywords and the fields of a section's `footer`.
 // The keywords of a record in the secondary area of its card. A section card whose fields include a field with
 // `input: 'tags'` shows that field's tags at the foot of the card (E-12): the field's label muted at the left, the tags,
 // and for an editable field the dashed place that adds one, in the form of a tag. The field then stands no more as a row among the others.
@@ -8,7 +9,8 @@
 import type {ReactNode} from 'react'
 import {useWatch} from 'react-hook-form'
 import {useRecordFormContext} from '../hooks/form-context'
-import {fieldPlacementOf, isFieldVisible, type FieldEntry, type FieldPlacement} from '../lib/form'
+import {fieldPlacementOf, isFieldVisible, type FieldPlacement} from '../lib/form'
+import {isSeparator, type RecordSectionEntry} from '../lib/record'
 import type {FieldDefinition} from '../lib/fields'
 import {RecordField} from '../molecules/RecordField'
 import {CardSecondary} from '../ui/card'
@@ -21,17 +23,21 @@ export function isTagField<Row>(field: FieldDefinition<Row> | undefined): boolea
 }
 
 export interface TagSplit {
-  /** The entries that stay among the section's rows. */
-  rows: readonly FieldEntry[]
+  /** The entries that stay among the section's rows, separators included. */
+  rows: readonly RecordSectionEntry[]
   /** The placements of the fields that stand in the secondary area. */
   tags: readonly FieldPlacement[]
 }
 
 /** Splits the entries of a section into those that stay rows and the tag fields. */
-export function splitTagEntries<Row>(fields: readonly FieldDefinition<Row>[], entries: readonly FieldEntry[]): TagSplit {
-  const rows: FieldEntry[] = []
+export function splitTagEntries<Row>(fields: readonly FieldDefinition<Row>[], entries: readonly RecordSectionEntry[]): TagSplit {
+  const rows: RecordSectionEntry[] = []
   const tags: FieldPlacement[] = []
   for (const entry of entries) {
+    if (isSeparator(entry)) {
+      rows.push(entry)
+      continue
+    }
     const placement = fieldPlacementOf(entry)
     const field = fields.find(candidate => candidate.id === placement.field)
     if (isTagField(field) && placement.collapsed === undefined && (placement.span === undefined || placement.span === 1)) tags.push(placement)
@@ -41,7 +47,8 @@ export function splitTagEntries<Row>(fields: readonly FieldDefinition<Row>[], en
 }
 
 /**
- * The secondary area holding the tag fields; closed when none of them stands. A field whose `visibleWhen` does not hold
+ * The secondary area holding the tag fields and the fields of a footer, each as its label and a chip in one row; closed
+ * when none of them stands. A field whose `visibleWhen` does not hold
  * renders nothing, so it leaves nothing but its label behind.
  */
 export function RecordTagsArea<Row>({fields, tags}: {fields: readonly FieldDefinition<Row>[]; tags: readonly FieldPlacement[]}): ReactNode {
