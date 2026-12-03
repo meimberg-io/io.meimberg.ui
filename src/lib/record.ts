@@ -23,8 +23,16 @@ export interface RecordKpi {
   of?: string | number
   /** The share from 0 to 1 as a bar under the value; values outside it are clamped. */
   progress?: number
-  /** Colours the value and the bar. Default `neutral`. */
+  /** Colours the value, the bar, the trend and the change. Default `neutral`. */
   tone?: Tone
+  /** One short line on what the figure counts, e.g. "done per day · 21 days"; after `of` where both are set. */
+  hint?: string
+  /** The course of the figure, oldest first, as a sparkline; fewer than two values show none. */
+  trend?: readonly number[]
+  /** The change against a reference period, as `KpiTile` shows it. */
+  delta?: {value: number; direction: 'up' | 'down' | 'flat'; isPositive?: boolean}
+  /** The reference period the change is measured against. Default: the `comparison` label of `KpiTile`. */
+  comparison?: string
 }
 
 // --- Sections (R-16) ---------------------------------------------------------

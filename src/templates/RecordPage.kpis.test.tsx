@@ -63,6 +63,31 @@ describe('RecordPage key figures', () => {
     expect(screen.getByText('von 12')).toBeInTheDocument()
   })
 
+  it('shows the hint, the trend and the change of a figure as tiles and as a strip', () => {
+    const rich: RecordKpi[] = [
+      {label: 'Throughput', value: 14, hint: 'done per day', trend: [1, 3, 2, 5], delta: {value: 3, direction: 'up'}, comparison: 'vs. last sprint'},
+    ]
+    for (const framed of [false, true]) {
+      const {unmount} = render(<Harness kpis={rich} framed={framed} />)
+      const kpi = document.querySelector<HTMLElement>('[data-slot="kpis"] [data-slot="kpi"]')!
+      expect(kpi).toHaveTextContent('done per day')
+      expect(kpi.querySelector('[data-slot="sparkline"] path, svg[data-slot="sparkline"] path')).not.toBeNull()
+      const delta = kpi.querySelector<HTMLElement>('[data-slot="delta"]')!
+      expect(delta).toHaveTextContent('+3')
+      expect(delta).toHaveTextContent('vs. last sprint')
+      unmount()
+    }
+  })
+
+  it('takes the comparison of the language pack when a figure names none', () => {
+    render(
+      <UiI18nProvider {...de}>
+        <Harness kpis={[{label: 'Signals', value: 4, delta: {value: -1, direction: 'down'}}]} framed />
+      </UiI18nProvider>,
+    )
+    expect(document.querySelector('[data-slot="delta"]')).toHaveTextContent('vs. letzte Woche')
+  })
+
   it('never edits a figure: no input, no button', () => {
     render(<Harness kpis={kpis} framed />)
     const zone = document.querySelector<HTMLElement>('[data-slot="kpis"]')!

@@ -34,10 +34,10 @@ import type {AnchorHTMLAttributes, HTMLAttributes, KeyboardEvent, MouseEvent, Re
 import {useOptionalCollectionContext} from '../hooks/collection-context'
 import {useLinkComponent} from '../hooks/link-context'
 import {filterWriter} from '../internal/collection/filters'
+import {KPI_TILE_DEFAULT_LABELS, KpiDeltaRow} from '../internal/kpi-delta'
 import {TILE_INTERACTIVE} from '../internal/tile-link'
 import {PercentBar} from '../particles/PercentBar'
 import {Sparkline} from '../particles/Sparkline'
-import {ArrowDown, ArrowRight, ArrowUp} from '../particles/icons'
 import {cn} from '../lib/cn'
 import {formatFieldText} from '../lib/field-format'
 import {getFieldTone, getFieldValue, percentDisplayOf, type FieldDefinition} from '../lib/fields'
@@ -76,9 +76,7 @@ export interface KpiTileLabels {
   comparison: string
 }
 
-const defaultLabels: KpiTileLabels = {
-  comparison: 'vs. previous period',
-}
+const defaultLabels: KpiTileLabels = KPI_TILE_DEFAULT_LABELS
 
 interface KpiTileBaseProps extends HTMLAttributes<HTMLDivElement> {
   sublabel?: string
@@ -337,7 +335,7 @@ function KpiTileView({
         )}
       </div>
       {bar}
-      {delta && <DeltaRow delta={delta} tone={tone} comparison={l.comparison} />}
+      {delta && <KpiDeltaRow delta={delta} tone={tone} comparison={l.comparison} />}
       {children != null && <div data-slot="content">{children}</div>}
     </>
   )
@@ -367,52 +365,6 @@ function KpiTileView({
         : {onClick, onKeyDown})}
     >
       {content}
-    </div>
-  )
-}
-
-function DeltaRow({
-  delta,
-  tone,
-  comparison,
-}: {
-  delta: KpiDelta
-  tone: KpiTone
-  comparison: string
-}) {
-  if (delta.direction === 'flat' && delta.value === 0) {
-    return (
-      <div
-        className="text-xs text-muted-foreground tabular-nums"
-        data-slot="delta"
-      >
-        — {comparison}
-      </div>
-    )
-  }
-  const Arrow =
-    delta.direction === 'up' ? ArrowUp : delta.direction === 'down' ? ArrowDown : ArrowRight
-  const isPositive = delta.isPositive ?? delta.direction === 'up'
-  const colorClass = isPositive
-    ? 'text-success-text'
-    : delta.direction === 'flat'
-    ? 'text-muted-foreground'
-    : 'text-destructive-text'
-  // A tile with a tone keeps that tone instead of the delta heuristic — the
-  // arrow still communicates up/down.
-  const visualClass = tone === 'neutral' ? colorClass : TONE_TEXT[tone]
-  const sign = delta.value > 0 ? '+' : ''
-  return (
-    <div
-      className={cn('flex items-center gap-1 text-xs tabular-nums', visualClass)}
-      data-slot="delta"
-    >
-      <Arrow className="size-3" />
-      <span>
-        {sign}
-        {delta.value}
-      </span>
-      <span className="text-muted-foreground">{comparison}</span>
     </div>
   )
 }

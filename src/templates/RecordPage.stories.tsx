@@ -330,6 +330,7 @@ const kpis: RecordKpi[] = [
   {label: 'Estimate left', value: '1:15'},
   {label: 'Parts', value: '237 €'},
   {label: 'Open for', value: '2 days', tone: 'warning'},
+  {label: 'Visits', value: 3, hint: 'last 6 weeks', trend: [0, 1, 0, 1, 0, 1], delta: {value: 1, direction: 'up', isPositive: false}, comparison: 'vs. previous 6 weeks'},
 ]
 
 const historySection: RecordSection = {
@@ -733,8 +734,9 @@ export const CardFooter: Story = {
 }
 
 /**
- * With `framedHeader` the key figures (`kpis`: label, value, `of`, `progress`, `tone`) stand as a strip inside the
- * header's card under the identity line; without it as tiles above the sections. They are computed, never editable.
+ * With `framedHeader` the key figures (`kpis`: label, value, `of`, `progress`, `tone`, and `hint`, `trend` and `delta`
+ * for a figure over time) stand as a strip inside the header's card under the identity line; without it as tiles above
+ * the sections. They are computed, never editable.
  */
 export const KeyFiguresInFramedHeader: Story = {
   render: () => <RequestPage save={{mode: 'explicit', submit: submitOnServer}} framedHeader />,

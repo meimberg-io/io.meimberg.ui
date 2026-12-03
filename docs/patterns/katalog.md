@@ -114,7 +114,7 @@ Zeigt einen Datensatz vollständig.
 | Zone | Inhalt | Stand in `@meimberg/ui` |
 | --- | --- | --- |
 | Datensatzkopf | Kennung, Titel, Status als Anzeige, Aktionen, Blättern im Listenkontext | `RecordPage` mit `identifier`, `title`, `status` (Beschreibungen einer `MetaRow`), `actions` als Daten, `paging` und `back`; mit `titleField` ist der Titel ein Feld |
-| Kennzahlen | Wenige berechnete Werte zum Datensatz, nur wenn er selbst etwas zusammenfasst | `RecordPage` `kpis` als Daten (`label`, `value`, `of`, `progress`, `tone`): mit `framedHeader` als Streifen im Kopf, sonst als `KpiTile`-Kacheln |
+| Kennzahlen | Wenige berechnete Werte zum Datensatz, nur wenn er selbst etwas zusammenfasst | `RecordPage` `kpis` als Daten (`label`, `value`, `of`, `progress`, `tone`, `hint`, `trend`, `delta`): mit `framedHeader` als Streifen im Kopf, sonst als `KpiTile`-Kacheln |
 | Hauptbereich | Inhalt in Abschnitten, etwa Beschreibung, Felder nach Thema, Kind-Sammlungen, optional in Bereichen unter Überschriften | `RecordPage` `sections`: Felder als `RecordFields`, eigener Inhalt, Kind-Sammlung als `CollectionSection` oder `RecordRows`, angeheftete Aktion als `ActionInputForm`; `areas` gruppiert sie in Reihen oder Spalten; Tabs ab dem achten Abschnitt, mit Bereichen ab dem achten Bereich |
 | Eigenschaftenspalte | Kurze Felder, die den Datensatz einordnen: Status, Zuständige, Termine, Verknüpfungen | `RecordPage` `properties`, schmal unter dem Hauptbereich |
 | Verlauf | Mitteilungen und Änderungen in zeitlicher Folge | `RecordPage` Abschnitt mit `history` (die Angaben von `RecordHistory`) |
