@@ -102,8 +102,8 @@ export function SubNavLayout({
                   aria-current={isCurrent ? 'page' : undefined}
                   className={cn(
                     'flex items-center gap-2 rounded-md px-3 py-2 body transition-colors',
-                    'hover:bg-accent hover:text-accent-foreground',
-                    isCurrent ? 'bg-accent text-accent-foreground font-medium' : 'text-muted-foreground',
+                    'hover:bg-surface-hover hover:text-surface-hover-foreground',
+                    isCurrent ? 'bg-surface-hover text-surface-hover-foreground font-medium' : 'text-muted-foreground',
                   )}
                 >
                   {item.icon ? <span className="flex size-4 shrink-0 items-center justify-center">{item.icon}</span> : null}

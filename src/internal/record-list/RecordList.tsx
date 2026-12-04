@@ -147,7 +147,7 @@ export interface RecordListProps<Row> extends RecordListBaseProps<Row> {
   groupTileWidth?: (group: RowListGroup<Row>) => string | undefined
   /** Tiles only: the tone of a tile, shown as a bar on its leading edge; in a flow as a dot before the content. */
   tileTone?: (row: Row) => Tone | undefined
-  /** Tiles and flow: the whole entry stands out, with a tinted surface and an outline in the primary colour. */
+  /** Tiles and flow: the whole entry stands out, with a surface tinted in the primary colour and no frame. */
   tileEmphasis?: (row: Row) => boolean
   /** Flow only: the weight of an entry; the type size steps from the lightest entry of the list to the heaviest. */
   weight?: (row: Row) => number
@@ -597,7 +597,8 @@ function Entry<Row>({
     onFocus: () => onActivate(item.key),
     onClick,
   }
-  const emphasisClass = emphasis && cn('tint-primary line-tinted ring-2 ring-halo', EMPHASIS_TINT)
+  // A tinted surface without a frame: the frame belongs to the selection and the current entry.
+  const emphasisClass = emphasis && cn('tint-primary', EMPHASIS_TINT)
   const element =
     layout === 'tiles' ? (
       <Card

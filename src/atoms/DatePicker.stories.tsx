@@ -61,6 +61,16 @@ export const Disabled: Story = {
   render: () => <Demo initial="2026-05-19" disabled />,
 }
 
+/** A due day, today or late: the field in amber with how far it is from today, as `FieldInput` sets it for `role: 'due'`. */
+export const Due: Story = {
+  render: () => (
+    <div className="flex w-[260px] flex-col gap-2">
+      <DatePicker value="2026-05-12" onChange={() => {}} referenceDate={TODAY} due note="today" />
+      <DatePicker value="2026-05-09" onChange={() => {}} referenceDate={TODAY} due note="3 days ago" />
+    </div>
+  ),
+}
+
 export const WithMinMax: Story = {
   render: () => <Demo initial="2026-05-19" min="2026-05-01" max="2026-05-31" />,
 }

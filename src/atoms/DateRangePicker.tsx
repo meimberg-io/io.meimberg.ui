@@ -255,9 +255,9 @@ export function DateRangePicker({
                     onClick={() => choosePreset(preset)}
                     className={cn(
                       'rounded-md px-2 py-1.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      'hover:bg-accent disabled:pointer-events-none disabled:opacity-40',
+                      'hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-40',
                       !presetDisabled && 'cursor-pointer',
-                      active && 'bg-accent font-medium',
+                      active && 'bg-surface-hover font-medium',
                     )}
                   >
                     {preset.label}

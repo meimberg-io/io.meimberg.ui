@@ -54,6 +54,10 @@ export interface DateTimePickerProps {
   footer?: (close: () => void) => ReactNode
   /** Shown in the day's trigger without a value. */
   placeholder?: ReactNode
+  /** The day is due, today or late: the day's trigger takes the amber of a due field. */
+  due?: boolean
+  /** A short word after the day in its trigger, such as how far it is from today. */
+  note?: ReactNode
   disabled?: boolean
   /** Id of the day's trigger, which a label points at. Default: the id of the surrounding `FormField`. */
   id?: string
@@ -78,6 +82,8 @@ export function DateTimePicker({
   size,
   footer,
   placeholder,
+  due,
+  note,
   disabled,
   id,
   'aria-label': ariaLabel,
@@ -129,6 +135,8 @@ export function DateTimePicker({
           referenceDate={referenceDate ?? startOfIsoDay(todayIn())}
           allowClear={allowClear}
           placeholder={placeholder}
+          due={due}
+          note={note}
           disabled={disabled}
           footer={footer}
           labels={{clear: l.clear}}

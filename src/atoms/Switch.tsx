@@ -19,24 +19,23 @@ import {Switch as SwitchPrimitive} from '../ui/switch'
 import {cn} from '../lib/cn'
 import {useFormFieldId} from '../hooks/form-field-context'
 
-/** `md` (default) 24 × 44 px, `sm` 20 × 36 px for dense rows. */
+/** `md` (default) 20 × 34 px, `sm` 16 × 28 px for dense rows. */
 export type SwitchSize = 'sm' | 'md'
 
 // The thumb is a child of the primitive: `sm` reaches it through the parent.
 const SIZE_CLASS: Record<SwitchSize, string> = {
-  sm: 'h-5 w-9 [&>span]:size-4 [&>span]:data-[state=checked]:translate-x-4',
+  sm: 'h-4 w-7 [&>span]:size-3 [&>span]:data-[state=checked]:translate-x-3',
   md: '',
 }
 
-// The first line of the label is 22 px high: the 20 px control moves down to its
-// centre, the label moves down to the centre of the 24 px control.
+// The first line of the label is 22 px high: the control moves down to its centre.
 const CONTROL_OFFSET: Record<SwitchSize, string> = {
-  sm: 'mt-px',
-  md: '',
+  sm: 'mt-[3px]',
+  md: 'mt-px',
 }
 const LABEL_OFFSET: Record<SwitchSize, string> = {
   sm: '',
-  md: 'pt-px',
+  md: '',
 }
 
 export interface SwitchProps

@@ -75,13 +75,13 @@ export interface UserMenuProps {
 const ITEM_CLS =
   'flex w-full items-center gap-2 rounded-sm px-2 py-2 body text-left cursor-pointer focus-visible:outline-none'
 const ITEM_TONE_CLS = {
-  neutral: 'hover:bg-accent focus-visible:bg-accent',
+  neutral: 'hover:bg-surface-hover focus-visible:bg-surface-hover',
   destructive: 'tint-destructive text-destructive-text hover:state-soft focus-visible:state-soft',
 } as const
 
 const TRIGGER_CLS: Record<UserMenuPlacement, string> = {
   sidebar: 'flex w-full items-center gap-3 rounded-md px-2 py-2 hover:bg-sidebar-accent',
-  header: 'inline-flex h-7.5 shrink-0 items-center gap-2 rounded-md px-1.5 hover:bg-accent data-[state=open]:bg-accent',
+  header: 'inline-flex h-7.5 shrink-0 items-center gap-2 rounded-md px-1.5 hover:bg-surface-hover data-[state=open]:bg-surface-hover',
 }
 
 function initials(name: string, fallback: string): string {

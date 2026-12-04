@@ -214,7 +214,7 @@ export function MonthPicker({
             aria-label={l.previousYear}
             disabled={minYear !== undefined && viewYear <= minYear}
             onClick={() => setCursor(shiftMonths(cursor, -12))}
-            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
           </button>
@@ -224,7 +224,7 @@ export function MonthPicker({
             aria-label={l.nextYear}
             disabled={maxYear !== undefined && viewYear >= maxYear}
             onClick={() => setCursor(shiftMonths(cursor, 12))}
-            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
           >
             <ChevronRight className="size-4" aria-hidden="true" />
           </button>
@@ -251,8 +251,8 @@ export function MonthPicker({
                     onClick={() => select(ym)}
                     className={cn(
                       'body-sm h-9 cursor-pointer rounded-md px-1 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      'hover:bg-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent',
-                      key === todayKey && !isSelected && 'state-active text-accent-foreground',
+                      'hover:bg-surface-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent',
+                      key === todayKey && !isSelected && 'state-active text-surface-hover-foreground',
                       isSelected && 'bg-primary text-primary-foreground hover:bg-primary',
                     )}
                   >

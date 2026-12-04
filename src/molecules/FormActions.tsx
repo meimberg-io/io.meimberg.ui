@@ -30,10 +30,11 @@ export function CancelButton({ children, variant = 'outline', size = 'lg', type 
   )
 }
 
-export function SaveButton({ children, type = 'submit', tone = 'success', size = 'lg', busy, icon, labels, ...rest }: LabelledButtonProps) {
+/** The one main action of a form: black like every primary action. */
+export function SaveButton({ children, type = 'submit', size = 'lg', busy, icon, labels, ...rest }: LabelledButtonProps) {
   const l = useLabels('formActions', defaultLabels, labels)
   return (
-    <Button type={type} tone={tone} size={size} busy={busy} icon={busy ? Loader2 : icon} {...rest}>
+    <Button type={type} size={size} busy={busy} icon={busy ? Loader2 : icon} {...rest}>
       {busy ? <span className='sr-only'>{l.saving}</span> : (children ?? l.save)}
     </Button>
   )

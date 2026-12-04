@@ -181,12 +181,12 @@
 /* Hover of an interactive row, item or quiet control. */
 @utility state-hover {
   @media (hover: hover) {
-    &:hover { background-color: color-mix(in srgb, var(--accent) var(--role-hover-fill), transparent); }
+    &:hover { background-color: color-mix(in srgb, var(--surface-hover) var(--role-hover-fill), transparent); }
   }
 }
 
 /* The same fill without the hover: the highlighted item of a menu, an open trigger, a pressed row. Use it with a variant. */
-@utility state-active { background-color: color-mix(in srgb, var(--accent) var(--role-hover-fill), transparent); }
+@utility state-active { background-color: color-mix(in srgb, var(--surface-hover) var(--role-hover-fill), transparent); }
 
 /* The selected row or item of a list, the current entry of a navigation. */
 @utility state-selected { background-color: color-mix(in srgb, var(--primary) var(--role-selected-fill), transparent); }

@@ -86,6 +86,20 @@ function relativeText(days: number, labels: DueLabelLabels): string | null {
   return null
 }
 
+/**
+ * How far a due day is from today in words ("today", "yesterday", "2 days ago"), only while it is due: today or
+ * late. `null` for a later day, an empty or an invalid value.
+ */
+export function useDueText(date: string | null | undefined, {today, timeZone, labels}: {today?: Date; timeZone?: string; labels?: Partial<DueLabelLabels>} = {}): string | null {
+  const l = useLabels('dueLabel', defaultLabels, labels)
+  const uiTimeZone = useUiTimeZone()
+  const zone = timeZone ?? uiTimeZone
+  const status = dueStatusOf(date, {today, timeZone: zone})
+  const days = dueDaysOf(date, {today, timeZone: zone})
+  if (days === null || (status !== 'late' && status !== 'today')) return null
+  return relativeText(days, l)
+}
+
 export function DueLabel({date, today, timeZone, display = 'relative', labels, className}: DueLabelProps) {
   const l = useLabels('dueLabel', defaultLabels, labels)
   const locale = useUiLocale()

@@ -92,7 +92,7 @@ describe('UserMenu', () => {
       renderWithUi(<UserMenu placement="header" name="Alex Morgan" email="alex@example.com" />)
       const trigger = screen.getByRole('button', {name: 'Alex Morgan User menu'})
       expect(trigger).toHaveAttribute('data-placement', 'header')
-      expect(trigger).toHaveClass('inline-flex', 'h-7.5', 'hover:bg-accent')
+      expect(trigger).toHaveClass('inline-flex', 'h-7.5', 'hover:bg-surface-hover')
       expect(trigger.className).not.toContain('sidebar')
       expect(trigger.className).not.toContain('w-full')
     })

@@ -93,6 +93,10 @@ export interface DatePickerProps
   size?: DatePickerSize
   /** Content below the picker, e.g. the actions of a field; `close` closes the popover. */
   footer?: (close: () => void) => ReactNode
+  /** The day is due, today or late: the trigger takes the amber of a due field. Not on `sm`, a chip. */
+  due?: boolean
+  /** A short word after the day in the trigger, such as how far it is from today. Shown only with a value. */
+  note?: ReactNode
   labels?: Partial<DatePickerLabels>
 }
 
@@ -154,6 +158,8 @@ export function DatePicker({
   showShortcuts = true,
   size,
   footer,
+  due,
+  note,
   labels,
   className,
   id: ownId,
@@ -202,6 +208,7 @@ export function DatePicker({
           id={ownId ?? contextId}
           type="button"
           disabled={disabled}
+          data-due={due === true && size !== 'sm' ? true : undefined}
           className={pickerTriggerClass(size, cn(showClear && (size === 'sm' ? 'pr-6' : size === 'md' ? 'pr-[30px]' : 'pr-[34px]'), className))}
         >
           <CalendarDays
@@ -213,6 +220,11 @@ export function DatePicker({
           <span id={name.textId} className={cn('flex-1 truncate', !parsed && 'text-muted-foreground')}>
             {triggerText}
           </span>
+          {parsed && note !== undefined && note !== null && (
+            <span data-slot="picker-note" className="shrink-0 caption font-normal">
+              {note}
+            </span>
+          )}
           {size === 'sm' && !showClear && <ChevronDown aria-hidden className="size-[11px]! text-muted-foreground" />}
         </PopoverTrigger>
         {name.labelElement}
@@ -250,9 +262,9 @@ export function DatePicker({
                   onClick={() => handleSelect(shortcut.date ?? undefined)}
                   className={cn(
                     'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
-                    'hover:bg-accent disabled:pointer-events-none disabled:opacity-40',
+                    'hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-40',
                     !itemDisabled && 'cursor-pointer',
-                    active && 'bg-accent font-medium',
+                    active && 'bg-surface-hover font-medium',
                   )}
                 >
                   <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

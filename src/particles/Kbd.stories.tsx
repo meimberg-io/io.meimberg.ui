@@ -17,7 +17,7 @@ export const SingleKey: Story = {args: {shortcut: 'j'}}
 
 export const Quiet: Story = {
   render: () => (
-    <div className="flex w-64 items-center justify-between rounded-md bg-accent px-2.5 py-2 body-sm">
+    <div className="flex w-64 items-center justify-between rounded-md bg-surface-hover px-2.5 py-2 body-sm">
       Open command palette
       <Kbd shortcut="mod+k" variant="quiet" />
     </div>

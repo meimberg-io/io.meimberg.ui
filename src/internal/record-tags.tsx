@@ -9,10 +9,11 @@
 import type {ReactNode} from 'react'
 import {useWatch} from 'react-hook-form'
 import {useRecordFormContext} from '../hooks/form-context'
+import {useLabels} from '../i18n/context'
 import {fieldPlacementOf, isFieldVisible, type FieldPlacement} from '../lib/form'
 import {isSeparator, type RecordSectionEntry} from '../lib/record'
 import type {FieldDefinition} from '../lib/fields'
-import {RecordField} from '../molecules/RecordField'
+import {DEFAULT_RECORD_FIELD_LABELS, RecordField} from '../molecules/RecordField'
 import {CardSecondary} from '../ui/card'
 import {TagsAreaContext} from './tags-area'
 import {multiSelectInputOf} from './multi-select-input'
@@ -53,6 +54,7 @@ export function splitTagEntries<Row>(fields: readonly FieldDefinition<Row>[], en
  */
 export function RecordTagsArea<Row>({fields, tags}: {fields: readonly FieldDefinition<Row>[]; tags: readonly FieldPlacement[]}): ReactNode {
   const form = useRecordFormContext()
+  const l = useLabels('recordField', DEFAULT_RECORD_FIELD_LABELS)
   const values = useWatch({control: form?.methods.control, disabled: form === null}) as Record<string, unknown> | undefined
   const current = values ?? (form === null ? {} : (form.methods.getValues() as Record<string, unknown>))
   const standing = tags.filter(({field: id}) => {
@@ -70,7 +72,8 @@ export function RecordTagsArea<Row>({fields, tags}: {fields: readonly FieldDefin
               <span aria-hidden className="caption shrink-0 text-muted-foreground">
                 {field?.label}
               </span>
-              <RecordField name={id} {...placement} appearance="chip" />
+              {/* The label stands beside the chip, so an empty chip asks for a value instead of repeating it. */}
+              <RecordField name={id} {...placement} placeholder={placement.placeholder ?? (field?.type === 'boolean' ? undefined : isTagField(field) ? l.addValue : l.choose)} appearance="chip" />
             </div>
           )
         })}

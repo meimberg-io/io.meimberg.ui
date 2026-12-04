@@ -52,7 +52,7 @@ import {CHIP_ADD} from '../internal/chip-form'
 import {ChipButton, ChipText} from '../internal/field-chip'
 import {contextMarkOf, priorityPressureOf, roleLeadingOf} from '../internal/role-value'
 import type {ContextTileSize} from '../particles/ContextTile'
-import {DueLabel} from '../atoms/DueLabel'
+import {DueLabel, useDueText} from '../atoms/DueLabel'
 import {ContextTile} from '../particles/ContextTile'
 import {CONTEXT_TINT_FILL, DUE_PRESSURE, PRESSURE_SOFT, PRESSURE_TEXT, dueStatusOf} from '../lib/visual-language'
 import {MonthPicker} from '../atoms/MonthPicker'
@@ -554,6 +554,11 @@ function FieldControl<Row>(props: ControlProps<Row>) {
   }
   // A month and a date range clear themselves inside their border, unless the caller places `clear` beside them.
   const clearBeside = [...props.edge.actions, ...props.edge.menuActions].includes('clear')
+  // A due date, today or late, colours the whole field and says how far it is from today.
+  const dueText = useDueText(fieldRoleOf(field) === 'due' && (field.type === 'date' || field.type === 'datetime') ? asString(value) : null, {
+    today,
+    timeZone: field.type === 'datetime' ? field.timeZone : undefined,
+  })
 
   if (isStepInput(field)) {
     return (
@@ -646,6 +651,8 @@ function FieldControl<Row>(props: ControlProps<Row>) {
           size={size}
           value={asString(value)}
           referenceDate={today}
+          due={dueText !== null}
+          note={dueText ?? undefined}
           placeholder={placeholder}
           disabled={disabled}
           aria-invalid={invalid || undefined}
@@ -663,6 +670,8 @@ function FieldControl<Row>(props: ControlProps<Row>) {
           value={asString(value)}
           timeZone={field.timeZone}
           referenceDate={today}
+          due={dueText !== null}
+          note={dueText ?? undefined}
           placeholder={placeholder}
           disabled={disabled}
           aria-invalid={invalid || undefined}
@@ -1369,7 +1378,7 @@ function OptionMenuChip<Row>(
               // The label names the item, the description describes it.
               aria-label={option.label}
               aria-describedby={option.description === undefined ? undefined : `${baseId}-${index}`}
-              className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 body-sm outline-none focus:bg-accent focus:text-accent-foreground"
+              className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 body-sm outline-none focus:bg-surface-hover focus:text-surface-hover-foreground"
             >
               {leads && (
                 <span aria-hidden className="inline-flex min-w-3.5 shrink-0 justify-center">

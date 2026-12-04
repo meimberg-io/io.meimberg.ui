@@ -31,8 +31,8 @@
   --muted: hsl(250 20% 94%);
   --muted-foreground: hsl(250 8% 40%);
 
-  --accent: hsl(262 60% 95%);
-  --accent-foreground: hsl(262 50% 30%);
+  --surface-hover: hsl(262 60% 95%);
+  --surface-hover-foreground: hsl(262 50% 30%);
 
   --destructive: hsl(350 75% 46%);
   --destructive-foreground: hsl(0 0% 100%);
@@ -49,6 +49,7 @@
   --control-checked-foreground: hsl(250 40% 96%);
   --field-due: hsl(36 100% 97.1%);
   --field-due-border: hsl(35 77% 80%);
+  --field-due-foreground: hsl(33 92% 28%);
   --code: hsl(250 14% 96.5%);
   --code-line: hsl(250 10% 90%);
   --code-foreground: hsl(250 12% 22%);
@@ -126,8 +127,8 @@
   --muted: hsl(250 14% 17%);
   --muted-foreground: hsl(250 10% 64%);
 
-  --accent: hsl(262 30% 20%);
-  --accent-foreground: hsl(262 80% 88%);
+  --surface-hover: hsl(262 30% 20%);
+  --surface-hover-foreground: hsl(262 80% 88%);
 
   --destructive: hsl(350 80% 63%);
   --destructive-foreground: hsl(350 60% 8%);
@@ -143,6 +144,7 @@
   --control-checked-foreground: hsl(250 22% 16%);
   --field-due: hsl(36 40% 13%);
   --field-due-border: hsl(35 45% 28%);
+  --field-due-foreground: hsl(35 70% 72%);
   --code: hsl(250 14% 14%);
   --code-line: hsl(250 10% 22%);
   --code-foreground: hsl(250 10% 82%);

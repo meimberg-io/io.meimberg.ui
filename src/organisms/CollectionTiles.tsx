@@ -79,8 +79,8 @@ export interface CollectionTilesBaseProps<Row> extends RowDragProps<Row> {
   /** The tone of a tile, shown as a bar on its leading edge, e.g. the tone of its status; in a flow as a dot. */
   tileTone?: (row: Row) => Tone | undefined
   /**
-   * The whole tile stands out, e.g. a record marked as a favourite: a surface tinted in the primary colour and an
-   * outline. It is not the selection, which keeps its own look; the meaning stays in the content of the tile.
+   * The whole tile stands out, e.g. a record marked as a favourite: a surface tinted in the primary colour, without a
+   * frame, which belongs to the selection; the meaning stays in the content of the tile.
    */
   tileEmphasis?: (row: Row) => boolean
   /** Renders the label of a group header; default: the option label, reference label or formatted value. */

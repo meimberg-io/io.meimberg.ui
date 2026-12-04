@@ -58,10 +58,10 @@ describe('Switch', () => {
 
   it('size sm uses the small track, md the size of the primitive', () => {
     const {rerender} = renderWithUi(<Switch checked={false} onChange={() => {}} label="Dense" size="sm" />)
-    expect(screen.getByRole('switch')).toHaveClass('h-5', 'w-9')
+    expect(screen.getByRole('switch')).toHaveClass('h-4', 'w-7')
     expect(screen.getByRole('switch')).toHaveAttribute('data-size', 'sm')
     rerender(<Switch checked={false} onChange={() => {}} label="Dense" />)
-    expect(screen.getByRole('switch')).toHaveClass('h-6', 'w-11')
+    expect(screen.getByRole('switch')).toHaveClass('h-5', 'w-[34px]')
     expect(screen.getByRole('switch')).toHaveAttribute('data-size', 'md')
   })
 

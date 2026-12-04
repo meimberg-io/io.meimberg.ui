@@ -25,7 +25,7 @@ const ContextMenuSubTrigger = React.forwardRef<
   <ContextMenuPrimitive.SubTrigger
     ref={ref}
     className={cn(
-      "flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 body outline-none data-[state=open]:bg-accent focus:bg-accent",
+      "flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 body outline-none data-[state=open]:bg-surface-hover focus:bg-surface-hover",
       inset && "pl-8",
       className,
     )}
@@ -78,7 +78,7 @@ const ContextMenuItem = React.forwardRef<
   <ContextMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 body outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 focus:bg-accent focus:text-accent-foreground",
+      "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 body outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 focus:bg-surface-hover focus:text-surface-hover-foreground",
       inset && "pl-8",
       className,
     )}

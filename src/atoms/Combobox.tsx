@@ -376,7 +376,7 @@ export function Combobox<T extends ComboboxItem>({
                 type="button"
                 onMouseDown={event => event.preventDefault()}
                 onClick={remoteList.retry}
-                className="caption cursor-pointer rounded-md px-2 py-1 text-foreground hover:bg-accent focus-ring"
+                className="caption cursor-pointer rounded-md px-2 py-1 text-foreground hover:bg-surface-hover focus-ring"
               >
                 {l.retry}
               </button>
@@ -413,7 +413,7 @@ export function Combobox<T extends ComboboxItem>({
                     data-disabled={item.disabled || undefined}
                     className={cn(
                       'flex cursor-pointer items-center gap-2.5 px-3 py-2 transition-colors',
-                      'data-active:bg-accent aria-selected:not-data-active:state-active',
+                      'data-active:bg-surface-hover aria-selected:not-data-active:state-active',
                       'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
                     )}
                     // Fokus bleibt im Input bzw. auf der Listbox.

@@ -34,7 +34,7 @@ export const All: Story = {
         <Swatch token="--primary-text" purpose="Primary as text or icon: links, ghost actions, text on a primary tint" />
         <Swatch token="--secondary" purpose="Secondary (muted) actions" fgToken="--secondary-foreground" />
         <Swatch token="--muted" purpose="Muted areas, skeleton base" fgToken="--muted-foreground" />
-        <Swatch token="--accent" purpose="Hover tint" fgToken="--accent-foreground" />
+        <Swatch token="--surface-hover" purpose="Hover tint" fgToken="--surface-hover-foreground" />
         <Swatch token="--destructive" purpose="Destructive fill (delete, data loss)" fgToken="--destructive-foreground" />
         <Swatch token="--destructive-text" purpose="Destructive as text or icon: errors, text on a destructive tint" />
         <Swatch token="--border" purpose="Default border" />

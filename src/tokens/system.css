@@ -66,8 +66,8 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-hover-foreground: var(--surface-hover-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-text: var(--destructive-text);
@@ -81,6 +81,7 @@
   --color-control-checked-foreground: var(--control-checked-foreground);
   --color-field-due: var(--field-due);
   --color-field-due-border: var(--field-due-border);
+  --color-field-due-foreground: var(--field-due-foreground);
   --color-code: var(--code);
   --color-code-line: var(--code-line);
   --color-code-foreground: var(--code-foreground);
@@ -303,7 +304,7 @@
     background-color var(--motion-duration-fast) var(--motion-ease-in-out);
   text-align: left;
   &:hover { border-color: var(--input-hover); }
-  &[data-due='true'] { background: var(--field-due); border-color: var(--field-due-border); }
+  &[data-due='true'] { background: var(--field-due); border-color: var(--field-due-border); color: var(--field-due-foreground); font-weight: 500; }
   &::placeholder { color: var(--muted-foreground); }
   &:is(textarea) {
     height: auto;

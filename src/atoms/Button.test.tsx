@@ -40,7 +40,7 @@ describe('Button', () => {
 
   it('defaults the tone per variant (outline/ghost → neutral, solid/link → primary)', () => {
     expect(buttonVariants({variant: 'outline'})).toContain('border-input')
-    expect(buttonVariants({variant: 'ghost'})).toContain('hover:bg-accent')
+    expect(buttonVariants({variant: 'ghost'})).toContain('hover:bg-surface-hover')
     expect(buttonVariants({variant: 'link'})).toContain('text-primary-text')
     expect(buttonVariants({tone: 'neutral'})).toContain('tint-secondary')
   })

@@ -34,10 +34,17 @@ export function isCompactPicker(size: PickerSize | undefined): boolean {
  */
 export function pickerSurfaceClass(size: PickerSize | undefined): string {
   if (size === 'sm') return CHIP_EDITABLE
-  return size === 'md'
-    ? 'border border-input bg-background state-hover disabled:hover:bg-background'
-    : 'border border-input bg-field hover:border-input-hover disabled:hover:border-input'
+  return cn(
+    size === 'md'
+      ? 'border border-input bg-background state-hover disabled:hover:bg-background'
+      : 'border border-input bg-field hover:border-input-hover disabled:hover:border-input',
+    DUE_SURFACE,
+  )
 }
+
+// A due day, today or late: the whole field in amber, as `field-shell[data-due]`.
+const DUE_SURFACE =
+  'data-[due=true]:border-field-due-border data-[due=true]:bg-field-due data-[due=true]:font-medium data-[due=true]:text-field-due-foreground data-[due=true]:[&_svg]:text-current'
 
 export function pickerTriggerClass(size: PickerSize | undefined, className: string | undefined): string {
   if (size === 'sm') return cn(CHIP_FORM, CHIP_EDITABLE, 'text-left', className)
