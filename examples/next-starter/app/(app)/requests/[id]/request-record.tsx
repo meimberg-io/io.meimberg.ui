@@ -26,14 +26,12 @@ interface RequestRecordProps {
 }
 
 // The title is edited in the header (`titleField`), so the sections leave it out.
-const sections: RecordSection[] = [
-  {
-    id: 'details',
-    title: 'Details',
-    fields: [{ field: 'due', actions: ['now', 'clear'] }, 'estimate', 'cost'],
-    columns: 2,
-  },
-]
+const details: RecordSection = {
+  id: 'details',
+  title: 'Details',
+  fields: [{ field: 'due', actions: ['now', 'clear'] }, 'estimate', 'cost'],
+  columns: 2,
+}
 
 export function RequestRecord({ id, request, history, renderedAt, paging, back }: RequestRecordProps) {
   const form = useRecordForm({
@@ -47,6 +45,10 @@ export function RequestRecord({ id, request, history, renderedAt, paging, back }
     const moment = new Date(renderedAt)
     return () => moment
   }, [renderedAt])
+  const sections = useMemo<RecordSection[]>(
+    () => [details, { id: 'history', area: 'log', title: 'Verlauf', history: { entries: history, timeZone: TIME_ZONE, now } }],
+    [history, now],
+  )
 
   return (
     <RecordPage
@@ -60,7 +62,6 @@ export function RequestRecord({ id, request, history, renderedAt, paging, back }
       notFound={request === null}
       sections={sections}
       properties={{ fields: ['status', 'priority', 'team', 'owner'] }}
-      history={{ entries: history, timeZone: TIME_ZONE, now }}
     />
   )
 }
