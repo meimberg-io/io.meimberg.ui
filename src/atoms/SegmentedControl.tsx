@@ -13,9 +13,11 @@
 // An option may carry a `count`, shown as a `Count` after its label.
 //
 // `look="field"` draws the track as a field: the field surface with a hairline
-// border, as the segmented input of a form has it. An option with `pressure`
-// leads with a 7 px dot of its level; chosen, its thumb carries a ring in the
-// level's colour and its label reads in the level's text colour.
+// border, as the segmented input of a form has it. Its chosen cell is a darker
+// surface without shadow or line, so no second line stands inside the field's.
+// An option with `pressure` leads with a 7 px dot of its level; chosen, its
+// thumb is washed in the level's colour and its label reads in the level's
+// text colour.
 //
 // `value: null` chooses nothing: no thumb stands, the first segment holds the
 // tab stop and an arrow key chooses the first or the last segment.
@@ -114,6 +116,11 @@ const PRESSURE_TINT: Record<Pressure, string> = {
   5: 'tint-pressure-5',
 }
 
+function thumbClass(look: SegmentedControlLook, pressure: Pressure | undefined): string {
+  if (pressure !== undefined) return cn(PRESSURE_TINT[pressure], 'fill-chosen', look === 'track' && 'shadow-[var(--elev-card)]')
+  return look === 'field' ? 'bg-surface-3' : SEGMENT_THUMB
+}
+
 const NEXT_KEYS = new Set(['ArrowRight', 'ArrowDown'])
 const PREV_KEYS = new Set(['ArrowLeft', 'ArrowUp'])
 
@@ -177,9 +184,8 @@ export function SegmentedControl<T extends string>({
         data-slot="thumb"
         className={cn(
           'absolute translate-x-[calc(var(--seg-index)*100%)] motion-move',
-          SEGMENT_THUMB,
           s.thumb,
-          chosenPressure !== undefined && cn(PRESSURE_TINT[chosenPressure], 'ring-1 ring-chosen'),
+          thumbClass(look, chosenPressure),
         )}
       />
       {options.map((opt, i) => {

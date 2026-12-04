@@ -22,11 +22,12 @@
  *   Lines      line-subtle · line-strong · line-tinted (border colours)
  *              · line-subtle-fill (a rule drawn as a fill)
  *              · text-faint (text colour) · mark-neutral (a neutral dot or bar)
- *   Fills      fill-tinted · fill-half · fill-emphasis
+ *   Fills      fill-tinted · fill-chosen (the chosen cell of a field's
+ *              segments, washed in the colour of `tint-*`) · fill-half
+ *              · fill-emphasis
  *   Lift       lift · lift-selected · edge-start · edge-end · edge-chosen
  *              (the line under the chosen tab of a row without a track)
- *   Rings      ring-focus (keyboard focus) · ring-chosen (the 1 px ring of a
- *              chosen cell, in the colour of `tint-*`) · ring-halo (a halo in the colour
+ *   Rings      ring-focus (keyboard focus) · ring-halo (a halo in the colour
  *              of `tint-*`) · ring-invalid · pressed-ring (inset ring of a
  *              pressed solid)
  *   Colour     tint-primary · tint-success · tint-warning · tint-info
@@ -54,7 +55,7 @@
   --role-strong-line: 40%;
   --role-neutral-mark: 50%;
   --role-focus-ring: 50%;
-  --role-chosen-ring: 55%;
+  --role-chosen-fill: 15%;
   --role-halo: 15%;
   --role-pressed-ring: 25%;
   --role-lift: 10%;
@@ -252,9 +253,6 @@
 /* The colour of the keyboard focus ring; the width stays with `ring-2` or `ring-[3px]`. */
 @utility ring-focus { --tw-ring-color: color-mix(in srgb, var(--ring) var(--role-focus-ring), transparent); }
 
-/* The 1 px ring of a chosen cell, e.g. the chosen level of a scale. Takes a `tint-*`. */
-@utility ring-chosen { --tw-ring-color: color-mix(in srgb, var(--role-c) var(--role-chosen-ring), transparent); }
-
 /* A halo in the colour of `tint-*`: a focused field group, an emphasised card. */
 @utility ring-halo { --tw-ring-color: color-mix(in srgb, var(--role-c) var(--role-halo), transparent); }
 
@@ -307,6 +305,10 @@
 
 /* A fill of the soft strength without a text colour, e.g. behind a mark that sets its own. Takes a `tint-*`. */
 @utility fill-tinted { background-color: color-mix(in srgb, var(--role-c) var(--role-tinted-fill), transparent); }
+
+/* The chosen cell of a field's segments, e.g. the chosen level of a scale: the card washed in the colour of `tint-*`.
+ * The cell has no ring of its own, so it never draws a second line inside the field's hairline. */
+@utility fill-chosen { background-color: color-mix(in srgb, var(--role-c) var(--role-chosen-fill), var(--card)); }
 
 /* Half of a mark in the full colour, half soft: a task in progress. Takes a `tint-*`. */
 @utility fill-half {

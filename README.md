@@ -861,7 +861,8 @@ Eine Rolle passt nur zu ihren Feldtypen; `fieldRoleOf(field)` liest sie. Fehlt e
 | `callout` | Hinweis im Fluss (`InfoBanner`, `FormErrorSummary`); nimmt ein `tint-*` |
 | `line-subtle`, `line-strong`, `line-tinted`, `text-faint`, `mark-neutral` | feine und kräftige Linie, getönte Linie, gedämpfte Schrift, neutraler Punkt oder Balken |
 | `edge-tinted` | Der Rand einer `surface-card` in der Farbe von `tint-*`, für eine Karte, die einer Farbe gehört |
-| `ring-focus`, `ring-chosen`, `ring-halo`, `ring-invalid`, `pressed-ring` | Fokusring, 1-px-Ring einer gewählten Zelle in der Farbe von `tint-*`, Hof in der Farbe von `tint-*`, Ring eines ungültigen Felds, Ring eines gedrückten gefüllten Knopfs |
+| `ring-focus`, `ring-halo`, `ring-invalid`, `pressed-ring` | Fokusring, Hof in der Farbe von `tint-*`, Ring eines ungültigen Felds, Ring eines gedrückten gefüllten Knopfs |
+| `fill-chosen` | Die gewählte Zelle in den Segmenten eines Felds, etwa die gewählte Stufe einer Skala: die Kartenfläche, getönt in der Farbe von `tint-*`, ohne eigenen Ring |
 
 `tint-primary`, `tint-success`, `tint-warning`, `tint-info`, `tint-destructive`, `tint-neutral`, `tint-pressure-1` … `-5` und `tint-context-<farbe>` geben einer Rolle ihre Farbe. Eine Rolle verliert gegen eine gewöhnliche Farbklasse derselben Eigenschaft (`bg-card`), die Reihenfolge entscheidet das Stylesheet; ein Baustein setzt deshalb nie beide.
 
