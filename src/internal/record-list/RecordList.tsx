@@ -362,7 +362,7 @@ function Entry<Row>({
     <div data-slot="actions" style={style} className={cn('flex shrink-0 items-center gap-1', className)}>
       {primary && (
         <span className={cn('hover-reveal', primaryShows, linked && 'relative z-1')}>
-          <ActionButton action={primary} iconOnly size="sm" tabIndex={active ? 0 : -1} />
+          <ActionButton action={primary} iconOnly size="md" tabIndex={active ? 0 : -1} />
         </span>
       )}
       <span className={cn(menuShows, linked && 'relative z-1')}>
@@ -388,7 +388,7 @@ function Entry<Row>({
     const hasCheck = has(roles?.check)
     // The columns of the roles stand in every row of a wide list, empty where a record has no value; a narrow row shows only what it has.
     const roleColumn = (slot: string, content: ReactNode, width: string) => (
-      <span data-slot={slot} className={cn('inline-flex h-7 shrink-0 items-center', width, !has(content) && 'hidden @md/entry:inline-flex')}>
+      <span data-slot={slot} className={cn('inline-flex h-6.5 shrink-0 items-center', width, !has(content) && 'hidden @md/entry:inline-flex')}>
         {content}
       </span>
     )
@@ -769,8 +769,8 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
       )}
       {actions.length > 0 && (
         <div data-slot="group-actions" className={cn('flex shrink-0 items-center gap-1 font-normal', !hasAggregates && !hasSummary && 'ml-auto')}>
-          {direct && <ActionButton action={direct} size="xs" variant="ghost" menuAlign="end" tabIndex={active ? 0 : -1} />}
-          <ActionMenu actions={inMenu} size="xs" label={labels.groupActions} tabIndex={active ? 0 : -1} />
+          {direct && <ActionButton action={direct} size="sm" variant="ghost" menuAlign="end" tabIndex={active ? 0 : -1} />}
+          <ActionMenu actions={inMenu} size="sm" label={labels.groupActions} tabIndex={active ? 0 : -1} />
         </div>
       )}
     </div>
@@ -783,7 +783,7 @@ function SkeletonEntries({layout, minTileWidth}: {layout: 'rows' | 'tiles' | 'fl
     return (
       <div aria-hidden className="flex flex-wrap gap-2">
         {SKELETON_FLOW_WIDTHS.map((width, index) => (
-          <Skeleton key={index} className={cn('h-7 rounded-full', width)} />
+          <Skeleton key={index} className={cn('h-6.5 rounded-full', width)} />
         ))}
       </div>
     )

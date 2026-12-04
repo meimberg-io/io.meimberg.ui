@@ -92,7 +92,7 @@ export function IconPicker({ value, onChange, className, triggerLabel, labels }:
       <PopoverTrigger asChild>
         <Button
           variant='outline'
-          size='sm'
+          size='md'
           className={cn(
             'justify-start gap-2 caption',
             !value && 'text-muted-foreground',

@@ -33,12 +33,12 @@ export type EditMove = DataTableCellEditMove
 
 export type EditResult = {commit: true; value: unknown} | {commit: false}
 
-// 32 px: one step below the row height.
-const CONTROL = 'h-8'
+// 30 px: the height of a control inside a row (`--row-control`).
+const CONTROL = 'h-7.5'
 /** A number in a column stands at its end, as the cells around it do. */
 const NUMERIC_CONTROL = `${CONTROL} text-right`
-const TRIGGER = 'w-full h-8'
-const STEP = 'flex w-full items-center gap-3 px-3 h-8 min-h-0'
+const TRIGGER = 'w-full h-7.5'
+const STEP = 'flex w-full items-center gap-3 px-3 h-7.5 min-h-0'
 const OPEN_KEY = 'Enter'
 
 export interface CellEditorProps<Row> {
@@ -275,7 +275,7 @@ export function CellEditor<Row>({field, row, initial, startText, labels, duratio
         control =
           rows > 0 ? (
             // The text area lies over the rows below. The text it opened with stays in the flow, unseen, so the row keeps its height.
-            <div className="relative min-h-8 w-full px-3">
+            <div className="relative min-h-7.5 w-full px-3">
               <span aria-hidden className="invisible block whitespace-pre-line break-words" style={lineClampStyle(wrapLinesOf(field))}>
                 {typeof initial === 'string' ? initial : ''}
               </span>
@@ -309,19 +309,19 @@ export function CellEditor<Row>({field, row, initial, startText, labels, duratio
         control = <TimeField aria-label={label} className={CONTROL} value={(draft as string | null) ?? null} onChange={update} />
         break
       case 'date':
-        control = <DatePicker aria-label={label} size="sm" className={TRIGGER} value={(draft as string | null) ?? null} onChange={choose} />
+        control = <DatePicker aria-label={label} size="md" className={TRIGGER} value={(draft as string | null) ?? null} onChange={choose} />
         break
       case 'datetime':
-        control = <DateTimePicker aria-label={label} size="sm" className={TRIGGER} value={(draft as string | null) ?? null} timeZone={field.timeZone} onChange={update} />
+        control = <DateTimePicker aria-label={label} size="md" className={TRIGGER} value={(draft as string | null) ?? null} timeZone={field.timeZone} onChange={update} />
         break
       case 'month':
-        control = <MonthPicker aria-label={label} size="sm" className={TRIGGER} value={(draft as string | null) ?? null} onChange={choose} />
+        control = <MonthPicker aria-label={label} size="md" className={TRIGGER} value={(draft as string | null) ?? null} onChange={choose} />
         break
       case 'select':
         control = (
           <Select
             aria-label={label}
-            size="sm"
+            size="md"
             className={TRIGGER}
             value={typeof draft === 'string' ? draft : null}
             options={field.options.map(option => ({value: option.value, label: option.label}))}

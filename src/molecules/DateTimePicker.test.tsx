@@ -107,12 +107,12 @@ describe('DateTimePicker', () => {
   })
 
   it('passes size, disabled and invalid to both controls', () => {
-    render(<Harness initial="2026-05-20T14:30:00Z" size="sm" disabled aria-invalid />)
+    render(<Harness initial="2026-05-20T14:30:00Z" size="md" disabled aria-invalid />)
     expect(dayTrigger()).toBeDisabled()
     expect(dayTrigger()).toHaveAttribute('aria-invalid', 'true')
     expect(timeInput()).toBeDisabled()
     expect(timeInput()).toHaveAttribute('aria-invalid', 'true')
-    expect(timeInput()).toHaveClass('h-8')
+    expect(timeInput()).toHaveClass('h-7.5')
   })
 
   it('names the time in German', () => {

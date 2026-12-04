@@ -157,7 +157,7 @@ export function CollectionSection<Row>({
       {shown.length > 0 && (
         <div data-slot="actions" className="flex shrink-0 items-center gap-2">
           {buttons.map(action => (
-            <ActionButton key={action.id} action={action} size="sm" variant={action.iconOnly ? undefined : 'outline'} linkComponent={linkComponent} />
+            <ActionButton key={action.id} action={action} size="md" variant={action.iconOnly ? undefined : 'outline'} linkComponent={linkComponent} />
           ))}
           <ActionMenu actions={overflow} linkComponent={linkComponent} />
         </div>

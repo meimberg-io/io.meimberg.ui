@@ -466,11 +466,11 @@ describe('Combobox with loadItems', () => {
 })
 
 describe('Combobox as a chip', () => {
-  it('takes the form of the chips of a record’s head row at `xs`, with its clear control inside', async () => {
+  it('takes the form of the chips of a record’s head row at `sm`, with its clear control inside', async () => {
     const onClear = vi.fn()
-    const {user} = renderWithUi(<Combobox items={items} value="a" onChange={() => {}} aria-label="Owner" size="xs" onClear={onClear} />)
+    const {user} = renderWithUi(<Combobox items={items} value="a" onChange={() => {}} aria-label="Owner" size="sm" onClear={onClear} />)
     const trigger = screen.getByRole('combobox', {name: 'Owner'})
-    expect(trigger).toHaveClass('h-7', 'rounded-control', 'caption', 'pr-6')
+    expect(trigger).toHaveClass('h-6.5', 'rounded-control', 'caption', 'pr-6')
     expect(trigger).not.toHaveClass('field-shell')
     await user.click(screen.getByRole('button', {name: 'Clear'}))
     expect(onClear).toHaveBeenCalledTimes(1)

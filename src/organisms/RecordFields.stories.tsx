@@ -266,7 +266,7 @@ const kindEditor = {
         <Button
           key={kind}
           variant={value === kind ? 'outline' : 'ghost'}
-          size="sm"
+          size="md"
           onClick={() => {
             onChange(kind)
             onCommit()

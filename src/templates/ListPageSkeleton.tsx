@@ -14,7 +14,7 @@
 
 import {cn} from '../lib/cn'
 import {LoadingStatus} from '../internal/list-page/LoadingStatus'
-import {SEGMENT_TRACK_SM} from '../internal/segment-form'
+import {SEGMENT_TRACK_MD} from '../internal/segment-form'
 import type {ListPageLabels} from '../internal/list-page/labels'
 import {Grid} from '../layout/Grid'
 import {Card} from '../ui/card'
@@ -122,7 +122,7 @@ function FlowContent({rows}: {rows: number}) {
   return (
     <div className="flex flex-wrap gap-2">
       {repeat(rows).map(entry => (
-        <Skeleton key={entry} className={cn('h-7 rounded-full', FLOW_WIDTHS[entry % FLOW_WIDTHS.length])} />
+        <Skeleton key={entry} className={cn('h-6.5 rounded-full', FLOW_WIDTHS[entry % FLOW_WIDTHS.length])} />
       ))}
     </div>
   )
@@ -162,7 +162,7 @@ export function ListPageSkeleton({
         className={cn('flex flex-col gap-4', fill && 'md:min-h-0 md:flex-1')}
       >
         {views > 0 && (
-          <div aria-hidden data-slot="view-tabs" className={cn('flex w-fit items-center gap-0.5', SEGMENT_TRACK_SM)}>
+          <div aria-hidden data-slot="view-tabs" className={cn('flex w-fit items-center gap-0.5', SEGMENT_TRACK_MD)}>
             {repeat(views).map(tab => (
               <Skeleton key={tab} className={cn('h-5', tab === 0 ? 'w-24' : 'w-16')} />
             ))}
@@ -177,13 +177,13 @@ export function ListPageSkeleton({
           {/* Pinned filters and the filter menu give way first on a narrow screen, as in the toolbar. */}
           <div className="hidden min-w-0 items-center gap-[5px] md:flex">
             {repeat(filters).map(filter => (
-              <Skeleton key={filter} className="h-7 w-20" />
+              <Skeleton key={filter} className="h-6.5 w-20" />
             ))}
-            <Skeleton className="h-7 w-16" />
+            <Skeleton className="h-6.5 w-16" />
           </div>
-          <Skeleton className="hidden h-7 w-7 shrink-0 md:block" />
-          <Skeleton className="h-7 min-w-0 flex-1 md:hidden" />
-          <Skeleton className="h-7 w-7 shrink-0 md:ml-auto" />
+          <Skeleton className="hidden h-6.5 w-6.5 shrink-0 md:block" />
+          <Skeleton className="h-6.5 min-w-0 flex-1 md:hidden" />
+          <Skeleton className="h-6.5 w-6.5 shrink-0 md:ml-auto" />
         </div>
         <div aria-hidden data-slot="content" className={cn(fill && 'md:min-h-80 md:flex-1 md:overflow-hidden')}>
           {content}

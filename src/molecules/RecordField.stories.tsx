@@ -521,7 +521,7 @@ export const ChipsWithEditorAndDisplay: Story = {
                   <Button
                     key={shift}
                     variant={value === shift ? 'outline' : 'ghost'}
-                    size="sm"
+                    size="md"
                     disabled={disabled}
                     onClick={() => {
                       onChange(shift)

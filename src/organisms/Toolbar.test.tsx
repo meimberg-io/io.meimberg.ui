@@ -158,7 +158,7 @@ describe('Toolbar', () => {
         const more = screen.getByRole('button', {name: 'More filters, 1 active'})
         expect(more).toHaveAttribute('data-active', 'true')
         // Quiet in the row: no tint, the number bare.
-        expect(more).toHaveClass('h-7', 'rounded-control', 'body-sm', 'font-medium', 'border-transparent')
+        expect(more).toHaveClass('h-6.5', 'rounded-control', 'body-sm', 'font-medium', 'border-transparent')
         expect(more.querySelector('[data-slot="count"]')).toHaveAttribute('data-form', 'plain')
       } finally {
         restore()
@@ -303,7 +303,7 @@ describe('Toolbar', () => {
       const items = within(screen.getByRole('group', {name: 'Filters'})).getAllByRole('button')
       expect(items.length).toBeGreaterThan(5)
       // Quiet in the row: 13 px type, no surface or border while off.
-      for (const item of items) expect(item).toHaveClass('h-7', 'rounded-control', 'body-sm', 'font-medium')
+      for (const item of items) expect(item).toHaveClass('h-6.5', 'rounded-control', 'body-sm', 'font-medium')
       expect(screen.getByRole('button', {name: 'Billable'})).toHaveAttribute('aria-pressed', 'false')
     })
   })

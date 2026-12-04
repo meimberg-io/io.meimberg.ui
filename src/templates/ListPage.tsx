@@ -66,7 +66,7 @@ function ViewBar({viewTypes, displayOptions}: {viewTypes?: DisplayViewType[]; di
       <div data-slot="view-settings" className="ml-auto flex shrink-0 items-center gap-1.5">
         <GroupingControl />
         {/* The display menu in the form of the segment groups beside it: a grey circle of their height. */}
-        <DisplayMenu viewTypes={viewTypes} options={displayOptions} className="size-9 rounded-full border-transparent bg-surface-2 text-muted-foreground hover:text-foreground" />
+        <DisplayMenu viewTypes={viewTypes} options={displayOptions} className="size-7.5 rounded-full border-transparent bg-surface-2 text-muted-foreground hover:text-foreground" />
       </div>
     </div>
   )

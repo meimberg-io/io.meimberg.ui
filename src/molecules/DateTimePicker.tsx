@@ -48,7 +48,7 @@ export interface DateTimePickerProps {
   step?: number
   /** A clear button in the day's trigger. */
   allowClear?: boolean
-  /** No `size`: the width of the place, the height of a field. `lg`: 40 px. `sm`: 32 px and as wide as the content. */
+  /** No `size`: the width of the place, the height of a field. `lg`: 40 px. `md`: 30 px and `sm`: 26 px, both as wide as the content. */
   size?: DatePickerSize
   /** Content below the calendar, e.g. the actions of a field; `close` closes the popover. */
   footer?: (close: () => void) => ReactNode
@@ -108,7 +108,7 @@ export function DateTimePicker({
     onChange(zonedInstantOf(day ?? todayIn(), next ?? defaultTime, timeZone))
   }
 
-  const small = size === 'sm' || size === 'xs'
+  const small = size === 'sm' || size === 'md'
   return (
     <div
       data-slot="date-time-picker"

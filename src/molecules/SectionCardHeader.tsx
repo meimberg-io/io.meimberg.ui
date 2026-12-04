@@ -89,9 +89,9 @@ export function SectionCardHeader({
       {hasAction && (
         <div data-slot="section-actions" className="flex shrink-0 items-center gap-1 self-center">
           {shown.slice(0, MAX_SECTION_ACTIONS).map(action => (
-            <ActionButton key={action.id} action={action} variant="ghost" size="sm" linkComponent={linkComponent} />
+            <ActionButton key={action.id} action={action} variant="ghost" size="md" linkComponent={linkComponent} />
           ))}
-          <ActionMenu actions={shown.slice(MAX_SECTION_ACTIONS)} size="sm" linkComponent={linkComponent} />
+          <ActionMenu actions={shown.slice(MAX_SECTION_ACTIONS)} size="md" linkComponent={linkComponent} />
         </div>
       )}
     </header>

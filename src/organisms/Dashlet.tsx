@@ -162,10 +162,10 @@ export function Dashlet({
         {(shown.length > 0 || showAll !== undefined) && (
           <div data-slot="dashlet-actions" className="-mt-1 flex shrink-0 items-center gap-1">
             {shown.slice(0, MAX_HEAD_ACTIONS).map(action => (
-              <ActionButton key={action.id} action={action} variant="ghost" size="sm" linkComponent={linkComponent} />
+              <ActionButton key={action.id} action={action} variant="ghost" size="md" linkComponent={linkComponent} />
             ))}
-            <ActionMenu actions={shown.slice(MAX_HEAD_ACTIONS)} size="sm" linkComponent={linkComponent} />
-            {showAll !== undefined && <ActionButton action={showAll} size="sm" linkComponent={linkComponent} />}
+            <ActionMenu actions={shown.slice(MAX_HEAD_ACTIONS)} size="md" linkComponent={linkComponent} />
+            {showAll !== undefined && <ActionButton action={showAll} size="md" linkComponent={linkComponent} />}
           </div>
         )}
       </div>

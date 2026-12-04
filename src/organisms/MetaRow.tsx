@@ -2,7 +2,7 @@
 
 // MetaRow — the facts of a record in one row (E-08): kind, status, source,
 // counts, a date, a person, the mark of an area. It takes descriptions, not
-// elements, and gives every entry one height, the 28 px of the chip family,
+// elements, and gives every entry one height, the 26 px of the chip family,
 // one radius and one type, so a badge, a count, a link and a bound field stand
 // level. Rows, tiles and flow entries of a list (`meta` of their parts) and the
 // heads of pages, records and detail panels render their meta through it.
@@ -205,10 +205,10 @@ const TONE_TEXT: Record<Tone, string> = {
 const ITEM = 'inline-flex min-w-0 max-w-full items-center gap-1 [&_svg]:size-3 [&_svg]:shrink-0'
 
 /** The height of every entry: that of the chip family, or that of the line of text around it. */
-const HEIGHT = {chip: 'h-7', line: ''} as const
+const HEIGHT = {chip: 'h-6.5', line: ''} as const
 
 /** A badge of the row: the radius and padding of a chip, at the height of the row. */
-const BADGE = {chip: 'h-7 rounded-md px-2', line: 'rounded-md'} as const
+const BADGE = {chip: 'h-6.5 rounded-md px-2', line: 'rounded-md'} as const
 
 export type MetaHeight = keyof typeof HEIGHT
 
@@ -233,7 +233,7 @@ export function MetaRow({items, linkComponent, className}: MetaRowProps) {
 export interface MetaItemsProps extends Omit<MetaRowProps, 'className'> {
   /** The entries stand in a row of a list, whose wide form gives `width` its columns. */
   columns?: boolean
-  /** `chip` (default): every entry 28 px high. `line`: the height of the text around, e.g. in a pill of a flow. */
+  /** `chip` (default): every entry 26 px high. `line`: the height of the text around, e.g. in a pill of a flow. */
   height?: MetaHeight
 }
 
@@ -291,7 +291,7 @@ function MetaEntry({item, linkComponent, height}: {item: MetaItem; linkComponent
           shape="rounded"
           title={item.label}
           leading={Icon === undefined ? undefined : <Icon aria-hidden />}
-          className={cn('gap-1 rounded-md', height === 'chip' && 'h-7', item.solid === true && 'px-1.5')}
+          className={cn('gap-1 rounded-md', height === 'chip' && 'h-6.5', item.solid === true && 'px-1.5')}
         >
           <span className="sr-only">{`${item.label}: `}</span>
           <Count value={item.count} tone="inherit" />
@@ -310,7 +310,7 @@ function MetaEntry({item, linkComponent, height}: {item: MetaItem; linkComponent
     case 'mark': {
       const Icon = item.icon
       return (
-        <Badge tone={item.tone} shape="rounded" iconOnly leading={<Icon aria-hidden className="size-3.5!" />} className={cn('justify-center p-0', height === 'chip' ? 'size-7' : 'size-5')}>
+        <Badge tone={item.tone} shape="rounded" iconOnly leading={<Icon aria-hidden className="size-3.5!" />} className={cn('justify-center p-0', height === 'chip' ? 'size-6.5' : 'size-5')}>
           {item.label}
         </Badge>
       )

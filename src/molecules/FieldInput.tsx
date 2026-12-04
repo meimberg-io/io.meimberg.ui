@@ -202,11 +202,6 @@ function inputHeight(size: ControlSize | undefined): string | undefined {
   return size === undefined ? undefined : CONTROL_SIZE[size].height
 }
 
-function pickerSize(size: ControlSize | undefined): 'sm' | 'lg' | undefined {
-  if (size === undefined) return undefined
-  return size === 'xs' || size === 'sm' ? 'sm' : 'lg'
-}
-
 const TONE_DOT: Record<Tone, string> = {
   neutral: 'text-muted-foreground',
   primary: 'text-primary-text',
@@ -648,7 +643,7 @@ function FieldControl<Row>(props: ControlProps<Row>) {
       return (
         <DatePicker
           {...a11y}
-          size={pickerSize(size)}
+          size={size}
           value={asString(value)}
           referenceDate={today}
           placeholder={placeholder}
@@ -659,12 +654,12 @@ function FieldControl<Row>(props: ControlProps<Row>) {
         />
       )
     case 'month':
-      return <MonthPicker {...a11y} size={pickerSize(size)} value={asString(value)} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} labels={{clear: l.clear}} clearable={!clearBeside} onChange={choose} />
+      return <MonthPicker {...a11y} size={size} value={asString(value)} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} labels={{clear: l.clear}} clearable={!clearBeside} onChange={choose} />
     case 'datetime':
       return (
         <DateTimePicker
           {...a11y}
-          size={pickerSize(size)}
+          size={size}
           value={asString(value)}
           timeZone={field.timeZone}
           referenceDate={today}
@@ -679,7 +674,7 @@ function FieldControl<Row>(props: ControlProps<Row>) {
       return (
         <DateRangePicker
           {...a11y}
-          size={pickerSize(size)}
+          size={size}
           value={asRange(value)}
           referenceDate={today}
           placeholder={placeholder}
@@ -704,7 +699,7 @@ function FieldControl<Row>(props: ControlProps<Row>) {
             aria-labelledby={ariaLabel === undefined ? labelId : undefined}
             aria-describedby={ariaDescribedBy}
             aria-invalid={invalid || undefined}
-            size={size === 'xs' || size === 'sm' ? 'xs' : 'lg'}
+            size={size ?? 'lg'}
             look="field"
             value={asString(value)}
             options={options.map(option => ({
@@ -738,7 +733,7 @@ function FieldControl<Row>(props: ControlProps<Row>) {
       return multiSelectInputOf(field) === 'tags' ? (
         <TagInput
           {...a11y}
-          className={size === undefined ? undefined : 'min-h-8'}
+          className={size === undefined ? undefined : 'min-h-7.5'}
           value={asStrings(value)}
           options={withMissing(fieldOptionsFor(field, context), props.created)}
           onCreate={onCreate}
@@ -852,7 +847,7 @@ function OptionCombobox<Row>({
       aria-label={ariaLabel}
       aria-describedby={ariaDescribedBy}
       aria-invalid={invalid || undefined}
-      size={chip ? 'xs' : undefined}
+      size={chip ? 'sm' : undefined}
       className={className}
       items={options.map(optionItemOf)}
       groups={field.type === 'select' ? field.groups : undefined}
@@ -897,7 +892,7 @@ function SecretInput<Row>({value, change, size, disabled, invalid, placeholder, 
       />
       <span className="absolute inset-y-0 right-1 flex items-center">
         <IconButton
-          size="xs"
+          size="sm"
           aria-label={shown ? l.hideSecret : l.showSecret}
           aria-pressed={shown}
           title={shown ? l.hideSecret : l.showSecret}
@@ -943,7 +938,7 @@ function ColorInput<Row>({field, value, change, commit, size, disabled, invalid,
         data-slot="color-swatch"
         title={l.pickColor}
         className={cn(
-          'relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border focus-within:ring-2 focus-within:ring-ring',
+          'relative inline-flex size-7.5 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border focus-within:ring-2 focus-within:ring-ring',
           disabled && 'cursor-not-allowed opacity-50',
         )}
         style={{backgroundColor: swatch ?? 'transparent'}}
@@ -989,7 +984,7 @@ function ColorInput<Row>({field, value, change, commit, size, disabled, invalid,
         }}
       />
       {fallback !== undefined && color !== null && (
-        <IconButton size="sm" aria-label={l.colorDefault} title={l.colorDefault} disabled={disabled} onClick={() => {
+        <IconButton size="md" aria-label={l.colorDefault} title={l.colorDefault} disabled={disabled} onClick={() => {
           change(emptyFieldValue(field))
           commit()
         }}>
@@ -1095,7 +1090,7 @@ function ReferenceInput<Row>({
       aria-label={ariaLabel}
       aria-describedby={ariaDescribedBy}
       aria-invalid={invalid || undefined}
-      size={chip ? 'xs' : undefined}
+      size={chip ? 'sm' : undefined}
       className={className}
       items={items}
       value={selected?.id ?? null}
@@ -1162,7 +1157,7 @@ function ChipActions<Row>({props, entries, onDone}: {props: ControlProps<Row>; e
       }}
       actions={edgeEntries}
       menuActions={entries.slice(MAX_FIELD_EDGE_ACTIONS)}
-      size="sm"
+      size="md"
       disabled={disabled}
       now={fieldActionNow(field, today)}
       labels={labels}
@@ -1265,7 +1260,7 @@ function ChipControl<Row>(props: ControlProps<Row>) {
       return (
         <DatePicker
           {...pickerA11y}
-          size="xs"
+          size="sm"
           value={asString(value)}
           referenceDate={today}
           allowClear={clear}
@@ -1280,7 +1275,7 @@ function ChipControl<Row>(props: ControlProps<Row>) {
       return (
         <MonthPicker
           {...pickerA11y}
-          size="xs"
+          size="sm"
           value={asString(value)}
           referenceDate={today}
           placeholder={placeholder ?? field.label}
@@ -1294,7 +1289,7 @@ function ChipControl<Row>(props: ControlProps<Row>) {
       return (
         <DateRangePicker
           {...pickerA11y}
-          size="xs"
+          size="sm"
           value={asRange(value)}
           referenceDate={today}
           placeholder={placeholder ?? field.label}

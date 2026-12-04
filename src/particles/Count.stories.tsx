@@ -69,7 +69,7 @@ export const Tones: Story = {
 export const Flush: Story = {
   render: () => (
     <div className="flex flex-wrap items-center gap-3">
-      <Button variant="outline" size="xs" icon={ListFilter}>
+      <Button variant="outline" size="sm" icon={ListFilter}>
         Filter
         <Count form="flush" value={3} />
       </Button>

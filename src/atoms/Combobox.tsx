@@ -2,7 +2,7 @@
 
 // Combobox — Einzelauswahl mit reichen Einträgen (Label + Sub-Zeile, eigene
 // Render-Slots) und optionaler Suche. Trigger im Formularfeld-Look
-// (`field-shell`, the height of a field); with `size="xs"` the chip
+// (`field-shell`, the height of a field); with `size="sm"` the chip
 // of a record's head row.
 //
 // Aufbau: Radix Popover (Portal, Positionierung/Flip, Outside-Click, Escape,
@@ -130,8 +130,8 @@ export interface ComboboxProps<T extends ComboboxItem>
   disabled?: boolean
   /** Default: ID aus dem umgebenden `FormField`. */
   id?: string
-  /** Without it the trigger is a field. `xs`: 28 px, the chip of a record's head row, as wide as its content. */
-  size?: 'xs'
+  /** Without it the trigger is a field. `sm`: 26 px, the chip of a record's head row, as wide as its content. */
+  size?: 'sm'
   className?: string
   labels?: Partial<ComboboxLabels>
 }
@@ -163,7 +163,7 @@ export function Combobox<T extends ComboboxItem>({
   ...rest
 }: ComboboxProps<T>) {
   const l = useLabels('combobox', defaultLabels, labels)
-  const chip = size === 'xs'
+  const chip = size === 'sm'
   const contextId = useFormFieldId()
   const listId = useId()
   const optionId = (index: number) => `${listId}-${index}`

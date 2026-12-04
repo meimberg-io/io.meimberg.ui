@@ -47,7 +47,7 @@ export interface PressureChipsProps {
   onPressedChange?: (pressed: PressureChipKey[]) => void
   /** Entries after the levels. */
   extra?: readonly PressureChipsExtra[]
-  /** `default` 28 px, as in the filter bar · `compact` 24 px, for a tile. */
+  /** `default` 26 px, as in the filter bar · `compact` 24 px, for a tile. */
   size?: 'default' | 'compact'
   /** Name of the group for assistive technology, e.g. "Open tasks by priority". */
   label: string
@@ -56,7 +56,7 @@ export interface PressureChipsProps {
   countLabels?: Partial<Pick<FilterMenuLabels, 'chipCount' | 'chipCountOne'>>
 }
 
-const CHIP_SIZE: Record<NonNullable<PressureChipsProps['size']>, ChipSize> = {default: 'xs', compact: 'compact'}
+const CHIP_SIZE: Record<NonNullable<PressureChipsProps['size']>, ChipSize> = {default: 'sm', compact: 'compact'}
 
 export function PressureChips({labels, counts, pressed = [], onPressedChange, extra = [], size = 'default', label, className, countLabels}: PressureChipsProps) {
   const l = useLabels('filterMenu', defaultFilterMenuLabels, countLabels)

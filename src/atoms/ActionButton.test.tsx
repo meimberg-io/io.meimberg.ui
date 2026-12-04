@@ -20,7 +20,7 @@ describe('ActionButton', () => {
   it('renders only the icon with `iconOnly`, named by the label', () => {
     render(<ActionButton action={{id: 'edit', label: 'Edit', icon: EditIcon}} iconOnly />)
     const button = screen.getByRole('button', {name: 'Edit'})
-    expect(button).toHaveClass('size-8')
+    expect(button).toHaveClass('size-7.5')
     expect(button).not.toHaveTextContent('Edit')
   })
 
@@ -30,10 +30,10 @@ describe('ActionButton', () => {
   })
 
   it('maps the tone and size', () => {
-    render(<ActionButton action={{id: 'del', label: 'Delete', tone: 'destructive'}} variant="solid" size="sm" />)
+    render(<ActionButton action={{id: 'del', label: 'Delete', tone: 'destructive'}} variant="solid" size="md" />)
     const button = screen.getByRole('button', {name: 'Delete'})
     expect(button.className).toContain('tint-destructive')
-    expect(button.className).toContain('h-8')
+    expect(button.className).toContain('h-7.5')
   })
 
   it('is disabled when the action is, with or without a reason', () => {

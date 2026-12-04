@@ -73,12 +73,12 @@ describe('the chip family of a record’s head row', () => {
     // Toggle, select, date, person, duration and the read-only source; the tags are tags, not chips.
     expect(chips.length).toBeGreaterThanOrEqual(6)
     for (const chip of chips) {
-      expect(chip).toHaveClass('h-7', 'rounded-control', 'caption', 'font-medium')
-      expect(chip).not.toHaveClass('h-8')
+      expect(chip).toHaveClass('h-6.5', 'rounded-control', 'caption', 'font-medium')
+      expect(chip).not.toHaveClass('h-7.5')
     }
     // The place that adds a tag is the dashed chip that adds a value, at the height of the chips beside it.
     const add = within(row).getByRole('button', {name: /, Tags: /})
-    expect(add).toHaveClass('h-7', 'border-dashed')
+    expect(add).toHaveClass('h-6.5', 'border-dashed')
     // The values of a field with `input: 'tags'` are tags, the one round and smaller form.
     const tags = [...row.querySelectorAll<HTMLElement>('[data-slot="tag"]')]
     expect(tags).toHaveLength(2)

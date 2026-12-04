@@ -30,13 +30,13 @@ export function ViewNameForm({initial, submitLabel, labels, onSubmit, onCancel}:
         <label htmlFor={id} className="caption font-medium text-muted-foreground">
           {labels.viewName}
         </label>
-        <TextField id={id} className="h-8 body-sm" value={name} onChange={event => setName(event.target.value)} autoComplete="off" />
+        <TextField id={id} className="h-7.5 body-sm" value={name} onChange={event => setName(event.target.value)} autoComplete="off" />
       </div>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="xs" onClick={onCancel}>
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
           {labels.cancel}
         </Button>
-        <Button type="submit" size="xs" disabled={trimmed === ''}>
+        <Button type="submit" size="sm" disabled={trimmed === ''}>
           {submitLabel}
         </Button>
       </div>

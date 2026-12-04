@@ -79,7 +79,7 @@ function RowCard<Row extends object>({item, model, props, format}: MobileListPro
         <div className="min-w-0 flex-1 font-medium">{primary && renderField(primary)}</div>
         {actions && (
           <div className="flex shrink-0 items-center gap-1">
-            {actions.primary && !actions.primary.hidden && <ActionButton action={actions.primary} iconOnly size="sm" />}
+            {actions.primary && !actions.primary.hidden && <ActionButton action={actions.primary} iconOnly size="md" />}
             {actions.menu && <ActionMenu actions={actions.menu} label={model.labels.moreActions} />}
           </div>
         )}
@@ -156,8 +156,8 @@ function GroupHeading<Row extends object>({item, model, props, format}: MobileLi
         )}
         {actions.length > 0 && (
           <div data-slot="group-actions" className="flex shrink-0 items-center gap-1">
-            {direct && <ActionButton action={direct} size="xs" variant="ghost" menuAlign="end" />}
-            {inMenu.length > 0 && <ActionMenu actions={inMenu} size="xs" label={model.labels.groupActions} />}
+            {direct && <ActionButton action={direct} size="sm" variant="ghost" menuAlign="end" />}
+            {inMenu.length > 0 && <ActionMenu actions={inMenu} size="sm" label={model.labels.groupActions} />}
           </div>
         )}
       </div>

@@ -352,12 +352,12 @@ function FileFieldView({
         >
           <AvatarPreview file={current} name={avatarName} invalid={invalid} busy={uploading !== undefined} />
           {canAdd && (
-            <Button ref={addRef} id={id ?? contextId} type="button" variant="outline" size="sm" icon={Upload} busy={uploading !== undefined} aria-label={current === undefined ? l.add : l.change} onClick={() => inputRef.current?.click()}>
+            <Button ref={addRef} id={id ?? contextId} type="button" variant="outline" size="md" icon={Upload} busy={uploading !== undefined} aria-label={current === undefined ? l.add : l.change} onClick={() => inputRef.current?.click()}>
               {current === undefined ? l.add : l.change}
             </Button>
           )}
           {canRemove && current !== undefined && (
-            <Button data-slot="file-remove" type="button" variant="ghost" size="sm" onClick={() => removeFile(value.length - 1)}>
+            <Button data-slot="file-remove" type="button" variant="ghost" size="md" onClick={() => removeFile(value.length - 1)}>
               {fillLabel(l.remove, {name: current.name})}
             </Button>
           )}
@@ -373,7 +373,7 @@ function FileFieldView({
             <span role="alert" className="caption text-destructive-text">
               {failed.message}
             </span>
-            <Button type="button" variant="link" size="sm" className="px-0" onClick={() => startUpload(failed.file, failed.key)}>
+            <Button type="button" variant="link" size="md" className="px-0" onClick={() => startUpload(failed.file, failed.key)}>
               {l.retry}
             </Button>
           </span>
@@ -402,7 +402,7 @@ function FileFieldView({
           {value.map((file, index) => (
             <FileRow key={keyOf(file)} file={file} link={Link} locale={locale} thumbnail={preview === 'image'}>
               {canRemove && (
-                <IconButton data-slot="file-remove" size="xs" aria-label={fillLabel(l.remove, {name: file.name})} title={fillLabel(l.remove, {name: file.name})} onClick={() => removeFile(index)}>
+                <IconButton data-slot="file-remove" size="sm" aria-label={fillLabel(l.remove, {name: file.name})} title={fillLabel(l.remove, {name: file.name})} onClick={() => removeFile(index)}>
                   <CloseIcon />
                 </IconButton>
               )}
@@ -449,16 +449,16 @@ function FileFieldView({
                 )}
               </span>
               {entry.status === 'uploading' && (
-                <IconButton data-slot="file-remove" size="xs" aria-label={fillLabel(l.cancel, {name: entry.file.name})} title={fillLabel(l.cancel, {name: entry.file.name})} onClick={() => cancelUpload(entry.key, value.length + index)}>
+                <IconButton data-slot="file-remove" size="sm" aria-label={fillLabel(l.cancel, {name: entry.file.name})} title={fillLabel(l.cancel, {name: entry.file.name})} onClick={() => cancelUpload(entry.key, value.length + index)}>
                   <CloseIcon />
                 </IconButton>
               )}
               {entry.status === 'error' && (
                 <>
-                  <IconButton size="xs" aria-label={l.retry} title={l.retry} onClick={() => startUpload(entry.file, entry.key)}>
+                  <IconButton size="sm" aria-label={l.retry} title={l.retry} onClick={() => startUpload(entry.file, entry.key)}>
                     <RotateCw />
                   </IconButton>
-                  <IconButton data-slot="file-remove" size="xs" aria-label={fillLabel(l.remove, {name: entry.file.name})} title={fillLabel(l.remove, {name: entry.file.name})} onClick={() => dismissPending(entry.key, value.length + index)}>
+                  <IconButton data-slot="file-remove" size="sm" aria-label={fillLabel(l.remove, {name: entry.file.name})} title={fillLabel(l.remove, {name: entry.file.name})} onClick={() => dismissPending(entry.key, value.length + index)}>
                     <CloseIcon />
                   </IconButton>
                 </>
@@ -486,7 +486,7 @@ function FileFieldView({
           )}
         >
           {/* The label of a surrounding FormField points here and names the group; the button keeps its own name. */}
-          <Button ref={addRef} id={id ?? contextId} type="button" variant="outline" size="sm" icon={Upload} aria-label={l.add} onClick={() => inputRef.current?.click()}>
+          <Button ref={addRef} id={id ?? contextId} type="button" variant="outline" size="md" icon={Upload} aria-label={l.add} onClick={() => inputRef.current?.click()}>
             {l.add}
           </Button>
           <span className="caption text-muted-foreground">{l.drop}</span>

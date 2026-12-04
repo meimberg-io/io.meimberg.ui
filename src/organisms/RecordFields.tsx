@@ -239,7 +239,7 @@ interface CollapsedGroupProps {
 function CollapsedGroup({labels, hint, className, onOpen}: CollapsedGroupProps) {
   return (
     <div data-slot="record-field-group" className={cn('flex min-w-0', className)}>
-      <Button variant="link" size="sm" icon={AddIcon} className="h-auto min-h-0 min-w-0 justify-start px-0 py-0.5 text-left whitespace-normal" onClick={onOpen}>
+      <Button variant="link" size="md" icon={AddIcon} className="h-auto min-h-0 min-w-0 justify-start px-0 py-0.5 text-left whitespace-normal" onClick={onOpen}>
         {labels.join(', ')}
         <span data-slot="record-field-group-hint" className="ml-1.5 font-normal text-muted-foreground">
           {hint}

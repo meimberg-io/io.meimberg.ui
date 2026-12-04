@@ -3,7 +3,7 @@
 // Select — Einzelauswahl auf Radix Select, zwei Optiken:
 //   • `field` — Formularfeld (`field-shell`, volle Breite, Höhe folgt der Dichtestufe),
 //   • `pill`  — Filter-/Property-Pill (border-bündiger Icon-Slot, Label-Tail,
-//               Chevron; Default `xs` = 28 px, die Chip-Form der Auswahl-Knöpfe
+//               Chevron; Default `sm` = 26 px, die Chip-Form der Auswahl-Knöpfe
 //               aus `internal/chip-form.ts`: links das quadratische Fach).
 //
 // Zwei Nutzungsformen:
@@ -33,16 +33,15 @@ const CLEAR_VALUE = '__select_clear__'
 
 export type SelectVariant = 'field' | 'pill'
 
-const DEFAULT_SIZE: Record<SelectVariant, ControlSize> = {field: 'lg', pill: 'xs'}
+const DEFAULT_SIZE: Record<SelectVariant, ControlSize> = {field: 'lg', pill: 'sm'}
 
 // Pill-Geometrie pro Größe: Tail-Padding + Label-Cap, Chevron, Fläche.
-// Fläche folgt dem typischen Ort: `xs` sitzt auf der Card-Filterleiste →
-// eigene Card-Fläche; `sm` in Dialog-Property-Bars → `bg-background`;
-// `md`/`lg` auf der Page-Fläche → transparent.
+// Fläche folgt dem typischen Ort: `sm` sitzt auf der Card-Filterleiste →
+// eigene Card-Fläche; `md` in Dialog-Property-Bars → `bg-background`;
+// `lg` auf der Page-Fläche → transparent.
 const PILL: Record<ControlSize, {tail: string; chevron: string; surface: string}> = {
-  xs: {tail: `${CHIP_GAP} max-w-[140px]`, chevron: CHIP_CHEVRON, surface: 'bg-card'},
-  sm: {tail: 'gap-1.5 px-2.5 max-w-[160px]', chevron: 'size-3', surface: 'bg-background'},
-  md: {tail: 'gap-2 px-3 max-w-[180px]', chevron: 'size-3.5', surface: 'bg-transparent'},
+  sm: {tail: `${CHIP_GAP} max-w-[140px]`, chevron: CHIP_CHEVRON, surface: 'bg-card'},
+  md: {tail: 'gap-1.5 px-2.5 max-w-[160px]', chevron: 'size-3', surface: 'bg-background'},
   lg: {tail: 'gap-2 px-3 max-w-[200px]', chevron: 'size-3.5', surface: 'bg-transparent'},
 }
 
@@ -50,18 +49,16 @@ const PILL: Record<ControlSize, {tail: string; chevron: string; surface: string}
 // field; an explicit size overrides height and padding (utilities sort
 // after the shell). Without an explicit size only the shell's height applies.
 const FIELD: Record<ControlSize, string> = {
-  xs: cn(CONTROL_SIZE.xs.height, CONTROL_SIZE.xs.text, 'px-2.5 gap-1.5'),
-  sm: cn(CONTROL_SIZE.sm.height, 'px-2.5 gap-1.5'),
-  md: CONTROL_SIZE.md.height,
+  sm: cn(CONTROL_SIZE.sm.height, CONTROL_SIZE.sm.text, 'px-2.5 gap-1.5'),
+  md: cn(CONTROL_SIZE.md.height, 'px-2.5 gap-1.5'),
   lg: CONTROL_SIZE.lg.height,
 }
 
 // Border-bündiges Quadrat im Pill-Trigger: Trigger-Höhe minus 2 × 1 px Border;
-// `xs` ist das Fach der Chip-Form.
+// `sm` ist das Fach der Chip-Form.
 const TRIGGER_ICON_BOX: Record<ControlSize, string> = {
-  xs: CHIP_WELL_SIZE,
-  sm: 'size-7.5',
-  md: 'size-8.5',
+  sm: CHIP_WELL_SIZE,
+  md: 'size-7',
   lg: 'size-9.5',
 }
 
@@ -98,7 +95,7 @@ function SelectRoot({value, onValueChange, disabled, children}: SelectRootProps)
 export interface SelectTriggerProps extends Omit<ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>, 'children'> {
   /** Default `field`. */
   variant?: SelectVariant
-  /** Default: `field` → `lg`, `pill` → `xs`. */
+  /** Default: `field` → `lg`, `pill` → `sm`. */
   size?: ControlSize
   /** Führendes Visual. Im Pill border-bündig (z. B. `<Select.TriggerIcon>`), im Field vor dem Label. */
   leading?: ReactNode
@@ -152,7 +149,7 @@ function SelectTrigger({
         id={id ?? contextId}
         data-slot="select-trigger"
         className={cn(
-          effectiveSize === 'xs'
+          effectiveSize === 'sm'
             ? cn(CHIP_FORM, CHIP_EDITABLE, 'overflow-hidden text-muted-foreground', leading != null && CHIP_CHOICE)
             : cn(
                 // `align-middle`: inline-flex defaultet auf baseline → Höhenversatz
@@ -380,7 +377,7 @@ type SelectBase<T extends string> = {
   options: ReadonlyArray<SelectOption<T>>
   /** Default `field`. */
   variant?: SelectVariant
-  /** Default: `field` → `lg`, `pill` → `xs`. */
+  /** Default: `field` → `lg`, `pill` → `sm`. */
   size?: ControlSize
   /** Content of the trigger without a selection; without it `clearLabel`. */
   placeholder?: ReactNode

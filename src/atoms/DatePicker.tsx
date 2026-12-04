@@ -35,11 +35,11 @@ import {useDateLocale, useLabels, useUiLocale} from '../i18n/context'
  * Trigger-Größe auf der Control-Skala:
  *   - no `size` (default): `w-full`, the height of a field (40 px) — form fields with a label above.
  *   - `lg`: fixed 40 px, `w-full`.
- *   - `sm`: 32 px, `w-auto` — Property-Bars in Dialogen neben
- *     `<Chip size="sm">` / `<Select size="sm">`.
- *   - `xs`: 28 px, `w-auto` — the chip of a record's head row, with a chevron.
+ *   - `md`: 30 px, `w-auto` — Property-Bars in Dialogen neben
+ *     `<Chip size="md">` / `<Select size="md">`.
+ *   - `sm`: 26 px, `w-auto` — the chip of a record's head row, with a chevron.
  */
-export type DatePickerSize = 'xs' | 'sm' | 'lg'
+export type DatePickerSize = 'sm' | 'md' | 'lg'
 
 export interface DatePickerLabels {
   placeholder: string
@@ -88,7 +88,7 @@ export interface DatePickerProps
   allowClear?: boolean
   /** Quick-Actions über dem Kalender. Default `true`. */
   showShortcuts?: boolean
-  /** Trigger-Größe. Default `lg` (40 px). `sm` (32 px) für Property-Bars, `xs` (28 px) as a chip.
+  /** Trigger-Größe. Default `lg` (40 px). `md` (30 px) für Property-Bars, `sm` (26 px) as a chip.
    *  Weitere Größen hier ergänzen, **nicht** per className-Override. */
   size?: DatePickerSize
   /** Content below the picker, e.g. the actions of a field; `close` closes the popover. */
@@ -202,7 +202,7 @@ export function DatePicker({
           id={ownId ?? contextId}
           type="button"
           disabled={disabled}
-          className={pickerTriggerClass(size, cn(showClear && (size === 'xs' ? 'pr-6' : size === 'sm' ? 'pr-[30px]' : 'pr-[34px]'), className))}
+          className={pickerTriggerClass(size, cn(showClear && (size === 'sm' ? 'pr-6' : size === 'md' ? 'pr-[30px]' : 'pr-[34px]'), className))}
         >
           <CalendarDays
             width={14}
@@ -213,7 +213,7 @@ export function DatePicker({
           <span id={name.textId} className={cn('flex-1 truncate', !parsed && 'text-muted-foreground')}>
             {triggerText}
           </span>
-          {size === 'xs' && !showClear && <ChevronDown aria-hidden className="size-[11px]! text-muted-foreground" />}
+          {size === 'sm' && !showClear && <ChevronDown aria-hidden className="size-[11px]! text-muted-foreground" />}
         </PopoverTrigger>
         {name.labelElement}
         {showClear && (
@@ -224,10 +224,10 @@ export function DatePicker({
             onClick={() => onChange(null)}
             className={cn(
               'absolute top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
-              size === 'xs' ? 'right-1.5' : size === 'sm' ? 'right-[11px]' : 'right-[13px]',
+              size === 'sm' ? 'right-1.5' : size === 'md' ? 'right-[11px]' : 'right-[13px]',
             )}
           >
-            <X width={14} height={14} aria-hidden="true" className={size === 'xs' ? 'size-3' : undefined} />
+            <X width={14} height={14} aria-hidden="true" className={size === 'sm' ? 'size-3' : undefined} />
           </button>
         )}
       </div>

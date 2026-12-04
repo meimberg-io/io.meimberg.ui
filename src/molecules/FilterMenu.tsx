@@ -81,7 +81,7 @@ export function FilterMenu({defaultOpen = false, className, labels}: FilterMenuP
   return (
     <Popover defaultOpen={defaultOpen}>
       <PopoverTrigger asChild>
-        <Button variant={quiet ? 'ghost' : 'outline'} size="xs" icon={ListFilter} data-slot="filter-menu" className={className}>
+        <Button variant={quiet ? 'ghost' : 'outline'} size="sm" icon={ListFilter} data-slot="filter-menu" className={className}>
           {l.trigger}
           {count > 0 && <CountBadge count={count} text={fillLabel(l.activeCount, {count})} plain={quiet} />}
         </Button>

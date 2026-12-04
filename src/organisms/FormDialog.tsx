@@ -231,9 +231,9 @@ function HeaderActions({actions, linkComponent}: {actions: Action[]; linkCompone
   return (
     <div data-slot="header-actions" className="flex shrink-0 items-center gap-1">
       {buttons.map(action => (
-        <ActionButton key={action.id} action={action} variant="ghost" size="sm" linkComponent={linkComponent} />
+        <ActionButton key={action.id} action={action} variant="ghost" size="md" linkComponent={linkComponent} />
       ))}
-      <ActionMenu actions={overflow} size="sm" align="end" linkComponent={linkComponent} />
+      <ActionMenu actions={overflow} size="md" align="end" linkComponent={linkComponent} />
     </div>
   )
 }

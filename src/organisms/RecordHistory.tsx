@@ -429,7 +429,7 @@ export function RecordHistory<Row>({
           {error.description && <p className="body-sm text-muted-foreground">{error.description}</p>}
         </div>
         {error.onRetry && (
-          <Button variant="outline" size="sm" onClick={error.onRetry}>
+          <Button variant="outline" size="md" onClick={error.onRetry}>
             {l.retry}
           </Button>
         )}
@@ -496,7 +496,7 @@ export function RecordHistory<Row>({
         <AlertTriangle aria-hidden className="size-4" />
         <span>{error.title ?? l.errorTitle}</span>
         {retry && (
-          <Button variant="outline" size="sm" onClick={retry}>
+          <Button variant="outline" size="md" onClick={retry}>
             {l.retry}
           </Button>
         )}
@@ -505,7 +505,7 @@ export function RecordHistory<Row>({
   } else if (!empty && canLoadMore) {
     more = (
       <div className="flex justify-center">
-        <Button variant="outline" size="sm" busy={loading} onClick={requestMore}>
+        <Button variant="outline" size="md" busy={loading} onClick={requestMore}>
           {loading ? l.loading : l.loadMore}
         </Button>
       </div>
@@ -548,7 +548,7 @@ export function RecordHistory<Row>({
           {title ?? l.title}
         </Heading>
         <SegmentedControl
-          size="xs"
+          size="sm"
           aria-label={l.filter}
           value={filter}
           onChange={setFilter}
@@ -643,7 +643,7 @@ function HistoryComposer({compose, labels: l}: {compose: RecordHistoryCompose; l
         </span>
       )}
       <Button
-        size="sm"
+        size="md"
         icon={Send}
         busy={sending}
         disabled={blank && !sending}

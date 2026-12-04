@@ -144,11 +144,11 @@ export function AppShell({sidebar, headerStart, headerActions, themeToggle = fal
                 {actions.length > 0 && (
                   <div data-slot="top-bar-actions" className="flex items-center gap-1">
                     {actions.map(action => (
-                      <ActionButton key={action.id} action={action} iconOnly variant="ghost" size="sm" />
+                      <ActionButton key={action.id} action={action} iconOnly variant="ghost" size="md" />
                     ))}
                   </div>
                 )}
-                {themeToggle && <ThemeToggle size="sm" />}
+                {themeToggle && <ThemeToggle size="md" />}
                 {userMenu !== undefined && <UserMenu {...userMenu} placement="header" />}
               </div>
             ) : null}

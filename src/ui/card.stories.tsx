@@ -73,7 +73,7 @@ export const WithInput: Story = {
   render: () => (
     <Card>
       <Body />
-      <CardSecondary end={<SearchInput size="xs" value="" onChange={() => {}} placeholder="Search" aria-label="Search" />}>
+      <CardSecondary end={<SearchInput size="sm" value="" onChange={() => {}} placeholder="Search" aria-label="Search" />}>
         <Chip tone="neutral" onRemove={() => {}} prefix="Status:">
           Open
         </Chip>
@@ -94,13 +94,13 @@ export const Toggling: Story = {
       return (
         <div className="flex flex-col gap-3">
           <div>
-            <Button variant="outline" size="xs" onClick={() => setOpen(value => !value)} aria-expanded={open}>
+            <Button variant="outline" size="sm" onClick={() => setOpen(value => !value)} aria-expanded={open}>
               {open ? 'Close the area' : 'Open the area'}
             </Button>
           </div>
           <Card>
             <Body />
-            <CardSecondary open={open} end={<SearchInput size="xs" value={text} onChange={setText} placeholder="Search" aria-label="Search" />}>
+            <CardSecondary open={open} end={<SearchInput size="sm" value={text} onChange={setText} placeholder="Search" aria-label="Search" />}>
               <Chip tone="neutral" onRemove={() => {}} prefix="Status:">
                 Open
               </Chip>

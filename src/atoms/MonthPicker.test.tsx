@@ -186,8 +186,8 @@ describe('MonthPicker', () => {
   it('takes the field height without size and fixed heights with size', () => {
     const {rerender} = renderWithUi(<MonthPicker value={null} onChange={() => {}} data-testid="picker" />)
     expect(screen.getByTestId('picker')).toHaveClass('h-field', 'w-full')
-    rerender(<MonthPicker value={null} onChange={() => {}} size="sm" data-testid="picker" />)
-    expect(screen.getByTestId('picker')).toHaveClass('h-8', 'w-auto')
+    rerender(<MonthPicker value={null} onChange={() => {}} size="md" data-testid="picker" />)
+    expect(screen.getByTestId('picker')).toHaveClass('h-7.5', 'w-auto')
   })
 
   it('opens on mount with defaultOpen', () => {

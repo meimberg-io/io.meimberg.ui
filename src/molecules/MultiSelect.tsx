@@ -447,8 +447,8 @@ export function MultiSelect<T extends ComboboxItem>({
                       data-slot="checkbox"
                       data-checked={selected || undefined}
                       className={cn(
-                        'grid size-4 shrink-0 place-items-center rounded-[4px] border border-input bg-background',
-                        'data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground',
+                        'grid size-4 shrink-0 place-items-center rounded-[4.5px] border-[1.5px] border-control-line bg-field',
+                        'data-checked:border-control-checked data-checked:bg-control-checked data-checked:text-control-checked-foreground',
                       )}
                     >
                       {selected && <Check className="size-3" />}

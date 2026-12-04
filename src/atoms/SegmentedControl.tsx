@@ -5,8 +5,8 @@
 // (bzw. ↑/↓) wählen das vorige/nächste Segment (umlaufend), Home/End das
 // erste/letzte.
 //
-// Größen: `lg` 40 px (Default, Formulare, volle Breite) · `xs` 28 px
-// (Filterleisten, inhaltsbreit). Die Segmente sind gleich breit
+// Größen: `lg` 40 px (Default, Formulare, volle Breite) · `md` 30 px ·
+// `sm` 26 px (Filterleisten, inhaltsbreit). Die Segmente sind gleich breit
 // (`auto-cols-fr`), damit der Thumb über `--seg-count`/`--seg-index` per
 // calc() positioniert werden kann — ohne JS-Maße.
 //
@@ -23,14 +23,14 @@
 // tab stop and an arrow key chooses the first or the last segment.
 
 import {useRef, type CSSProperties, type KeyboardEvent, type ReactNode} from 'react'
-import {SEGMENT_THUMB, SEGMENT_TRACK_XS, SEGMENT_XS} from '../internal/segment-form'
+import {SEGMENT_THUMB, SEGMENT_TRACK_SM, SEGMENT_SM} from '../internal/segment-form'
 import {cn} from '../lib/cn'
 import {PRESSURE_FILL, type Pressure} from '../lib/visual-language'
 import {CONTROL_SIZE, type IconComponent} from '../lib/variants'
 import {Count} from '../particles/Count'
 import {Icon} from '../particles/Icon'
 
-export type SegmentedControlSize = 'xs' | 'sm' | 'lg'
+export type SegmentedControlSize = 'sm' | 'md' | 'lg'
 
 export type SegmentedControlLook = 'track' | 'field'
 
@@ -55,7 +55,7 @@ export interface SegmentedControlProps<T extends string> {
   value: T | null
   options: ReadonlyArray<SegmentedControlOption<T>>
   onChange: (next: T) => void
-  /** `lg` 40 px (Default) · `xs` 28 px. */
+  /** `lg` 40 px (Default) · `md` 30 px · `sm` 26 px. */
   size?: SegmentedControlSize
   /** `track` (Default): a grey pill track · `field`: the surface of a field. */
   look?: SegmentedControlLook
@@ -75,15 +75,15 @@ const SIZE_CLASS: Record<SegmentedControlSize, {root: string; thumb: string; seg
     thumb: 'inset-y-1 left-1 w-[calc((100%-8px)/var(--seg-count))] rounded-full',
     segment: 'gap-2 rounded-full px-3 body-sm',
   },
-  sm: {
-    root: cn('inline-grid', CONTROL_SIZE.sm.height, 'rounded-full p-0.5'),
+  md: {
+    root: cn('inline-grid', CONTROL_SIZE.md.height, 'rounded-full p-0.5'),
     thumb: 'inset-y-0.5 left-0.5 w-[calc((100%-4px)/var(--seg-count))] rounded-full',
     segment: 'gap-1.5 rounded-full px-3 body-sm',
   },
-  xs: {
-    root: cn('inline-grid', SEGMENT_TRACK_XS),
+  sm: {
+    root: cn('inline-grid', SEGMENT_TRACK_SM),
     thumb: 'inset-y-0.5 left-0.5 w-[calc((100%-4px)/var(--seg-count))] rounded-full',
-    segment: SEGMENT_XS,
+    segment: SEGMENT_SM,
   },
 }
 
@@ -94,13 +94,13 @@ const FIELD_SIZE_CLASS: Record<SegmentedControlSize, {root: string; thumb: strin
     thumb: 'inset-y-[3px] left-[3px] w-[calc((100%-6px)/var(--seg-count))] rounded-[calc(var(--role-radius-control)-3px)]',
     segment: 'gap-2 rounded-[calc(var(--role-radius-control)-3px)] px-3 body-sm',
   },
-  sm: {
-    root: cn('inline-grid', CONTROL_SIZE.sm.height, 'p-[3px]'),
+  md: {
+    root: cn('inline-grid', CONTROL_SIZE.md.height, 'p-[3px]'),
     thumb: 'inset-y-[3px] left-[3px] w-[calc((100%-6px)/var(--seg-count))] rounded-[calc(var(--role-radius-control)-3px)]',
     segment: 'gap-1.5 rounded-[calc(var(--role-radius-control)-3px)] px-3 body-sm',
   },
-  xs: {
-    root: 'inline-grid h-7 p-0.5',
+  sm: {
+    root: cn('inline-grid', CONTROL_SIZE.sm.height, 'p-0.5'),
     thumb: 'inset-y-0.5 left-0.5 w-[calc((100%-4px)/var(--seg-count))] rounded-[calc(var(--role-radius-control)-2px)]',
     segment: 'gap-1 rounded-[calc(var(--role-radius-control)-2px)] px-2.5 caption font-medium',
   },

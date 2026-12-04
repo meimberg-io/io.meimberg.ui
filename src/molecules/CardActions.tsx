@@ -48,8 +48,8 @@ export function CardActions({ actions, position = 'top-right', permanent = false
       onPointerDown={stop}
       onMouseDown={stop}
     >
-      {primary && <ActionButton action={primary} iconOnly size="sm" linkComponent={linkComponent} />}
-      <ActionMenu actions={menu} size="sm" label={menuLabel} linkComponent={linkComponent} />
+      {primary && <ActionButton action={primary} iconOnly size="md" linkComponent={linkComponent} />}
+      <ActionMenu actions={menu} size="md" label={menuLabel} linkComponent={linkComponent} />
     </div>
   )
 }

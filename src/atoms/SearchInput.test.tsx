@@ -57,34 +57,34 @@ describe('SearchInput', () => {
     expect(screen.getByRole('textbox').className).toContain('border')
   })
 
-  it('size xs renders the borderless 26px filter-bar look', () => {
-    renderWithUi(<SearchInput size='xs' value='' onChange={vi.fn()} />)
+  it('size sm renders the borderless 26px filter-bar look', () => {
+    renderWithUi(<SearchInput size='sm' value='' onChange={vi.fn()} />)
     const wrapper = screen.getByRole('textbox').parentElement!
-    expect(wrapper).toHaveAttribute('data-size', 'xs')
+    expect(wrapper).toHaveAttribute('data-size', 'sm')
     expect(wrapper.className).toContain('md:w-[200px]')
     const input = screen.getByRole('textbox')
-    expect(input.className).toContain('h-7')
+    expect(input.className).toContain('h-6.5')
     expect(input.className).toContain('bg-transparent')
     expect(input.className).not.toMatch(/\bborder\b/)
     expect(wrapper.querySelector('svg')!.getAttribute('class')).toContain('size-3.5')
   })
 
-  it('size xs has a content width of its own and fills its wrapper', () => {
-    renderWithUi(<SearchInput size='xs' value='' onChange={vi.fn()} />)
+  it('size sm has a content width of its own and fills its wrapper', () => {
+    renderWithUi(<SearchInput size='sm' value='' onChange={vi.fn()} />)
     // A percentage width alone gives a flex row nothing to hold on to: the wrapper would shrink to the padding.
     expect(screen.getByRole('textbox')).toHaveClass('w-36', 'min-w-full', 'max-w-full')
   })
 
   it('uses the placeholder as accessible name unless aria-label is given', () => {
-    const {rerender} = renderWithUi(<SearchInput size='xs' value='' onChange={vi.fn()} placeholder='Filter tasks' />)
+    const {rerender} = renderWithUi(<SearchInput size='sm' value='' onChange={vi.fn()} placeholder='Filter tasks' />)
     expect(screen.getByRole('textbox', {name: 'Filter tasks'})).toBeInTheDocument()
-    rerender(<SearchInput size='xs' value='' onChange={vi.fn()} placeholder='Filter tasks' aria-label='Search tasks' />)
+    rerender(<SearchInput size='sm' value='' onChange={vi.fn()} placeholder='Filter tasks' aria-label='Search tasks' />)
     expect(screen.getByRole('textbox', {name: 'Search tasks'})).toBeInTheDocument()
   })
 
-  it('renders the clear button at size xs', () => {
-    renderWithUi(<SearchInput size='xs' value='x' onChange={vi.fn()} />)
-    expect(screen.getByRole('button', {name: 'Clear search'}).className).toContain('size-7')
+  it('renders the clear button at size sm', () => {
+    renderWithUi(<SearchInput size='sm' value='x' onChange={vi.fn()} />)
+    expect(screen.getByRole('button', {name: 'Clear search'}).className).toContain('size-6.5')
   })
 
   it('passes data attributes through to the input and className to the wrapper', () => {

@@ -34,7 +34,7 @@ export function AreaSwitcher({value, onChange, counts}: AreaSwitcherProps) {
   return (
     <Stack gap="sm" align="start">
       <TileGrid cols={4} value={value} options={options} onChange={onChange} className="w-full" />
-      <Button variant="outline" size="sm" icon={AddIcon} onClick={() => void toast('Hier öffnet das Formular für einen neuen Bereich.')}>
+      <Button variant="outline" size="md" icon={AddIcon} onClick={() => void toast('Hier öffnet das Formular für einen neuen Bereich.')}>
         Bereich
       </Button>
     </Stack>

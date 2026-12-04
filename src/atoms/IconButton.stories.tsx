@@ -13,7 +13,7 @@ const meta: Meta<typeof IconButton> = {
   argTypes: {
     variant: {control: 'inline-radio', options: VARIANTS},
     tone: {control: 'inline-radio', options: TONES},
-    size: {control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg']},
+    size: {control: 'inline-radio', options: ['sm', 'md', 'lg']},
     shape: {control: 'inline-radio', options: ['rounded', 'circle']},
     pressed: {control: 'boolean'},
   },
@@ -105,7 +105,6 @@ export const Circle: Story = {
 export const Sizes: Story = {
   render: () => (
     <div className="flex items-center gap-2">
-      <IconButton size="xs" aria-label="xs"><DeleteIcon /></IconButton>
       <IconButton size="sm" aria-label="sm"><DeleteIcon /></IconButton>
       <IconButton size="md" aria-label="md"><DeleteIcon /></IconButton>
       <IconButton size="lg" aria-label="lg"><DeleteIcon /></IconButton>

@@ -62,9 +62,9 @@ function ActionGroup({actions, linkComponent, variant}: {actions: readonly Actio
   return (
     <>
       {shown.slice(0, MAX_ACTION_BUTTONS).map(action => (
-        <ActionButton key={action.id} action={action} variant={variant} size={variant === 'ghost' ? 'md' : 'sm'} linkComponent={linkComponent} />
+        <ActionButton key={action.id} action={action} variant={variant} size="md" linkComponent={linkComponent} />
       ))}
-      <ActionMenu actions={shown.slice(MAX_ACTION_BUTTONS)} size={variant === 'ghost' ? 'md' : 'sm'} linkComponent={linkComponent} />
+      <ActionMenu actions={shown.slice(MAX_ACTION_BUTTONS)} size="md" linkComponent={linkComponent} />
     </>
   )
 }

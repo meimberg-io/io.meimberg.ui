@@ -25,18 +25,18 @@ export function ViewActions({className}: {className?: string}) {
   const saveInto = collection.saveView !== undefined && activeView !== null && !activeView.readonly
   return (
     <div role="group" aria-label={l.actions} data-slot="view-actions" className={cn('flex shrink-0 items-center', className)}>
-      <IconButton variant="quiet" size="xs" aria-label={l.reset} title={l.reset} onClick={collection.resetToView}>
+      <IconButton variant="quiet" size="sm" aria-label={l.reset} title={l.reset} onClick={collection.resetToView}>
         <RotateCcw aria-hidden />
       </IconButton>
       {saveInto ? (
-        <IconButton variant="quiet" size="xs" aria-label={l.save} title={l.save} onClick={collection.saveView}>
+        <IconButton variant="quiet" size="sm" aria-label={l.save} title={l.save} onClick={collection.saveView}>
           <SaveViewIcon aria-hidden className="text-success-text" />
         </IconButton>
       ) : (
         collection.saveViewAs && (
           <Popover open={savingAs} onOpenChange={setSavingAs}>
             <PopoverTrigger asChild>
-              <IconButton variant="quiet" size="xs" aria-label={l.saveAs} title={l.saveAs}>
+              <IconButton variant="quiet" size="sm" aria-label={l.saveAs} title={l.saveAs}>
                 <SaveViewIcon aria-hidden className="text-success-text" />
               </IconButton>
             </PopoverTrigger>

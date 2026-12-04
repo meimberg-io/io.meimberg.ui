@@ -45,27 +45,27 @@ export const Debounced: Story = {
   render: () => <Controlled placeholder="Search (300ms debounce)…" debounceMs={300} />,
 }
 
-/** `xs`: borderless 28 px toolbar look — sits in the row of pills of a `Toolbar`. */
-export const SizeXs: Story = {
-  name: 'Size xs (toolbar)',
-  render: () => <Controlled size="xs" placeholder="Search" />,
+/** `sm`: borderless 26 px toolbar look — sits in the row of pills of a `Toolbar`. */
+export const SizeSm: Story = {
+  name: 'Size sm (toolbar)',
+  render: () => <Controlled size="sm" placeholder="Search" />,
 }
 
-export const SizeXsFilled: Story = {
-  name: 'Size xs, filled',
-  render: () => <Controlled size="xs" initial="report" placeholder="Search" />,
+export const SizeSmFilled: Story = {
+  name: 'Size sm, filled',
+  render: () => <Controlled size="sm" initial="report" placeholder="Search" />,
 }
 
 function ToolbarRow() {
   const [value, setValue] = useState('')
   return (
     <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
-      <Button size="xs" variant="outline" icon={SlidersHorizontal}>
+      <Button size="sm" variant="outline" icon={SlidersHorizontal}>
         Filter
       </Button>
       <div className="ml-auto flex shrink-0 items-center gap-3">
-        <SearchInput size="xs" value={value} onChange={setValue} placeholder="Search tasks" />
-        <IconButton size="xs" aria-label="More actions">
+        <SearchInput size="sm" value={value} onChange={setValue} placeholder="Search tasks" />
+        <IconButton size="sm" aria-label="More actions">
           <MoreVertical />
         </IconButton>
       </div>
@@ -74,12 +74,12 @@ function ToolbarRow() {
 }
 
 /**
- * `xs` in a toolbar-like flex row, inside a group that is as wide as its
+ * `sm` in a toolbar-like flex row, inside a group that is as wide as its
  * content. From `md` up it is 200 px wide; below it keeps a content width of
  * 9rem instead of shrinking to its padding. Switch the Storybook viewport to
  * see it.
  */
-export const SizeXsInToolbarRow: Story = {
-  name: 'Size xs in a toolbar row',
+export const SizeSmInToolbarRow: Story = {
+  name: 'Size sm in a toolbar row',
   render: () => <ToolbarRow />,
 }

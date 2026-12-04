@@ -168,7 +168,7 @@ function ActionButtonView({
     control = asLink ? (
       <IconButton
         asChild
-        size={size ?? 'sm'}
+        size={size ?? 'md'}
         variant={iconVariant}
         tone={tone}
         className={className}
@@ -184,7 +184,7 @@ function ActionButtonView({
       </IconButton>
     ) : (
       <IconButton
-        size={size ?? 'sm'}
+        size={size ?? 'md'}
         variant={iconVariant}
         tone={tone}
         pressed={pressed}
@@ -206,7 +206,7 @@ function ActionButtonView({
     // The space separates label and count in the accessible name; a flex container renders no box for it. A button with
     // a border takes the count as a compartment flush at its edge, over the padding of its size.
     const flush = shownVariant === 'outline'
-    const bleed = iconOnly ? (size === 'xs' ? '[--count-bleed:6px]' : '[--count-bleed:8px]') : size === 'xs' ? '[--count-bleed:10px]' : '[--count-bleed:12px]'
+    const bleed = iconOnly ? (size === 'sm' ? '[--count-bleed:6px]' : '[--count-bleed:8px]') : size === 'sm' ? '[--count-bleed:10px]' : '[--count-bleed:12px]'
     const countNode = count !== null && (
       <>
         {' '}
@@ -224,7 +224,7 @@ function ActionButtonView({
       'group/action',
       pressed !== undefined && PRESSED_CLASS,
       shownVariant === 'link' && 'h-auto px-0',
-      iconOnly && (size === 'xs' ? 'px-1.5' : 'px-2'),
+      iconOnly && (size === 'sm' ? 'px-1.5' : 'px-2'),
       className,
     )
     control = asLink ? (

@@ -188,7 +188,7 @@ describe('FilterChips', () => {
         {fields, views: []},
       )
       const items = [...within(screen.getByRole('group', {name: 'Status'})).getAllByRole('button'), screen.getByRole('button', {name: 'Team'})]
-      for (const item of items) expect(item).toHaveClass('h-7', 'rounded-control', 'caption', 'font-medium')
+      for (const item of items) expect(item).toHaveClass('h-6.5', 'rounded-control', 'caption', 'font-medium')
       expect(chip('New').querySelector('[data-slot="option-icon"]')).not.toBeNull()
     })
   })

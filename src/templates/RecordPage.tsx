@@ -155,7 +155,7 @@ type NavigationTarget = keyof typeof SHORTCUTS
 const OWN_KEYS = '[role="grid"], [role="treegrid"]'
 
 const TAB_CLASS =
-  'relative -mb-px inline-flex h-9 shrink-0 cursor-pointer items-center border-b-2 border-transparent px-3 body-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-selected:border-primary aria-selected:text-foreground'
+  'relative -mb-px inline-flex h-7.5 shrink-0 cursor-pointer items-center border-b-2 border-transparent px-3 body-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-selected:border-primary aria-selected:text-foreground'
 
 type PageState = 'error' | 'not-found' | 'loading' | null
 
@@ -521,7 +521,7 @@ function BackControl({back, Link, label}: {back: RecordBack; Link: ActionLinkCom
   )
   if (back.href !== undefined) {
     return (
-      <Button asChild variant="ghost" size="sm" className="-ml-2">
+      <Button asChild variant="ghost" size="md" className="-ml-2">
         <Link href={back.href} onClick={back.onClick} {...shared}>
           {content}
         </Link>
@@ -533,7 +533,7 @@ function BackControl({back, Link, label}: {back: RecordBack; Link: ActionLinkCom
     <Button
       type="button"
       variant="ghost"
-      size="sm"
+      size="md"
       className="-ml-2"
       disabled={onClick === undefined}
       onClick={() => {
@@ -846,7 +846,7 @@ function SectionTabs({tabs, activeTab, errorTabs, onSelect, labels: l, children}
         {hiddenTabs.length > 0 && (
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="xs" data-overflow-more className="shrink-0">
+              <Button variant="ghost" size="sm" data-overflow-more className="shrink-0">
                 {l.more}
                 {hiddenTabs.some(current => errorTabs.has(current.id)) && <ErrorMark label={l.tabErrors} />}
                 <ChevronDown aria-hidden />
@@ -1027,7 +1027,7 @@ function SectionFrame({section, width, place, linkComponent, secondary, children
           {shown.length > 0 && (
             <div data-slot="actions" className="flex shrink-0 items-center gap-2">
               {buttons.map(action => (
-                <ActionButton key={action.id} action={action} size="sm" variant={action.iconOnly ? undefined : 'outline'} linkComponent={linkComponent} />
+                <ActionButton key={action.id} action={action} size="md" variant={action.iconOnly ? undefined : 'outline'} linkComponent={linkComponent} />
               ))}
               <ActionMenu actions={overflow} linkComponent={linkComponent} />
             </div>

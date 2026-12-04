@@ -35,7 +35,7 @@ describe('AppShell', () => {
     const end = document.querySelector<HTMLElement>('[data-slot="top-bar-end"]')!
     const capture = screen.getByRole('button', {name: 'Capture'})
     expect(end).toContainElement(capture)
-    expect(capture.className).toContain('size-8')
+    expect(capture.className).toContain('size-7.5')
     expect(capture).not.toHaveTextContent('Capture')
     expect(within(end).getByText('3')).toBeInTheDocument()
     expect(within(end).getByRole('radiogroup')).toBeInTheDocument()

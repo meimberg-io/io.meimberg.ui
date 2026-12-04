@@ -330,7 +330,7 @@ function ServerDelayedTable({initial}: {initial: WorkOrder[]}) {
       <div className="flex items-center gap-3">
         <Button
           variant="outline"
-          size="sm"
+          size="md"
           onClick={() => {
             setRows([])
             void load(sort)
@@ -599,7 +599,7 @@ function AppointmentTable() {
     <UiI18nProvider {...de} timeZone="Europe/Berlin">
       <div className="flex flex-col gap-3">
         <SegmentedControl<AppointmentFilter>
-          size="xs"
+          size="sm"
           className="self-start"
           aria-label="Beginn"
           value={filter}

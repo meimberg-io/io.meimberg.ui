@@ -64,8 +64,8 @@
 // width: it renders both forms and CSS shows the one that fits
 // (`useScreenForm`).
 //
-// The frame is fixed: the row is 48 px high and a control of 28 px stands 10 px
-// from every edge of the card, the cells of the end too; the secondary area
+// The frame is fixed: the row is 48 px high and a control of 26 px stands centred,
+// at least 10 px from every edge of the card, the cells of the end too; the secondary area
 // keeps the same inset.
 
 import {useCallback, useLayoutEffect, useRef, useState} from 'react'
@@ -112,14 +112,14 @@ const SEARCH_DEBOUNCE = 250
 const SEARCH_MIN_WIDTH = 160
 const FRAME_CLASS = 'transition-colors'
 /** A group beside the filters is as high as their row and centres its controls in it. */
-const FIRST_ROW_CLASS = 'flex h-7 shrink-0 items-center pointer-coarse:h-tap'
+const FIRST_ROW_CLASS = 'flex h-6.5 shrink-0 items-center pointer-coarse:h-tap'
 /** The row of the toolbar: always one row. */
 const ROW_CLASS = 'flex items-center'
 /** The row of the narrow form: its controls 10 px from every edge. */
 const NARROW_ROW = 'gap-x-3 p-2.5'
 /**
- * The row of the wide form: 48 px, cells at the card's full height. A control of 28 px stands 10 px from the left edge,
- * as from the top and the bottom; the cells of the end (search, the changes to the view, actions) stand between
+ * The row of the wide form: 48 px, cells at the card's full height. A control of 26 px stands 10 px from the left edge,
+ * and centred between the top and the bottom; the cells of the end (search, the changes to the view, actions) stand between
  * hairlines that run from edge to edge and keep the same 10 px around their controls.
  */
 const WIDE_ROW = 'min-h-12 gap-x-3 pl-2.5'
@@ -464,11 +464,11 @@ function WideToolbar({
       }}
     >
       {/* The input brings no width of its own: the field is as wide as its room, never below its least width. */}
-      <SearchInput size="xs" className="w-full md:w-full [&_input]:w-0" autoFocus={searchAsked} value={collection.state.search} onChange={collection.setSearch} debounceMs={SEARCH_DEBOUNCE} placeholder={searchPlaceholder} />
+      <SearchInput size="sm" className="w-full md:w-full [&_input]:w-0" autoFocus={searchAsked} value={collection.state.search} onChange={collection.setSearch} debounceMs={SEARCH_DEBOUNCE} placeholder={searchPlaceholder} />
     </div>
   ) : (
     <span className={END_CELL}>
-      <IconButton ref={toggleRef} variant="quiet" size="xs" data-slot="search-toggle" aria-label={l.search} title={l.search} onClick={() => onSearchAsked(true)}>
+      <IconButton ref={toggleRef} variant="quiet" size="sm" data-slot="search-toggle" aria-label={l.search} title={l.search} onClick={() => onSearchAsked(true)}>
         <Search aria-hidden />
       </IconButton>
     </span>
@@ -576,15 +576,15 @@ function WideToolbar({
                 {shown.length > 0 && (
                   <div role="group" aria-label={l.actions} data-slot="actions" className={cn(END_CELL, 'gap-2')}>
                     {direct.map(action => (
-                      <ActionButton key={action.id} action={action} size="xs" variant="ghost" iconOnly={fit.iconOnly || undefined} linkComponent={linkComponent} />
+                      <ActionButton key={action.id} action={action} size="sm" variant="ghost" iconOnly={fit.iconOnly || undefined} linkComponent={linkComponent} />
                     ))}
-                    <ActionMenu actions={rest} size="xs" linkComponent={linkComponent} />
+                    <ActionMenu actions={rest} size="sm" linkComponent={linkComponent} />
                   </div>
                 )}
                 {aside !== undefined && (
                   <span className={END_CELL}>
                     {/* The side panel opens beside the content; the toggle keeps its name and says whether it is open. */}
-                    <IconButton size="xs" variant="ghost" data-slot="aside-toggle" aria-label={aside.title} title={aside.title} pressed={aside.open} onClick={() => aside.setOpen(!aside.open)}>
+                    <IconButton size="sm" variant="ghost" data-slot="aside-toggle" aria-label={aside.title} title={aside.title} pressed={aside.open} onClick={() => aside.setOpen(!aside.open)}>
                       <PanelRight aria-hidden />
                     </IconButton>
                   </span>
@@ -749,7 +749,7 @@ function NarrowToolbar({
         {search && (
           <div role="search" {...searchName(ariaLabel, ariaLabelledBy)} data-slot="search" className="min-w-0 flex-1">
             <SearchInput
-              size="xs"
+              size="sm"
               value={collection.state.search}
               onChange={collection.setSearch}
               debounceMs={SEARCH_DEBOUNCE}
@@ -760,7 +760,7 @@ function NarrowToolbar({
         {showCount && <MatchCount labels={l} />}
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
-            <Button variant="outline" size="xs" icon={SlidersHorizontal} data-slot="filter-and-display" className={cn('shrink-0 pointer-coarse:min-w-tap', !search && 'mr-auto')}>
+            <Button variant="outline" size="sm" icon={SlidersHorizontal} data-slot="filter-and-display" className={cn('shrink-0 pointer-coarse:min-w-tap', !search && 'mr-auto')}>
               {/* The name stays for assistive technology while the label is not shown. */}
               <span className="sr-only sm:not-sr-only">{display ? l.filterAndDisplay : filterLabels.trigger}</span>
               {count > 0 && (
@@ -803,7 +803,7 @@ function NarrowToolbar({
           </SheetContent>
         </Sheet>
         <ViewActions />
-        <ActionMenu actions={actions ?? []} size="xs" linkComponent={linkComponent} />
+        <ActionMenu actions={actions ?? []} size="sm" linkComponent={linkComponent} />
       </div>
       <ConditionsArea shown={NO_FIELDS} />
     </Card>

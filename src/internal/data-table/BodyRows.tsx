@@ -55,7 +55,7 @@ function RowActionsCell<Row extends object>({row, ctx, tabbable}: {row: Row; ctx
     <div data-slot="row-actions" className="flex items-center justify-end gap-1 [&_button]:size-row-control">
       {primary && (
         <span className="hover-reveal inline-flex">
-          <ActionButton action={primary} iconOnly size="sm" tabIndex={tabbable ? 0 : -1} />
+          <ActionButton action={primary} iconOnly size="md" tabIndex={tabbable ? 0 : -1} />
         </span>
       )}
       {actions.menu && <ActionMenu actions={actions.menu} label={ctx.model.labels.moreActions} tabIndex={tabbable ? 0 : -1} />}
@@ -289,7 +289,7 @@ function GroupActionsCell({actions, labels, tabbable}: {actions: Action[]; label
   const inMenu = actions.filter(action => action !== direct)
   return (
     <div data-slot="group-actions" className="flex items-center justify-end gap-1 font-normal [&_button]:size-row-control">
-      {direct && <ActionButton action={direct} iconOnly size="sm" menuAlign="end" tabIndex={tabbable ? 0 : -1} />}
+      {direct && <ActionButton action={direct} iconOnly size="md" menuAlign="end" tabIndex={tabbable ? 0 : -1} />}
       {inMenu.length > 0 && <ActionMenu actions={inMenu} label={labels.groupActions} tabIndex={tabbable ? 0 : -1} />}
     </div>
   )

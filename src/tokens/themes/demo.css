@@ -45,6 +45,8 @@
   --field: hsl(250 30% 98.6%);
   --control-line: hsl(250 12% 76%);
   --control-line-hover: hsl(250 10% 58%);
+  --control-checked: hsl(250 22% 22%);
+  --control-checked-foreground: hsl(250 40% 96%);
   --field-due: hsl(36 100% 97.1%);
   --field-due-border: hsl(35 77% 80%);
   --code: hsl(250 14% 96.5%);
@@ -137,6 +139,8 @@
   --field: hsl(250 18% 12%);
   --control-line: hsl(250 10% 34%);
   --control-line-hover: hsl(250 10% 48%);
+  --control-checked: hsl(250 25% 86%);
+  --control-checked-foreground: hsl(250 22% 16%);
   --field-due: hsl(36 40% 13%);
   --field-due-border: hsl(35 45% 28%);
   --code: hsl(250 14% 14%);

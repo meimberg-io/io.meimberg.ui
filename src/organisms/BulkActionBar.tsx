@@ -98,17 +98,17 @@ function Bar<Row>({actions, linkComponent, className, collection, countText, lab
         {shown.map((action, index) =>
           visible === null || visible.includes(index) ? (
             <span key={action.id} data-overflow-item={index} className="inline-flex shrink-0">
-              <ActionButton action={action} size="sm" linkComponent={linkComponent} />
+              <ActionButton action={action} size="md" linkComponent={linkComponent} />
             </span>
           ) : null,
         )}
         {rest.length > 0 && (
           <span data-overflow-more className="inline-flex shrink-0">
-            <ActionMenu actions={rest} size="sm" label={l.moreActions} linkComponent={linkComponent} />
+            <ActionMenu actions={rest} size="md" label={l.moreActions} linkComponent={linkComponent} />
           </span>
         )}
       </div>
-      <Button variant="ghost" size="sm" className="shrink-0" onClick={collection.clearSelection}>
+      <Button variant="ghost" size="md" className="shrink-0" onClick={collection.clearSelection}>
         {l.clear}
       </Button>
     </div>

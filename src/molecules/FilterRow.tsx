@@ -170,7 +170,7 @@ export function useFilterRowContent<Row>({labels, inToolbar = false, shown}: Fil
         </RowChip>
       )}
       {clears && (
-        <Button variant="ghost" size="xs" onClick={clearAll}>
+        <Button variant="ghost" size="sm" onClick={clearAll}>
           {l.clearAll}
         </Button>
       )}

@@ -7,7 +7,7 @@
 
 import type {KeyboardEvent} from 'react'
 import {useCollectionContext} from '../../hooks/collection-context'
-import {SEGMENT_SM, SEGMENT_TRACK_SM} from '../segment-form'
+import {SEGMENT_MD, SEGMENT_TRACK_MD} from '../segment-form'
 import {useLabels} from '../../i18n/context'
 import {cn} from '../../lib/cn'
 import {isGroupableField, type FieldDefinition} from '../../lib/fields'
@@ -49,7 +49,7 @@ export function GroupingControl<Row>({className}: {className?: string}) {
   }
   return (
     <div data-slot="grouping" className={cn('flex items-center', className)}>
-      <div role="radiogroup" aria-label={l.grouping} className={cn('flex items-center gap-0.5', SEGMENT_TRACK_SM)}>
+      <div role="radiogroup" aria-label={l.grouping} className={cn('flex items-center gap-0.5', SEGMENT_TRACK_MD)}>
         {options.map((option, index) => {
           const Icon = option.icon
           const on = option.value === value
@@ -77,7 +77,7 @@ export function GroupingControl<Row>({className}: {className?: string}) {
 }
 
 const SEGMENT_CLASS = cn(
-  'inline-flex h-8 shrink-0 cursor-pointer items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-  SEGMENT_SM,
+  'inline-flex h-6.5 shrink-0 cursor-pointer items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+  SEGMENT_MD,
   'aria-checked:font-semibold aria-checked:text-foreground aria-checked:edge-chosen',
 )

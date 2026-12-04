@@ -54,7 +54,7 @@ describe('FilterRow', () => {
     const chips = container.querySelectorAll<HTMLElement>('[data-slot="filter-chip"], [data-slot="search-chip"]')
     expect(chips.length).toBe(FILTERS.length + 1)
     for (const chip of chips) {
-      expect(chip).toHaveClass('h-7', 'rounded-control', 'border', 'surface-control', 'caption', 'font-medium')
+      expect(chip).toHaveClass('h-6.5', 'rounded-control', 'border', 'surface-control', 'caption', 'font-medium')
       expect(chip).not.toHaveClass('rounded-full')
       const buttons = within(chip).getAllByRole('button')
       expect(buttons[buttons.length - 1]).toHaveClass('size-4.5')

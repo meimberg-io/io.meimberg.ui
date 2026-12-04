@@ -259,7 +259,7 @@ export function RecordField({name, mode = 'auto', layout = 'stacked', presentati
       <div data-slot="record-field" data-state="collapsed" className={cn('flex', layout === 'inline' && inGrid && INLINE_GRID_VALUE_ROW, className)}>
         <Button
           variant="link"
-          size="sm"
+          size="md"
           icon={AddIcon}
           className="h-auto min-h-0 px-0 py-0.5"
           onClick={() => {
@@ -459,7 +459,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
         onCommit={fieldMode ? () => void form.commitField(name) : undefined}
         actions={placement.actions}
         menuActions={placement.menuActions}
-        size={property ? 'sm' : undefined}
+        size={property ? 'md' : undefined}
         disabled={binding.disabled}
         now={fieldActionNow(field, form.today)}
         labels={l}
@@ -481,7 +481,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
         aria-busy="true"
         className={cn('outline-none', chip ? 'inline-flex' : cn('flex min-w-0 items-center', property ? 'min-h-9' : 'min-h-field'))}
       >
-        <Skeleton aria-hidden className={chip ? 'h-7 w-24 rounded-md' : cn('w-full rounded-[var(--radius)]', field.type === 'richText' ? 'h-24' : 'h-field')} />
+        <Skeleton aria-hidden className={chip ? 'h-6.5 w-24 rounded-md' : cn('w-full rounded-[var(--radius)]', field.type === 'richText' ? 'h-24' : 'h-field')} />
         <span className="sr-only">{fillLabel(l.loading, {field: placement.label ?? field.label})}</span>
       </div>
     )
@@ -566,7 +566,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
         today={form.today}
         actions={placement.actions}
         menuActions={placement.menuActions}
-        size={property ? 'sm' : undefined}
+        size={property ? 'md' : undefined}
         values={form.methods.getValues() as Record<string, unknown>}
         record={form.record}
         chipDisplay={shown}

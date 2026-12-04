@@ -12,7 +12,7 @@ const meta: Meta<typeof Select> = {
       description: {
         component:
           'Single select on Radix Select. `variant="field"` (default, `lg`) is the form-field look; ' +
-          '`variant="pill"` (default `xs`) is the filter/property pill. ' +
+          '`variant="pill"` (default `sm`) is the filter/property pill. ' +
           'Convenience `<Select options>` for plain lists, compound `<Select.Root><Select.Trigger>…<Select.Content><Select.Item>` ' +
           'for rich triggers (border-flush `Select.TriggerIcon`, `Select.IconTrigger`) and grouped content.',
       },
@@ -23,7 +23,7 @@ const meta: Meta<typeof Select> = {
 export default meta
 type Story = StoryObj<typeof Select>
 
-const SIZES: ControlSize[] = ['xs', 'sm', 'md', 'lg']
+const SIZES: ControlSize[] = ['sm', 'md', 'lg']
 
 function SizeRow({render}: {render: (size: ControlSize) => ReactNode}) {
   return (

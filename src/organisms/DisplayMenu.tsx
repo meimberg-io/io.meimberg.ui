@@ -31,7 +31,7 @@ export function DisplayMenu({viewTypes, options, defaultOpen = false, className,
   return (
     <Popover defaultOpen={defaultOpen}>
       <PopoverTrigger asChild>
-        <IconButton variant="outline" size="xs" data-slot="display-menu" aria-label={l.trigger} title={l.trigger} className={className}>
+        <IconButton variant="outline" size="sm" data-slot="display-menu" aria-label={l.trigger} title={l.trigger} className={className}>
           <SlidersHorizontal aria-hidden />
         </IconButton>
       </PopoverTrigger>

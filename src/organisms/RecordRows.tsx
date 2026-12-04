@@ -364,7 +364,7 @@ export function RecordRows<Child extends object>({
       )}
       {writable && createRow !== undefined && (
         <div>
-          <Button type="button" variant="ghost" size="sm" icon={Plus} onClick={() => void add()}>
+          <Button type="button" variant="ghost" size="md" icon={Plus} onClick={() => void add()}>
             {l.add}
           </Button>
         </div>

@@ -1,5 +1,5 @@
 // The one form of a chip, and the three families of controls built from it
-// (E-12). Every chip is 28 px high including a 1 px border, 12 px / 500 type,
+// (E-12). Every chip is 26 px high including a 1 px border, 12 px / 500 type,
 // 10 px of padding, 7 px between its parts, a 14 px icon and the rounding of a
 // control. Nothing else defines this geometry.
 //
@@ -12,7 +12,7 @@
 //   value chip     the chip of a record's head: editable (white with border, the
 //                  chevron or check), read-only (sunken, no border), add (dashed)
 //
-// `CHIP_FORM_ROOMY` is the same definition at the 32 px of a property bar next
+// `CHIP_FORM_ROOMY` is the same definition at the 30 px of a property bar next
 // to form triggers; nothing but the height differs. `CHIP_FORM_COMPACT` is the
 // 24 px tier for chips on a tile or a card.
 //
@@ -26,21 +26,21 @@ export const CHIP_GAP = 'gap-[7px]'
 
 /** The geometry of every chip: height with border, padding, gap, type, icon, rounding. */
 export const CHIP_FORM = cn(
-  'inline-flex h-7 min-w-0 max-w-64 shrink-0 items-center rounded-control border px-2.5 caption font-medium whitespace-nowrap align-middle pointer-coarse:min-h-tap [&_svg]:size-3.5 [&_svg]:shrink-0',
+  'inline-flex h-6.5 min-w-0 max-w-64 shrink-0 items-center rounded-control border px-2.5 caption font-medium whitespace-nowrap align-middle pointer-coarse:min-h-tap [&_svg]:size-3.5 [&_svg]:shrink-0',
   CHIP_GAP,
 )
 
 /**
- * The form of a quiet chip, in the row of the toolbar's card: 28 px like every chip, in the type of the text beside it
+ * The form of a quiet chip, in the row of the toolbar's card: 26 px like every chip, in the type of the text beside it
  * (13 px) and with less padding, since no border frames it.
  */
 export const CHIP_FORM_QUIET = cn(
-  'inline-flex h-7 min-w-0 max-w-64 shrink-0 items-center rounded-control border px-2 body-sm font-medium whitespace-nowrap align-middle pointer-coarse:min-h-tap [&_svg]:size-3.5 [&_svg]:shrink-0',
+  'inline-flex h-6.5 min-w-0 max-w-64 shrink-0 items-center rounded-control border px-2 body-sm font-medium whitespace-nowrap align-middle pointer-coarse:min-h-tap [&_svg]:size-3.5 [&_svg]:shrink-0',
   'gap-1.5',
 )
 
-/** The same form 32 px high, for a property bar beside form triggers. */
-export const CHIP_FORM_ROOMY = cn(CHIP_FORM, 'h-8')
+/** The same form 30 px high, for a property bar beside form triggers. */
+export const CHIP_FORM_ROOMY = cn(CHIP_FORM, 'h-7.5')
 
 /** The same form 24 px high, for a chip on a tile or a card, beside text of 12 px; nothing but height, padding and the number's reach differ. */
 export const CHIP_FORM_COMPACT = cn(CHIP_FORM, 'h-6 px-2 [--count-bleed:8px]')
@@ -93,16 +93,16 @@ export const CHIP_ADD = 'border-dashed bg-transparent text-muted-foreground hove
 export const CHIP_CHEVRON = 'size-[11px]! text-faint'
 
 /**
- * The well of a choice trigger: a square flush at the left, the trigger's height inside its border (26 px of 28),
+ * The well of a choice trigger: a square flush at the left, the trigger's height inside its border (24 px of 26),
  * holding a flush `ContextTile` or an icon on a sunken surface. It never shrinks.
  */
-export const CHIP_WELL_SIZE = 'size-6.5 aspect-square shrink-0'
+export const CHIP_WELL_SIZE = 'size-6 aspect-square shrink-0'
 
 /** The well with its default ground: an icon on a sunken surface. */
 export const CHIP_WELL = cn('grid place-items-center overflow-hidden surface-sunken text-muted-foreground', CHIP_WELL_SIZE)
 
 /** A `ContextTile` flush in the well of a choice trigger. */
-export const CHIP_WELL_TILE = 'size-6.5 w-6.5 aspect-square'
+export const CHIP_WELL_TILE = 'size-6 w-6.5 aspect-square'
 
 /** A choice trigger: the chip form with the well at its left edge instead of padding. */
 export const CHIP_CHOICE = 'overflow-hidden pl-0'

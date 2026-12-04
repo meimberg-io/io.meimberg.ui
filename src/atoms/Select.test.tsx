@@ -33,16 +33,16 @@ describe('Select', () => {
 
   it('maps size onto the control scale for both variants', () => {
     const {rerender} = renderWithUi(
-      <Select<Status> value="open" onChange={() => {}} options={OPTIONS} size="sm" />,
+      <Select<Status> value="open" onChange={() => {}} options={OPTIONS} size="md" />,
     )
-    expect(screen.getByRole('combobox')).toHaveClass('h-8')
+    expect(screen.getByRole('combobox')).toHaveClass('h-7.5')
     rerender(<Select<Status> variant="pill" value="open" onChange={() => {}} options={OPTIONS} />)
-    expect(screen.getByRole('combobox')).toHaveClass('h-7')
+    expect(screen.getByRole('combobox')).toHaveClass('h-6.5')
     rerender(<Select<Status> variant="pill" size="md" value="open" onChange={() => {}} options={OPTIONS} />)
-    expect(screen.getByRole('combobox')).toHaveClass('h-9')
+    expect(screen.getByRole('combobox')).toHaveClass('h-7.5')
   })
 
-  it('draws the xs pill in the chip form with a flush well that is 26 px square', () => {
+  it('draws the sm pill in the chip form with a flush well that is 24 px square', () => {
     renderWithUi(
       <Select.Root value="open" onValueChange={() => {}}>
         <Select.Trigger variant="pill" aria-label="Status" leading={<Select.TriggerIcon>i</Select.TriggerIcon>}>
@@ -53,8 +53,8 @@ describe('Select', () => {
         </Select.Content>
       </Select.Root>,
     )
-    expect(screen.getByRole('combobox')).toHaveClass('h-7', 'rounded-control', 'border', 'caption', 'font-medium', 'pl-0', 'overflow-hidden')
-    expect(document.querySelector('[data-slot="select-trigger-icon"]')).toHaveClass('size-6.5', 'aspect-square', 'shrink-0', 'surface-sunken')
+    expect(screen.getByRole('combobox')).toHaveClass('h-6.5', 'rounded-control', 'border', 'caption', 'font-medium', 'pl-0', 'overflow-hidden')
+    expect(document.querySelector('[data-slot="select-trigger-icon"]')).toHaveClass('size-6', 'aspect-square', 'shrink-0', 'surface-sunken')
   })
 
   it('hides the pill label below the compactBelow breakpoint', () => {
@@ -115,7 +115,7 @@ describe('Select', () => {
     const onValueChange = vi.fn()
     const {user, container} = renderWithUi(
       <Select.Root value={null} onValueChange={onValueChange}>
-        <Select.Trigger variant="pill" size="sm" leading={<Select.TriggerIcon tone="primary">F</Select.TriggerIcon>}>
+        <Select.Trigger variant="pill" size="md" leading={<Select.TriggerIcon tone="primary">F</Select.TriggerIcon>}>
           All folders
         </Select.Trigger>
         <Select.Content>
@@ -127,7 +127,7 @@ describe('Select', () => {
       </Select.Root>,
     )
     const icon = container.querySelector('[data-slot="select-trigger-icon"]')
-    expect(icon).toHaveClass('size-7.5', 'state-soft', 'tint-primary')
+    expect(icon).toHaveClass('size-7', 'state-soft', 'tint-primary')
     await user.click(screen.getByRole('combobox'))
     expect(screen.getByText('Folders')).toBeInTheDocument()
     await user.click(screen.getByRole('option', {name: 'Documents'}))

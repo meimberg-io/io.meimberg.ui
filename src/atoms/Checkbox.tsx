@@ -100,14 +100,14 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
         aria-invalid={invalid || undefined}
         aria-describedby={describedByIds || undefined}
         className={cn(
-          'data-[state=indeterminate]:border-foreground data-[state=indeterminate]:bg-foreground data-[state=indeterminate]:[&_svg]:hidden',
+          'data-[state=indeterminate]:border-control-checked data-[state=indeterminate]:bg-control-checked data-[state=indeterminate]:[&_svg]:hidden',
           SHAPE_CLASS[shape],
           tone !== undefined && TONE_CLASS[tone],
           'aria-invalid:border-destructive',
         )}
         {...rest}
       />
-      {indeterminate && <Minus aria-hidden className={cn('pointer-events-none absolute inset-0 m-auto size-3', tone === undefined ? 'text-background' : DASH_TONE[tone])} />}
+      {indeterminate && <Minus aria-hidden className={cn('pointer-events-none absolute inset-0 m-auto size-3', tone === undefined ? 'text-control-checked-foreground' : DASH_TONE[tone])} />}
     </span>
   )
 

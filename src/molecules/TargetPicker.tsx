@@ -248,7 +248,7 @@ export function TargetPicker(props: TargetPickerProps) {
       {visibleActions.length > 0 && (
         <div data-slot="target-picker-actions" className="flex flex-wrap items-center gap-2">
           {visibleActions.map(action => (
-            <ActionButton key={action.id} action={action} size="sm" variant="ghost" />
+            <ActionButton key={action.id} action={action} size="md" variant="ghost" />
           ))}
         </div>
       )}

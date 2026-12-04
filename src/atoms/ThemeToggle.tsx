@@ -41,7 +41,7 @@ const defaultLabels: ThemeToggleLabels = {
 }
 
 export interface ThemeToggleProps {
-  /** Height on the control scale; default `lg`, `sm` in the top bar of `AppShell`. */
+  /** Height on the control scale; default `lg`, `md` in the top bar of `AppShell`. */
   size?: SegmentedControlSize
   labels?: Partial<ThemeToggleLabels>
   className?: string

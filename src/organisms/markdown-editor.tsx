@@ -425,8 +425,8 @@ function ToolbarButton({ onClick, active, disabled, title, children }: BtnProps)
       type='button'
       variant={active ? 'solid' : 'ghost'}
       tone='neutral'
-      size='sm'
-      className='w-8 px-0'
+      size='md'
+      className='w-7.5 px-0'
       onClick={onClick}
       disabled={disabled}
       title={title}

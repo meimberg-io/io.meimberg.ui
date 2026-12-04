@@ -75,7 +75,7 @@ const NO_VALUE_OPERATORS = new Set<FilterOperator>(['empty', 'notEmpty'])
 const TEXT_COMMIT_DELAY = 250
 const SEARCHABLE_FROM = 9
 const NO_REFERENCES: FieldReference[] = []
-const FIELD_CLASS = 'h-8 body-sm'
+const FIELD_CLASS = 'h-7.5 body-sm'
 
 /** The values a condition keeps when its operator changes; an unfilled bound is `''`. */
 function adaptValues(values: string[], from: FilterOperator, to: FilterOperator): string[] {
@@ -188,7 +188,7 @@ export function FilterEditor<Row>({fieldId, operator: initialOperator, quick = f
         />
         {committed !== undefined && (
           <div className="flex justify-end">
-            <Button variant="ghost" size="xs" onClick={clear}>
+            <Button variant="ghost" size="sm" onClick={clear}>
               {l.clear}
             </Button>
           </div>
@@ -201,7 +201,7 @@ export function FilterEditor<Row>({fieldId, operator: initialOperator, quick = f
     <div data-slot="filter-editor" className="flex flex-col gap-3">
       {operators.length > 1 && !quick && (
         <Select
-          size="sm"
+          size="md"
           aria-label={l.operator}
           value={operator}
           onChange={changeOperator}
@@ -231,7 +231,7 @@ export function FilterEditor<Row>({fieldId, operator: initialOperator, quick = f
       )}
       {(committed !== undefined || pending !== null) && !(quick && single) && (
         <div className="flex justify-end">
-          <Button variant="ghost" size="xs" onClick={clear}>
+          <Button variant="ghost" size="sm" onClick={clear}>
             {l.clear}
           </Button>
         </div>
@@ -627,7 +627,7 @@ function ReferenceChecklist<Row>({field, values, labels, ...rest}: ChecklistProp
       {loaded.status === 'error' ? (
         <div role="alert" className="flex items-center justify-between gap-2 body-sm text-muted-foreground">
           {labels.loadError}
-          <Button variant="ghost" size="xs" onClick={loaded.retry}>
+          <Button variant="ghost" size="sm" onClick={loaded.retry}>
             {labels.retry}
           </Button>
         </div>
@@ -706,7 +706,7 @@ function MonthValue({name, value, onChange}: {name: string; value: string; onCha
       <span id={picker.nameId} className="sr-only">
         {name}
       </span>
-      <MonthPicker size="sm" className="w-full" {...picker.trigger} value={value === '' ? null : value} onChange={next => onChange(next ?? '')} />
+      <MonthPicker size="md" className="w-full" {...picker.trigger} value={value === '' ? null : value} onChange={next => onChange(next ?? '')} />
     </>
   )
 }
@@ -738,7 +738,7 @@ function DateValue({operator, values, onChange, labels, name}: DateValueProps) {
       </span>
       {operator === 'between' ? (
         <DateRangePicker
-          size="sm"
+          size="md"
           className="w-full"
           {...picker.trigger}
           presets={[]}
@@ -747,7 +747,7 @@ function DateValue({operator, values, onChange, labels, name}: DateValueProps) {
         />
       ) : (
         <DatePicker
-          size="sm"
+          size="md"
           className="w-full"
           {...picker.trigger}
           allowClear

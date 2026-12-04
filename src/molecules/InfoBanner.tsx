@@ -159,13 +159,13 @@ export function InfoBanner({
       {shown.length > 0 && (
         <div data-slot="actions" className="-my-1 flex shrink-0 items-center gap-2 self-center not-italic">
           {shown.slice(0, MAX_BANNER_ACTIONS).map(action => (
-            <ActionButton key={action.id} action={action} size="xs" variant="outline" linkComponent={linkComponent} />
+            <ActionButton key={action.id} action={action} size="sm" variant="outline" linkComponent={linkComponent} />
           ))}
-          <ActionMenu actions={shown.slice(MAX_BANNER_ACTIONS)} size="xs" linkComponent={linkComponent} />
+          <ActionMenu actions={shown.slice(MAX_BANNER_ACTIONS)} size="sm" linkComponent={linkComponent} />
         </div>
       )}
       {onDismiss && (
-        <IconButton size="xs" className="-my-1 -mr-1.5 shrink-0" aria-label={l.dismiss} onClick={onDismiss}>
+        <IconButton size="sm" className="-my-1 -mr-1.5 shrink-0" aria-label={l.dismiss} onClick={onDismiss}>
           <CloseIcon />
         </IconButton>
       )}

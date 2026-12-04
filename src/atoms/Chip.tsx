@@ -6,8 +6,8 @@
 //     Zahl rechts.
 //   · Entfernbar (`onRemove`): `<span>` mit ✕-Button für angewendete Filter;
 //     immer im `tone` getönt, `prefix` steht gedämpft vor dem Wert.
-// Die Form ist die eine Chip-Form (`internal/chip-form.ts`): `xs` 28 px
-// (Filterleisten), `sm` dieselbe Form mit 32 px (Property-Bars neben
+// Die Form ist die eine Chip-Form (`internal/chip-form.ts`): `sm` 26 px
+// (Filterleisten), `md` dieselbe Form mit 30 px (Property-Bars neben
 // Form-Triggern), `compact` 24 px für Chips auf einer Kachel. Der Zähler steht als bündiges Fach rechts.
 // `compactBelow` blendet das Label unterhalb des Breakpoints aus; Icon,
 // Count und ✕ bleiben.
@@ -25,7 +25,7 @@ import {Count} from '../particles/Count'
 import {Icon} from '../particles/Icon'
 import {CloseIcon} from '../particles/icons'
 
-export type ChipSize = 'compact' | 'xs' | 'sm'
+export type ChipSize = 'compact' | 'sm' | 'md'
 
 export interface ChipLabels {
   /** a11y-Label des ✕-Buttons. */
@@ -38,8 +38,8 @@ const defaultLabels: ChipLabels = {
 
 const SIZE_CLASS: Record<ChipSize, string> = {
   compact: CHIP_FORM_COMPACT,
-  xs: CHIP_FORM,
-  sm: CHIP_FORM_ROOMY,
+  sm: CHIP_FORM,
+  md: CHIP_FORM_ROOMY,
 }
 
 /** Getönter Zustand: aktiver Toggle und entfernbarer Chip. */
@@ -65,7 +65,7 @@ const TINT_CLASS: Record<Tone, string> = {
 interface ChipCommon {
   /** Farbe des getönten Zustands. Default `primary`. */
   tone?: Tone
-  /** `compact` 24 px (Karten, Kacheln) · `xs` 28 px (Default) · `sm` 32 px. */
+  /** `compact` 24 px (Karten, Kacheln) · `sm` 26 px (Default) · `md` 30 px. */
   size?: ChipSize
   /** Führendes Icon; der Chip setzt die Größe. */
   icon?: IconComponent
@@ -134,7 +134,7 @@ export function Chip(props: ChipProps) {
 
 function ToggleChip({
   tone = 'primary',
-  size = 'xs',
+  size = 'sm',
   icon,
   leading,
   compactBelow,
@@ -180,7 +180,7 @@ function ToggleChip({
       aria-pressed={active}
       aria-label={ariaLabel ?? compactName(compactBelow, children)}
       className={cn(
-        quiet && size === 'xs' ? CHIP_FORM_QUIET : SIZE_CLASS[size],
+        quiet && size === 'sm' ? CHIP_FORM_QUIET : SIZE_CLASS[size],
         CHIP_ACTION,
         active ? TINT_CLASS[tone] : chipOff,
         // A quiet chip that is off keeps the colour of its meaning on its icon, as "Overdue" and "Today" do; on, it is set
@@ -205,7 +205,7 @@ function ToggleChip({
 
 function RemovableChip({
   tone = 'primary',
-  size = 'xs',
+  size = 'sm',
   icon,
   leading,
   compactBelow,

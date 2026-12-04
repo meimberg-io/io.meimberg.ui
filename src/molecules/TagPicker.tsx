@@ -121,7 +121,7 @@ export function TagPicker({options, groups, value, onToggle, onCreate, createIn,
   return (
     <div data-slot="tag-picker" className={cn('flex flex-col gap-2', className)}>
       <TextField
-        className="h-8 body-sm"
+        className="h-7.5 body-sm"
         autoFocus
         aria-label={onCreate ? l.searchAndCreate : l.search}
         placeholder={onCreate ? l.searchAndCreate : l.search}

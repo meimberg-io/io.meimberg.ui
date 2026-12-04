@@ -6,7 +6,7 @@
 // `outline` hat einen Rahmen (Ton bei Hover), `solid` ist mit dem Ton gefüllt.
 // `pressed` macht den Button zum Toggle: im Zustand „an" hält er den Ton auch
 // in Ruhe.
-// Box/Icon: xs 28/12 · sm 32/14 (Default) · md 36/16 · lg 40/16. Bewusst keine
+// Box/Icon: sm 26/14 · md 30/14 (Default) · lg 40/16. Bewusst keine
 // Zwischengrößen und kein Icon-Override — krumme Stufen waren die Drift-Quelle.
 
 import type {ButtonHTMLAttributes, MouseEvent, Ref} from 'react'
@@ -34,7 +34,6 @@ const iconButtonCva = cva(
       },
       tone: {neutral: '', primary: '', success: '', warning: '', destructive: ''},
       size: {
-        xs: cn(CONTROL_SIZE.xs.square, CONTROL_SIZE.xs.iconClass),
         sm: cn(CONTROL_SIZE.sm.square, CONTROL_SIZE.sm.iconClass),
         md: cn(CONTROL_SIZE.md.square, CONTROL_SIZE.md.iconClass),
         lg: cn(CONTROL_SIZE.lg.square, CONTROL_SIZE.lg.iconClass),
@@ -80,7 +79,7 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
   variant?: IconButtonVariant
   /** Farbe. Default `neutral`. */
   tone?: IconButtonTone
-  /** Box-Größe auf der Control-Skala. Default `sm` (32 px). Keine Zwischengrößen. */
+  /** Box-Größe auf der Control-Skala. Default `md` (30 px). Keine Zwischengrößen. */
   size?: ControlSize
   /** Ecken: `rounded` (Default, `rounded-md`) oder `circle` (`rounded-full`). */
   shape?: IconButtonShape
@@ -101,7 +100,7 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
 export function IconButton({
   variant = 'quiet',
   tone = 'neutral',
-  size = 'sm',
+  size = 'md',
   shape = 'rounded',
   pressed,
   busy = false,

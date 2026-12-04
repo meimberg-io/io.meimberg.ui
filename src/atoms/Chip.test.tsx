@@ -37,11 +37,11 @@ describe('Chip — toggle', () => {
     expect(screen.getByRole('button').className).not.toContain('tint-warning')
   })
 
-  it('maps sizes to 28/32 px', () => {
+  it('maps sizes to 26/30 px', () => {
     const {rerender} = render(<Chip>x</Chip>)
-    expect(screen.getByRole('button').className).toContain('h-7')
-    rerender(<Chip size="sm">x</Chip>)
-    expect(screen.getByRole('button').className).toContain('h-8')
+    expect(screen.getByRole('button').className).toContain('h-6.5')
+    rerender(<Chip size="md">x</Chip>)
+    expect(screen.getByRole('button').className).toContain('h-7.5')
   })
 
   it('renders icon and count', () => {

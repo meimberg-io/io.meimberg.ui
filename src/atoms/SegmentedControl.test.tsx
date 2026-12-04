@@ -99,11 +99,13 @@ describe('SegmentedControl', () => {
     expect(group.querySelector('[data-slot="thumb"]')).toBeTruthy()
   })
 
-  it('maps sizes lg (default) → h-10 and xs → h-7', () => {
+  it('maps sizes lg (default) → h-10, md → h-7.5 and sm → h-6.5', () => {
     const {rerender} = render(<SegmentedControl value="a" options={OPTIONS} onChange={() => {}} />)
     expect(screen.getByRole('radiogroup').className).toContain('h-10')
-    rerender(<SegmentedControl value="a" options={OPTIONS} onChange={() => {}} size="xs" />)
-    expect(screen.getByRole('radiogroup').className).toContain('h-7')
+    rerender(<SegmentedControl value="a" options={OPTIONS} onChange={() => {}} size="md" />)
+    expect(screen.getByRole('radiogroup').className).toContain('h-7.5')
+    rerender(<SegmentedControl value="a" options={OPTIONS} onChange={() => {}} size="sm" />)
+    expect(screen.getByRole('radiogroup').className).toContain('h-6.5')
   })
 
   it('icon-only options use ariaLabel as name and title', () => {
@@ -122,7 +124,7 @@ describe('SegmentedControl', () => {
   it('shows a number as a Count after the label, and reads it with what it counts', () => {
     render(
       <SegmentedControl
-        size="xs"
+        size="sm"
         value="a"
         options={[
           {value: 'a', label: 'Open', count: 23, countLabel: '23 rows'},
@@ -138,9 +140,9 @@ describe('SegmentedControl', () => {
     expect(screen.getByRole('radio', {name: /^Done/})).toHaveTextContent('Done4')
   })
 
-  it('gives the 28 px group the height and the look of the views above a list', () => {
-    render(<SegmentedControl size="xs" value="a" options={OPTIONS} onChange={() => {}} />)
-    expect(screen.getByRole('radiogroup')).toHaveClass('h-7', 'bg-surface-2', 'p-0.5')
+  it('gives the 26 px group the height and the look of the views above a list', () => {
+    render(<SegmentedControl size="sm" value="a" options={OPTIONS} onChange={() => {}} />)
+    expect(screen.getByRole('radiogroup')).toHaveClass('h-6.5', 'bg-surface-2', 'p-0.5')
     expect(screen.getByRole('radiogroup').querySelector('[data-slot="thumb"]')).toHaveClass('bg-card')
   })
 

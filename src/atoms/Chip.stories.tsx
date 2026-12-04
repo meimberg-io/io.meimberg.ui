@@ -10,7 +10,7 @@ const meta: Meta<typeof Chip> = {
   args: {children: 'Today'},
   argTypes: {
     tone: {control: 'inline-radio', options: ['neutral', 'primary', 'success', 'warning', 'info', 'destructive']},
-    size: {control: 'inline-radio', options: ['xs', 'sm']},
+    size: {control: 'inline-radio', options: ['sm', 'md']},
   },
 }
 export default meta
@@ -38,8 +38,8 @@ export const Tones: Story = {
 export const Sizes: Story = {
   render: () => (
     <div className="flex items-center gap-2">
-      <Chip size="xs" icon={Check} active>xs · 28</Chip>
-      <Chip size="sm" icon={Check} active>sm · 32</Chip>
+      <Chip size="sm" icon={Check} active>sm · 26</Chip>
+      <Chip size="md" icon={Check} active>md · 30</Chip>
     </div>
   ),
 }

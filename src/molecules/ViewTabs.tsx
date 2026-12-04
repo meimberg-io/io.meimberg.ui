@@ -26,7 +26,7 @@ import {useCollectionContext} from '../hooks/collection-context'
 import type {Collection} from '../hooks/use-collection'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {defaultViewTabsLabels, fillLabel, type ViewTabsLabels} from '../internal/collection/labels'
-import {SEGMENT_SM, SEGMENT_SM_ON, SEGMENT_TRACK_SM} from '../internal/segment-form'
+import {SEGMENT_MD, SEGMENT_MD_ON, SEGMENT_TRACK_MD} from '../internal/segment-form'
 import {useOverflow} from '../internal/collection/use-overflow'
 import {ViewNameForm} from '../internal/collection/ViewNameForm'
 import {cn} from '../lib/cn'
@@ -77,9 +77,9 @@ export function ViewTabs({className, labels, onOverflow}: ViewTabsProps) {
 }
 
 const TAB_CLASS = cn(
-  'relative inline-flex h-8 shrink-0 cursor-pointer items-center border-0 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-  SEGMENT_SM,
-  SEGMENT_SM_ON,
+  'relative inline-flex h-6.5 shrink-0 cursor-pointer items-center border-0 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+  SEGMENT_MD,
+  SEGMENT_MD_ON,
 )
 
 /** What a name form was asked for: renaming the view, or saving the changed state as a new view. */
@@ -276,7 +276,7 @@ function ViewTabsBar({collection, className, labels, onOverflow}: ViewTabsBarPro
               const indexes = views.map((_, index) => index).filter(index => index >= group.from && index < group.to && (visible === null || visible.includes(index)))
               if (indexes.length === 0) return null
               return (
-                <div key={group.key} role="none" data-slot="view-group" data-group={group.key} className={cn('flex min-w-0 items-center gap-0.5', SEGMENT_TRACK_SM)}>
+                <div key={group.key} role="none" data-slot="view-group" data-group={group.key} className={cn('flex min-w-0 items-center gap-0.5', SEGMENT_TRACK_MD)}>
                   {indexes.map(index => renderTab(views[index]!, index))}
                 </div>
               )
@@ -287,7 +287,7 @@ function ViewTabsBar({collection, className, labels, onOverflow}: ViewTabsBarPro
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               {/* "More" in the form of the tabs beside it. */}
-              <button type="button" data-overflow-more className={cn('inline-flex shrink-0 cursor-pointer items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', SEGMENT_TRACK_SM, SEGMENT_SM)}>
+              <button type="button" data-overflow-more className={cn('inline-flex shrink-0 cursor-pointer items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', SEGMENT_TRACK_MD, SEGMENT_MD)}>
                 {l.more}
                 <ChevronDown aria-hidden className="size-3.5" />
               </button>

@@ -4,7 +4,7 @@
 //
 // Sizes:
 //   • `lg` (default, 40 px): bordered form field (`ui/input`).
-//   • `xs` (28 px): borderless look for toolbars — fits the 28 px row of
+//   • `sm` (26 px): borderless look for toolbars — fits the 26 px row of
 //     pills and chips of a `Toolbar`, `w-full md:w-[200px]`. Below `md` its
 //     content width is 9rem, so a flex row does not shrink it further while
 //     space is left; a container that sets `min-w-0` on it still can.
@@ -27,16 +27,16 @@ const defaultLabels: SearchInputLabels = {
   clear: 'Clear search',
 }
 
-export type SearchInputSize = 'xs' | 'lg'
+export type SearchInputSize = 'sm' | 'lg'
 
 export interface SearchInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'size' | 'type' | 'placeholder'> {
   value: string
   onChange: (next: string) => void
   placeholder?: string
-  /** `lg` (Default) = umrandetes 40-px-Feld · `xs` = randlose 28-px-Filterleisten-Optik. */
+  /** `lg` (Default) = umrandetes 40-px-Feld · `sm` = randlose 26-px-Filterleisten-Optik. */
   size?: SearchInputSize
-  /** `xs` with a border and the ground of a control, for a place on a grey ground such as the secondary area of a card. Default false. */
+  /** `sm` with a border and the ground of a control, for a place on a grey ground such as the secondary area of a card. Default false. */
   bordered?: boolean
   /** Verzögert `onChange` um n ms nach dem letzten Tastendruck. Default 0 (sofort). */
   debounceMs?: number
@@ -46,12 +46,12 @@ export interface SearchInputProps
 }
 
 const WRAPPER: Record<SearchInputSize, string> = {
-  xs: 'relative w-full md:w-[200px]',
+  sm: 'relative w-full md:w-[200px]',
   lg: 'relative flex-1 min-w-[200px] max-w-sm',
 }
 
 const ICON: Record<SearchInputSize, string> = {
-  xs: 'left-3 size-3.5',
+  sm: 'left-3 size-3.5',
   lg: 'left-3 size-4',
 }
 
@@ -104,7 +104,7 @@ export function SearchInput({
         aria-hidden
         className={cn('absolute top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none', ICON[size])}
       />
-      {size === 'xs' ? (
+      {size === 'sm' ? (
         <input
           {...inputProps}
           // `w-36` is what the input contributes to the width of its container: a
@@ -112,7 +112,7 @@ export function SearchInput({
           // shrink to the padding. `min-w-full max-w-full` make it fill the
           // wrapper whatever that width is.
           className={cn(
-            'w-36 min-w-full max-w-full h-7 body-sm pl-9 pr-8 text-foreground placeholder:text-muted-foreground focus:outline-none transition-colors',
+            'w-36 min-w-full max-w-full h-6.5 body-sm pl-9 pr-8 text-foreground placeholder:text-muted-foreground focus:outline-none transition-colors',
             bordered ? 'surface-control rounded-control border focus-visible:ring-2 ring-focus' : 'bg-transparent rounded-md focus:state-active',
           )}
         />
@@ -121,8 +121,8 @@ export function SearchInput({
       )}
       {inner && (
         <IconButton
-          size="xs"
-          className={cn('absolute top-1/2 -translate-y-1/2', size === 'xs' ? 'right-0' : 'right-1.5')}
+          size="sm"
+          className={cn('absolute top-1/2 -translate-y-1/2', size === 'sm' ? 'right-0' : 'right-1.5')}
           onClick={() => handleChange('')}
           aria-label={l.clear}
         >

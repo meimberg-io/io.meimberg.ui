@@ -72,7 +72,7 @@ function FooterDemo() {
         footer={close => (
           <div className="flex justify-end">
             <Button
-              size="sm"
+              size="md"
               variant="ghost"
               onClick={() => {
                 setValue(`${new Date().toISOString().slice(0, 16)}:00Z`)
@@ -101,11 +101,11 @@ export const Invalid: Story = {
   render: () => <Demo initial="2026-05-20T14:30:00Z" aria-invalid />,
 }
 
-/** 32 px, as wide as the content: beside chips in a property row. */
+/** 30 px, as wide as the content: beside chips in a property row. */
 export const Small: Story = {
   render: () => (
     <div className="flex items-center gap-2 rounded-md border border-border bg-card p-3">
-      <Demo initial="2026-05-20T14:30:00Z" size="sm" allowClear width="w-auto" />
+      <Demo initial="2026-05-20T14:30:00Z" size="md" allowClear width="w-auto" />
     </div>
   ),
 }

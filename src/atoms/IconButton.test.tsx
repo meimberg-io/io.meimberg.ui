@@ -10,7 +10,7 @@ describe('IconButton', () => {
     render(<IconButton aria-label="Edit"><EditIcon /></IconButton>)
     const button = screen.getByRole('button', {name: 'Edit'})
     expect(button).toHaveAttribute('type', 'button')
-    expect(button.className).toContain('size-8')
+    expect(button.className).toContain('size-7.5')
     expect(button.className).toContain('[&_svg]:size-3.5')
     expect(button.className).toContain('text-muted-foreground')
     expect(button.className).toContain('hover:state-soft')
@@ -19,9 +19,8 @@ describe('IconButton', () => {
 
   it('maps sizes to box and icon size', () => {
     const sizes = [
-      ['xs', 'size-7', '[&_svg]:size-3'],
-      ['sm', 'size-8', '[&_svg]:size-3.5'],
-      ['md', 'size-9', '[&_svg]:size-4'],
+      ['sm', 'size-6.5', '[&_svg]:size-3.5'],
+      ['md', 'size-7.5', '[&_svg]:size-3.5'],
       ['lg', 'size-10', '[&_svg]:size-4'],
     ] as const
     for (const [size, box, icon] of sizes) {
@@ -127,7 +126,7 @@ describe('IconButton', () => {
     expect(link.tagName).toBe('A')
     expect(link).toHaveAttribute('href', '/docs')
     expect(link).not.toHaveAttribute('type')
-    expect(link.className).toContain('size-8')
+    expect(link.className).toContain('size-7.5')
     expect(link.className).toContain('border-border')
   })
 

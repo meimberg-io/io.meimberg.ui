@@ -60,7 +60,7 @@ export function SaveBar<Row = unknown, Values extends FieldValues = FieldValues,
         {form.saving ? l.saving : l.changed}
       </span>
       {errorCount > 0 && (
-        <Button type="button" variant="link" tone="destructive" size="sm" icon={CircleAlert} className="px-0" onClick={jumpToErrors}>
+        <Button type="button" variant="link" tone="destructive" size="md" icon={CircleAlert} className="px-0" onClick={jumpToErrors}>
           {errorCount === 1 ? l.errorsOne : fillLabel(l.errors, {count: errorCount})}
         </Button>
       )}

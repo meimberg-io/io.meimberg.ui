@@ -142,12 +142,12 @@ export function ListFooter<Row>({pageSize, totals, showAggregates, showCount = t
       {(more || fromStart) && (
         <div data-slot="cursor-paging" className="ml-auto flex items-center gap-1">
           {fromStart && (
-            <Button variant="ghost" size="xs" disabled={collection.loading} onClick={collection.loadFromStart}>
+            <Button variant="ghost" size="sm" disabled={collection.loading} onClick={collection.loadFromStart}>
               {l.loadFromStart}
             </Button>
           )}
           {more && (
-            <Button variant="outline" size="xs" busy={collection.loading} onClick={collection.loadMore}>
+            <Button variant="outline" size="sm" busy={collection.loading} onClick={collection.loadMore}>
               {l.loadMore}
             </Button>
           )}
@@ -155,13 +155,13 @@ export function ListFooter<Row>({pageSize, totals, showAggregates, showCount = t
       )}
       {paged && (
         <nav aria-label={l.paging} data-slot="paging" className="ml-auto flex items-center gap-1">
-          <IconButton size="sm" aria-label={l.previousPage} disabled={page <= 1} onClick={() => collection.setPage(page - 1)}>
+          <IconButton size="md" aria-label={l.previousPage} disabled={page <= 1} onClick={() => collection.setPage(page - 1)}>
             <ChevronLeft />
           </IconButton>
           <span aria-live="polite" className="px-1 tabular-nums">
             {fillLabel(l.page, {page: count(page), pages: count(pages)})}
           </span>
-          <IconButton size="sm" aria-label={l.nextPage} disabled={page >= pages} onClick={() => collection.setPage(page + 1)}>
+          <IconButton size="md" aria-label={l.nextPage} disabled={page >= pages} onClick={() => collection.setPage(page + 1)}>
             <ChevronRight />
           </IconButton>
         </nav>

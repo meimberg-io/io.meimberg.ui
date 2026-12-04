@@ -138,7 +138,7 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
       {typeChoices.length > 1 && (
         <Section title={l.viewType}>
           <SegmentedControl
-            size="xs"
+            size="sm"
             className="w-full"
             aria-label={l.viewType}
             value={state.viewType}
@@ -151,7 +151,7 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
       {!groupingAbove && (
         <Section title={l.grouping}>
           <Select
-            size="sm"
+            size="md"
             aria-label={l.grouping}
             value={state.grouping}
             clearLabel={l.none}
@@ -170,7 +170,7 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
               <div key={level} className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
                   <Select
-                    size="sm"
+                    size="md"
                     aria-label={fillLabel(l.sortField, {level: level + 1})}
                     value={entry?.field ?? null}
                     clearLabel={l.none}
@@ -180,7 +180,7 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
                 </div>
                 {entry !== null && (
                   <SegmentedControl
-                    size="xs"
+                    size="sm"
                     aria-label={fillLabel(l.sortDirection, {level: level + 1})}
                     value={entry.direction}
                     options={[
@@ -196,7 +196,7 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
           {sortLevels.length === 1 && unsorted.length > 0 && (
             <Button
               variant="ghost"
-              size="xs"
+              size="sm"
               icon={AddIcon}
               className="self-start"
               onClick={() => setSortLevel(1, {field: unsorted[0].id, direction: 'asc'})}
@@ -211,14 +211,14 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
         <Section
           title={l.columns}
           action={
-            <Button variant="ghost" size="xs" disabled={state.columns === null} onClick={() => collection.setColumns(null)}>
+            <Button variant="ghost" size="sm" disabled={state.columns === null} onClick={() => collection.setColumns(null)}>
               {l.showAllColumns}
             </Button>
           }
         >
           {columnSearch && (
             <TextField
-              className="h-8 body-sm"
+              className="h-7.5 body-sm"
               aria-label={l.searchColumns}
               placeholder={l.searchColumns}
               value={columnQuery}
@@ -249,9 +249,9 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
         return (
           <Section key={option.key} title={option.label}>
             {option.choices.length <= SEGMENTED_UP_TO ? (
-              <SegmentedControl size="xs" className="w-full" aria-label={option.label} value={value} options={option.choices} onChange={change} />
+              <SegmentedControl size="md" className="w-full" aria-label={option.label} value={value} options={option.choices} onChange={change} />
             ) : (
-              <Select size="sm" aria-label={option.label} value={value} options={option.choices} onChange={change} />
+              <Select size="md" aria-label={option.label} value={value} options={option.choices} onChange={change} />
             )}
           </Section>
         )

@@ -1,7 +1,7 @@
 'use client'
 
 // Button — Text-Button der Library. `variant` bestimmt die Form, `tone` die
-// Farbe, `size` die Höhe (Control-Skala, default `md` = 36 px). `icon` ist
+// Farbe, `size` die Höhe (Control-Skala, default `md` = 30 px). `icon` ist
 // ein führendes Icon als Komponenten-Referenz; der Button dimensioniert es.
 // `busy` markiert eine laufende Aktion: Klicks werden ignoriert, das Icon
 // dreht, die Disabled-Optik bleibt aus.
@@ -25,8 +25,7 @@ const buttonCva = cva(
       variant: {solid: '', outline: 'border bg-background', ghost: '', link: 'underline-offset-4 hover:underline'},
       tone: {primary: '', neutral: '', success: '', destructive: ''},
       size: {
-        xs: cn(CONTROL_SIZE.xs.height, CONTROL_SIZE.xs.text, CONTROL_SIZE.xs.iconClass, 'gap-1.5 px-2.5'),
-        sm: cn(CONTROL_SIZE.sm.height, CONTROL_SIZE.sm.text, CONTROL_SIZE.sm.iconClass, 'px-3'),
+        sm: cn(CONTROL_SIZE.sm.height, CONTROL_SIZE.sm.text, CONTROL_SIZE.sm.iconClass, 'gap-1.5 px-2.5'),
         md: cn(CONTROL_SIZE.md.height, CONTROL_SIZE.md.text, CONTROL_SIZE.md.iconClass, 'px-3'),
         lg: cn(CONTROL_SIZE.lg.height, CONTROL_SIZE.lg.text, CONTROL_SIZE.lg.iconClass, 'px-4 py-2'),
       },
@@ -73,7 +72,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
   /** Farbe. Default: `solid`/`link` → `primary`, `outline`/`ghost` → `neutral`. */
   tone?: ButtonTone
-  /** Höhe auf der Control-Skala. Default `md` (36 px). */
+  /** Höhe auf der Control-Skala. Default `md` (30 px). */
   size?: ControlSize
   /** Führendes Icon; der Button setzt die Größe. */
   icon?: IconComponent

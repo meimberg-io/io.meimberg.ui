@@ -46,10 +46,10 @@ export const FieldLook: Story = {
   },
 }
 
-export const ExtraSmall: Story = {
+export const Small: Story = {
   render: () => (
     <Demo
-      size="xs"
+      size="sm"
       initial="count"
       options={[{value: 'count', label: 'Frequency'}, {value: 'name', label: 'Name'}, {value: 'recent', label: 'Recent'}]}
     />
@@ -59,7 +59,7 @@ export const ExtraSmall: Story = {
 export const IconAndLabel: Story = {
   render: () => (
     <Demo
-      size="xs"
+      size="sm"
       initial="list"
       options={[{value: 'list', label: 'List', icon: List}, {value: 'grid', label: 'Grid', icon: LayoutGrid}]}
     />
@@ -111,7 +111,7 @@ export const WithoutValue: Story = {
 export const WithCounts: Story = {
   render: () => (
     <Demo
-      size="xs"
+      size="sm"
       initial="current"
       options={[
         {value: 'current', label: 'Current', count: 23, countLabel: '23 rows'},
@@ -127,7 +127,7 @@ export const WithCounts: Story = {
 export const GroupingWithIcons: Story = {
   render: () => (
     <Demo
-      size="xs"
+      size="sm"
       initial="flat"
       options={[
         {value: 'flat', label: 'Flat', icon: List},

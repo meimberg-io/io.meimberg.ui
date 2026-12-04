@@ -65,7 +65,7 @@ export const WithMinMax: Story = {
   render: () => <Demo initial="2026-05-19" min="2026-05-01" max="2026-05-31" />,
 }
 
-// Compact property-bar variant: 32 px, w-auto — aligned with Chip/Select size 'sm'.
+// Compact property-bar variant: 30 px, w-auto — aligned with Chip/Select size 'md'.
 function SmDemo({initial, placeholder}: {initial: string | null; placeholder?: string}) {
   const [value, setValue] = useState<string | null>(initial)
   return (
@@ -74,7 +74,7 @@ function SmDemo({initial, placeholder}: {initial: string | null; placeholder?: s
         value={value}
         onChange={setValue}
         referenceDate={TODAY}
-        size='sm'
+        size='md'
         placeholder={placeholder}
         allowClear
       />
@@ -83,12 +83,12 @@ function SmDemo({initial, placeholder}: {initial: string | null; placeholder?: s
 }
 
 export const SmCompact: Story = {
-  name: "size='sm' (property bar)",
+  name: "size='md' (property bar)",
   render: () => <SmDemo initial='2026-05-19' />,
 }
 
 export const SmCompactEmpty: Story = {
-  name: "size='sm' empty",
+  name: "size='md' empty",
   render: () => <SmDemo initial={null} placeholder='No due date' />,
 }
 

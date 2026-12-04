@@ -51,7 +51,7 @@ export function FilterPanel<Row>({initialField, labels, className}: FilterPanelP
       <div data-slot="filter-panel" className={cn('flex flex-col gap-3', className)}>
         <div className="flex items-center gap-1">
           <IconButton
-            size="xs"
+            size="sm"
             aria-label={l.back}
             autoFocus
             onClick={() => {
@@ -83,7 +83,7 @@ export function FilterPanel<Row>({initialField, labels, className}: FilterPanelP
     <div data-slot="filter-panel" className={cn('flex flex-col gap-2', className)}>
       {fields.length >= SEARCHABLE_FROM && (
         <TextField
-          className="h-8 body-sm"
+          className="h-7.5 body-sm"
           aria-label={l.searchFields}
           placeholder={l.searchFields}
           value={query}

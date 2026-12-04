@@ -82,9 +82,9 @@ describe('ActionMenu', () => {
   })
 
   it('passes size and className to the trigger', () => {
-    render(<ActionMenu actions={actions} size="xs" className="ml-auto" />)
+    render(<ActionMenu actions={actions} size="sm" className="ml-auto" />)
     const trigger = screen.getByRole('button')
-    expect(trigger).toHaveClass('size-7', 'ml-auto')
+    expect(trigger).toHaveClass('size-6.5', 'ml-auto')
   })
 
   it('exports the items alone for another menu frame', async () => {

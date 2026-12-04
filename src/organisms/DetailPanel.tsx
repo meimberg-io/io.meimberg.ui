@@ -186,7 +186,7 @@ function PanelActions({actions, onDone, linkComponent}: PanelActionsProps) {
   const overflow = others.slice(MAX_SECONDARY_ACTIONS)
   const slot = (action: Action, variant: 'solid' | 'outline') => (
     <span key={action.id} data-action-id={action.id} className="inline-flex items-center gap-1">
-      <ActionButton action={action} variant={variant} size="sm" linkComponent={linkComponent} onDone={onDone} />
+      <ActionButton action={action} variant={variant} size="md" linkComponent={linkComponent} onDone={onDone} />
       {action.shortcut && <Kbd shortcut={action.shortcut} aria-hidden />}
     </span>
   )

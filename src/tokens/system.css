@@ -39,13 +39,13 @@
   --type-eyebrow-leading: 16px;
 }
 
-/* Sizes of the roles of forms and lists, one tier for every screen: a field 32 px, a row 40 px, a control inside a row
- * 32 px, the head of a table 48 px, the padding of a cell 16 px, the inset of a card's secondary area 10 px. They stay
- * on the steps of the control scale (28, 32, 36, 40 px); a component with an explicit `size` keeps it. */
+/* Sizes of the roles of forms and lists, one tier for every screen: a field 30 px, a row 40 px, a control inside a row
+ * 30 px, the head of a table 48 px, the padding of a cell 16 px, the inset of a card's secondary area 10 px. They stay
+ * on the steps of the control scale (26, 30, 40 px); a component with an explicit `size` keeps it. */
 :root {
-  --field-height: 2rem;
+  --field-height: 1.875rem;
   --row-height: 2.5rem;
-  --row-control: 2rem;
+  --row-control: 1.875rem;
   --row-head-height: 3rem;
   --cell-padding-x: 1rem;
   --cell-padding-y: 1rem;
@@ -77,6 +77,8 @@
   --color-field: var(--field);
   --color-control-line: var(--control-line);
   --color-control-line-hover: var(--control-line-hover);
+  --color-control-checked: var(--control-checked);
+  --color-control-checked-foreground: var(--control-checked-foreground);
   --color-field-due: var(--field-due);
   --color-field-due-border: var(--field-due-border);
   --color-code: var(--code);

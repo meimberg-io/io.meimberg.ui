@@ -1,5 +1,5 @@
 // 01 Tokens/Chip families — the one chip form and the families built from it (E-12): the filter chip, the choice
-// trigger, the value chip and the button. All are 28 px high with a 1 px border, 12 px / 500, 10 px padding, 7 px
+// trigger, the value chip and the button. All are 26 px high with a 1 px border, 12 px / 500, 10 px padding, 7 px
 // between parts, a 14 px icon and the rounding of a control.
 
 import type {Meta, StoryObj} from '@storybook/react-vite'
@@ -79,7 +79,7 @@ function Choice({leading, value, label}: {leading?: ReactNode; value: string; la
 export const ChoiceTriggers: Story = {
   render: () => (
     <div className="max-w-3xl">
-      <PageHeader title="Choice trigger" lead="The well is 26 × 26 inside the 28 px control and never shrinks. It holds a context tile or an icon on a sunken surface." />
+      <PageHeader title="Choice trigger" lead="The well is 24 × 24 inside the 26 px control and never shrinks. It holds a context tile or an icon on a sunken surface." />
       <Row label="Without a well">
         <Choice value="status" label="Status" />
       </Row>
@@ -122,10 +122,10 @@ export const Buttons: Story = {
   render: () => (
     <div className="max-w-3xl">
       <PageHeader title="Button" lead="One primary near-black action per page. Same 6 px rounding as every control; with a border a count stands as a flush compartment." />
-      <Row label="xs">
-        <Button size="xs">Save</Button>
-        <Button size="xs" variant="outline">Cancel</Button>
-        <Button size="xs" variant="ghost">More</Button>
+      <Row label="sm">
+        <Button size="sm">Save</Button>
+        <Button size="sm" variant="outline">Cancel</Button>
+        <Button size="sm" variant="ghost">More</Button>
       </Row>
     </div>
   ),

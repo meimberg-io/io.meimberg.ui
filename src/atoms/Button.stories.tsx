@@ -9,7 +9,7 @@ const meta: Meta<typeof Button> = {
   argTypes: {
     variant: {control: 'inline-radio', options: ['solid', 'outline', 'ghost', 'link']},
     tone: {control: 'inline-radio', options: ['primary', 'neutral', 'success', 'destructive']},
-    size: {control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg']},
+    size: {control: 'inline-radio', options: ['sm', 'md', 'lg']},
   },
 }
 export default meta
@@ -38,9 +38,8 @@ export const VariantsAndTones: Story = {
 export const Sizes: Story = {
   render: () => (
     <div className="flex items-center gap-3">
-      <Button size="xs" icon={AddIcon}>xs · 26</Button>
-      <Button size="sm" icon={AddIcon}>sm · 32</Button>
-      <Button size="md" icon={AddIcon}>md · 36</Button>
+      <Button size="sm" icon={AddIcon}>sm · 26</Button>
+      <Button size="md" icon={AddIcon}>md · 30</Button>
       <Button size="lg" icon={AddIcon}>lg · 40</Button>
     </div>
   ),

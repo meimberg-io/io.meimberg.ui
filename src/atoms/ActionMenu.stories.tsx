@@ -23,7 +23,7 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-export const SmallTrigger: Story = {args: {size: 'xs'}}
+export const SmallTrigger: Story = {args: {size: 'sm'}}
 
 export const AlignedToTheStart: Story = {args: {align: 'start'}}
 

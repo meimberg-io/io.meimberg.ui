@@ -215,9 +215,9 @@ describe('FormDialog', () => {
         body
       </FormDialog>,
     )
-    expect(screen.getByRole('button', {name: 'OK'})).toHaveClass('h-9')
+    expect(screen.getByRole('button', {name: 'OK'})).toHaveClass('h-7.5')
     const cancel = screen.getByRole('button', {name: 'Cancel'})
-    expect(cancel).toHaveClass('h-9')
+    expect(cancel).toHaveClass('h-7.5')
     expect(cancel).not.toHaveClass('tint-primary')
   })
 

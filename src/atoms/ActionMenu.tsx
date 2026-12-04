@@ -193,7 +193,7 @@ export interface ActionMenuProps {
   actions: readonly Action[]
   /** Accessible name of the trigger. Takes precedence over `labels.trigger`. */
   label?: string
-  /** Trigger size on the control scale. Default `sm`. */
+  /** Trigger size on the control scale. Default `md`. */
   size?: ControlSize
   /** Alignment of the menu to the trigger. Default `end`. */
   align?: 'start' | 'center' | 'end'
@@ -205,7 +205,7 @@ export interface ActionMenuProps {
   labels?: Partial<ActionMenuLabels>
 }
 
-export function ActionMenu({actions, label, size = 'sm', align = 'end', linkComponent, onDone, className, tabIndex, labels}: ActionMenuProps) {
+export function ActionMenu({actions, label, size = 'md', align = 'end', linkComponent, onDone, className, tabIndex, labels}: ActionMenuProps) {
   const l = useLabels('actionMenu', defaultLabels, labels)
   if (visibleActions(actions).length === 0) return null
   return (

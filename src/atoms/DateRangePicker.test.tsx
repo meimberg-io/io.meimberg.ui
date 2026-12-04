@@ -347,8 +347,8 @@ describe('DateRangePicker', () => {
   it('takes the field height without size and fixed heights with size', () => {
     const {rerender} = renderWithUi(<DateRangePicker value={EMPTY} onChange={() => {}} />)
     expect(trigger()).toHaveClass('h-field', 'w-full')
-    rerender(<DateRangePicker value={EMPTY} onChange={() => {}} size="sm" />)
-    expect(trigger()).toHaveClass('h-8', 'w-auto')
+    rerender(<DateRangePicker value={EMPTY} onChange={() => {}} size="md" />)
+    expect(trigger()).toHaveClass('h-7.5', 'w-auto')
   })
 
   it('opens on mount with defaultOpen', () => {

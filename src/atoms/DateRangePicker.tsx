@@ -106,7 +106,7 @@ export interface DateRangePickerProps
   clearable?: boolean
   placeholder?: ReactNode
   disabled?: boolean
-  /** Without `size` the trigger is full width and has the height of a field. `lg` 40 px, `sm` 32 px, `xs` 28 px as a chip. */
+  /** Without `size` the trigger is full width and has the height of a field. `lg` 40 px, `md` 30 px, `sm` 26 px as a chip. */
   size?: DateRangePickerSize
   /** Opens the popover on mount. */
   defaultOpen?: boolean
@@ -209,11 +209,11 @@ export function DateRangePicker({
           id={ownId ?? contextId}
           type="button"
           disabled={disabled}
-          className={pickerTriggerClass(size, cn(showClear && (size === 'xs' ? 'pr-6' : 'pr-8'), className))}
+          className={pickerTriggerClass(size, cn(showClear && (size === 'sm' ? 'pr-6' : 'pr-8'), className))}
         >
           <CalendarDays width={14} height={14} className="text-muted-foreground shrink-0" aria-hidden="true" />
           <span id={name.textId} className={cn('flex-1 truncate', !hasValue && 'text-muted-foreground')}>{triggerText}</span>
-          {size === 'xs' && !showClear && <ChevronDown aria-hidden className="size-[11px]! text-muted-foreground" />}
+          {size === 'sm' && !showClear && <ChevronDown aria-hidden className="size-[11px]! text-muted-foreground" />}
         </PopoverTrigger>
         {name.labelElement}
         {showClear && (
@@ -221,7 +221,7 @@ export function DateRangePicker({
             type="button"
             aria-label={l.clear}
             onClick={() => onChange({from: null, to: null})}
-            className={cn(size === 'xs' ? 'right-1.5 [&_svg]:size-3' : 'right-2', 'absolute top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}
+            className={cn(size === 'sm' ? 'right-1.5 [&_svg]:size-3' : 'right-2', 'absolute top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}
           >
             <X width={14} height={14} aria-hidden="true" />
           </button>

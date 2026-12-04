@@ -8,8 +8,8 @@ import type {ComponentType} from 'react'
 import type {LucideProps} from 'lucide-react'
 import type {IconSize} from '../particles/Icon'
 
-/** Control-Skala: xs 28 · sm 32 · md 36 · lg 40 px. */
-export type ControlSize = 'xs' | 'sm' | 'md' | 'lg'
+/** Control-Skala: sm 26 · md 30 (Standard) · lg 40 px. */
+export type ControlSize = 'sm' | 'md' | 'lg'
 
 /** Semantische Farbe. `neutral` mappt auf die Grautöne (`--secondary`, `--surface-2`, `--muted-foreground`). */
 export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'info' | 'destructive'
@@ -36,9 +36,8 @@ export interface ControlSizeSpec {
 }
 
 export const CONTROL_SIZE: Record<ControlSize, ControlSizeSpec> = {
-  xs: {px: 28, height: 'h-7', square: 'size-7', text: 'caption', icon: 'sm', iconClass: '[&_svg]:size-3.5'},
-  sm: {px: 32, height: 'h-8', square: 'size-8', text: 'body-sm', icon: 'sm', iconClass: '[&_svg]:size-3.5'},
-  md: {px: 36, height: 'h-9', square: 'size-9', text: 'body', icon: 'md', iconClass: '[&_svg]:size-4'},
+  sm: {px: 26, height: 'h-6.5', square: 'size-6.5', text: 'caption', icon: 'sm', iconClass: '[&_svg]:size-3.5'},
+  md: {px: 30, height: 'h-7.5', square: 'size-7.5', text: 'body-sm', icon: 'sm', iconClass: '[&_svg]:size-3.5'},
   lg: {px: 40, height: 'h-10', square: 'size-10', text: 'body', icon: 'md', iconClass: '[&_svg]:size-4'},
 }
 

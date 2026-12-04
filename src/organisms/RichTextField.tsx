@@ -190,7 +190,7 @@ export function RichTextField({
       >
         {editor}
         <div className="flex justify-end">
-          <Button type="button" variant="outline" size="sm" onClick={finish}>
+          <Button type="button" variant="outline" size="md" onClick={finish}>
             {l.done}
           </Button>
         </div>
@@ -217,7 +217,7 @@ export function RichTextField({
           ref={editRef}
           type="button"
           variant="ghost"
-          size="xs"
+          size="sm"
           icon={EditIcon}
           className="-my-0.5 shrink-0 opacity-0 transition-opacity group-hover/rich:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
           id={id ?? contextId}

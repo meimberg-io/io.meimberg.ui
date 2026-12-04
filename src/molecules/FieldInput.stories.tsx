@@ -281,7 +281,7 @@ function CompactDemo() {
       {['title', 'quantity', 'due', 'status', 'owner', 'teams'].map(id => {
         const field = fields.find(candidate => candidate.id === id)
         if (!field) return null
-        return <FieldInput key={id} field={field} size="sm" aria-label={field.label} value={values[id]} onChange={set(id)} onCommit={commit(id)} />
+        return <FieldInput key={id} field={field} size="md" aria-label={field.label} value={values[id]} onChange={set(id)} onCommit={commit(id)} />
       })}
     </div>
   )
