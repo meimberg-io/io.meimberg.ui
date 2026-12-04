@@ -479,7 +479,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
         tabIndex={-1}
         role="status"
         aria-busy="true"
-        className={cn('outline-none', chip ? 'inline-flex' : cn('flex min-w-0 items-center', property ? 'min-h-9' : 'min-h-field'))}
+        className={cn('outline-none', chip ? 'inline-flex' : cn('flex min-w-0 items-center', property ? 'min-h-field' : 'min-h-field'))}
       >
         <Skeleton aria-hidden className={chip ? 'h-6.5 w-24 rounded-md' : cn('w-full rounded-[var(--radius)]', field.type === 'richText' ? 'h-24' : 'h-field')} />
         <span className="sr-only">{fillLabel(l.loading, {field: placement.label ?? field.label})}</span>
@@ -509,7 +509,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
     // The frame of a field around a value that reads among open inputs; formatted text brings a surface of its own.
     const frame = cn(
       framed && field.type !== 'richText' ? cn(READ_FRAME, multiline ? 'items-start py-2' : 'items-center') : 'items-center',
-      property && 'min-h-9! body-sm',
+      property && 'min-h-field! body-sm',
     )
     // A bar fills its line and does not break; its suffix stands beside it.
     if (percentDisplayOf(field) === 'bar') {
@@ -593,7 +593,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
   // A field with several values in a property row stands as its value chips and the chip that adds one.
   if (property && field.type === 'multiSelect' && placement.editor === undefined) {
     return (
-      <div ref={containerRef} data-slot="record-field" data-state="chips" className="flex min-h-9 min-w-0 items-center gap-1 py-1">
+      <div ref={containerRef} data-slot="record-field" data-state="chips" className="flex min-h-field min-w-0 items-center gap-1 py-0.5">
         <FieldInput
           ref={setInputRef}
           field={definition}
@@ -687,7 +687,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
             aria-invalid={binding.invalid || undefined}
             disabled={binding.disabled}
             className={cn(
-              'body-sm flex min-h-9 w-full min-w-0 cursor-pointer gap-2 text-left text-foreground outline-none',
+              'body-sm flex min-h-field w-full min-w-0 cursor-pointer gap-2 text-left text-foreground outline-none',
               multiline ? 'items-start py-2' : 'items-center',
               'aria-invalid:text-destructive-text disabled:cursor-not-allowed disabled:opacity-60',
             )}
@@ -749,14 +749,14 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
           input
         )}
       </div>
-      {!showsText && <div className={cn('flex shrink-0 items-center empty:hidden', property ? 'min-h-9' : 'min-h-field')}>{suffix}</div>}
+      {!showsText && <div className={cn('flex shrink-0 items-center empty:hidden', property ? 'min-h-field' : 'min-h-field')}>{suffix}</div>}
       {showsText && placement.trailing !== undefined && placement.trailing !== null && (
         <span data-slot="field-trailing" className="flex min-h-field shrink-0 items-center">
           {placement.trailing}
         </span>
       )}
       {(statusElement !== null || actions !== null) && (
-        <div className={cn('flex shrink-0 items-center gap-1', property ? 'min-h-9' : 'min-h-field')}>
+        <div className={cn('flex shrink-0 items-center gap-1', property ? 'min-h-field' : 'min-h-field')}>
           {statusElement}
           {actions !== null && property ? <span className={cn('flex items-center', PROPERTY_REVEAL)}>{actions}</span> : actions}
         </div>
