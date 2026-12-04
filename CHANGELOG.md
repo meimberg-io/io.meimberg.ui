@@ -1,5 +1,13 @@
 # @meimberg/ui
 
+## 8.0.1
+
+### Patch Changes
+
+- fa44810: `Dashlet` trägt den Kopf der Sektionskarten: getönte Fläche `surface-card-head` mit Haarlinie, Titel in 15 px halbfett, Beschreibung in `body-sm`, Abstände wie `RecordPage`. Ein `flush`-Inhalt hat keine eigene Linie mehr oben, die Haarlinie des Kopfs trennt ihn.
+- f1b3586: Das Test-Setup (`@meimberg/ui/testing/setup`) läuft auch mit jsdom 30 und 31 und mit Vitest 5; die optionalen Peer-Dependencies erlauben `jsdom` `^29.1.1 || ^30 || ^31` und `vitest` `^4.1.5 || ^5`. jsdom 29 löst eine CSS-Variable, die auf keinem Vorfahren gesetzt ist, mit einem Aufwand auf, der sich mit jeder DOM-Ebene verdoppelt. Tabellen lesen beim Mount `--cell-padding-x` und `--row-height` über `getComputedStyle`, und in einer tief geschachtelten Seite kostet das in jsdom 29 pro Mount über eine Sekunde. Consumer-Tests mit Tabellen werden mit jsdom 31 deutlich schneller; jsdom ab 30 braucht Vitest 5, weil Vitest 4 die Bytes eines jsdom-Blobs dort nicht mehr lesen kann (`URL.createObjectURL`).
+- 46ebd3c: Der Schreibbereich des `MarkdownEditor` (und damit des `RichTextField`) behält Rolle und Namen. Bisher setzte ein Effekt `role="textbox"`, `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-invalid`, `id` und die Mindesthöhe nachträglich auf den Editor; `useEditor` von TipTap stellt seine eigenen Optionen aber bei jedem Render wieder her und warf diese Attribute dabei weg, etwa sobald der Bereich den Fokus bekam. Die Attribute gehen jetzt mit den Optionen von `useEditor`.
+
 ## 8.0.0
 
 ### Major Changes
