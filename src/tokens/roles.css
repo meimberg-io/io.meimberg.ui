@@ -22,9 +22,7 @@
  *   Lines      line-subtle · line-strong · line-tinted (border colours)
  *              · line-subtle-fill (a rule drawn as a fill)
  *              · text-faint (text colour) · mark-neutral (a neutral dot or bar)
- *   Fills      fill-tinted · fill-chosen (the chosen cell of a field's
- *              segments, washed in the colour of `tint-*`) · fill-half
- *              · fill-emphasis
+ *   Fills      fill-tinted · fill-half · fill-emphasis
  *   Lift       lift · lift-selected · edge-start · edge-end · edge-chosen
  *              (the line under the chosen tab of a row without a track)
  *   Rings      ring-focus (keyboard focus) · ring-halo (a halo in the colour
@@ -55,7 +53,6 @@
   --role-strong-line: 40%;
   --role-neutral-mark: 50%;
   --role-focus-ring: 50%;
-  --role-chosen-fill: 15%;
   --role-halo: 15%;
   --role-pressed-ring: 25%;
   --role-lift: 10%;
@@ -95,11 +92,11 @@
 @utility tint-info { --role-c: var(--info); --role-text: var(--info-text); --role-on: var(--info-foreground); }
 @utility tint-destructive { --role-c: var(--destructive); --role-text: var(--destructive-text); --role-on: var(--destructive-foreground); }
 @utility tint-neutral { --role-c: var(--foreground); --role-text: var(--foreground); --role-on: var(--background); }
-@utility tint-pressure-1 { --role-c: var(--pressure-1); --role-text: var(--pressure-1-text); --role-on: var(--background); }
-@utility tint-pressure-2 { --role-c: var(--pressure-2); --role-text: var(--pressure-2-text); --role-on: var(--background); }
-@utility tint-pressure-3 { --role-c: var(--pressure-3); --role-text: var(--pressure-3-text); --role-on: var(--background); }
-@utility tint-pressure-4 { --role-c: var(--pressure-4); --role-text: var(--pressure-4-text); --role-on: var(--background); }
-@utility tint-pressure-5 { --role-c: var(--pressure-5); --role-text: var(--pressure-5-text); --role-on: var(--background); }
+@utility tint-pressure-1 { --role-c: var(--pressure-1); --role-text: var(--pressure-1-text); --role-on: var(--pressure-1-on); }
+@utility tint-pressure-2 { --role-c: var(--pressure-2); --role-text: var(--pressure-2-text); --role-on: var(--pressure-2-on); }
+@utility tint-pressure-3 { --role-c: var(--pressure-3); --role-text: var(--pressure-3-text); --role-on: var(--pressure-3-on); }
+@utility tint-pressure-4 { --role-c: var(--pressure-4); --role-text: var(--pressure-4-text); --role-on: var(--pressure-4-on); }
+@utility tint-pressure-5 { --role-c: var(--pressure-5); --role-text: var(--pressure-5-text); --role-on: var(--pressure-5-on); }
 @utility tint-context-teal { --role-c: var(--context-teal); --role-text: color-mix(in oklab, var(--context-teal) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
 @utility tint-context-sky { --role-c: var(--context-sky); --role-text: color-mix(in oklab, var(--context-sky) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
 @utility tint-context-indigo { --role-c: var(--context-indigo); --role-text: color-mix(in oklab, var(--context-indigo) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
@@ -305,10 +302,6 @@
 
 /* A fill of the soft strength without a text colour, e.g. behind a mark that sets its own. Takes a `tint-*`. */
 @utility fill-tinted { background-color: color-mix(in srgb, var(--role-c) var(--role-tinted-fill), transparent); }
-
-/* The chosen cell of a field's segments, e.g. the chosen level of a scale: the card washed in the colour of `tint-*`.
- * The cell has no ring of its own, so it never draws a second line inside the field's hairline. */
-@utility fill-chosen { background-color: color-mix(in srgb, var(--role-c) var(--role-chosen-fill), var(--card)); }
 
 /* Half of a mark in the full colour, half soft: a task in progress. Takes a `tint-*`. */
 @utility fill-half {

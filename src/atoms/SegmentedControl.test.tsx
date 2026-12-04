@@ -159,16 +159,17 @@ describe('SegmentedControl', () => {
     expect(thumb).not.toHaveClass('bg-card', 'ring-1')
   })
 
-  it('leads an option with the dot of its level and washes the chosen one in that colour', async () => {
+  it('leads an option with the dot of its level and fills the chosen one with that colour', async () => {
     const user = userEvent.setup()
     const options: ReadonlyArray<SegmentedControlOption<V>> = [
       {value: 'a', label: '1', pressure: 1},
       {value: 'b', label: '2', pressure: 5},
     ]
     const {rerender} = render(<SegmentedControl value="a" options={options} onChange={() => {}} aria-label="Priority" />)
-    expect(screen.getByRole('radio', {name: '1'}).querySelector('[data-slot="pressure-dot"]')).toHaveClass('size-[7px]', 'bg-pressure-1')
+    expect(screen.getByRole('radio', {name: '1'}).querySelector('[data-slot="pressure-dot"]')).toHaveClass('size-[7px]', 'bg-pressure-1', 'in-data-[on=true]:bg-(--role-on)')
+    expect(screen.getByRole('radio', {name: '1'})).toHaveClass('data-[on=true]:text-(--role-on)')
     expect(screen.getByRole('radio', {name: '2'}).querySelector('[data-slot="pressure-dot"]')).toHaveClass('bg-pressure-5')
-    expect(document.querySelector('[data-slot="thumb"]')).toHaveClass('tint-pressure-1', 'fill-chosen')
+    expect(document.querySelector('[data-slot="thumb"]')).toHaveClass('tint-pressure-1', 'state-solid')
     rerender(<SegmentedControl value="b" options={options} onChange={() => {}} aria-label="Priority" />)
     expect(document.querySelector('[data-slot="thumb"]')).toHaveClass('tint-pressure-5')
     await user.tab()

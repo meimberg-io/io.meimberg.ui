@@ -16,8 +16,8 @@
 // border, as the segmented input of a form has it. Its chosen cell is a darker
 // surface without shadow or line, so no second line stands inside the field's.
 // An option with `pressure` leads with a 7 px dot of its level; chosen, its
-// thumb is washed in the level's colour and its label reads in the level's
-// text colour.
+// cell is filled with the level's full colour (`state-solid`), the label and
+// the dot in the text the level takes on it (`--pressure-N-on`).
 //
 // `value: null` chooses nothing: no thumb stands, the first segment holds the
 // tab stop and an arrow key chooses the first or the last segment.
@@ -42,7 +42,7 @@ export interface SegmentedControlOption<T extends string> {
   icon?: IconComponent
   /** Accessible Name (und Tooltip bei Icon-only). */
   ariaLabel?: string
-  /** A level of the pressure scale: a dot in its colour leads, and the chosen segment reads and rings in it. */
+  /** A level of the pressure scale: a dot in its colour leads, and the chosen segment is filled with it. */
   pressure?: Pressure
   /** A number after the label, as a `Count`, e.g. the rows behind a view. */
   count?: number
@@ -117,7 +117,7 @@ const PRESSURE_TINT: Record<Pressure, string> = {
 }
 
 function thumbClass(look: SegmentedControlLook, pressure: Pressure | undefined): string {
-  if (pressure !== undefined) return cn(PRESSURE_TINT[pressure], 'fill-chosen', look === 'track' && 'shadow-[var(--elev-card)]')
+  if (pressure !== undefined) return cn(PRESSURE_TINT[pressure], 'state-solid')
   return look === 'field' ? 'bg-surface-3' : SEGMENT_THUMB
 }
 
@@ -207,10 +207,10 @@ export function SegmentedControl<T extends string>({
             className={cn(
               'relative z-[1] flex min-w-0 cursor-pointer items-center justify-center whitespace-nowrap border-0 bg-transparent font-medium text-muted-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring data-[on=true]:text-foreground disabled:cursor-not-allowed disabled:opacity-50',
               s.segment,
-              opt.pressure !== undefined && cn(PRESSURE_TINT[opt.pressure], 'data-[on=true]:text-(--role-text)'),
+              opt.pressure !== undefined && cn(PRESSURE_TINT[opt.pressure], 'data-[on=true]:text-(--role-on)'),
             )}
           >
-            {opt.pressure !== undefined && <span aria-hidden data-slot="pressure-dot" className={cn('size-[7px] shrink-0 rounded-full', PRESSURE_FILL[opt.pressure])} />}
+            {opt.pressure !== undefined && <span aria-hidden data-slot="pressure-dot" className={cn('size-[7px] shrink-0 rounded-full', PRESSURE_FILL[opt.pressure], 'in-data-[on=true]:bg-(--role-on)')} />}
             {opt.icon && <Icon icon={opt.icon} size={CONTROL_SIZE[size].icon} />}
             {opt.label != null && <span>{opt.label}</span>}
             {opt.count !== undefined && (

@@ -94,7 +94,7 @@
   --pressure-1: hsl(0 72% 52%);
   --pressure-2: hsl(24 94% 50%);
   --pressure-3: hsl(46 96% 48%);
-  --pressure-4: hsl(215 80% 54%);
+  --pressure-4: hsl(215 80% 50%);
   --pressure-5: hsl(220 12% 56%);
   --pressure-1-text: hsl(0 70% 42%);
   --pressure-2-text: hsl(20 90% 36%);
@@ -104,8 +104,14 @@
   --pressure-1-soft: hsl(0 72% 52% / 0.09);
   --pressure-2-soft: hsl(24 94% 50% / 0.11);
   --pressure-3-soft: hsl(46 96% 48% / 0.13);
-  --pressure-4-soft: hsl(215 80% 54% / 0.09);
+  --pressure-4-soft: hsl(215 80% 50% / 0.09);
   --pressure-5-soft: hsl(220 12% 56% / 0.1);
+  /* The text on the full colour of a level, e.g. the chosen level of a scale: 4.5:1 or more. */
+  --pressure-1-on: hsl(0 0% 100%);
+  --pressure-2-on: var(--foreground);
+  --pressure-3-on: var(--foreground);
+  --pressure-4-on: hsl(0 0% 100%);
+  --pressure-5-on: var(--foreground);
 
   /* Context tints: the colour of a context's tile. None is red, orange or yellow, those
    * belong to the pressure scale. White initials stand on each of them at
@@ -214,6 +220,11 @@
   --pressure-3-soft: hsl(48 92% 58% / 0.14);
   --pressure-4-soft: hsl(215 78% 66% / 0.14);
   --pressure-5-soft: hsl(220 10% 60% / 0.14);
+  --pressure-1-on: var(--card);
+  --pressure-2-on: var(--card);
+  --pressure-3-on: var(--card);
+  --pressure-4-on: var(--card);
+  --pressure-5-on: var(--card);
 
   --context-teal: hsl(175 48% 34%);
   --context-sky: hsl(205 54% 44%);
