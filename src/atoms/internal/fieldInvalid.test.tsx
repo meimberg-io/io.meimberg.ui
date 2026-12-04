@@ -175,9 +175,9 @@ describe('the pressure scale', () => {
     }
   })
 
-  it('runs from red over orange and yellow to blue and grey in the neutral theme', () => {
+  it('runs from red over orange and yellow to slate blue and grey in the neutral theme', () => {
     const hue = (level: number) => Number(/^hsl\(([\d.]+)/.exec(neutralLight[`--pressure-${level}`])![1])
-    expect(hue(1)).toBe(0)
+    expect(hue(1)).toBeLessThan(15)
     expect(hue(2)).toBeGreaterThan(15)
     expect(hue(2)).toBeLessThan(35)
     expect(hue(3)).toBeGreaterThan(40)

@@ -92,11 +92,6 @@
   --pressure-3-soft: hsl(46 92% 46% / 0.13);
   --pressure-4-soft: hsl(262 60% 56% / 0.09);
   --pressure-5-soft: hsl(250 10% 58% / 0.1);
-  --pressure-1-on: hsl(0 0% 100%);
-  --pressure-2-on: var(--foreground);
-  --pressure-3-on: var(--foreground);
-  --pressure-4-on: hsl(0 0% 100%);
-  --pressure-5-on: var(--foreground);
 
   --context-teal: hsl(178 46% 34%);
   --context-sky: hsl(200 56% 41%);
@@ -188,11 +183,6 @@
   --pressure-3-soft: hsl(48 92% 58% / 0.14);
   --pressure-4-soft: hsl(262 80% 72% / 0.14);
   --pressure-5-soft: hsl(250 10% 62% / 0.14);
-  --pressure-1-on: var(--card);
-  --pressure-2-on: var(--card);
-  --pressure-3-on: var(--card);
-  --pressure-4-on: var(--card);
-  --pressure-5-on: var(--card);
 
   --context-teal: hsl(178 44% 35%);
   --context-sky: hsl(200 52% 42%);

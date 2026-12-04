@@ -88,30 +88,24 @@
   --sidebar-ring: hsl(221 83% 51%);
 
   /* Pressure scale, shared by priority and due date: 1 now (red), 2 soon
-   * (orange), 3 yellow, 4 planned (blue), 5 some time (grey). Red, orange and
-   * yellow mean pressure and nothing else. `-text` reads on every surface
-   * (AA), `-soft` tints the band of a group. */
-  --pressure-1: hsl(0 72% 52%);
-  --pressure-2: hsl(24 94% 50%);
-  --pressure-3: hsl(46 96% 48%);
-  --pressure-4: hsl(215 80% 50%);
-  --pressure-5: hsl(220 12% 56%);
-  --pressure-1-text: hsl(0 70% 42%);
-  --pressure-2-text: hsl(20 90% 36%);
-  --pressure-3-text: hsl(38 92% 26%);
-  --pressure-4-text: hsl(215 70% 42%);
-  --pressure-5-text: hsl(220 10% 40%);
-  --pressure-1-soft: hsl(0 72% 52% / 0.09);
-  --pressure-2-soft: hsl(24 94% 50% / 0.11);
-  --pressure-3-soft: hsl(46 96% 48% / 0.13);
-  --pressure-4-soft: hsl(215 80% 50% / 0.09);
-  --pressure-5-soft: hsl(220 12% 56% / 0.1);
-  /* The text on the full colour of a level, e.g. the chosen level of a scale: 4.5:1 or more. */
-  --pressure-1-on: hsl(0 0% 100%);
-  --pressure-2-on: var(--foreground);
-  --pressure-3-on: var(--foreground);
-  --pressure-4-on: hsl(0 0% 100%);
-  --pressure-5-on: var(--foreground);
+   * (orange), 3 yellow, 4 planned (slate blue), 5 some time (warm grey),
+   * muted. Red, orange and yellow mean pressure and nothing else. `-text`
+   * reads on every surface (AA), `-soft` tints the band of a group. */
+  --pressure-1: hsl(7 64% 50.4%);
+  --pressure-2: hsl(29 81% 53.7%);
+  --pressure-3: hsl(46 79% 54.1%);
+  --pressure-4: hsl(220 27% 55.7%);
+  --pressure-5: hsl(41 8% 62.7%);
+  --pressure-1-text: hsl(6 71% 38.4%);
+  --pressure-2-text: hsl(28 86% 32.5%);
+  --pressure-3-text: hsl(46 92% 24.9%);
+  --pressure-4-text: hsl(219 32% 37.8%);
+  --pressure-5-text: hsl(38 6% 34.7%);
+  --pressure-1-soft: hsl(7 64% 50.4% / 0.09);
+  --pressure-2-soft: hsl(29 81% 53.7% / 0.11);
+  --pressure-3-soft: hsl(46 79% 54.1% / 0.13);
+  --pressure-4-soft: hsl(220 27% 55.7% / 0.1);
+  --pressure-5-soft: hsl(41 8% 62.7% / 0.12);
 
   /* Context tints: the colour of a context's tile. None is red, orange or yellow, those
    * belong to the pressure scale. White initials stand on each of them at
@@ -220,11 +214,6 @@
   --pressure-3-soft: hsl(48 92% 58% / 0.14);
   --pressure-4-soft: hsl(215 78% 66% / 0.14);
   --pressure-5-soft: hsl(220 10% 60% / 0.14);
-  --pressure-1-on: var(--card);
-  --pressure-2-on: var(--card);
-  --pressure-3-on: var(--card);
-  --pressure-4-on: var(--card);
-  --pressure-5-on: var(--card);
 
   --context-teal: hsl(175 48% 34%);
   --context-sky: hsl(205 54% 44%);

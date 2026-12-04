@@ -39,11 +39,11 @@
   --type-eyebrow-leading: 16px;
 }
 
-/* Sizes of the roles of forms and lists, one tier for every screen: a field and a row 40 px, a control inside a row
+/* Sizes of the roles of forms and lists, one tier for every screen: a field 32 px, a row 40 px, a control inside a row
  * 32 px, the head of a table 48 px, the padding of a cell 16 px, the inset of a card's secondary area 10 px. They stay
  * on the steps of the control scale (28, 32, 36, 40 px); a component with an explicit `size` keeps it. */
 :root {
-  --field-height: 2.5rem;
+  --field-height: 2rem;
   --row-height: 2.5rem;
   --row-control: 2rem;
   --row-head-height: 3rem;
@@ -277,7 +277,7 @@
 }
 
 /* Form-field shell — shared geometry for inputs, rich-select triggers and tag
- * triggers, 40 px high. */
+ * triggers, `--field-height` high. */
 @utility field-shell {
   width: 100%;
   height: var(--field-height);

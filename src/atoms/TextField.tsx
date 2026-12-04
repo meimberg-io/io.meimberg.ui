@@ -2,7 +2,7 @@
 
 // TextField — vereinheitlichte Input-Komponente des Form-Systems. Eine
 // Komponente für `<input>` UND `<textarea>` — nutzt die gleiche
-// `field-shell`-Utility (40px Höhe, Haarlinie, 8px Radius, Primary-Glow
+// `field-shell`-Utility (32px Höhe, Haarlinie, 8px Radius, Primary-Glow
 // im Focus).
 //
 // `leading` / `trailing` als Slots für beliebige Visuals (Icon, Spinner,

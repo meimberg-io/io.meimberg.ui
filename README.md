@@ -796,7 +796,7 @@ Ein `CommandRecord` hat `id`, `label`, wahlweise `description`, `icon`, `group` 
 
 | Token | Klasse | Wert |
 | --- | --- | --- |
-| `--field-height` | `h-field` | 40 px |
+| `--field-height` | `h-field` | 32 px |
 | `--row-height` | `h-row` | 40 px |
 | `--row-control` | `size-row-control` | 32 px |
 | `--row-head-height` | `h-row-head` | 48 px |
@@ -861,6 +861,7 @@ Eine Rolle passt nur zu ihren Feldtypen; `fieldRoleOf(field)` liest sie. Fehlt e
 | `callout` | Hinweis im Fluss (`InfoBanner`, `FormErrorSummary`); nimmt ein `tint-*` |
 | `line-subtle`, `line-strong`, `line-tinted`, `text-faint`, `mark-neutral` | feine und kräftige Linie, getönte Linie, gedämpfte Schrift, neutraler Punkt oder Balken |
 | `edge-tinted` | Der Rand einer `surface-card` in der Farbe von `tint-*`, für eine Karte, die einer Farbe gehört |
+| `fill-chosen` | Die gewählte Stufe einer Skala: die Kartenfläche, hell gefüllt mit der Farbe von `tint-*`, ohne eigenen Ring |
 | `ring-focus`, `ring-halo`, `ring-invalid`, `pressed-ring` | Fokusring, Hof in der Farbe von `tint-*`, Ring eines ungültigen Felds, Ring eines gedrückten gefüllten Knopfs |
 
 `tint-primary`, `tint-success`, `tint-warning`, `tint-info`, `tint-destructive`, `tint-neutral`, `tint-pressure-1` … `-5` und `tint-context-<farbe>` geben einer Rolle ihre Farbe. Eine Rolle verliert gegen eine gewöhnliche Farbklasse derselben Eigenschaft (`bg-card`), die Reihenfolge entscheidet das Stylesheet; ein Baustein setzt deshalb nie beide.
