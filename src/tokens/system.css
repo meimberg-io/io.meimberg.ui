@@ -79,6 +79,9 @@
   --color-control-line-hover: var(--control-line-hover);
   --color-field-due: var(--field-due);
   --color-field-due-border: var(--field-due-border);
+  --color-code: var(--code);
+  --color-code-line: var(--code-line);
+  --color-code-foreground: var(--code-foreground);
   --color-ring: var(--ring);
 
   /* Produkt-eigene Farb-Tokens definiert die App in einer eigenen Datei mit
@@ -287,7 +290,7 @@
   padding-left: 12px;
   padding-right: 12px;
   border-radius: var(--role-radius-control);
-  border: 1.5px solid var(--input);
+  border: 1px solid var(--input);
   background: var(--field);
   color: var(--foreground);
   font-size: var(--type-body-sm-size);

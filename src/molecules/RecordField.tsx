@@ -167,7 +167,7 @@ const CHIP_FRAME = 'inline-flex max-w-full flex-col [&>label]:sr-only'
 // A hidden label stays the accessible name; it takes no space, so the input stands where the label stood.
 const HIDDEN_LABEL = '[&>label]:sr-only'
 // The frame of a field without its input: the border and radius of `field-shell` on a muted surface.
-const READ_FRAME = 'rounded-[var(--radius)] border-[1.5px] border-border surface-sunken px-3 body-sm'
+const READ_FRAME = 'rounded-[var(--radius)] border border-border surface-sunken px-3 body-sm'
 
 const EMPTY_CONTEXT: Record<string, unknown> = {}
 

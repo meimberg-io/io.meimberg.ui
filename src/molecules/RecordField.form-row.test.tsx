@@ -54,7 +54,7 @@ describe('fields side by side in a form row', () => {
     renderWithUi(<Harness save={explicit} entries={['mission', 'goal']} />)
     const mission = document.querySelector<HTMLElement>('[data-slot="record-field"][data-state="read"]')!
     expect(mission).toHaveAttribute('data-framed', 'true')
-    expect(mission).toHaveClass('border-[1.5px]', 'min-h-field')
+    expect(mission).toHaveClass('border', 'min-h-field')
     expect(mission.querySelector('[data-slot="selected-option"] .text-info-text.bg-current')).not.toBeNull()
     expect(mission.querySelector('.pill')).toBeNull()
   })

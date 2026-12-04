@@ -49,6 +49,9 @@
   --control-line-hover: hsl(40 8% 60%);
   --field-due: hsl(36 100% 97.1%);
   --field-due-border: hsl(35 77% 80%);
+  --code: hsl(210 11% 96.5%);
+  --code-line: hsl(216 9% 90%);
+  --code-foreground: hsl(218 7% 22%);
   --ring: hsl(221 83% 51%);
 
   --success: hsl(142 64% 28%);
@@ -85,8 +88,9 @@
   --sidebar-ring: hsl(221 83% 51%);
 
   /* Pressure scale, shared by priority and due date: 1 now (red), 2 soon
-   * (orange), 3 yellow, 4 planned (blue), 5 some time (grey). Red, orange and yellow mean pressure and nothing else. `-text` reads
-   * on every surface (AA), `-soft` tints the band of a group. */
+   * (orange), 3 yellow, 4 planned (blue), 5 some time (grey). Red, orange and
+   * yellow mean pressure and nothing else. `-text` reads on every surface
+   * (AA), `-soft` tints the band of a group. */
   --pressure-1: hsl(0 72% 52%);
   --pressure-2: hsl(24 94% 50%);
   --pressure-3: hsl(46 96% 48%);
@@ -103,7 +107,7 @@
   --pressure-4-soft: hsl(215 80% 54% / 0.09);
   --pressure-5-soft: hsl(220 12% 56% / 0.1);
 
-  /* Context tints: the colour of a context's tile. None is red or amber, those
+  /* Context tints: the colour of a context's tile. None is red, orange or yellow, those
    * belong to the pressure scale. White initials stand on each of them at
    * 4.5:1 or more, in light and in dark. */
   --context-teal: hsl(175 52% 33%);
@@ -152,6 +156,9 @@
   --control-line-hover: hsl(30 5% 46%);
   --field-due: hsl(36 40% 13%);
   --field-due-border: hsl(35 45% 28%);
+  --code: hsl(220 6% 13%);
+  --code-line: hsl(220 6% 21%);
+  --code-foreground: hsl(220 8% 82%);
   --ring: hsl(217 91% 63%);
 
   --success: hsl(142 55% 45%);

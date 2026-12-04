@@ -252,8 +252,10 @@
 /* The colour of the keyboard focus ring; the width stays with `ring-2` or `ring-[3px]`. */
 @utility ring-focus { --tw-ring-color: color-mix(in srgb, var(--ring) var(--role-focus-ring), transparent); }
 
-/* A halo in the colour of `tint-*`: a focused field group, an emphasised card. */
+/* The 1 px ring of a chosen cell, e.g. the chosen level of a scale. Takes a `tint-*`. */
 @utility ring-chosen { --tw-ring-color: color-mix(in srgb, var(--role-c) var(--role-chosen-ring), transparent); }
+
+/* A halo in the colour of `tint-*`: a focused field group, an emphasised card. */
 @utility ring-halo { --tw-ring-color: color-mix(in srgb, var(--role-c) var(--role-halo), transparent); }
 
 /* The inset ring that marks a pressed solid control; with `inset-ring-2`. Takes a `tint-*`. */
