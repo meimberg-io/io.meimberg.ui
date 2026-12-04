@@ -84,13 +84,18 @@ describe('Dashlet', () => {
     expect(create).toHaveBeenCalledTimes(1)
   })
 
+  it('heads the card as every section card is headed: the tinted head role over the body', () => {
+    render(<Dashlet title="Week">x</Dashlet>)
+    expect(region('Week').querySelector('[data-slot="dashlet-head"]')).toHaveClass('surface-card-head')
+  })
+
   it('lets a list run to the edges of the card when the body is flush', () => {
     const {rerender} = render(<Dashlet title="Week">x</Dashlet>)
-    expect(region('Week').querySelector('[data-slot="dashlet-body"]')).toHaveClass('px-5', 'pb-5')
+    expect(region('Week').querySelector('[data-slot="dashlet-body"]')).toHaveClass('px-4', 'pb-4')
     rerender(<Dashlet title="Week" flush>x</Dashlet>)
     const body = region('Week').querySelector('[data-slot="dashlet-body"]')!
-    expect(body).toHaveClass('border-t')
-    expect(body).not.toHaveClass('px-5')
+    expect(body).not.toHaveClass('px-4')
+    expect(body).not.toHaveClass('pb-4')
   })
 
   it('takes the heading level of the page and reads German labels from the provider', () => {

@@ -17,8 +17,8 @@ import {ActionMenu} from '../atoms/ActionMenu'
 import {EmptyState} from '../molecules/EmptyState'
 import {MetaRow, type MetaRowProps} from './MetaRow'
 import {Count} from '../particles/Count'
-import {Heading} from '../particles/Heading'
 import {Card} from '../ui/card'
+import {SECTION_CARD_BODY, SECTION_CARD_HEAD, SECTION_CARD_TITLE} from '../internal/section-card'
 import {Skeleton} from '../ui/skeleton'
 
 export interface DashletLabels {
@@ -81,9 +81,8 @@ const MAX_HEAD_ACTIONS = 2
 
 const HEADING_ELEMENT = {2: 'h2', 3: 'h3'} as const
 
-/** A list in a flush body gives up its own frame and runs to the card's edges. */
+/** A list in a flush body gives up its own frame and runs to the card's edges, under the hairline of the head. */
 const FLUSH_BODY = cn(
-  'border-t',
   '[&_[data-slot=row-list]]:rounded-none [&_[data-slot=row-list]]:border-0 [&_[data-slot=row-list]]:bg-transparent [&_[data-slot=row-list]]:shadow-none',
   '[&_[data-slot=data-table]]:rounded-none [&_[data-slot=data-table]]:border-0 [&_[data-slot=data-table]]:shadow-none',
 )
@@ -107,6 +106,7 @@ export function Dashlet({
 }: DashletProps) {
   const l = useLabels('dashlet', defaultLabels, labels)
   const headingId = useId()
+  const HeadingTag = HEADING_ELEMENT[headingLevel]
   const shown = visibleActions(actions)
   const showAll: Action | undefined = allHref === undefined ? undefined : {id: 'show-all', label: allLabel ?? l.showAll, href: allHref, link: true}
   const isEmpty = !loading && empty !== undefined && empty !== null && empty !== false
@@ -114,7 +114,7 @@ export function Dashlet({
   let body: ReactNode
   if (loading) {
     body = (
-      <div data-slot="dashlet-loading" className={cn('flex flex-col gap-3', flush && 'p-5')}>
+      <div data-slot="dashlet-loading" className={cn('flex flex-col gap-3', flush && 'p-4 md:p-4.5')}>
         <span className="sr-only">{l.loading}</span>
         <Skeleton className="h-4 w-3/4" />
         <Skeleton className="h-4 w-1/2" />
@@ -125,7 +125,7 @@ export function Dashlet({
     body = (
       <EmptyState
         data-slot="dashlet-empty"
-        className={cn('py-6', flush && 'px-5')}
+        className={cn('py-6', flush && 'px-4 md:px-4.5')}
         icon={empty.icon}
         title={empty.title}
         description={empty.description}
@@ -146,21 +146,21 @@ export function Dashlet({
       data-slot="dashlet"
       className={cn('flex min-w-0 flex-col overflow-hidden', className)}
     >
-      <div data-slot="dashlet-head" className="flex items-start justify-between gap-x-3 px-5 pt-5 pb-3">
+      <div data-slot="dashlet-head" className={SECTION_CARD_HEAD}>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <Heading level={3} as={HEADING_ELEMENT[headingLevel]} id={headingId} className="min-w-0 break-words">
+            <HeadingTag id={headingId} data-slot="heading" className={cn(SECTION_CARD_TITLE, 'min-w-0 break-words')}>
               {title}
-            </Heading>
+            </HeadingTag>
             {count !== undefined && (
               <Count value={count} data-slot="dashlet-count" />
             )}
           </div>
-          {description !== undefined && <p className="caption mt-0.5 text-muted-foreground">{description}</p>}
+          {description !== undefined && <p className="body-sm mt-0.5 text-muted-foreground">{description}</p>}
           <MetaRow items={meta} linkComponent={linkComponent} className="mt-1" />
         </div>
         {(shown.length > 0 || showAll !== undefined) && (
-          <div data-slot="dashlet-actions" className="-mt-1 flex shrink-0 items-center gap-1">
+          <div data-slot="dashlet-actions" className="flex shrink-0 items-center gap-1">
             {shown.slice(0, MAX_HEAD_ACTIONS).map(action => (
               <ActionButton key={action.id} action={action} variant="ghost" size="md" linkComponent={linkComponent} />
             ))}
@@ -169,7 +169,7 @@ export function Dashlet({
           </div>
         )}
       </div>
-      <div data-slot="dashlet-body" className={cn('min-w-0 flex-1', flush ? FLUSH_BODY : 'px-5 pb-5')}>
+      <div data-slot="dashlet-body" className={cn('min-w-0 flex-1', flush ? FLUSH_BODY : SECTION_CARD_BODY)}>
         {body}
       </div>
     </Card>
