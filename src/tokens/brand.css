@@ -76,7 +76,7 @@
   --elev-modal: 0 16px 48px color-mix(in srgb, var(--foreground) 20%, transparent),
                 0 4px 12px color-mix(in srgb, var(--foreground) 10%, transparent);
 
-  --surface-0: hsl(36 14% 93.5%);
+  --surface-0: hsl(45 17% 91%);
   --surface-1: hsl(0 0% 100%);
   --surface-2: hsl(36 16% 96.8%);
   --surface-3: hsl(36 12% 90.2%);
