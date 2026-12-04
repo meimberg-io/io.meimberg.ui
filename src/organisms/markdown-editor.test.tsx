@@ -34,6 +34,16 @@ describe('MarkdownEditor', () => {
     expect(frame).not.toHaveAttribute('data-open')
   })
 
+  it('keeps the role and name of the writing area when the editor renders again', async () => {
+    const {rerender} = renderWithUi(<MarkdownEditor value='Hello' onChange={vi.fn()} aria-label='Description' />)
+    const area = await screen.findByRole('textbox', {name: 'Description'})
+    fireEvent.focus(area)
+    rerender(<MarkdownEditor value='Hello' onChange={vi.fn()} aria-label='Description' placeholder='Text' />)
+    expect(area).toHaveAttribute('role', 'textbox')
+    expect(area).toHaveAttribute('aria-label', 'Description')
+    expect(area).toHaveAttribute('aria-multiline', 'true')
+  })
+
   it('marks the frame invalid with the destructive border and focus ring', async () => {
     const {container} = renderWithUi(<MarkdownEditor value='Hello' onChange={vi.fn()} aria-label='Description' invalid />)
     expect(await screen.findByRole('textbox', {name: 'Description'})).toHaveAttribute('aria-invalid', 'true')

@@ -17,7 +17,7 @@ import { TaskItem } from '@tiptap/extension-task-item'
 import { Markdown, type MarkdownStorage } from 'tiptap-markdown'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { MarkdownSerializerState } from 'prosemirror-markdown'
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '../atoms/Button'
 import { Popover, PopoverAnchor, PopoverContent } from '../ui/popover'
 import { TextField } from '../atoms/TextField'
@@ -196,6 +196,19 @@ export function MarkdownEditor({
 }: Props) {
   const l = useLabels('markdownEditor', defaultLabels, labels)
   const [writing, setWriting] = useState(false)
+  // The writing area is a multi-line text box named by the field around it. `useEditor` puts its own options back on
+  // the editor whenever they differ from the editor's, which they do on every render: the attributes travel in these
+  // options, or a render drops them.
+  const editorProps = useMemo(() => {
+    const attributes: Record<string, string> = { class: AREA_CLASS, role: 'textbox', 'aria-multiline': 'true' }
+    if (id !== undefined) attributes.id = id
+    if (ariaLabel !== undefined) attributes['aria-label'] = ariaLabel
+    if (ariaLabelledBy !== undefined) attributes['aria-labelledby'] = ariaLabelledBy
+    if (ariaDescribedBy !== undefined) attributes['aria-describedby'] = ariaDescribedBy
+    if (invalid) attributes['aria-invalid'] = 'true'
+    if (minRows !== undefined) attributes.style = `min-height: ${minRows * ROW_HEIGHT_REM + AREA_PADDING_REM}rem`
+    return { attributes }
+  }, [id, ariaLabel, ariaLabelledBy, ariaDescribedBy, invalid, minRows])
   const editor = useEditor({
     immediatelyRender: false,
     editable: !disabled,
@@ -227,9 +240,7 @@ export function MarkdownEditor({
     onUpdate: ({ editor }) => {
       onChange(getMarkdown(editor))
     },
-    editorProps: {
-      attributes: { class: AREA_CLASS },
-    },
+    editorProps,
   })
 
   useEffect(() => {
@@ -242,19 +253,6 @@ export function MarkdownEditor({
   useEffect(() => {
     if (editor && !editor.isDestroyed && editor.isEditable === Boolean(disabled)) editor.setEditable(!disabled)
   }, [editor, disabled])
-
-  // The writing area is a multi-line text box named by the field around it.
-  useEffect(() => {
-    if (!editor || editor.isDestroyed) return
-    const named: Record<string, string> = { class: AREA_CLASS, role: 'textbox', 'aria-multiline': 'true' }
-    if (id !== undefined) named.id = id
-    if (ariaLabel !== undefined) named['aria-label'] = ariaLabel
-    if (ariaLabelledBy !== undefined) named['aria-labelledby'] = ariaLabelledBy
-    if (ariaDescribedBy !== undefined) named['aria-describedby'] = ariaDescribedBy
-    if (invalid) named['aria-invalid'] = 'true'
-    if (minRows !== undefined) named.style = `min-height: ${minRows * ROW_HEIGHT_REM + AREA_PADDING_REM}rem`
-    editor.setOptions({ editorProps: { ...editor.options.editorProps, attributes: named } })
-  }, [editor, id, ariaLabel, ariaLabelledBy, ariaDescribedBy, invalid, minRows])
 
   return (
     // The frame shows the focus ring of a field while the writing area holds the focus, not the toolbar.
