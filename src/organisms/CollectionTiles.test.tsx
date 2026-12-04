@@ -293,7 +293,7 @@ describe('CollectionTiles', () => {
       setup({renderTile: parts}, {page: {rowActions}})
       const head = tile('Check backup').querySelector<HTMLElement>('[data-slot="tile-head"]')!
       const at = (slot: string) => head.querySelector<HTMLElement>(`[data-slot="${slot}"]`)!.style
-      expect(head.style.gridTemplateColumns).toBe('2.5rem minmax(0, 1fr) auto')
+      expect(head.style.gridTemplateColumns).toBe('2.5rem minmax(0px, 1fr) auto')
       expect([at('tile-leading').gridRow, at('tile-meta').gridRow, at('actions').gridRow]).toEqual(['1', '1', '1'])
       expect(at('tile-title').gridRow).toBe('2')
       expect(at('tile-title').gridColumn).toBe('1 / -1')
@@ -303,7 +303,7 @@ describe('CollectionTiles', () => {
     it('carries the title in the first line of the head without leading and meta', () => {
       setup({renderTile: ticket => ({title: ticket.title})}, {page: {rowActions}})
       const head = tile('Check backup').querySelector<HTMLElement>('[data-slot="tile-head"]')!
-      expect(head.style.gridTemplateColumns).toBe('minmax(0, 1fr) auto')
+      expect(head.style.gridTemplateColumns).toBe('minmax(0px, 1fr) auto')
       expect(head.querySelector<HTMLElement>('[data-slot="tile-title"]')!.style.gridRow).toBe('1')
     })
 
