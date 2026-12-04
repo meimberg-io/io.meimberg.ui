@@ -104,7 +104,7 @@ export const TAG_OPTIONS: FieldOption[] = [
   {value: 'interface', label: 'Schnittstelle', tone: 'primary'},
 ]
 
-export const isOpen = (ticket: Ticket): boolean => OPEN_STATUSES.includes(ticket.status)
+export const isOpen = (ticket: Pick<Ticket, 'status'>): boolean => OPEN_STATUSES.includes(ticket.status)
 
 /** Minutes of planned effort that are not booked yet; never negative. */
 export const openEffort = (ticket: Ticket): number => Math.max(ticket.planned - ticket.booked, 0)
@@ -117,7 +117,7 @@ export const ticketValue = (ticket: Ticket): number | null =>
   ticket.billing === 'effort' || ticket.billing === 'fixed' ? (ticket.planned / 60) * ticket.rate : null
 
 /** Entries of the checklist that are still open. */
-export const openTodos = (ticket: Ticket): number => ticket.checklist - ticket.checklistDone
+export const openTodos = (ticket: Pick<Ticket, 'checklist' | 'checklistDone'>): number => ticket.checklist - ticket.checklistDone
 
 export const ticketFields = defineFields<Ticket>([
   // Beside the open preview only number, title, priority and deadline stay.

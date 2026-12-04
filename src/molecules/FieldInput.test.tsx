@@ -122,7 +122,7 @@ describe('FieldInput finds the input of every field type', () => {
     ['tags', () => screen.getByRole('combobox', {name: 'Tags'})],
     ['customer', () => screen.getByRole('combobox', {name: 'Customer'})],
     ['owner', () => screen.getByRole('combobox', {name: 'Owner'})],
-    ['billable', () => screen.getByRole('switch', {name: 'Billable'})],
+    ['billable', () => screen.getByRole('checkbox', {name: 'Billable'})],
     ['files', () => screen.getByRole('group', {name: 'Files'})],
   ]
 
@@ -244,11 +244,11 @@ describe('FieldInput commits when the user is done', () => {
     expect(onCommit).toHaveBeenCalledTimes(1)
   })
 
-  it('commits a switch on toggling', async () => {
+  it('commits a yes/no field on toggling', async () => {
     const onCommit = vi.fn()
     const onChange = vi.fn()
     const {user} = renderWithUi(<Controlled field={fieldOf('billable')} onCommit={onCommit} onChange={onChange} />)
-    await user.click(screen.getByRole('switch', {name: 'Billable'}))
+    await user.click(screen.getByRole('checkbox', {name: 'Billable'}))
     expect(onChange).toHaveBeenLastCalledWith(true)
     expect(onCommit).toHaveBeenCalledTimes(1)
   })
@@ -510,6 +510,57 @@ describe('FieldInput in a FormField', () => {
   })
 })
 
+describe('FieldInput in the field form', () => {
+  it('has no clear control inside any picker: `clear` stands beside the field', () => {
+    renderWithUi(
+      <>
+        <Controlled field={fieldOf('due')} initial="2026-05-19" actions={['clear']} />
+        <Controlled field={fieldOf('owner')} initial={PEOPLE[0]} actions={['clear']} />
+        <Controlled field={fieldOf('status')} initial="open" actions={['clear']} />
+        <Controlled field={fieldOf('period')} initial="2026-05" actions={['clear']} />
+        <Controlled field={fieldOf('span')} initial={{from: '2026-05-04', to: '2026-05-08'}} actions={['clear']} />
+      </>,
+    )
+    expect(screen.queryAllByRole('button', {name: 'Clear'})).toHaveLength(0)
+  })
+
+  it('edits a yes/no field with a check box, 16 px, whose hint stays clickable', async () => {
+    const onChange = vi.fn()
+    const {user} = renderWithUi(<Controlled field={fieldOf('billable')} placeholder="Charged to the customer" onChange={onChange} />)
+    const box = screen.getByRole('checkbox', {name: 'Billable'})
+    expect(screen.queryByRole('switch')).toBeNull()
+    expect(box).toHaveClass('size-4', 'rounded-[4.5px]', 'border-[1.5px]')
+    await user.click(screen.getByText('Charged to the customer'))
+    expect(onChange).toHaveBeenLastCalledWith(true)
+  })
+
+  it('shows a select with `input: scale` as a track of equal cells with a dot each, the chosen one in its level', async () => {
+    const priority = defineFields<Row>([
+      {
+        id: 'priority',
+        label: 'Priority',
+        type: 'select',
+        role: 'priority',
+        input: 'scale',
+        options: [1, 2, 3, 4, 5].map(level => ({value: String(level), label: String(level), pressure: level as 1 | 2 | 3 | 4 | 5})),
+      },
+    ])[0]!
+    const onChange = vi.fn()
+    const {user} = renderWithUi(<Controlled field={priority} initial="2" onChange={onChange} />)
+    const scale = screen.getByRole('radiogroup', {name: 'Priority'})
+    expect(scale).toHaveClass('h-field', 'bg-field', 'border-input')
+    const cells = within(scale).getAllByRole('radio')
+    expect(cells.map(cell => cell.textContent)).toEqual(['1', '2', '3', '4', '5'])
+    expect(scale.querySelectorAll('[data-slot="pressure-dot"]')).toHaveLength(5)
+    expect(cells[1]).toHaveAttribute('aria-checked', 'true')
+    expect(cells[1]).toHaveClass('tint-pressure-2', 'data-[on=true]:text-(--role-text)')
+    expect(scale.querySelector('[data-slot="thumb"]')).toHaveClass('tint-pressure-2', 'bg-card', 'ring-1', 'ring-chosen')
+    cells[1]!.focus()
+    await user.keyboard('{ArrowRight}')
+    expect(onChange).toHaveBeenLastCalledWith('3')
+  })
+})
+
 describe('FieldActions', () => {
   function Actions({
     field,
@@ -596,5 +647,74 @@ describe('FieldActions', () => {
     renderWithUi(<Actions field={fieldOf('due')} initial="2026-01-02" actions={['now', 'clear']} />, {messages: {recordField: recordFieldDe}})
     expect(screen.getByRole('button', {name: 'Heute'})).toBeInTheDocument()
     expect(screen.getByRole('button', {name: 'Leeren'})).toBeInTheDocument()
+  })
+
+  it('stands beside the field as ghost buttons of the height of a field, an icon each and a title', () => {
+    const {container} = renderWithUi(<Actions field={fieldOf('due')} initial={null} actions={['now', 'tomorrow', 'clear']} />)
+    const row = container.querySelector('[data-slot="field-actions"]')!
+    expect(row).toHaveClass('gap-0.5')
+    const buttons = Array.from(row.querySelectorAll<HTMLElement>(':scope > [data-slot="field-action"]'))
+    expect(buttons.map(button => button.getAttribute('aria-label'))).toEqual(['Today', 'Tomorrow', 'Clear'])
+    for (const button of buttons) {
+      expect(button).toHaveClass('h-field', 'w-7', 'hover:bg-field')
+      expect(button).toHaveAttribute('title', button.getAttribute('aria-label')!)
+      expect(button.querySelector('svg')).not.toBeNull()
+    }
+  })
+
+  it('sets tomorrow on a date', async () => {
+    const {user} = renderWithUi(<Actions field={fieldOf('due')} initial={null} actions={['tomorrow']} />)
+    await user.click(screen.getByRole('button', {name: 'Tomorrow'}))
+    expect(screen.getByTestId('value')).toHaveTextContent('"2026-05-20"')
+  })
+
+  it('names tomorrow in German: Morgen', () => {
+    renderWithUi(<Actions field={fieldOf('due')} initial={null} actions={['tomorrow']} />, {messages: de.messages})
+    expect(screen.getByRole('button', {name: 'Morgen'})).toBeInTheDocument()
+  })
+
+  it('sets the signed-in person with me, and offers it only while the providers know one', async () => {
+    const {user, unmount} = renderWithUi(<Actions field={fieldOf('owner')} initial={null} actions={['me', 'clear']} />, {providers: {currentPerson: PEOPLE[1]}})
+    await user.click(screen.getByRole('button', {name: 'Me'}))
+    expect(screen.getByTestId('value')).toHaveTextContent(JSON.stringify(PEOPLE[1]))
+    expect(screen.getByRole('button', {name: 'Me'})).toBeDisabled()
+    unmount()
+    renderWithUi(<Actions field={fieldOf('owner')} initial={null} actions={['me', 'clear']} />)
+    expect(screen.queryByRole('button', {name: 'Me'})).toBeNull()
+    expect(screen.getByRole('button', {name: 'Clear'})).toBeInTheDocument()
+  })
+
+  it('leaves out me on a field that is no person and names it Ich in German', () => {
+    const {unmount} = renderWithUi(<Actions field={fieldOf('due')} initial={null} actions={['me']} />, {providers: {currentPerson: PEOPLE[0]}})
+    expect(screen.queryByRole('button', {name: 'Me'})).toBeNull()
+    unmount()
+    renderWithUi(<Actions field={fieldOf('owner')} initial={null} actions={['me']} />, {providers: {currentPerson: PEOPLE[0]}, messages: de.messages})
+    expect(screen.getByRole('button', {name: 'Ich'})).toBeInTheDocument()
+  })
+
+  it('shows an action with `pressed` as a toggle that reads as pressed while it returns true', async () => {
+    function Toggle() {
+      const [all, setAll] = useState(false)
+      return <Actions field={fieldOf('customer')} initial={null} actions={[{id: 'all', label: 'Show all', pressed: () => all, run: () => setAll(shown => !shown)}]} />
+    }
+    const {user} = renderWithUi(<Toggle />)
+    const toggle = screen.getByRole('button', {name: 'Show all'})
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(toggle).toHaveTextContent('Show all')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(toggle).toHaveClass('aria-pressed:bg-field')
+  })
+
+  it('does not give a plain action `aria-pressed`', () => {
+    renderWithUi(<Actions field={fieldOf('title')} initial="" actions={[{id: 'generate', label: 'Generate', run: vi.fn()}]} />)
+    expect(screen.getByRole('button', {name: 'Generate'})).not.toHaveAttribute('aria-pressed')
+  })
+
+  it('keeps the third action beside the field and puts the fourth behind the menu button in the same row', () => {
+    const run = vi.fn()
+    const {container} = renderWithUi(<Actions field={fieldOf('due')} initial={null} actions={['now', 'tomorrow', {id: 'x', label: 'Extra', run}]} menuActions={['clear']} />)
+    const row = container.querySelector('[data-slot="field-actions"]')!
+    expect(Array.from(row.querySelectorAll(':scope > [data-slot="field-action"]')).map(button => button.getAttribute('aria-label') ?? button.textContent)).toEqual(['Today', 'Tomorrow', 'Extra', 'More actions'])
   })
 })

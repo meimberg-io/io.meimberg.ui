@@ -10,6 +10,7 @@
 //   or `aria-labelledby`.
 // - Inside a `<FormField>` the control takes the id of the field, so the label
 //   of the field names and toggles it.
+// - The default box is 16 px with a 1.5 px line in a muted warm grey; checked it fills with the foreground colour.
 // - `shape="round"` draws a circle, e.g. the done toggle of a task; `tone`
 //   colours border and fill, e.g. by the task's priority.
 // - `data-*`/`aria-*` and the ref go to the control (`button role="checkbox"`),
@@ -73,7 +74,7 @@ export interface CheckboxProps
   invalid?: boolean
   /** `square` (default) or `round`, e.g. the done toggle of a task. */
   shape?: CheckboxShape
-  /** Colours border and fill, e.g. by a priority. Without it the control has no tint, in the primary colour. */
+  /** Colours border and fill, e.g. by a priority. Without it the control has no tint. */
   tone?: Tone
 }
 
@@ -99,14 +100,14 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Ch
         aria-invalid={invalid || undefined}
         aria-describedby={describedByIds || undefined}
         className={cn(
-          'data-[state=indeterminate]:bg-primary data-[state=indeterminate]:[&_svg]:hidden',
+          'data-[state=indeterminate]:border-foreground data-[state=indeterminate]:bg-foreground data-[state=indeterminate]:[&_svg]:hidden',
           SHAPE_CLASS[shape],
           tone !== undefined && TONE_CLASS[tone],
           'aria-invalid:border-destructive',
         )}
         {...rest}
       />
-      {indeterminate && <Minus aria-hidden className={cn('pointer-events-none absolute inset-0 m-auto size-3', DASH_TONE[tone ?? 'primary'])} />}
+      {indeterminate && <Minus aria-hidden className={cn('pointer-events-none absolute inset-0 m-auto size-3', tone === undefined ? 'text-background' : DASH_TONE[tone])} />}
     </span>
   )
 

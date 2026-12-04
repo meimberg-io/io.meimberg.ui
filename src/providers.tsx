@@ -9,6 +9,8 @@
 //   • Language (UiI18nProvider): labels, number and date format.
 //   • Link (UiLinkProvider): the app's link component for navigation,
 //     breadcrumbs, the user menu, actions and rows.
+//   • Current person (UiCurrentPersonProvider): who uses the app, for the
+//     field action `me`.
 //
 // `UiProviders` bundles exactly these contexts, so an app mounts the package
 // with one wrapper. The app puts the <Toaster> inside UiProviders, else it
@@ -20,6 +22,8 @@ import {ThemeProvider} from 'next-themes'
 import {TooltipProvider} from './ui/tooltip'
 import {UiI18nProvider, type UiMessagesOverride} from './i18n/context'
 import {UiLinkProvider, type LinkComponent} from './hooks/link-context'
+import {UiCurrentPersonProvider} from './hooks/current-person-context'
+import type {FieldReference} from './lib/fields'
 import {ActionConfirmHostProvider} from './internal/action-confirm/ActionConfirmHostProvider'
 
 type ThemeConfig = {
@@ -47,6 +51,8 @@ export interface UiProvidersProps {
    * links and "open fully". A `linkComponent` on a single component wins. Default: a plain anchor.
    */
   linkComponent?: LinkComponent
+  /** The person who uses the app: what the field action `me` sets on a `person` field. Without it `me` is not offered. */
+  currentPerson?: FieldReference
 }
 
 const DEFAULT_THEME: ThemeConfig = {
@@ -69,12 +75,14 @@ export function UiProviders({
   timeZone,
   messages,
   linkComponent,
+  currentPerson,
 }: UiProvidersProps) {
-  const content = (
+  const tooltips = (
     <TooltipProvider delayDuration={tooltipDelayDuration}>
       <ActionConfirmHostProvider>{children}</ActionConfirmHostProvider>
     </TooltipProvider>
   )
+  const content = currentPerson === undefined ? tooltips : <UiCurrentPersonProvider currentPerson={currentPerson}>{tooltips}</UiCurrentPersonProvider>
   return (
     <ThemeProvider attribute="class" {...DEFAULT_THEME} {...theme}>
       <UiI18nProvider locale={locale} dateLocale={dateLocale} timeZone={timeZone} messages={messages}>

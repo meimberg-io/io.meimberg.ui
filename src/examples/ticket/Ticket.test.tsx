@@ -5,7 +5,7 @@ import {CURRENT_USER} from '../directory'
 import {expectDataOnly, expectNoOwnMechanics, tableRows} from '../test-support'
 import {TODAY_ISO} from '../today'
 import {tickets} from '../ticketliste/data'
-import {STATUS_OPTIONS, openTodos} from '../ticketliste/fields'
+import {STATUS_OPTIONS, isOpen, openTodos} from '../ticketliste/fields'
 import {ticketRecords} from './data'
 import {CLOSED_RELEASE, ticketRecordFields} from './fields'
 import {myOpenTicketIds} from './server'
@@ -130,12 +130,60 @@ describe('Ticket', () => {
     // The title is edited in place in the header.
     expect(within(heading()).getByRole('button')).toHaveTextContent(recordOf(inWork).title)
     expect(within(section('Basisdaten')).getByRole('textbox', {name: 'Kundenreferenz'})).toBeInTheDocument()
-    // The deadline clears inside its field, while it holds a value, not with a button beside it.
+    // The deadline offers today, tomorrow and clear beside its field, never inside it.
     const planning = section('Planung')
-    expect(within(planning).queryAllByRole('button', {name: 'Leeren'})).toHaveLength(recordOf(inWork).deadline === null ? 0 : 1)
-    expect(planning.querySelector('[data-slot="field-actions"] [aria-label="Leeren"]')).toBeNull()
+    const deadline = planning.querySelector<HTMLElement>('[data-slot="field-actions"]')!
+    expect(Array.from(deadline.querySelectorAll(':scope > [data-slot="field-action"]')).map(button => button.getAttribute('aria-label'))).toEqual(['Heute', 'Morgen', 'Leeren'])
+    expect(within(planning).queryAllByRole('button', {name: 'Eine Woche später'})).toHaveLength(0)
     // Booked and open read only; the planned effort is edited.
     expect(within(planning).getByRole('textbox', {name: 'Aufwand geplant'})).toBeInTheDocument()
+  })
+
+  it('sets the priority on a scale of five cells, each with the dot of its level, and checks the one in force', async () => {
+    const user = renderTicket(inWork)
+    const scale = within(section('Bearbeitung')).getByRole('radiogroup', {name: 'Priorität'})
+    const cells = within(scale).getAllByRole('radio')
+    expect(cells.map(cell => cell.textContent)).toEqual(['1', '2', '3', '4', '5'])
+    expect(scale.querySelectorAll('[data-slot="pressure-dot"]')).toHaveLength(5)
+    expect(within(scale).getByRole('radio', {name: recordOf(inWork).priority})).toBeChecked()
+    await user.click(cells[2]!)
+    expect(within(scale).getByRole('radio', {name: '3'})).toBeChecked()
+  })
+
+  it('edits the internal flag as a check box whose hint stays clickable', async () => {
+    const user = renderTicket(inWork)
+    const base = within(section('Basisdaten'))
+    const box = base.getByRole('checkbox', {name: /Nur das Team sieht das Ticket/})
+    const was = recordOf(inWork).internal
+    expect(box).toHaveAttribute('aria-checked', String(was))
+    await user.click(base.getByText('Nur das Team sieht das Ticket'))
+    expect(box).toHaveAttribute('aria-checked', String(!was))
+  })
+
+  it('lists the open tickets for "Abhängig von" until the toggle "Alle zeigen" is pressed', async () => {
+    const user = renderTicket(inWork)
+    const closed = tickets.find(ticket => !isOpen(ticket))!
+    const work = within(section('Bearbeitung'))
+    const toggle = work.getByRole('button', {name: 'Alle zeigen'})
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await user.click(work.getByRole('combobox', {name: 'Abhängig von'}))
+    await user.keyboard(closed.id)
+    await waitFor(() => expect(screen.queryByRole('option', {name: new RegExp(closed.id)})).toBeNull())
+    await user.keyboard('{Escape}')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await user.click(work.getByRole('combobox', {name: 'Abhängig von'}))
+    await user.keyboard(closed.id)
+    expect(await screen.findByRole('option', {name: new RegExp(closed.id)})).toBeInTheDocument()
+  })
+
+  it('assigns the signed-in user in the status step with "Ich" and offers the creator beside it', async () => {
+    const user = renderTicket(inWork)
+    const step = section('Statuswechsel')
+    const actions = step.querySelector<HTMLElement>('[data-slot="field-actions"]')!
+    expect(Array.from(actions.querySelectorAll(':scope > [data-slot="field-action"]')).map(button => button.getAttribute('aria-label'))).toEqual(['Ich', `Zurück an ${recordOf(inWork).creator.label}`, 'Weitere Aktionen'])
+    await user.click(within(actions).getByRole('button', {name: 'Ich'}))
+    expect(within(step).getByRole('combobox', {name: 'Zuweisen an'})).toHaveTextContent(CURRENT_USER.label)
   })
 
   it('shows another ticket behind the dot of its status, in the input and in its list of options', async () => {
@@ -340,7 +388,8 @@ describe('Ticket', () => {
   })
 
   it('holds no form or list mechanics of its own', () => {
-    // `currentId` stands for the address, `ticket` for what the server answered with.
-    expectNoOwnMechanics('src/examples/ticket', 'Ticket.tsx', ['currentId', 'ticket'])
+    // `currentId` stands for the address, `ticket` for what the server answered with, `showAllDependencies` for the
+    // app's own state behind the toggle "Alle zeigen".
+    expectNoOwnMechanics('src/examples/ticket', 'Ticket.tsx', ['currentId', 'ticket', 'showAllDependencies'])
   })
 })

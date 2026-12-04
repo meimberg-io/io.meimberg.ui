@@ -148,4 +148,27 @@ describe('SegmentedControl', () => {
     render(<SegmentedControl value="a" options={OPTIONS} onChange={() => {}} className="w-64" />)
     expect(screen.getByRole('radiogroup').className).toContain('w-64')
   })
+
+  it('look="field" draws the track as a field: field surface, hairline, the height of a field', () => {
+    render(<SegmentedControl value="a" options={OPTIONS} onChange={() => {}} look="field" aria-label="Kind" />)
+    const track = screen.getByRole('radiogroup')
+    expect(track).toHaveClass('h-field', 'bg-field', 'border', 'border-input', 'rounded-control')
+    expect(track).not.toHaveClass('bg-surface-2', 'rounded-full')
+  })
+
+  it('leads an option with the dot of its level and rings the chosen one in that colour', async () => {
+    const user = userEvent.setup()
+    const options: ReadonlyArray<SegmentedControlOption<V>> = [
+      {value: 'a', label: '1', pressure: 1},
+      {value: 'b', label: '2', pressure: 5},
+    ]
+    const {rerender} = render(<SegmentedControl value="a" options={options} onChange={() => {}} aria-label="Priority" />)
+    expect(screen.getByRole('radio', {name: '1'}).querySelector('[data-slot="pressure-dot"]')).toHaveClass('size-[7px]', 'bg-pressure-1')
+    expect(screen.getByRole('radio', {name: '2'}).querySelector('[data-slot="pressure-dot"]')).toHaveClass('bg-pressure-5')
+    expect(document.querySelector('[data-slot="thumb"]')).toHaveClass('tint-pressure-1', 'ring-1')
+    rerender(<SegmentedControl value="b" options={options} onChange={() => {}} aria-label="Priority" />)
+    expect(document.querySelector('[data-slot="thumb"]')).toHaveClass('tint-pressure-5')
+    await user.tab()
+    expect(screen.getByRole('radio', {name: '2'})).toHaveFocus()
+  })
 })

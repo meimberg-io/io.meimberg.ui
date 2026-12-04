@@ -38,7 +38,7 @@ export const Sizes: Story = {
   ),
 }
 
-/** The eight tints. None is red or amber: those mean pressure. */
+/** The eight tints. None is red, orange or yellow: those mean pressure. */
 export const Tints: Story = {
   render: () => (
     <div className="flex flex-wrap gap-3">

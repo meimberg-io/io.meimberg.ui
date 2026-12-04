@@ -192,7 +192,7 @@ describe('@meimberg/ui', () => {
     for (const name of ['ContextTile', 'EventMarker', 'PriorityCheck', 'DueLabel', 'fieldRoleOf', 'dueStatusOf', 'dueDaysOf', 'PRESSURES', 'CONTEXT_TINTS']) {
       expect(ui, name).toHaveProperty(name)
     }
-    expectTypeOf<ui.Pressure>().toEqualTypeOf<1 | 2 | 3 | 4>()
+    expectTypeOf<ui.Pressure>().toEqualTypeOf<1 | 2 | 3 | 4 | 5>()
     expectTypeOf<ui.ContextTint>().toEqualTypeOf<'teal' | 'sky' | 'indigo' | 'violet' | 'plum' | 'green' | 'slate' | 'olive' | 'sand'>()
     expectTypeOf<ui.FieldRole>().toEqualTypeOf<'priority' | 'due' | 'context' | 'done'>()
     expectTypeOf<NonNullable<ui.CollectionDefaults['quickFilterGroups']>[number]>().toEqualTypeOf<ui.QuickFilterGroup>()

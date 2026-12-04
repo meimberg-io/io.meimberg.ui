@@ -33,6 +33,19 @@ export const Default: Story = {
   render: () => <Demo options={KINDS} initial="client" />,
 }
 
+/** The track of a field input: the field surface with a hairline; options with `pressure` lead with their level's dot. */
+export const FieldLook: Story = {
+  render: function Render() {
+    const [value, setValue] = useState('2')
+    const options = [1, 2, 3, 4, 5].map(level => ({value: String(level), label: String(level), pressure: level as 1 | 2 | 3 | 4 | 5}))
+    return (
+      <div className="w-96">
+        <SegmentedControl value={value} options={options} onChange={setValue} look="field" aria-label="Priority" />
+      </div>
+    )
+  },
+}
+
 export const ExtraSmall: Story = {
   render: () => (
     <Demo

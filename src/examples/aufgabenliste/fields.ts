@@ -71,8 +71,8 @@ const optionOf = ({value, label, icon}: FieldOption): FieldOption => ({value, la
 export const PRIORITY_OPTIONS: FieldOption[] = [
   {value: 'p1', label: 'Dringend', pressure: 1},
   {value: 'p2', label: 'Hoch', pressure: 2},
-  {value: 'p3', label: 'Normal', pressure: 3},
-  {value: 'p4', label: 'Niedrig', pressure: 4},
+  {value: 'p3', label: 'Normal', pressure: 4},
+  {value: 'p4', label: 'Niedrig', pressure: 5},
 ]
 
 /** The vocabularies of the tags, in their order: every list of tags stands under their heads. */

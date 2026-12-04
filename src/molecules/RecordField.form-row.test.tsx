@@ -65,7 +65,7 @@ describe('fields side by side in a form row', () => {
     expect(mission).not.toHaveAttribute('data-framed')
   })
 
-  it('clears a select and a date inside their fields, not with a button beside them', async () => {
+  it('clears a select and a date with a button beside their fields, not inside them', async () => {
     const user = userEvent.setup()
     renderWithUi(
       <Harness
@@ -77,12 +77,13 @@ describe('fields side by side in a form row', () => {
       />,
       {messages: de.messages},
     )
-    expect(document.querySelector('[data-slot="field-actions"]')).toBeNull()
-    const goal = screen.getByRole('combobox', {name: 'Goal'}).closest<HTMLElement>('[data-slot="select-frame"]')!
-    await user.click(within(goal).getByRole('button', {name: 'Leeren'}))
+    const goal = screen.getByRole('combobox', {name: 'Goal'})
+    expect(goal.closest('[data-slot="field-input"]')!.querySelector('button[aria-label="Leeren"]')).toBeNull()
+    const [goalActions, dueActions] = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="field-actions"]'))
+    await user.click(within(goalActions!).getByRole('button', {name: 'Leeren'}))
     expect(values().goal).toBeNull()
-    expect(within(goal).queryByRole('button', {name: 'Leeren'})).toBeNull()
-    await user.click(screen.getByRole('button', {name: 'Leeren'}))
+    expect(within(goalActions!).getByRole('button', {name: 'Leeren'})).toBeDisabled()
+    await user.click(within(dueActions!).getByRole('button', {name: 'Leeren'}))
     expect(values().due).toBeNull()
   })
 

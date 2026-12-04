@@ -7,26 +7,28 @@
 // `onCommit` says the user is done, at the moment that fits the input: a text
 // or number on Enter and when the focus leaves the field, a picker on choosing,
 // a multi select and tags when the focus leaves the field with its list, a
-// switch on toggling, files after each upload and removal, formatted text when
+// yes/no check box on toggling, files after each upload and removal, formatted text when
 // the focus leaves the editor. A text of several lines commits on Cmd+Enter
 // or Ctrl+Enter and on leaving, Enter breaks the line. A slider commits when
 // the pointer lets go of the thumb, a rating on a click; both commit on Enter
 // and on leaving after the arrow keys. In the form `chip` every field is a chip
 // of the family of a record's head row (`internal/field-chip`): a select opens
 // a menu with a check at the chosen option, a date, month or range its picker,
-// a person, reference or searchable select its combobox, a switch toggles, the
+// a person, reference or searchable select its combobox, a yes/no field toggles, the
 // values of a field with several stand as chips beside the one that adds, and
 // every other field, an app's `editor` included, opens a popover with its
 // input; closing it commits, Escape restores the value it opened with. The chip
 // form also places the field's actions: `clear` as the picker's own clear
 // control or in the menu of a select, the others in the footer of the chip's
 // popover, or beside the chip where it has no footer (a select's menu, a
-// switch). In the field form `clear` is the input's own clear control where it
-// has one (`hasOwnClear`). A clear control carries the label of the action
-// `clear`. A rating reads as its dots in the chip.
+// yes/no field). The field form has no actions of its own: they stand beside the
+// input, placed by the caller with `FieldActions`, as `RecordField` does. A month
+// and a date range, whose inputs clear themselves, drop that control inside their
+// border once `clear` is among the actions. A rating reads as its dots in the chip.
 //
 // A select with more than seven options, or with `loadOptionsFor`, is a
-// searchable combobox; `input: 'segmented'` shows its options as segments.
+// searchable combobox; `input: 'segmented'` shows its options as segments and `input: 'scale'` those of a
+// priority as a track of cells, each with the dot of its level.
 // An option's `icon` leads in the list, the input and the chip, its
 // `description` stands under it in the list. `trailing` stands inside a free
 // input at its end, beside every other input.
@@ -34,7 +36,6 @@
 import {lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode} from 'react'
 import {Avatar} from '../atoms/Avatar'
 import {BadgeDot} from '../particles/BadgeDot'
-import {Button} from '../atoms/Button'
 import {Checkbox} from '../atoms/Checkbox'
 import {Tag, TagAddButton} from '../atoms/Tag'
 import {useInTagsArea} from '../internal/tags-area'
@@ -60,7 +61,6 @@ import {NumberField} from '../atoms/NumberField'
 import {PercentField} from '../atoms/PercentField'
 import {SegmentedControl} from '../atoms/SegmentedControl'
 import {Select} from '../atoms/Select'
-import {Switch} from '../atoms/Switch'
 import {TagInput} from './TagInput'
 import {TextField} from '../atoms/TextField'
 import {TimeField} from '../atoms/TimeField'
@@ -119,8 +119,9 @@ import {
 } from '../ui/dropdown-menu'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Skeleton} from '../ui/skeleton'
-import {AddIcon, CalendarCheck, CalendarDays, Check, Clock, CloseIcon, Eye, EyeOff, RotateCcw} from '../particles/icons'
-import {ActionMenu} from '../atoms/ActionMenu'
+import {AddIcon, CalendarDays, Check, Clock, CloseIcon, Eye, EyeOff, MoreHorizontal, RotateCcw, Sun, Sunrise, UserCheck} from '../particles/icons'
+import {ActionMenuItems} from '../atoms/ActionMenu'
+import {useCurrentPerson} from '../hooks/current-person-context'
 import {useFormFieldId, useFormFieldLabelId} from '../hooks/form-field-context'
 
 export type {FieldActionsLabels, FieldActionsProps, FieldInputLabels, FieldInputProps} from '../lib/record-components'
@@ -131,7 +132,7 @@ const RichTextField = lazy(() => import('../organisms/RichTextField').then(modul
 
 /**
  * - `enter`: free text; Enter and leaving the field commit.
- * - `choice`: choosing commits (a picker, a switch, a finished range, an upload).
+ * - `choice`: choosing commits (a picker, a check box, a finished range, an upload).
  * - `leave`: several changes in a row; leaving the field commits.
  * - `self`: the input commits on its own (formatted text).
  *
@@ -163,18 +164,6 @@ function commitMomentOf<Row>(field: FieldDefinition<Row>): CommitMoment {
 }
 
 export {multiSelectInputOf}
-
-/** Types whose input has a clear control of its own: the action `clear` turns it on, inside the input. */
-const OWN_CLEAR = new Set<FieldType>(['date', 'datetime', 'month', 'dateRange', 'select', 'reference', 'person'])
-
-/**
- * Whether the input of the field form has a clear control of its own, which the action `clear` turns on: a date, a
- * date with time, a month, a date range, a select that is no segments, a person and a reference. Such a field clears
- * inside its input, not with a button beside it.
- */
-export function hasOwnClear<Row>(field: FieldDefinition<Row>): boolean {
-  return OWN_CLEAR.has(field.type) && !(field.type === 'select' && field.input === 'segmented')
-}
 
 /** `options`, then each of `extra` they do not hold. */
 function withMissing(options: readonly FieldOption[], extra: readonly FieldOption[]): FieldOption[] {
@@ -279,7 +268,7 @@ function OptionContent<Row>({option, field, sub = true}: {option: FieldOption; f
 
 /** Whether a select is entered in a searchable combobox: its options load, or there are more than `MANY_OPTIONS`. */
 function searchesOptions<Row>(field: FieldDefinition<Row>, options: readonly FieldOption[]): boolean {
-  return field.type === 'select' && (field.loadOptionsFor !== undefined || options.length > MANY_OPTIONS) && field.input !== 'segmented'
+  return field.type === 'select' && (field.loadOptionsFor !== undefined || options.length > MANY_OPTIONS) && field.input !== 'segmented' && field.input !== 'scale'
 }
 
 /**
@@ -329,6 +318,8 @@ const defaultInputLabels: FieldInputLabels = {
   today: 'Today',
   thisMonth: 'This month',
   now: 'Now',
+  tomorrow: 'Tomorrow',
+  me: 'Me',
   moreActions: 'More actions',
 }
 
@@ -337,7 +328,7 @@ const defaultInputLabels: FieldInputLabels = {
 // The control a field's `focus()` reaches: an input first, so tags and files skip their chips' and rows' buttons.
 const CONTROLS = [
   'input:not([type="file"]):not([type="hidden"]), textarea, [contenteditable="true"], [role="slider"], [role="radio"][tabindex="0"]',
-  '[role="combobox"], [role="switch"], [data-slot="field-chip"]',
+  '[role="combobox"], [role="checkbox"], [data-slot="field-chip"]',
   'button:not([disabled]), a[href], [tabindex="0"]',
 ]
 
@@ -566,9 +557,8 @@ function FieldControl<Row>(props: ControlProps<Row>) {
     change(next)
     commit()
   }
-  // The action `clear` turns on the input's own clear control, which stands inside it.
-  const ownClear = hasOwnClear(field) && [...props.edge.actions, ...props.edge.menuActions].includes('clear')
-  const clearValue = ownClear ? () => choose(emptyFieldValue(field)) : undefined
+  // A month and a date range clear themselves inside their border, unless the caller places `clear` beside them.
+  const clearBeside = [...props.edge.actions, ...props.edge.menuActions].includes('clear')
 
   if (isStepInput(field)) {
     return (
@@ -661,7 +651,6 @@ function FieldControl<Row>(props: ControlProps<Row>) {
           size={pickerSize(size)}
           value={asString(value)}
           referenceDate={today}
-          allowClear={ownClear}
           placeholder={placeholder}
           disabled={disabled}
           aria-invalid={invalid || undefined}
@@ -670,7 +659,7 @@ function FieldControl<Row>(props: ControlProps<Row>) {
         />
       )
     case 'month':
-      return <MonthPicker {...a11y} size={pickerSize(size)} value={asString(value)} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} labels={{clear: l.clear}} onChange={choose} />
+      return <MonthPicker {...a11y} size={pickerSize(size)} value={asString(value)} referenceDate={today} placeholder={placeholder} disabled={disabled} aria-invalid={invalid || undefined} labels={{clear: l.clear}} clearable={!clearBeside} onChange={choose} />
     case 'datetime':
       return (
         <DateTimePicker
@@ -679,7 +668,6 @@ function FieldControl<Row>(props: ControlProps<Row>) {
           value={asString(value)}
           timeZone={field.timeZone}
           referenceDate={today}
-          allowClear={ownClear}
           placeholder={placeholder}
           disabled={disabled}
           aria-invalid={invalid || undefined}
@@ -697,6 +685,7 @@ function FieldControl<Row>(props: ControlProps<Row>) {
           placeholder={placeholder}
           disabled={disabled}
           aria-invalid={invalid || undefined}
+          clearable={!clearBeside}
           labels={{clear: l.clear}}
           onChange={range => {
             change(range)
@@ -706,7 +695,8 @@ function FieldControl<Row>(props: ControlProps<Row>) {
       )
     case 'select': {
       const options = fieldOptionsFor(field, context)
-      if (field.input === 'segmented') {
+      if (field.input === 'segmented' || field.input === 'scale') {
+        const scale = field.input === 'scale'
         return (
           <SegmentedControl
             id={id}
@@ -715,15 +705,21 @@ function FieldControl<Row>(props: ControlProps<Row>) {
             aria-describedby={ariaDescribedBy}
             aria-invalid={invalid || undefined}
             size={size === 'xs' || size === 'sm' ? 'xs' : 'lg'}
+            look="field"
             value={asString(value)}
-            options={options.map(option => ({value: option.value, label: option.label, icon: option.icon}))}
+            options={options.map(option => ({
+              value: option.value,
+              label: option.label,
+              icon: scale ? undefined : option.icon,
+              pressure: scale ? priorityPressureOf(field, option) : undefined,
+            }))}
             disabled={disabled}
             onChange={choose}
           />
         )
       }
       if (searchesOptions(field, options)) {
-        return <OptionCombobox {...props} options={options} loadOptions={loadOptions} className={inputHeight(size)} onChoose={choose} onClear={clearValue} clearLabel={l.clear} />
+        return <OptionCombobox {...props} options={options} loadOptions={loadOptions} className={inputHeight(size)} onChoose={choose} />
       }
       return (
         <Select
@@ -734,8 +730,6 @@ function FieldControl<Row>(props: ControlProps<Row>) {
           placeholder={placeholder ?? l.choose}
           disabled={disabled}
           aria-invalid={invalid || undefined}
-          onClear={clearValue}
-          clearButtonLabel={l.clear}
           onChange={next => choose(next === '' ? emptyFieldValue(field) : next)}
         />
       )
@@ -769,17 +763,10 @@ function FieldControl<Row>(props: ControlProps<Row>) {
       )
     case 'reference':
     case 'person':
-      return <ReferenceInput {...props} className={inputHeight(size)} onChoose={choose} onClear={clearValue} clearLabel={l.clear} />
+      return <ReferenceInput {...props} className={inputHeight(size)} onChoose={choose} />
     case 'boolean':
       return (
-        <Switch
-          {...a11y}
-          size={size === 'xs' || size === 'sm' ? 'sm' : 'md'}
-          checked={value === true}
-          disabled={disabled}
-          invalid={invalid}
-          onChange={choose}
-        />
+        <Checkbox {...a11y} checked={value === true} label={placeholder} disabled={disabled} invalid={invalid} onChange={choose} />
       )
     case 'richText':
       return (
@@ -1157,12 +1144,11 @@ function splitChipActions<Row>(props: ControlProps<Row>) {
   return {clear, others}
 }
 
-/** The actions of a chip as `FieldActions`: two at the edge, the rest in its menu. */
+/** The actions of a chip as `FieldActions`: three at the edge, the rest in its menu. */
 function ChipActions<Row>({props, entries, onDone}: {props: ControlProps<Row>; entries: readonly FieldActionEntry[]; onDone?: () => void}) {
   const {field, value, change, commit, disabled, today, labels, edge} = props
   if (entries.length === 0) return null
-  const [first, second] = entries
-  const edgeEntries: FieldEdgeActions = first === undefined ? [] : second === undefined ? [first] : [first, second]
+  const edgeEntries = entries.slice(0, MAX_FIELD_EDGE_ACTIONS) as unknown as FieldEdgeActions
   return (
     <FieldActions
       field={field}
@@ -1176,6 +1162,7 @@ function ChipActions<Row>({props, entries, onDone}: {props: ControlProps<Row>; e
       }}
       actions={edgeEntries}
       menuActions={entries.slice(MAX_FIELD_EDGE_ACTIONS)}
+      size="sm"
       disabled={disabled}
       now={fieldActionNow(field, today)}
       labels={labels}
@@ -1742,13 +1729,15 @@ export function FieldValueChips<Row>({field, value, display, placeholder, title,
   )
 }
 
-// --- Actions at the edge (R-19) ----------------------------------------------------
+// --- Actions beside the field (R-19) ----------------------------------------------
 
 const defaultActionLabels: FieldActionsLabels = {
   clear: 'Clear',
   today: 'Today',
   thisMonth: 'This month',
   now: 'Now',
+  tomorrow: 'Tomorrow',
+  me: 'Me',
   moreActions: 'More actions',
 }
 
@@ -1760,31 +1749,59 @@ interface ResolvedFieldAction {
   disabled: boolean
   reason?: string
   hidden: boolean
+  pressed?: boolean
   run: () => void
 }
 
 function presetLabel<Row>(preset: FieldActionPreset, field: FieldDefinition<Row>, labels: FieldActionsLabels): string {
-  if (preset === 'clear') return labels.clear
-  if (field.type === 'date') return labels.today
-  if (field.type === 'month') return labels.thisMonth
-  return labels.now
+  switch (preset) {
+    case 'clear':
+      return labels.clear
+    case 'tomorrow':
+      return labels.tomorrow
+    case 'me':
+      return labels.me
+    case 'now':
+      if (field.type === 'date') return labels.today
+      return field.type === 'month' ? labels.thisMonth : labels.now
+  }
 }
 
 function presetIcon<Row>(preset: FieldActionPreset, field: FieldDefinition<Row>): IconComponent {
-  if (preset === 'clear') return CloseIcon
-  if (field.type === 'time' || field.type === 'datetime') return Clock
-  return field.type === 'month' ? CalendarDays : CalendarCheck
+  switch (preset) {
+    case 'clear':
+      return CloseIcon
+    case 'tomorrow':
+      return Sunrise
+    case 'me':
+      return UserCheck
+    case 'now':
+      if (field.type === 'time' || field.type === 'datetime') return Clock
+      return field.type === 'month' ? CalendarDays : Sun
+  }
 }
 
-/**
- * The actions at a field's right edge (R-19): up to two buttons, the rest in a menu. `clear` empties the field,
- * `now` sets today, this month or the current time; an app's action receives the field's name and values and a
- * `setValue` that changes and commits the field.
- */
-/** Container queries on the nearest `@container`: below 16rem the edge actions collapse into the field's menu. */
+/** A button beside a field: ghost, the height of the field (or of `size`), 28 px wide while it holds only an icon. */
+const EDGE_BUTTON = cn(
+  'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-control text-muted-foreground outline-none transition-colors',
+  'hover:bg-field hover:text-foreground aria-pressed:bg-field aria-pressed:text-foreground',
+  'focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
+  'pointer-coarse:min-h-tap [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+)
+const EDGE_ICON_WIDTH = 'w-7 pointer-coarse:min-w-tap'
+const EDGE_TEXT_WIDTH = 'px-2 body-sm font-medium whitespace-nowrap'
+
+/** Container queries on the nearest `@container`: below 16rem the buttons beside the field collapse into one menu. */
 const FIELD_ACTIONS_WIDE = '@max-[16rem]:hidden'
 const FIELD_ACTIONS_NARROW = 'hidden @max-[16rem]:contents'
 
+/**
+ * The actions beside a field (R-19), never inside its border: up to three ghost buttons of the field's height, the
+ * rest behind a "…" button in the same row. `clear` empties the field, `now` sets today, this month or the current
+ * time, `tomorrow` the next day, `me` the current person (`UiProviders currentPerson`; not shown without one). An
+ * app's action receives the field's name and values and a `setValue` that changes and commits the field; with
+ * `pressed` it is a toggle and reads as pressed while that returns `true`.
+ */
 export function FieldActions<Row>({
   field,
   name,
@@ -1796,13 +1813,15 @@ export function FieldActions<Row>({
   menuActions = [],
   disabled = false,
   now = () => new Date(),
-  size = 'sm',
+  size,
   className,
   labels,
 }: FieldActionsProps<Row>) {
   const l = useLabels('recordField', defaultActionLabels, labels)
+  const currentPerson = useCurrentPerson()
   const fieldName = name ?? field.id
   const formValues = useMemo(() => values ?? {[fieldName]: value}, [values, fieldName, value])
+  const height = size === undefined ? 'h-field' : CONTROL_SIZE[size].height
 
   const setValue = (next: unknown) => {
     onChange(next)
@@ -1812,6 +1831,17 @@ export function FieldActions<Row>({
   const resolve = (entry: FieldActionEntry): ResolvedFieldAction | null => {
     if (typeof entry === 'string') {
       if (!isFieldActionPresetAvailable(entry, field)) return null
+      if (entry === 'me') {
+        if (currentPerson === null) return null
+        return {
+          id: entry,
+          label: presetLabel(entry, field, l),
+          icon: presetIcon(entry, field),
+          disabled: disabled || getFieldReference(value)?.id === currentPerson.id,
+          hidden: false,
+          run: () => setValue(currentPerson),
+        }
+      }
       const empty = entry === 'clear' && isMissingFieldValue(value)
       return {
         id: entry,
@@ -1831,6 +1861,7 @@ export function FieldActions<Row>({
       disabled: disabled || Boolean(entry.disabled),
       reason: typeof entry.disabled === 'string' ? entry.disabled : undefined,
       hidden: entry.hidden === true,
+      pressed: entry.pressed === undefined ? undefined : entry.pressed(context),
       run: () => void entry.run(context),
     }
   }
@@ -1845,6 +1876,7 @@ export function FieldActions<Row>({
     icon: entry.icon,
     tone: entry.tone,
     disabled: entry.reason ?? entry.disabled,
+    pressed: entry.pressed,
     run: entry.run,
   })
   const menu: Action[] = menuActions
@@ -1854,38 +1886,43 @@ export function FieldActions<Row>({
 
   if (edge.length === 0 && menu.length === 0) return null
 
-  // Inside a container narrower than 16rem, e.g. a field of `RecordField`, the edge buttons give way to one menu
-  // that holds them and the menu actions.
+  // Inside a container narrower than 16rem, e.g. a field of `RecordField`, the buttons give way to one menu that
+  // holds them and the menu actions.
   const collapsible = edge.length > 0
+  const more = (items: readonly Action[], hiddenClass?: string) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" data-slot="field-action" aria-label={l.moreActions} title={l.moreActions} disabled={disabled} className={cn(EDGE_BUTTON, EDGE_ICON_WIDTH, height, hiddenClass)}>
+          <MoreHorizontal />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <ActionMenuItems actions={items} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
   return (
     <div data-slot="field-actions" className={cn('flex shrink-0 items-center gap-0.5', className)}>
       {edge.map(entry => {
         const title = entry.reason ? `${entry.label} – ${entry.reason}` : entry.label
-        return entry.icon ? (
-          <IconButton
+        return (
+          <button
             key={entry.id}
-            size={size}
-            tone={entry.tone === 'destructive' ? 'destructive' : 'neutral'}
-            aria-label={entry.label}
+            type="button"
+            data-slot="field-action"
             title={title}
+            aria-label={entry.icon ? entry.label : undefined}
+            aria-pressed={entry.pressed}
             disabled={entry.disabled}
-            className={FIELD_ACTIONS_WIDE}
+            className={cn(EDGE_BUTTON, height, entry.icon ? EDGE_ICON_WIDTH : EDGE_TEXT_WIDTH, entry.tone === 'destructive' && 'hover:text-destructive-text', FIELD_ACTIONS_WIDE)}
             onClick={entry.run}
           >
-            <entry.icon />
-          </IconButton>
-        ) : (
-          <Button key={entry.id} type="button" variant="ghost" size={size} title={title} disabled={entry.disabled} className={FIELD_ACTIONS_WIDE} onClick={entry.run}>
-            {entry.label}
-          </Button>
+            {entry.icon ? <entry.icon aria-hidden /> : entry.label}
+          </button>
         )
       })}
-      {menu.length > 0 && <ActionMenu actions={menu} size={size} label={l.moreActions} className={collapsible ? FIELD_ACTIONS_WIDE : undefined} />}
-      {collapsible && (
-        <span data-slot="field-actions-collapsed" className={FIELD_ACTIONS_NARROW}>
-          <ActionMenu actions={[...edge.map(asAction), ...menu]} size={size} label={l.moreActions} />
-        </span>
-      )}
+      {menu.length > 0 && more(menu, collapsible ? FIELD_ACTIONS_WIDE : undefined)}
+      {collapsible && <span data-slot="field-actions-collapsed" className={FIELD_ACTIONS_NARROW}>{more([...edge.map(asAction), ...menu])}</span>}
     </div>
   )
 }

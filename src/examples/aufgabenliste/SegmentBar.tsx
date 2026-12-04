@@ -6,8 +6,8 @@
 
 import {Text, cn, type Pressure} from '../../index'
 
-const FILL: Record<Pressure, string> = {1: 'bg-pressure-1', 2: 'bg-pressure-2', 3: 'bg-pressure-3', 4: 'bg-pressure-4'}
-const TEXT: Record<Pressure, string> = {1: 'text-pressure-1-text', 2: 'text-pressure-2-text', 3: 'text-pressure-3-text', 4: 'text-pressure-4-text'}
+const FILL: Record<Pressure, string> = {1: 'bg-pressure-1', 2: 'bg-pressure-2', 3: 'bg-pressure-3', 4: 'bg-pressure-4', 5: 'bg-pressure-5'}
+const TEXT: Record<Pressure, string> = {1: 'text-pressure-1-text', 2: 'text-pressure-2-text', 3: 'text-pressure-3-text', 4: 'text-pressure-4-text', 5: 'text-pressure-5-text'}
 
 export interface Segment {
   label: string

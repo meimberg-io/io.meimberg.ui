@@ -69,14 +69,14 @@ import {DEFAULT_RECORD_TITLE_LABELS, SaveStatus} from '../internal/record-title'
 import {cn} from '../lib/cn'
 import {isMissingFieldValue} from '../lib/field-format'
 import {dependencyIdsOf, fieldPlaceholderOf, fieldRoleOf, isFieldEditable, multilineRowsOf, numericInputOf, percentDisplayOf, type FieldDefinition} from '../lib/fields'
-import {fieldAtPlacement, isFieldVisible, type FieldActionEntry, type FieldEdgeActions, type FieldEditorContext, type FieldPlacement} from '../lib/form'
+import {fieldAtPlacement, isFieldVisible, type FieldEditorContext, type FieldPlacement} from '../lib/form'
 import type {FieldSaveStatus, FormFieldBinding, RecordFieldLabels, RecordFieldProps} from '../lib/record-components'
 import {Button} from '../atoms/Button'
 import {AddIcon, ChevronDown, EditIcon} from '../particles/icons'
 import {DueLabel} from '../atoms/DueLabel'
 import {Skeleton} from '../ui/skeleton'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '../ui/tooltip'
-import {FieldActions, FieldInput, FieldValueChips, SelectedOption, fieldActionNow, hasOwnClear} from './FieldInput'
+import {FieldActions, FieldInput, FieldValueChips, SelectedOption, fieldActionNow} from './FieldInput'
 import {withCreatedOptions} from '../internal/field-option-loads'
 import {FieldValue} from '../atoms/FieldValue'
 import {recordFormShared} from '../hooks/form-context'
@@ -96,6 +96,8 @@ export const DEFAULT_RECORD_FIELD_LABELS: RecordFieldLabels = {
   today: 'Today',
   thisMonth: 'This month',
   now: 'Now',
+  tomorrow: 'Tomorrow',
+  me: 'Me',
   choose: 'Choose…',
   showSecret: 'Show',
   hideSecret: 'Hide',
@@ -147,7 +149,7 @@ export function useEditsPlacement(form: AnyRecordForm, mode: NonNullable<RecordF
   return (field, placement) => mode === 'edit' || (mode === 'auto' && placement.readOnly !== true && editsField(field, form.record, scope))
 }
 
-/** Types whose input reads well enough to stand open even in a quiet presentation: a switch, a file list, a rating. */
+/** Types whose input reads well enough to stand open even in a quiet presentation: a check box, a file list, a rating. */
 function hasQuietForm(field: FieldDefinition<unknown>): boolean {
   return field.type !== 'boolean' && field.type !== 'files' && numericInputOf(field) !== 'rating'
 }
@@ -445,13 +447,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
     stopEdit(true)
   }
 
-  // An open input with a clear control of its own clears inside it; the edge keeps the other actions. A quiet field
-  // keeps `clear` at its edge, where it reaches the value without opening the input.
-  const ownClear = !quiet && placement.editor === undefined && hasOwnClear(field)
-  const placedActions: readonly FieldActionEntry[] | undefined = placement.actions
-  const edgeActions = ownClear ? placedActions?.filter(entry => entry !== 'clear') : placedActions
-  const edgeMenuActions = ownClear ? placement.menuActions?.filter(entry => entry !== 'clear') : placement.menuActions
-  const hasActions = (edgeActions?.length ?? 0) > 0 || (edgeMenuActions?.length ?? 0) > 0
+  const hasActions = (placement.actions?.length ?? 0) > 0 || (placement.menuActions?.length ?? 0) > 0
   const actions =
     editable && !chip && hasActions ? (
       <FieldActions
@@ -461,8 +457,9 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
         values={form.methods.getValues() as Record<string, unknown>}
         onChange={binding.onChange}
         onCommit={fieldMode ? () => void form.commitField(name) : undefined}
-        actions={edgeActions as FieldEdgeActions | undefined}
-        menuActions={edgeMenuActions}
+        actions={placement.actions}
+        menuActions={placement.menuActions}
+        size={property ? 'sm' : undefined}
         disabled={binding.disabled}
         now={fieldActionNow(field, form.today)}
         labels={l}
@@ -569,6 +566,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
         today={form.today}
         actions={placement.actions}
         menuActions={placement.menuActions}
+        size={property ? 'sm' : undefined}
         values={form.methods.getValues() as Record<string, unknown>}
         record={form.record}
         chipDisplay={shown}
@@ -659,8 +657,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
       today={form.today}
       record={form.record}
       trailing={placement.trailing}
-      actions={ownClear && placedActions?.includes('clear') ? ['clear'] : undefined}
-      menuActions={ownClear && placement.menuActions?.includes('clear') ? ['clear'] : undefined}
+      actions={[...(placement.actions ?? []), ...(placement.menuActions ?? [])].includes('clear') ? ['clear'] : undefined}
       aria-describedby={messageId}
       labels={l}
     />

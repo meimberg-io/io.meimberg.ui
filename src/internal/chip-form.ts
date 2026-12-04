@@ -66,6 +66,7 @@ export const CHIP_ON_PRESSURE = {
   2: 'aria-pressed:tint-pressure-2 data-active:tint-pressure-2',
   3: 'aria-pressed:tint-pressure-3 data-active:tint-pressure-3',
   4: 'aria-pressed:tint-pressure-4 data-active:tint-pressure-4',
+  5: 'aria-pressed:tint-pressure-5 data-active:tint-pressure-5',
 } as const
 
 /** A scope switch that is on ("only the current one"): tinted in the neutral colour. */

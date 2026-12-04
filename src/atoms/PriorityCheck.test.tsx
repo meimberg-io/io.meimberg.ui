@@ -60,6 +60,17 @@ describe('PriorityCheck', () => {
     expect(onRow).not.toHaveBeenCalled()
   })
 
+  it('draws the five levels of the pressure scale and names each by its word', () => {
+    const words = ['Urgent', 'High', 'Medium', 'Normal', 'Low']
+    const {container, rerender} = render(<PriorityCheck pressure={1} state="open" label="Task" />)
+    for (const level of [1, 2, 3, 4, 5] as const) {
+      rerender(<PriorityCheck pressure={level} state="open" label="Task" />)
+      const circle = container.querySelector('[data-slot="priority-check"]')!
+      expect(circle).toHaveClass(`tint-pressure-${level}`)
+      expect(circle).toHaveAttribute('aria-label', `Task: ${words[level - 1]}, Open`)
+    }
+  })
+
   it('shows each status by the fill of its circle in the colour of its pressure', () => {
     const {container, rerender} = render(<PriorityCheck pressure={4} state="waiting" label="Task" />)
     const circle = () => container.firstElementChild as HTMLElement
@@ -92,7 +103,7 @@ describe('PriorityCheck', () => {
     const {container} = renderWithUi(
       <p>
         <PriorityCheck pressure={1} state="open" label="Angebot vorbereiten" onCheckedChange={vi.fn()} />
-        <PriorityCheck pressure={4} state="waiting" label="Fahrrad zur Inspektion" />
+        <PriorityCheck pressure={5} state="waiting" label="Fahrrad zur Inspektion" />
       </p>,
       {messages: de.messages, locale: de.locale},
     )

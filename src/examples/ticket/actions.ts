@@ -4,13 +4,12 @@
 // handlers the page passes in; an action without a place to go to in the
 // example shows a toast.
 
-import {addDays, format, parseISO} from 'date-fns'
 import {actionInput, defineFields, formatDateValue, formatPercent, type FieldAction, type FieldReference, type FormSaveResult} from '../../collection'
 import {toast} from '../../index'
 import type {Action} from '../../index'
-import {Bell, CircleDot, Clock, CopyPlus, Link2, Plus, SquareArrowOutUpRight, Trash2, Undo2, UserCheck} from '../../particles/icons'
+import {Bell, CircleDot, Clock, CopyPlus, Link2, Plus, SquareArrowOutUpRight, Trash2, Undo2} from '../../particles/icons'
 import {CURRENT_USER, PEOPLE} from '../directory'
-import {TODAY, TODAY_ISO} from '../today'
+import {TODAY_ISO} from '../today'
 import {STATUS_OPTIONS, isOpen} from '../ticketliste/fields'
 import {uploadTicketFiles, type TicketRecord} from './fields'
 import {bookingSchema, statusStepSchema, type BookingOutput, type BookingValues, type StatusStepOutput, type StatusStepValues} from './schema'
@@ -53,8 +52,6 @@ export function ticketHeaderActions(ticket: TicketRecord, handlers: TicketStepHa
   ]
 }
 
-const assignToMe: FieldAction = {id: 'me', label: 'Mir zuweisen', icon: UserCheck, run: ({setValue}) => setValue(CURRENT_USER)}
-
 /**
  * The step of the workflow (R-18): the next status, who works on it next, a message and files. It saves on its
  * own, whatever the ticket holds unsaved; the status itself only changes this way.
@@ -75,8 +72,8 @@ export function statusStepAction(ticket: TicketRecord, handlers: TicketStepHandl
       ]),
       entries: [
         {field: 'status', placeholder: 'Neuen Status wählen'},
-        // R-19: two quick buttons at the edge, the third in the menu.
-        {field: 'assignTo', actions: [assignToMe, toCreator], menuActions: ['clear']},
+        // R-19: two quick buttons beside the field, `clear` in the menu.
+        {field: 'assignTo', actions: ['me', toCreator], menuActions: ['clear']},
         {field: 'comment', hint: 'Pflicht bei Rückfrage'},
         'attachments',
       ],
@@ -137,9 +134,10 @@ export const openProject: FieldAction = {
 
 export const createDependency: FieldAction = {id: 'create-dependency', label: 'Ticket anlegen', icon: Plus, run: () => void toast('Hier öffnet das Formular für das Ticket, auf das dieses wartet.')}
 
-/** Moves the deadline a week on, from today when it has none. */
-export const deadlineNextWeek: FieldAction = {
-  id: 'next-week',
-  label: 'Eine Woche später',
-  run: ({value, setValue}) => setValue(format(addDays(typeof value === 'string' && value !== '' ? parseISO(value) : TODAY, 7), 'yyyy-MM-dd')),
+/**
+ * "Alle zeigen" beside the ticket this one waits for: pressed while the candidates include finished tickets. The page
+ * keeps that state and filters the candidates by it; the field only shows the pressed button.
+ */
+export function showAllTickets(shown: boolean, toggle: () => void): FieldAction {
+  return {id: 'show-all', label: 'Alle zeigen', pressed: () => shown, run: toggle}
 }

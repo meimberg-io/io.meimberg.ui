@@ -30,13 +30,13 @@ export function isCompactPicker(size: PickerSize | undefined): boolean {
 
 /**
  * The surface of a trigger: as a field (`lg` and the default) the surface of `Select` and `TextField` (`field-shell`:
- * card, 1.5 px border), as `sm` the surface of a `Select` pill in a property row, as `xs` that of a chip.
+ * field surface, hairline border), as `sm` the surface of a `Select` pill in a property row, as `xs` that of a chip.
  */
 export function pickerSurfaceClass(size: PickerSize | undefined): string {
   if (size === 'xs') return CHIP_EDITABLE
   return size === 'sm'
     ? 'border border-input bg-background state-hover disabled:hover:bg-background'
-    : 'border-[1.5px] border-border bg-card state-hover disabled:hover:bg-card'
+    : 'border border-input bg-field hover:border-input-hover disabled:hover:border-input'
 }
 
 export function pickerTriggerClass(size: PickerSize | undefined, className: string | undefined): string {

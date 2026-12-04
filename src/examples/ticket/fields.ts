@@ -3,10 +3,10 @@
 // the record carries (text, files, follow-up, the customer's reference). Data
 // only, so the simulated server validates with the same definitions.
 
-import {defineFields, type FieldDefinition, type FieldFile, type FieldOption, type FieldReference, type FieldUploadOptions, type Pressure, type RecordHistoryEntry} from '../../collection'
+import {defineFields, type FieldDefinition, type FieldFile, type FieldOption, type FieldReference, type FieldUploadOptions, type RecordHistoryEntry} from '../../collection'
 import {CUSTOMERS, PEOPLE, customerReference} from '../directory'
 import {tickets} from '../ticketliste/data'
-import {ticketFields, type Ticket} from '../ticketliste/fields'
+import {isOpen, ticketFields, type Ticket} from '../ticketliste/fields'
 
 export type TicketSource = 'mail' | 'phone' | 'portal' | 'meeting'
 
@@ -25,8 +25,12 @@ export interface TimeBooking {
   activity: string
 }
 
+/** The priority of a ticket on the page: a number from 1, the most pressing, to 5, the quietest. */
+export type TicketRecordPriority = '1' | '2' | '3' | '4' | '5'
+
 /** A ticket with everything its record page shows besides the columns of the list. */
-export interface TicketRecord extends Ticket {
+export interface TicketRecord extends Omit<Ticket, 'priority'> {
+  priority: TicketRecordPriority
   /** Markdown. */
   text: string
   files: FieldFile[]
@@ -81,11 +85,12 @@ function isProjectOfCustomer(value: unknown, context: Record<string, unknown>): 
   return customer?.projects.some(project => project.id === (value as FieldReference).id) ?? false
 }
 
-/** Tickets whose number or title contains `query`, as references. */
-export function searchTickets(query: string): Promise<FieldReference[]> {
+/** Tickets whose number or title contains `query`, as references; with `openOnly` only those that still need work. */
+export function searchTickets(query: string, {openOnly = false}: {openOnly?: boolean} = {}): Promise<FieldReference[]> {
   const needle = query.trim().toLowerCase()
   return Promise.resolve(
     tickets
+      .filter(ticket => !openOnly || isOpen(ticket))
       .filter(ticket => ticket.id.toLowerCase().includes(needle) || ticket.title.toLowerCase().includes(needle))
       .slice(0, 20)
       .map(ticket => ({id: ticket.id, label: `${ticket.id} ${ticket.title}`})),
@@ -125,10 +130,10 @@ export async function uploadTicketFiles(files: File[], {onProgress, signal}: Fie
 /** The fields of the list the record page may change. */
 const EDITABLE = new Set(['title', 'type', 'priority', 'discipline', 'deadline', 'delivery', 'release', 'billing', 'internal', 'planned', 'rate'])
 
-/** The pressure of each priority: it colours the priority wherever the record page shows it. */
-const PRIORITY_PRESSURE: Record<string, Pressure> = {urgent: 1, high: 2, normal: 3, low: 4}
+/** The five priorities of the page, each on its level of the pressure scale: it colours the priority wherever the page shows it. */
+export const PRIORITY_SCALE: FieldOption[] = ([1, 2, 3, 4, 5] as const).map(level => ({value: String(level), label: String(level), pressure: level}))
 
-function recordField(field: FieldDefinition<Ticket>): FieldDefinition<TicketRecord> {
+function recordField(field: FieldDefinition<TicketRecord>): FieldDefinition<TicketRecord> {
   if (field.type === 'reference' || field.type === 'person') {
     switch (field.id) {
       case 'customer':
@@ -138,12 +143,12 @@ function recordField(field: FieldDefinition<Ticket>): FieldDefinition<TicketReco
       case 'assignee':
         return {...field, options: PEOPLE}
       case 'dependsOn':
-        return {...field, editable: true, loadOptions: searchTickets}
+        return {...field, editable: true, loadOptions: query => searchTickets(query, {openOnly: true})}
     }
   }
   if (field.type === 'multiSelect' && field.id === 'tags') return {...field, editable: true, create: createTag}
   if (field.type === 'select' && field.id === 'priority') {
-    return {...field, editable: true, role: 'priority', options: field.options.map(option => ({...option, pressure: PRIORITY_PRESSURE[option.value]}))}
+    return {...field, editable: true, role: 'priority', input: 'scale', options: PRIORITY_SCALE}
   }
   if (field.type === 'date' && field.id === 'deadline') return {...field, editable: true, role: 'due'}
   if (field.type === 'percent' && field.id === 'bookedShare') return {...field, display: 'bar'}
@@ -151,7 +156,8 @@ function recordField(field: FieldDefinition<Ticket>): FieldDefinition<TicketReco
 }
 
 export const ticketRecordFields = defineFields<TicketRecord>([
-  ...ticketFields.map(recordField),
+  // The list's fields read the priority as a word; the page reads it as a number, which `recordField` sets.
+  ...(ticketFields as unknown as FieldDefinition<TicketRecord>[]).map(recordField),
   {id: 'text', label: 'Text', type: 'richText', editable: true},
   {id: 'files', label: 'Dateien', type: 'files', editable: true, upload: uploadTicketFiles, maxSize: 10 * 1024 * 1024},
   {id: 'followUpOf', label: 'Folgeticket von', type: 'reference', editable: true, loadOptions: searchTickets},

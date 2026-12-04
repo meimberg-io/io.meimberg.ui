@@ -41,7 +41,7 @@ const fields = defineFields<ServiceRequest>([
     type: 'select',
     role: 'priority',
     options: [
-      {value: 'low', label: 'Low', pressure: 4},
+      {value: 'low', label: 'Low', pressure: 5},
       {value: 'high', label: 'High', pressure: 2},
     ],
   },

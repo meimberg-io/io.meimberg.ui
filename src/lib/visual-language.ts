@@ -8,12 +8,15 @@
 import {isoDay} from './date-presets'
 import {zonedDayOf} from './datetime'
 
-/** Pressure to act, shared by priority and due date: 1 now, 2 soon, 3 planned, 4 some time. */
-export type Pressure = 1 | 2 | 3 | 4
+/**
+ * Pressure to act, shared by priority and due date: 1 now (red), 2 soon (orange), 3 yellow, 4 planned (blue),
+ * 5 some time (grey).
+ */
+export type Pressure = 1 | 2 | 3 | 4 | 5
 
-export const PRESSURES: readonly Pressure[] = [1, 2, 3, 4]
+export const PRESSURES: readonly Pressure[] = [1, 2, 3, 4, 5]
 
-/** The tint of a context's tile. None is red or amber: those mean pressure. */
+/** The tint of a context's tile. None is red, orange or yellow: those mean pressure. */
 export type ContextTint = 'teal' | 'sky' | 'indigo' | 'violet' | 'plum' | 'green' | 'slate' | 'olive' | 'sand'
 
 export const CONTEXT_TINTS: readonly ContextTint[] = ['teal', 'sky', 'indigo', 'violet', 'plum', 'green', 'slate', 'olive', 'sand']
@@ -24,6 +27,7 @@ export const PRESSURE_FILL: Record<Pressure, string> = {
   2: 'bg-pressure-2',
   3: 'bg-pressure-3',
   4: 'bg-pressure-4',
+  5: 'bg-pressure-5',
 }
 
 /** A level of the scale as text, readable on every surface and on its soft band. */
@@ -32,6 +36,7 @@ export const PRESSURE_TEXT: Record<Pressure, string> = {
   2: 'text-pressure-2-text',
   3: 'text-pressure-3-text',
   4: 'text-pressure-4-text',
+  5: 'text-pressure-5-text',
 }
 
 /** A level of the scale as a tinted band, e.g. behind the head of the group of late rows. */
@@ -40,6 +45,7 @@ export const PRESSURE_SOFT: Record<Pressure, string> = {
   2: 'bg-pressure-2-soft',
   3: 'bg-pressure-3-soft',
   4: 'bg-pressure-4-soft',
+  5: 'bg-pressure-5-soft',
 }
 
 export const CONTEXT_TINT_FILL: Record<ContextTint, string> = {

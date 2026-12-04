@@ -25,6 +25,7 @@ export const QUICK_FILTER_PRESSURE_ICON: Record<Pressure, string> = {
   2: 'text-pressure-2',
   3: 'text-pressure-3',
   4: 'text-pressure-4',
+  5: 'text-pressure-5',
 }
 
 const SET_OPERATORS = new Set<FilterOperator>(['in', 'notIn', 'all'])

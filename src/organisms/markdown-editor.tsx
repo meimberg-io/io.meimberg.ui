@@ -262,7 +262,7 @@ export function MarkdownEditor({
       data-slot="markdown-editor"
       data-open={writing || undefined}
       data-invalid={invalid || undefined}
-      className={cn('focus-ring rounded-md border border-input bg-background', FIELD_INVALID_FRAME_CLASS, className)}
+      className={cn('focus-ring rounded-md border border-input bg-field hover:border-input-hover', FIELD_INVALID_FRAME_CLASS, className)}
       onFocus={event => {
         if (isWritingArea(event.target)) setWriting(true)
       }}

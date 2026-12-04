@@ -356,11 +356,10 @@ export interface FieldInputProps<Row> {
   /** The day that counts as today: the pickers' today and `now` of an action on a date or month. Default: the runtime's today. */
   today?: Date
   /**
-   * The field's actions (R-19). `clear` becomes the input's own clear control where it has one (`hasOwnClear`: date,
-   * date with time, month, date range, select, person, reference), in the field form inside the input; in the chip
-   * form a select clears from its menu. In the chip form the other actions stand in the footer of the chip's popover,
-   * beside the chip for a select and a switch; the field form leaves them to the caller, e.g. `FieldActions` beside
-   * the input as `RecordField` does.
+   * The field's actions (R-19). In the chip form `clear` becomes the picker's own clear control, or clears from the
+   * menu of a select, and the other actions stand in the footer of the chip's popover, beside the chip for a select
+   * and a yes/no field. The field form leaves all of them to the caller, e.g. `FieldActions` beside the input as
+   * `RecordField` does; with `clear` among them a month and a date range drop their clear control inside the border.
    */
   actions?: FieldEdgeActions
   menuActions?: readonly FieldActionEntry[]
@@ -407,6 +406,10 @@ export interface RecordFieldLabels {
   thisMonth: string
   /** `now` on a `time` field. */
   now: string
+  /** `tomorrow` on a `date` or `datetime` field. */
+  tomorrow: string
+  /** `me` on a `person` field. */
+  me: string
   /** Placeholder of an empty `select`. */
   choose: string
   /** The button that shows a secret's text. */
@@ -495,8 +498,8 @@ export interface RecordValueProps<Row = unknown, Values extends FieldValues = Fi
 // --- New inputs (gaps 37 to 39) ----------------------------------------------
 
 /**
- * The actions at a field's right edge (R-19): at most two buttons, more in a menu. `RecordField` puts them beside
- * the field's input or value.
+ * The actions beside a field (R-19): at most three buttons, more in a menu. `RecordField` puts them beside the
+ * field's input or value, never inside its border.
  */
 export interface FieldActionsProps<Row> {
   field: FieldDefinition<Row>
@@ -514,14 +517,14 @@ export interface FieldActionsProps<Row> {
   disabled?: boolean
   /** The moment `now` reads. Default: the current time. */
   now?: () => Date
-  /** Size of the buttons. Default `sm`. */
+  /** Height of the buttons on the control scale. Default: the height of a field. */
   size?: ControlSize
   className?: string
   labels?: Partial<FieldActionsLabels>
 }
 
 /** The labels of the built-in field actions; app-wide they come from `recordField`. */
-export type FieldActionsLabels = Pick<RecordFieldLabels, 'clear' | 'today' | 'thisMonth' | 'now' | 'moreActions'>
+export type FieldActionsLabels = Pick<RecordFieldLabels, 'clear' | 'today' | 'thisMonth' | 'now' | 'tomorrow' | 'me' | 'moreActions'>
 
 export interface RichTextFieldLabels {
   edit: string

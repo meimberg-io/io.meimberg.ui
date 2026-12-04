@@ -126,7 +126,7 @@ describe('Checkbox', () => {
   it('is square without a tint by default', () => {
     renderWithUi(<Checkbox checked={false} onChange={() => {}} aria-label="Done" />)
     const box = screen.getByRole('checkbox')
-    expect(box).toHaveClass('rounded-sm', 'border-primary')
+    expect(box).toHaveClass('rounded-[4.5px]', 'border-[1.5px]', 'border-control-line', 'data-[state=checked]:bg-foreground')
     expect(box).not.toHaveClass('rounded-full')
   })
 
@@ -134,7 +134,7 @@ describe('Checkbox', () => {
     renderWithUi(<Checkbox checked onChange={() => {}} aria-label="Done" shape="round" tone="warning" />)
     const box = screen.getByRole('checkbox', {name: 'Done'})
     expect(box).toHaveClass('rounded-full', 'tint-warning', 'border-warning', 'fill-tinted', 'data-[state=checked]:bg-warning')
-    expect(box).not.toHaveClass('rounded-sm', 'border-primary')
+    expect(box).not.toHaveClass('rounded-[4.5px]', 'border-[1.5px]', 'border-control-line', 'data-[state=checked]:bg-foreground')
     expect(box.parentElement).toHaveAttribute('data-shape', 'round')
     expect(box.parentElement).toHaveAttribute('data-tone', 'warning')
   })

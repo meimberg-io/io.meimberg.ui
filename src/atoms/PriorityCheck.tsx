@@ -19,9 +19,10 @@ import {Check} from '../particles/icons'
 export type PriorityCheckState = 'open' | 'progress' | 'waiting' | 'done'
 
 export interface PriorityCheckLabels {
-  /** The words of the four levels of priority, from pressure 1 to 4. */
+  /** The words of the five levels of priority, from pressure 1 to 5. */
   urgent: string
   high: string
+  medium: string
   normal: string
   low: string
   /** The status the circle shows, read after the priority. */
@@ -34,6 +35,7 @@ export interface PriorityCheckLabels {
 const defaultLabels: PriorityCheckLabels = {
   urgent: 'Urgent',
   high: 'High',
+  medium: 'Medium',
   normal: 'Normal',
   low: 'Low',
   open: 'Open',
@@ -43,7 +45,7 @@ const defaultLabels: PriorityCheckLabels = {
 }
 
 /** The word of each level of priority among the labels. */
-const PRIORITY_WORD: Record<Pressure, 'urgent' | 'high' | 'normal' | 'low'> = {1: 'urgent', 2: 'high', 3: 'normal', 4: 'low'}
+const PRIORITY_WORD: Record<Pressure, 'urgent' | 'high' | 'medium' | 'normal' | 'low'> = {1: 'urgent', 2: 'high', 3: 'medium', 4: 'normal', 5: 'low'}
 
 /** 20 in a row, 28 in the head of a record. */
 export type PriorityCheckSize = 16 | 20 | 28
@@ -67,6 +69,7 @@ const COLOR: Record<Pressure, string> = {
   2: 'tint-pressure-2',
   3: 'tint-pressure-3',
   4: 'tint-pressure-4',
+  5: 'tint-pressure-5',
 }
 
 const SIZE_CLASS: Record<PriorityCheckSize, string> = {

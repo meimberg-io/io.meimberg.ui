@@ -12,17 +12,25 @@
 //
 // An option may carry a `count`, shown as a `Count` after its label.
 //
+// `look="field"` draws the track as a field: the field surface with a hairline
+// border, as the segmented input of a form has it. An option with `pressure`
+// leads with a 7 px dot of its level; chosen, its thumb carries a ring in the
+// level's colour and its label reads in the level's text colour.
+//
 // `value: null` chooses nothing: no thumb stands, the first segment holds the
 // tab stop and an arrow key chooses the first or the last segment.
 
 import {useRef, type CSSProperties, type KeyboardEvent, type ReactNode} from 'react'
 import {SEGMENT_THUMB, SEGMENT_TRACK_XS, SEGMENT_XS} from '../internal/segment-form'
 import {cn} from '../lib/cn'
+import {PRESSURE_FILL, type Pressure} from '../lib/visual-language'
 import {CONTROL_SIZE, type IconComponent} from '../lib/variants'
 import {Count} from '../particles/Count'
 import {Icon} from '../particles/Icon'
 
 export type SegmentedControlSize = 'xs' | 'sm' | 'lg'
+
+export type SegmentedControlLook = 'track' | 'field'
 
 export interface SegmentedControlOption<T extends string> {
   value: T
@@ -32,6 +40,8 @@ export interface SegmentedControlOption<T extends string> {
   icon?: IconComponent
   /** Accessible Name (und Tooltip bei Icon-only). */
   ariaLabel?: string
+  /** A level of the pressure scale: a dot in its colour leads, and the chosen segment reads and rings in it. */
+  pressure?: Pressure
   /** A number after the label, as a `Count`, e.g. the rows behind a view. */
   count?: number
   /** What the number counts, read after the label ("12 rows"); the number itself is then silent. Without it the number is read as it stands. */
@@ -45,6 +55,8 @@ export interface SegmentedControlProps<T extends string> {
   onChange: (next: T) => void
   /** `lg` 40 px (Default) · `xs` 28 px. */
   size?: SegmentedControlSize
+  /** `track` (Default): a grey pill track · `field`: the surface of a field. */
+  look?: SegmentedControlLook
   disabled?: boolean
   className?: string
   id?: string
@@ -73,6 +85,35 @@ const SIZE_CLASS: Record<SegmentedControlSize, {root: string; thumb: string; seg
   },
 }
 
+// The track of a field: field surface, hairline border, the radius of a field. `lg` has the height of a field.
+const FIELD_SIZE_CLASS: Record<SegmentedControlSize, {root: string; thumb: string; segment: string}> = {
+  lg: {
+    root: 'grid h-field p-[3px]',
+    thumb: 'inset-y-[3px] left-[3px] w-[calc((100%-6px)/var(--seg-count))] rounded-[calc(var(--role-radius-control)-3px)]',
+    segment: 'gap-2 rounded-[calc(var(--role-radius-control)-3px)] px-3 body-sm',
+  },
+  sm: {
+    root: cn('inline-grid', CONTROL_SIZE.sm.height, 'p-[3px]'),
+    thumb: 'inset-y-[3px] left-[3px] w-[calc((100%-6px)/var(--seg-count))] rounded-[calc(var(--role-radius-control)-3px)]',
+    segment: 'gap-1.5 rounded-[calc(var(--role-radius-control)-3px)] px-3 body-sm',
+  },
+  xs: {
+    root: 'inline-grid h-7 p-0.5',
+    thumb: 'inset-y-0.5 left-0.5 w-[calc((100%-4px)/var(--seg-count))] rounded-[calc(var(--role-radius-control)-2px)]',
+    segment: 'gap-1 rounded-[calc(var(--role-radius-control)-2px)] px-2.5 caption font-medium',
+  },
+}
+
+const FIELD_TRACK = 'rounded-control border border-input bg-field hover:border-input-hover'
+
+const PRESSURE_TINT: Record<Pressure, string> = {
+  1: 'tint-pressure-1',
+  2: 'tint-pressure-2',
+  3: 'tint-pressure-3',
+  4: 'tint-pressure-4',
+  5: 'tint-pressure-5',
+}
+
 const NEXT_KEYS = new Set(['ArrowRight', 'ArrowDown'])
 const PREV_KEYS = new Set(['ArrowLeft', 'ArrowUp'])
 
@@ -81,6 +122,7 @@ export function SegmentedControl<T extends string>({
   options,
   onChange,
   size = 'lg',
+  look = 'track',
   disabled = false,
   className,
   id,
@@ -92,7 +134,8 @@ export function SegmentedControl<T extends string>({
   const refs = useRef<Array<HTMLButtonElement | null>>([])
   const selected = options.findIndex(o => o.value === value)
   const index = Math.max(0, selected)
-  const s = SIZE_CLASS[size]
+  const s = look === 'field' ? FIELD_SIZE_CLASS[size] : SIZE_CLASS[size]
+  const chosenPressure = selected < 0 ? undefined : options[selected]?.pressure
   const style = {'--seg-count': options.length, '--seg-index': index} as CSSProperties
 
   const select = (i: number) => {
@@ -125,7 +168,7 @@ export function SegmentedControl<T extends string>({
       aria-disabled={disabled || undefined}
       data-disabled={disabled || undefined}
       onKeyDown={disabled ? undefined : onKeyDown}
-      className={cn('relative grid-flow-col auto-cols-fr bg-surface-2 aria-invalid:ring-1 aria-invalid:ring-destructive', s.root, className)}
+      className={cn('relative grid-flow-col auto-cols-fr aria-invalid:ring-1 aria-invalid:ring-destructive', look === 'field' ? FIELD_TRACK : 'bg-surface-2', s.root, className)}
       style={style}
     >
       <span
@@ -136,6 +179,7 @@ export function SegmentedControl<T extends string>({
           'absolute translate-x-[calc(var(--seg-index)*100%)] motion-move',
           SEGMENT_THUMB,
           s.thumb,
+          chosenPressure !== undefined && cn(PRESSURE_TINT[chosenPressure], 'ring-1 ring-chosen'),
         )}
       />
       {options.map((opt, i) => {
@@ -157,8 +201,10 @@ export function SegmentedControl<T extends string>({
             className={cn(
               'relative z-[1] flex min-w-0 cursor-pointer items-center justify-center whitespace-nowrap border-0 bg-transparent font-medium text-muted-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring data-[on=true]:text-foreground disabled:cursor-not-allowed disabled:opacity-50',
               s.segment,
+              opt.pressure !== undefined && cn(PRESSURE_TINT[opt.pressure], 'data-[on=true]:text-(--role-text)'),
             )}
           >
+            {opt.pressure !== undefined && <span aria-hidden data-slot="pressure-dot" className={cn('size-[7px] shrink-0 rounded-full', PRESSURE_FILL[opt.pressure])} />}
             {opt.icon && <Icon icon={opt.icon} size={CONTROL_SIZE[size].icon} />}
             {opt.label != null && <span>{opt.label}</span>}
             {opt.count !== undefined && (

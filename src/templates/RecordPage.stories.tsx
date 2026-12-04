@@ -107,8 +107,8 @@ const requestFields = defineFields<ServiceRequest>([
     options: [
       {value: 'urgent', label: 'Urgent', pressure: 1},
       {value: 'high', label: 'High', pressure: 2},
-      {value: 'normal', label: 'Normal', pressure: 3},
-      {value: 'low', label: 'Low', pressure: 4},
+      {value: 'normal', label: 'Normal', pressure: 4},
+      {value: 'low', label: 'Low', pressure: 5},
     ],
   },
   {

@@ -30,7 +30,7 @@ type Story = StoryObj
 // The day the page counts as today: Sunday, 29 November 2026.
 const TODAY = new Date(2026, 10, 29)
 
-const PRESSURE_WORD: Record<Pressure, string> = {1: 'jetzt', 2: 'bald', 3: 'geplant', 4: 'irgendwann'}
+const PRESSURE_WORD: Record<Pressure, string> = {1: 'jetzt', 2: 'bald', 3: 'demnächst', 4: 'geplant', 5: 'irgendwann'}
 
 const TINT_NAME: Record<ContextTint, string> = {
   teal: 'Petrol',
@@ -201,12 +201,12 @@ function Channels() {
           {PRESSURE_WORD[pressure]}
         </Entry>
       )),
-      note: 'Eine Skala aus vier Farben. Priorität und Fälligkeit nutzen sie beide.',
-      never: 'Rot und Amber nie für Kontexte, Objektarten oder Schmuck.',
+      note: 'Eine Skala aus fünf Farben. Priorität und Fälligkeit nutzen sie beide.',
+      never: 'Rot, Orange und Gelb nie für Kontexte, Objektarten oder Schmuck.',
     },
     {
       dimension: 'Priorität',
-      scale: (['Dringend', 'Hoch', 'Normal', 'Niedrig'] as const).map((word, index) => (
+      scale: (['Dringend', 'Hoch', 'Mittel', 'Normal', 'Niedrig'] as const).map((word, index) => (
         <Entry key={word}>
           <PriorityCheck pressure={PRESSURES[index]!} state="open" label={word} />
           {word}
@@ -232,7 +232,7 @@ function Channels() {
         ] as const
       ).map(([state, word]) => (
         <Entry key={state}>
-          <PriorityCheck pressure={state === 'waiting' ? 4 : 3} state={state} label={word} />
+          <PriorityCheck pressure={state === 'waiting' ? 5 : 4} state={state} label={word} />
           {word}
         </Entry>
       )),

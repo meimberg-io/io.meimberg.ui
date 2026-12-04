@@ -15,6 +15,8 @@ export { ActionConfirmHostProvider, type ActionConfirmLabels } from '../internal
 export type { UiProvidersProps } from '../providers'
 export { UiLinkProvider, useLinkComponent } from '../hooks/link-context'
 export type { LinkComponent, UiLinkProviderProps } from '../hooks/link-context'
+export { UiCurrentPersonProvider, useCurrentPerson } from '../hooks/current-person-context'
+export type { UiCurrentPersonProviderProps } from '../hooks/current-person-context'
 
 // Sprache: Labels, Locale. Deutsches Paket: `@meimberg/ui/i18n/de`.
 export { UiI18nProvider, useUiLocale, useDateLocale, useUiTimeZone, useLabels } from '../i18n/context'

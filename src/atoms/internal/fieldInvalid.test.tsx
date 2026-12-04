@@ -134,10 +134,55 @@ describe('the destructive border against the field surfaces', () => {
   it.each(themes)('holds 3:1 in the %s theme', (_name, tokens) => {
     const destructive = parseHsl(tokens['--destructive'])
     expect(destructive[3]).toBe(1)
-    for (const surface of ['--card', '--background', '--popover']) {
+    for (const surface of ['--card', '--background', '--popover', '--field']) {
       const background = parseHsl(resolve(tokens, surface))
       expect(background[3]).toBe(1)
       expect(contrast(destructive, background), `${surface} ${resolve(tokens, surface)}`).toBeGreaterThanOrEqual(3)
     }
+  })
+})
+
+describe('the field surface', () => {
+  it.each(themes)('is lighter and calmer than the tinted surface of a card header in the %s theme', (name, tokens) => {
+    const lightness = (token: string) => {
+      const [r, g, b] = parseHsl(resolve(tokens, token))
+      return (Math.max(r, g, b) + Math.min(r, g, b)) / 2
+    }
+    expect(tokens['--field'], 'a token of the theme').toBeDefined()
+    expect(tokens['--input-hover'], 'a token of the theme').toBeDefined()
+    if (name.endsWith('light')) expect(lightness('--field')).toBeGreaterThan(lightness('--surface-2'))
+    else expect(lightness('--field')).toBeGreaterThan(lightness('--card'))
+  })
+
+  it('has the warm hairline and the barely tinted fill of the neutral light theme', () => {
+    expect(neutralLight['--input']).toBe('hsl(38 17% 88%)')
+    expect(neutralLight['--field']).toBe('hsl(40 23% 98.6%)')
+    expect(parseHsl(neutralLight['--input-hover'])[0]).toBeLessThan(parseHsl(neutralLight['--input'])[0])
+  })
+})
+
+describe('the pressure scale', () => {
+  it.each(themes)('has five levels with a colour, a text and a soft band in the %s theme', (_name, tokens) => {
+    for (const level of [1, 2, 3, 4, 5]) {
+      for (const suffix of ['', '-text', '-soft']) expect(tokens[`--pressure-${level}${suffix}`], `--pressure-${level}${suffix}`).toBeDefined()
+    }
+  })
+
+  it.each(themes)('reads every level as text on the card in the %s theme (4.5:1)', (_name, tokens) => {
+    const card = parseHsl(resolve(tokens, '--card'))
+    for (const level of [1, 2, 3, 4, 5]) {
+      expect(contrast(parseHsl(tokens[`--pressure-${level}-text`]), card), `level ${level}`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('runs from red over orange and yellow to blue and grey in the neutral theme', () => {
+    const hue = (level: number) => Number(/^hsl\(([\d.]+)/.exec(neutralLight[`--pressure-${level}`])![1])
+    expect(hue(1)).toBe(0)
+    expect(hue(2)).toBeGreaterThan(15)
+    expect(hue(2)).toBeLessThan(35)
+    expect(hue(3)).toBeGreaterThan(40)
+    expect(hue(3)).toBeLessThan(60)
+    expect(hue(4)).toBeGreaterThan(200)
+    expect(Number(/^hsl\([\d.]+ ([\d.]+)%/.exec(neutralLight['--pressure-5'])![1])).toBeLessThan(20)
   })
 })

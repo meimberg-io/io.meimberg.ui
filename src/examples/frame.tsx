@@ -21,6 +21,7 @@ import {
   Breadcrumbs,
   Logo,
   Toaster,
+  UiCurrentPersonProvider,
   UiLinkProvider,
   type BreadcrumbEntry,
   type SidebarNavGroup,
@@ -114,6 +115,7 @@ export function ExampleFrame({currentPath, crumbs, children}: ExampleFrameProps)
   return (
     <UiI18nProvider {...de}>
       <UiLinkProvider linkComponent={StaticLink}>
+        <UiCurrentPersonProvider currentPerson={CURRENT_USER}>
         <TooltipProvider>
           <ActionConfirmHostProvider>
             <AppShell
@@ -142,6 +144,7 @@ export function ExampleFrame({currentPath, crumbs, children}: ExampleFrameProps)
           </ActionConfirmHostProvider>
           <Toaster />
         </TooltipProvider>
+        </UiCurrentPersonProvider>
       </UiLinkProvider>
     </UiI18nProvider>
   )

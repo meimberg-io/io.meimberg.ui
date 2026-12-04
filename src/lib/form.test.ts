@@ -1,6 +1,7 @@
 import {describe, expect, expectTypeOf, it} from 'vitest'
 import {z} from 'zod'
 import {z as z3} from 'zod/v3'
+import {toInstantValue} from './datetime'
 import {defineFields, type FieldDefinition} from './fields'
 import {
   actionInput,
@@ -17,6 +18,7 @@ import {
   isFieldActionPresetAvailable,
   isFieldLocked,
   issueName,
+  MAX_FIELD_EDGE_ACTIONS,
   nestFieldErrors,
   normalizeSaveResult,
   orderFormErrors,
@@ -300,12 +302,30 @@ describe('field actions (R-19)', () => {
     expect(isFieldActionPresetAvailable('clear', fields[4])).toBe(true)
   })
 
-  it('allows at most two actions at the edge', () => {
-    const two: FieldEdgeActions = ['now', 'clear']
-    expect(two).toHaveLength(2)
-    // @ts-expect-error a third action belongs in `menuActions`
-    const three: FieldEdgeActions = ['now', 'clear', 'clear']
+  it('sets tomorrow on a date and the same minute tomorrow on a datetime', () => {
+    const datetime: FieldDefinition<Order> = {id: 'at', label: 'Termin', type: 'datetime'}
+    expect(fieldActionPresetValue('tomorrow', date, now)).toBe('2026-11-30')
+    expect(fieldActionPresetValue('tomorrow', date, new Date(2026, 11, 31, 23, 30))).toBe('2027-01-01')
+    expect(fieldActionPresetValue('tomorrow', datetime, now)).toBe(toInstantValue(new Date(2026, 10, 30, 9, 5)))
+    expect(fieldActionPresetValue('tomorrow', time, now)).toBeUndefined()
+  })
+
+  it('offers tomorrow on date and datetime fields and me on person fields only', () => {
+    const person: FieldDefinition<Order> = {id: 'owner', label: 'Owner', type: 'person'}
+    expect(isFieldActionPresetAvailable('tomorrow', date)).toBe(true)
+    expect(isFieldActionPresetAvailable('tomorrow', time)).toBe(false)
+    expect(isFieldActionPresetAvailable('me', person)).toBe(true)
+    expect(isFieldActionPresetAvailable('me', date)).toBe(false)
+    expect(fieldActionPresetValue('me', person, now)).toBeUndefined()
+  })
+
+  it('allows at most three actions beside the field', () => {
+    const three: FieldEdgeActions = ['now', 'tomorrow', 'clear']
     expect(three).toHaveLength(3)
+    // @ts-expect-error a fourth action belongs in `menuActions`
+    const four: FieldEdgeActions = ['now', 'tomorrow', 'clear', 'clear']
+    expect(four).toHaveLength(4)
+    expect(MAX_FIELD_EDGE_ACTIONS).toBe(3)
   })
 })
 

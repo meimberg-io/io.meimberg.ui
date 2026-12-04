@@ -19,7 +19,7 @@ describe('the chip form', () => {
 
   it('is on in the tint of its meaning, per level of the pressure scale, pressed or shown as on while read-only', () => {
     expect(CHIP_ON).toBe('state-tinted tint-primary')
-    expect(Object.values(CHIP_ON_PRESSURE)).toEqual([1, 2, 3, 4].map(level => `aria-pressed:tint-pressure-${level} data-active:tint-pressure-${level}`))
+    expect(Object.values(CHIP_ON_PRESSURE)).toEqual([1, 2, 3, 4, 5].map(level => `aria-pressed:tint-pressure-${level} data-active:tint-pressure-${level}`))
   })
 
   it('has a well that is 26 px square inside the 28 px control and never shrinks, and a faint chevron', () => {

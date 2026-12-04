@@ -299,7 +299,7 @@ export function Combobox<T extends ComboboxItem>({
               chip
                 ? cn(CHIP_FORM, CHIP_EDITABLE, onClear && selected !== null && !disabled && 'pr-6')
                 : cn(
-                    'field-shell focus-ring cursor-pointer state-hover disabled:cursor-not-allowed disabled:opacity-50',
+                    'field-shell focus-ring cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
                     FIELD_INVALID_CLASS,
                     onClear && selected !== null && !disabled && 'pr-9',
                   ),

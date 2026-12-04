@@ -9,8 +9,8 @@ import {CURRENT_USER, PEOPLE} from '../directory'
 import {createRandom, type Random} from '../random'
 import {TODAY, dayFromToday} from '../today'
 import {tickets} from '../ticketliste/data'
-import type {Ticket, TicketDiscipline, TicketType} from '../ticketliste/fields'
-import {SPRINT_OPTIONS, type TicketRecord, type TicketSource, type TimeBooking} from './fields'
+import type {Ticket, TicketDiscipline, TicketPriority, TicketType} from '../ticketliste/fields'
+import {SPRINT_OPTIONS, type TicketRecord, type TicketRecordPriority, type TicketSource, type TimeBooking} from './fields'
 
 const CONTACTS = ['Lena Hartmann', 'Jonas Weber', 'Petra Stein', 'Arne Lindqvist', 'Mareike Vogt', 'Yusuf Demir', 'Clara Neumann', 'Bastian Roth']
 
@@ -145,6 +145,9 @@ function makeSubscribers(ticket: Ticket, random: Random): FieldReference[] {
   return people.filter((person, index) => people.findIndex(other => other.id === person.id) === index)
 }
 
+/** The priority of the list on the five-step scale of the page: normal and low both stand at the quiet end. */
+const PRIORITY_ON_SCALE: Record<TicketPriority, TicketRecordPriority> = {urgent: '1', high: '2', normal: '5', low: '5'}
+
 function makeRecord(ticket: Ticket, index: number): TicketRecord {
   const random = createRandom(20260601 + index)
   const daysOpen = differenceInCalendarDays(TODAY, parseISO(ticket.created))
@@ -160,6 +163,7 @@ function makeRecord(ticket: Ticket, index: number): TicketRecord {
 
   return {
     ...ticket,
+    priority: PRIORITY_ON_SCALE[ticket.priority],
     text: TEXTS[ticket.type](concern, contact),
     files,
     followUpOf: earlier === undefined ? null : {id: earlier.id, label: `${earlier.id} ${earlier.title}`},

@@ -301,7 +301,7 @@ export function MultiSelect<T extends ComboboxItem>({
           data-slot="multiselect-trigger"
           data-open={open || undefined}
           className={cn(
-            'field-shell focus-ring cursor-pointer state-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+            'field-shell focus-ring cursor-pointer aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
             FIELD_INVALID_CLASS,
             className,
           )}

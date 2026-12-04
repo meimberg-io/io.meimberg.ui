@@ -41,6 +41,12 @@
   /* Translucent lines keep their weight on every surface level. */
   --border: hsl(250 24% 12% / 0.12);
   --input: hsl(250 24% 12% / 0.2);
+  --input-hover: hsl(250 24% 12% / 0.32);
+  --field: hsl(250 30% 98.6%);
+  --control-line: hsl(250 12% 76%);
+  --control-line-hover: hsl(250 10% 58%);
+  --field-due: hsl(36 100% 97.1%);
+  --field-due-border: hsl(35 77% 80%);
   --ring: hsl(262 70% 50%);
 
   --success: hsl(160 72% 27%);
@@ -70,16 +76,19 @@
   /* The pressure scale leans to the theme's warm red; planned is its violet. */
   --pressure-1: hsl(350 75% 50%);
   --pressure-2: hsl(32 92% 48%);
-  --pressure-3: hsl(262 60% 56%);
-  --pressure-4: hsl(250 10% 58%);
+  --pressure-3: hsl(46 92% 46%);
+  --pressure-4: hsl(262 60% 56%);
+  --pressure-5: hsl(250 10% 58%);
   --pressure-1-text: hsl(350 75% 40%);
   --pressure-2-text: hsl(28 90% 31%);
-  --pressure-3-text: hsl(262 60% 44%);
-  --pressure-4-text: hsl(250 10% 40%);
+  --pressure-3-text: hsl(38 90% 26%);
+  --pressure-4-text: hsl(262 60% 44%);
+  --pressure-5-text: hsl(250 10% 40%);
   --pressure-1-soft: hsl(350 75% 50% / 0.09);
   --pressure-2-soft: hsl(32 92% 48% / 0.11);
-  --pressure-3-soft: hsl(262 60% 56% / 0.09);
-  --pressure-4-soft: hsl(250 10% 58% / 0.1);
+  --pressure-3-soft: hsl(46 92% 46% / 0.13);
+  --pressure-4-soft: hsl(262 60% 56% / 0.09);
+  --pressure-5-soft: hsl(250 10% 58% / 0.1);
 
   --context-teal: hsl(178 46% 34%);
   --context-sky: hsl(200 56% 41%);
@@ -121,6 +130,12 @@
 
   --border: hsl(0 0% 100% / 0.12);
   --input: hsl(0 0% 100% / 0.18);
+  --input-hover: hsl(0 0% 100% / 0.3);
+  --field: hsl(250 18% 12%);
+  --control-line: hsl(250 10% 34%);
+  --control-line-hover: hsl(250 10% 48%);
+  --field-due: hsl(36 40% 13%);
+  --field-due-border: hsl(35 45% 28%);
   --ring: hsl(262 85% 74%);
 
   --success: hsl(160 60% 48%);
@@ -149,16 +164,19 @@
 
   --pressure-1: hsl(350 80% 63%);
   --pressure-2: hsl(36 88% 58%);
-  --pressure-3: hsl(262 80% 72%);
-  --pressure-4: hsl(250 10% 62%);
+  --pressure-3: hsl(48 92% 58%);
+  --pressure-4: hsl(262 80% 72%);
+  --pressure-5: hsl(250 10% 62%);
   --pressure-1-text: hsl(350 85% 74%);
   --pressure-2-text: hsl(38 90% 64%);
-  --pressure-3-text: hsl(262 85% 80%);
-  --pressure-4-text: hsl(250 10% 72%);
+  --pressure-3-text: hsl(48 90% 64%);
+  --pressure-4-text: hsl(262 85% 80%);
+  --pressure-5-text: hsl(250 10% 72%);
   --pressure-1-soft: hsl(350 80% 63% / 0.14);
   --pressure-2-soft: hsl(36 88% 58% / 0.14);
-  --pressure-3-soft: hsl(262 80% 72% / 0.14);
-  --pressure-4-soft: hsl(250 10% 62% / 0.14);
+  --pressure-3-soft: hsl(48 92% 58% / 0.14);
+  --pressure-4-soft: hsl(262 80% 72% / 0.14);
+  --pressure-5-soft: hsl(250 10% 62% / 0.14);
 
   --context-teal: hsl(178 44% 35%);
   --context-sky: hsl(200 52% 42%);

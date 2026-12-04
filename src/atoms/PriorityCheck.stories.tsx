@@ -1,6 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
-import {PRESSURES} from '../lib/visual-language'
+import {PRESSURES, type Pressure} from '../lib/visual-language'
 import {PriorityCheck, type PriorityCheckState} from './PriorityCheck'
 
 const meta: Meta<typeof PriorityCheck> = {
@@ -22,7 +22,7 @@ const meta: Meta<typeof PriorityCheck> = {
 export default meta
 type Story = StoryObj<typeof PriorityCheck>
 
-function Toggle({pressure, size}: {pressure: 1 | 2 | 3 | 4; size?: 20 | 28}) {
+function Toggle({pressure, size}: {pressure: Pressure; size?: 20 | 28}) {
   const [state, setState] = useState<PriorityCheckState>('open')
   return <PriorityCheck pressure={pressure} state={state} size={size} label="Zum Ausprobieren abhaken" onCheckedChange={checked => setState(checked ? 'done' : 'open')} />
 }
@@ -48,7 +48,7 @@ export const States: Story = {
   render: () => (
     <div className="flex items-center gap-4">
       {(['open', 'progress', 'waiting', 'done'] as const).map(state => (
-        <PriorityCheck key={state} pressure={3} state={state} label={state} />
+        <PriorityCheck key={state} pressure={4} state={state} label={state} />
       ))}
     </div>
   ),

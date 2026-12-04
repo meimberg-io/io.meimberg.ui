@@ -44,13 +44,13 @@ import {
   bookTimeAction,
   createCustomer,
   createDependency,
-  deadlineNextWeek,
   openProject,
+  showAllTickets,
   statusStepAction,
   ticketHeaderActions,
   type TicketStepHandlers,
 } from './actions'
-import {CLOSED_RELEASE, SOURCE_OPTIONS, bookingFields, getBookingId, ticketRecordFields, type TicketRecord, type TicketSource} from './fields'
+import {CLOSED_RELEASE, SOURCE_OPTIONS, bookingFields, getBookingId, searchTickets, ticketRecordFields, type TicketRecord, type TicketSource} from './fields'
 import {ticketSchema, type TicketOutput, type TicketValues} from './schema'
 import {EXAMPLE_NOW, createTicketServer, myOpenTicketIds, type TicketServer} from './server'
 import {ticketKpis} from './kpis'
@@ -118,7 +118,13 @@ interface TicketRecordPageProps {
 
 function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
   const [ticket, setTicket] = useState(() => server.load(id))
+  const [showAllDependencies, setShowAllDependencies] = useState(false)
   const locale = useUiLocale()
+  // The candidates of "Abhängig von" are the open tickets until "Alle zeigen" is pressed.
+  const fields = useMemo(
+    () => ticketRecordFields.map(field => (field.id === 'dependsOn' && field.type === 'reference' ? {...field, loadOptions: (query: string) => searchTickets(query, {openOnly: !showAllDependencies})} : field)),
+    [showAllDependencies],
+  )
 
   /** Keeps the ticket a successful answer carries, so header, figures, working times and history show it. */
   const keep = useCallback(async (answer: Promise<FormSaveResult>): Promise<FormSaveResult> => {
@@ -128,7 +134,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
   }, [])
 
   const form = useRecordForm<TicketRecord, TicketValues, TicketOutput>({
-    fields: ticketRecordFields,
+    fields,
     record: ticket,
     recordKey: id,
     schema: ticketSchema,
@@ -178,7 +184,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
           {field: 'externalId', placeholder: 'AB-12345'},
           'contact',
           'createdAt',
-          'internal',
+          {field: 'internal', placeholder: 'Nur das Team sieht das Ticket'},
         ],
       },
       {
@@ -186,7 +192,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
         area: 'data',
         column: 2,
         title: 'Bearbeitung',
-        fields: ['assignee', 'priority', 'release', {field: 'dependsOn', actions: [createDependency], ...TICKET_REFERENCE}],
+        fields: ['assignee', 'priority', 'release', {field: 'dependsOn', actions: [createDependency, showAllTickets(showAllDependencies, () => setShowAllDependencies(shown => !shown))], ...TICKET_REFERENCE}],
         content: (
           <RecordHistory entries={ticket.history} variant="compact" filter="messages" limit={1} title="Letzte Mitteilung" timeZone="Europe/Berlin" now={() => EXAMPLE_NOW} />
         ),
@@ -198,7 +204,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
         title: 'Planung',
         description: 'Gebucht und offen aus den Arbeitszeiten, gilt für den gespeicherten Stand.',
         layout: 'inline',
-        fields: ['planned', 'booked', 'open', SEPARATOR, {field: 'deadline', actions: ['now', 'clear'], menuActions: [deadlineNextWeek]}],
+        fields: ['planned', 'booked', 'open', SEPARATOR, {field: 'deadline', actions: ['now', 'tomorrow', 'clear']}],
       },
       {
         id: 'billing',
@@ -234,7 +240,7 @@ function TicketRecordPage({id, server, paging, onBack}: TicketRecordPageProps) {
         },
       },
     ]
-  }, [ticket, bookings, handlers, server, id, keep])
+  }, [ticket, bookings, handlers, server, id, keep, showAllDependencies])
 
   return (
     <RecordPage<TicketRecord, TicketValues, TicketOutput>

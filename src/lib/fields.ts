@@ -480,8 +480,10 @@ interface SelectFieldProps<Row> extends FieldBase<Row> {
    * How a form edits the value. `multiSelect`: `list` opens the options with a check box each, `tags` is a text
    * input with suggestions that adds a tag per value; default `tags` with `create`, `list` without. `select`:
    * `segmented` shows the options side by side as segments, fitting for two to five short options; default a list.
+   * `scale`, for a field with `role: 'priority'`: a track of equal cells in option order, each with the dot of its
+   * `pressure` and its label; the chosen cell reads in the colour of its level.
    */
-  input?: 'list' | 'tags' | 'segmented'
+  input?: 'list' | 'tags' | 'segmented' | 'scale'
   /**
    * Loads the options in a form while the fields this one depends on hold `context`, e.g. the lists of one account
    * from the server. It runs when the input opens, at once while the field holds a value that none of the options

@@ -397,10 +397,12 @@ function keptOptions<Row>(field: FieldDefinition<Row>, value: unknown[], context
 
 /**
  * Actions the library brings: `clear` empties the field; `now` sets today on a `date`, this month on a `month`,
- * the current time on a `time` field and the current instant, to the minute, on a `datetime` field. Labels and icons
- * come from the field renderer.
+ * the current time on a `time` field and the current instant, to the minute, on a `datetime` field; `tomorrow` sets
+ * tomorrow on a `date` and the same moment tomorrow on a `datetime` field; `me` sets the current person
+ * (`UiProviders currentPerson`) on a `person` field and is not offered while none is provided. Labels and icons come
+ * from the field renderer.
  */
-export type FieldActionPreset = 'clear' | 'now'
+export type FieldActionPreset = 'clear' | 'now' | 'tomorrow' | 'me'
 
 export interface FieldActionContext {
   /** Name of the field in the form. */
@@ -414,23 +416,51 @@ export interface FieldActionContext {
 /** An action of the app at a field, e.g. "create" beside a reference that opens the app's own dialog. */
 export interface FieldAction extends Pick<Action, 'id' | 'label' | 'icon' | 'shortcut' | 'tone' | 'disabled' | 'hidden'> {
   run: (context: FieldActionContext) => void | Promise<void>
+  /**
+   * Makes the action a toggle: while it returns `true` the button reads as pressed (`aria-pressed`). The app keeps the
+   * state itself, e.g. whether a reference lists all candidates, and filters its own options by it.
+   */
+  pressed?: (context: FieldActionContext) => boolean
 }
 
 export type FieldActionEntry = FieldActionPreset | FieldAction
 
-/** The actions at the right edge of a field: at most two (R-19); more go into `menuActions`. */
-export type FieldEdgeActions = readonly [] | readonly [FieldActionEntry] | readonly [FieldActionEntry, FieldActionEntry]
+/** The actions beside a field: at most three (R-19); more go into `menuActions`. */
+export type FieldEdgeActions =
+  | readonly []
+  | readonly [FieldActionEntry]
+  | readonly [FieldActionEntry, FieldActionEntry]
+  | readonly [FieldActionEntry, FieldActionEntry, FieldActionEntry]
 
-export const MAX_FIELD_EDGE_ACTIONS = 2
+export const MAX_FIELD_EDGE_ACTIONS = 3
 
-/** Whether a preset applies to the field: `clear` to every field, `now` to `date`, `datetime`, `month` and `time`. */
+/**
+ * Whether a preset applies to the field: `clear` to every field, `now` to `date`, `datetime`, `month` and `time`,
+ * `tomorrow` to `date` and `datetime`, `me` to `person`.
+ */
 export function isFieldActionPresetAvailable<Row>(preset: FieldActionPreset, field: FieldDefinition<Row>): boolean {
-  return preset === 'clear' || field.type === 'date' || field.type === 'datetime' || field.type === 'month' || field.type === 'time'
+  switch (preset) {
+    case 'clear':
+      return true
+    case 'now':
+      return field.type === 'date' || field.type === 'datetime' || field.type === 'month' || field.type === 'time'
+    case 'tomorrow':
+      return field.type === 'date' || field.type === 'datetime'
+    case 'me':
+      return field.type === 'person'
+  }
 }
 
 /** The value a preset sets, relative to `now`; `undefined` when the preset does not apply to the field. */
 export function fieldActionPresetValue<Row>(preset: FieldActionPreset, field: FieldDefinition<Row>, now: Date): unknown {
   if (preset === 'clear') return emptyFieldValue(field)
+  if (preset === 'me') return undefined
+  if (preset === 'tomorrow') {
+    if (field.type !== 'date' && field.type !== 'datetime') return undefined
+    const next = new Date(now)
+    next.setDate(next.getDate() + 1)
+    return field.type === 'date' ? isoDay(next) : toInstantValue(new Date(Math.floor(next.getTime() / 60_000) * 60_000))
+  }
   switch (field.type) {
     case 'date':
       return isoDay(now)
@@ -551,7 +581,7 @@ export interface FieldPlacement {
    * per field and `control` when it saves explicitly.
    */
   presentation?: FieldPresentation
-  /** At most two actions at the field's right edge (R-19). */
+  /** At most three actions beside the field (R-19). */
   actions?: FieldEdgeActions
   /** Further actions in a menu at the edge. */
   menuActions?: readonly FieldActionEntry[]

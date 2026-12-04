@@ -73,6 +73,12 @@
   --color-destructive-text: var(--destructive-text);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-input-hover: var(--input-hover);
+  --color-field: var(--field);
+  --color-control-line: var(--control-line);
+  --color-control-line-hover: var(--control-line-hover);
+  --color-field-due: var(--field-due);
+  --color-field-due-border: var(--field-due-border);
   --color-ring: var(--ring);
 
   /* Produkt-eigene Farb-Tokens definiert die App in einer eigenen Datei mit
@@ -91,14 +97,17 @@
   --color-pressure-2: var(--pressure-2);
   --color-pressure-3: var(--pressure-3);
   --color-pressure-4: var(--pressure-4);
+  --color-pressure-5: var(--pressure-5);
   --color-pressure-1-text: var(--pressure-1-text);
   --color-pressure-2-text: var(--pressure-2-text);
   --color-pressure-3-text: var(--pressure-3-text);
   --color-pressure-4-text: var(--pressure-4-text);
+  --color-pressure-5-text: var(--pressure-5-text);
   --color-pressure-1-soft: var(--pressure-1-soft);
   --color-pressure-2-soft: var(--pressure-2-soft);
   --color-pressure-3-soft: var(--pressure-3-soft);
   --color-pressure-4-soft: var(--pressure-4-soft);
+  --color-pressure-5-soft: var(--pressure-5-soft);
 
   --color-context-teal: var(--context-teal);
   --color-context-sky: var(--context-sky);
@@ -278,8 +287,8 @@
   padding-left: 12px;
   padding-right: 12px;
   border-radius: var(--role-radius-control);
-  border: 1.5px solid var(--border);
-  background: var(--card);
+  border: 1.5px solid var(--input);
+  background: var(--field);
   color: var(--foreground);
   font-size: var(--type-body-sm-size);
   line-height: 1.4;
@@ -288,7 +297,8 @@
     box-shadow var(--motion-duration-fast) var(--motion-ease-in-out),
     background-color var(--motion-duration-fast) var(--motion-ease-in-out);
   text-align: left;
-  &:hover { border-color: color-mix(in srgb, var(--muted-foreground) var(--role-strong-line), transparent); }
+  &:hover { border-color: var(--input-hover); }
+  &[data-due='true'] { background: var(--field-due); border-color: var(--field-due-border); }
   &::placeholder { color: var(--muted-foreground); }
   &:is(textarea) {
     height: auto;

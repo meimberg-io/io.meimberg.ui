@@ -42,7 +42,13 @@
   --destructive-text: hsl(0 72% 37%);
 
   --border: hsl(36 8% 88%);
-  --input: hsl(36 8% 88%);
+  --input: hsl(38 17% 88%);
+  --input-hover: hsl(40 14% 78.6%);
+  --field: hsl(40 23% 98.6%);
+  --control-line: hsl(42 11% 76.5%);
+  --control-line-hover: hsl(40 8% 60%);
+  --field-due: hsl(36 100% 97.1%);
+  --field-due-border: hsl(35 77% 80%);
   --ring: hsl(221 83% 51%);
 
   --success: hsl(142 64% 28%);
@@ -78,21 +84,24 @@
   --sidebar-border: hsl(36 8% 88%);
   --sidebar-ring: hsl(221 83% 51%);
 
-  /* Pressure scale, shared by priority and due date: 1 now, 2 soon, 3 planned,
-   * 4 some time. Red and amber mean pressure and nothing else. `-text` reads
+  /* Pressure scale, shared by priority and due date: 1 now (red), 2 soon
+   * (orange), 3 yellow, 4 planned (blue), 5 some time (grey). Red, orange and yellow mean pressure and nothing else. `-text` reads
    * on every surface (AA), `-soft` tints the band of a group. */
   --pressure-1: hsl(0 72% 52%);
-  --pressure-2: hsl(35 92% 48%);
-  --pressure-3: hsl(215 80% 54%);
-  --pressure-4: hsl(220 12% 56%);
+  --pressure-2: hsl(24 94% 50%);
+  --pressure-3: hsl(46 96% 48%);
+  --pressure-4: hsl(215 80% 54%);
+  --pressure-5: hsl(220 12% 56%);
   --pressure-1-text: hsl(0 70% 42%);
-  --pressure-2-text: hsl(30 90% 32%);
-  --pressure-3-text: hsl(215 70% 42%);
-  --pressure-4-text: hsl(220 10% 40%);
+  --pressure-2-text: hsl(20 90% 36%);
+  --pressure-3-text: hsl(38 92% 26%);
+  --pressure-4-text: hsl(215 70% 42%);
+  --pressure-5-text: hsl(220 10% 40%);
   --pressure-1-soft: hsl(0 72% 52% / 0.09);
-  --pressure-2-soft: hsl(35 92% 48% / 0.11);
-  --pressure-3-soft: hsl(215 80% 54% / 0.09);
-  --pressure-4-soft: hsl(220 12% 56% / 0.1);
+  --pressure-2-soft: hsl(24 94% 50% / 0.11);
+  --pressure-3-soft: hsl(46 96% 48% / 0.13);
+  --pressure-4-soft: hsl(215 80% 54% / 0.09);
+  --pressure-5-soft: hsl(220 12% 56% / 0.1);
 
   /* Context tints: the colour of a context's tile. None is red or amber, those
    * belong to the pressure scale. White initials stand on each of them at
@@ -137,6 +146,12 @@
 
   --border: hsl(30 5% 19%);
   --input: hsl(30 5% 19%);
+  --input-hover: hsl(30 5% 27%);
+  --field: hsl(30 5% 11%);
+  --control-line: hsl(30 5% 32%);
+  --control-line-hover: hsl(30 5% 46%);
+  --field-due: hsl(36 40% 13%);
+  --field-due-border: hsl(35 45% 28%);
   --ring: hsl(217 91% 63%);
 
   --success: hsl(142 55% 45%);
@@ -178,17 +193,20 @@
   --sidebar-ring: hsl(217 91% 63%);
 
   --pressure-1: hsl(0 72% 62%);
-  --pressure-2: hsl(35 88% 58%);
-  --pressure-3: hsl(215 78% 66%);
-  --pressure-4: hsl(220 10% 60%);
+  --pressure-2: hsl(24 90% 60%);
+  --pressure-3: hsl(48 92% 58%);
+  --pressure-4: hsl(215 78% 66%);
+  --pressure-5: hsl(220 10% 60%);
   --pressure-1-text: hsl(0 80% 72%);
-  --pressure-2-text: hsl(38 90% 64%);
-  --pressure-3-text: hsl(215 85% 74%);
-  --pressure-4-text: hsl(220 10% 70%);
+  --pressure-2-text: hsl(24 92% 68%);
+  --pressure-3-text: hsl(48 90% 64%);
+  --pressure-4-text: hsl(215 85% 74%);
+  --pressure-5-text: hsl(220 10% 70%);
   --pressure-1-soft: hsl(0 72% 62% / 0.14);
-  --pressure-2-soft: hsl(35 88% 58% / 0.14);
-  --pressure-3-soft: hsl(215 78% 66% / 0.14);
-  --pressure-4-soft: hsl(220 10% 60% / 0.14);
+  --pressure-2-soft: hsl(24 90% 60% / 0.14);
+  --pressure-3-soft: hsl(48 92% 58% / 0.14);
+  --pressure-4-soft: hsl(215 78% 66% / 0.14);
+  --pressure-5-soft: hsl(220 10% 60% / 0.14);
 
   --context-teal: hsl(175 48% 34%);
   --context-sky: hsl(205 54% 44%);

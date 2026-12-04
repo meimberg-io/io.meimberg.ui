@@ -127,8 +127,8 @@ function AufgabenlistePage({options, dialog: initialDialog}: AufgabenlisteProps)
           segments={[
             {label: 'Dringend', count: count(own, task => task.priority === 'p1'), pressure: 1},
             {label: 'Hoch', count: count(own, task => task.priority === 'p2'), pressure: 2},
-            {label: 'Normal', count: count(own, task => task.priority === 'p3'), pressure: 3},
-            {label: 'Niedrig', count: count(own, task => task.priority === 'p4'), pressure: 4},
+            {label: 'Normal', count: count(own, task => task.priority === 'p3'), pressure: 4},
+            {label: 'Niedrig', count: count(own, task => task.priority === 'p4'), pressure: 5},
           ]}
         />
       </KpiTile>

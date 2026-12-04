@@ -25,11 +25,12 @@
  *   Fills      fill-tinted · fill-half · fill-emphasis
  *   Lift       lift · lift-selected · edge-start · edge-end · edge-chosen
  *              (the line under the chosen tab of a row without a track)
- *   Rings      ring-focus (keyboard focus) · ring-halo (a halo in the colour
+ *   Rings      ring-focus (keyboard focus) · ring-chosen (the 1 px ring of a
+ *              chosen cell, in the colour of `tint-*`) · ring-halo (a halo in the colour
  *              of `tint-*`) · ring-invalid · pressed-ring (inset ring of a
  *              pressed solid)
  *   Colour     tint-primary · tint-success · tint-warning · tint-info
- *              · tint-destructive · tint-neutral · tint-pressure-1…4
+ *              · tint-destructive · tint-neutral · tint-pressure-1…5
  *              · tint-context-<name>
  *
  * The strengths live in the custom properties below; a theme may override
@@ -53,6 +54,7 @@
   --role-strong-line: 40%;
   --role-neutral-mark: 50%;
   --role-focus-ring: 50%;
+  --role-chosen-ring: 55%;
   --role-halo: 15%;
   --role-pressed-ring: 25%;
   --role-lift: 10%;
@@ -96,6 +98,7 @@
 @utility tint-pressure-2 { --role-c: var(--pressure-2); --role-text: var(--pressure-2-text); --role-on: var(--background); }
 @utility tint-pressure-3 { --role-c: var(--pressure-3); --role-text: var(--pressure-3-text); --role-on: var(--background); }
 @utility tint-pressure-4 { --role-c: var(--pressure-4); --role-text: var(--pressure-4-text); --role-on: var(--background); }
+@utility tint-pressure-5 { --role-c: var(--pressure-5); --role-text: var(--pressure-5-text); --role-on: var(--background); }
 @utility tint-context-teal { --role-c: var(--context-teal); --role-text: color-mix(in oklab, var(--context-teal) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
 @utility tint-context-sky { --role-c: var(--context-sky); --role-text: color-mix(in oklab, var(--context-sky) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
 @utility tint-context-indigo { --role-c: var(--context-indigo); --role-text: color-mix(in oklab, var(--context-indigo) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
@@ -250,6 +253,7 @@
 @utility ring-focus { --tw-ring-color: color-mix(in srgb, var(--ring) var(--role-focus-ring), transparent); }
 
 /* A halo in the colour of `tint-*`: a focused field group, an emphasised card. */
+@utility ring-chosen { --tw-ring-color: color-mix(in srgb, var(--role-c) var(--role-chosen-ring), transparent); }
 @utility ring-halo { --tw-ring-color: color-mix(in srgb, var(--role-c) var(--role-halo), transparent); }
 
 /* The inset ring that marks a pressed solid control; with `inset-ring-2`. Takes a `tint-*`. */

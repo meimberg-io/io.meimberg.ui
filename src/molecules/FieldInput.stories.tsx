@@ -1,6 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {useState} from 'react'
 import {BadgeDot} from '../particles/BadgeDot'
+import {UiCurrentPersonProvider} from '../hooks/current-person-context'
 import {defineFields, type FieldFile, type FieldOption, type FieldReference} from '../lib/fields'
 import {fieldOptionsFor, type FieldEdgeActions} from '../lib/form'
 import {FieldActions, FieldInput} from './FieldInput'
@@ -13,9 +14,10 @@ const meta: Meta<typeof FieldInput> = {
       description: {
         component:
           'The input of one field, chosen by its type; controlled, without label. `onCommit` says the user is done: text and numbers on Enter ' +
-          'and on leaving, pickers on choosing, multi selects and tags on leaving, switches on toggling, files after each upload. The form ' +
-          '`chip` shows the value as a compact trigger whose picker or popover edits it (a property row). `FieldActions` renders up to two ' +
-          'actions at the field\'s edge and a menu for more (R-19); `clear` and `now` are built in.',
+          'and on leaving, pickers on choosing, multi selects and tags on leaving, check boxes on toggling, files after each upload. The form ' +
+          '`chip` shows the value as a compact trigger whose picker or popover edits it (a property row). `FieldActions` renders up to three ' +
+          'actions beside the field, never inside it, and a menu for more (R-19); `clear`, `now`, `tomorrow` and `me` are built in, an ' +
+          'action with `pressed` is a toggle.',
       },
     },
   },
@@ -84,6 +86,14 @@ const fields = defineFields<Ticket>([
   {id: 'billable', label: 'Billable', type: 'boolean'},
   {id: 'files', label: 'Files', type: 'files', upload, maxSize: 10 * 1024 * 1024},
   {id: 'priority', label: 'Priority', type: 'select', options: PRIORITY},
+  {
+    id: 'scale',
+    label: 'Priority on a scale',
+    type: 'select',
+    role: 'priority',
+    input: 'scale',
+    options: [1, 2, 3, 4, 5].map(level => ({value: String(level), label: String(level), pressure: level as 1 | 2 | 3 | 4 | 5})),
+  },
 ])
 
 const START: Ticket = {
@@ -105,6 +115,7 @@ const START: Ticket = {
   billable: true,
   files: [{id: 'f1', name: 'Offer.pdf', size: 245_760}],
   priority: 'high',
+  scale: '2',
 }
 
 function useValues(start: Ticket) {
@@ -226,17 +237,20 @@ export const DependentOptions: Story = {
 }
 
 function ActionsDemo() {
-  const {values, set, commit} = useValues({due: '2026-12-04', start: null, owner: PEOPLE[1]})
+  const {values, set, commit} = useValues({due: '2026-12-04', start: null, owner: PEOPLE[1], customer: null})
+  const [showAll, setShowAll] = useState(false)
   const entries: Array<{id: string; actions: FieldEdgeActions; menu?: Parameters<typeof FieldActions>[0]['menuActions']}> = [
-    {id: 'due', actions: ['now', 'clear']},
+    {id: 'due', actions: ['now', 'tomorrow', 'clear']},
     {id: 'start', actions: ['now']},
     {
       id: 'owner',
-      actions: [{id: 'me', label: 'Assign to me', run: ({setValue}) => setValue(PEOPLE[0])}, 'clear'],
-      menu: [{id: 'team-lead', label: 'Assign to the team lead', run: ({setValue}) => setValue(PEOPLE[2])}],
+      actions: ['me', {id: 'team-lead', label: 'Team lead', run: ({setValue}) => setValue(PEOPLE[2])}, 'clear'],
+      menu: [{id: 'creator', label: 'Back to the creator', run: ({setValue}) => setValue(PEOPLE[1])}],
     },
+    {id: 'customer', actions: [{id: 'all', label: 'Show all', pressed: () => showAll, run: () => setShowAll(shown => !shown)}]},
   ]
   return (
+    <UiCurrentPersonProvider currentPerson={PEOPLE[0]!}>
     <div className="flex w-96 flex-col gap-3">
       {entries.map(({id, actions, menu}) => {
         const field = fields.find(candidate => candidate.id === id)
@@ -251,6 +265,7 @@ function ActionsDemo() {
         )
       })}
     </div>
+    </UiCurrentPersonProvider>
   )
 }
 

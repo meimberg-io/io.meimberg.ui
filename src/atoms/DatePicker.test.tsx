@@ -10,7 +10,7 @@ describe('DatePicker', () => {
   it('has the surface of a field (Select, TextField) as a field and of a pill as a chip', () => {
     const {rerender} = render(<DatePicker value={null} onChange={() => {}} />)
     const trigger = screen.getByRole('button', {name: /Pick a date/})
-    expect(trigger).toHaveClass('bg-card', 'border-border')
+    expect(trigger).toHaveClass('bg-field', 'border-input', 'hover:border-input-hover')
     expect(trigger).not.toHaveClass('bg-background')
     rerender(<DatePicker value={null} onChange={() => {}} size="sm" />)
     expect(screen.getByRole('button', {name: /Pick a date/})).toHaveClass('bg-background')

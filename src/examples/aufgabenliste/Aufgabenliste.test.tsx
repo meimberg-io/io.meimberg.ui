@@ -387,11 +387,13 @@ describe('Aufgabenliste', () => {
       expect(within(chips).queryByRole('button', {name: new RegExp(list)})).toBeNull()
     })
 
-    it('clears the goal inside its field', async () => {
+    it('clears the goal with the button beside its field', async () => {
       const user = userEvent.setup()
       const dialog = await openDialog()
-      const frame = dialog.getByRole('combobox', {name: 'Ziel'}).closest('[data-slot="select-frame"]') as HTMLElement
-      await user.click(within(frame).getByRole('button', {name: 'Leeren'}))
+      const goal = dialog.getByRole('combobox', {name: 'Ziel'})
+      expect(goal.closest('[data-slot="field-input"]')!.querySelector('button[aria-label="Leeren"]')).toBeNull()
+      const actions = goal.closest('[data-slot="record-field"]')!.querySelector<HTMLElement>('[data-slot="field-actions"]')!
+      await user.click(within(actions).getByRole('button', {name: 'Leeren'}))
       expect(dialog.getByRole('combobox', {name: 'Ziel'})).toHaveTextContent('Ohne Ziel')
     })
 

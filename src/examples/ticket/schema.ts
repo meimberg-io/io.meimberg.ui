@@ -28,7 +28,7 @@ export const ticketSchema = z.object({
     .regex(/^([A-Z]{2,4}-\d{3,6})?$/, 'Die Kundenreferenz hat die Form AB-12345'),
   contact: z.string().trim(),
   internal: z.boolean(),
-  priority: z.enum(['low', 'normal', 'high', 'urgent'], {message: 'Wähle die Priorität'}),
+  priority: z.enum(['1', '2', '3', '4', '5'], {message: 'Wähle die Priorität'}),
   release: z.string().nullable(),
   planned: z.number({message: 'Gib den geplanten Aufwand an'}).min(0, 'Der Aufwand darf nicht negativ sein'),
   quoted: z.number().min(0, 'Der Aufwand darf nicht negativ sein').nullable(),

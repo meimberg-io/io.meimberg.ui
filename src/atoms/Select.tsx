@@ -126,7 +126,7 @@ function SelectTrigger({
           data-slot="select-trigger"
           // `focus-ring` greift auch auf `[data-state="open"]`.
           className={cn(
-            'field-shell focus-ring cursor-pointer state-hover',
+            'field-shell focus-ring cursor-pointer',
             FIELD_INVALID_CLASS,
             'disabled:cursor-not-allowed disabled:opacity-50',
             size !== undefined && FIELD[size],

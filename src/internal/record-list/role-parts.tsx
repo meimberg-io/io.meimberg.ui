@@ -25,7 +25,7 @@ import {ContextTile} from '../../particles/ContextTile'
 import {contextMarkOf, priorityPressureOf} from '../role-value'
 
 /** The pressure of a record whose priority names none: it reads as "some time". */
-const NO_PRESSURE: Pressure = 4
+const NO_PRESSURE: Pressure = 5
 
 /** The parts the roles give one entry. */
 export interface EntryRoleParts {
