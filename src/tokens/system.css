@@ -422,15 +422,12 @@
   :where(.dark) &:hover { filter: brightness(1.12); }
 }
 
-/* Hover-Card-Akzent — Border-Shift + Shadow, keine Translation. */
+/*
+ * The hover of a card or tile that leads somewhere or toggles: a veil (`--role-hover-veil`) over its fill, at once and
+ * without a fade, so it reads as a touch. Border and shadow stay; a selected or tinted fill keeps its tone under it.
+ */
 @utility hover-card {
-  transition:
-    border-color var(--motion-duration-fast) var(--motion-ease-in-out),
-    box-shadow var(--motion-duration-fast) var(--motion-ease-in-out);
-  &:hover {
-    border-color: color-mix(in srgb, var(--muted-foreground) var(--role-strong-line), transparent);
-    box-shadow: var(--elev-floating);
-  }
+  &:hover { background-image: linear-gradient(var(--role-hover-veil), var(--role-hover-veil)); }
 }
 
 /* Loading-Shimmer-Sweep für Skeletons. */

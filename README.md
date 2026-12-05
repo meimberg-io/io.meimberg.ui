@@ -858,6 +858,7 @@ Eine Rolle passt nur zu ihren Feldtypen; `fieldRoleOf(field)` liest sie. Fehlt e
 | `state-soft` | Etikett ohne Rahmen in einer Farbe; nimmt ein `tint-*` |
 | `state-solid` | Gefülltes Bedienelement in seiner Farbe, Hover eine Stufe dunkler; nimmt ein `tint-*` |
 | `state-ink` | Die Hauptaktion: fast schwarz in der Textfarbe, Hover eine Stufe heller; `Button` und `IconButton` mit `variant="solid"` und `tone="primary"` |
+| `hover-card` | Hover einer Karte oder Kachel, die verweist oder filtert: ein Schleier aus einem Zehntel Seitengrund über der Fläche, sofort und ohne Übergang (`--role-hover-veil`, im Dunkeln ein Hauch Aufhellung); Rand und Schatten bleiben, eine gewählte oder getönte Fläche behält ihren Ton. `Card interactive`, `KpiTile`, die Kacheln und Fließ-Einträge der Sammlungen und `SelectableTile` tragen ihn |
 | `callout` | Hinweis im Fluss (`InfoBanner`, `FormErrorSummary`); nimmt ein `tint-*` |
 | `line-subtle`, `line-strong`, `line-tinted`, `text-faint`, `mark-neutral` | feine und kräftige Linie, getönte Linie, gedämpfte Schrift, neutraler Punkt oder Balken |
 | `edge-tinted` | Der Rand einer `surface-card` in der Farbe von `tint-*`, für eine Karte, die einer Farbe gehört |
@@ -1353,7 +1354,7 @@ Abweichungen von Upstream, damit Updates aus shadcn nachvollziehbar bleiben:
 
 - Alle Primitives: Typografie-Rollen (`body`/`body-sm`/`caption`) statt Tailwind-Textgrößen, Tap-Target `pointer-coarse:min-h-tap`, Close-/Aktions-Icons aus `particles/icons`, Screenreader-Texte über `useLabels`.
 - Alle Primitives: Zeiten und Kurven über die Bewegungsrollen (`motion-overlay`, `motion-panel`, `motion-layout`, `motion-move`) statt `duration-*`/`ease-*`/`transition-all`.
-- `card`: `interactive` (Hover-Akzent + Pointer).
+- `card`: `interactive` (Hover-Schleier `hover-card` + Pointer).
 - `alert-dialog`: `AlertDialogAction` nimmt `variant`/`tone`/`size` des Buttons.
 - `dialog`: Bottom-Sheet auf Mobile (`disableMobileSheet` schaltet es ab).
 - `popover`: exportiert `PopoverAnchor`.

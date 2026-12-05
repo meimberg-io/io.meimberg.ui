@@ -57,7 +57,7 @@ export type SelectableTileProps = SelectableTileButtonProps | SelectableTileLink
 
 // `group` with `group-data-[on=true]:` styles label and check mark from the active state of the tile.
 const ROOT_CLASS =
-  'group relative flex min-h-[52px] cursor-pointer items-stretch surface-card overflow-hidden text-left text-inherit no-underline outline-none transition-[border-color,box-shadow,background-color] hover:line-strong hover:lift focus-visible:ring-2 focus-visible:ring-ring data-[on=true]:border-primary data-[on=true]:lift-selected data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-55'
+  'group relative flex min-h-[52px] cursor-pointer items-stretch surface-card overflow-hidden text-left text-inherit no-underline outline-none transition-[border-color,box-shadow,background-color] hover-card focus-visible:ring-2 focus-visible:ring-ring data-[on=true]:border-primary data-[on=true]:lift-selected data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-55'
 
 export function SelectableTile({linkComponent, ...props}: SelectableTileProps) {
   return <SelectableTileView {...props} Link={useLinkComponent(linkComponent)} />

@@ -31,7 +31,7 @@ describe('KpiTile', () => {
       const link = screen.getByRole('link', {name: /inbox.*68/i})
       expect(link).toHaveAttribute('href', '/inbox')
       expect(link).toHaveAttribute('data-app-link')
-      expect(link.className).toContain('hover:line-strong')
+      expect(link.className).toContain('hover-card')
       expect(screen.queryByRole('button')).toBeNull()
     })
 

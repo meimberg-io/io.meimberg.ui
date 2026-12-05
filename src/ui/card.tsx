@@ -4,12 +4,12 @@ import * as React from "react";
 
 import { cn } from "../lib/cn";
 
-// Vendor-Änderung (Phase 3): `interactive` ergänzt den Hover-Akzent
-// (`hover-card`: Border-Shift + Shadow) und den Pointer-Cursor für klickbare
+// Vendor-Änderung (Phase 3): `interactive` ergänzt den Hover-Schleier
+// (`hover-card`) und den Pointer-Cursor für klickbare
 // Karten. Seit E-12 ist die Karte die Rolle `surface-card` und kennt den
 // Sekundärbereich `CardSecondary`.
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** Klickbare Karte: Hover-Akzent (`hover-card`) + `cursor-pointer`. */
+  /** Klickbare Karte: Hover-Schleier (`hover-card`) + `cursor-pointer`. */
   interactive?: boolean;
 }
 
