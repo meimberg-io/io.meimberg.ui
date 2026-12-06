@@ -71,6 +71,10 @@ const SKELETON_ENTRIES = 6
 /** Widths of the placeholders of a flow, so the skeleton wraps like words. */
 const SKELETON_FLOW_WIDTHS = ['w-16', 'w-24', 'w-12', 'w-20', 'w-28', 'w-14', 'w-24', 'w-16', 'w-20', 'w-12']
 const FALLBACK_AREA_HEIGHT = 480
+/** The room between two group cards of a list of rows, in px. */
+const GROUP_GAP = 16
+/** The edge of a group card of a list of rows, in px. */
+const CARD_EDGE = 1
 const DEFAULT_MIN_TILE_WIDTH = '18rem'
 
 const ITEM_FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
@@ -700,6 +704,10 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
   const direct = actions.find(action => action.primary)
   const inMenu = actions.filter(action => action !== direct)
   const hasAggregates = group?.aggregates !== undefined && group.aggregates.length > 0
+  // In a list of rows every group is a card of its own. The room above the card and its top edge belong to the head as
+  // a transparent edge pulled up over them, so the head measures with them and a windowed list keeps its arithmetic.
+  const pull = (index > 0 ? GROUP_GAP : 0) + CARD_EDGE
+  const rowsHeadStyle: CSSProperties | undefined = layout === 'rows' ? {borderTopWidth: pull, marginTop: (gapBefore ?? 0) - pull} : undefined
   return (
     <div
       ref={measureRef}
@@ -708,13 +716,11 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
       data-index={index}
       data-state={collapsed ? 'collapsed' : 'expanded'}
       tabIndex={active ? 0 : -1}
-      style={gapBefore === undefined ? undefined : {marginTop: gapBefore}}
+      style={rowsHeadStyle ?? (gapBefore === undefined ? undefined : {marginTop: gapBefore})}
       data-pressure={group?.pressure}
       className={cn(
         'flex min-h-row flex-wrap items-center gap-x-2 gap-y-1 py-1 font-medium',
-        layout === 'rows' ? 'border-b px-cell-x' : 'rounded-md border-b px-1',
-        // Between the groups of a list stands a gap of 16 px: a transparent edge of the head itself, so the head measures with it.
-        layout === 'rows' && index > 0 && 'border-t-16 border-t-transparent bg-clip-padding',
+        layout === 'rows' ? 'border-b border-t-transparent bg-clip-padding px-cell-x' : 'rounded-md border-b px-1',
         // A loud group stands on the soft band of its pressure; a quiet one on the surface of the list.
         group?.pressure !== undefined ? cn(PRESSURE_SOFT[group.pressure], PRESSURE_TEXT[group.pressure]) : layout === 'rows' && 'bg-surface-2',
         ITEM_FOCUS,
@@ -1180,7 +1186,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   const body = showItems && (
     <div
       {...(grouped ? {role: 'group', ...name} : {})}
-      className={cn(layout === 'rows' ? '-mb-px' : 'flex flex-col gap-4', loading && 'cursor-progress')}
+      className={cn(layout === 'rows' ? !grouped && '-mb-px' : 'flex flex-col gap-4', loading && 'cursor-progress')}
       style={virtualised ? {paddingTop: virtual.paddingTop, paddingBottom: virtual.paddingBottom} : undefined}
     >
       {blocks.map(block => {
@@ -1200,12 +1206,21 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
             {...groupName}
             {...described}
             {...dropTarget(block.groupKey)}
+            style={layout === 'rows' ? {marginTop: header ? (header.index > 0 ? GROUP_GAP : 0) : -CARD_EDGE} : undefined}
             className={cn(
-              layout !== 'rows' && 'flex flex-col gap-3',
-              // The group under a dragged entry: the place it lands in. Inside the frame of rows the outline lies inward,
-              // around tiles and a flow outward, clear of their own borders.
-              'data-[drop-target]:state-target data-[drop-target]:outline-2 data-[drop-target]:outline-primary',
-              layout === 'rows' ? 'data-[drop-target]:-outline-offset-2' : 'rounded-md data-[drop-target]:outline-offset-4',
+              layout === 'rows'
+                ? cn(
+                    // A card of its own: the room above it and its top edge are measured with its head (see `GroupHeader`),
+                    // the bottom edge covers the hairline of its last entry. A card whose head lies outside the rendered
+                    // window lays its top edge over the room before it.
+                    'surface-card overflow-hidden [&>:last-child]:-mb-px',
+                    // The entries tint under a dragged entry; the head keeps its tone.
+                    'data-[drop-target]:[&>:not([data-slot=group-header])]:state-target data-[drop-target]:-outline-offset-2',
+                  )
+                : 'flex flex-col gap-3 rounded-md data-[drop-target]:state-target data-[drop-target]:outline-offset-4',
+              // The group under a dragged entry: the place it lands in. On a card of rows the outline lies inward, around
+              // tiles and a flow outward, clear of their own borders.
+              'data-[drop-target]:outline-2 data-[drop-target]:outline-primary',
             )}
           >
             {header && (
@@ -1244,7 +1259,8 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
       data-slot={slot}
       data-list-layout={layout}
       // Filling: the frame takes at most the height of its parent and the scroll area shrinks inside it.
-      className={cn('relative', layout === 'rows' && 'surface-card overflow-hidden', fills && 'flex max-h-full min-h-0 flex-col', className)}
+      // Grouped rows stand as one card per group; otherwise the rows share one frame.
+      className={cn('relative', layout === 'rows' && !(grouped && showItems) && 'surface-card overflow-hidden', fills && 'flex max-h-full min-h-0 flex-col', className)}
     >
       <LoadingLine active={loading && showItems} className="top-0" />
       <div

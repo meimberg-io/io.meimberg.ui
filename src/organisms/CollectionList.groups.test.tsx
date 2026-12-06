@@ -46,6 +46,32 @@ const group = (label: string) => screen.getByRole('group', {name: label})
 const groupLabels = () => Array.from(document.querySelectorAll('[data-slot="group-header"]')).map(header => header.querySelector('span[id]')?.textContent)
 
 describe('CollectionList groups', () => {
+  describe('cards', () => {
+    it('stands every group of rows on a card of its own instead of one frame around all of them', () => {
+      const {collection, container} = setup()
+      act(() => collection().setGrouping('status'))
+      const frame = container.querySelector<HTMLElement>('[data-list-layout="rows"]')!
+      expect(frame).not.toHaveClass('surface-card')
+      for (const label of ['New', 'In progress', 'Done']) expect(group(label)).toHaveClass('surface-card')
+    })
+
+    it('measures the room above a card and its top edge with the head of the group', () => {
+      const {collection} = setup()
+      act(() => collection().setGrouping('status'))
+      const [first, second] = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="group-header"]'))
+      expect(first!.style.borderTopWidth).toBe('1px')
+      expect(first!.style.marginTop).toBe('-1px')
+      expect(second!.style.borderTopWidth).toBe('17px')
+      expect(second!.style.marginTop).toBe('-17px')
+      expect(group('In progress').style.marginTop).toBe('16px')
+    })
+
+    it('keeps the one frame around rows that are not grouped', () => {
+      const {container} = setup()
+      expect(container.querySelector('[data-list-layout="rows"]')).toHaveClass('surface-card')
+    })
+  })
+
   describe('always and groupEmpty (gap 106)', () => {
     it('shows a group the rows do not reach in the place of its option, with the hint of groupEmpty', () => {
       const {collection} = setup({
