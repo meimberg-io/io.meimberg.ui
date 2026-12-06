@@ -862,6 +862,7 @@ Eine Rolle passt nur zu ihren Feldtypen; `fieldRoleOf(field)` liest sie. Fehlt e
 | `callout` | Hinweis im Fluss (`InfoBanner`, `FormErrorSummary`); nimmt ein `tint-*` |
 | `line-subtle`, `line-strong`, `line-tinted`, `text-faint`, `mark-neutral` | feine und kräftige Linie, getönte Linie, gedämpfte Schrift, neutraler Punkt oder Balken |
 | `edge-tinted` | Der Rand einer `surface-card` in der Farbe von `tint-*`, für eine Karte, die einer Farbe gehört |
+| `surface-filter-bar` | Die Filterleiste einer Liste (`Toolbar`): eine `surface-card` im warmen Ton der Kartenköpfe (`--surface-2`), damit sie sich als Bedienleiste von den weißen Inhaltskarten abhebt; eine Karte darin behält ihre eigene Fläche |
 | `fill-chosen` | Die gewählte Stufe einer Skala: die Kartenfläche, hell gefüllt mit der Farbe von `tint-*`, ohne eigenen Ring |
 | `ring-focus`, `ring-halo`, `ring-invalid`, `pressed-ring` | Fokusring, Hof in der Farbe von `tint-*`, Ring eines ungültigen Felds, Ring eines gedrückten gefüllten Knopfs |
 

@@ -39,10 +39,10 @@ describe('Toolbar', () => {
       expect(screen.getByRole('button', {name: 'Search'})).toHaveAttribute('data-slot', 'search-toggle')
     })
 
-    it('is a card whose one row is followed by the secondary area', () => {
+    it('is a card in the tone of the card heads whose one row is followed by the secondary area', () => {
       const {container} = renderZone(<Toolbar />)
       const card = container.querySelector<HTMLElement>('[data-slot="toolbar"]')!
-      expect(card).toHaveClass('surface-card')
+      expect(card).toHaveClass('surface-card', 'surface-filter-bar')
       expect([...card.children].map(part => part.getAttribute('data-slot'))).toEqual(['toolbar-row', 'card-secondary'])
       expect(card.querySelector('[data-slot="card-secondary"]')).toHaveAttribute('data-state', 'closed')
     })

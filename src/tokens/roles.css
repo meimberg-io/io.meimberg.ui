@@ -121,13 +121,22 @@
 
 /* A section: a card on the page ground. Its edge is a hairline of the text colour at `--role-card-edge` over the ground, never over the card's own fill, so a sunken head meets it without a light seam; the separation comes from `--elev-section`. Inside, group with spacing and hairlines only. */
 @utility surface-card {
-  background-color: var(--card);
+  background-color: var(--role-card-fill, var(--card));
   color: var(--card-foreground);
   border: 1px solid var(--role-card-line, color-mix(in srgb, var(--foreground) var(--role-card-edge), transparent));
   border-radius: var(--role-radius-card);
   background-clip: padding-box;
   box-shadow: var(--elev-section);
 }
+
+/* The fill of a `surface-card` in place of `--card`; it does not inherit, so a card inside keeps its own fill. */
+@property --role-card-fill {
+  syntax: '*';
+  inherits: false;
+}
+
+/* The filter bar of a list: a card in the warm step of the card heads, so it reads as controls, not content. */
+@utility surface-filter-bar { --role-card-fill: var(--surface-2); }
 
 /* The edge of a `surface-card` in the colour of `tint-*`: a card that stands for one context. */
 @utility edge-tinted { --role-card-line: var(--role-c); }

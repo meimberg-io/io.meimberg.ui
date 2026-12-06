@@ -110,7 +110,7 @@ export type {ToolbarLabels}
 const SEARCH_DEBOUNCE = 250
 /** The least width of the search field in the row; it grows into the room the other groups leave. */
 const SEARCH_MIN_WIDTH = 160
-const FRAME_CLASS = 'transition-colors'
+const FRAME_CLASS = 'surface-filter-bar transition-colors'
 /** A group beside the filters is as high as their row and centres its controls in it. */
 const FIRST_ROW_CLASS = 'flex h-6.5 shrink-0 items-center pointer-coarse:h-tap'
 /** The row of the toolbar: always one row. */
