@@ -5,6 +5,7 @@ import {useState} from 'react'
 import type {Collection, UseCollectionOptions} from '../hooks/use-collection'
 import {TicketCollection, ticketFields, tickets, type Ticket} from '../internal/record-list/test-harness'
 import {CollectionList, type CollectionListProps, type RowGroupChange} from './CollectionList'
+import {ListPageProvider} from '../hooks/list-page-context'
 
 const editableFields = ticketFields.map(field => (field.id === 'status' ? {...field, editable: true} : field))
 
@@ -83,6 +84,34 @@ describe('CollectionList groups', () => {
       await user.click(within(head).getByRole('button', {name: 'Group actions'}))
       await user.click(screen.getByRole('menuitem', {name: 'Archive all'}))
       expect(head).toHaveAttribute('data-state', 'expanded')
+    })
+
+    it('puts the scroll bar of group cards filling a list page beside the column', () => {
+      // A laid-out document whose scroll area of the list has a scroll bar of 6 px.
+      vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800)
+      const scrolls = (element: HTMLElement) => element.classList.contains('overflow-auto')
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return scrolls(this) ? 606 : 0
+      })
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return scrolls(this) ? 600 : 0
+      })
+      try {
+        const latest: {collection: Collection<Ticket> | null} = {collection: null}
+        const {container} = render(
+          <ListPageProvider value={{fill: true}}>
+            <TicketCollection onCollection={collection => (latest.collection = collection)}>
+              <CollectionList<Ticket> aria-label="Tickets" maxHeight="fill" renderRow={ticket => ({title: ticket.title})} />
+            </TicketCollection>
+          </ListPageProvider>,
+        )
+        const frame = () => container.querySelector<HTMLElement>('[data-list-layout="rows"]')!
+        expect(frame().style.marginRight).toBe('')
+        act(() => latest.collection!.setGrouping('status'))
+        expect(frame().style.marginRight).toBe('-6px')
+      } finally {
+        vi.restoreAllMocks()
+      }
     })
 
     it('keeps the one frame around rows that are not grouped', () => {

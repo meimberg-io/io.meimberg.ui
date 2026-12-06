@@ -21,7 +21,7 @@
 // `rowDraggable` entries are dragged onto targets of the app as well; the drag
 // carries the row id as `text/plain` and as `ROW_DRAG_TYPE`.
 
-import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode} from 'react'
+import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject} from 'react'
 import {visibleActions, type Action, type RowActions} from '../../lib/actions'
 import {cn} from '../../lib/cn'
 import type {Tone} from '../../lib/variants'
@@ -828,9 +828,30 @@ function SkeletonEntries({layout, minTileWidth}: {layout: 'rows' | 'tiles' | 'fl
   )
 }
 
+/** The width of the vertical scroll bar of `ref` while `enabled`, kept current as the bar comes and goes. */
+function useScrollbarWidth(ref: RefObject<HTMLDivElement | null>, enabled: boolean): number {
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!enabled || !element) {
+      setWidth(0)
+      return
+    }
+    const measure = () => setWidth(element.offsetWidth - element.clientWidth)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    if (element.firstElementChild) observer.observe(element.firstElementChild)
+    return () => observer.disconnect()
+  }, [ref, enabled])
+  return width
+}
+
 export function RecordList<Row>(props: RecordListProps<Row>) {
   const {layout, labels, rows, getRowId, groups, maxHeight, loading = false, error = null, empty, className, slot} = props
-  const headingLevel = useListPageContext().headingLevel ?? 2
+  const listPage = useListPageContext()
+  const headingLevel = listPage.headingLevel ?? 2
   const minTileWidth = props.minTileWidth ?? DEFAULT_MIN_TILE_WIDTH
   const scrollRef = useRef<HTMLDivElement>(null)
   const idPrefix = useId()
@@ -1191,6 +1212,10 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
     )
 
   const grouped = groupModels !== null
+  const cards = layout === 'rows' && grouped && showItems
+  // Group cards that fill a list page stand flush with its toolbar: their scroll bar goes into the room the page keeps
+  // beside the column.
+  const scrollbarWidth = useScrollbarWidth(scrollRef, cards && fills && listPage.fill === true)
   const body = showItems && (
     <div
       {...(grouped ? {role: 'group', ...name} : {})}
@@ -1268,7 +1293,8 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
       data-list-layout={layout}
       // Filling: the frame takes at most the height of its parent and the scroll area shrinks inside it.
       // Grouped rows stand as one card per group; otherwise the rows share one frame.
-      className={cn('relative', layout === 'rows' && !(grouped && showItems) && 'surface-card overflow-hidden', fills && 'flex max-h-full min-h-0 flex-col', className)}
+      className={cn('relative', layout === 'rows' && !cards && 'surface-card overflow-hidden', fills && 'flex max-h-full min-h-0 flex-col', className)}
+      style={scrollbarWidth > 0 ? {marginRight: -scrollbarWidth} : undefined}
     >
       <LoadingLine active={loading && showItems} className="top-0" />
       <div

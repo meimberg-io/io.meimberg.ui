@@ -76,6 +76,11 @@ function ViewBar({viewTypes, displayOptions}: {viewTypes?: DisplayViewType[]; di
 const MIN_CONTENT_HEIGHT = 320
 /** `MIN_CONTENT_HEIGHT` as the fixed height of the content from `md` on. */
 const MIN_CONTENT_CLASS = 'md:h-[320px] md:flex-none'
+/**
+ * Room for a scroll bar beside the filling content, outside the column: content that stands on the page ground, such
+ * as the group cards of a row list, puts its scroll bar there and stays flush with the toolbar above it.
+ */
+const SCROLLBAR_ROOM = 'md:-mr-4 md:pr-4'
 
 export interface ListPageProps<Row> extends Omit<PageProps, 'children' | 'content'> {
   collection: Collection<Row>
@@ -256,7 +261,7 @@ export function ListPage<Row>({
               onClick={detail?.onContentClick}
               onKeyDown={detail?.onContentKeyDown}
               onKeyDownCapture={detail?.onContentKeyDownCapture}
-              className={cn('outline-none', fill && 'md:relative md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto', fill && tooLow && MIN_CONTENT_CLASS)}
+              className={cn('outline-none', fill && cn('md:relative md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto', SCROLLBAR_ROOM), fill && tooLow && MIN_CONTENT_CLASS)}
             >
               {activeKey !== undefined ? content[activeKey] : null}
             </div>

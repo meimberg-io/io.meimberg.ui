@@ -416,6 +416,8 @@ describe('ListPage', () => {
       expect(screen.getByTestId('page')).toHaveClass('md:h-full', 'md:flex', 'md:flex-col')
       expect(slot('list-page')).toHaveClass('md:min-h-0', 'md:flex-1')
       expect(slot('content')).toHaveClass('md:min-h-0', 'md:flex-1', 'md:overflow-y-auto')
+      // Room for a scroll bar beside the column, so content on the page ground stays flush with the toolbar.
+      expect(slot('content')).toHaveClass('md:-mr-4', 'md:pr-4')
       expect(slot('toolbar-zone')).not.toHaveClass('md:flex-1')
       expect(slot('list-footer')).not.toHaveClass('md:flex-1')
     })
