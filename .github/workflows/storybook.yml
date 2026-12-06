@@ -23,7 +23,50 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    # A push that changes only the local colony and the files its compile writes for the
+    # agents (.leafcutter/, .claude/, CLAUDE.md, AGENTS.md, ...) deploys nothing: none of
+    # them runs on a server. Every other push, a schedule and a manual run go on as before.
+    # Where this job cannot tell, after a force push, on a new branch or when it fails, the
+    # deploy runs. A git diff, not a paths filter: GitHub reads only the first 300 changed
+    # files of a push for those, and a large push could skip a deploy it needs.
+    name: Colony-only push?
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      deploy: ${{ steps.check.outputs.deploy }}
+    steps:
+      - name: Checkout
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          filter: blob:none
+          sparse-checkout: .github
+
+      - name: Decide whether to deploy
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          colony='^(\.leafcutter/|\.claude/|\.cursor/|\.github/instructions/|\.github/copilot-instructions\.md$|\.mcp\.json$|(CLAUDE|AGENTS|LEAFCUTTER|GEMINI)\.md$)'
+          deploy=true
+          if [ "$EVENT" = push ] && [ -n "${BEFORE//0/}" ] \
+            && git fetch --quiet --no-tags --depth=1 --filter=blob:none origin "$BEFORE" \
+            && files=$(git diff --no-renames --name-only "$BEFORE" "$AFTER") \
+            && [ -n "$files" ] \
+            && ! grep -qvE "$colony" <<< "$files"; then
+            deploy=false
+            echo "Only the local colony and the files its compile writes changed; nothing to deploy:"
+            echo "$files"
+          fi
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.deploy != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
