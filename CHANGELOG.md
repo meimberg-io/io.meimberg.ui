@@ -1,5 +1,11 @@
 # @meimberg/ui
 
+## 8.0.7
+
+### Patch Changes
+
+- 49e0b24: Die Gruppenkarten einer gruppierten Zeilenliste schließen in einer füllenden `ListPage` bündig mit der Werkzeugleiste ab: Ihre Scrollleiste steht neben der Spalte, im Raum, den der Inhaltsbereich der Seite rechts freihält, statt die Karten um ihre Breite schmaler zu machen.
+
 ## 8.0.6
 
 ### Patch Changes
