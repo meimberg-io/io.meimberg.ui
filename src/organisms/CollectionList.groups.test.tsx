@@ -64,6 +64,9 @@ describe('CollectionList groups', () => {
       expect(second!.style.borderTopWidth).toBe('17px')
       expect(second!.style.marginTop).toBe('-17px')
       expect(group('In progress').style.marginTop).toBe('16px')
+      // Every head is equally high above its card: the least height leaves the pulled edge out.
+      expect(first!.style.minHeight).toMatch(/^calc\((1px \+ 3rem|3rem \+ 1px)\)$/)
+      expect(second!.style.minHeight).toMatch(/^calc\((17px \+ 3rem|3rem \+ 17px)\)$/)
     })
 
     it('keeps the one frame around rows that are not grouped', () => {

@@ -75,6 +75,8 @@ const FALLBACK_AREA_HEIGHT = 480
 const GROUP_GAP = 16
 /** The edge of a group card of a list of rows, in px. */
 const CARD_EDGE = 1
+/** The least height of the head of a group card, its bottom hairline included: more room than a row. */
+const GROUP_HEAD_MIN_HEIGHT = '3rem'
 const DEFAULT_MIN_TILE_WIDTH = '18rem'
 
 const ITEM_FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
@@ -707,7 +709,9 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
   // In a list of rows every group is a card of its own. The room above the card and its top edge belong to the head as
   // a transparent edge pulled up over them, so the head measures with them and a windowed list keeps its arithmetic.
   const pull = (index > 0 ? GROUP_GAP : 0) + CARD_EDGE
-  const rowsHeadStyle: CSSProperties | undefined = layout === 'rows' ? {borderTopWidth: pull, marginTop: (gapBefore ?? 0) - pull} : undefined
+  // The least height of the head counts without the pulled edge: every head of a card is equally high.
+  const rowsHeadStyle: CSSProperties | undefined =
+    layout === 'rows' ? {borderTopWidth: pull, marginTop: (gapBefore ?? 0) - pull, minHeight: `calc(${GROUP_HEAD_MIN_HEIGHT} + ${pull}px)`} : undefined
   return (
     <div
       ref={measureRef}
@@ -719,8 +723,9 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
       style={rowsHeadStyle ?? (gapBefore === undefined ? undefined : {marginTop: gapBefore})}
       data-pressure={group?.pressure}
       className={cn(
-        'flex min-h-row flex-wrap items-center gap-x-2 gap-y-1 py-1 font-medium',
-        layout === 'rows' ? 'border-b border-t-transparent bg-clip-padding px-cell-x' : 'rounded-md border-b px-1',
+        'flex flex-wrap items-center gap-x-2 gap-y-1 font-medium',
+        // The head of a group card has more room than a row, as the head of a section card does.
+        layout === 'rows' ? 'border-b border-t-transparent bg-clip-padding px-cell-x py-2' : 'min-h-row rounded-md border-b px-1 py-1',
         // A loud group stands on the soft band of its pressure; a quiet one on the surface of the list.
         group?.pressure !== undefined ? cn(PRESSURE_SOFT[group.pressure], PRESSURE_TEXT[group.pressure]) : layout === 'rows' && 'bg-surface-2',
         ITEM_FOCUS,
