@@ -60,6 +60,7 @@ import {useVirtualRows} from '../data-table/virtual'
 import {DefaultRowLink, followRowLink, ROW_LINK_SLOT, rowLinkClick} from '../row-link'
 import {GroupMarkView} from '../collection/group-mark'
 import {TILE_HOVER} from '../tile-link'
+import {toggleOnGroupHeadClick} from '../group-head-toggle'
 import {MetaItems, shownMetaItems} from '../../organisms/MetaRow'
 import {PRESSURE_SOFT, PRESSURE_TEXT} from '../../lib/visual-language'
 import type {RowListLabels} from './labels'
@@ -723,7 +724,8 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
       style={rowsHeadStyle ?? (gapBefore === undefined ? undefined : {marginTop: gapBefore})}
       data-pressure={group?.pressure}
       className={cn(
-        'flex flex-wrap items-center gap-x-2 gap-y-1 font-medium',
+        // The whole head toggles the group, not only its small toggle.
+        'flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 font-medium',
         // The head of a group card has more room than a row, as the head of a section card does.
         layout === 'rows' ? 'border-b border-t-transparent bg-clip-padding px-cell-x py-2' : 'min-h-row rounded-md border-b px-1 py-1',
         // A loud group stands on the soft band of its pressure; a quiet one on the surface of the list.
@@ -731,6 +733,7 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
         ITEM_FOCUS,
       )}
       onFocus={() => onActivate(item.key)}
+      onClick={event => toggleOnGroupHeadClick(event, () => onToggle(groupKey))}
     >
       {selectable && (
         <SelectCheckbox state={selection.stateOf(ids)} label={labels.selectGroup} tabbable={false} className="shrink-0" onToggle={() => selection.toggleMany(ids)} />

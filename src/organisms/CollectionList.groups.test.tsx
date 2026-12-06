@@ -69,6 +69,22 @@ describe('CollectionList groups', () => {
       expect(second!.style.minHeight).toMatch(/^calc\((17px \+ 3rem|3rem \+ 17px)\)$/)
     })
 
+    it('toggles a group with a click anywhere in its head but on its controls', async () => {
+      const user = userEvent.setup()
+      const {collection} = setup({props: {groupActions: group => [{id: `archive-${group.key}`, label: 'Archive all', run: () => {}}]}})
+      act(() => collection().setGrouping('status'))
+      const head = group('New').querySelector<HTMLElement>('[data-slot="group-header"]')!
+      expect(head).toHaveClass('cursor-pointer')
+      await user.click(within(head).getByText('New'))
+      expect(head).toHaveAttribute('data-state', 'collapsed')
+      await user.click(within(head).getByRole('button', {name: 'Expand group'}))
+      expect(head).toHaveAttribute('data-state', 'expanded')
+      // The open menu hides the rest of the page from the accessibility tree: the head is held from before.
+      await user.click(within(head).getByRole('button', {name: 'Group actions'}))
+      await user.click(screen.getByRole('menuitem', {name: 'Archive all'}))
+      expect(head).toHaveAttribute('data-state', 'expanded')
+    })
+
     it('keeps the one frame around rows that are not grouped', () => {
       const {container} = setup()
       expect(container.querySelector('[data-list-layout="rows"]')).toHaveClass('surface-card')

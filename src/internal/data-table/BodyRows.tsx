@@ -1,6 +1,6 @@
 'use client'
 
-import {useId, type MouseEvent, type ReactNode} from 'react'
+import {useId, type ReactNode} from 'react'
 import {ActionButton} from '../../atoms/ActionButton'
 import {ActionMenu, ActionMenuItems} from '../../atoms/ActionMenu'
 import {visibleActions, type Action} from '../../lib/actions'
@@ -18,7 +18,7 @@ import {GroupMarkView, groupMarkOf} from '../collection/group-mark'
 import {groupCountLabel, rowCountLabel, type DataTableLabels} from './labels'
 import type {GroupItem, HintItem, RowItem} from './list-model'
 import {SelectCheckbox} from './SelectCheckbox'
-import {useCoarsePointer} from './use-coarse-pointer'
+import {toggleOnGroupHeadClick} from '../group-head-toggle'
 import {summaryCells, type SummaryCell} from './summary'
 import {bodyCellClass, cellPaddingClass, edgeClass, emphasisClass, focusLinesClass, pinStyle, wrapLinesOfView} from './table-styles'
 import type {DataTableProps} from './types'
@@ -37,9 +37,6 @@ export interface RowContext<Row extends object> {
 const ROW_INDEX_OFFSET = 2
 
 const ROW_FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
-
-/** What in a group header acts on its own: a click there does not toggle the group. */
-const ROW_CONTROLS = 'a[href], button, input, [role="checkbox"], [role="menuitem"], [data-slot="select-cell"]'
 
 /** The actions of the context menu of a row: the primary action first, then the menu. */
 export function contextMenuActions<Row>(props: Pick<DataTableProps<Row>, 'rowActions'>, row: Row): Action[] {
@@ -314,15 +311,6 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
   const description = groupContext === null ? undefined : props.groupDescription?.(groupContext) || undefined
   const summary = groupContext === null ? undefined : props.groupSummary?.(groupContext)
   const actions = groupContext === null || props.groupActions === undefined ? [] : visibleActions(props.groupActions(groupContext))
-  // A finger finds the small toggle hard to hit: with a coarse pointer the whole header toggles.
-  const coarsePointer = useCoarsePointer()
-  const onRowClick = coarsePointer
-    ? (event: MouseEvent<HTMLTableRowElement>) => {
-        const target = event.target as HTMLElement
-        if (!event.currentTarget.contains(target) || target.closest(ROW_CONTROLS)) return
-        model.toggleGroup(group.key)
-      }
-    : undefined
 
   return (
     <tr
@@ -333,9 +321,10 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
       aria-describedby={description ? descriptionId : undefined}
       data-state={collapsed ? 'collapsed' : 'expanded'}
       tabIndex={active ? 0 : -1}
-      className={cn('group bg-surface-2 font-medium', ROW_FOCUS, coarsePointer && 'cursor-pointer')}
+      // The whole header toggles the group, not only its small toggle.
+      className={cn('group cursor-pointer bg-surface-2 font-medium', ROW_FOCUS)}
       onFocus={() => onActivate(item.key)}
-      onClick={onRowClick}
+      onClick={event => toggleOnGroupHeadClick(event, () => model.toggleGroup(group.key))}
     >
       {cells.map((cell, position) =>
         summaryCellElement(cell, ctx, {

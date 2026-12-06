@@ -399,9 +399,9 @@ describe('header that explains its column', () => {
   })
 })
 
-describe('group header with a coarse pointer', () => {
-  it('toggles the group with a tap anywhere in the header but on its controls', async () => {
-    mockPointer(true)
+describe('group header', () => {
+  it.each([true, false])('toggles the group with a click anywhere in the header but on its controls (coarse pointer: %s)', async coarse => {
+    mockPointer(coarse)
     const user = userEvent.setup()
     const changes: string[][] = []
     render(<Table grouping="status" selection={[]} onSelectionChange={() => {}} onCollapsedGroupsChange={keys => changes.push(keys)} />)
@@ -414,15 +414,6 @@ describe('group header with a coarse pointer', () => {
     expect(changes).toHaveLength(count)
     // The toggle keeps its name.
     expect(within(header).getByRole('button', {name: 'Expand group'})).toBeInTheDocument()
-  })
-
-  it('leaves the header to its toggle with a fine pointer', async () => {
-    mockPointer(false)
-    const user = userEvent.setup()
-    const changes: string[][] = []
-    render(<Table grouping="status" onCollapsedGroupsChange={keys => changes.push(keys)} />)
-    await user.click(within(groupRow('done')).getByText(/^Done$/))
-    expect(changes).toEqual([])
   })
 })
 
