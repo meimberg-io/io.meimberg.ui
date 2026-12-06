@@ -1,5 +1,11 @@
 # @meimberg/ui
 
+## 8.0.5
+
+### Patch Changes
+
+- 4d875cc: Der Gruppenkopf einer gruppierten Zeilenliste ist großzügiger: mindestens 48 px hoch (statt der Zeilenhöhe von 40 px), bei jeder Gruppe gleich.
+
 ## 8.0.4
 
 ### Patch Changes
