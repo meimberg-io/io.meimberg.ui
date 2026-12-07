@@ -8,7 +8,7 @@ import {cn} from '../lib/cn'
 import type {IconComponent, Tone} from '../lib/variants'
 
 /** The tones a state's icon takes. */
-export type RouteStateTone = Exclude<Tone, 'primary'>
+export type RouteStateTone = Exclude<Tone, 'primary' | 'ai'>
 
 const ICON_TILE: Record<RouteStateTone, string> = {
   neutral: 'bg-muted text-muted-foreground',

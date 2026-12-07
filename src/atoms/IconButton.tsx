@@ -17,7 +17,7 @@ import {CONTROL_SIZE, type ControlSize, type Tone} from '../lib/variants'
 import {Spinner} from '../particles/Spinner'
 
 export type IconButtonVariant = 'quiet' | 'ghost' | 'outline' | 'solid'
-export type IconButtonTone = Extract<Tone, 'neutral' | 'primary' | 'success' | 'warning' | 'destructive'>
+export type IconButtonTone = Extract<Tone, 'neutral' | 'primary' | 'success' | 'warning' | 'destructive' | 'ai'>
 export type IconButtonShape = 'rounded' | 'circle'
 
 const iconButtonCva = cva(
@@ -32,7 +32,7 @@ const iconButtonCva = cva(
         outline: 'border',
         solid: '',
       },
-      tone: {neutral: '', primary: '', success: '', warning: '', destructive: ''},
+      tone: {neutral: '', primary: '', success: '', warning: '', destructive: '', ai: ''},
       size: {
         sm: cn(CONTROL_SIZE.sm.square, CONTROL_SIZE.sm.iconClass),
         md: cn(CONTROL_SIZE.md.square, CONTROL_SIZE.md.iconClass),
@@ -51,21 +51,25 @@ const iconButtonCva = cva(
       {variant: 'quiet', tone: 'success', class: 'tint-success hover:state-soft'},
       {variant: 'quiet', tone: 'warning', class: 'tint-warning hover:state-soft'},
       {variant: 'quiet', tone: 'destructive', class: 'tint-destructive hover:state-soft'},
+      {variant: 'quiet', tone: 'ai', class: 'tint-ai hover:state-soft'},
       {variant: 'ghost', tone: 'neutral', class: 'tint-neutral text-foreground state-hover hover:text-surface-hover-foreground'},
       {variant: 'ghost', tone: 'primary', class: 'tint-primary text-primary-text hover:state-soft'},
       {variant: 'ghost', tone: 'success', class: 'tint-success text-success-text hover:state-soft'},
       {variant: 'ghost', tone: 'warning', class: 'tint-warning text-warning-text hover:state-soft'},
       {variant: 'ghost', tone: 'destructive', class: 'tint-destructive text-destructive-text hover:state-soft'},
+      {variant: 'ghost', tone: 'ai', class: 'tint-ai text-ai-text hover:state-soft'},
       {variant: 'outline', tone: 'neutral', class: 'tint-neutral hover:state-tinted'},
       {variant: 'outline', tone: 'primary', class: 'tint-primary hover:state-tinted'},
       {variant: 'outline', tone: 'success', class: 'tint-success hover:state-tinted'},
       {variant: 'outline', tone: 'warning', class: 'tint-warning hover:state-tinted'},
       {variant: 'outline', tone: 'destructive', class: 'tint-destructive hover:state-tinted'},
+      {variant: 'outline', tone: 'ai', class: 'tint-ai hover:state-tinted'},
       {variant: 'solid', tone: 'neutral', class: 'tint-secondary state-solid'},
       {variant: 'solid', tone: 'primary', class: 'state-ink'},
       {variant: 'solid', tone: 'success', class: 'tint-success state-solid'},
       {variant: 'solid', tone: 'warning', class: 'tint-warning state-solid'},
       {variant: 'solid', tone: 'destructive', class: 'tint-destructive state-solid'},
+      {variant: 'solid', tone: 'ai', class: 'tint-ai state-solid'},
       // Pressed: the tone also at rest.
       {variant: ['quiet', 'ghost'], pressed: true, class: 'state-soft'},
       {variant: 'outline', pressed: true, class: 'state-tinted'},

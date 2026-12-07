@@ -303,7 +303,7 @@ const noRawMotion = {
 // tone use `text-<tone>-text`. Only class contexts are checked, as for
 // `no-raw-motion`; `text-<tone>-foreground` and `text-<tone>-text` do not match,
 // because the class must end after the tone.
-const TONES = ['primary', 'success', 'warning', 'info', 'destructive']
+const TONES = ['primary', 'success', 'warning', 'info', 'destructive', 'ai']
 const TONE_TEXT = new RegExp(String.raw`(?<![\w-])text-(${TONES.join('|')})(?![\w-])`, 'g')
 
 const noRawToneText = {

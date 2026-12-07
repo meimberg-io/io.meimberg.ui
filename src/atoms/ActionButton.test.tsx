@@ -36,6 +36,13 @@ describe('ActionButton', () => {
     expect(button.className).toContain('h-7.5')
   })
 
+  it('keeps the ai tone of an action on a ghost button and an icon button', () => {
+    const {rerender} = render(<ActionButton action={{id: 'draft', label: 'Draft', tone: 'ai'}} variant="ghost" />)
+    expect(screen.getByRole('button', {name: 'Draft'}).className).toContain('text-ai-text')
+    rerender(<ActionButton action={{id: 'draft', label: 'Draft', tone: 'ai', icon: EditIcon}} iconOnly />)
+    expect(screen.getByRole('button', {name: 'Draft'}).className).toContain('tint-ai')
+  })
+
   it('is disabled when the action is, with or without a reason', () => {
     const {rerender} = render(<ActionButton action={{id: 'a', label: 'Run', disabled: true}} />)
     expect(screen.getByRole('button', {name: 'Run'})).toBeDisabled()

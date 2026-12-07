@@ -42,6 +42,7 @@ const BUTTON_TONE: Record<Tone, ButtonTone> = {
   destructive: 'destructive',
   warning: 'neutral',
   info: 'primary',
+  ai: 'ai',
 }
 
 const ICON_VARIANT: Record<ButtonVariant, IconButtonVariant> = {
@@ -58,6 +59,7 @@ const ICON_TONE: Record<Tone, IconButtonTone> = {
   warning: 'warning',
   destructive: 'destructive',
   info: 'primary',
+  ai: 'ai',
 }
 
 /** A toggle that is on keeps the tone of a selected control also at rest. */

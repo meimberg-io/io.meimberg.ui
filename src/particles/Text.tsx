@@ -20,6 +20,7 @@ export const TEXT_TONE: Record<TextTone, string> = {
   success: 'text-success-text',
   warning: 'text-warning-text',
   info: 'text-info-text',
+  ai: 'text-ai-text',
   destructive: 'text-destructive-text',
 }
 

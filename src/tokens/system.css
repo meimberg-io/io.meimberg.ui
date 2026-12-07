@@ -98,6 +98,9 @@
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-info-text: var(--info-text);
+  --color-ai: var(--ai);
+  --color-ai-foreground: var(--ai-foreground);
+  --color-ai-text: var(--ai-text);
 
   --color-pressure-1: var(--pressure-1);
   --color-pressure-2: var(--pressure-2);

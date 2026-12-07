@@ -50,6 +50,13 @@ describe('Button', () => {
     expect(screen.getByRole('button').className).toContain('tint-destructive')
   })
 
+  it('takes the ai tone in every variant', () => {
+    expect(buttonVariants({variant: 'solid', tone: 'ai'})).toContain('tint-ai state-solid')
+    expect(buttonVariants({variant: 'outline', tone: 'ai'})).toContain('text-ai-text')
+    expect(buttonVariants({variant: 'ghost', tone: 'ai'})).toContain('text-ai-text')
+    expect(buttonVariants({variant: 'link', tone: 'ai'})).toContain('text-ai-text')
+  })
+
   it('renders the leading icon', () => {
     const {container} = render(<Button icon={AddIcon}>Add</Button>)
     expect(container.querySelector('svg')).toBeTruthy()

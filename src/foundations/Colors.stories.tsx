@@ -52,6 +52,8 @@ export const All: Story = {
         <Swatch token="--warning-text" purpose="Warning as text or icon" />
         <Swatch token="--info" purpose="Informational highlights" fgToken="--info-foreground" />
         <Swatch token="--info-text" purpose="Info as text or icon" />
+        <Swatch token="--ai" purpose="AI: what a model does for the user (draft, suggest, summarise)" fgToken="--ai-foreground" />
+        <Swatch token="--ai-text" purpose="AI as text or icon" />
       </Section>
 
       <Section

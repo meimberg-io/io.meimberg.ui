@@ -50,6 +50,7 @@ describe('InfoBanner', () => {
       ['success', 'tint-success', 'text-success-text'],
       ['warning', 'tint-warning', 'text-warning-text'],
       ['destructive', 'tint-destructive', 'text-destructive-text'],
+      ['ai', 'tint-ai', 'text-ai-text'],
     ]
     for (const [tone, surface, iconClass] of cases) {
       const {unmount} = render(<InfoBanner tone={tone}>State of the page</InfoBanner>)

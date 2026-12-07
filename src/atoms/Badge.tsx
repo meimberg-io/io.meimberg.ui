@@ -24,6 +24,7 @@ const TONE_CLASS: Record<BadgeVariant, Record<Tone, string>> = {
     success: 'border-transparent bg-success text-success-foreground',
     warning: 'border-transparent bg-warning text-warning-foreground',
     info: 'border-transparent bg-info text-info-foreground',
+    ai: 'border-transparent bg-ai text-ai-foreground',
     destructive: 'border-transparent bg-destructive text-destructive-foreground',
   },
   soft: {
@@ -32,6 +33,7 @@ const TONE_CLASS: Record<BadgeVariant, Record<Tone, string>> = {
     success: 'border-transparent state-soft tint-success',
     warning: 'border-transparent state-soft tint-warning',
     info: 'border-transparent state-soft tint-info',
+    ai: 'border-transparent state-soft tint-ai',
     destructive: 'border-transparent state-soft tint-destructive',
   },
   outline: {
@@ -40,6 +42,7 @@ const TONE_CLASS: Record<BadgeVariant, Record<Tone, string>> = {
     success: 'line-tinted tint-success text-success-text',
     warning: 'line-tinted tint-warning text-warning-text',
     info: 'line-tinted tint-info text-info-text',
+    ai: 'line-tinted tint-ai text-ai-text',
     destructive: 'line-tinted tint-destructive text-destructive-text',
   },
   // `plain` neutral erbt die Textfarbe der Umgebung.
@@ -49,6 +52,7 @@ const TONE_CLASS: Record<BadgeVariant, Record<Tone, string>> = {
     success: 'text-success-text',
     warning: 'text-warning-text',
     info: 'text-info-text',
+    ai: 'text-ai-text',
     destructive: 'text-destructive-text',
   },
 }

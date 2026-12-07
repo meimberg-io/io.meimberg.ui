@@ -57,6 +57,7 @@ const BAR_TONE: Record<Tone, string> = {
   success: 'bg-success',
   warning: 'bg-warning',
   info: 'bg-info',
+  ai: 'bg-ai',
   destructive: 'bg-destructive',
 }
 

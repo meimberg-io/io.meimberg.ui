@@ -8,7 +8,7 @@ const meta: Meta<typeof Button> = {
   args: {children: 'Button'},
   argTypes: {
     variant: {control: 'inline-radio', options: ['solid', 'outline', 'ghost', 'link']},
-    tone: {control: 'inline-radio', options: ['primary', 'neutral', 'success', 'destructive']},
+    tone: {control: 'inline-radio', options: ['primary', 'neutral', 'success', 'destructive', 'ai']},
     size: {control: 'inline-radio', options: ['sm', 'md', 'lg']},
   },
 }
@@ -19,7 +19,7 @@ type Story = StoryObj<typeof Button>
 export const Default: Story = {}
 
 const VARIANTS = ['solid', 'outline', 'ghost', 'link'] as const
-const TONES = ['primary', 'neutral', 'success', 'destructive'] as const
+const TONES = ['primary', 'neutral', 'success', 'destructive', 'ai'] as const
 
 export const VariantsAndTones: Story = {
   render: () => (

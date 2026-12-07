@@ -77,6 +77,7 @@ describe('Text particle', () => {
       warning: 'text-warning-text',
       info: 'text-info-text',
       destructive: 'text-destructive-text',
+      ai: 'text-ai-text',
     })
     expect(TEXT_WEIGHT).toEqual({regular: 'font-normal', medium: 'font-medium', semibold: 'font-semibold'})
     expect(TEXT_ALIGN).toEqual({start: 'text-start', center: 'text-center', end: 'text-end'})

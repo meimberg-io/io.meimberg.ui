@@ -6,7 +6,7 @@ const meta: Meta<typeof InfoBanner> = {
   title: '05 Molecules/InfoBanner',
   component: InfoBanner,
   argTypes: {
-    tone: {control: 'inline-radio', options: ['neutral', 'info', 'success', 'warning', 'destructive']},
+    tone: {control: 'inline-radio', options: ['neutral', 'info', 'success', 'warning', 'destructive', 'ai']},
     variant: {control: 'inline-radio', options: ['muted', 'subtle']},
   },
 }
@@ -37,6 +37,7 @@ export const Tones: Story = {
       <InfoBanner tone="success">Success: all entries of this period are approved.</InfoBanner>
       <InfoBanner tone="warning">Warning: April is closed. Times can only be booked from 1 May on.</InfoBanner>
       <InfoBanner tone="destructive">Error: the connection to the accounting system is interrupted.</InfoBanner>
+      <InfoBanner tone="ai">AI: the summary is being drafted from the last three meetings.</InfoBanner>
     </div>
   ),
 }

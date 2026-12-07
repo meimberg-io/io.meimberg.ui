@@ -8,7 +8,7 @@ const meta: Meta<typeof Badge> = {
   component: Badge,
   args: {children: 'Badge'},
   argTypes: {
-    tone: {control: 'inline-radio', options: ['neutral', 'primary', 'success', 'warning', 'info', 'destructive']},
+    tone: {control: 'inline-radio', options: ['neutral', 'primary', 'success', 'warning', 'info', 'destructive', 'ai']},
     variant: {control: 'inline-radio', options: ['solid', 'soft', 'outline', 'plain']},
     shape: {control: 'inline-radio', options: ['pill', 'rounded']},
   },
@@ -19,7 +19,7 @@ type Story = StoryObj<typeof Badge>
 
 export const Default: Story = {}
 
-const TONES = ['neutral', 'primary', 'success', 'warning', 'info', 'destructive'] as const
+const TONES = ['neutral', 'primary', 'success', 'warning', 'info', 'destructive', 'ai'] as const
 const VARIANTS = ['solid', 'soft', 'outline', 'plain'] as const
 
 export const ToneVariantMatrix: Story = {

@@ -16,6 +16,7 @@ const TONE_TEXT: Record<Tone, string> = {
   success: 'text-success-text',
   warning: 'text-warning-text',
   info: 'text-info-text',
+  ai: 'text-ai-text',
   destructive: 'text-destructive-text',
 }
 

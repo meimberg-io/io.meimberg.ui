@@ -66,6 +66,10 @@
   --info: hsl(199 89% 48%);
   --info-foreground: hsl(199 80% 10%);
   --info-text: hsl(199 89% 28%);
+  /* AI: what a model does for the user; the violet of the context palette, kept apart from the brand blue. */
+  --ai: hsl(275 48% 50%);
+  --ai-foreground: hsl(0 0% 100%);
+  --ai-text: hsl(275 52% 40%);
 
   --elev-card: 0 1px 2px color-mix(in srgb, var(--foreground) 5%, transparent),
                0 1px 1px color-mix(in srgb, var(--foreground) 4%, transparent);
@@ -176,6 +180,9 @@
   --info: hsl(199 89% 58%);
   --info-foreground: hsl(199 80% 10%);
   --info-text: hsl(199 89% 61%);
+  --ai: hsl(275 60% 68%);
+  --ai-foreground: hsl(275 50% 10%);
+  --ai-text: hsl(275 70% 76%);
 
   /* Dark-Mode: Schatten sind schwarz-basiert, NICHT foreground-basiert.
    * `--foreground` ist im Dark-Mode nahezu weiß — als Schatten ergäbe das

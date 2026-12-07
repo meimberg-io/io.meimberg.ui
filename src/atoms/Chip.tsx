@@ -50,6 +50,7 @@ const QUIET_ICON: Record<Tone, string | undefined> = {
   success: 'tint-success [&_svg]:text-[color:var(--role-text)]',
   warning: 'tint-warning [&_svg]:text-[color:var(--role-text)]',
   info: 'tint-info [&_svg]:text-[color:var(--role-text)]',
+  ai: 'tint-ai [&_svg]:text-[color:var(--role-text)]',
   destructive: 'tint-destructive [&_svg]:text-[color:var(--role-text)]',
 }
 
@@ -59,6 +60,7 @@ const TINT_CLASS: Record<Tone, string> = {
   success: 'state-tinted tint-success',
   warning: 'state-tinted tint-warning',
   info: 'state-tinted tint-info',
+  ai: 'state-tinted tint-ai',
   destructive: 'state-tinted tint-destructive',
 }
 

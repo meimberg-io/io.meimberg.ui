@@ -4,7 +4,7 @@ import {IconButton, type IconButtonTone, type IconButtonVariant} from './IconBut
 import {DeleteIcon, EditIcon, ExternalLink, Flag, MoreHorizontal, RefreshCw, SaveIcon, Star} from '../particles/icons'
 
 const VARIANTS: IconButtonVariant[] = ['quiet', 'ghost', 'outline', 'solid']
-const TONES: IconButtonTone[] = ['neutral', 'primary', 'success', 'warning', 'destructive']
+const TONES: IconButtonTone[] = ['neutral', 'primary', 'success', 'warning', 'destructive', 'ai']
 
 const meta: Meta<typeof IconButton> = {
   title: '04 Atoms/IconButton',

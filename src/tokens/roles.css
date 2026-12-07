@@ -30,7 +30,7 @@
  *   Rings      ring-focus (keyboard focus) · ring-halo (a halo in the colour
  *              of `tint-*`) · ring-invalid · pressed-ring (inset ring of a
  *              pressed solid)
- *   Colour     tint-primary · tint-success · tint-warning · tint-info
+ *   Colour     tint-primary · tint-success · tint-warning · tint-info · tint-ai
  *              · tint-destructive · tint-neutral · tint-pressure-1…5
  *              · tint-context-<name>
  *
@@ -97,6 +97,7 @@
 @utility tint-success { --role-c: var(--success); --role-text: var(--success-text); --role-on: var(--success-foreground); }
 @utility tint-warning { --role-c: var(--warning); --role-text: var(--warning-text); --role-on: var(--warning-foreground); }
 @utility tint-info { --role-c: var(--info); --role-text: var(--info-text); --role-on: var(--info-foreground); }
+@utility tint-ai { --role-c: var(--ai); --role-text: var(--ai-text); --role-on: var(--ai-foreground); }
 @utility tint-destructive { --role-c: var(--destructive); --role-text: var(--destructive-text); --role-on: var(--destructive-foreground); }
 @utility tint-neutral { --role-c: var(--foreground); --role-text: var(--foreground); --role-on: var(--background); }
 @utility tint-pressure-1 { --role-c: var(--pressure-1); --role-text: var(--pressure-1-text); --role-on: var(--background); }

@@ -91,6 +91,7 @@ const ICON_TONE: Record<Tone, string> = {
   success: 'state-soft tint-success',
   warning: 'state-soft tint-warning',
   info: 'state-soft tint-info',
+  ai: 'state-soft tint-ai',
   destructive: 'state-soft tint-destructive',
 }
 

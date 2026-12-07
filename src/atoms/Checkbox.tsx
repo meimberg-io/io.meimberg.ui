@@ -44,6 +44,7 @@ const TONE_CLASS: Record<Tone, string> = {
   warning:
     'tint-warning border-warning fill-tinted data-[state=checked]:bg-warning data-[state=checked]:text-warning-foreground data-[state=indeterminate]:bg-warning',
   info: 'tint-info border-info fill-tinted data-[state=checked]:bg-info data-[state=checked]:text-info-foreground data-[state=indeterminate]:bg-info',
+  ai: 'tint-ai border-ai fill-tinted data-[state=checked]:bg-ai data-[state=checked]:text-ai-foreground data-[state=indeterminate]:bg-ai',
   destructive:
     'tint-destructive border-destructive fill-tinted data-[state=checked]:bg-destructive data-[state=checked]:text-destructive-foreground data-[state=indeterminate]:bg-destructive',
 }
@@ -54,6 +55,7 @@ const DASH_TONE: Record<Tone, string> = {
   success: 'text-success-foreground',
   warning: 'text-warning-foreground',
   info: 'text-info-foreground',
+  ai: 'text-ai-foreground',
   destructive: 'text-destructive-foreground',
 }
 

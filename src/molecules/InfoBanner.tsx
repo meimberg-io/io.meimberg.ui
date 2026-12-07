@@ -5,7 +5,7 @@ import {IconButton} from '../atoms/IconButton'
 import {visibleActions, type Action} from '../lib/actions'
 import {ActionButton, type ActionLinkComponent} from '../atoms/ActionButton'
 import {ActionMenu} from '../atoms/ActionMenu'
-import {CircleAlert, CircleCheck, CloseIcon, Info, TriangleAlert} from '../particles/icons'
+import {CircleAlert, CircleCheck, CloseIcon, Info, Sparkles, TriangleAlert} from '../particles/icons'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
 import type {IconComponent, Tone} from '../lib/variants'
@@ -28,6 +28,7 @@ const TONE_SURFACE: Record<SemanticTone, string> = {
   success: 'callout tint-success',
   warning: 'callout tint-warning',
   destructive: 'callout tint-destructive',
+  ai: 'callout tint-ai',
 }
 
 const TONE_ICON_CLASS: Record<SemanticTone, string> = {
@@ -35,6 +36,7 @@ const TONE_ICON_CLASS: Record<SemanticTone, string> = {
   success: 'text-success-text',
   warning: 'text-warning-text',
   destructive: 'text-destructive-text',
+  ai: 'text-ai-text',
 }
 
 const TONE_ICON: Record<SemanticTone, IconComponent> = {
@@ -42,6 +44,7 @@ const TONE_ICON: Record<SemanticTone, IconComponent> = {
   success: CircleCheck,
   warning: TriangleAlert,
   destructive: CircleAlert,
+  ai: Sparkles,
 }
 
 /** Actions shown as buttons of their own; the rest moves into the menu. */

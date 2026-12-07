@@ -146,6 +146,7 @@ const TONE_TEXT: Record<KpiTone, string> = {
   success: 'text-success-text',
   warning: 'text-warning-text',
   info: 'text-info-text',
+  ai: 'text-ai-text',
   destructive: 'text-destructive-text',
 }
 
@@ -155,6 +156,7 @@ const TONE_SPARK: Record<KpiTone, string> = {
   success: 'text-success-text',
   warning: 'text-warning-text',
   info: 'text-info-text',
+  ai: 'text-ai-text',
   destructive: 'text-destructive-text',
 }
 
@@ -164,6 +166,7 @@ const TONE_MARK: Record<KpiTone, string> = {
   success: 'text-success-text',
   warning: 'text-warning-text',
   info: 'text-info-text',
+  ai: 'text-ai-text',
   destructive: 'text-destructive-text',
 }
 
@@ -173,6 +176,7 @@ const TONE_BAR: Record<KpiTone, string> = {
   success: 'bg-success',
   warning: 'bg-warning',
   info: 'bg-info',
+  ai: 'bg-ai',
   destructive: 'bg-destructive',
 }
 

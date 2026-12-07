@@ -13,7 +13,7 @@ import {cn} from '../lib/cn'
 import {CONTROL_SIZE, type ControlSize, type IconComponent, type Tone} from '../lib/variants'
 import {Spinner} from '../particles/Spinner'
 
-export type ButtonTone = Extract<Tone, 'primary' | 'neutral' | 'success' | 'destructive'>
+export type ButtonTone = Extract<Tone, 'primary' | 'neutral' | 'success' | 'destructive' | 'ai'>
 export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'link'
 
 const buttonCva = cva(
@@ -23,7 +23,7 @@ const buttonCva = cva(
   {
     variants: {
       variant: {solid: '', outline: 'border bg-background', ghost: '', link: 'underline-offset-4 hover:underline'},
-      tone: {primary: '', neutral: '', success: '', destructive: ''},
+      tone: {primary: '', neutral: '', success: '', destructive: '', ai: ''},
       size: {
         sm: cn(CONTROL_SIZE.sm.height, CONTROL_SIZE.sm.text, CONTROL_SIZE.sm.iconClass, 'gap-1.5 px-2.5'),
         md: cn(CONTROL_SIZE.md.height, CONTROL_SIZE.md.text, CONTROL_SIZE.md.iconClass, 'px-3'),
@@ -35,18 +35,22 @@ const buttonCva = cva(
       {variant: 'solid', tone: 'neutral', class: 'tint-secondary state-solid'},
       {variant: 'solid', tone: 'success', class: 'tint-success state-solid'},
       {variant: 'solid', tone: 'destructive', class: 'tint-destructive state-solid'},
+      {variant: 'solid', tone: 'ai', class: 'tint-ai state-solid'},
       {variant: 'outline', tone: 'neutral', class: 'border-input hover:bg-surface-hover hover:text-surface-hover-foreground'},
       {variant: 'outline', tone: 'primary', class: 'tint-primary line-tinted text-primary-text hover:state-soft'},
       {variant: 'outline', tone: 'success', class: 'tint-success line-tinted text-success-text hover:state-soft'},
       {variant: 'outline', tone: 'destructive', class: 'tint-destructive line-tinted text-destructive-text hover:state-soft'},
+      {variant: 'outline', tone: 'ai', class: 'tint-ai line-tinted text-ai-text hover:state-soft'},
       {variant: 'ghost', tone: 'neutral', class: 'hover:bg-surface-hover hover:text-surface-hover-foreground'},
       {variant: 'ghost', tone: 'primary', class: 'tint-primary text-primary-text hover:state-soft'},
       {variant: 'ghost', tone: 'success', class: 'tint-success text-success-text hover:state-soft'},
       {variant: 'ghost', tone: 'destructive', class: 'tint-destructive text-destructive-text hover:state-soft'},
+      {variant: 'ghost', tone: 'ai', class: 'tint-ai text-ai-text hover:state-soft'},
       {variant: 'link', tone: 'primary', class: 'text-primary-text'},
       {variant: 'link', tone: 'neutral', class: 'text-foreground'},
       {variant: 'link', tone: 'success', class: 'text-success-text'},
       {variant: 'link', tone: 'destructive', class: 'text-destructive-text'},
+      {variant: 'link', tone: 'ai', class: 'text-ai-text'},
     ],
   },
 )

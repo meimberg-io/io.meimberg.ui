@@ -11,8 +11,11 @@ import type {IconSize} from '../particles/Icon'
 /** Control-Skala: sm 26 · md 30 (Standard) · lg 40 px. */
 export type ControlSize = 'sm' | 'md' | 'lg'
 
-/** Semantische Farbe. `neutral` mappt auf die Grautöne (`--secondary`, `--surface-2`, `--muted-foreground`). */
-export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'info' | 'destructive'
+/**
+ * Semantische Farbe. `neutral` mappt auf die Grautöne (`--secondary`, `--surface-2`, `--muted-foreground`); `ai` markiert,
+ * was ein Modell für den Nutzer tut, etwa Vorschlagen, Ausformulieren, Zusammenfassen.
+ */
+export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'info' | 'destructive' | 'ai'
 
 /** Tailwind-Breakpoint für `compactBelow`; `none` = nie kompakt. */
 export type Breakpoint = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'none'
