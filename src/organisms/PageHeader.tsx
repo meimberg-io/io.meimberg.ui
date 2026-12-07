@@ -39,6 +39,17 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   /** Glyph or avatar before the title block. Passive: no controls. */
   leading?: ReactNode;
   /**
+   * A line above the title that places the page, e.g. its position in a sequence and the record it belongs to; it
+   * stands in `caption` and muted, outside the heading, and spans the title block, so a quiet state can stand at its
+   * end.
+   */
+  eyebrow?: ReactNode;
+  /**
+   * A picture of the page at the end of the header, after the actions, over the full height of the title block, e.g.
+   * a large icon of the step a page shows. Decorative and passive; hidden on narrow screens.
+   */
+  visual?: ReactNode;
+  /**
    * A control on the line of the title, before it, e.g. the circle that ticks a record off: it stands at the height
    * of the title's first line, description and meta start under the title.
    */
@@ -72,6 +83,8 @@ export function PageHeader({
   titleLeading,
   description,
   leading,
+  eyebrow,
+  visual,
   meta,
   actions,
   linkComponent,
@@ -87,16 +100,22 @@ export function PageHeader({
   const titleError = titleField === undefined || form === null ? undefined : titleErrorOf(form, titleField);
   const hasActions = actions !== undefined && visibleActions(actions).length > 0;
   const metaItems = shownMetaItems(meta);
+  const hasEyebrow = eyebrow != null && eyebrow !== false;
   const content = (
     <>
-      <div className="flex min-w-0 items-center gap-3">
+      <div className={cn('flex min-w-0 items-center gap-3', hasEyebrow && 'flex-1')}>
         {leading != null && <div data-slot="leading" className="shrink-0">{leading}</div>}
         {titleLeading != null && titleLeading !== false && (
-          <div data-slot="title-leading" className="flex shrink-0 self-start pt-0.5 empty:hidden">
+          <div data-slot="title-leading" className={cn('flex shrink-0 self-start empty:hidden', hasEyebrow ? 'pt-6' : 'pt-0.5')}>
             {titleLeading}
           </div>
         )}
-        <div className="min-w-0">
+        <div className={cn('min-w-0', hasEyebrow && 'flex-1')}>
+          {hasEyebrow && (
+            <div data-slot="eyebrow" className="caption mb-1.5 text-muted-foreground">
+              {eyebrow}
+            </div>
+          )}
           <h1 className="heading-1 text-foreground tracking-tight">
             {titleField !== undefined && form !== null ? (
               <RecordTitle form={form} name={titleField} fallback={title} errorId={titleError === undefined ? undefined : titleErrorId} labels={titleLabels} />
@@ -124,11 +143,16 @@ export function PageHeader({
           <PageHeaderActions actions={actions ?? []} linkComponent={linkComponent} />
         </div>
       )}
+      {visual != null && visual !== false && (
+        <div data-slot="visual" aria-hidden className="hidden shrink-0 self-stretch sm:flex">
+          {visual}
+        </div>
+      )}
     </>
   );
   if (framed && strip != null && strip !== false) {
     return (
-      <Card data-framed="" className={cn('mb-6 flex flex-col gap-4 p-4 md:p-5', className)} {...rest}>
+      <Card data-framed="" className={cn('mb-6 flex flex-col gap-4 p-4 md:px-4.5 md:py-5', className)} {...rest}>
         <div className={LAYOUT}>{content}</div>
         <div data-slot="header-strip" className="border-t border-border pt-4">
           {strip}
@@ -137,7 +161,7 @@ export function PageHeader({
     );
   }
   return framed ? (
-    <Card data-framed="" className={cn(LAYOUT, 'mb-6 p-4 md:p-5', className)} {...rest}>
+    <Card data-framed="" className={cn(LAYOUT, 'mb-6 p-4 md:px-4.5 md:py-5', className)} {...rest}>
       {content}
     </Card>
   ) : (

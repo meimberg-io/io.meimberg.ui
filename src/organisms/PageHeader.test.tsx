@@ -83,6 +83,30 @@ describe('PageHeader', () => {
     expect(root).toHaveClass('surface-card', 'mb-6')
   })
 
+  it('places the eyebrow above the heading, outside it, and spreads the title block', () => {
+    const {container} = renderWithUi(<PageHeader title='Market' eyebrow='Step 2 of 7' />)
+    expect(screen.getByRole('heading', {name: 'Market'})).toBeInTheDocument()
+    const eyebrow = container.querySelector('[data-slot="eyebrow"]')!
+    expect(eyebrow).toHaveTextContent('Step 2 of 7')
+    expect(eyebrow).toHaveClass('caption', 'mb-1.5', 'text-muted-foreground')
+    expect(eyebrow.parentElement).toHaveClass('flex-1')
+  })
+
+  it('shows the visual at the end, after the actions, decorative and over the full height', () => {
+    const {container} = renderWithUi(
+      <PageHeader title='Market' visual={<span>icon</span>} actions={[{id: 'go', label: 'Go', run: () => {}}]} />,
+    )
+    const visual = container.querySelector('[data-slot="visual"]')!
+    expect(visual).toHaveAttribute('aria-hidden')
+    expect(visual).toHaveClass('self-stretch', 'hidden', 'sm:flex')
+    expect(visual.previousElementSibling).toHaveAttribute('data-slot', 'actions')
+  })
+
+  it('pads a framed header like the head of a section card', () => {
+    renderWithUi(<PageHeader title='X' framed data-testid='header' />)
+    expect(screen.getByTestId('header')).toHaveClass('md:px-4.5')
+  })
+
   it('is not framed by default', () => {
     renderWithUi(<PageHeader title='X' data-testid='header' />)
     expect(screen.getByTestId('header')).not.toHaveAttribute('data-framed')

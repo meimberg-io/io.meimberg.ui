@@ -112,6 +112,29 @@ export const Framed: Story = {
   },
 }
 
+/**
+ * A page of a sequence: the eyebrow places it, with a quiet state at its end, and the visual stands at the end over
+ * the full height; the title lines up with the titles of the section cards below.
+ */
+export const EyebrowAndVisual: Story = {
+  args: {
+    title: 'The market',
+    eyebrow: (
+      <span className="flex items-center justify-between gap-3">
+        <span>Step 2 of 7 · Relaunch</span>
+        <span>Saved</span>
+      </span>
+    ),
+    description: 'Which change in the market makes the topic relevant now?',
+    framed: true,
+    visual: (
+      <span className="flex aspect-square h-full items-center justify-center rounded-xl tint-context-indigo state-soft">
+        <Inbox className="size-8" strokeWidth={1.75} />
+      </span>
+    ),
+  },
+}
+
 interface Cluster {
   name: string
   hall: string

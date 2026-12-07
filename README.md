@@ -1055,6 +1055,7 @@ Eigene Skalen haben nur Anzeige-Elemente: `Icon` (`xs`–`lg`, 12–20 px), `Ava
 | Prop | Inhalt |
 | --- | --- |
 | `title`, `description`, `leading`, `meta` | Seitenkopf |
+| `eyebrow`, `visual` | Zeile über dem Titel, die die Seite einordnet (gedämpft, außerhalb der Überschrift, über die Breite des Titelblocks), und ein dekoratives Bild am Ende des Kopfes über dessen volle Höhe, auf schmalen Bildschirmen ausgeblendet |
 | `titleField` | Der Titel als Feld des umgebenden `Form`, an Ort und Stelle bearbeitet wie `titleField` an `RecordPage`: Er liest als Überschrift und wird auf Klick, Eingabe oder F2 zur Eingabe; Eingabe und Verlassen speichern je Feld, Escape stellt ihn wieder her. Sein Fehler steht unter dem Titel, sein Speicherzustand daneben, ein leerer Titel liest als `placeholder` der Definition, sonst als ihre Beschriftung. Ob er bearbeitbar ist, sagt `editable` der Definition; sonst steht er als Text, leer als `title`. `PageHeader titleField` ist dasselbe am einzelnen Kopf; außerhalb eines `Form` wirft er. |
 | `aboveHeader` | Zone über dem Seitenkopf, etwa ein Umschalter des Kontexts, den die Seite zeigt (Bereich, Mandant). Sie gehört zur Seite, nicht zum Kopf, und steht auch über einem gerahmten Kopf außerhalb des Rahmens. |
 | `framedHeader` | Rahmt den Seitenkopf als Panel: eine Karte um Titel, Beschreibung, Meta und Aktionen. `PageHeader framed` ist dasselbe am einzelnen Kopf. |

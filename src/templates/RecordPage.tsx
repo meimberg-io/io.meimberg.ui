@@ -210,6 +210,8 @@ function RecordPageView({
   labels,
   description,
   leading,
+  eyebrow,
+  visual,
   meta,
   linkComponent,
   aboveHeader,
@@ -315,6 +317,8 @@ function RecordPageView({
           titleLeading={state === null ? <RecordCheck form={form} title={title} titleField={titleField} readOnly={readOnly} /> : undefined}
           description={headerDescription}
           leading={leading}
+          eyebrow={state === null ? eyebrow : undefined}
+          visual={visual}
           meta={state === null && headerMeta.length > 0 ? headerMeta : undefined}
           actions={state === null ? actions : undefined}
           linkComponent={linkComponent}
