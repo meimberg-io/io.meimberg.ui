@@ -22,7 +22,7 @@ const buttonCva = cva(
   'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium ring-offset-background transition-colors cursor-pointer pointer-coarse:min-h-tap disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
-      variant: {solid: '', outline: 'border bg-background', ghost: '', link: 'underline-offset-4 hover:underline'},
+      variant: {solid: '', outline: 'border bg-card', ghost: '', link: 'underline-offset-4 hover:underline'},
       tone: {primary: '', neutral: '', success: '', destructive: '', ai: ''},
       size: {
         sm: cn(CONTROL_SIZE.sm.height, CONTROL_SIZE.sm.text, CONTROL_SIZE.sm.iconClass, 'gap-1.5 px-2.5'),

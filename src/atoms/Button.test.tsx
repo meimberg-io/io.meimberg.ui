@@ -50,6 +50,11 @@ describe('Button', () => {
     expect(screen.getByRole('button').className).toContain('tint-destructive')
   })
 
+  it('keeps the white of a card under an outline button, also on the page ground', () => {
+    expect(buttonVariants({variant: 'outline'})).toContain('bg-card')
+    expect(buttonVariants({variant: 'outline'})).not.toContain('bg-background')
+  })
+
   it('takes the ai tone in every variant', () => {
     expect(buttonVariants({variant: 'solid', tone: 'ai'})).toContain('tint-ai state-solid')
     expect(buttonVariants({variant: 'outline', tone: 'ai'})).toContain('text-ai-text')
