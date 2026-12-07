@@ -113,8 +113,8 @@ export const Framed: Story = {
 }
 
 /**
- * A page of a sequence: the eyebrow places it, with a quiet state at its end, and the visual stands at the end over
- * the full height; the title lines up with the titles of the section cards below.
+ * A page of a sequence: the eyebrow places it, with a quiet state at its end, and the visual fills the end of the
+ * framed header up to its edges; the title lines up with the titles of the section cards below.
  */
 export const EyebrowAndVisual: Story = {
   args: {
@@ -128,8 +128,8 @@ export const EyebrowAndVisual: Story = {
     description: 'Which change in the market makes the topic relevant now?',
     framed: true,
     visual: (
-      <span className="flex aspect-square h-full items-center justify-center rounded-xl tint-context-indigo state-soft">
-        <Inbox className="size-8" strokeWidth={1.75} />
+      <span className="flex w-30 items-center justify-center tint-context-indigo state-soft">
+        <Inbox className="size-9" strokeWidth={1.5} />
       </span>
     ),
   },

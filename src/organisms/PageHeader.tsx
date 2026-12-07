@@ -46,7 +46,9 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   eyebrow?: ReactNode;
   /**
    * A picture of the page at the end of the header, after the actions, over the full height of the title block, e.g.
-   * a large icon of the step a page shows. Decorative and passive; hidden on narrow screens.
+   * a large icon of the step a page shows. In a framed header without a strip it reaches the card's top, end and
+   * bottom edge and a hairline closes it off; its content sets the width and fills the height. Decorative and
+   * passive; hidden on narrow screens.
    */
   visual?: ReactNode;
   /**
@@ -101,6 +103,10 @@ export function PageHeader({
   const hasActions = actions !== undefined && visibleActions(actions).length > 0;
   const metaItems = shownMetaItems(meta);
   const hasEyebrow = eyebrow != null && eyebrow !== false;
+  const hasVisual = visual != null && visual !== false;
+  const hasStrip = framed && strip != null && strip !== false;
+  // In a framed header without a strip the visual reaches the card's edges and is closed off by a hairline.
+  const bleed = framed && !hasStrip && hasVisual;
   const content = (
     <>
       <div className={cn('flex min-w-0 items-center gap-3', hasEyebrow && 'flex-1')}>
@@ -143,14 +149,18 @@ export function PageHeader({
           <PageHeaderActions actions={actions ?? []} linkComponent={linkComponent} />
         </div>
       )}
-      {visual != null && visual !== false && (
-        <div data-slot="visual" aria-hidden className="hidden shrink-0 self-stretch sm:flex">
+      {hasVisual && (
+        <div
+          data-slot="visual"
+          aria-hidden
+          className={cn('hidden shrink-0 self-stretch sm:flex', bleed && '-my-4 -mr-4 border-l border-border md:-my-5 md:-mr-4.5')}
+        >
           {visual}
         </div>
       )}
     </>
   );
-  if (framed && strip != null && strip !== false) {
+  if (hasStrip) {
     return (
       <Card data-framed="" className={cn('mb-6 flex flex-col gap-4 p-4 md:px-4.5 md:py-5', className)} {...rest}>
         <div className={LAYOUT}>{content}</div>
@@ -161,7 +171,7 @@ export function PageHeader({
     );
   }
   return framed ? (
-    <Card data-framed="" className={cn(LAYOUT, 'mb-6 p-4 md:px-4.5 md:py-5', className)} {...rest}>
+    <Card data-framed="" className={cn(LAYOUT, 'mb-6 p-4 md:px-4.5 md:py-5', bleed && 'overflow-hidden', className)} {...rest}>
       {content}
     </Card>
   ) : (

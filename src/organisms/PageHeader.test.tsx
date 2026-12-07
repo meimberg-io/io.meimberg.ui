@@ -102,6 +102,17 @@ describe('PageHeader', () => {
     expect(visual.previousElementSibling).toHaveAttribute('data-slot', 'actions')
   })
 
+  it('lets the visual of a framed header reach the edges of the card, closed off by a hairline', () => {
+    const {container} = renderWithUi(<PageHeader title='Market' framed visual={<span>icon</span>} data-testid='header' />)
+    expect(screen.getByTestId('header')).toHaveClass('overflow-hidden')
+    expect(container.querySelector('[data-slot="visual"]')).toHaveClass('-my-4', '-mr-4', 'md:-my-5', 'md:-mr-4.5', 'border-l')
+  })
+
+  it('keeps the visual inside the padding when the header is not framed', () => {
+    const {container} = renderWithUi(<PageHeader title='Market' visual={<span>icon</span>} />)
+    expect(container.querySelector('[data-slot="visual"]')).not.toHaveClass('-mr-4')
+  })
+
   it('pads a framed header like the head of a section card', () => {
     renderWithUi(<PageHeader title='X' framed data-testid='header' />)
     expect(screen.getByTestId('header')).toHaveClass('md:px-4.5')
