@@ -1,5 +1,11 @@
 # @meimberg/ui
 
+## 8.3.1
+
+### Patch Changes
+
+- e44df25: AlertDialog (und damit jede Bestätigung einer Aktion) öffnet an seinem Platz mit Einblenden und leichtem Zoom wie der Dialog, statt von links oben hereinzugleiten.
+
 ## 8.3.0
 
 ### Minor Changes
