@@ -32,7 +32,7 @@ import {CancelButton, SaveButton} from '../molecules/FormActions'
 import {FormErrorSummary} from '../molecules/FormErrorSummary'
 import {RecordFieldScope} from '../molecules/RecordField'
 import {RecordFields} from '../organisms/RecordFields'
-import {SECTION_CARD, SECTION_CARD_BODY, SECTION_CARD_HEAD, SECTION_CARD_TITLE} from '../internal/section-card'
+import {SECTION_CARD, SECTION_CARD_BODY, SECTION_CARD_HEAD, SECTION_CARD_TITLE, SECTION_CARD_TITLE_LINE} from '../internal/section-card'
 import {Page} from './Page'
 
 export type {FormPageLabels, FormPageProps, FormPageSection} from '../lib/record-components'
@@ -79,6 +79,7 @@ function SectionView({section, linkComponent}: {section: FormPageSection; linkCo
       </div>
     )
   }
+  const hasActions = section.actions !== undefined && visibleActions(section.actions).length > 0
   return (
     <section
       data-slot="form-page-section"
@@ -88,12 +89,12 @@ function SectionView({section, linkComponent}: {section: FormPageSection; linkCo
     >
       <header className={SECTION_CARD_HEAD}>
         <div className="min-w-0">
-          <h2 id={headingId} className={SECTION_CARD_TITLE}>
+          <h2 id={headingId} className={cn(SECTION_CARD_TITLE, hasActions && SECTION_CARD_TITLE_LINE)}>
             {section.title}
           </h2>
           {section.description !== undefined && <p className="body-sm mt-0.5 text-muted-foreground">{section.description}</p>}
         </div>
-        {section.actions !== undefined && visibleActions(section.actions).length > 0 && (
+        {hasActions && section.actions !== undefined && (
           <div data-slot="actions" className="flex shrink-0 items-center gap-2">
             <ActionGroup actions={section.actions} linkComponent={linkComponent} variant="outline" />
           </div>

@@ -104,7 +104,7 @@ import {AlertTriangle, ArrowLeft, ChevronDown, ChevronUp, FileQuestion} from '..
 import {useOverflow} from '../internal/collection/use-overflow'
 import {RecordKpiStrip, RecordKpiTiles} from '../internal/record-kpis'
 import {RecordTagsArea, splitTagEntries} from '../internal/record-tags'
-import {SECTION_CARD, SECTION_CARD_BODY, SECTION_CARD_HEAD, SECTION_CARD_TITLE} from '../internal/section-card'
+import {SECTION_CARD, SECTION_CARD_BODY, SECTION_CARD_HEAD, SECTION_CARD_TITLE, SECTION_CARD_TITLE_LINE} from '../internal/section-card'
 import {PriorityCheck} from '../atoms/PriorityCheck'
 import {findFieldOption} from '../lib/field-format'
 import {fieldRoleOf, isFieldEditable} from '../lib/fields'
@@ -1023,7 +1023,7 @@ function SectionFrame({section, width, place, linkComponent, secondary, children
       <div className={cn(SECTION_CARD, 'flex h-full flex-1 flex-col')}>
         <header className={SECTION_CARD_HEAD}>
           <div className="min-w-0">
-            <Heading id={headingId} className={SECTION_CARD_TITLE}>
+            <Heading id={headingId} className={cn(SECTION_CARD_TITLE, shown.length > 0 && SECTION_CARD_TITLE_LINE)}>
               {section.title}
             </Heading>
             {section.description !== undefined && <p className="body-sm mt-0.5 text-muted-foreground">{section.description}</p>}

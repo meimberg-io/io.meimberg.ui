@@ -11,6 +11,17 @@ import {Dashlet} from './Dashlet'
 const region = (name: string) => screen.getByRole('region', {name})
 
 describe('Dashlet', () => {
+  it('gives the title the height of the head actions, so both share one middle line', () => {
+    const {rerender} = render(
+      <Dashlet title="With actions" actions={[{id: 'refresh', label: 'Refresh', icon: RefreshCw, run: () => undefined}]}>
+        Body
+      </Dashlet>,
+    )
+    expect(screen.getByRole('heading', {name: 'With actions'}).parentElement!.className).toContain('min-h-7.5')
+    rerender(<Dashlet title="Without actions">Body</Dashlet>)
+    expect(screen.getByRole('heading', {name: 'Without actions'}).parentElement!.className).not.toContain('min-h-7.5')
+  })
+
   it('is a region named by its title, with count, description and meta in the head', () => {
     render(
       <Dashlet title="Due today" count={7} description="Tasks of this area" meta={[{kind: 'text', text: 'Synced 5 min ago'}]}>

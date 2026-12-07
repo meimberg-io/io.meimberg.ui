@@ -162,8 +162,11 @@ export interface FormDialogProps<Row = unknown, Values extends FieldValues = Fie
   purpose?: FormDialogPurpose
   /** A label of its own for the submit, e.g. "Create ticket"; default the label of `purpose`. */
   submitLabel?: string
-  /** `destructive` for a submit that deletes or cannot be undone; otherwise the submit is the primary button. */
-  submitTone?: 'destructive'
+  /**
+   * `destructive` for a submit that deletes or cannot be undone, `ai` for a submit that hands the form to an AI;
+   * otherwise the submit is the primary button.
+   */
+  submitTone?: 'destructive' | 'ai'
   submitDisabled?: boolean
   /** Submit is running: spinner icon, clicks ignored, Cancel disabled. With
    *  `form` it follows `form.saving`. */

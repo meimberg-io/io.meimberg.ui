@@ -12,6 +12,12 @@ export const SECTION_CARD_HEAD = 'surface-card-head flex flex-wrap items-start j
 export const SECTION_CARD_TITLE = 'body font-semibold text-foreground'
 
 /**
+ * The line of the title when actions stand at the end of the head: as tall as their buttons (`md`, 30 px), with the
+ * title in its middle, so the title and the button labels share one middle line.
+ */
+export const SECTION_CARD_TITLE_LINE = 'flex min-h-7.5 items-center'
+
+/**
  * The body under the head. Child rows in it give up the box of their table: hairlines above and below, no border at
  * the sides, no radius.
  */

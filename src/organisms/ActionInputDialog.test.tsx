@@ -246,6 +246,17 @@ describe('ActionInputDialog', () => {
     expect(within(dialog()).getByRole('button', {name: 'Change'}).className).toMatch(/destructive/)
   })
 
+  it('takes an ai tone into its submit button', async () => {
+    const user = userEvent.setup()
+    render(
+      <ActionInputHostProvider>
+        <ActionButton action={transition(() => ({ok: true}), {tone: 'ai'})} />
+      </ActionInputHostProvider>,
+    )
+    await user.click(screen.getByRole('button', {name: 'Change status'}))
+    expect(within(dialog()).getByRole('button', {name: 'Change'}).className).toContain('tint-ai')
+  })
+
   it('names the mistake when no host opens the action', async () => {
     const user = userEvent.setup()
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})

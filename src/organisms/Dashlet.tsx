@@ -18,7 +18,7 @@ import {EmptyState} from '../molecules/EmptyState'
 import {MetaRow, type MetaRowProps} from './MetaRow'
 import {Count} from '../particles/Count'
 import {Card} from '../ui/card'
-import {SECTION_CARD_BODY, SECTION_CARD_HEAD, SECTION_CARD_TITLE} from '../internal/section-card'
+import {SECTION_CARD_BODY, SECTION_CARD_HEAD, SECTION_CARD_TITLE, SECTION_CARD_TITLE_LINE} from '../internal/section-card'
 import {Skeleton} from '../ui/skeleton'
 
 export interface DashletLabels {
@@ -138,6 +138,8 @@ export function Dashlet({
     body = children
   }
 
+  const hasHeadActions = shown.length > 0 || showAll !== undefined
+
   return (
     <Card
       role="region"
@@ -148,7 +150,7 @@ export function Dashlet({
     >
       <div data-slot="dashlet-head" className={SECTION_CARD_HEAD}>
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className={cn('flex min-w-0 items-center gap-2', hasHeadActions && SECTION_CARD_TITLE_LINE)}>
             <HeadingTag id={headingId} data-slot="heading" className={cn(SECTION_CARD_TITLE, 'min-w-0 break-words')}>
               {title}
             </HeadingTag>
@@ -159,7 +161,7 @@ export function Dashlet({
           {description !== undefined && <p className="body-sm mt-0.5 text-muted-foreground">{description}</p>}
           <MetaRow items={meta} linkComponent={linkComponent} className="mt-1" />
         </div>
-        {(shown.length > 0 || showAll !== undefined) && (
+        {hasHeadActions && (
           <div data-slot="dashlet-actions" className="flex shrink-0 items-center gap-1">
             {shown.slice(0, MAX_HEAD_ACTIONS).map(action => (
               <ActionButton key={action.id} action={action} variant="ghost" size="md" linkComponent={linkComponent} />
