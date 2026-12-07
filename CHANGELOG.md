@@ -1,5 +1,11 @@
 # @meimberg/ui
 
+## 8.2.1
+
+### Patch Changes
+
+- 48c25ee: Im gerahmten `PageHeader` ohne Band (`strip`) reicht `visual` bis an den oberen, rechten und unteren Rand der Karte und wird links von einer Haarlinie abgeschlossen; sein Inhalt bestimmt die Breite und füllt die Höhe.
+
 ## 8.2.0
 
 ### Minor Changes
