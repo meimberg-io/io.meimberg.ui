@@ -127,6 +127,8 @@ Jeder Ton (`primary`, `success`, `warning`, `info`, `destructive`, `ai`) hat dre
 | `--<ton>-foreground` | `text-success-foreground` | Schrift und Icons auf der gefüllten Fläche | 4,5 zu 1 auf `--<ton>`, auch auf `bg-<ton>/90` (Hover) |
 | `--<ton>-text` | `text-success-text` | Der Ton als Schrift oder Icon auf neutralen Flächen und auf der getönten Fläche desselben Tons | 4,5 zu 1 auf jeder Fläche (`--background`, `--card`, `--popover`, `--muted`, `--surface-hover`, `--surface-*`, `--sidebar-*`) und auf deren Tönung mit bis zu 20 % der Füllfarbe |
 
+Der Hauptknopf (`state-ink`) steht in `--action` mit Schrift in `--action-foreground`, vorgegeben als Textfarbe auf dem Seitengrund. Eine App, die ihre Hauptknöpfe in ihrem Akzent will, setzt beide, in Hell und in Dunkel, mit 4,5 zu 1 zwischen ihnen.
+
 `--muted-foreground` hält 4,5 zu 1 auf denselben Flächen. Die Komponenten setzen abgeschwächte Schrift nicht über Deckkraft (`text-muted-foreground/60`); die Stufe unter `--foreground` ist `--muted-foreground`. Die Stories laufen im Vergleichslauf mit axe durch, ein Theme mit zu wenig Kontrast fällt dort auf.
 
 Dark Mode hängt an der Klasse `.dark` auf `<html>`; `UiProviders` konfiguriert next-themes entsprechend. Im DS-Storybook zeigt der Theme-Switch neben hell/dunkel eine Demo-Marke.

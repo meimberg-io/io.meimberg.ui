@@ -17,6 +17,10 @@
 :root {
   --background: var(--surface-0);
   --foreground: hsl(222 20% 12%);
+  /* The main action (`state-ink`): near-black in the text colour; an app that gives its main buttons its accent sets
+   * both, in light and dark. */
+  --action: var(--foreground);
+  --action-foreground: var(--background);
 
   --card: hsl(0 0% 100%);
   --card-foreground: hsl(222 20% 12%);
