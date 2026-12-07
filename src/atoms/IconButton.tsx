@@ -3,7 +3,8 @@
 // IconButton — quadratischer Button nur mit Icon (als Kind). `variant`
 // bestimmt die Form und wann der Ton sichtbar wird: `quiet` ist in Ruhe
 // gedämpft und zeigt den Ton erst bei Hover, `ghost` zeigt ihn schon in Ruhe,
-// `outline` hat einen Rahmen (Ton bei Hover), `solid` ist mit dem Ton gefüllt.
+// `outline` hat einen Rahmen (Ton bei Hover), `solid` ist mit dem Ton gefüllt;
+// im Ton `ai` getönt mit Rahmen, damit KI nur akzentuiert und nicht drängt.
 // `pressed` macht den Button zum Toggle: im Zustand „an" hält er den Ton auch
 // in Ruhe.
 // Box/Icon: sm 26/14 · md 30/14 (Default) · lg 40/16. Bewusst keine
@@ -69,7 +70,7 @@ const iconButtonCva = cva(
       {variant: 'solid', tone: 'success', class: 'tint-success state-solid'},
       {variant: 'solid', tone: 'warning', class: 'tint-warning state-solid'},
       {variant: 'solid', tone: 'destructive', class: 'tint-destructive state-solid'},
-      {variant: 'solid', tone: 'ai', class: 'tint-ai state-solid'},
+      {variant: 'solid', tone: 'ai', class: 'tint-ai border state-tinted state-tinted-hover'},
       // Pressed: the tone also at rest.
       {variant: ['quiet', 'ghost'], pressed: true, class: 'state-soft'},
       {variant: 'outline', pressed: true, class: 'state-tinted'},

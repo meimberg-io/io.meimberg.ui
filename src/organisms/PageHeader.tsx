@@ -40,8 +40,8 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   leading?: ReactNode;
   /**
    * A line above the title that places the page, e.g. its position in a sequence and the record it belongs to; it
-   * stands in `caption` and muted, outside the heading, and spans the title block, so a quiet state can stand at its
-   * end.
+   * stands in `caption` and muted, outside the heading, and spans the title block and the actions, so a quiet state
+   * can stand at the header's end; the actions then stand under it, level with the last line of the title block.
    */
   eyebrow?: ReactNode;
   /**
@@ -107,48 +107,64 @@ export function PageHeader({
   const hasStrip = framed && strip != null && strip !== false;
   // In a framed header without a strip the visual reaches the card's edges and is closed off by a hairline.
   const bleed = framed && !hasStrip && hasVisual;
-  const content = (
-    <>
-      <div className={cn('flex min-w-0 items-center gap-3', hasEyebrow && 'flex-1')}>
-        {leading != null && <div data-slot="leading" className="shrink-0">{leading}</div>}
-        {titleLeading != null && titleLeading !== false && (
-          <div data-slot="title-leading" className={cn('flex shrink-0 self-start empty:hidden', hasEyebrow ? 'pt-6' : 'pt-0.5')}>
-            {titleLeading}
-          </div>
-        )}
-        <div className={cn('min-w-0', hasEyebrow && 'flex-1')}>
-          {hasEyebrow && (
-            <div data-slot="eyebrow" className="caption mb-1.5 text-muted-foreground">
-              {eyebrow}
-            </div>
-          )}
-          <h1 className="heading-1 text-foreground tracking-tight">
-            {titleField !== undefined && form !== null ? (
-              <RecordTitle form={form} name={titleField} fallback={title} errorId={titleError === undefined ? undefined : titleErrorId} labels={titleLabels} />
-            ) : (
-              title
-            )}
-          </h1>
-          {titleError !== undefined && (
-            <p id={titleErrorId} data-slot="title-error" className="body-sm text-destructive-text mt-1.5">
-              {titleError}
-            </p>
-          )}
-          {description && (
-            <p className="body-sm text-muted-foreground mt-1.5">{description}</p>
-          )}
-          {metaItems.length > 0 && (
-            <div data-slot="meta" className="caption mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-muted-foreground">
-              <MetaItems items={metaItems} linkComponent={linkComponent} />
-            </div>
-          )}
-        </div>
-      </div>
-      {hasActions && (
-        <div data-slot="actions" className="flex flex-wrap items-center gap-2 sm:shrink-0">
-          <PageHeaderActions actions={actions ?? []} linkComponent={linkComponent} />
+  const titleBlock = (
+    <div className={cn('flex min-w-0 items-center gap-3', hasEyebrow && 'flex-1')}>
+      {leading != null && <div data-slot="leading" className="shrink-0">{leading}</div>}
+      {titleLeading != null && titleLeading !== false && (
+        <div data-slot="title-leading" className="flex shrink-0 self-start pt-0.5 empty:hidden">
+          {titleLeading}
         </div>
       )}
+      <div className={cn('min-w-0', hasEyebrow && 'flex-1')}>
+        <h1 className="heading-1 text-foreground tracking-tight">
+          {titleField !== undefined && form !== null ? (
+            <RecordTitle form={form} name={titleField} fallback={title} errorId={titleError === undefined ? undefined : titleErrorId} labels={titleLabels} />
+          ) : (
+            title
+          )}
+        </h1>
+        {titleError !== undefined && (
+          <p id={titleErrorId} data-slot="title-error" className="body-sm text-destructive-text mt-1.5">
+            {titleError}
+          </p>
+        )}
+        {description && (
+          <p className="body-sm text-muted-foreground mt-1.5">{description}</p>
+        )}
+        {metaItems.length > 0 && (
+          <div data-slot="meta" className="caption mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-muted-foreground">
+            <MetaItems items={metaItems} linkComponent={linkComponent} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+  const actionsBlock = hasActions && (
+    <div data-slot="actions" className={cn('flex flex-wrap items-center gap-2 sm:shrink-0', hasEyebrow && 'sm:self-end')}>
+      <PageHeaderActions actions={actions ?? []} linkComponent={linkComponent} />
+    </div>
+  );
+  // The eyebrow spans title block and actions, so a state at its end stands at the header's end; the actions then
+  // close with the last line of the title block.
+  const heading = hasEyebrow ? (
+    <div data-slot="heading" className="min-w-0 flex-1">
+      <div data-slot="eyebrow" className="caption mb-1.5 text-muted-foreground">
+        {eyebrow}
+      </div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between">
+        {titleBlock}
+        {actionsBlock}
+      </div>
+    </div>
+  ) : (
+    <>
+      {titleBlock}
+      {actionsBlock}
+    </>
+  );
+  const content = (
+    <>
+      {heading}
       {hasVisual && (
         <div
           data-slot="visual"

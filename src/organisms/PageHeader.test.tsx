@@ -92,6 +92,17 @@ describe('PageHeader', () => {
     expect(eyebrow.parentElement).toHaveClass('flex-1')
   })
 
+  it('spans the eyebrow over the actions and sets them level with the last line of the title block', () => {
+    const {container} = renderWithUi(
+      <PageHeader title='Market' eyebrow='Step 2 of 7' description='The market' actions={[{id: 'go', label: 'Go', run: () => {}}]} />,
+    )
+    const heading = container.querySelector('[data-slot="heading"]')!
+    const actions = container.querySelector<HTMLElement>('[data-slot="actions"]')!
+    expect(heading.firstElementChild).toHaveAttribute('data-slot', 'eyebrow')
+    expect(heading).toContainElement(actions)
+    expect(actions).toHaveClass('sm:self-end')
+  })
+
   it('shows the visual at the end, after the actions, decorative and over the full height', () => {
     const {container} = renderWithUi(
       <PageHeader title='Market' visual={<span>icon</span>} actions={[{id: 'go', label: 'Go', run: () => {}}]} />,

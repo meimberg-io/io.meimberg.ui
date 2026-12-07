@@ -56,7 +56,8 @@ describe('Button', () => {
   })
 
   it('takes the ai tone in every variant', () => {
-    expect(buttonVariants({variant: 'solid', tone: 'ai'})).toContain('tint-ai state-solid')
+    expect(buttonVariants({variant: 'solid', tone: 'ai'})).toContain('tint-ai border state-tinted')
+    expect(buttonVariants({variant: 'solid', tone: 'ai'})).not.toContain('state-solid')
     expect(buttonVariants({variant: 'outline', tone: 'ai'})).toContain('text-ai-text')
     expect(buttonVariants({variant: 'ghost', tone: 'ai'})).toContain('text-ai-text')
     expect(buttonVariants({variant: 'link', tone: 'ai'})).toContain('text-ai-text')
