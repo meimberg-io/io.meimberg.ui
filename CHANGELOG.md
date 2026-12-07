@@ -1,5 +1,15 @@
 # @meimberg/ui
 
+## 8.4.0
+
+### Minor Changes
+
+- 4d6424c: FormDialog: `submitTone` nimmt auch `ai`. Der Dialog einer Aktion mit Eingabe übernimmt den Ton `ai` der Aktion für seinen Absenden-Knopf, so wie bisher `destructive`.
+
+### Patch Changes
+
+- 4d6424c: Dashlet, Abschnitte von RecordPage und FormPage: Stehen Aktionen im Kopf, ist die Titelzeile so hoch wie deren Knöpfe und der Titel steht in ihrer Mitte, statt 4 px über der Mitte der Knopfbeschriftung.
+
 ## 8.3.1
 
 ### Patch Changes
