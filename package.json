@@ -7,7 +7,7 @@
   "engines": {
     "node": ">=20.9"
   },
-  "packageManager": "pnpm@10.33.0",
+  "packageManager": "pnpm@10.34.5",
   "description": "Meimberg UI — das Design-System-Produkt. Komponenten (Default-Export) + Foundations/Preset unter @meimberg/ui/tokens. Consumer bauen die Quelle via Next transpilePackages (kein separater Build-Step).",
   "repository": {
     "type": "git",
