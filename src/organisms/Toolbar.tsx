@@ -150,6 +150,11 @@ export interface ToolbarProps {
   searchPlaceholder?: string
   /** Shows the search. Default: while the search of the collection looks into a field (`searchable`). */
   search?: boolean
+  /**
+   * The search stands as a field from the start instead of behind its magnifier, e.g. where searching is the main way
+   * into the list. Default false.
+   */
+  searchOpen?: boolean
   /** Number of actions shown as buttons. Default 2. */
   maxActions?: number
   /** Shows the number of matches before the search, as the footer of a list page does. Default false. */
@@ -304,9 +309,9 @@ export function Toolbar(given: ToolbarProps) {
   const {aside} = useListPageContext()
   const shown = visibleActions(props.actions)
   const direct = shown.slice(0, Math.max(0, props.maxActions ?? 2))
-  // The search opened by its magnifier, or holding a term, stands as a field.
+  // The search opened by its magnifier, holding a term, or open from the start (`searchOpen`) stands as a field.
   const [searchAsked, setSearchAsked] = useState(false)
-  const searchOpen = props.search && (searchAsked || collection.state.search !== '')
+  const searchOpen = props.search && (props.searchOpen === true || searchAsked || collection.state.search !== '')
   const fits = wideFitsOf(direct, searchOpen)
   const signature = [
     shown.map(action => `${action.id}:${action.label}:${action.icon === undefined ? '' : 'icon'}:${action.iconOnly === true ? 'only' : ''}:${action.count ?? ''}`).join(','),

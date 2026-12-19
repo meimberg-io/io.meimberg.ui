@@ -4,7 +4,7 @@
 // icon buttons named by their tooltips, the one that saves as a green disk. "Discard changes" goes back to the view.
 // "Save" keeps the changes: in a view of the user it saves them into that view, in a shipped view, which is readonly,
 // it asks for the name of a new view. A view of the user is saved as a new one through the menu of its tab. Without
-// changes nothing stands.
+// changes nothing stands, and neither in a list without views and without a place to save one.
 
 import {useState} from 'react'
 import {IconButton} from '../../atoms/IconButton'
@@ -21,7 +21,9 @@ export function ViewActions({className}: {className?: string}) {
   const l = useLabels('viewTabs', defaultViewTabsLabels)
   const [savingAs, setSavingAs] = useState(false)
   const {dirty, activeView} = collection
-  if (!dirty) return null
+  // A list without views has no view to go back to or save into: its filter row clears the filters, its controls
+  // above the list set the display, and a discard here would only repeat "Clear all".
+  if (!dirty || (collection.views.length === 0 && collection.saveViewAs === undefined)) return null
   const saveInto = collection.saveView !== undefined && activeView !== null && !activeView.readonly
   return (
     <div role="group" aria-label={l.actions} data-slot="view-actions" className={cn('flex shrink-0 items-center', className)}>

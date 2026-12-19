@@ -54,19 +54,35 @@ import {ListAside} from '../organisms/ListAside'
 import {ListFooter} from '../molecules/ListFooter'
 import {Toolbar} from '../organisms/Toolbar'
 import {ViewTabs} from '../molecules/ViewTabs'
+import {ViewTypeControl} from '../internal/collection/ViewTypeControl'
+import {SortControl, type SortOption} from '../internal/collection/SortControl'
+import {SortShownProvider} from '../internal/collection/sort-shown'
 import {Page, type PageProps} from './Page'
 
 export type {ListPageLabels}
+export type {SortOption} from '../internal/collection/SortControl'
 
 /** The views at the left, the grouping and the display menu at the right. */
-function ViewBar({viewTypes, displayOptions}: {viewTypes?: DisplayViewType[]; displayOptions?: DisplayOption[]}) {
+interface ViewBarProps {
+  viewTypes?: DisplayViewType[]
+  displayOptions?: DisplayOption[]
+  viewTypeControl: boolean
+  sortOptions?: SortOption[]
+  displayMenu: boolean
+}
+
+function ViewBar({viewTypes, displayOptions, viewTypeControl, sortOptions, displayMenu}: ViewBarProps) {
   return (
     <div data-slot="view-bar" className="flex items-center justify-between gap-3">
       <ViewTabs className="min-w-0 flex-1" />
       <div data-slot="view-settings" className="ml-auto flex shrink-0 items-center gap-1.5">
+        {sortOptions !== undefined && sortOptions.length > 0 && <SortControl options={sortOptions} />}
+        {viewTypeControl && <ViewTypeControl viewTypes={viewTypes} />}
         <GroupingControl />
         {/* The display menu in the form of the segment groups beside it: a grey circle of their height. */}
-        <DisplayMenu viewTypes={viewTypes} options={displayOptions} className="size-7.5 rounded-full border-transparent bg-surface-2 text-muted-foreground hover:text-foreground" />
+        {displayMenu && (
+          <DisplayMenu viewTypes={viewTypes} options={displayOptions} className="size-7.5 rounded-full border-transparent bg-surface-2 text-muted-foreground hover:text-foreground" />
+        )}
       </div>
     </div>
   )
@@ -94,6 +110,21 @@ export interface ListPageProps<Row> extends Omit<PageProps, 'children' | 'conten
   viewTypes?: DisplayViewType[]
   /** Display options of the app in the display menu; they are saved with the view. */
   displayOptions?: DisplayOption[]
+  /**
+   * Shows the view types as a segment group above the list, with the icons and labels of `viewTypes`; needs more than
+   * one view type. Default false.
+   */
+  viewTypeControl?: boolean
+  /**
+   * Named sortings, field and direction together ("Newest first", "Title A–Z"), as a menu above the list. While it
+   * shows, the filter row sets no chip for a sorting that differs from the view's: the menu already names it.
+   */
+  sortOptions?: SortOption[]
+  /**
+   * Shows the display menu above the list. Default true; `false` where the controls above the list already hold every
+   * display setting the list offers, so the menu would only repeat them.
+   */
+  displayMenu?: boolean
   /** At most one direct action per row, the rest in the menu (R-12). */
   rowActions?: (row: Row) => RowActions
   /** Opens a row on the page itself; with `rowHref` it takes the plain click on the row's link. */
@@ -129,6 +160,8 @@ export interface ListPageProps<Row> extends Omit<PageProps, 'children' | 'conten
   searchPlaceholder?: string
   /** Shows the search in the toolbar. Default: while the search of the collection looks into a field (`searchable`). */
   search?: boolean
+  /** The search stands as a field from the start instead of behind its magnifier (`Toolbar searchOpen`). Default false. */
+  searchOpen?: boolean
   /** Offers the filter menu ("Filter") in the toolbar for the fields the view does not pin. Default true. */
   filterMenu?: boolean
   /**
@@ -146,6 +179,9 @@ export function ListPage<Row>({
   toolbarActions,
   viewTypes,
   displayOptions,
+  viewTypeControl = false,
+  sortOptions,
+  displayMenu = true,
   rowActions,
   onRowOpen,
   rowHref,
@@ -158,6 +194,7 @@ export function ListPage<Row>({
   totals,
   searchPlaceholder,
   search,
+  searchOpen,
   filterMenu,
   countIn = 'footer',
   labels,
@@ -224,65 +261,68 @@ export function ListPage<Row>({
   }, [])
 
   const listElement = (
-    <div data-slot="list-page" className={cn('flex flex-col gap-4', fill && 'md:min-h-0 md:flex-1', detail && 'min-w-0 lg:flex-1')}>
-      <ListKeyboard<Row> content={contentRef} toolbarActions={toolbarActions} search={search ?? collection.fields.some(isSearchableField)} />
-      {/* The intro stands apart from the views and the filters below it, which belong together. */}
-      {intro != null && intro !== false && (
-        <div data-slot="intro" className="mb-3 empty:hidden">
-          {intro}
-        </div>
-      )}
-      <ViewBar viewTypes={viewTypes} displayOptions={displayOptions} />
-      <div data-slot="toolbar-zone" className="flex flex-col gap-2">
-        <Toolbar
-          actions={toolbarActions}
-          display={false}
-          filterMenu={filterMenu}
-          searchPlaceholder={searchPlaceholder}
-          search={search}
-          showCount={countIn === 'toolbar'}
-          linkComponent={linkComponent}
-        />
-      </div>
-      <div data-slot="body" className={cn('flex flex-col gap-4 md:flex-row', fill ? 'md:min-h-0 md:flex-1' : 'md:items-start')}>
-        <div data-slot="main" className={cn('flex min-w-0 flex-1 flex-col gap-3', fill && 'md:min-h-0')}>
-          {/* Always there, so that showing the overlay keeps the content and its scroll position. */}
-          <div data-slot="content-frame" className={cn('flex min-w-0 flex-col', fill && 'md:min-h-0 md:flex-1')}>
-            {/*
-              A table or row list shrinks to this height and scrolls itself; any other content scrolls here. The
-              area is positioned, so what is positioned inside the content scrolls with it.
-            */}
-            <div
-              ref={setContentRef}
-              data-slot="content"
-              data-view-type={activeKey}
-              // A target for the focus, not a stop of the Tab key.
-              tabIndex={-1}
-              onClick={detail?.onContentClick}
-              onKeyDown={detail?.onContentKeyDown}
-              onKeyDownCapture={detail?.onContentKeyDownCapture}
-              className={cn('outline-none', fill && cn('md:relative md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto', SCROLLBAR_ROOM), fill && tooLow && MIN_CONTENT_CLASS)}
-            >
-              {activeKey !== undefined ? content[activeKey] : null}
-            </div>
-            {overlay != null && overlay !== false && (
-              <div data-slot="content-overlay" className="pointer-events-none sticky bottom-0 z-20 h-0">
-                <div className="absolute inset-x-0 bottom-3 flex justify-center px-3">
-                  <div className="pointer-events-auto max-w-full">{overlay}</div>
-                </div>
-              </div>
-            )}
+    <SortShownProvider value={sortOptions !== undefined && sortOptions.length > 0}>
+      <div data-slot="list-page" className={cn('flex flex-col gap-4', fill && 'md:min-h-0 md:flex-1', detail && 'min-w-0 lg:flex-1')}>
+        <ListKeyboard<Row> content={contentRef} toolbarActions={toolbarActions} search={search ?? collection.fields.some(isSearchableField)} />
+        {/* The intro stands apart from the views and the filters below it, which belong together. */}
+        {intro != null && intro !== false && (
+          <div data-slot="intro" className="mb-3 empty:hidden">
+            {intro}
           </div>
-          {bulkActions && <BulkActionBar actions={bulkActions} linkComponent={linkComponent} returnFocus={returnFocus} />}
-          <ListFooter pageSize={pageSize} totals={totals} showCount={countIn === 'footer'} />
-        </div>
-        {hasAside && (
-          <ListAside title={title} open={asideOpen} onOpenChange={setAsideOpen} toggle="narrow" className={cn(fill && 'md:max-h-full md:overflow-y-auto')}>
-            {aside}
-          </ListAside>
         )}
+        <ViewBar viewTypes={viewTypes} displayOptions={displayOptions} viewTypeControl={viewTypeControl} sortOptions={sortOptions} displayMenu={displayMenu} />
+        <div data-slot="toolbar-zone" className="flex flex-col gap-2">
+          <Toolbar
+            actions={toolbarActions}
+            display={false}
+            filterMenu={filterMenu}
+            searchPlaceholder={searchPlaceholder}
+            search={search}
+            searchOpen={searchOpen}
+            showCount={countIn === 'toolbar'}
+            linkComponent={linkComponent}
+          />
+        </div>
+        <div data-slot="body" className={cn('flex flex-col gap-4 md:flex-row', fill ? 'md:min-h-0 md:flex-1' : 'md:items-start')}>
+          <div data-slot="main" className={cn('flex min-w-0 flex-1 flex-col gap-3', fill && 'md:min-h-0')}>
+            {/* Always there, so that showing the overlay keeps the content and its scroll position. */}
+            <div data-slot="content-frame" className={cn('flex min-w-0 flex-col', fill && 'md:min-h-0 md:flex-1')}>
+              {/*
+                A table or row list shrinks to this height and scrolls itself; any other content scrolls here. The
+                area is positioned, so what is positioned inside the content scrolls with it.
+              */}
+              <div
+                ref={setContentRef}
+                data-slot="content"
+                data-view-type={activeKey}
+                // A target for the focus, not a stop of the Tab key.
+                tabIndex={-1}
+                onClick={detail?.onContentClick}
+                onKeyDown={detail?.onContentKeyDown}
+                onKeyDownCapture={detail?.onContentKeyDownCapture}
+                className={cn('outline-none', fill && cn('md:relative md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto', SCROLLBAR_ROOM), fill && tooLow && MIN_CONTENT_CLASS)}
+              >
+                {activeKey !== undefined ? content[activeKey] : null}
+              </div>
+              {overlay != null && overlay !== false && (
+                <div data-slot="content-overlay" className="pointer-events-none sticky bottom-0 z-20 h-0">
+                  <div className="absolute inset-x-0 bottom-3 flex justify-center px-3">
+                    <div className="pointer-events-auto max-w-full">{overlay}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+            {bulkActions && <BulkActionBar actions={bulkActions} linkComponent={linkComponent} returnFocus={returnFocus} />}
+            <ListFooter pageSize={pageSize} totals={totals} showCount={countIn === 'footer'} />
+          </div>
+          {hasAside && (
+            <ListAside title={title} open={asideOpen} onOpenChange={setAsideOpen} toggle="narrow" className={cn(fill && 'md:max-h-full md:overflow-y-auto')}>
+              {aside}
+            </ListAside>
+          )}
+        </div>
       </div>
-    </div>
+    </SortShownProvider>
   )
 
   const pageElement = (

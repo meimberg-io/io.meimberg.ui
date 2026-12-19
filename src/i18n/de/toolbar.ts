@@ -13,6 +13,9 @@ export const toolbar: ToolbarLabels = {
   moreFilters: 'Weitere Filter',
   search: 'Suche',
   grouping: 'Gruppierung',
+  viewType: 'Ansicht',
+  sort: 'Sortierung',
+  sortCustom: 'Eigene Sortierung',
   groupFlat: 'Keine',
   groupBy: 'Pro {field}',
 }

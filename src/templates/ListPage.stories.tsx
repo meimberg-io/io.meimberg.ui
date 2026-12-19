@@ -133,6 +133,21 @@ export const TilesView: Story = {
   render: () => <RequestsPage start={{defaults: {viewType: 'tiles'}}} />,
 }
 
+/** View types as a segment group and named sortings as a menu above the list, in place of the display menu. */
+export const DisplayControls: Story = {
+  render: () => (
+    <RequestsPage
+      viewTypeControl
+      displayMenu={false}
+      sortOptions={[
+        {id: 'title-asc', label: 'Title A–Z', sort: [{field: 'title', direction: 'asc'}]},
+        {id: 'title-desc', label: 'Title Z–A', sort: [{field: 'title', direction: 'desc'}]},
+      ]}
+      start={{defaults: {viewType: 'tiles', sort: [{field: 'title', direction: 'asc'}]}}}
+    />
+  ),
+}
+
 // The number of matches stands in the toolbar before the search, and the footer of the tiles keeps only the sums.
 export const CountInToolbar: Story = {
   render: () => <RequestsPage countIn="toolbar" start={{defaults: {viewType: 'tiles'}, initialView: 'open'}} />,

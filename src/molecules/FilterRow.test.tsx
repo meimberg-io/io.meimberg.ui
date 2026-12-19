@@ -49,6 +49,12 @@ describe('FilterRow', () => {
     ])
   })
 
+  it('marks every filter chip with the field of its condition', () => {
+    const {container} = renderZone(<FilterRow />, {initialState: {filters: FILTERS}})
+    const chips = [...container.querySelectorAll<HTMLElement>('[data-slot="filter-chip"]')]
+    expect(chips.map(chip => chip.dataset.field)).toEqual(FILTERS.map(condition => condition.field))
+  })
+
   it('draws every chip of the row in the chip form with a cross that removes it', () => {
     const {container} = renderZone(<FilterRow />, {initialState: {filters: FILTERS, search: 'printer'}})
     const chips = container.querySelectorAll<HTMLElement>('[data-slot="filter-chip"], [data-slot="search-chip"]')

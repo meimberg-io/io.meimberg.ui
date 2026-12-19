@@ -69,6 +69,13 @@ describe('Toolbar', () => {
       expect(screen.getByRole('search', {name: 'Tickets'})).toBeInTheDocument()
     })
 
+    it('stands the search as a field from the start with searchOpen, without taking the focus', () => {
+      renderZone(<Toolbar searchOpen />)
+      const search = screen.getByRole('search')
+      expect(search.querySelector('input')).not.toHaveFocus()
+      expect(document.querySelector('[data-slot="search-toggle"]')).toBeNull()
+    })
+
     it('leaves out the search and the actions when there are none', () => {
       const {container} = renderZone(<Toolbar search={false} />)
       expect(slots(container)).toEqual(['filters', 'filter-menu', 'display'])

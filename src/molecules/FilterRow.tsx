@@ -33,6 +33,7 @@ import {descriptionText, filterDescriber, filterWriter} from '../internal/collec
 import {useConditionsInToolbar, useShownFilterFields} from '../internal/collection/shown-filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, defaultFilterRowLabels, fillLabel, type FilterRowLabels} from '../internal/collection/labels'
 import {cn} from '../lib/cn'
+import {useSortShown} from '../internal/collection/sort-shown'
 import {defaultFilterOperatorLabels, diffState, type FilterCondition, type FilterDescription} from '../lib/collection'
 import {CloseIcon} from '../particles/icons'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
@@ -85,6 +86,7 @@ export function useFilterRowContent<Row>({labels, inToolbar = false, shown}: Fil
   const shownFields = shown ?? reportedFields
   const {state, baseState, fields} = collection
   const writer = filterWriter(collection)
+  const sortShown = useSortShown()
 
   const isShownTags = (condition: FilterCondition) =>
     inToolbar && condition.operator === 'in' && shownFields.has(condition.field) && isTagField(fields.find(candidate => candidate.id === condition.field))
@@ -117,8 +119,8 @@ export function useFilterRowContent<Row>({labels, inToolbar = false, shown}: Fil
     const description = shownInToolbar(condition) ? null : describe(condition)
     return description === null ? [] : [{condition, description}]
   })
-  // The view's own sorting is no deviation worth a chip.
-  const sortDeviates = state.sort.length > 0 && diffState(state, baseState).sort !== undefined
+  // The view's own sorting is no deviation worth a chip, and neither is one that a sorting menu above the list names.
+  const sortDeviates = !sortShown && state.sort.length > 0 && diffState(state, baseState).sort !== undefined
   const sortText = state.sort
     .map(entry => {
       const field = fields.find(candidate => candidate.id === entry.field)
@@ -145,6 +147,7 @@ export function useFilterRowContent<Row>({labels, inToolbar = false, shown}: Fil
           // By position: the chip and its open editor stay while the editor changes the operator.
           key={index}
           slot="filter-chip"
+          field={entry.condition.field}
           removeLabel={fillLabel(l.remove, {filter: descriptionText(entry.description)})}
           onRemove={() => writer.remove(entry.condition)}
           editor={<FilterEditor fieldId={entry.condition.field} operator={entry.condition.operator} />}
@@ -197,6 +200,8 @@ export function FilterRow<Row>({className, labels}: FilterRowProps) {
 
 interface RowChipProps {
   slot: string
+  /** The field of a filter chip, as `data-field`, so an app can mark its chips by field, e.g. in a colour of its own. */
+  field?: string
   removeLabel: string
   onRemove: () => void
   /** With an editor the text of the chip is a button that opens it. */
@@ -210,11 +215,11 @@ interface RowChipProps {
 const CHIP_TEXT_CLASS = 'inline-flex min-w-0 items-center rounded-sm'
 
 /** One thing that is set, in words, with a cross that removes it. */
-function RowChip({slot, removeLabel, onRemove, editor, editorLabel, children}: RowChipProps) {
+function RowChip({slot, field, removeLabel, onRemove, editor, editorLabel, children}: RowChipProps) {
   const [open, setOpen] = useState(false)
   const text = <span className="truncate">{children}</span>
   return (
-    <span data-slot={slot} className={cn(CHIP_FORM, 'surface-control max-w-full pr-1 text-foreground')}>
+    <span data-slot={slot} data-field={field} className={cn(CHIP_FORM, 'surface-control max-w-full pr-1 text-foreground')}>
       {editor === undefined ? (
         <span className={CHIP_TEXT_CLASS}>{text}</span>
       ) : (

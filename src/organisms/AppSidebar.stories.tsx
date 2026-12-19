@@ -48,6 +48,32 @@ export const Default: Story = {
   ),
 }
 
+/** Content of its own below the navigation: here a list of folders with counts, left out in the icon rail. */
+export const WithContent: Story = {
+  render: () => (
+    <AppSidebar
+      groups={groups}
+      currentPath="/projects"
+      header={({collapsed}) => (collapsed ? <span className="font-semibold">A</span> : <span className="body font-semibold">Acme</span>)}
+      content={({collapsed}) =>
+        collapsed ? null : (
+          <section aria-label="Folders" className="px-4 py-2">
+            <p className="eyebrow pb-2 text-muted-foreground">Folders</p>
+            <ul className="body-sm m-0 flex list-none flex-col gap-1 p-0">
+              {[['Contracts', 121], ['Insurance', 108], ['Invoices', 97]].map(([name, count]) => (
+                <li key={name} className="flex justify-between">
+                  <span>{name}</span>
+                  <span className="text-muted-foreground">{count}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+    />
+  ),
+}
+
 /** A link component as a router provides it: it navigates in place instead of loading the address. */
 function routerLink(navigate: (href: string) => void): LinkComponent {
   return function RouterLink({onClick, ...rest}) {

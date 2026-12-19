@@ -75,6 +75,11 @@ describe('ViewActions', () => {
     expect(names()).toEqual(['Discard changes'])
   })
 
+  it('renders nothing in a list without views and without a place to save one', () => {
+    const {container} = renderZone(<ViewActions />, {views: [], initialUserViews: null, initialState: {search: 'printer'}})
+    expect(container).toBeEmptyDOMElement()
+  })
+
   it('takes the German labels from the language package', () => {
     renderZone(<ViewActions />, {german: true, initialView: 'open', initialState: {search: 'drucker'}})
     expect(screen.getByRole('group', {name: 'Änderungen an der Ansicht'})).toBeInTheDocument()
