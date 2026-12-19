@@ -44,10 +44,12 @@ import {useLabels} from '../i18n/context'
 import {GroupingControl} from '../internal/collection/GroupingControl'
 import {useSumsClaim} from '../internal/collection/use-sums-claim'
 import {defaultListPageLabels, type ListPageLabels} from '../internal/list-page/labels'
+import {FacetColumn, FacetSheet, useFacetColumnWide} from '../internal/list-page/FacetColumn'
 import {ListKeyboard} from '../internal/list-page/ListKeyboard'
 import {isSearchableField} from '../lib/fields'
 import type {Action, RowActions} from '../lib/actions'
 import {cn} from '../lib/cn'
+import {SlidersHorizontal} from '../particles/icons'
 import {BulkActionBar} from '../organisms/BulkActionBar'
 import {DisplayMenu, type DisplayOption, type DisplayViewType} from '../organisms/DisplayMenu'
 import {ListAside} from '../organisms/ListAside'
@@ -141,6 +143,15 @@ export interface ListPageProps<Row> extends Omit<PageProps, 'children' | 'conten
   aside?: ReactNode
   asideTitle?: string
   /**
+   * Facets that narrow the list, e.g. one `CollapsibleSection framed` per field: from `xl` on a column beside the
+   * whole page, below `xl` a sheet that an action of the toolbar opens.
+   */
+  facets?: ReactNode
+  /** Name of the facet column, its sheet and the action that opens it. Default: the label `facets`. */
+  facetsTitle?: string
+  /** What the facets offer, said under the title of their sheet. */
+  facetsDescription?: string
+  /**
    * An element of the app over the lower edge of the content, centred, that does not scroll with the content, e.g.
    * a drop target shown while a row is dragged. Takes no space; `null` shows nothing.
    */
@@ -178,7 +189,7 @@ export function ListPage<Row>({
   collection,
   intro,
   content,
-  toolbarActions,
+  toolbarActions: givenToolbarActions,
   viewTypes,
   displayOptions,
   viewTypeControl = false,
@@ -190,6 +201,9 @@ export function ListPage<Row>({
   bulkActions,
   aside,
   asideTitle,
+  facets,
+  facetsTitle,
+  facetsDescription,
   overlay,
   layout = 'fill',
   pageSize,
@@ -213,6 +227,17 @@ export function ListPage<Row>({
   const contentFills = fill && !isMobile
   const {sumsInContent, claimSums} = useSumsClaim()
   const hasAside = aside != null && aside !== false
+  const hasFacets = facets != null && facets !== false
+  const facetsName = facetsTitle ?? l.facets
+  const facetColumnWide = useFacetColumnWide()
+  const [facetsOpen, setFacetsOpen] = useState(false)
+  const toolbarActions = useMemo<Action[] | undefined>(
+    () =>
+      hasFacets && !facetColumnWide
+        ? [...(givenToolbarActions ?? []), {id: 'facets', label: facetsName, icon: SlidersHorizontal, run: () => setFacetsOpen(true)}]
+        : givenToolbarActions,
+    [hasFacets, facetColumnWide, givenToolbarActions, facetsName],
+  )
   const title = asideTitle ?? l.aside
   const [asideOpen, setAsideOpen] = useState(false)
   const asideState = useMemo(() => (hasAside ? {title, open: asideOpen, setOpen: setAsideOpen} : undefined), [hasAside, title, asideOpen])
@@ -345,16 +370,35 @@ export function ListPage<Row>({
     </Page>
   )
 
+  // The page is exactly as high as its container: the frame keeps the slide of its mount animation from scrolling it.
+  const framed = fill ? (
+    <div ref={frameRef} data-slot="list-page-frame" className={cn(fills && 'md:h-full md:overflow-hidden', hasFacets && 'min-w-0 flex-1')}>
+      {pageElement}
+    </div>
+  ) : hasFacets ? (
+    <div className="min-w-0 flex-1">{pageElement}</div>
+  ) : (
+    pageElement
+  )
+
   return (
     <CollectionProvider collection={collection}>
       <ListPageProvider value={context}>
-        {/* The page is exactly as high as its container: the frame keeps the slide of its mount animation from scrolling it. */}
-        {fill ? (
-          <div ref={frameRef} data-slot="list-page-frame" className={cn(fills && 'md:h-full md:overflow-hidden')}>
-            {pageElement}
+        {hasFacets ? (
+          <div data-slot="list-page-with-facets" className={cn('flex', fill ? 'items-stretch md:h-full' : 'items-start')}>
+            {framed}
+            {facetColumnWide ? (
+              <FacetColumn title={facetsName} fill={fill}>
+                {facets}
+              </FacetColumn>
+            ) : (
+              <FacetSheet title={facetsName} description={facetsDescription} open={facetsOpen} onOpenChange={setFacetsOpen}>
+                {facets}
+              </FacetSheet>
+            )}
           </div>
         ) : (
-          pageElement
+          framed
         )}
       </ListPageProvider>
     </CollectionProvider>

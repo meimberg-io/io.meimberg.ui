@@ -138,6 +138,28 @@ describe('ListPage', () => {
       expect(collection().state.viewType).toBe('list')
     })
 
+    it('stands the facets as a column beside the whole page from xl on', () => {
+      vi.spyOn(window, 'matchMedia').mockImplementation(query => ({matches: query === '(min-width: 1280px)', media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false}))
+      setup({facets: <p>Facet sections</p>, facetsTitle: 'Narrow down'})
+      const column = screen.getByRole('complementary', {name: 'Narrow down'})
+      expect(column).toHaveAttribute('data-slot', 'facet-column')
+      expect(column).toHaveTextContent('Facet sections')
+      // Beside the page, not inside it: the page title stands left of the column.
+      expect(slot('page')!.contains(column)).toBe(false)
+      expect(screen.queryByRole('button', {name: 'Narrow down'})).toBeNull()
+    })
+
+    it('opens the facets below xl as a sheet from an action of the toolbar', async () => {
+      const user = userEvent.setup()
+      vi.spyOn(window, 'matchMedia').mockImplementation(query => ({matches: false, media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false}))
+      setup({facets: <p>Facet sections</p>, facetsDescription: 'Fields to narrow the list by.'})
+      expect(slot('facet-column')).toBeNull()
+      await user.click(screen.getByRole('button', {name: 'Refine'}))
+      const sheet = await screen.findByRole('dialog', {name: 'Refine'})
+      expect(sheet).toHaveTextContent('Fields to narrow the list by.')
+      expect(sheet).toHaveTextContent('Facet sections')
+    })
+
     it('names a sorting no option matches as a custom one', () => {
       setup({sortOptions: [{id: 'title-asc', label: 'Title A–Z', sort: [{field: 'title', direction: 'asc'}]}], options: {defaults: {sort: [{field: 'status', direction: 'asc'}]}}})
       expect(screen.getByRole('button', {name: 'Sorting: Custom sorting'})).toBeInTheDocument()
