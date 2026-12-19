@@ -128,6 +128,12 @@ const WIDE_ROW_END = 'pr-2.5'
 const END_CELL = 'flex shrink-0 items-center border-l border-border px-2.5'
 /** Between the controls of a group of quick filters. */
 const GROUP_GAP = 'gap-[5px]'
+/**
+ * The row's own padding is sized for buttons, whose labels sit inside their padding; text or chips that open the row
+ * take that padding (a small button's `px-2.5`) as well, so every row starts its content at the same inset.
+ */
+const LEAD_INSET_FIRST = 'first:pl-2.5'
+const LEAD_INSET_IN_FIRST_END = '[[data-slot=end]:first-child>&]:pl-2.5'
 
 export interface ToolbarProps {
   /** Secondary actions of the list; the first `maxActions` are buttons, the rest sits in a menu. */
@@ -579,7 +585,7 @@ function WideToolbar({
             {hasEnd && (
               <div data-slot="end" className={cn('ml-auto flex shrink-0 items-stretch self-stretch', search && fit.searchField && 'flex-1')}>
                 {showCount && (
-                  <span className="flex shrink-0 items-center pr-3">
+                  <span data-slot="match-count-cell" className={cn('flex shrink-0 items-center pr-3', LEAD_INSET_IN_FIRST_END)}>
                     <MatchCount labels={l} />
                   </span>
                 )}
@@ -637,7 +643,7 @@ function RowConditions({shown}: {shown: ReadonlySet<string>}) {
   const {content, region} = useFilterRowContent({inToolbar: true, shown})
   if (content === null) return null
   return (
-    <div role="group" aria-label={region} data-slot="filter-row" className="flex min-w-0 flex-wrap items-center gap-1.5 py-2">
+    <div role="group" aria-label={region} data-slot="filter-row" className={cn('flex min-w-0 flex-wrap items-center gap-1.5 py-2', LEAD_INSET_FIRST)}>
       {content}
     </div>
   )

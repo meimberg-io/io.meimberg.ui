@@ -759,6 +759,12 @@ describe('Toolbar', () => {
       await waitFor(() => expect(count).toHaveTextContent(`${collection().total} of ${all}`))
     })
 
+    it('insets the count and the conditions that open the row like the label of a button', () => {
+      const {container} = renderZone(<Toolbar showCount conditionsInRow filterMenu={false} display={false} />, {initialView: 'open', initialState: {filters: [{field: 'team', operator: 'in', values: ['workplace']}]}})
+      expect(container.querySelector('[data-slot="toolbar-row"] > [data-slot="filter-row"]')).toHaveClass('first:pl-2.5')
+      expect(container.querySelector('[data-slot="match-count-cell"]')).toHaveClass('[[data-slot=end]:first-child>&]:pl-2.5')
+    })
+
     it('is left out without showCount, and stands in the narrow form as well', () => {
       const {container, unmount} = renderZone(<Toolbar />)
       expect(container.querySelector('[data-slot="match-count"]')).toBeNull()
