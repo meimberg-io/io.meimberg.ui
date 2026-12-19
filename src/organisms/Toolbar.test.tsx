@@ -76,6 +76,16 @@ describe('Toolbar', () => {
       expect(document.querySelector('[data-slot="search-toggle"]')).toBeNull()
     })
 
+    it('puts the set conditions into the row before the search with conditionsInRow, and none below it', () => {
+      const {container} = renderZone(<Toolbar conditionsInRow />, {initialView: 'open', initialState: {filters: [{field: 'team', operator: 'in', values: ['workplace']}]}})
+      const row = container.querySelector('[data-slot="toolbar-row"]')!
+      const conditions = row.querySelector('[data-slot="filter-row"]')!
+      expect(conditions).not.toBeNull()
+      expect(within(conditions as HTMLElement).getByRole('button', {name: 'Clear all'})).toBeInTheDocument()
+      expect(conditions.nextElementSibling).toHaveAttribute('data-slot', 'end')
+      expect(container.querySelectorAll('[data-slot="filter-row"]')).toHaveLength(1)
+    })
+
     it('leaves out the search and the actions when there are none', () => {
       const {container} = renderZone(<Toolbar search={false} />)
       expect(slots(container)).toEqual(['filters', 'filter-menu', 'display'])

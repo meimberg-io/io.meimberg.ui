@@ -162,6 +162,8 @@ export interface ListPageProps<Row> extends Omit<PageProps, 'children' | 'conten
   search?: boolean
   /** The search stands as a field from the start instead of behind its magnifier (`Toolbar searchOpen`). Default false. */
   searchOpen?: boolean
+  /** The set conditions stand in the toolbar's row before the search, not below it (`Toolbar conditionsInRow`). Default false. */
+  conditionsInRow?: boolean
   /** Offers the filter menu ("Filter") in the toolbar for the fields the view does not pin. Default true. */
   filterMenu?: boolean
   /**
@@ -195,6 +197,7 @@ export function ListPage<Row>({
   searchPlaceholder,
   search,
   searchOpen,
+  conditionsInRow,
   filterMenu,
   countIn = 'footer',
   labels,
@@ -279,6 +282,7 @@ export function ListPage<Row>({
             searchPlaceholder={searchPlaceholder}
             search={search}
             searchOpen={searchOpen}
+            conditionsInRow={conditionsInRow}
             showCount={countIn === 'toolbar'}
             linkComponent={linkComponent}
           />

@@ -159,6 +159,11 @@ export interface ToolbarProps {
   maxActions?: number
   /** Shows the number of matches before the search, as the footer of a list page does. Default false. */
   showCount?: boolean
+  /**
+   * The set conditions stand in the row, before the search, instead of in the area below it; they wrap within their
+   * group when the row is too narrow. For a list without quick filters, whose row has room. Default false.
+   */
+  conditionsInRow?: boolean
   /** Renders `href` actions; default a plain anchor. */
   linkComponent?: ActionLinkComponent
   /**
@@ -419,6 +424,7 @@ function WideToolbar({
   searchPlaceholder,
   search = true,
   showCount = false,
+  conditionsInRow = false,
   linkComponent,
   className,
   labels,
@@ -569,6 +575,7 @@ function WideToolbar({
                 <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
               </div>
             )}
+            {conditionsInRow && <RowConditions shown={new Set(pinned)} />}
             {hasEnd && (
               <div data-slot="end" className={cn('ml-auto flex shrink-0 items-stretch self-stretch', search && fit.searchField && 'flex-1')}>
                 {showCount && (
@@ -597,7 +604,7 @@ function WideToolbar({
               </div>
             )}
           </div>
-          <ConditionsArea shown={new Set(pinned)} />
+          {!conditionsInRow && <ConditionsArea shown={new Set(pinned)} />}
         </QuietChipsContext.Provider>
       </InToolbar>
     </Card>
@@ -621,6 +628,18 @@ function ConditionsArea({shown}: {shown: ReadonlySet<string>}) {
         </div>
       )}
     </CardSecondary>
+  )
+}
+
+/** The set conditions in the row itself (`conditionsInRow`): they take what the search leaves and wrap within the group. */
+function RowConditions({shown}: {shown: ReadonlySet<string>}) {
+  useReportConditionsInToolbar()
+  const {content, region} = useFilterRowContent({inToolbar: true, shown})
+  if (content === null) return null
+  return (
+    <div role="group" aria-label={region} data-slot="filter-row" className="flex min-w-0 flex-wrap items-center gap-1.5 py-2">
+      {content}
+    </div>
   )
 }
 

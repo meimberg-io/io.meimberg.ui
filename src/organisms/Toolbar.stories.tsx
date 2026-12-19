@@ -85,6 +85,17 @@ export const SetConditionsInTheSecondaryArea: Story = {
  * The magnifier opens the search in the secondary area, right-aligned at the card's edge. It stays open while the field
  * has a value or the focus; Escape in an empty field closes it. Here it opens with the term of the state.
  */
+/** The set conditions in the row before the search (`conditionsInRow`), wrapping within their group when it is narrow. */
+export const ConditionsInRow: Story = {
+  render: () => (
+    <Bar
+      initialView="open"
+      initialState={{filters: [{field: 'status', operator: 'in', values: ['new', 'active']}, {field: 'team', operator: 'in', values: ['workplace']}]}}
+      toolbar={{conditionsInRow: true, searchOpen: true}}
+    />
+  ),
+}
+
 export const SearchOpen: Story = {
   render: () => <Bar initialView="open" initialState={{search: 'printer'}} toolbar={{actions: ACTIONS.slice(0, 1)}} />,
 }
