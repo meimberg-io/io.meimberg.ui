@@ -1,5 +1,48 @@
 # @meimberg/ui
 
+## 8.8.0
+
+### Minor Changes
+
+- 913577e: AppShell: `sidebarWidth="wide"` gibt der Seitenleiste ab `md` 20 rem statt 16 rem, für eine Seitenleiste, die mehr trägt als die Navigation, etwa einen Ordnerbaum. Sidebar: Ein Menüeintrag mit Zahl (`SidebarMenuBadge`) hält rechts Platz für sie frei, mit Aktion daneben für beide, und die Zahl steht dann links von der Aktion; vorher lief die Beschriftung unter die Zahl.
+
+## 8.7.1
+
+### Patch Changes
+
+- e2df50c: Chip: Eine Beschriftung, die länger ist als die größte Breite des Chips, endet jetzt mit „…“ innerhalb des Chips, statt über ihn hinauszulaufen; beim Überfahren zeigt sie sich ganz. Am entfernbaren Chip gilt das für den Wert, das Präfix bleibt stehen.
+
+## 8.7.0
+
+### Minor Changes
+
+- dc7f8af: ListPage und ListDetailPage: `facets` stellt Facetten, etwa je Feld ein `CollapsibleSection framed`, ab `xl` als Spalte neben die ganze Seite, so breit wie der Platz zwischen 20 und 32 rem; mit `layout="flow"` scrollt sie mit der Seite. Unter `xl` öffnet eine Aktion der Werkzeugleiste sie als Sheet von rechts. `facetsTitle` benennt Spalte, Sheet und Aktion (Vorgabe „Verfeinern“ bzw. „Refine“), `facetsDescription` steht unter dem Titel des Sheets.
+
+## 8.6.1
+
+### Patch Changes
+
+- d8da7a0: Toolbar: Beginnt die Zeile mit der Trefferzahl oder mit Bedingungen statt mit einem Knopf, rücken sie so weit ein wie die Beschriftung eines Knopfs; vorher standen sie halb so weit vom Rand.
+
+## 8.6.0
+
+### Minor Changes
+
+- 6e46757: Toolbar, ListPage und ListDetailPage: Mit `conditionsInRow` stehen die gesetzten Bedingungen in der Zeile der Werkzeugleiste vor der Suche statt in einem eigenen Bereich darunter; ist die Zeile zu schmal, brechen sie innerhalb ihrer Gruppe um, und die Suche behält ihre Mindestbreite. Für Listen ohne Schnellfilter, deren Zeile Platz hat.
+
+## 8.5.0
+
+### Minor Changes
+
+- f1fc455: AppSidebar: Der neue Slot `content` steht unter den Navigationsgruppen im scrollenden Bereich der Seitenleiste, etwa für einen Ordnerbaum oder Filter. Er bekommt denselben Kontext wie `header` und `footer` und kann sich mit `collapsed` in der Icon-Leiste selbst ausblenden.
+- f1fc455: ListPage und ListDetailPage: `viewTypeControl` zeigt die Ansichtsarten als Segmentgruppe über der Liste, mit Icons und Namen aus `viewTypes` (ab zwei). `sortOptions` bietet benannte Sortierungen wie „Neueste zuerst“ als Menü daneben, Feld und Richtung zusammen; solange es steht, setzt die Filterleiste für eine abweichende Sortierung keinen Chip. `displayMenu={false}` lässt das Anzeige-Menü weg, wenn diese Bedienelemente schon alles tragen, was die Liste an Anzeige bietet. FilterRow: Jeder Filter-Chip trägt das Feld seiner Bedingung als `data-field`, damit eine App ihre Chips nach Feld kennzeichnen kann, etwa in einer eigenen Farbe.
+
+  MetaRow und MetaItems: Ein Eintrag mit `id` trägt sie als `data-id`, damit eine App ihn kennzeichnen kann, etwa den Dokumenttyp einer Kachel in seiner Farbe.
+
+  Toolbar: Eine Liste ohne Ansichten und ohne Ort zum Speichern zeigt kein „Änderungen verwerfen“ mehr; es wiederholte nur „Alle entfernen“.
+
+  Toolbar, ListPage und ListDetailPage: Mit `searchOpen` steht die Suche von Anfang an als Feld statt hinter der Lupe, etwa wo die Suche der Haupteinstieg in eine Liste ist.
+
 ## 8.4.0
 
 ### Minor Changes

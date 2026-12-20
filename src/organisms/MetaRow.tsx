@@ -34,7 +34,7 @@ import {TAG_LIST_MAX, TagList} from '../molecules/TagList'
 export type MetaItemWidth = 'xs' | 'sm' | 'md' | 'lg'
 
 interface MetaItemBase {
-  /** Stable key among the entries; default the kind and the position. */
+  /** Stable key among the entries, also set as `data-id` on the entry, so an app can mark it; default the kind and the position. */
   id?: string
   /**
    * In a wide row of a list: a fixed width (4, 6, 8 or 10 rem), so the entry stands in a column with those of the
@@ -247,6 +247,7 @@ export function MetaItems({items, linkComponent, columns = false, height = 'chip
           key={item.id ?? `${item.kind}-${index}`}
           data-slot="meta-item"
           data-kind={item.kind}
+          data-id={item.id}
           className={cn(
             ITEM,
             HEIGHT[height],

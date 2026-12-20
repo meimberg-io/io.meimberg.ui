@@ -77,6 +77,11 @@ export interface AppSidebarProps {
   header?: AppSidebarSlot
   /** Footer slot (e.g. user menu). */
   footer?: AppSidebarSlot
+  /**
+   * Content below the navigation groups, inside the scrolling area: a tree, filters, a list of its own. It renders in
+   * the icon rail as well; `collapsed` says when to leave it out.
+   */
+  content?: AppSidebarSlot
   className?: string
 }
 
@@ -92,6 +97,7 @@ export function AppSidebar({
   onNavigate,
   header,
   footer,
+  content,
   className,
 }: AppSidebarProps) {
   const Link = useLinkComponent(linkComponent)
@@ -154,6 +160,8 @@ export function AppSidebar({
             </SidebarGroupContent>
           </SidebarGroup>
         ))}
+
+        {content ? content(ctx) : null}
       </SidebarContent>
 
       {footer ? (

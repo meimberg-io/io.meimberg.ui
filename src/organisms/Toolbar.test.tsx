@@ -69,6 +69,23 @@ describe('Toolbar', () => {
       expect(screen.getByRole('search', {name: 'Tickets'})).toBeInTheDocument()
     })
 
+    it('stands the search as a field from the start with searchOpen, without taking the focus', () => {
+      renderZone(<Toolbar searchOpen />)
+      const search = screen.getByRole('search')
+      expect(search.querySelector('input')).not.toHaveFocus()
+      expect(document.querySelector('[data-slot="search-toggle"]')).toBeNull()
+    })
+
+    it('puts the set conditions into the row before the search with conditionsInRow, and none below it', () => {
+      const {container} = renderZone(<Toolbar conditionsInRow />, {initialView: 'open', initialState: {filters: [{field: 'team', operator: 'in', values: ['workplace']}]}})
+      const row = container.querySelector('[data-slot="toolbar-row"]')!
+      const conditions = row.querySelector('[data-slot="filter-row"]')!
+      expect(conditions).not.toBeNull()
+      expect(within(conditions as HTMLElement).getByRole('button', {name: 'Clear all'})).toBeInTheDocument()
+      expect(conditions.nextElementSibling).toHaveAttribute('data-slot', 'end')
+      expect(container.querySelectorAll('[data-slot="filter-row"]')).toHaveLength(1)
+    })
+
     it('leaves out the search and the actions when there are none', () => {
       const {container} = renderZone(<Toolbar search={false} />)
       expect(slots(container)).toEqual(['filters', 'filter-menu', 'display'])
@@ -740,6 +757,12 @@ describe('Toolbar', () => {
       expect(count.parentElement!.nextElementSibling).toContainElement(container.querySelector('[data-slot="search-toggle"]'))
       act(() => collection().setSearch('printer'))
       await waitFor(() => expect(count).toHaveTextContent(`${collection().total} of ${all}`))
+    })
+
+    it('insets the count and the conditions that open the row like the label of a button', () => {
+      const {container} = renderZone(<Toolbar showCount conditionsInRow filterMenu={false} display={false} />, {initialView: 'open', initialState: {filters: [{field: 'team', operator: 'in', values: ['workplace']}]}})
+      expect(container.querySelector('[data-slot="toolbar-row"] > [data-slot="filter-row"]')).toHaveClass('first:pl-3')
+      expect(container.querySelector('[data-slot="match-count-cell"]')).toHaveClass('[[data-slot=end]:first-child>&]:pl-3')
     })
 
     it('is left out without showCount, and stands in the narrow form as well', () => {

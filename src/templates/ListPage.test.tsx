@@ -119,6 +119,52 @@ describe('ListPage', () => {
       expect(Array.from(slot('content-frame')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['content'])
     })
 
+    it('shows the view types and the sorting menu above the list, and leaves out the display menu on request', async () => {
+      const user = userEvent.setup()
+      const sortOptions = [
+        {id: 'title-asc', label: 'Title A–Z', sort: [{field: 'title', direction: 'asc' as const}]},
+        {id: 'title-desc', label: 'Title Z–A', sort: [{field: 'title', direction: 'desc' as const}]},
+      ]
+      const {collection} = setup({viewTypeControl: true, sortOptions, displayMenu: false, options: {defaults: {sort: [{field: 'title', direction: 'asc'}]}}})
+      expect(Array.from(slot('view-settings')!.children).map(child => (child as HTMLElement).dataset.slot)).toEqual(['sort-control', 'view-type', 'grouping'])
+      const trigger = screen.getByRole('button', {name: 'Sorting: Title A–Z'})
+      await user.click(trigger)
+      await user.click(await screen.findByRole('menuitemradio', {name: 'Title Z–A'}))
+      expect(collection().state.sort).toEqual([{field: 'title', direction: 'desc'}])
+      expect(screen.getByRole('button', {name: 'Sorting: Title Z–A'})).toBeInTheDocument()
+      // The menu names the sorting, so the filter row sets no chip for it.
+      expect(document.querySelector('[data-slot="sort-chip"]')).toBeNull()
+      await user.click(within(slot('view-type')!).getAllByRole('radio')[1]!)
+      expect(collection().state.viewType).toBe('list')
+    })
+
+    it('stands the facets as a column beside the whole page from xl on', () => {
+      vi.spyOn(window, 'matchMedia').mockImplementation(query => ({matches: query === '(min-width: 1280px)', media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false}))
+      setup({facets: <p>Facet sections</p>, facetsTitle: 'Narrow down'})
+      const column = screen.getByRole('complementary', {name: 'Narrow down'})
+      expect(column).toHaveAttribute('data-slot', 'facet-column')
+      expect(column).toHaveTextContent('Facet sections')
+      // Beside the page, not inside it: the page title stands left of the column.
+      expect(slot('page')!.contains(column)).toBe(false)
+      expect(screen.queryByRole('button', {name: 'Narrow down'})).toBeNull()
+    })
+
+    it('opens the facets below xl as a sheet from an action of the toolbar', async () => {
+      const user = userEvent.setup()
+      vi.spyOn(window, 'matchMedia').mockImplementation(query => ({matches: false, media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false}))
+      setup({facets: <p>Facet sections</p>, facetsDescription: 'Fields to narrow the list by.'})
+      expect(slot('facet-column')).toBeNull()
+      await user.click(screen.getByRole('button', {name: 'Refine'}))
+      const sheet = await screen.findByRole('dialog', {name: 'Refine'})
+      expect(sheet).toHaveTextContent('Fields to narrow the list by.')
+      expect(sheet).toHaveTextContent('Facet sections')
+    })
+
+    it('names a sorting no option matches as a custom one', () => {
+      setup({sortOptions: [{id: 'title-asc', label: 'Title A–Z', sort: [{field: 'title', direction: 'asc'}]}], options: {defaults: {sort: [{field: 'status', direction: 'asc'}]}}})
+      expect(screen.getByRole('button', {name: 'Sorting: Custom sorting'})).toBeInTheDocument()
+    })
+
     it('shows the view tabs from the second view on; a changed state of the one view shows its actions in the toolbar', () => {
       const first = setup({options: {views: views.slice(0, 1)}})
       expect(slot('view-tabs')).toBeNull()

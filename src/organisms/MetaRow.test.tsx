@@ -48,6 +48,11 @@ describe('MetaRow', () => {
     expect(mark).toHaveClass('size-7')
   })
 
+  it('sets the id of an entry as data-id, so an app can mark it', () => {
+    renderWithUi(<MetaRow items={[{kind: 'badge', id: 'type', label: 'Invoice'}, {kind: 'text', text: 'One'}]} />)
+    expect(entries().map(entry => entry.dataset.id)).toEqual(['type', undefined])
+  })
+
   it('leaves out `false`, `null` and `undefined` and renders nothing without an entry', () => {
     const {container, rerender} = renderWithUi(<MetaRow items={[false, {kind: 'text', text: 'One'}, null, undefined]} />)
     expect(entries()).toHaveLength(1)

@@ -112,6 +112,26 @@ describe('AppSidebar', () => {
     expect(screen.getAllByRole('link')).toHaveLength(3)
   })
 
+  it('renders the content slot below the groups, with the slot context', () => {
+    renderWithUi(
+      <SidebarProvider>
+        <AppSidebar groups={groups} currentPath="/" content={({collapsed}) => (collapsed ? null : <nav aria-label="Folders">tree</nav>)} />
+      </SidebarProvider>,
+    )
+    const content = screen.getByRole('navigation', {name: 'Folders'})
+    const settings = screen.getByRole('link', {name: /Settings/})
+    expect(settings.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('collapsed: the content slot gets collapsed=true and can leave itself out', () => {
+    renderWithUi(
+      <SidebarProvider defaultOpen={false}>
+        <AppSidebar groups={groups} currentPath="/" content={({collapsed}) => (collapsed ? null : <nav aria-label="Folders">tree</nav>)} />
+      </SidebarProvider>,
+    )
+    expect(screen.queryByRole('navigation', {name: 'Folders'})).not.toBeInTheDocument()
+  })
+
   it('mobile: ctx.closeMobile closes the off-canvas sheet', async () => {
     setViewport(MOBILE_WIDTH)
     const {user} = renderWithUi(

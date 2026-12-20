@@ -128,6 +128,12 @@ const WIDE_ROW_END = 'pr-3'
 const END_CELL = 'flex shrink-0 items-center border-l border-border px-3'
 /** Between the controls of a group of quick filters. */
 const GROUP_GAP = 'gap-1'
+/**
+ * The row's own padding is sized for buttons, whose labels sit inside their padding; text or chips that open the row
+ * take that padding (a small button's `px-3`) as well, so every row starts its content at the same inset.
+ */
+const LEAD_INSET_FIRST = 'first:pl-3'
+const LEAD_INSET_IN_FIRST_END = '[[data-slot=end]:first-child>&]:pl-3'
 
 export interface ToolbarProps {
   /** Secondary actions of the list; the first `maxActions` are buttons, the rest sits in a menu. */
@@ -150,10 +156,20 @@ export interface ToolbarProps {
   searchPlaceholder?: string
   /** Shows the search. Default: while the search of the collection looks into a field (`searchable`). */
   search?: boolean
+  /**
+   * The search stands as a field from the start instead of behind its magnifier, e.g. where searching is the main way
+   * into the list. Default false.
+   */
+  searchOpen?: boolean
   /** Number of actions shown as buttons. Default 2. */
   maxActions?: number
   /** Shows the number of matches before the search, as the footer of a list page does. Default false. */
   showCount?: boolean
+  /**
+   * The set conditions stand in the row, before the search, instead of in the area below it; they wrap within their
+   * group when the row is too narrow. For a list without quick filters, whose row has room. Default false.
+   */
+  conditionsInRow?: boolean
   /** Renders `href` actions; default a plain anchor. */
   linkComponent?: ActionLinkComponent
   /**
@@ -304,9 +320,9 @@ export function Toolbar(given: ToolbarProps) {
   const {aside} = useListPageContext()
   const shown = visibleActions(props.actions)
   const direct = shown.slice(0, Math.max(0, props.maxActions ?? 2))
-  // The search opened by its magnifier, or holding a term, stands as a field.
+  // The search opened by its magnifier, holding a term, or open from the start (`searchOpen`) stands as a field.
   const [searchAsked, setSearchAsked] = useState(false)
-  const searchOpen = props.search && (searchAsked || collection.state.search !== '')
+  const searchOpen = props.search && (props.searchOpen === true || searchAsked || collection.state.search !== '')
   const fits = wideFitsOf(direct, searchOpen)
   const signature = [
     shown.map(action => `${action.id}:${action.label}:${action.icon === undefined ? '' : 'icon'}:${action.iconOnly === true ? 'only' : ''}:${action.count ?? ''}`).join(','),
@@ -414,6 +430,7 @@ function WideToolbar({
   searchPlaceholder,
   search = true,
   showCount = false,
+  conditionsInRow = false,
   linkComponent,
   className,
   labels,
@@ -564,10 +581,11 @@ function WideToolbar({
                 <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
               </div>
             )}
+            {conditionsInRow && <RowConditions shown={new Set(pinned)} />}
             {hasEnd && (
               <div data-slot="end" className={cn('ml-auto flex shrink-0 items-stretch self-stretch', search && fit.searchField && 'flex-1')}>
                 {showCount && (
-                  <span className="flex shrink-0 items-center pr-3">
+                  <span data-slot="match-count-cell" className={cn('flex shrink-0 items-center pr-3', LEAD_INSET_IN_FIRST_END)}>
                     <MatchCount labels={l} />
                   </span>
                 )}
@@ -592,7 +610,7 @@ function WideToolbar({
               </div>
             )}
           </div>
-          <ConditionsArea shown={new Set(pinned)} />
+          {!conditionsInRow && <ConditionsArea shown={new Set(pinned)} />}
         </QuietChipsContext.Provider>
       </InToolbar>
     </Card>
@@ -616,6 +634,18 @@ function ConditionsArea({shown}: {shown: ReadonlySet<string>}) {
         </div>
       )}
     </CardSecondary>
+  )
+}
+
+/** The set conditions in the row itself (`conditionsInRow`): they take what the search leaves and wrap within the group. */
+function RowConditions({shown}: {shown: ReadonlySet<string>}) {
+  useReportConditionsInToolbar()
+  const {content, region} = useFilterRowContent({inToolbar: true, shown})
+  if (content === null) return null
+  return (
+    <div role="group" aria-label={region} data-slot="filter-row" className={cn('flex min-w-0 flex-wrap items-center gap-1.5 py-2', LEAD_INSET_FIRST)}>
+      {content}
+    </div>
   )
 }
 

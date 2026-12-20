@@ -15,6 +15,7 @@ import type {Action} from '../lib/actions'
 import {KpiTile} from '../molecules/KpiTile'
 import {AppSidebar, type SidebarNavGroup} from '../organisms/AppSidebar'
 import {Breadcrumbs} from '../molecules/Breadcrumbs'
+import {CollapsibleSection} from '../molecules/CollapsibleSection'
 import {CollectionBreakdown} from '../organisms/CollectionBreakdown'
 import {CollectionList} from '../organisms/CollectionList'
 import {CollectionTable} from '../organisms/CollectionTable'
@@ -131,6 +132,41 @@ export const ListView: Story = {
 
 export const TilesView: Story = {
   render: () => <RequestsPage start={{defaults: {viewType: 'tiles'}}} />,
+}
+
+/** Facets as a column beside the whole page from `xl` on, one framed section per field; below `xl` a sheet from the toolbar. */
+export const WithFacets: Story = {
+  render: () => (
+    <RequestsPage
+      layout="flow"
+      facetsDescription="Status and team."
+      facets={
+        <>
+          <CollapsibleSection framed title="Status">
+            <CollectionBreakdown field="status" />
+          </CollapsibleSection>
+          <CollapsibleSection framed title="Team">
+            <CollectionBreakdown field="team" />
+          </CollapsibleSection>
+        </>
+      }
+    />
+  ),
+}
+
+/** View types as a segment group and named sortings as a menu above the list, in place of the display menu. */
+export const DisplayControls: Story = {
+  render: () => (
+    <RequestsPage
+      viewTypeControl
+      displayMenu={false}
+      sortOptions={[
+        {id: 'title-asc', label: 'Title A–Z', sort: [{field: 'title', direction: 'asc'}]},
+        {id: 'title-desc', label: 'Title Z–A', sort: [{field: 'title', direction: 'desc'}]},
+      ]}
+      start={{defaults: {viewType: 'tiles', sort: [{field: 'title', direction: 'asc'}]}}}
+    />
+  ),
 }
 
 // The number of matches stands in the toolbar before the search, and the footer of the tiles keeps only the sums.

@@ -204,6 +204,12 @@ export interface ToolbarLabels {
   search: string
   /** Accessible name of the grouping above the list. */
   grouping: string
+  /** Accessible name of the view types above the list (`ListPage viewTypeControl`). */
+  viewType: string
+  /** Accessible name of the sorting menu above the list (`ListPage sortOptions`). */
+  sort: string
+  /** The sorting menu's trigger while no option matches the sorting in force. */
+  sortCustom: string
   /** The grouping that does not group. */
   groupFlat: string
   /** The grouping by a field; `{field}` is the label of the field. */
@@ -223,6 +229,9 @@ export const defaultToolbarLabels: ToolbarLabels = {
   moreFilters: 'More filters',
   search: 'Search',
   grouping: 'Grouping',
+  viewType: 'View',
+  sort: 'Sorting',
+  sortCustom: 'Custom sorting',
   groupFlat: 'None',
   groupBy: 'By {field}',
 }
