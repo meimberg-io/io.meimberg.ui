@@ -41,7 +41,7 @@ const TONE_SPARK: Record<Tone, string> = {...TONE_TEXT, neutral: 'text-muted-for
 export function RecordKpiStrip({kpis, labels}: RecordKpisProps) {
   const {comparison} = useLabels('kpiTile', KPI_TILE_DEFAULT_LABELS)
   return (
-    <dl data-slot="kpis" data-variant="strip" className="m-0 flex flex-wrap gap-x-10 gap-y-4">
+    <dl data-slot="kpis" data-variant="strip" className="m-0 flex flex-wrap gap-x-8 gap-y-4">
       {kpis.map(kpi => {
         const tone = kpi.tone ?? 'neutral'
         const of = ofText(kpi, labels)
@@ -50,11 +50,11 @@ export function RecordKpiStrip({kpis, labels}: RecordKpisProps) {
             <dt className="eyebrow">{kpi.label}</dt>
             <dd className="m-0 flex flex-col gap-1.5">
               <span className="flex flex-wrap items-baseline gap-x-1.5">
-                <span data-slot="value" className={cn('text-xl font-semibold leading-none tabular-nums', TONE_TEXT[tone])}>
+                <span data-slot="value" className={cn('heading-2 tabular-nums', TONE_TEXT[tone])}>
                   {kpi.value}
                 </span>
                 {of !== undefined && (
-                  <span data-slot="of" className="body-sm text-muted-foreground">
+                  <span data-slot="of" className="caption text-muted-foreground">
                     {of}
                   </span>
                 )}
@@ -63,7 +63,7 @@ export function RecordKpiStrip({kpis, labels}: RecordKpisProps) {
                 )}
               </span>
               {kpi.hint !== undefined && (
-                <span data-slot="hint" className="body-sm text-muted-foreground">
+                <span data-slot="hint" className="caption text-muted-foreground">
                   {kpi.hint}
                 </span>
               )}

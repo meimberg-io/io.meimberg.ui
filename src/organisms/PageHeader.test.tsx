@@ -116,7 +116,7 @@ describe('PageHeader', () => {
   it('lets the visual of a framed header reach the edges of the card, closed off by a hairline', () => {
     const {container} = renderWithUi(<PageHeader title='Market' framed visual={<span>icon</span>} data-testid='header' />)
     expect(screen.getByTestId('header')).toHaveClass('overflow-hidden')
-    expect(container.querySelector('[data-slot="visual"]')).toHaveClass('-my-4', '-mr-4', 'md:-my-5', 'md:-mr-4.5', 'border-l')
+    expect(container.querySelector('[data-slot="visual"]')).toHaveClass('-my-4', '-mr-4', 'md:-my-6', 'md:-mr-4', 'border-l')
   })
 
   it('keeps the visual inside the padding when the header is not framed', () => {
@@ -126,7 +126,7 @@ describe('PageHeader', () => {
 
   it('pads a framed header like the head of a section card', () => {
     renderWithUi(<PageHeader title='X' framed data-testid='header' />)
-    expect(screen.getByTestId('header')).toHaveClass('md:px-4.5')
+    expect(screen.getByTestId('header')).toHaveClass('md:px-4')
   })
 
   it('is not framed by default', () => {

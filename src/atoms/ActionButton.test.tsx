@@ -20,7 +20,7 @@ describe('ActionButton', () => {
   it('renders only the icon with `iconOnly`, named by the label', () => {
     render(<ActionButton action={{id: 'edit', label: 'Edit', icon: EditIcon}} iconOnly />)
     const button = screen.getByRole('button', {name: 'Edit'})
-    expect(button).toHaveClass('size-7.5')
+    expect(button).toHaveClass('size-8')
     expect(button).not.toHaveTextContent('Edit')
   })
 
@@ -33,7 +33,7 @@ describe('ActionButton', () => {
     render(<ActionButton action={{id: 'del', label: 'Delete', tone: 'destructive'}} variant="solid" size="md" />)
     const button = screen.getByRole('button', {name: 'Delete'})
     expect(button.className).toContain('tint-destructive')
-    expect(button.className).toContain('h-7.5')
+    expect(button.className).toContain('h-8')
   })
 
   it('keeps the ai tone of an action on a ghost button and an icon button', () => {

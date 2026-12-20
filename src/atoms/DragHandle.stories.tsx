@@ -18,7 +18,7 @@ export const InList: Story = {
       {['First item', 'Second item', 'Third item'].map(item => (
         <li key={item} className="flex items-center gap-2 rounded-md border border-border px-2 py-1">
           <DragHandle />
-          <span className="body-sm">{item}</span>
+          <span className="caption">{item}</span>
         </li>
       ))}
     </ul>

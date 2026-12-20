@@ -37,8 +37,8 @@ export interface EventMarkerProps {
 }
 
 const SIZE_CLASS: Record<EventMarkerSize, string> = {
-  20: 'size-5 text-[9px]',
-  24: 'size-6 text-[10px]',
+  20: 'size-5 micro',
+  24: 'size-6 micro',
 }
 
 export function EventMarker({person, icon: Glyph, label, size = 24, decorative = false, className}: EventMarkerProps) {

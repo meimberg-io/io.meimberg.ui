@@ -91,7 +91,7 @@ function DialogContent({action, input, open, onOpenChange, onDone}: DialogConten
       submitLabel={input.submitLabel ?? action.label}
       submitTone={action.tone === 'destructive' || action.tone === 'ai' ? action.tone : undefined}
     >
-      {input.description !== undefined && <p className="body-sm text-muted-foreground">{input.description}</p>}
+      {input.description !== undefined && <p className="caption text-muted-foreground">{input.description}</p>}
       <RecordFields fields={actionInputEntries(input)} />
     </FormDialog>
   )

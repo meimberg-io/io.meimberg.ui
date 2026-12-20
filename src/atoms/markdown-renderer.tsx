@@ -12,8 +12,8 @@
 // renders as an empty block and fills in on the client.
 //
 // `typography`: `document` reads like a content page, headings at their scale;
-// `damped` reads inside a field, a dialog or a panel, body at `body-sm` and
-// headings at the same size, only heavier, so no heading of the content
+// `damped` reads inside a field, a dialog or a panel, body at `body` as every
+// value beside it, headings at the same size, only heavier, so no heading of the content
 // outranks the labels and titles around it.
 
 import {useMemo, useSyncExternalStore} from 'react'
@@ -70,10 +70,10 @@ const DOCUMENT_TEXT = cn(
   'prose-table:body prose-th:text-foreground',
 )
 
-/** The body at `body-sm`, headings at the same size and only heavier, margins fitted to the smaller type. */
+/** The body at `body`, headings at the same size and only heavier, margins fitted to a field. */
 const DAMPED_TEXT = cn(
-  'body-sm prose-p:my-1.5 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-2',
-  'prose-headings:mt-3 prose-headings:mb-1 prose-headings:text-[length:var(--type-body-sm-size)] prose-headings:leading-[var(--type-body-sm-leading)] prose-headings:font-semibold',
+  'body prose-p:my-1.5 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-2',
+  'prose-headings:mt-3 prose-headings:mb-1 prose-headings:text-[length:var(--type-body-size)] prose-headings:leading-[var(--type-body-leading)] prose-headings:font-semibold',
   '[&>:first-child]:mt-0 [&>:last-child]:mb-0',
 )
 

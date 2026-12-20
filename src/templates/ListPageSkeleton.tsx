@@ -122,7 +122,7 @@ function FlowContent({rows}: {rows: number}) {
   return (
     <div className="flex flex-wrap gap-2">
       {repeat(rows).map(entry => (
-        <Skeleton key={entry} className={cn('h-6.5 rounded-full', FLOW_WIDTHS[entry % FLOW_WIDTHS.length])} />
+        <Skeleton key={entry} className={cn('h-7 rounded-full', FLOW_WIDTHS[entry % FLOW_WIDTHS.length])} />
       ))}
     </div>
   )
@@ -172,18 +172,18 @@ export function ListPageSkeleton({
           aria-hidden
           data-slot="toolbar"
           // The frame of the toolbar: 48 px high, its controls 10 px from every edge.
-          className="surface-card flex min-h-12 items-center gap-x-3 px-2.5"
+          className="surface-card flex min-h-12 items-center gap-x-3 px-3"
         >
           {/* Pinned filters and the filter menu give way first on a narrow screen, as in the toolbar. */}
-          <div className="hidden min-w-0 items-center gap-[5px] md:flex">
+          <div className="hidden min-w-0 items-center gap-1 md:flex">
             {repeat(filters).map(filter => (
-              <Skeleton key={filter} className="h-6.5 w-20" />
+              <Skeleton key={filter} className="h-7 w-20" />
             ))}
-            <Skeleton className="h-6.5 w-16" />
+            <Skeleton className="h-7 w-16" />
           </div>
-          <Skeleton className="hidden h-6.5 w-6.5 shrink-0 md:block" />
-          <Skeleton className="h-6.5 min-w-0 flex-1 md:hidden" />
-          <Skeleton className="h-6.5 w-6.5 shrink-0 md:ml-auto" />
+          <Skeleton className="hidden h-7 w-7 shrink-0 md:block" />
+          <Skeleton className="h-7 min-w-0 flex-1 md:hidden" />
+          <Skeleton className="h-7 w-7 shrink-0 md:ml-auto" />
         </div>
         <div aria-hidden data-slot="content" className={cn(fill && 'md:min-h-80 md:flex-1 md:overflow-hidden')}>
           {content}

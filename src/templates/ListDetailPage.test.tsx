@@ -104,7 +104,7 @@ describe('ListDetailPage', () => {
       expect(listDetail).not.toContainElement(heading)
       expect(screen.getByText('Key figures')).toBeInTheDocument()
       expect(screen.getByRole('table', {name: 'Tickets as table'})).toBeInTheDocument()
-      expect(area()).toHaveStyle({width: '420px'})
+      expect(area()!.style.width).toBe('clamp(360px, 38.2%, 560px)')
     })
 
     it('gives the list the whole width while no entry is open, without an area or a hint (gap 91)', async () => {
@@ -468,7 +468,7 @@ describe('ListDetailPage', () => {
     }
 
     it('opens the entry as a sheet from lg on when the page cannot give the list 480 px beside the panel', async () => {
-      mockRowWidth(899)
+      mockRowWidth(839)
       const {user} = setup()
       expect(area()).toBeNull()
       await user.click(cellOf('B', 'New'))
@@ -477,17 +477,17 @@ describe('ListDetailPage', () => {
     })
 
     it('keeps the panel beside the list once list and panel fit', () => {
-      mockRowWidth(900)
+      mockRowWidth(840)
       setup({defaultOpenId: 'A'})
       expect(area()).toBeInTheDocument()
     })
 
     it('follows the width of the page and takes minListWidth and panelWidth into the sum', async () => {
-      const resize = mockRowWidth(979)
+      const resize = mockRowWidth(919)
       const {user} = setup({minListWidth: 560})
       await user.click(cellOf('B', 'New'))
       expect(await screen.findByRole('dialog', {name: 'Detail'})).toBeInTheDocument()
-      resize(980)
+      resize(920)
       expect(await detailHeading('Unlock account')).toBeInTheDocument()
       expect(area()).toBeInTheDocument()
       resize(900)

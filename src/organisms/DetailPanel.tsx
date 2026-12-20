@@ -81,7 +81,7 @@ export function DetailPanel<Row, Values extends FieldValues, Output>(props: Deta
   else body = <ReadOnlyFields fields={props.fields} record={props.record} entries={entries} layout={layout} />
 
   const header = (
-    <header data-slot="detail-header" className="flex items-start gap-2 border-b px-4 py-3">
+    <header data-slot="detail-header" className="surface-card-head flex items-start gap-2 px-4 py-3">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {identifier != null && identifier !== false && <p className="caption text-muted-foreground">{identifier}</p>}
         <h2 className="heading-3 break-words text-foreground">{title}</h2>

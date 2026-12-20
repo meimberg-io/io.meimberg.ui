@@ -16,39 +16,40 @@
 
 :root {
   --background: var(--surface-0);
-  --foreground: hsl(222 20% 12%);
+  --foreground: hsl(30 6% 10%);
   /* The main action (`state-ink`): near-black in the text colour; an app that gives its main buttons its accent sets
    * both, in light and dark. */
   --action: var(--foreground);
   --action-foreground: var(--background);
 
   --card: hsl(0 0% 100%);
-  --card-foreground: hsl(222 20% 12%);
+  --card-foreground: hsl(30 6% 10%);
 
   --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(222 20% 12%);
+  --popover-foreground: hsl(30 6% 10%);
 
   --primary: hsl(221 83% 51%);
   --primary-foreground: hsl(0 0% 100%);
   --primary-text: hsl(221 83% 41%);
 
   --secondary: var(--surface-2);
-  --secondary-foreground: hsl(222 20% 20%);
+  --secondary-foreground: hsl(30 5% 18%);
 
   --muted: var(--surface-2);
-  --muted-foreground: hsl(220 9% 41%);
+  --muted-foreground: hsl(30 4% 42%);
 
-  --surface-hover: var(--surface-2);
-  --surface-hover-foreground: hsl(222 20% 20%);
+  --surface-hover: hsl(40 12% 97.5%);
+  --surface-hover-foreground: hsl(30 5% 18%);
+  --surface-selected: color-mix(in srgb, var(--primary) 7%, var(--card));
 
   --destructive: hsl(0 72% 48%);
   --destructive-foreground: hsl(0 0% 100%);
   --destructive-text: hsl(0 72% 37%);
 
-  --border: hsl(36 8% 88%);
-  --input: hsl(38 17% 88%);
-  --input-hover: hsl(40 14% 78.6%);
-  --field: hsl(40 23% 98.6%);
+  --border: hsl(40 8% 90%);
+  --input: hsl(40 8% 85%);
+  --input-hover: hsl(40 6% 74%);
+  --field: hsl(0 0% 100%);
   --control-line: hsl(42 11% 76.5%);
   --control-line-hover: hsl(40 8% 60%);
   --control-checked: hsl(31 22% 22%);
@@ -75,27 +76,28 @@
   --ai-foreground: hsl(0 0% 100%);
   --ai-text: hsl(275 52% 40%);
 
-  --elev-card: 0 1px 2px color-mix(in srgb, var(--foreground) 5%, transparent),
-               0 1px 1px color-mix(in srgb, var(--foreground) 4%, transparent);
-  --elev-section: 0 1px 2px color-mix(in srgb, var(--foreground) 5%, transparent),
-                 0 8px 24px -12px color-mix(in srgb, var(--foreground) 12%, transparent);
-  --elev-floating: 0 4px 12px color-mix(in srgb, var(--foreground) 10%, transparent),
-                   0 2px 4px color-mix(in srgb, var(--foreground) 5%, transparent);
+  --elev-card: 0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent),
+               0 2px 6px -2px color-mix(in srgb, var(--foreground) 4%, transparent);
+  --elev-section: 0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent),
+                 0 12px 32px -16px color-mix(in srgb, var(--foreground) 12%, transparent);
+  --elev-floating: 0 12px 32px -8px color-mix(in srgb, var(--foreground) 16%, transparent),
+                   0 2px 6px color-mix(in srgb, var(--foreground) 6%, transparent);
   --elev-modal: 0 16px 48px color-mix(in srgb, var(--foreground) 20%, transparent),
                 0 4px 12px color-mix(in srgb, var(--foreground) 10%, transparent);
 
-  --surface-0: hsl(45 17% 91%);
+  /* Equal perceived steps of 2 L*: card 100, hover 98, head and sunken 96, page 94, pressed 92. */
+  --surface-0: hsl(40 10% 93%);
   --surface-1: hsl(0 0% 100%);
-  --surface-2: hsl(36 16% 96.8%);
-  --surface-3: hsl(36 12% 90.2%);
+  --surface-2: hsl(40 12% 95.5%);
+  --surface-3: hsl(40 8% 90.5%);
 
-  --sidebar-background: var(--surface-2);
-  --sidebar-foreground: hsl(220 9% 35%);
+  --sidebar-background: var(--surface-1);
+  --sidebar-foreground: hsl(30 4% 38%);
   --sidebar-primary: hsl(221 83% 51%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
   --sidebar-accent: var(--surface-3);
-  --sidebar-accent-foreground: hsl(222 20% 15%);
-  --sidebar-border: hsl(36 8% 88%);
+  --sidebar-accent-foreground: hsl(30 6% 10%);
+  --sidebar-border: hsl(40 8% 90%);
   --sidebar-ring: hsl(221 83% 51%);
 
   /* Pressure scale, shared by priority and due date: 1 now (red), 2 soon
@@ -152,8 +154,9 @@
   --muted: var(--surface-2);
   --muted-foreground: hsl(220 9% 59%);
 
-  --surface-hover: var(--surface-2);
+  --surface-hover: hsl(30 5% 12%);
   --surface-hover-foreground: hsl(220 13% 91%);
+  --surface-selected: color-mix(in srgb, var(--primary) 12%, var(--card));
 
   --destructive: hsl(0 63% 52%);
   --destructive-foreground: hsl(0 0% 100%);
@@ -202,9 +205,10 @@
   --elev-modal: 0 16px 48px hsl(0 0% 0% / 0.60),
                 0 4px 12px hsl(0 0% 0% / 0.40);
 
+  /* Steps of about 2.5 L*, lighter is higher: page 4, card 9, hover 12, head and sunken 14, pressed 18. */
   --surface-0: hsl(30 6% 5%);
-  --surface-1: hsl(30 5% 9%);
-  --surface-2: hsl(30 5% 13%);
+  --surface-1: hsl(30 5% 10%);
+  --surface-2: hsl(30 5% 14%);
   --surface-3: hsl(30 5% 17%);
 
   --sidebar-background: hsl(30 6% 7%);

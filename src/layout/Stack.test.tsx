@@ -47,6 +47,7 @@ describe('Stack particle', () => {
       md: 'gap-3',
       lg: 'gap-4',
       xl: 'gap-6',
+      '2xl': 'gap-8',
     })
     expect(STACK_ALIGN).toEqual({
       start: 'items-start',

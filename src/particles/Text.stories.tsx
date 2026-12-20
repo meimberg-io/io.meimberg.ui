@@ -8,7 +8,7 @@ const meta: Meta<typeof Text> = {
   args: {children: 'The quick brown fox jumps over the lazy dog.'},
   argTypes: {
     as: {control: 'inline-radio', options: ['p', 'span', 'div', 'label']},
-    variant: {control: 'inline-radio', options: ['body', 'body-sm', 'caption']},
+    variant: {control: 'inline-radio', options: ['body', 'caption', 'caption']},
     tone: {
       control: 'select',
       options: [undefined, 'neutral', 'primary', 'success', 'warning', 'info', 'destructive'],
@@ -27,7 +27,7 @@ export const Variants: Story = {
   render: () => (
     <Stack gap="sm">
       <Text variant="body">Body text</Text>
-      <Text variant="body-sm">Small body text</Text>
+      <Text variant="caption">Small body text</Text>
       <Text variant="caption">Caption text</Text>
     </Stack>
   ),

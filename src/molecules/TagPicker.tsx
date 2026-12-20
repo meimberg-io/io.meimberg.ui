@@ -56,7 +56,7 @@ export interface TagPickerProps {
 }
 
 const TAG_BUTTON =
-  'inline-flex h-5 max-w-full shrink-0 cursor-pointer items-center gap-1 rounded-full px-2 text-[11px] leading-none font-medium whitespace-nowrap state-soft transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:ring-1 aria-pressed:ring-current [&_svg]:size-[11px]'
+  'inline-flex h-5 max-w-full shrink-0 cursor-pointer items-center gap-1 rounded-full px-2 caption leading-none font-medium whitespace-nowrap state-soft transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:ring-1 aria-pressed:ring-current [&_svg]:size-[11px]'
 
 export function TagPicker({options, groups, value, onToggle, onCreate, createIn, full = false, className, labels}: TagPickerProps) {
   const l = useLabels('tagPicker', defaultLabels, labels)
@@ -121,7 +121,7 @@ export function TagPicker({options, groups, value, onToggle, onCreate, createIn,
   return (
     <div data-slot="tag-picker" className={cn('flex flex-col gap-2', className)}>
       <TextField
-        className="h-7.5 body-sm"
+        className="h-8"
         autoFocus
         aria-label={onCreate ? l.searchAndCreate : l.search}
         placeholder={onCreate ? l.searchAndCreate : l.search}
@@ -141,7 +141,7 @@ export function TagPicker({options, groups, value, onToggle, onCreate, createIn,
             </ListGroup>
           ),
         )}
-        {runs.length === 0 && !canCreate && <p className="py-1 body-sm text-muted-foreground">{l.noTags}</p>}
+        {runs.length === 0 && !canCreate && <p className="py-1 caption text-muted-foreground">{l.noTags}</p>}
       </div>
       {canCreate && (
         <div data-slot="tag-create" className="flex items-center justify-between gap-2 border-t border-border pt-2">
@@ -171,7 +171,7 @@ export function TagPicker({options, groups, value, onToggle, onCreate, createIn,
             type="button"
             disabled={creating}
             onClick={() => void create()}
-            className="inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-control px-2 py-1 body-sm text-foreground state-hover disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5"
+            className="inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-control px-2 py-1 body text-foreground state-hover disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5"
           >
             <AddIcon aria-hidden className="shrink-0" />
             <span className="truncate">{l.create.replace('{label}', query.trim())}</span>

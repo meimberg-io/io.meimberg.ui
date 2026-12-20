@@ -167,7 +167,7 @@ const CHIP_FRAME = 'inline-flex max-w-full flex-col [&>label]:sr-only'
 // A hidden label stays the accessible name; it takes no space, so the input stands where the label stood.
 const HIDDEN_LABEL = '[&>label]:sr-only'
 // The frame of a field without its input: the border and radius of `field-shell` on a muted surface.
-const READ_FRAME = 'rounded-[var(--radius)] border border-border surface-sunken px-3 body-sm'
+const READ_FRAME = 'rounded-[var(--radius)] border border-border surface-sunken px-3 body'
 
 const EMPTY_CONTEXT: Record<string, unknown> = {}
 
@@ -481,7 +481,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
         aria-busy="true"
         className={cn('outline-none', chip ? 'inline-flex' : cn('flex min-w-0 items-center', property ? 'min-h-field' : 'min-h-field'))}
       >
-        <Skeleton aria-hidden className={chip ? 'h-6.5 w-24 rounded-md' : cn('w-full rounded-[var(--radius)]', field.type === 'richText' ? 'h-24' : 'h-field')} />
+        <Skeleton aria-hidden className={chip ? 'h-7 w-24 rounded-md' : cn('w-full rounded-[var(--radius)]', field.type === 'richText' ? 'h-24' : 'h-field')} />
         <span className="sr-only">{fillLabel(l.loading, {field: placement.label ?? field.label})}</span>
       </div>
     )
@@ -509,7 +509,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
     // The frame of a field around a value that reads among open inputs; formatted text brings a surface of its own.
     const frame = cn(
       framed && field.type !== 'richText' ? cn(READ_FRAME, multiline ? 'items-start py-2' : 'items-center') : 'items-center',
-      property && 'min-h-field! body-sm',
+      property && 'min-h-field! body',
     )
     // A bar fills its line and does not break; its suffix stands beside it.
     if (percentDisplayOf(field) === 'bar') {
@@ -593,7 +593,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
   // A field with several values in a property row stands as its value chips and the chip that adds one.
   if (property && field.type === 'multiSelect' && placement.editor === undefined) {
     return (
-      <div ref={containerRef} data-slot="record-field" data-state="chips" className="flex min-h-field min-w-0 items-center gap-1 py-0.5">
+      <div ref={containerRef} data-slot="record-field" data-state="chips" className="flex min-h-field min-w-0 items-center gap-2 py-1">
         <FieldInput
           ref={setInputRef}
           field={definition}
@@ -687,7 +687,7 @@ function RecordFieldBody({form, field: definition, binding, placement: givenPlac
             aria-invalid={binding.invalid || undefined}
             disabled={binding.disabled}
             className={cn(
-              'body-sm flex min-h-field w-full min-w-0 cursor-pointer gap-2 text-left text-foreground outline-none',
+              'body flex min-h-field w-full min-w-0 cursor-pointer gap-2 text-left text-foreground outline-none',
               multiline ? 'items-start py-2' : 'items-center',
               'aria-invalid:text-destructive-text disabled:cursor-not-allowed disabled:opacity-60',
             )}
@@ -836,7 +836,7 @@ function FieldSuffix({field, value, record, inline = false}: {field: FieldDefini
   const content = field.suffix?.(value, record)
   if (content === undefined || content === null || content === false || content === '') return null
   return (
-    <span data-slot="field-suffix" data-inline={inline || undefined} className={cn('body-sm text-muted-foreground tabular-nums', !inline && 'shrink-0')}>
+    <span data-slot="field-suffix" data-inline={inline || undefined} className={cn('caption text-muted-foreground tabular-nums', !inline && 'shrink-0')}>
       {content}
     </span>
   )

@@ -38,7 +38,7 @@ function Body() {
       <CardHeader className="p-4">
         <CardTitle>Open tasks</CardTitle>
       </CardHeader>
-      <CardContent className="p-4 pt-0 body-sm text-muted-foreground">Twelve tasks across three projects.</CardContent>
+      <CardContent className="p-4 pt-0 caption text-muted-foreground">Twelve tasks across three projects.</CardContent>
     </>
   )
 }

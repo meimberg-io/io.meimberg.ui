@@ -60,7 +60,7 @@ export function ListAside({title, defaultOpen = false, open: givenOpen, onOpenCh
         aria-label={fillLabel(open ? l.close : l.open, {title})}
         onClick={() => setOpen(!open)}
         className={cn(
-          'flex w-full cursor-pointer items-center gap-2 rounded-lg text-left body-sm font-medium text-foreground transition-colors state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+          'flex w-full cursor-pointer items-center gap-2 rounded-lg text-left body font-medium text-foreground transition-colors state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
           'px-3 py-2',
           narrowToggle && 'md:hidden',
         )}
@@ -71,7 +71,7 @@ export function ListAside({title, defaultOpen = false, open: givenOpen, onOpenCh
       </button>
       {narrowToggle && (
         // From `md` on the toggle stands elsewhere; the open panel keeps its title.
-        <div aria-hidden data-slot="list-aside-title" className={cn('hidden body-sm font-medium text-foreground md:flex md:items-center md:gap-2 px-3 py-2')}>
+        <div aria-hidden data-slot="list-aside-title" className={cn('hidden body font-medium text-foreground md:flex md:items-center md:gap-2 px-3 py-2')}>
           <PanelRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate">{title}</span>
         </div>

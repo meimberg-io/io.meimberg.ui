@@ -79,7 +79,7 @@ export function FieldStepInput<Row>({
         />
         {field.type === 'number' && field.showValue === true && (
           // The dots name the value themselves; the number is what the eye reads.
-          <span data-slot="rating-value" aria-hidden className="body-sm tabular-nums text-muted-foreground">
+          <span data-slot="rating-value" aria-hidden className="caption tabular-nums text-muted-foreground">
             {`${current ?? 0} / ${bounds.max}`}
           </span>
         )}

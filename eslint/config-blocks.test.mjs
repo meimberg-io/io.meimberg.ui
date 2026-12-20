@@ -5,12 +5,13 @@ const ruleLevels = blocks => Object.fromEntries(blocks.flatMap(block => Object.e
 const levelOf = setting => (Array.isArray(setting) ? setting[0] : setting)
 
 describe('config blocks', () => {
-  it('recommended registers the plugin and sets every rule of it but the opt-in server rule to warn', () => {
+  it('recommended registers the plugin and sets every rule of it but the opt-in rules to warn', () => {
     const rules = ruleLevels(recommended)
     expect(recommended[0].plugins.meimberg).toBe(plugin)
-    const pluginRules = Object.keys(plugin.rules).filter(rule => rule !== 'no-server-icon-props')
+    const optIn = ['no-server-icon-props', 'no-off-scale']
+    const pluginRules = Object.keys(plugin.rules).filter(rule => !optIn.includes(rule))
     for (const rule of pluginRules) expect(rules[`meimberg/${rule}`], rule).toBe('warn')
-    expect(rules['meimberg/no-server-icon-props']).toBeUndefined()
+    for (const rule of optIn) expect(rules[`meimberg/${rule}`], rule).toBeUndefined()
   })
 
   it('the opt-in blocks set their rules to error for the files given', () => {

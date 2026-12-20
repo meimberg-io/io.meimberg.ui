@@ -38,8 +38,8 @@ export interface CountProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'child
 }
 
 const FORM_CLASS: Record<CountForm, string> = {
-  free: 'surface-count h-[18px] min-w-5 rounded-[4px] px-1 text-[12px] font-medium',
-  flush: 'surface-count-flush -mr-[var(--count-bleed,10px)] min-w-6 self-stretch rounded-r-[inherit] px-1.5 text-[12px] font-medium',
+  free: 'surface-count h-5 min-w-5 rounded-sm px-1 caption font-medium',
+  flush: 'surface-count-flush -mr-[var(--count-bleed,10px)] min-w-6 self-stretch rounded-r-[inherit] px-1.5 caption font-medium',
   plain: '',
 }
 

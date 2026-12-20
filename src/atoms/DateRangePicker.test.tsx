@@ -348,7 +348,7 @@ describe('DateRangePicker', () => {
     const {rerender} = renderWithUi(<DateRangePicker value={EMPTY} onChange={() => {}} />)
     expect(trigger()).toHaveClass('h-field', 'w-full')
     rerender(<DateRangePicker value={EMPTY} onChange={() => {}} size="md" />)
-    expect(trigger()).toHaveClass('h-7.5', 'w-auto')
+    expect(trigger()).toHaveClass('h-8', 'w-auto')
   })
 
   it('opens on mount with defaultOpen', () => {
@@ -356,10 +356,10 @@ describe('DateRangePicker', () => {
     expect(screen.getByRole('group', {name: 'Quick ranges'})).toBeInTheDocument()
   })
 
-  it('reads in the text step of the other field triggers (field-shell: body-sm)', () => {
+  it('reads in the text step of the other field triggers (field-shell: body)', () => {
     renderWithUi(<DateRangePicker value={{from: null, to: null}} onChange={() => {}} aria-label="Span" size="lg" />)
     const trigger = screen.getByRole('button', {name: /^Span/})
-    expect(trigger).toHaveClass('body-sm')
-    expect(trigger).not.toHaveClass('body')
+    expect(trigger).toHaveClass('body')
+    expect(trigger).not.toHaveClass('caption')
   })
 })

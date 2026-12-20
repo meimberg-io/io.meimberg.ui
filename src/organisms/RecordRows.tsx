@@ -349,7 +349,7 @@ export function RecordRows<Child extends object>({
         rowActions={tableRowActions}
         onCellCommit={writable ? commitCell : undefined}
         cells={cells}
-        empty={empty ?? <p className="body-sm px-4 py-6 text-center text-muted-foreground">{l.empty}</p>}
+        empty={empty ?? <p className="caption px-4 py-6 text-center text-muted-foreground">{l.empty}</p>}
         labels={tableLabels}
       />
       {(rowsMessage !== undefined || rowErrors.length > 0) && (

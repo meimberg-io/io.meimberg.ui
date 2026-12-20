@@ -1,7 +1,7 @@
 // ContextTile — the mark of a context: a square in the context's tint with its
 // initials in white, or the context's logo (`imageUrl`) in the same square. A context has this one form in four sizes, and every place
-// takes the size its role asks for: 16 in running text, chip and property, 22 in
-// a row, a menu and a group head, 28 in a card and a page head, 40 for a page.
+// takes the size its role asks for: 16 in running text, chip and property, 24 in
+// a row, a menu and a group head (the row height less 8), 28 in a card and a page head, 40 for a page.
 // `flush` fills the height of the control it leads, with square corners, e.g.
 // at the start of a filter trigger.
 //
@@ -11,27 +11,27 @@
 import {cn} from '../lib/cn'
 import {CONTEXT_TINT_FILL, type ContextTint} from '../lib/visual-language'
 
-export type ContextTileSize = 16 | 22 | 28 | 40
+export type ContextTileSize = 16 | 24 | 28 | 40
 
 const SIZE_CLASS: Record<ContextTileSize, string> = {
-  16: 'size-4 rounded-[4px]',
-  22: 'size-5.5 rounded-[5px]',
-  28: 'size-7 rounded-[6px]',
-  40: 'size-10 rounded-[8px]',
+  16: 'size-4 rounded-sm',
+  24: 'size-6 rounded-sm',
+  28: 'size-7 rounded-md',
+  40: 'size-10 rounded-md',
 }
 
 const FLUSH_CLASS: Record<ContextTileSize, string> = {
   16: 'w-4',
-  22: 'w-5.5',
+  24: 'w-6',
   28: 'w-7',
   40: 'w-10',
 }
 
 const TEXT_CLASS: Record<ContextTileSize, string> = {
-  16: 'text-[8px]',
-  22: 'text-[10px]',
-  28: 'text-[11px]',
-  40: 'text-[14px]',
+  16: 'nano',
+  24: 'micro',
+  28: 'caption',
+  40: 'body',
 }
 
 /** Two letters of a name: the first of its first and last word, or the first two of a single word. */
@@ -59,7 +59,7 @@ export interface ContextTileProps {
   className?: string
 }
 
-export function ContextTile({tint, label, initials, imageUrl, size = 22, flush = false, decorative = false, className}: ContextTileProps) {
+export function ContextTile({tint, label, initials, imageUrl, size = 24, flush = false, decorative = false, className}: ContextTileProps) {
   const letters = (initials ?? tileInitialsOf(label)).slice(0, 2)
   return (
     <span

@@ -345,7 +345,7 @@ export const WithOverlay: Story = {
   render: () => (
     <RequestsPage
       overlay={
-        <div className="flex items-center gap-2 rounded-lg border bg-popover px-3 py-2 shadow-lg body-sm">
+        <div className="flex items-center gap-2 rounded-lg border bg-popover px-3 py-2 shadow-lg caption">
           <Inbox className="size-4 text-muted-foreground" aria-hidden />
           Drop here to move to the inbox
         </div>

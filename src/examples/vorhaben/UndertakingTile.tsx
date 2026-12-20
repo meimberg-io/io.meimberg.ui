@@ -84,7 +84,7 @@ export function undertakingTile(undertaking: Undertaking, {showContext = true, s
     body: (
       <>
         {showDescription && undertaking.description !== '' && (
-          <Text variant="body-sm" tone="neutral" className="line-clamp-2">
+          <Text variant="caption" tone="neutral" className="line-clamp-2">
             {undertaking.description}
           </Text>
         )}

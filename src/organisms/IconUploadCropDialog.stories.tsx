@@ -45,7 +45,7 @@ function ClosedDemo() {
   const [open, setOpen] = useState(false)
   return (
     <div className="p-6">
-      <p className="body-sm text-muted-foreground mb-3">
+      <p className="caption text-muted-foreground mb-3">
         The dialog drives the file picker itself — this story only renders the open trigger.
       </p>
       <Button size="lg" variant="outline" onClick={() => setOpen(true)}>

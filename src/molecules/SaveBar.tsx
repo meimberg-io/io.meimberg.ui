@@ -56,7 +56,7 @@ export function SaveBar<Row = unknown, Values extends FieldValues = FieldValues,
         className,
       )}
     >
-      <span className="body-sm font-medium text-foreground" aria-live="polite">
+      <span className="caption font-medium text-foreground" aria-live="polite">
         {form.saving ? l.saving : l.changed}
       </span>
       {errorCount > 0 && (

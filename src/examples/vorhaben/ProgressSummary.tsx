@@ -33,7 +33,7 @@ export function ProgressSummary({objectives}: ProgressSummaryProps) {
   const progress = weightedProgress(objectives)
   const weights = objectives.reduce((total, objective) => total + objective.weight, 0)
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex flex-col">
           <span data-slot="weighted-progress" className="heading-1 text-foreground tabular-nums">
@@ -49,7 +49,7 @@ export function ProgressSummary({objectives}: ProgressSummaryProps) {
               <Badge variant="plain" tone={option.tone} leading={<BadgeDot className="size-2" />} className={cn(option.tone === 'neutral' && 'text-muted-foreground')}>
                 {option.label}
               </Badge>
-              <Text as="span" variant="body-sm" weight="semibold" numeric>
+              <Text as="span" variant="caption" weight="semibold" numeric>
                 {objectives.filter(objective => objective.status === option.value).length}
               </Text>
             </li>

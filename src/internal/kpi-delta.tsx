@@ -23,7 +23,7 @@ const TONE_TEXT: Record<Tone, string> = {
 export function KpiDeltaRow({delta, tone, comparison}: {delta: KpiDelta; tone: Tone; comparison: string}) {
   if (delta.direction === 'flat' && delta.value === 0) {
     return (
-      <div className="text-xs text-muted-foreground tabular-nums" data-slot="delta">
+      <div className="caption text-muted-foreground tabular-nums" data-slot="delta">
         — {comparison}
       </div>
     )
@@ -35,7 +35,7 @@ export function KpiDeltaRow({delta, tone, comparison}: {delta: KpiDelta; tone: T
   const visualClass = tone === 'neutral' ? colorClass : TONE_TEXT[tone]
   const sign = delta.value > 0 ? '+' : ''
   return (
-    <div className={cn('flex items-center gap-1 text-xs tabular-nums', visualClass)} data-slot="delta">
+    <div className={cn('flex items-center gap-1 caption font-medium tabular-nums', visualClass)} data-slot="delta">
       <Arrow className="size-3" />
       <span>
         {sign}

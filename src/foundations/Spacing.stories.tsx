@@ -23,15 +23,16 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  {step: 0.5, note: 'Hairline separation (rare — usually a border instead)'},
-  {step: 1, note: 'Gap inside pills (icon ↔ text)'},
-  {step: 1.5, note: 'Form field stack (between label and control)'},
-  {step: 2, note: 'Small padding (buttons, pills, compact cards)'},
-  {step: 3, note: 'Default padding (cards, section content)'},
-  {step: 4, note: 'Page section inner spacing'},
-  {step: 6, note: 'Space between page sections (vertical separation of large blocks)'},
-  {step: 8, note: 'Page hero / large spacing'},
-  {step: 12, note: 'Page container top/bottom padding'},
+  {step: 0.5, note: 'Inside a control only: a segment in its track'},
+  {step: 1, note: 'Icon to text in a pill; chips in a toolbar group'},
+  {step: 1.5, note: 'Inside a control only: icon to label of a button or chip'},
+  {step: 2, note: 'Label to field; chip to chip; wrapped lines of a row'},
+  {step: 3, note: 'Field to field; parts of a card'},
+  {step: 4, note: 'Inset of a card; tile to tile'},
+  {step: 6, note: 'Card to card; group to group'},
+  {step: 8, note: 'Page margin; area to area; page head to content'},
+  {step: 12, note: 'Empty states, large sections'},
+  {step: 16, note: 'Hero spacing'},
 ]
 
 export const All: Story = {
@@ -39,7 +40,7 @@ export const All: Story = {
     <div style={{maxWidth: 900}}>
       <PageHeader
         title="Spacing"
-        lead="Tailwind v4 spacing scale. The base unit is 0.25rem (4 px); gap-N / p-N / m-N compute N × 4 px."
+        lead="The ten steps of the 4 px grid (docs/gestaltung.md): 2, 4, 6, 8, 12, 16, 24, 32, 48, 64 px; 2 and 6 only inside a control. The lint rule `no-off-scale` reports every other step."
       />
 
       <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>

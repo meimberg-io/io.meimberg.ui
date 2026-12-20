@@ -111,7 +111,7 @@ export function AppSidebar({
   return (
     <Sidebar collapsible="icon" className={cn('border-r border-sidebar-border', className)}>
       <SidebarContent>
-        {header ? <div className="flex items-center gap-3 px-4 py-5">{header(ctx)}</div> : null}
+        {header ? <div className="flex items-center gap-3 px-4 py-6">{header(ctx)}</div> : null}
 
         {groups.map((group, gi) => (
           <SidebarGroup key={group.label ?? gi}>

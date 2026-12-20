@@ -72,7 +72,7 @@ function SelectableTable(props: TableProps) {
   const [selection, setSelection] = useState<string[]>(['WO-1002', 'WO-1005'])
   return (
     <div className="flex flex-col gap-3">
-      <p className="body-sm text-muted-foreground">{selection.length} selected. Shift+click selects a range; Space toggles the focused row.</p>
+      <p className="caption text-muted-foreground">{selection.length} selected. Shift+click selects a range; Space toggles the focused row.</p>
       <Table selection={selection} onSelectionChange={setSelection} {...props} />
     </div>
   )
@@ -338,7 +338,7 @@ function ServerDelayedTable({initial}: {initial: WorkOrder[]}) {
         >
           Reload
         </Button>
-        <p className="body-sm text-muted-foreground">The server answers after {SERVER_DELAY} ms. Sorting and reloading show the loading state.</p>
+        <p className="caption text-muted-foreground">The server answers after {SERVER_DELAY} ms. Sorting and reloading show the loading state.</p>
       </div>
       <Table mode="server" rows={rows} sort={sort} onSortChange={next => void load(next)} loading={loading} />
     </div>

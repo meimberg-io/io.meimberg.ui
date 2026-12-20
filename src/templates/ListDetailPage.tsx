@@ -69,7 +69,18 @@ const defaultLabels: ListDetailPageLabels = {
   notFound: 'This entry could not be found.',
 }
 
-const DEFAULT_PANEL_WIDTH = 420
+/**
+ * Without a fixed `panelWidth` the area takes the minor part of the golden section of the row (38.2 %), held between
+ * 360 and 560 px, so list and detail keep the same proportion on every screen.
+ */
+const GOLDEN_MINOR = 0.382
+const PANEL_MIN = 360
+const PANEL_MAX = 560
+const GOLDEN_PANEL_WIDTH = `clamp(${PANEL_MIN}px, ${GOLDEN_MINOR * 100}%, ${PANEL_MAX}px)`
+
+function goldenPanelWidth(rowWidth: number): number {
+  return Math.min(PANEL_MAX, Math.max(PANEL_MIN, rowWidth * GOLDEN_MINOR))
+}
 
 /**
  * The least width of the list beside the area: the toolbar keeps search, filter, display and an action in one line,
@@ -100,7 +111,7 @@ function useWide(): boolean {
  * Whether the row of list and area is wide enough for the list's least width beside the area: measured on the row,
  * whose width does not change with the area beside the list or in a sheet. Without layout (no width) it is.
  */
-function useRoom(content: HTMLElement | null, panelWidth: number, minListWidth: number): boolean {
+function useRoom(content: HTMLElement | null, panelWidth: number | undefined, minListWidth: number): boolean {
   const [roomy, setRoomy] = useState(true)
   useLayoutEffect(() => {
     const row = content?.closest<HTMLElement>('[data-slot="list-detail"]')
@@ -108,7 +119,7 @@ function useRoom(content: HTMLElement | null, panelWidth: number, minListWidth: 
     const measure = () => {
       const width = row.clientWidth
       const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0
-      setRoomy(width === 0 || width >= minListWidth + gap + panelWidth)
+      setRoomy(width === 0 || width >= minListWidth + gap + (panelWidth ?? goldenPanelWidth(width)))
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
@@ -158,7 +169,7 @@ export function ListDetailPage<Row>({
   fullHref,
   onOpenFull,
   workThrough = false,
-  panelWidth = DEFAULT_PANEL_WIDTH,
+  panelWidth,
   minListWidth = DEFAULT_MIN_LIST_WIDTH,
   labels,
   ...list
@@ -380,7 +391,7 @@ export function ListDetailPage<Row>({
         ref={panelRef}
         data-slot="detail-area"
         tabIndex={-1}
-        style={{width: panelWidth}}
+        style={{width: panelWidth ?? GOLDEN_PANEL_WIDTH}}
         className={cn(
           'surface-card hidden shrink-0 flex-col overflow-hidden outline-none lg:flex',
           fill ? 'lg:min-h-0' : 'lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]',
@@ -468,7 +479,7 @@ function AreaMessage({icon: Icon, title, description, onClose, closeLabel}: Area
       )}
       <Icon aria-hidden className="size-8 text-faint" />
       {title !== undefined && <p className="body font-medium text-foreground">{title}</p>}
-      <p className="body-sm max-w-xs text-muted-foreground">{description}</p>
+      <p className="caption max-w-xs text-muted-foreground">{description}</p>
     </div>
   )
 }

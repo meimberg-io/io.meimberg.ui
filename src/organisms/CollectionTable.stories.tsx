@@ -130,9 +130,9 @@ export const NothingThere: Story = {
     <Table
       collection={{rows: []}}
       emptyAll={
-        <div className="py-10 text-center">
+        <div className="py-12 text-center">
           <p className="font-medium">No requests yet</p>
-          <p className="body-sm text-muted-foreground">Requests arrive by mail to the service desk.</p>
+          <p className="caption text-muted-foreground">Requests arrive by mail to the service desk.</p>
         </div>
       }
     />

@@ -138,7 +138,7 @@ describe('KpiTile', () => {
     )
     expect(container.querySelector('svg')).toBeNull()
     const valueEl = container.querySelector(
-      'span.tabular-nums.font-semibold',
+      '[data-slot="value"]',
     ) as HTMLElement
     expect(valueEl.textContent).toBe('9')
     expect(valueEl.className).toContain('text-muted-foreground')

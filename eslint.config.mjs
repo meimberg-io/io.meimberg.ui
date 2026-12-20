@@ -8,7 +8,7 @@
 // Upstream portiert, analog zum `src/components/ui/**`-Block der App-Config).
 import tseslint from 'typescript-eslint'
 import reactHooks from 'eslint-plugin-react-hooks'
-import {colorRules, listRules, motionRules, plugin as meimberg, zoneRules} from './eslint/index.mjs'
+import {colorRules, listRules, motionRules, plugin as meimberg, scaleRules, zoneRules} from './eslint/index.mjs'
 
 const domainBoundary = [
   {
@@ -60,6 +60,8 @@ export default tseslint.config(
   ...motionRules(['src/**/*.{ts,tsx}']),
   // Tones as text colour use `--<tone>-text` (see src/tokens/brand.css).
   ...colorRules(['src/**/*.{ts,tsx}']),
+  // Space, type and radius on the scales of docs/gestaltung.md.
+  ...scaleRules(['src/**/*.{ts,tsx}']),
   // Numbers have one format (R-14). `src/lib/format.ts` is the one place that
   // constructs `Intl.NumberFormat`; the rule looks at component files only.
   {

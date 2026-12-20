@@ -273,7 +273,7 @@ export function CollectionBreakdown<Row>({field: fieldId, counts, className, lab
   }
 
   if (listed.length === 0 && withoutValue === 0) {
-    return <p className={cn('body-sm text-muted-foreground', className)}>{l.empty}</p>
+    return <p className={cn('caption text-muted-foreground', className)}>{l.empty}</p>
   }
 
   return (
@@ -289,7 +289,7 @@ export function CollectionBreakdown<Row>({field: fieldId, counts, className, lab
               onClick={() => toggle(bucket.value)}
               className="group flex w-full cursor-pointer flex-col gap-1 rounded-md px-2 py-1.5 text-left transition-colors state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:state-active disabled:cursor-default"
             >
-              <span className="flex items-baseline justify-between gap-3 body-sm">
+              <span className="flex items-baseline justify-between gap-3 caption">
                 <span className="min-w-0 truncate text-foreground group-aria-pressed:font-medium">{bucket.label}</span>
                 <Count value={bucket.count} />
               </span>
@@ -300,7 +300,7 @@ export function CollectionBreakdown<Row>({field: fieldId, counts, className, lab
       })}
       {withoutValue > 0 && (
         <li data-slot="no-value" className="flex flex-col gap-1 px-2 py-1.5">
-          <span className="flex items-baseline justify-between gap-3 body-sm">
+          <span className="flex items-baseline justify-between gap-3 caption">
             <span className="min-w-0 truncate text-muted-foreground">{l.noValue}</span>
             <span className="tabular-nums text-muted-foreground">{formatNumber(withoutValue, {locale})}</span>
           </span>

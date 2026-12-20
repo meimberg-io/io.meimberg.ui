@@ -143,7 +143,7 @@ export const OpenWithReferenceDate: Story = {
   },
 }
 
-/** Beside a `Select`: both triggers read in the same text step (`body-sm`, as `field-shell` sets it). */
+/** Beside a `Select`: both triggers read in the same text step (`caption`, as `field-shell` sets it). */
 export const BesideSelect: Story = {
   name: 'Beside a Select',
   render: function Render() {

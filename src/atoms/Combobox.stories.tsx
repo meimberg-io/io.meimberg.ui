@@ -78,7 +78,7 @@ function ChannelRow({item}: {item: Channel}) {
         <Icon className="size-3.5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block body-sm text-foreground truncate">{item.label}</span>
+        <span className="block caption text-foreground truncate">{item.label}</span>
         <span className="block caption text-muted-foreground truncate">{item.sub}</span>
       </span>
     </>
@@ -99,7 +99,7 @@ function RichDemo() {
           renderSelected={item => (
             <span className="flex flex-1 items-center gap-2 min-w-0">
               <item.icon className="size-3.5 text-muted-foreground shrink-0" />
-              <span className="body-sm font-medium truncate">{item.label}</span>
+              <span className="caption font-medium truncate">{item.label}</span>
             </span>
           )}
           renderItem={item => <ChannelRow item={item} />}

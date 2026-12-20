@@ -467,6 +467,68 @@ const noRawStrength = {
   },
 }
 
+// The scales of `docs/gestaltung.md`: space on the 4 px grid (2, 4, 6, 8, 12, 16, 24, 32, 48, 64 px; 2 and 6 only
+// inside a control), type in the roles of `tokens/system.css`, radii in the five steps of `--radius`.
+const SPACE_UTILITY = /^-?(?:p[xytblrse]?|m[xytblrse]?|gap(?:-[xy])?|space-[xy])-(.+)$/
+// The steps of Tailwind's spacing scale that fall between the steps of the grid.
+const OFF_GRID_STEPS = new Set(['2.5', '3.5', '4.5', '5', '5.5', '6.5', '7', '7.5', '9', '10', '11', '14'])
+// A string under one of these keys is data (an id, a value), never a class list.
+const DATA_KEYS = new Set(['id', 'key', 'value', 'label', 'name'])
+const TAILWIND_TYPE = /^text-(?:xs|sm|base|lg|[2-9]?xl)$/
+const ARBITRARY_TYPE = /^text-\[\d+(?:\.\d+)?(?:px|rem)\]$/
+const ARBITRARY_RADIUS = /^rounded(?:-[trbl]{1,2})?-\[\d+(?:\.\d+)?px\]$/
+
+function offScale(text) {
+  const found = []
+  for (const token of text.split(/\s+/)) {
+    if (token === '') continue
+    const base = baseClass(token).replace(/!$/, '')
+    const space = SPACE_UTILITY.exec(base)
+    if (space !== null) {
+      const step = space[1]
+      if (OFF_GRID_STEPS.has(step)) found.push(token)
+    } else if (TAILWIND_TYPE.test(base) || ARBITRARY_TYPE.test(base) || ARBITRARY_RADIUS.test(base)) found.push(token)
+  }
+  return found
+}
+
+const noOffScale = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Disallow spacing, type sizes and radii outside the scales of `docs/gestaltung.md`.',
+    },
+    schema: [],
+    messages: {
+      offScale:
+        '`{{token}}` lies outside the scale. Space takes 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12 or 16 (2 to 64 px); type takes a role (`caption`, `body`, `heading-3`, …); a radius takes `rounded-sm`, `-md`, `-lg`, `-xl` or `-full`. A value between two steps goes to the nearer one (see docs/gestaltung.md).',
+    },
+  },
+  create(context) {
+    const {sourceCode} = context
+    const isTestFile = /\.test\.[cm]?[jt]sx?$/.test(context.filename)
+    if (isTestFile) return {}
+    function check(node, text) {
+      const found = offScale(text)
+      if (found.length === 0) return
+      const ancestors = sourceCode.getAncestors(node)
+      const parent = ancestors[ancestors.length - 1]
+      if (parent?.type === 'Property' && parent.value === node && DATA_KEYS.has(parent.key?.name ?? parent.key?.value)) return
+      const inList = node.type === 'Literal' && isListPosition(node, ancestors) && isClassList(text)
+      if (!isClassContext(node, ancestors) && !inList) return
+      for (const token of found) context.report({node, messageId: 'offScale', data: {token}})
+    }
+    return {
+      Literal(node) {
+        if (typeof node.value === 'string') check(node, node.value)
+      },
+      TemplateElement(node) {
+        check(node, node.value.cooked ?? node.value.raw)
+      },
+    }
+  },
+}
+
 // The list rules look at components of the library. A component counts as one
 // when its name is imported from a module whose specifier matches one of the
 // `sources` patterns (default: the root barrel `@meimberg/ui`); a renamed
@@ -1133,6 +1195,7 @@ export const plugin = {
     'no-raw-motion': noRawMotion,
     'no-raw-tone-text': noRawToneText,
     'no-raw-strength': noRawStrength,
+    'no-off-scale': noOffScale,
     'no-free-list-slots': noFreeListSlots,
     'intro-is-passive': introIsPassive,
     'collection-needs-list': collectionNeedsList,
@@ -1201,6 +1264,23 @@ export function colorRules(files, {ignores = []} = {}) {
       ignores,
       plugins: {meimberg: plugin},
       rules: {'meimberg/no-raw-tone-text': 'error', 'meimberg/no-raw-strength': 'error'},
+    },
+  ]
+}
+
+/**
+ * Flat-config block for the scales of space, type and radius (`no-off-scale`) as an error.
+ *
+ *   ...scaleRules(['src/**\/*.{ts,tsx}'])
+ */
+export function scaleRules(files, {ignores = []} = {}) {
+  return [
+    {
+      name: '@meimberg/ui/scale',
+      files,
+      ignores,
+      plugins: {meimberg: plugin},
+      rules: {'meimberg/no-off-scale': 'error'},
     },
   ]
 }

@@ -438,7 +438,7 @@ describe('RecordHistory', () => {
       const region = screen.getByRole('region', {name: 'History'})
       expect(region).toHaveClass('surface-card')
       const title = screen.getByRole('heading', {level: 2, name: 'History'})
-      expect(title).toHaveClass('body', 'font-semibold')
+      expect(title).toHaveClass('heading-3')
       expect(title.parentElement).toContainElement(screen.getByRole('radiogroup', {name: 'Show'}))
     })
 

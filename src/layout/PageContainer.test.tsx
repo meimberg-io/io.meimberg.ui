@@ -17,7 +17,7 @@ describe('<PageContainer>', () => {
     expect(wrapper.className).toContain('px-4')
     expect(wrapper.className).toContain('md:px-8')
     expect(wrapper.className).toContain('py-6')
-    expect(wrapper.className).toContain('md:py-7')
+    expect(wrapper.className).toContain('md:py-8')
   })
 
   it('omits padding with padded={false}', () => {
@@ -31,7 +31,7 @@ describe('<PageContainer>', () => {
     expect(wrapper.className).not.toContain('px-4')
     expect(wrapper.className).not.toContain('md:px-8')
     expect(wrapper.className).not.toContain('py-6')
-    expect(wrapper.className).not.toContain('md:py-7')
+    expect(wrapper.className).not.toContain('md:py-8')
   })
 
   it('merges an incoming className', () => {

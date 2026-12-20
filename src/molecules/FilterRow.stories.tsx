@@ -42,7 +42,7 @@ function Row(options: StoryCollectionOptions) {
 export const Empty: Story = {
   render: () => (
     <div className="flex flex-col gap-3">
-      <p className="body-sm text-muted-foreground">Without a filter, a sorting and a search term the filter row renders nothing.</p>
+      <p className="caption text-muted-foreground">Without a filter, a sorting and a search term the filter row renders nothing.</p>
       <Row />
     </div>
   ),

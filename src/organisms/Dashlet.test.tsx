@@ -17,9 +17,9 @@ describe('Dashlet', () => {
         Body
       </Dashlet>,
     )
-    expect(screen.getByRole('heading', {name: 'With actions'}).parentElement!.className).toContain('min-h-7.5')
+    expect(screen.getByRole('heading', {name: 'With actions'}).parentElement!.className).toContain('min-h-8')
     rerender(<Dashlet title="Without actions">Body</Dashlet>)
-    expect(screen.getByRole('heading', {name: 'Without actions'}).parentElement!.className).not.toContain('min-h-7.5')
+    expect(screen.getByRole('heading', {name: 'Without actions'}).parentElement!.className).not.toContain('min-h-8')
   })
 
   it('is a region named by its title, with count, description and meta in the head', () => {

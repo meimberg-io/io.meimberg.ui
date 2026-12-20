@@ -112,7 +112,7 @@ describe('DateTimePicker', () => {
     expect(dayTrigger()).toHaveAttribute('aria-invalid', 'true')
     expect(timeInput()).toBeDisabled()
     expect(timeInput()).toHaveAttribute('aria-invalid', 'true')
-    expect(timeInput()).toHaveClass('h-7.5')
+    expect(timeInput()).toHaveClass('h-8')
   })
 
   it('names the time in German', () => {

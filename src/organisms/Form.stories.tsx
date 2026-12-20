@@ -136,7 +136,7 @@ function ExplicitTicket() {
   return (
     <div className="w-[560px] rounded-lg border border-border bg-card">
       <Form form={form} className="flex flex-col gap-4 p-6">
-        <p className="body-sm text-muted-foreground">
+        <p className="caption text-muted-foreground">
           Saves with the bar or Cmd+S. The code <code>TAKEN</code> fails on the server, the title <code>fail</code> fails for the
           whole form.
         </p>
@@ -159,7 +159,7 @@ function FieldWiseTicket() {
   return (
     <div className="w-[560px] rounded-lg border border-border bg-card p-6">
       <Form form={form} className="flex flex-col gap-4">
-        <p className="body-sm text-muted-foreground">
+        <p className="caption text-muted-foreground">
           Each field saves when it loses the focus. The code <code>TAKEN</code> fails and stays in the field.
         </p>
         <TicketFields area={area} />
@@ -190,7 +190,7 @@ function DependentTicket() {
   return (
     <div className="w-[560px] rounded-lg border border-border bg-card p-6">
       <Form form={form} className="flex flex-col gap-4">
-        <p className="body-sm text-muted-foreground">
+        <p className="caption text-muted-foreground">
           The list waits for an area. Choosing another area clears a list that does not belong to it.
         </p>
         <TicketFields area={area} />

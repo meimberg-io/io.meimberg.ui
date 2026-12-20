@@ -60,12 +60,12 @@ function present(node: ReactNode): boolean {
 export function SingleCardPage({logo, icon, tone, title, description, notice, children, actions, footnote, size = 'sm', className, ...rest}: SingleCardPageProps) {
   const visible = actions?.filter(action => !action.hidden) ?? []
   return (
-    <main data-slot="single-card-page" className={cn('flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-4 py-10', className)} {...rest}>
+    <main data-slot="single-card-page" className={cn('flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-4 py-12', className)} {...rest}>
       <div data-slot="single-card" className={cn('surface-card flex w-full flex-col gap-6 p-6 sm:p-8', WIDTH[size])}>
         <div className="flex flex-col items-center gap-3 text-center">
           {logo !== undefined ? <Logo {...logo} size="lg" /> : icon !== undefined ? <RouteStateIcon icon={icon} tone={tone} /> : null}
           <h1 className="heading-2 font-semibold">{title}</h1>
-          {present(description) && <p className="body-sm text-muted-foreground">{description}</p>}
+          {present(description) && <p className="caption text-muted-foreground">{description}</p>}
         </div>
         {notice !== undefined && (
           <InfoBanner tone={notice.tone ?? 'destructive'} title={notice.title} role={(notice.tone ?? 'destructive') === 'destructive' ? 'alert' : 'status'}>

@@ -71,8 +71,8 @@
   --role-hover-veil: color-mix(in srgb, var(--background) 10%, transparent);
 
   /* Rounding: a control, and a card or bar */
-  --role-radius-control: calc(var(--radius) - 2px);
-  --role-radius-card: calc(var(--radius) + 2px);
+  --role-radius-control: var(--radius);
+  --role-radius-card: calc(var(--radius) * 1.5);
   --role-scrim: color-mix(in srgb, hsl(0 0% 0%) 60%, transparent);
 
   /* Default colour of the tint parameter */
@@ -137,7 +137,7 @@
 }
 
 /* The filter bar of a list: a card in the warm step of the card heads, so it reads as controls, not content. */
-@utility surface-filter-bar { --role-card-fill: var(--surface-2); }
+@utility surface-filter-bar { --role-card-fill: var(--card); }
 
 /* The edge of a `surface-card` in the colour of `tint-*`: a card that stands for one context. */
 @utility edge-tinted { --role-card-line: var(--role-c); }
@@ -151,7 +151,7 @@
 
 /* The area at the bottom of a card, one step below it, with a hairline above. The card clips it with `overflow: hidden`. */
 @utility surface-secondary {
-  background-color: var(--surface-2);
+  background-color: transparent;
   border-top: 1px solid color-mix(in srgb, var(--border) var(--role-subtle-line), transparent);
 }
 

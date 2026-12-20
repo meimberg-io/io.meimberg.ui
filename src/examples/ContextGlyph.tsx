@@ -8,11 +8,11 @@ import {CONTEXT_ICONS, contextOf, type ContextId} from './contexts'
 
 export {CONTEXT_ICONS}
 
-const SIZE = {sm: 22, md: 28, lg: 40} as const
+const SIZE = {sm: 24, md: 28, lg: 40} as const
 
 export interface ContextGlyphProps {
   context: ContextId
-  /** Edge of the tile: 22, 28 or 40 px. Default `sm`. */
+  /** Edge of the tile: 24, 28 or 40 px. Default `sm`. */
   size?: keyof typeof SIZE
   className?: string
 }

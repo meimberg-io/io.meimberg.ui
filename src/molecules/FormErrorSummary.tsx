@@ -50,10 +50,10 @@ export function FormErrorSummary<Row = unknown, Values extends FieldValues = Fie
     >
       <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive-text" />
       <div className="min-w-0 flex-1">
-        <h2 id={headingId} className="body-sm font-semibold">
+        <h2 id={headingId} className="body font-semibold">
           {title}
         </h2>
-        <ul className="mt-2 flex flex-col gap-1 body-sm">
+        <ul className="mt-2 flex flex-col gap-1 body">
           {errors.map((entry, index) =>
             entry.name === null ? (
               <li key={`form-${index}`}>{entry.message}</li>

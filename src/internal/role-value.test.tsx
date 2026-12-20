@@ -207,6 +207,6 @@ describe('field roles in the chips of a record', () => {
     await user.click(context)
     const menu = await screen.findByRole('menu')
     const item = within(menu).getByRole('menuitemradio', {name: 'Kunde Nord'})
-    expect(item.querySelector('[data-slot="context-tile"]')!.className).toContain('size-5.5')
+    expect(item.querySelector('[data-slot="context-tile"]')!.className).toContain('size-6')
   })
 })

@@ -143,8 +143,8 @@ const QUIET_WELL = 'inline-flex shrink-0 items-center text-muted-foreground [&_s
  */
 function ContextLead<Row>({field, mark, quiet}: {field: FieldDefinition<Row>; mark: ContextMark | undefined; quiet: boolean}) {
   if (mark !== undefined) {
-    if (quiet) return <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={22} decorative className="shrink-0 rounded-full" />
-    return <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={22} flush decorative className={CHIP_WELL_TILE} />
+    if (quiet) return <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={24} decorative className="shrink-0 rounded-full" />
+    return <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={24} flush decorative className={CHIP_WELL_TILE} />
   }
   return (
     <span aria-hidden data-slot="all-contexts" className={quiet ? QUIET_WELL : CHIP_WELL}>
@@ -301,7 +301,7 @@ export function FilterControl<Row>({field: fieldId, className, labels}: FilterCo
                 tint={option?.tint}
                 data-field={field.id}
                 // Among quiet chips a tag takes 24 px, the height of the text beside it.
-                className={cn('shrink-0', quiet && 'h-6 px-2.5 text-xs')}
+                className={cn('shrink-0', quiet && 'h-7 px-3 caption')}
                 onRemove={() => writer.toggle(field.id, value, condition.operator)}
               />
             )

@@ -73,12 +73,12 @@ const SIZE_CLASS: Record<SegmentedControlSize, {root: string; thumb: string; seg
   lg: {
     root: cn('grid', CONTROL_SIZE.lg.height, 'rounded-full p-1'),
     thumb: 'inset-y-1 left-1 w-[calc((100%-8px)/var(--seg-count))] rounded-full',
-    segment: 'gap-2 rounded-full px-3 body-sm',
+    segment: 'gap-2 rounded-full px-3 body',
   },
   md: {
     root: cn('inline-grid', CONTROL_SIZE.md.height, 'rounded-full p-0.5'),
     thumb: 'inset-y-0.5 left-0.5 w-[calc((100%-4px)/var(--seg-count))] rounded-full',
-    segment: 'gap-1.5 rounded-full px-3 body-sm',
+    segment: 'gap-1.5 rounded-full px-3 body',
   },
   sm: {
     root: cn('inline-grid', SEGMENT_TRACK_SM),
@@ -92,17 +92,17 @@ const FIELD_SIZE_CLASS: Record<SegmentedControlSize, {root: string; thumb: strin
   lg: {
     root: 'grid h-field p-[3px]',
     thumb: 'inset-y-[3px] left-[3px] w-[calc((100%-6px)/var(--seg-count))] rounded-[calc(var(--role-radius-control)-3px)]',
-    segment: 'gap-2 rounded-[calc(var(--role-radius-control)-3px)] px-3 body-sm',
+    segment: 'gap-2 rounded-[calc(var(--role-radius-control)-3px)] px-3 body',
   },
   md: {
     root: cn('inline-grid', CONTROL_SIZE.md.height, 'p-[3px]'),
     thumb: 'inset-y-[3px] left-[3px] w-[calc((100%-6px)/var(--seg-count))] rounded-[calc(var(--role-radius-control)-3px)]',
-    segment: 'gap-1.5 rounded-[calc(var(--role-radius-control)-3px)] px-3 body-sm',
+    segment: 'gap-1.5 rounded-[calc(var(--role-radius-control)-3px)] px-3 body',
   },
   sm: {
     root: cn('inline-grid', CONTROL_SIZE.sm.height, 'p-0.5'),
     thumb: 'inset-y-0.5 left-0.5 w-[calc((100%-4px)/var(--seg-count))] rounded-[calc(var(--role-radius-control)-2px)]',
-    segment: 'gap-1 rounded-[calc(var(--role-radius-control)-2px)] px-2.5 caption font-medium',
+    segment: 'gap-1 rounded-[calc(var(--role-radius-control)-2px)] px-3 caption font-medium',
   },
 }
 

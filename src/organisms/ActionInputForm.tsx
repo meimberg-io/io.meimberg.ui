@@ -74,7 +74,7 @@ function FormContent({action, input, className, onSubmitted}: FormContentProps) 
   return (
     <RecordFormProvider form={form}>
       <div role="group" aria-label={title} data-slot="action-input-form" className={cn('flex flex-col gap-4', className)} onKeyDown={handleKeyDown}>
-        {input.description !== undefined && <p className="body-sm text-muted-foreground">{input.description}</p>}
+        {input.description !== undefined && <p className="caption text-muted-foreground">{input.description}</p>}
         <FormErrorSummary />
         <RecordFieldScope edits="placed">
           <RecordFields fields={actionInputEntries(input)} />

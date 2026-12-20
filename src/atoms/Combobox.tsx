@@ -301,7 +301,7 @@ export function Combobox<T extends ComboboxItem>({
                 : cn(
                     'field-shell focus-ring cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
                     FIELD_INVALID_CLASS,
-                    onClear && selected !== null && !disabled && 'pr-9',
+                    onClear && selected !== null && !disabled && 'pr-8',
                   ),
               className,
             )}
@@ -323,7 +323,7 @@ export function Combobox<T extends ComboboxItem>({
             ) : (
               <>
                 {leading}
-                <span className={cn(!chip && 'body-sm', 'text-muted-foreground flex-1 truncate')}>{placeholder ?? l.placeholder}</span>
+                <span className={cn(!chip && 'caption', 'text-muted-foreground flex-1 truncate')}>{placeholder ?? l.placeholder}</span>
               </>
             )}
             {!(onClear && selected !== null && !disabled) && <ChevronDown className={cn('text-muted-foreground shrink-0', chip ? 'size-[11px]!' : 'size-[13px]')} />}
@@ -365,7 +365,7 @@ export function Combobox<T extends ComboboxItem>({
                 onChange={event => handleQueryChange(event.target.value)}
                 onKeyDown={handleListKeyDown}
                 placeholder={searchPlaceholder ?? l.searchPlaceholder}
-                className="min-w-0 flex-1 border-0 bg-transparent body-sm text-foreground outline-none placeholder:text-muted-foreground"
+                className="min-w-0 flex-1 border-0 bg-transparent caption text-foreground outline-none placeholder:text-muted-foreground"
               />
             </div>
           )}
@@ -412,7 +412,7 @@ export function Combobox<T extends ComboboxItem>({
                     data-active={index === activeIndex || undefined}
                     data-disabled={item.disabled || undefined}
                     className={cn(
-                      'flex cursor-pointer items-center gap-2.5 px-3 py-2 transition-colors',
+                      'flex cursor-pointer items-center gap-2 px-3 py-2 transition-colors',
                       'data-active:bg-surface-hover aria-selected:not-data-active:state-active',
                       'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
                     )}
@@ -471,7 +471,7 @@ function ClearFrame({onClear, visible, label, chip, children}: {onClear: (() => 
 }
 
 function defaultRenderSelected<T extends ComboboxItem>(item: T): ReactNode {
-  return <span className="body-sm text-foreground flex-1 truncate font-medium">{item.label}</span>
+  return <span className="body text-foreground flex-1 truncate font-medium">{item.label}</span>
 }
 
 function chipRenderSelected<T extends ComboboxItem>(item: T): ReactNode {
@@ -484,7 +484,7 @@ function defaultRenderItem<T extends ComboboxItem>(item: T): ReactNode {
     <>
       {ItemIcon && <ItemIcon aria-hidden data-slot="option-icon" className="size-4 shrink-0 text-muted-foreground" />}
       <div className="flex-1 min-w-0">
-        <div className="body-sm text-foreground truncate">{item.label}</div>
+        <div className="body text-foreground truncate">{item.label}</div>
         {item.sub && <div className="caption text-muted-foreground truncate">{item.sub}</div>}
       </div>
     </>

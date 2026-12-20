@@ -483,7 +483,7 @@ export function FormDialog<Row = unknown, Values extends FieldValues = FieldValu
              hits `max-height`; without it all three flex children would
              shrink and the hero (overflow-hidden) would clip its content. */}
           <div
-            className={cn('px-6 pt-6 pb-5 relative overflow-hidden border-b border-border shrink-0', heroTint ? 'surface-hero-tinted' : 'surface-hero')}
+            className={cn('px-6 pt-6 pb-6 relative overflow-hidden border-b border-border shrink-0', heroTint ? 'surface-hero-tinted' : 'surface-hero')}
             style={heroStyle}
           >
             <div className="flex items-start justify-between gap-4 mb-4">

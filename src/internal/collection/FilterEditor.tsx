@@ -75,7 +75,7 @@ const NO_VALUE_OPERATORS = new Set<FilterOperator>(['empty', 'notEmpty'])
 const TEXT_COMMIT_DELAY = 250
 const SEARCHABLE_FROM = 9
 const NO_REFERENCES: FieldReference[] = []
-const FIELD_CLASS = 'h-7.5 body-sm'
+const FIELD_CLASS = 'h-8'
 
 /** The values a condition keeps when its operator changes; an unfilled bound is `''`. */
 function adaptValues(values: string[], from: FilterOperator, to: FilterOperator): string[] {
@@ -376,22 +376,22 @@ function NumericValue<Row>({field, value, onChange, name}: NumericValueProps<Row
   }
 }
 
-const CHECK_ROW = 'flex cursor-pointer items-center gap-2.5 rounded-sm px-1 py-1.5 body-sm text-foreground state-hover'
+const CHECK_ROW = 'flex cursor-pointer items-center gap-2 rounded-sm px-1 py-1.5 body text-foreground state-hover'
 const CHOICE_ROW =
-  'flex w-full cursor-pointer items-center gap-2.5 rounded-sm px-1 py-1.5 text-left body-sm text-foreground state-hover focus-visible:state-active focus-visible:outline-none'
+  'flex w-full cursor-pointer items-center gap-2 rounded-sm px-1 py-1.5 text-left body text-foreground state-hover focus-visible:state-active focus-visible:outline-none'
 const ALL_VALUE = '\u0000all'
 
 /** The tile of a record of a reference field with `role: 'context'`; nothing for any other. */
 function contextTileOf<Row>(field: FieldDefinition<Row>, reference: FieldReference): ReactNode {
   const mark = contextMarkOf(field, reference)
-  return mark === undefined ? undefined : <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={22} decorative />
+  return mark === undefined ? undefined : <ContextTile tint={mark.tint} label={mark.label} initials={mark.initials} imageUrl={mark.imageUrl} size={24} decorative />
 }
 
 /** The neutral square before "All" of a context field: the place of the tiles beside it, with the grid of all of them. */
 function allContextsLeading<Row>(field: FieldDefinition<Row>): ReactNode {
   if (fieldRoleOf(field) !== 'context') return undefined
   return (
-    <span aria-hidden data-slot="all-contexts" className="inline-flex size-5.5 items-center justify-center rounded-[5px] bg-surface-2 text-muted-foreground">
+    <span aria-hidden data-slot="all-contexts" className="inline-flex size-6 items-center justify-center rounded-sm bg-surface-2 text-muted-foreground">
       <LayoutGrid className="size-3.5" />
     </span>
   )
@@ -559,7 +559,7 @@ function OptionChecklist<Row>({field, values, labels, ...rest}: ChecklistProps &
     value: option.value,
     label: option.label,
     group: option.group,
-    leading: roleLeadingOf(field, option, 22) ?? <OptionMark icon={option.icon} tone={option.tone} tint={option.tint} />,
+    leading: roleLeadingOf(field, option, 24) ?? <OptionMark icon={option.icon} tone={option.tone} tint={option.tint} />,
   }))
   // Tags are chosen in the one picker of tags, in a filter as in a form.
   if (isTagField(field)) return <TagPicker options={options} groups={field.groups} value={values} onToggle={rest.onToggle} full={rest.full} />
@@ -569,7 +569,7 @@ function OptionChecklist<Row>({field, values, labels, ...rest}: ChecklistProps &
     <div className="flex flex-col gap-2">
       <TextField className={FIELD_CLASS} aria-label={labels.searchValues} placeholder={labels.searchValues} value={query} onChange={event => setQuery(event.target.value)} />
       {rows}
-      {entries.length === 0 && <p className="body-sm text-muted-foreground">{labels.noValues}</p>}
+      {entries.length === 0 && <p className="caption text-muted-foreground">{labels.noValues}</p>}
     </div>
   )
 }
@@ -625,16 +625,16 @@ function ReferenceChecklist<Row>({field, values, labels, ...rest}: ChecklistProp
       )}
       <ValueRows name={field.label} entries={entries} groups={field.groups} allLeading={allContextsLeading(field)} values={values} counts={counts} busy={waiting} labels={labels} {...rest} />
       {loaded.status === 'error' ? (
-        <div role="alert" className="flex items-center justify-between gap-2 body-sm text-muted-foreground">
+        <div role="alert" className="flex items-center justify-between gap-2 caption text-muted-foreground">
           {labels.loadError}
           <Button variant="ghost" size="sm" onClick={loaded.retry}>
             {labels.retry}
           </Button>
         </div>
       ) : waiting ? (
-        <p className="body-sm text-muted-foreground">{labels.loading}</p>
+        <p className="caption text-muted-foreground">{labels.loading}</p>
       ) : (
-        items.length === 0 && !offersMe && <p className="body-sm text-muted-foreground">{labels.noValues}</p>
+        items.length === 0 && !offersMe && <p className="caption text-muted-foreground">{labels.noValues}</p>
       )}
     </div>
   )
@@ -790,9 +790,9 @@ function RadioChoice({name, value, choices, onChange}: RadioChoiceProps) {
   return (
     <RadioGroup aria-label={name} value={value} onValueChange={onChange} className="gap-0">
       {choices.map(choice => (
-        <div key={choice.value} className="flex items-center gap-2.5 px-1 py-1.5">
+        <div key={choice.value} className="flex items-center gap-2 px-1 py-1.5">
           <RadioGroupItem id={`${id}-${choice.value}`} value={choice.value} />
-          <label htmlFor={`${id}-${choice.value}`} className="cursor-pointer body-sm text-foreground">
+          <label htmlFor={`${id}-${choice.value}`} className="cursor-pointer body text-foreground">
             {choice.label}
           </label>
         </div>

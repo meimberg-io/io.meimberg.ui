@@ -48,7 +48,7 @@ describe('CollectionTiles', () => {
       setup({layout: 'flow', weight: ticket => ticket.cost})
       expect(entry('Unlock account')).toHaveAttribute('data-weight', '0')
       expect(entry('Unlock account').className).toContain('caption')
-      expect(entry('Move phone')).toHaveAttribute('data-weight', '4')
+      expect(entry('Move phone')).toHaveAttribute('data-weight', '3')
       expect(entry('Move phone').className).toContain('heading-2')
       expect(entry('Check backup')).toHaveAttribute('data-weight', '1')
     })

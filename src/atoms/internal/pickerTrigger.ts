@@ -13,10 +13,10 @@ export type PickerSize = 'sm' | 'md' | 'lg'
  * The text step of every field trigger: `Select`, `Combobox`, `TextField` and the pickers read the same at each
  * height, as `field-shell` sets it.
  */
-export const FIELD_TRIGGER_TEXT = 'body-sm'
+export const FIELD_TRIGGER_TEXT = 'body'
 
 const SIZE_CLASS: Record<Exclude<PickerSize, 'sm'>, string> = {
-  md: cn(CONTROL_SIZE.md.height, CONTROL_SIZE.md.text, 'w-auto gap-1.5 px-2.5'),
+  md: cn(CONTROL_SIZE.md.height, CONTROL_SIZE.md.text, 'w-auto gap-1.5 px-3'),
   lg: cn(CONTROL_SIZE.lg.height, FIELD_TRIGGER_TEXT, 'w-full gap-2 px-3'),
 }
 

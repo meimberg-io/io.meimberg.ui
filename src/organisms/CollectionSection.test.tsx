@@ -173,8 +173,8 @@ describe('CollectionSection', () => {
       const card = section.firstElementChild as HTMLElement
       expect(card).toHaveClass('surface-card')
       const heading = within(card).getByRole('heading', {level: 2, name: 'Linked tickets'})
-      // A card titles itself as every section card of a record: 15 px, semibold.
-      expect(heading).toHaveClass('body', 'font-semibold')
+      // A card titles itself as every section card of a record: 17 px, semibold.
+      expect(heading).toHaveClass('heading-3')
       expect(within(card).getByText('Tickets that refer to this order')).toBeInTheDocument()
       const body = card.querySelector<HTMLElement>('[data-slot="section-body"]')!
       expect(body).toHaveClass('border-t')
@@ -186,7 +186,7 @@ describe('CollectionSection', () => {
     it('keeps the heading level and shows the toolbar inside the card', () => {
       setup({framed: true, headingLevel: 3, toolbar: true})
       const card = screen.getByRole('region', {name: 'Linked tickets'}).firstElementChild as HTMLElement
-      expect(within(card).getByRole('heading', {level: 3, name: 'Linked tickets'})).toHaveClass('body', 'font-semibold')
+      expect(within(card).getByRole('heading', {level: 3, name: 'Linked tickets'})).toHaveClass('heading-3')
       expect(card.querySelector('[data-slot="toolbar"]')).not.toBeNull()
     })
 

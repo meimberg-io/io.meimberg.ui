@@ -109,7 +109,7 @@ export const Default: Story = {
 const projectContext = (
   <>
     <FolderKanban className="size-4" aria-hidden />
-    <span className="body-sm">Acme Corp · Website</span>
+    <span className="caption">Acme Corp · Website</span>
   </>
 )
 
@@ -159,7 +159,7 @@ export const DestructiveTone: Story = {
             submitTone="destructive"
             onSubmit={() => setOpen(false)}
           >
-            <p className="body-sm text-muted-foreground">
+            <p className="caption text-muted-foreground">
               All tasks in this project will be archived. This action cannot be undone.
             </p>
           </FormDialog>
@@ -236,7 +236,7 @@ export const WithFooterActions: Story = {
             ]}
             secondaryActions={[{id: 'delete', label: 'Delete', icon: DeleteIcon, tone: 'destructive', run: () => {}}]}
           >
-            <p className="body-sm text-muted-foreground">
+            <p className="caption text-muted-foreground">
               Parallel answers stand beside the close button as outline buttons, the third in the menu; a side action such as
               delete stands on the left.
             </p>

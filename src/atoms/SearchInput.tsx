@@ -112,12 +112,12 @@ export function SearchInput({
           // shrink to the padding. `min-w-full max-w-full` make it fill the
           // wrapper whatever that width is.
           className={cn(
-            'w-36 min-w-full max-w-full h-6.5 body-sm pl-9 pr-8 text-foreground placeholder:text-muted-foreground focus:outline-none transition-colors',
+            'w-36 min-w-full max-w-full h-7 caption pl-8 pr-8 text-foreground placeholder:text-muted-foreground focus:outline-none transition-colors',
             bordered ? 'surface-control rounded-control border focus-visible:ring-2 ring-focus' : 'bg-transparent rounded-md focus:state-active',
           )}
         />
       ) : (
-        <Input {...inputProps} className="pl-9 pr-9" />
+        <Input {...inputProps} className="pl-8 pr-8" />
       )}
       {inner && (
         <IconButton

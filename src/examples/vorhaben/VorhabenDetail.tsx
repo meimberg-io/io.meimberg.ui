@@ -237,7 +237,7 @@ function SectionTitle({label, count}: {label: string; count: number}) {
   return (
     <>
       {label}{' '}
-      <Text as="span" variant="body-sm" tone="neutral" weight="regular" numeric>
+      <Text as="span" variant="caption" tone="neutral" weight="regular" numeric>
         ({count})
       </Text>
     </>

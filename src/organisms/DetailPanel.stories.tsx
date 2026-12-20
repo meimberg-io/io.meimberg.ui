@@ -67,7 +67,7 @@ function FormPanel({save}: {save: RecordSave<Values, Values>}) {
 
 /** Fields and record without a form: the detail only shows. */
 export const ReadOnly: Story = {
-  render: () => <ReadPanel content={<p className="body-sm text-muted-foreground">Reported by phone, call back before noon.</p>} />,
+  render: () => <ReadPanel content={<p className="caption text-muted-foreground">Reported by phone, call back before noon.</p>} />,
 }
 
 /** Saved per field, as the record page of the request: what the definitions mark editable turns into its input on click. */

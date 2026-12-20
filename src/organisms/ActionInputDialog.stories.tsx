@@ -85,7 +85,7 @@ export const FromThePage: Story = {
       actions={[transition, {id: 'assign', label: 'Assign to me', run: () => {}}, book]}
     >
       <div className="flex items-center gap-2 rounded-lg border border-border bg-card p-4">
-        <span className="body-sm flex-1">Row of the ticket list</span>
+        <span className="caption flex-1">Row of the ticket list</span>
         <ActionMenu actions={[transition, book]} label="Ticket actions" />
       </div>
     </Page>

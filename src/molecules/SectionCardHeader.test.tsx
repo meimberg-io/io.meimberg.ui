@@ -10,7 +10,7 @@ describe('SectionCardHeader', () => {
 
   it('titleSize base uses the compact title style', () => {
     render(<SectionCardHeader title="Projects" titleSize="base" />)
-    expect(screen.getByRole('heading', {name: 'Projects'}).className).toContain('text-base')
+    expect(screen.getByRole('heading', {name: 'Projects'}).className).toContain('body')
   })
 
   it('renders the subtitle', () => {

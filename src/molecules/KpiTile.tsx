@@ -328,14 +328,14 @@ function KpiTileView({
         <span
           data-slot="value"
           className={cn(
-            'text-3xl font-semibold tabular-nums leading-none',
+            'figure',
             isMuted ? 'text-muted-foreground' : TONE_TEXT[tone],
           )}
         >
           {text}
         </span>
         {sublabel && (
-          <span data-slot="sublabel" className="min-w-0 text-sm text-muted-foreground break-words">{sublabel}</span>
+          <span data-slot="sublabel" className="min-w-0 body text-muted-foreground break-words">{sublabel}</span>
         )}
       </div>
       {bar}

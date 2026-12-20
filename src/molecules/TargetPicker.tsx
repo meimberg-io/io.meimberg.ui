@@ -197,7 +197,7 @@ export function TargetPicker(props: TargetPickerProps) {
           ))}
         </Grid>
       ) : count === 0 ? (
-        <p data-slot="target-picker-empty" className="body-sm py-6 text-center text-muted-foreground">
+        <p data-slot="target-picker-empty" className="caption py-6 text-center text-muted-foreground">
           {targets.length === 0 ? l.empty : fillLabel(l.noResults, {query: query.trim()})}
         </p>
       ) : (
@@ -210,7 +210,7 @@ export function TargetPicker(props: TargetPickerProps) {
                 {run.group !== null && (
                   <div data-slot="target-group-head" className="flex min-h-7 items-center gap-2 border-b px-1 pb-1 font-medium [&_svg]:size-4 [&_svg]:text-muted-foreground">
                     {GroupIcon && <GroupIcon aria-hidden />}
-                    <span id={headId} className="body-sm min-w-0 truncate">
+                    <span id={headId} className="caption min-w-0 truncate">
                       {run.group.label}
                     </span>
                     <Count value={run.items.length} />

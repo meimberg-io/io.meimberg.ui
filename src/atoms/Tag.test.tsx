@@ -10,7 +10,7 @@ describe('Tag', () => {
   it('is a round soft element of 20 px, neutral without a tint', () => {
     render(<Tag label="urgent" />)
     const tag = screen.getByText('urgent').closest('[data-slot="tag"]')!
-    expect(tag).toHaveClass('h-5', 'rounded-full', 'text-[11px]', 'font-medium', 'state-soft', 'tint-neutral')
+    expect(tag).toHaveClass('h-5', 'rounded-full', 'caption', 'font-medium', 'state-soft', 'tint-neutral')
     expect(tag.className).not.toMatch(/\bborder\b/)
     expect(screen.queryByRole('button')).toBeNull()
   })

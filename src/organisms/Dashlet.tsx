@@ -114,7 +114,7 @@ export function Dashlet({
   let body: ReactNode
   if (loading) {
     body = (
-      <div data-slot="dashlet-loading" className={cn('flex flex-col gap-3', flush && 'p-4 md:p-4.5')}>
+      <div data-slot="dashlet-loading" className={cn('flex flex-col gap-3', flush && 'p-4 md:p-4')}>
         <span className="sr-only">{l.loading}</span>
         <Skeleton className="h-4 w-3/4" />
         <Skeleton className="h-4 w-1/2" />
@@ -125,7 +125,7 @@ export function Dashlet({
     body = (
       <EmptyState
         data-slot="dashlet-empty"
-        className={cn('py-6', flush && 'px-4 md:px-4.5')}
+        className={cn('py-6', flush && 'px-4 md:px-4')}
         icon={empty.icon}
         title={empty.title}
         description={empty.description}
@@ -158,7 +158,7 @@ export function Dashlet({
               <Count value={count} data-slot="dashlet-count" />
             )}
           </div>
-          {description !== undefined && <p className="body-sm mt-0.5 text-muted-foreground">{description}</p>}
+          {description !== undefined && <p className="caption mt-0.5 text-muted-foreground">{description}</p>}
           <MetaRow items={meta} linkComponent={linkComponent} className="mt-1" />
         </div>
         {hasHeadActions && (

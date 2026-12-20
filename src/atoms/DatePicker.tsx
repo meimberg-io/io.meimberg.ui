@@ -261,7 +261,7 @@ export function DatePicker({
                   disabled={itemDisabled}
                   onClick={() => handleSelect(shortcut.date ?? undefined)}
                   className={cn(
-                    'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
+                    'flex items-center gap-2 rounded-md px-2 py-1.5 text-left body transition-colors',
                     'hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-40',
                     !itemDisabled && 'cursor-pointer',
                     active && 'bg-surface-hover font-medium',
@@ -270,7 +270,7 @@ export function DatePicker({
                   <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <span className="flex-1">{shortcut.label}</span>
                   {shortcut.hint && (
-                    <span className="text-xs text-muted-foreground tabular-nums">
+                    <span className="caption text-muted-foreground tabular-nums">
                       {shortcut.hint}
                     </span>
                   )}

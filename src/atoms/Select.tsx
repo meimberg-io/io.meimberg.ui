@@ -41,7 +41,7 @@ const DEFAULT_SIZE: Record<SelectVariant, ControlSize> = {field: 'lg', pill: 'sm
 // `lg` auf der Page-Fläche → transparent.
 const PILL: Record<ControlSize, {tail: string; chevron: string; surface: string}> = {
   sm: {tail: `${CHIP_GAP} max-w-[140px]`, chevron: CHIP_CHEVRON, surface: 'bg-card'},
-  md: {tail: 'gap-1.5 px-2.5 max-w-[160px]', chevron: 'size-3', surface: 'bg-background'},
+  md: {tail: 'gap-1.5 px-3 max-w-[160px]', chevron: 'size-3', surface: 'bg-background'},
   lg: {tail: 'gap-2 px-3 max-w-[200px]', chevron: 'size-3.5', surface: 'bg-transparent'},
 }
 
@@ -49,8 +49,8 @@ const PILL: Record<ControlSize, {tail: string; chevron: string; surface: string}
 // field; an explicit size overrides height and padding (utilities sort
 // after the shell). Without an explicit size only the shell's height applies.
 const FIELD: Record<ControlSize, string> = {
-  sm: cn(CONTROL_SIZE.sm.height, CONTROL_SIZE.sm.text, 'px-2.5 gap-1.5'),
-  md: cn(CONTROL_SIZE.md.height, 'px-2.5 gap-1.5'),
+  sm: cn(CONTROL_SIZE.sm.height, CONTROL_SIZE.sm.text, 'px-3 gap-1.5'),
+  md: cn(CONTROL_SIZE.md.height, 'px-3 gap-1.5'),
   lg: CONTROL_SIZE.lg.height,
 }
 
@@ -299,7 +299,7 @@ function SelectItem({value, leading, meta, description, disabled, className, chi
       disabled={disabled}
       data-slot="select-item"
       className={cn(
-        'w-full flex items-center gap-2.5 px-3 py-2 body-sm text-left text-foreground cursor-pointer outline-none transition-colors select-none',
+        'w-full flex items-center gap-2 px-3 py-2 body text-left text-foreground cursor-pointer outline-none transition-colors select-none',
         'data-[highlighted]:state-active',
         'data-[state=checked]:state-active',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
@@ -431,7 +431,7 @@ export function Select<T extends string>(props: SelectProps<T>) {
   const leading = selected?.leading == null
     ? undefined
     : variant === 'pill'
-      ? <span className="inline-flex shrink-0 items-center pl-2.5">{selected.leading}</span>
+      ? <span className="inline-flex shrink-0 items-center pl-3">{selected.leading}</span>
       : <span className="inline-flex shrink-0 items-center">{selected.leading}</span>
 
   const emptyContent = placeholder ?? clearLabel
@@ -450,7 +450,7 @@ export function Select<T extends string>(props: SelectProps<T>) {
       leading={leading}
       chevron={!showClear}
       id={id}
-      className={cn(showClear && 'pr-9', className)}
+      className={cn(showClear && 'pr-8', className)}
       aria-label={pillAriaLabel}
       {...rest}
     >

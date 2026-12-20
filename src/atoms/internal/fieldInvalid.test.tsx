@@ -155,8 +155,8 @@ describe('the field surface', () => {
   })
 
   it('has the warm hairline and the barely tinted fill of the neutral light theme', () => {
-    expect(neutralLight['--input']).toBe('hsl(38 17% 88%)')
-    expect(neutralLight['--field']).toBe('hsl(40 23% 98.6%)')
+    expect(neutralLight['--input']).toBe('hsl(40 8% 85%)')
+    expect(neutralLight['--field']).toBe('hsl(0 0% 100%)')
     expect(parseHsl(neutralLight['--input-hover'])[0]).toBeLessThan(parseHsl(neutralLight['--input'])[0])
   })
 })

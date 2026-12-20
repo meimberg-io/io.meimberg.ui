@@ -79,12 +79,12 @@ function SelectableTileView(props: SelectableTileViewProps & {Link: ActionLinkCo
         {glyph}
       </span>
       {description == null ? (
-        <span className="flex min-w-0 flex-1 items-center overflow-hidden whitespace-nowrap px-3 text-[13.5px] font-medium text-foreground [text-overflow:ellipsis] group-data-[on=true]:font-semibold">
+        <span className="flex min-w-0 flex-1 items-center overflow-hidden whitespace-nowrap px-3 body font-medium text-foreground [text-overflow:ellipsis] group-data-[on=true]:font-semibold">
           {label}
         </span>
       ) : (
         <span className="flex min-w-0 flex-1 flex-col justify-center px-3 py-1.5">
-          <span data-slot="selectable-tile-label" className="truncate text-[13.5px] font-medium text-foreground group-data-[on=true]:font-semibold">
+          <span data-slot="selectable-tile-label" className="truncate body font-medium text-foreground group-data-[on=true]:font-semibold">
             {label}
           </span>{' '}
           <span data-slot="selectable-tile-description" className="caption truncate text-muted-foreground">
@@ -93,7 +93,7 @@ function SelectableTileView(props: SelectableTileViewProps & {Link: ActionLinkCo
         </span>
       )}
       <span
-        className="-ml-1 mr-2.5 flex size-4 shrink-0 scale-50 items-center justify-center self-center rounded-full bg-primary text-primary-foreground opacity-0 motion-move group-data-[on=true]:scale-100 group-data-[on=true]:opacity-100"
+        className="-ml-1 mr-2 flex size-4 shrink-0 scale-50 items-center justify-center self-center rounded-full bg-primary text-primary-foreground opacity-0 motion-move group-data-[on=true]:scale-100 group-data-[on=true]:opacity-100"
         aria-hidden="true"
       >
         <Check className="size-2.5" strokeWidth={3.5} />

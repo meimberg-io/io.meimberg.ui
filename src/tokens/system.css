@@ -21,35 +21,51 @@
  * (Maus/Trackpad) unverändert bleiben. */
 @custom-variant pointer-coarse (@media (pointer: coarse));
 
-/* Type scale: size and line height per role. */
+/* Type scale: a modular scale of ratio 1.2 on 14 px (size = 14 × 1.2^n, rounded), line heights on the 4 px grid,
+ * tracking tighter as the size grows. docs/gestaltung.md derives every value. */
 :root {
+  --type-figure-size: 35px;
+  --type-figure-leading: 40px;
+  --type-figure-tracking: -0.03em;
+  --type-page-title-size: 29px;
+  --type-page-title-leading: 36px;
+  --type-page-title-tracking: -0.022em;
   --type-heading-1-size: 24px;
   --type-heading-1-leading: 32px;
+  --type-heading-1-tracking: -0.02em;
   --type-heading-2-size: 20px;
   --type-heading-2-leading: 28px;
+  --type-heading-2-tracking: -0.015em;
   --type-heading-3-size: 17px;
   --type-heading-3-leading: 24px;
-  --type-body-size: 15px;
-  --type-body-leading: 22px;
-  --type-body-sm-size: 13px;
-  --type-body-sm-leading: 20px;
+  --type-heading-3-tracking: -0.01em;
+  --type-body-size: 14px;
+  --type-body-leading: 20px;
+  --type-body-tracking: -0.006em;
+  --type-nano-size: 8px;
+  --type-nano-leading: 8px;
+  --type-micro-size: 10px;
+  --type-micro-leading: 12px;
   --type-caption-size: 12px;
   --type-caption-leading: 16px;
-  --type-eyebrow-size: 12px;
-  --type-eyebrow-leading: 16px;
+  /* The former 13 px step is retired; `body-sm` is an alias of `caption` until every block has moved. */
+  --type-body-sm-size: var(--type-caption-size);
+  --type-body-sm-leading: var(--type-caption-leading);
+  --type-eyebrow-size: var(--type-caption-size);
+  --type-eyebrow-leading: var(--type-caption-leading);
 }
 
-/* Sizes of the roles of forms and lists, one tier for every screen: a field 30 px, a row 40 px, a control inside a row
- * 30 px, the head of a table 48 px, the padding of a cell 16 px, the inset of a card's secondary area 10 px. They stay
- * on the steps of the control scale (26, 30, 40 px); a component with an explicit `size` keeps it. */
+/* Sizes of the roles of forms and lists, on the 4 px grid: a field 32 px, a row 44 px, a control inside a row 32 px,
+ * the head of a table 40 px, the padding of a cell 16 × 12 px, the inset of a card's secondary area 12 px. They stay on
+ * the steps of the control scale (28, 32, 40 px); a component with an explicit `size` keeps it. */
 :root {
-  --field-height: 1.875rem;
-  --row-height: 2.5rem;
-  --row-control: 1.875rem;
-  --row-head-height: 3rem;
+  --field-height: 2rem;
+  --row-height: 2.75rem;
+  --row-control: 2rem;
+  --row-head-height: 2.5rem;
   --cell-padding-x: 1rem;
-  --cell-padding-y: 1rem;
-  --card-inset: 0.625rem;
+  --cell-padding-y: 0.75rem;
+  --card-inset: 0.75rem;
 }
 
 @theme inline {
@@ -67,6 +83,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-surface-hover: var(--surface-hover);
+  --color-surface-selected: var(--surface-selected);
   --color-surface-hover-foreground: var(--surface-hover-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
@@ -146,14 +163,15 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-xl: calc(var(--radius) + 4px);
-  /* One rounding: every control 6 px, a card or a bar 10 px; only a `Tag` is fully round. */
+  /* Five radii from the brand's `--radius` (8 px): 4 marks, 8 controls, 12 cards, 16 dialogs, and full for pills. */
+  --radius-xs: calc(var(--radius) * 0.5);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) * 1.5);
+  --radius-xl: calc(var(--radius) * 2);
+  --radius-2xl: calc(var(--radius) * 2);
   --radius-control: var(--role-radius-control);
   --radius-card: var(--role-radius-card);
-  --radius-2xl: calc(var(--radius) + 8px);
 
   /* Tap-Target-Token = 44 px (WCAG-Mindest-
    * Trefferfläche für Touch). Named-Spacing in der Tailwind-v4-`--spacing-*`-
@@ -211,6 +229,10 @@
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-leading);
+    letter-spacing: var(--type-body-tracking);
+    font-feature-settings: 'cv11';
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -299,7 +321,8 @@
   border: 1px solid var(--input);
   background: var(--field);
   color: var(--foreground);
-  font-size: var(--type-body-sm-size);
+  font-size: var(--type-body-size);
+  letter-spacing: var(--type-body-tracking);
   line-height: 1.4;
   transition:
     border-color var(--motion-duration-fast) var(--motion-ease-in-out),
@@ -359,7 +382,7 @@
 }
 @utility form-dialog-shell {
   background: var(--card);
-  border-radius: calc(var(--radius) + 6px);
+  border-radius: calc(var(--radius) * 2);
   box-shadow:
     0 24px 48px color-mix(in srgb, var(--foreground) 25%, transparent),
     0 4px 12px color-mix(in srgb, var(--foreground) 10%, transparent);
@@ -389,12 +412,17 @@
  * nicht direkt verwendet werden. Bewusst ohne `text-`-Präfix, um Kollisionen
  * mit Tailwind `text-{color}` zu vermeiden (tailwind-merge würde sonst die Rolle
  * deduplizieren). Als `@utility`, damit Varianten greifen (`max-sm:body-sm`). */
-@utility heading-1 { font-size: var(--type-heading-1-size); line-height: var(--type-heading-1-leading); font-weight: 600; }
-@utility heading-2 { font-size: var(--type-heading-2-size); line-height: var(--type-heading-2-leading); font-weight: 600; }
-@utility heading-3 { font-size: var(--type-heading-3-size); line-height: var(--type-heading-3-leading); font-weight: 600; }
-@utility body { font-size: var(--type-body-size); line-height: var(--type-body-leading); font-weight: 400; }
-@utility body-sm { font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-leading); font-weight: 400; }
-@utility caption { font-size: var(--type-caption-size); line-height: var(--type-caption-leading); font-weight: 400; }
+@utility figure { font-size: var(--type-figure-size); line-height: var(--type-figure-leading); letter-spacing: var(--type-figure-tracking); font-weight: 600; font-variant-numeric: tabular-nums; }
+@utility page-title { font-size: var(--type-page-title-size); line-height: var(--type-page-title-leading); letter-spacing: var(--type-page-title-tracking); font-weight: 600; }
+@utility heading-1 { font-size: var(--type-heading-1-size); line-height: var(--type-heading-1-leading); letter-spacing: var(--type-heading-1-tracking); font-weight: 600; }
+@utility heading-2 { font-size: var(--type-heading-2-size); line-height: var(--type-heading-2-leading); letter-spacing: var(--type-heading-2-tracking); font-weight: 600; }
+@utility heading-3 { font-size: var(--type-heading-3-size); line-height: var(--type-heading-3-leading); letter-spacing: var(--type-heading-3-tracking); font-weight: 600; }
+@utility body { font-size: var(--type-body-size); line-height: var(--type-body-leading); letter-spacing: var(--type-body-tracking); font-weight: 400; }
+@utility body-sm { font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-leading); letter-spacing: 0; font-weight: 400; }
+/* Initials in a mark (tile, avatar, marker) of 16 px (`nano`) or 20 to 24 px (`micro`); never running text. */
+@utility nano { font-size: var(--type-nano-size); line-height: var(--type-nano-leading); letter-spacing: 0; }
+@utility micro { font-size: var(--type-micro-size); line-height: var(--type-micro-leading); letter-spacing: 0; }
+@utility caption { font-size: var(--type-caption-size); line-height: var(--type-caption-leading); letter-spacing: 0; font-weight: 400; }
 /* The label of a group, such as a section of the sidebar: sentence case, muted, no letter-spacing. */
 @utility eyebrow { font-size: var(--type-eyebrow-size); line-height: var(--type-eyebrow-leading); font-weight: 500; color: var(--muted-foreground); }
 
@@ -409,7 +437,7 @@
   padding: 0.125rem 0.5rem;
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-leading);
-  font-weight: 400;
+  font-weight: 500;
   transition-property: color, background-color, border-color;
   transition-duration: var(--motion-duration-fast);
   transition-timing-function: var(--motion-ease-in-out);

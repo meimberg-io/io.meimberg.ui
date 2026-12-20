@@ -48,7 +48,8 @@ export const PROPERTY_EDIT_SLOT = 'property-edit'
 
 /** `FormField` as a property row. */
 export const PROPERTY_FIELD_FRAME = [
-  'group/property grid grid-cols-[5.75rem_minmax(0,1fr)] items-start gap-x-2 rounded-md px-2.5 transition-colors',
+  'group/property grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-x-2 rounded-md px-2 transition-colors',
+  '[&_[data-slot=field-chip-value]]:h-6 [&_[data-slot=field-chip-value]]:px-2 [&_[data-slot=field-chip]]:h-6 [&_[data-slot=field-chip]]:px-2',
   '[&>*]:col-start-2 [&>label]:col-start-1 [&>label]:row-span-3 [&>label]:mb-0 [&>label]:flex [&>label]:min-h-field [&>label]:items-center [&>label]:break-words',
   'has-[[data-slot=property-edit]]:hover:bg-surface-2 has-[[data-slot=property-edit]]:[&>label]:cursor-pointer',
   'has-[[data-slot=property-edit]:focus-visible]:ring-2 has-[[data-slot=property-edit]:focus-visible]:ring-ring',

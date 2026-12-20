@@ -3,14 +3,13 @@ import {cn} from '../lib/cn'
 import type {Tone} from '../lib/variants'
 
 export type TextElement = 'p' | 'span' | 'div' | 'label'
-export type TextVariant = 'body' | 'body-sm' | 'caption'
+export type TextVariant = 'body' | 'caption'
 export type TextTone = Tone
 export type TextWeight = 'regular' | 'medium' | 'semibold'
 export type TextAlign = 'start' | 'center' | 'end'
 
 export const TEXT_VARIANT: Record<TextVariant, string> = {
   body: 'body',
-  'body-sm': 'body-sm',
   caption: 'caption',
 }
 

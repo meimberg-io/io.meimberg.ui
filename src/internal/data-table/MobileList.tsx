@@ -89,7 +89,7 @@ function RowCard<Row extends object>({item, model, props, format}: MobileListPro
         .map(field => (
           <div key={field.id} className="flex items-start justify-between gap-3">
             <span className="caption shrink-0 text-muted-foreground">{field.label}</span>
-            <span className="body-sm min-w-0 text-right">{renderField(field)}</span>
+            <span className="body min-w-0 text-right">{renderField(field)}</span>
           </div>
         ))}
     </Card>
@@ -105,7 +105,7 @@ function AggregateLines<Row extends object>({model, aggregates, format}: {model:
         return (
           <div key={field.id} className="flex gap-1">
             <dt className="caption text-muted-foreground">{field.label}</dt>
-            <dd className={cn('body-sm font-medium tabular-nums', tone && TONE_TEXT[tone])}>{formatAggregate(field, aggregates[field.id], format)}</dd>
+            <dd className={cn('caption font-medium tabular-nums', tone && TONE_TEXT[tone])}>{formatAggregate(field, aggregates[field.id], format)}</dd>
           </div>
         )
       })}
@@ -162,7 +162,7 @@ function GroupHeading<Row extends object>({item, model, props, format}: MobileLi
         )}
       </div>
       {description && (
-        <p id={descriptionId} data-slot="group-description" className="body-sm text-muted-foreground">
+        <p id={descriptionId} data-slot="group-description" className="caption text-muted-foreground">
           {description}
         </p>
       )}
@@ -176,7 +176,7 @@ function GroupHint<Row extends object>({item, model, props, format}: MobileListP
   const field = model.groupField
   if (field === null || props.groupEmpty === undefined) return null
   return (
-    <p data-slot="group-empty" className="body-sm px-1 text-muted-foreground">
+    <p data-slot="group-empty" className="caption px-1 text-muted-foreground">
       {props.groupEmpty(groupContextOf(field, item.group, format, model.labels.noValue))}
     </p>
   )

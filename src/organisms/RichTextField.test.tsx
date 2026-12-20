@@ -153,7 +153,7 @@ describe('RichTextField', () => {
     it('damps the headings of the text to the size of the body text', () => {
       renderWithUi(<Controlled initial={HEADINGS} readOnly />)
       const prose = document.querySelector<HTMLElement>('[data-slot="rich-text-content"] .prose')!
-      expect(prose).toHaveClass('body-sm', 'prose-headings:text-[length:var(--type-body-sm-size)]', 'prose-headings:font-semibold')
+      expect(prose).toHaveClass('body', 'prose-headings:text-[length:var(--type-body-size)]', 'prose-headings:font-semibold')
       expect(prose.querySelector('h1')).toHaveTextContent('Handover')
     })
 
