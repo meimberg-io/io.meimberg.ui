@@ -115,8 +115,14 @@ export type ChipRemovableProps = ChipCommon &
 
 export type ChipProps = ChipToggleProps | ChipRemovableProps
 
-function labelClass(compactBelow: Breakpoint | undefined): string | undefined {
-  return compactBelow ? cn(SHOW_FROM[compactBelow], 'items-center gap-1') : undefined
+/** The label gives way inside the chip's greatest width: it ends in an ellipsis instead of running past the chip. */
+function labelClass(compactBelow: Breakpoint | undefined): string {
+  return compactBelow ? cn(SHOW_FROM[compactBelow], 'min-w-0 items-center gap-1 overflow-hidden') : 'min-w-0 truncate'
+}
+
+/** The whole label of a string, shown on hover over a label that may end in an ellipsis. */
+function labelTitle(children: ReactNode): string | undefined {
+  return typeof children === 'string' ? children : undefined
 }
 
 /** Accessible Name, wenn das sichtbare Label ausgeblendet werden kann. */
@@ -169,7 +175,7 @@ function ToggleChip({
         {name !== undefined && <span className="sr-only">{name}</span>}
         <span aria-hidden={name === undefined ? undefined : true} className="contents">
           <Leading icon={icon} leading={leading} />
-          {children != null && <span data-slot="label" className={labelClass(compactBelow)}>{children}</span>}
+          {children != null && <span data-slot="label" title={labelTitle(children)} className={labelClass(compactBelow)}>{children}</span>}
           {typeof count === 'number' && <Count form="flush" tone={active ? 'inherit' : 'muted'} value={count} />}
         </span>
         {name === undefined && countLabel !== undefined && <span className="sr-only">, {countLabel}</span>}
@@ -193,7 +199,7 @@ function ToggleChip({
       {...rest}
     >
       <Leading icon={icon} leading={leading} />
-      {children != null && <span data-slot="label" className={labelClass(compactBelow)}>{children}</span>}
+      {children != null && <span data-slot="label" title={labelTitle(children)} className={labelClass(compactBelow)}>{children}</span>}
       {typeof count === 'number' && (
         <>
           {/* Among quiet chips the number is bare text, in the colour of the chip. */}
@@ -228,9 +234,9 @@ function RemovableChip({
     >
       <Leading icon={icon} leading={leading} />
       {(prefix != null || children != null) && (
-        <span data-slot="label" className={cn('inline-flex items-center gap-1', labelClass(compactBelow))}>
-          {prefix != null && <span className="text-muted-foreground">{prefix}</span>}
-          {children}
+        <span data-slot="label" className={cn('inline-flex min-w-0 items-center gap-1', compactBelow && labelClass(compactBelow))}>
+          {prefix != null && <span className="shrink-0 text-muted-foreground">{prefix}</span>}
+          {children != null && <span title={labelTitle(children)} className="min-w-0 truncate">{children}</span>}
         </span>
       )}
       <button

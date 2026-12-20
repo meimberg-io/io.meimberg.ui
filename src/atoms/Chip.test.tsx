@@ -16,6 +16,22 @@ describe('Chip — toggle', () => {
     expect(chip.className).toContain('surface-control')
   })
 
+  it('ends a long label in an ellipsis inside its greatest width and names it whole on hover', () => {
+    const name = 'Bezirks-Schornsteinfegermeister Matthias Beerbaum'
+    render(<Chip count={3}>{name}</Chip>)
+    const label = screen.getByRole('button').querySelector('[data-slot="label"]')!
+    expect(label).toHaveClass('min-w-0', 'truncate')
+    expect(label).toHaveAttribute('title', name)
+  })
+
+  it('ends the long value of a removable chip in an ellipsis and keeps its prefix', () => {
+    const name = 'Bezirks-Schornsteinfegermeister Matthias Beerbaum'
+    const {container} = render(<Chip prefix="Absender ist" onRemove={() => {}}>{name}</Chip>)
+    const value = container.querySelector(`[title="${name}"]`)!
+    expect(value).toHaveClass('min-w-0', 'truncate')
+    expect(value.previousElementSibling).toHaveClass('shrink-0')
+  })
+
   it('active tints in primary by default', () => {
     render(<Chip active>Today</Chip>)
     const chip = screen.getByRole('button')
