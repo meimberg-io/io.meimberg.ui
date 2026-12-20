@@ -40,11 +40,11 @@
 
   /* Translucent lines keep their weight on every surface level. */
   --border: hsl(250 24% 12% / 0.12);
-  --input: hsl(250 24% 12% / 0.2);
-  --input-hover: hsl(250 24% 12% / 0.32);
+  --input: hsl(250 8% 56%);
+  --input-hover: hsl(250 8% 45%);
   --field: hsl(250 30% 98.6%);
-  --control-line: hsl(250 12% 76%);
-  --control-line-hover: hsl(250 10% 58%);
+  --control-line: hsl(250 8% 56%);
+  --control-line-hover: hsl(250 8% 45%);
   --control-checked: hsl(250 22% 22%);
   --control-checked-foreground: hsl(250 40% 96%);
   --field-due: hsl(36 100% 97.1%);
@@ -135,11 +135,11 @@
   --destructive-text: hsl(350 80% 74%);
 
   --border: hsl(0 0% 100% / 0.12);
-  --input: hsl(0 0% 100% / 0.18);
-  --input-hover: hsl(0 0% 100% / 0.3);
+  --input: hsl(250 6% 46%);
+  --input-hover: hsl(250 6% 56%);
   --field: hsl(250 18% 12%);
-  --control-line: hsl(250 10% 34%);
-  --control-line-hover: hsl(250 10% 48%);
+  --control-line: hsl(250 6% 46%);
+  --control-line-hover: hsl(250 6% 56%);
   --control-checked: hsl(250 25% 86%);
   --control-checked-foreground: hsl(250 22% 16%);
   --field-due: hsl(36 40% 13%);

@@ -36,7 +36,7 @@ const buttonCva = cva(
       {variant: 'solid', tone: 'success', class: 'tint-success state-solid'},
       {variant: 'solid', tone: 'destructive', class: 'tint-destructive state-solid'},
       {variant: 'solid', tone: 'ai', class: 'tint-ai border state-tinted state-tinted-hover'},
-      {variant: 'outline', tone: 'neutral', class: 'border-input hover:bg-surface-hover hover:text-surface-hover-foreground'},
+      {variant: 'outline', tone: 'neutral', class: 'border-border hover:bg-surface-hover hover:text-surface-hover-foreground'},
       {variant: 'outline', tone: 'primary', class: 'tint-primary line-tinted text-primary-text hover:state-soft'},
       {variant: 'outline', tone: 'success', class: 'tint-success line-tinted text-success-text hover:state-soft'},
       {variant: 'outline', tone: 'destructive', class: 'tint-destructive line-tinted text-destructive-text hover:state-soft'},

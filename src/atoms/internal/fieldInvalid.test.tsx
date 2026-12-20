@@ -154,10 +154,21 @@ describe('the field surface', () => {
     else expect(lightness('--field')).toBeGreaterThan(lightness('--card'))
   })
 
-  it('has the warm hairline and the barely tinted fill of the neutral light theme', () => {
-    expect(neutralLight['--input']).toBe('hsl(40 8% 85%)')
+  it('has a white fill in the neutral light theme', () => {
     expect(neutralLight['--field']).toBe('hsl(0 0% 100%)')
-    expect(parseHsl(neutralLight['--input-hover'])[0]).toBeLessThan(parseHsl(neutralLight['--input'])[0])
+  })
+})
+
+describe('the edge that identifies a field or a check box', () => {
+  it.each(themes)('holds 3:1 against the field and the card in the %s theme, stronger under the pointer', (_name, tokens) => {
+    for (const line of ['--input', '--control-line']) {
+      for (const surface of ['--field', '--card']) {
+        const value = contrast(parseHsl(resolve(tokens, line)), parseHsl(resolve(tokens, surface)))
+        expect(value, `${line} on ${surface}`).toBeGreaterThanOrEqual(3)
+      }
+    }
+    const field = parseHsl(resolve(tokens, '--field'))
+    expect(contrast(parseHsl(resolve(tokens, '--input-hover')), field)).toBeGreaterThan(contrast(parseHsl(resolve(tokens, '--input')), field))
   })
 })
 

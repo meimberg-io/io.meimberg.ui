@@ -12,3 +12,4 @@ Gestaltungsrichtlinie (`docs/gestaltung.md`) und ihr Schliff über die ganze Bib
 - **Liste und Detail:** Ohne `panelWidth` nimmt das Detail 38,2 % der Zeile (goldener Schnitt), zwischen 360 und 560 px (**Bruch**: vorher eine feste Breite).
 - **`ContextTile`:** Größen 16 · 24 · 28 · 40, Standard 24 (**Bruch**: `size={22}` entfällt).
 - **Lint:** neue Regel `meimberg/no-off-scale` mit dem Block `scaleRules` meldet Abstände, Schriftgrößen und Radien außerhalb der Skalen; nicht in `recommended`.
+- **Kanten:** Der Rand eines Feldes und eines Kontrollkästchens steht mit mindestens 3:1 gegen Feld und Karte, hell, dunkel und im Demo-Theme; der Umriss-Knopf trägt die Haarlinie `--border`. Die Aktion und die Zahl eines Eintrags der Seitenleiste in Größe `lg` stehen mittig.

@@ -42,7 +42,6 @@ export function edgeClass<Row>(view: ColumnView<Row>, scroll: {atStart: boolean;
 }
 
 const PINNED_BODY = 'z-10 bg-card group-hover:bg-surface-hover group-aria-selected:bg-surface-selected group-data-[current]:bg-surface-selected'
-const PINNED_SUMMARY = 'z-10 bg-surface-2'
 
 /**
  * The focus ring of a row across a pinned cell, whose background covers the ring of the row: the lines above and
@@ -79,14 +78,14 @@ export function emphasisClass<Row>(view: ColumnView<Row>): string | undefined {
   return view.kind === 'field' && view.field?.emphasis === true ? EMPHASIS_TINT : undefined
 }
 
-/** Classes of a body or skeleton cell; `summary` is the pinned look of group header cells. */
-export function bodyCellClass<Row>(view: ColumnView<Row>, scroll: {atStart: boolean; atEnd: boolean}, summary = false): string {
+/** Classes of a body or skeleton cell. */
+export function bodyCellClass<Row>(view: ColumnView<Row>, scroll: {atStart: boolean; atEnd: boolean}): string {
   return cn(
     'h-row border-b align-middle',
     wrapLinesOfView(view) > 1 ? WRAP_CELL_CLASS : 'truncate',
     cellPaddingClass(view),
     view.numeric && 'text-right',
-    view.pin && (summary ? PINNED_SUMMARY : PINNED_BODY),
+    view.pin && PINNED_BODY,
     edgeClass(view, scroll),
     emphasisClass(view),
   )

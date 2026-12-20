@@ -156,6 +156,9 @@ breite Ränder in den Ecken, das sichtbarste Zeichen für zusammengesetzte Gesta
   15 · 19 · 23, fast farblos (ein warmer Stich wirkt auf dunklem Grund braun). Nahe Schwarz sind 2 Punkte nicht zu
   sehen, deshalb 4; die Karte steht 6,5 über dem Grund, weil dort kein Schatten sie abhebt, und trägt eine kräftigere
   Kante.
+- **Kanten, die ein Bedienelement erkennbar machen,** stehen mit mindestens 3:1 gegen Feld und Karte (WCAG 1.4.11):
+  der Rand eines Feldes (`--input`) und eines Kontrollkästchens (`--control-line`), unter dem Zeiger kräftiger. Ein
+  Knopf ist an seiner Beschriftung erkennbar und behält die Haarlinie `--border`.
 - **Struktur vor Zustand.** Ein Zustand darf eine Struktur nicht überstimmen: Hover ist die leiseste Stufe, leiser als
   jeder Kopf. Auswahl und die geöffnete Zeile sind keine Grautöne, sondern tragen die Akzentfarbe als Hauch
   (`--surface-selected`, 7 % Blau auf Kartenweiß), denn Auswahl ist Bedeutung, und Bedeutung trägt Farbe.

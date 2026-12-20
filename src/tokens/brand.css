@@ -47,11 +47,13 @@
   --destructive-text: hsl(0 72% 37%);
 
   --border: hsl(40 8% 90%);
-  --input: hsl(40 8% 85%);
-  --input-hover: hsl(40 6% 74%);
+  /* The edge that identifies a field or a check box stands at 3:1 or more against the field and the card (WCAG 1.4.11);
+     a button is told by its label and keeps the hairline of `--border`. */
+  --input: hsl(40 6% 56%);
+  --input-hover: hsl(40 6% 45%);
   --field: hsl(0 0% 100%);
-  --control-line: hsl(42 11% 76.5%);
-  --control-line-hover: hsl(40 8% 60%);
+  --control-line: hsl(40 6% 56%);
+  --control-line-hover: hsl(40 6% 45%);
   --control-checked: hsl(31 22% 22%);
   --control-checked-foreground: hsl(39 46% 91%);
   --field-due: hsl(36 100% 97.1%);
@@ -163,11 +165,11 @@
   --destructive-text: hsl(0 63% 71%);
 
   --border: hsl(220 3% 28%);
-  --input: hsl(220 3% 29%);
-  --input-hover: hsl(220 3% 38%);
+  --input: hsl(220 3% 46%);
+  --input-hover: hsl(220 3% 56%);
   --field: hsl(220 3% 15%);
-  --control-line: hsl(220 3% 40%);
-  --control-line-hover: hsl(220 3% 52%);
+  --control-line: hsl(220 3% 46%);
+  --control-line-hover: hsl(220 3% 56%);
   --control-checked: hsl(39 30% 84%);
   --control-checked-foreground: hsl(31 22% 18%);
   --field-due: hsl(36 40% 13%);
