@@ -15,7 +15,8 @@
  *              · surface-hero · surface-hero-tinted (the head of a dialog,
  *              plain or washed with the colour of `tint-*`)
  *              · surface-overlay · scrim · surface-count (the surface of a
- *              `Count`)
+ *              `Count`) · surface-band (the head of a group that carries a
+ *              pressure)
  *   States     state-hover · state-active · state-selected · state-tinted
  *              · state-tinted-hover · state-soft · state-solid · state-target
  *              · state-grip · state-ink (the main action, near-black) · callout
@@ -66,6 +67,10 @@
   --role-count-flush: 8%;
   --role-count-line: 20%;
   --role-card-edge: 6%;
+  /* The width of the coloured edge of a `surface-band` on dark. */
+  --role-band-edge: 3px;
+  /* The thumb of a scrollbar at rest: invisible; it shows only under the pointer, so it can still be dragged. */
+  --role-scrollbar: transparent;
   --role-hero-tint: 6%;
   /* The veil of `hover-card`: a tenth of the page ground over white. */
   --role-hover-veil: color-mix(in srgb, var(--background) 10%, transparent);
@@ -84,7 +89,9 @@
 .dark {
   /* A lighter ground on dark lifts grey numbers below 4.5:1 on the grey band of a group head. */
   --role-count-fill: 8%;
-  --role-card-edge: 7%;
+  --role-card-edge: 14%;
+  /* Lines on a dark ground need more of the border colour to stay visible. */
+  --role-subtle-line: 85%;
   /* The ground is darker than a card here, so the veil lightens instead. */
   --role-hover-veil: color-mix(in srgb, var(--foreground) 3%, transparent);
   --role-scrim: color-mix(in srgb, hsl(0 0% 0%) 75%, transparent);
@@ -100,11 +107,11 @@
 @utility tint-ai { --role-c: var(--ai); --role-text: var(--ai-text); --role-on: var(--ai-foreground); }
 @utility tint-destructive { --role-c: var(--destructive); --role-text: var(--destructive-text); --role-on: var(--destructive-foreground); }
 @utility tint-neutral { --role-c: var(--foreground); --role-text: var(--foreground); --role-on: var(--background); }
-@utility tint-pressure-1 { --role-c: var(--pressure-1); --role-text: var(--pressure-1-text); --role-on: var(--background); }
-@utility tint-pressure-2 { --role-c: var(--pressure-2); --role-text: var(--pressure-2-text); --role-on: var(--background); }
-@utility tint-pressure-3 { --role-c: var(--pressure-3); --role-text: var(--pressure-3-text); --role-on: var(--background); }
-@utility tint-pressure-4 { --role-c: var(--pressure-4); --role-text: var(--pressure-4-text); --role-on: var(--background); }
-@utility tint-pressure-5 { --role-c: var(--pressure-5); --role-text: var(--pressure-5-text); --role-on: var(--background); }
+@utility tint-pressure-1 { --role-c: var(--pressure-1); --role-text: var(--pressure-1-text); --role-on: var(--background); --role-soft: var(--pressure-1-soft); }
+@utility tint-pressure-2 { --role-c: var(--pressure-2); --role-text: var(--pressure-2-text); --role-on: var(--background); --role-soft: var(--pressure-2-soft); }
+@utility tint-pressure-3 { --role-c: var(--pressure-3); --role-text: var(--pressure-3-text); --role-on: var(--background); --role-soft: var(--pressure-3-soft); }
+@utility tint-pressure-4 { --role-c: var(--pressure-4); --role-text: var(--pressure-4-text); --role-on: var(--background); --role-soft: var(--pressure-4-soft); }
+@utility tint-pressure-5 { --role-c: var(--pressure-5); --role-text: var(--pressure-5-text); --role-on: var(--background); --role-soft: var(--pressure-5-soft); }
 @utility tint-context-teal { --role-c: var(--context-teal); --role-text: color-mix(in oklab, var(--context-teal) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
 @utility tint-context-sky { --role-c: var(--context-sky); --role-text: color-mix(in oklab, var(--context-sky) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
 @utility tint-context-indigo { --role-c: var(--context-indigo); --role-text: color-mix(in oklab, var(--context-indigo) 70%, var(--foreground)); --role-on: hsl(0 0% 100%); }
@@ -249,6 +256,20 @@
 @utility callout {
   border: 1px solid color-mix(in srgb, var(--role-c) var(--role-callout-border), transparent);
   background-color: color-mix(in srgb, var(--role-c) var(--role-callout-fill), var(--card));
+}
+
+/*
+ * The head of a group that carries a pressure (a group of late rows). Takes a `tint-pressure-*`. In light it is washed
+ * with the soft colour; on a dark ground a thin wash of orange or yellow reads brown, so there it is the sunken step
+ * of the surface ladder with an edge in the colour at its start, and the colour stays in the text.
+ */
+@utility surface-band {
+  background-color: var(--role-soft, color-mix(in srgb, var(--role-c) var(--role-tinted-fill), transparent));
+  color: var(--role-text);
+  :where(.dark) & {
+    background-color: var(--surface-2);
+    background-image: linear-gradient(to right, var(--role-c) var(--role-band-edge), transparent var(--role-band-edge));
+  }
 }
 
 /* ---- Lines and faint text ------------------------------------------------- */

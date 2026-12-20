@@ -144,7 +144,7 @@ describe('CollectionList by the roles of its fields', () => {
     const labels = headers.map(header => header.querySelector('[data-slot="group-label"]')?.textContent)
     expect(labels).toEqual(['Overdue', 'Today', 'Next week', 'No date'])
     expect(headers.map(header => header.getAttribute('data-pressure'))).toEqual(['1', '2', null, null])
-    expect(headers[0]).toHaveClass('bg-pressure-1-soft', 'text-pressure-1-text')
+    expect(headers[0]).toHaveClass('tint-pressure-1', 'surface-band')
     expect(headers[2]).toHaveClass('bg-surface-2')
     expect(headers.map(header => header.querySelector('[data-slot="group-mark"]') !== null)).toEqual([true, true, true, false])
   })

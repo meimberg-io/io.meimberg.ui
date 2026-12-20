@@ -48,6 +48,15 @@ export const PRESSURE_SOFT: Record<Pressure, string> = {
   5: 'bg-pressure-5-soft',
 }
 
+/** A level of the scale as the band of a group head: soft in light, neutral with an edge in the colour on dark. */
+export const PRESSURE_BAND: Record<Pressure, string> = {
+  1: 'tint-pressure-1 surface-band',
+  2: 'tint-pressure-2 surface-band',
+  3: 'tint-pressure-3 surface-band',
+  4: 'tint-pressure-4 surface-band',
+  5: 'tint-pressure-5 surface-band',
+}
+
 export const CONTEXT_TINT_FILL: Record<ContextTint, string> = {
   teal: 'bg-context-teal',
   sky: 'bg-context-sky',

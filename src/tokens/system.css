@@ -220,10 +220,10 @@
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--surface-0);
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--surface-3);
+    background: var(--role-scrollbar);
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {

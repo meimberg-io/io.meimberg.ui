@@ -139,7 +139,7 @@
   --card: var(--surface-1);
   --card-foreground: hsl(220 13% 91%);
 
-  --popover: hsl(30 5% 11%);
+  --popover: hsl(220 3% 14%);
   --popover-foreground: hsl(220 13% 91%);
 
   --primary: hsl(217 91% 63%);
@@ -150,7 +150,7 @@
   --secondary-foreground: hsl(220 13% 91%);
 
   --muted: var(--surface-2);
-  --muted-foreground: hsl(220 9% 59%);
+  --muted-foreground: hsl(220 9% 66%);
 
   --surface-hover: var(--surface-2);
   --surface-hover-foreground: hsl(220 13% 91%);
@@ -159,12 +159,12 @@
   --destructive-foreground: hsl(0 0% 100%);
   --destructive-text: hsl(0 63% 71%);
 
-  --border: hsl(30 5% 19%);
-  --input: hsl(30 5% 19%);
-  --input-hover: hsl(30 5% 27%);
-  --field: hsl(30 5% 11%);
-  --control-line: hsl(30 5% 32%);
-  --control-line-hover: hsl(30 5% 46%);
+  --border: hsl(220 3% 28%);
+  --input: hsl(220 3% 29%);
+  --input-hover: hsl(220 3% 38%);
+  --field: hsl(220 3% 14%);
+  --control-line: hsl(220 3% 40%);
+  --control-line-hover: hsl(220 3% 52%);
   --control-checked: hsl(39 30% 84%);
   --control-checked-foreground: hsl(31 22% 18%);
   --field-due: hsl(36 40% 13%);
@@ -202,18 +202,18 @@
   --elev-modal: 0 16px 48px hsl(0 0% 0% / 0.60),
                 0 4px 12px hsl(0 0% 0% / 0.40);
 
-  --surface-0: hsl(30 6% 5%);
-  --surface-1: hsl(30 5% 9%);
-  --surface-2: hsl(30 5% 13%);
-  --surface-3: hsl(30 5% 17%);
+  --surface-0: hsl(220 3% 6%);
+  --surface-1: hsl(220 3% 12%);
+  --surface-2: hsl(220 3% 19%);
+  --surface-3: hsl(220 3% 24%);
 
-  --sidebar-background: hsl(30 6% 7%);
+  --sidebar-background: hsl(220 3% 9%);
   --sidebar-foreground: hsl(220 9% 70%);
   --sidebar-primary: hsl(217 91% 63%);
   --sidebar-primary-foreground: hsl(222 47% 11%);
   --sidebar-accent: var(--surface-2);
   --sidebar-accent-foreground: hsl(220 13% 91%);
-  --sidebar-border: hsl(30 5% 15%);
+  --sidebar-border: hsl(220 3% 20%);
   --sidebar-ring: hsl(217 91% 63%);
 
   --pressure-1: hsl(7 50% 60%);

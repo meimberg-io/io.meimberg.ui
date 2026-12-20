@@ -259,7 +259,7 @@ describe('Aufgabenliste', () => {
     expect(pressureOf('Überfällig')).toBe('1')
     expect(pressureOf('Heute')).toBe('2')
     expect(pressureOf('Diese Woche')).toBeNull()
-    expect(headers[0]).toHaveClass('bg-pressure-1-soft', 'text-pressure-1-text')
+    expect(headers[0]).toHaveClass('tint-pressure-1', 'surface-band')
   })
 
   it('stands the quick filters in four groups by proximity, named for assistive technology and without a caption', () => {

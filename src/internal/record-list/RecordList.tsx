@@ -62,7 +62,7 @@ import {GroupMarkView} from '../collection/group-mark'
 import {TILE_HOVER} from '../tile-link'
 import {toggleOnGroupHeadClick} from '../group-head-toggle'
 import {MetaItems, shownMetaItems} from '../../organisms/MetaRow'
-import {PRESSURE_SOFT, PRESSURE_TEXT} from '../../lib/visual-language'
+import {PRESSURE_BAND} from '../../lib/visual-language'
 import type {RowListLabels} from './labels'
 import type {EntryRoleParts, EntryRoles} from './role-parts'
 import {RowFormScope} from './RowFormScope'
@@ -731,7 +731,7 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
         // The head of a group card has more room than a row, as the head of a section card does.
         layout === 'rows' ? 'border-b border-t-transparent bg-clip-padding px-cell-x py-2' : 'min-h-row rounded-md border-b px-1 py-1',
         // A loud group stands on the soft band of its pressure; a quiet one on the surface of the list.
-        group?.pressure !== undefined ? cn(PRESSURE_SOFT[group.pressure], PRESSURE_TEXT[group.pressure]) : layout === 'rows' && 'bg-surface-2',
+        group?.pressure !== undefined ? PRESSURE_BAND[group.pressure] : layout === 'rows' && 'bg-surface-2',
         ITEM_FOCUS,
       )}
       onFocus={() => onActivate(item.key)}
