@@ -58,13 +58,13 @@ function Panel({children, className}: {children: ReactNode; className?: string})
 
 function Block({id, title, lead, rule, children}: {id: string; title: string; lead: string; rule: string; children: ReactNode}) {
   return (
-    <section aria-labelledby={id} className="grid gap-5 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)] lg:gap-10">
-      <div className="flex flex-col gap-2.5">
+    <section aria-labelledby={id} className="grid gap-4 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)] lg:gap-8">
+      <div className="flex flex-col gap-2">
         <h2 id={id} className="heading-2">
           {title}
         </h2>
-        <p className="body-sm text-muted-foreground">{lead}</p>
-        <p className="border-l-2 border-primary pl-2.5 body-sm">{rule}</p>
+        <p className="caption text-muted-foreground">{lead}</p>
+        <p className="border-l-2 border-primary pl-3 caption">{rule}</p>
       </div>
       {children}
     </section>
@@ -80,7 +80,7 @@ function Glyph({icon: Icon}: {icon: IconComponent}) {
 }
 
 function Scale({children}: {children: ReactNode}) {
-  return <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">{children}</div>
+  return <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">{children}</div>
 }
 
 function Entry({children}: {children: ReactNode}) {
@@ -135,9 +135,9 @@ function ShapeGrammar() {
     >
       <Panel className="grid divide-y divide-border sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x">
         {cells.map(cell => (
-          <div key={cell.title} className="flex flex-col gap-3 p-5">
+          <div key={cell.title} className="flex flex-col gap-3 p-6">
             <div className="flex h-11 items-center gap-2">{cell.demo}</div>
-            <b className="body-sm font-semibold">{cell.title}</b>
+            <b className="caption font-semibold">{cell.title}</b>
             <p className="caption text-muted-foreground">{cell.text}</p>
           </div>
         ))}
@@ -155,7 +155,7 @@ function PressureScale() {
       rule="Rot und Amber bedeuten immer Handlungsdruck, nie etwas anderes. Deshalb teilen Priorität und Fälligkeit dieselbe Skala, und Kontexte bekommen nie Rot oder Amber."
     >
       <Panel className="overflow-x-auto">
-        <table className="w-full border-collapse body-sm">
+        <table className="w-full border-collapse caption">
           <thead>
             <tr className="caption font-semibold text-muted-foreground">
               <th className="border-b border-border px-4 py-3 text-left">Stufe</th>
@@ -310,7 +310,7 @@ function Channels() {
       rule="Ein Feld sagt, was es bedeutet (role: priority, due, context, done); die Bibliothek leitet das Aussehen überall daraus ab."
     >
       <Panel className="overflow-x-auto">
-        <table className="w-full min-w-[640px] border-collapse body-sm">
+        <table className="w-full min-w-[640px] border-collapse caption">
           <thead>
             <tr className="caption font-semibold text-muted-foreground">
               <th className="border-b border-border px-4 py-3 text-left">Dimension</th>
@@ -321,12 +321,12 @@ function Channels() {
           <tbody>
             {rows.map(row => (
               <tr key={row.dimension} className="border-b border-border align-top last:border-b-0">
-                <td className="w-36 px-4 py-3.5 font-semibold">{row.dimension}</td>
-                <td className="px-4 py-3.5">
+                <td className="w-36 px-4 py-4 font-semibold">{row.dimension}</td>
+                <td className="px-4 py-4">
                   <Scale>{row.scale}</Scale>
                   <p className="mt-1.5 caption text-muted-foreground">{row.note}</p>
                 </td>
-                <td className="w-52 px-4 py-3.5 caption text-muted-foreground">{row.never}</td>
+                <td className="w-52 px-4 py-4 caption text-muted-foreground">{row.never}</td>
               </tr>
             ))}
           </tbody>
@@ -345,11 +345,11 @@ function ContextPalette() {
       rule="Ein Baustein entscheidet nie selbst, wie ein Kontext aussieht. Er fragt die Kachel nach der Größe, die seine Rolle verlangt."
     >
       <Panel className="grid divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
-        <div className="flex flex-col gap-3 p-5">
+        <div className="flex flex-col gap-3 p-6">
           <span className="caption font-semibold text-muted-foreground">Acht Farben zur Wahl, alle ohne Rot und Amber</span>
-          <ul className="grid grid-cols-2 gap-2.5">
+          <ul className="grid grid-cols-2 gap-2">
             {CONTEXT_TINTS.map(tint => (
-              <li key={tint} className="flex items-center gap-2.5 body-sm">
+              <li key={tint} className="flex items-center gap-2 caption">
                 <ContextTile tint={tint} label={TINT_NAME[tint]} decorative />
                 <span className="flex flex-col">
                   {TINT_NAME[tint]}
@@ -359,13 +359,13 @@ function ContextPalette() {
             ))}
           </ul>
         </div>
-        <div className="flex flex-col gap-3 p-5">
+        <div className="flex flex-col gap-3 p-6">
           <span className="caption font-semibold text-muted-foreground">Größen</span>
-          <div className="flex items-end gap-3.5">
+          <div className="flex items-end gap-3">
             {(
               [
                 [16, 'im Text'],
-                [22, 'Zeile, Menü'],
+                [24, 'Zeile, Menü'],
                 [28, 'Karte, Kopf'],
                 [40, 'Seite'],
               ] as const
@@ -377,9 +377,9 @@ function ContextPalette() {
             ))}
           </div>
           <span className="caption font-semibold text-muted-foreground">Filter und Auswahl</span>
-          <span className="inline-flex h-7 items-stretch self-start overflow-hidden rounded-md border border-border bg-card body-sm">
+          <span className="inline-flex h-7 items-stretch self-start overflow-hidden rounded-md border border-border bg-card caption">
             <ContextTile tint="teal" label="Agentur" initials="AG" size={28} flush decorative />
-            <span className="inline-flex items-center px-2.5">Agentur</span>
+            <span className="inline-flex items-center px-3">Agentur</span>
           </span>
           <span className="caption text-muted-foreground">Die Kachel füllt den Anfang des Knopfs bündig aus, im Menü steht sie in 22.</span>
         </div>

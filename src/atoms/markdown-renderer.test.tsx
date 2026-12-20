@@ -82,11 +82,11 @@ describe('MarkdownRenderer', () => {
     const {container, rerender} = render(<MarkdownRenderer value='# Title' />)
     const root = container.firstElementChild!
     expect(root).toHaveAttribute('data-typography', 'document')
-    expect(root.className).not.toContain('body-sm')
+    expect(root.className).not.toContain('prose-headings:text-[length:var(--type-body-size)]')
     rerender(<MarkdownRenderer value='# Title' typography='damped' />)
     expect(root).toHaveAttribute('data-typography', 'damped')
-    expect(root.className).toContain('body-sm')
-    expect(root.className).toContain('prose-headings:text-[length:var(--type-body-sm-size)]')
+    expect(root.className).toContain('body')
+    expect(root.className).toContain('prose-headings:text-[length:var(--type-body-size)]')
   })
 })
 
@@ -147,7 +147,7 @@ describe('MarkdownRenderer with HTML', () => {
 
   it('takes the damped typography like Markdown', () => {
     const {container} = render(<MarkdownRenderer format='html' typography='damped' value='<h1>Big</h1>' />)
-    expect(container.firstElementChild!.className).toContain('body-sm')
+    expect(container.firstElementChild!.className).toContain('prose-headings:text-[length:var(--type-body-size)]')
     expect(screen.getByRole('heading', {level: 1, name: 'Big'})).toBeInTheDocument()
   })
 })

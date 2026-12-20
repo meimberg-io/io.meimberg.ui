@@ -112,7 +112,7 @@ export function collectionEmptyState(
   const nothingThere = collection.unfilteredTotal === undefined ? !narrowed(collection) : collection.unfilteredTotal === 0
   if (nothingThere) return emptyAll ?? empty
   if (empty !== undefined) return empty
-  return createElement(EmptyState, {className: 'py-10', icon: SearchX, titleAs: 'p', title: labels.noMatchesTitle, description: labels.noMatchesDescription})
+  return createElement(EmptyState, {className: 'py-12', icon: SearchX, titleAs: 'p', title: labels.noMatchesTitle, description: labels.noMatchesDescription})
 }
 
 export interface CollectionRecordsOptions<Row> {

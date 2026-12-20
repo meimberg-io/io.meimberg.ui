@@ -39,9 +39,9 @@ function Rows({rows}: {rows: {name: string; value?: string; purpose: string}[]})
     <div className="flex flex-col gap-2">
       {rows.map(row => (
         <div key={row.name} className="grid grid-cols-[260px_240px_1fr] items-baseline gap-4">
-          <code className="body-sm font-semibold text-primary-text">{row.name}</code>
+          <code className="caption font-semibold text-primary-text">{row.name}</code>
           <span className="caption font-mono text-muted-foreground">{row.value ?? ''}</span>
-          <span className="body-sm">{row.purpose}</span>
+          <span className="caption">{row.purpose}</span>
         </div>
       ))}
     </div>

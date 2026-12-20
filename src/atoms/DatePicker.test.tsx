@@ -184,7 +184,7 @@ describe('DatePicker', () => {
     rerender(<DatePicker value={null} onChange={() => {}} size="lg" />)
     expect(screen.getByRole('button')).toHaveClass('h-10', 'w-full')
     rerender(<DatePicker value={null} onChange={() => {}} size="md" />)
-    expect(screen.getByRole('button')).toHaveClass('h-7.5', 'w-auto')
+    expect(screen.getByRole('button')).toHaveClass('h-8', 'w-auto')
   })
 
   it('passes data-* and aria-* attributes through to the trigger', () => {
@@ -220,22 +220,22 @@ describe('DatePicker', () => {
     expect(screen.getByRole('button', {name: 'Due date'})).toHaveAttribute('aria-labelledby', 'due-name')
   })
 
-  it('reads in the text step of the other field triggers at every height (field-shell: body-sm)', () => {
+  it('reads in the text step of the other field triggers at every height (field-shell: body)', () => {
     const {rerender} = render(<DatePicker value={null} onChange={() => {}} aria-label="Due" />)
     const trigger = () => screen.getByRole('button', {name: /^Due/})
-    expect(trigger()).toHaveClass('body-sm')
-    expect(trigger()).not.toHaveClass('body')
+    expect(trigger()).toHaveClass('body')
+    expect(trigger()).not.toHaveClass('caption')
     rerender(<DatePicker value={null} onChange={() => {}} aria-label="Due" size="lg" />)
-    expect(trigger()).toHaveClass('body-sm', 'h-10')
-    expect(trigger()).not.toHaveClass('body')
+    expect(trigger()).toHaveClass('body', 'h-10')
+    expect(trigger()).not.toHaveClass('caption')
     rerender(<DatePicker value={null} onChange={() => {}} aria-label="Due" size="md" />)
-    expect(trigger()).toHaveClass('body-sm', 'h-7.5')
+    expect(trigger()).toHaveClass('body', 'h-8')
   })
 
   it('takes the form of a chip at `sm`: 26 px, the type of the chips, a chevron while it has nothing to clear', () => {
     const {rerender} = render(<DatePicker value="2026-05-12" onChange={() => {}} aria-label="Due" size="sm" />)
     const trigger = screen.getByRole('button', {name: /^Due/})
-    expect(trigger).toHaveClass('h-6.5', 'rounded-control', 'caption')
+    expect(trigger).toHaveClass('h-7', 'rounded-control', 'caption')
     expect(trigger.querySelectorAll('svg')).toHaveLength(2)
     rerender(<DatePicker value="2026-05-12" onChange={() => {}} aria-label="Due" size="sm" allowClear />)
     expect(screen.getByRole('button', {name: /^Due/}).querySelectorAll('svg')).toHaveLength(1)

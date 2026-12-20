@@ -218,7 +218,7 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
         >
           {columnSearch && (
             <TextField
-              className="h-7.5 body-sm"
+              className="h-8"
               aria-label={l.searchColumns}
               placeholder={l.searchColumns}
               value={columnQuery}
@@ -226,13 +226,13 @@ export function DisplayPanel<Row>({viewTypes, options, labels, className}: Displ
             />
           )}
           <div role="group" aria-label={l.columns} className="-mx-1 flex max-h-56 flex-col overflow-y-auto">
-            {listedColumns.length === 0 && <p className="px-1 py-1.5 body-sm text-muted-foreground">{l.noColumnMatches}</p>}
+            {listedColumns.length === 0 && <p className="px-1 py-1.5 caption text-muted-foreground">{l.noColumnMatches}</p>}
             {listedColumns.map(id => {
               const field = fields.find(candidate => candidate.id === id)
               if (field === undefined) return null
               const shown = visibleIds.includes(id)
               return (
-                <label key={id} className="flex cursor-pointer items-center gap-2.5 rounded-sm px-1 py-1.5 body-sm text-foreground state-hover">
+                <label key={id} className="flex cursor-pointer items-center gap-2 rounded-sm px-1 py-1.5 body text-foreground state-hover">
                   <Checkbox checked={shown} disabled={shown && visibleIds.length === 1} onCheckedChange={() => toggleColumn(id)} />
                   <span className="min-w-0 flex-1 truncate">{field.label}</span>
                 </label>

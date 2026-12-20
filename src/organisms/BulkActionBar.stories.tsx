@@ -47,7 +47,7 @@ function Bar({width, ...options}: StoryCollectionOptions & {width?: number}) {
 export const NoSelection: Story = {
   render: () => (
     <div className="flex flex-col gap-3">
-      <p className="body-sm text-muted-foreground">Without a selection the bar does not appear.</p>
+      <p className="caption text-muted-foreground">Without a selection the bar does not appear.</p>
       <Bar />
     </div>
   ),

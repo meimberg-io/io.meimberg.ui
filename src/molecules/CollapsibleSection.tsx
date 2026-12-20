@@ -75,7 +75,7 @@ export function CollapsibleSection({
       className={cn('min-w-0', framed && 'surface-card', className)}
       {...rest}
     >
-      <div className={cn('flex items-start justify-between gap-x-4', framed && 'px-4 py-3 md:px-5')}>
+      <div className={cn('flex items-start justify-between gap-x-4', framed && 'px-4 py-3 md:px-6')}>
         <div className="min-w-0 flex-1">
           <Heading level={3} as={HEADING_ELEMENT[headingLevel]}>
             <button
@@ -94,7 +94,7 @@ export function CollapsibleSection({
             </button>
           </Heading>
           {description != null && (
-            <p id={descriptionId} className="body-sm mt-0.5 pl-5.5 text-muted-foreground">
+            <p id={descriptionId} className="caption mt-0.5 pl-6 text-muted-foreground">
               {description}
             </p>
           )}
@@ -105,7 +105,7 @@ export function CollapsibleSection({
           </div>
         )}
       </div>
-      <div id={contentId} data-slot="collapsible-content" hidden={!open} className={cn(framed ? 'border-t px-4 py-4 md:px-5' : 'pt-3')}>
+      <div id={contentId} data-slot="collapsible-content" hidden={!open} className={cn(framed ? 'border-t px-4 py-4 md:px-6' : 'pt-3')}>
         {children}
       </div>
     </section>

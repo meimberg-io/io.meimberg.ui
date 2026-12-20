@@ -89,7 +89,7 @@ export const HeaderPlacement: Story = {
   name: 'Header placement',
   decorators: [
     Story => (
-      <div className="flex w-[420px] justify-end rounded-md border border-border bg-surface-1 px-4 py-2.5">
+      <div className="flex w-[420px] justify-end rounded-md border border-border bg-surface-1 px-4 py-3">
         <Story />
       </div>
     ),

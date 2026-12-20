@@ -47,7 +47,7 @@ const SURFACE = 'min-w-0 rounded-[var(--radius)] border-[1.5px] border-border'
 
 /** The text of a `richText` value as it reads, in the damped typography, or the empty label. */
 function RichTextView({value, format, empty, className}: {value: string; format: MarkdownFormat; empty: string; className?: string}) {
-  if (value.trim() === '') return <p className={cn('body-sm text-muted-foreground', className)}>{empty}</p>
+  if (value.trim() === '') return <p className={cn('caption text-muted-foreground', className)}>{empty}</p>
   return <MarkdownRenderer value={value} format={format} typography="damped" className={className} />
 }
 

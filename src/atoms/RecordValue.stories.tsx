@@ -57,7 +57,7 @@ function NewTaskDialog() {
           name="area"
           display={({field, value}) => (
             <>
-              <span className="body-sm">{field.type === 'select' ? field.options.find(option => option.value === value)?.label : null}</span>
+              <span className="caption">{field.type === 'select' ? field.options.find(option => option.value === value)?.label : null}</span>
               <Folder aria-hidden className="size-4" />
             </>
           )}
@@ -78,7 +78,7 @@ function Summary() {
   const form = useRecordForm<Task, TaskValues>({fields, record: {id: 'T-1', title: 'Prepare the offer', area: 'sales', effort: 90}, save: SAVE})
   return (
     <Form form={form} className="flex max-w-md flex-col gap-4">
-      <p className="body-sm text-muted-foreground">
+      <p className="caption text-muted-foreground">
         <RecordValue name="area" /> · <RecordValue name="effort" placeholder="no estimate" />
       </p>
       <RecordFields fields={['area', 'effort']} columns={2} />

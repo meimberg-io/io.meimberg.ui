@@ -102,7 +102,7 @@ function StickyForm() {
     <Form form={form}>
       <div className="flex flex-col gap-4 p-6">
         {Array.from({length: 6}, (_, index) => (
-          <p key={index} className="body-sm text-muted-foreground">
+          <p key={index} className="caption text-muted-foreground">
             Section {index + 1} of a long record. The bar stays at the bottom of the scrolling area.
           </p>
         ))}

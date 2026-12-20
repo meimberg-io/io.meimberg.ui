@@ -497,8 +497,8 @@ function nineSections(workLogSection: RecordSection): RecordSection[] {
     partsSection,
     {id: 'booking', title: 'Book time', action: bookTime},
     workLogSection,
-    {id: 'documents', title: 'Documents', content: <p className="body-sm text-muted-foreground">No documents attached yet.</p>},
-    {id: 'notes', title: 'Internal notes', content: <p className="body-sm text-muted-foreground">Only the service team sees this section.</p>},
+    {id: 'documents', title: 'Documents', content: <p className="caption text-muted-foreground">No documents attached yet.</p>},
+    {id: 'notes', title: 'Internal notes', content: <p className="caption text-muted-foreground">Only the service team sees this section.</p>},
   ]
 }
 

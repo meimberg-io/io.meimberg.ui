@@ -99,13 +99,13 @@ describe('SegmentedControl', () => {
     expect(group.querySelector('[data-slot="thumb"]')).toBeTruthy()
   })
 
-  it('maps sizes lg (default) → h-10, md → h-7.5 and sm → h-6.5', () => {
+  it('maps sizes lg (default) → h-10, md → h-8 and sm → h-7', () => {
     const {rerender} = render(<SegmentedControl value="a" options={OPTIONS} onChange={() => {}} />)
     expect(screen.getByRole('radiogroup').className).toContain('h-10')
     rerender(<SegmentedControl value="a" options={OPTIONS} onChange={() => {}} size="md" />)
-    expect(screen.getByRole('radiogroup').className).toContain('h-7.5')
+    expect(screen.getByRole('radiogroup').className).toContain('h-8')
     rerender(<SegmentedControl value="a" options={OPTIONS} onChange={() => {}} size="sm" />)
-    expect(screen.getByRole('radiogroup').className).toContain('h-6.5')
+    expect(screen.getByRole('radiogroup').className).toContain('h-7')
   })
 
   it('icon-only options use ariaLabel as name and title', () => {
@@ -142,7 +142,7 @@ describe('SegmentedControl', () => {
 
   it('gives the 26 px group the height and the look of the views above a list', () => {
     render(<SegmentedControl size="sm" value="a" options={OPTIONS} onChange={() => {}} />)
-    expect(screen.getByRole('radiogroup')).toHaveClass('h-6.5', 'bg-surface-2', 'p-0.5')
+    expect(screen.getByRole('radiogroup')).toHaveClass('h-7', 'bg-surface-2', 'p-0.5')
     expect(screen.getByRole('radiogroup').querySelector('[data-slot="thumb"]')).toHaveClass('bg-card')
   })
 

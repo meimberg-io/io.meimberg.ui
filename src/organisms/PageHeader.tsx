@@ -33,7 +33,7 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   titleField?: string;
   /**
    * The line under the title, a string or JSX with inline counts and highlights (`text-destructive-text
-   * font-medium`); it stands in `body-sm` and muted.
+   * font-medium`); it stands in `caption` and muted.
    */
   description?: ReactNode;
   /** Glyph or avatar before the title block. Passive: no controls. */
@@ -116,7 +116,7 @@ export function PageHeader({
         </div>
       )}
       <div className={cn('min-w-0', hasEyebrow && 'flex-1')}>
-        <h1 className="heading-1 text-foreground tracking-tight">
+        <h1 className="page-title text-foreground">
           {titleField !== undefined && form !== null ? (
             <RecordTitle form={form} name={titleField} fallback={title} errorId={titleError === undefined ? undefined : titleErrorId} labels={titleLabels} />
           ) : (
@@ -124,12 +124,12 @@ export function PageHeader({
           )}
         </h1>
         {titleError !== undefined && (
-          <p id={titleErrorId} data-slot="title-error" className="body-sm text-destructive-text mt-1.5">
+          <p id={titleErrorId} data-slot="title-error" className="caption text-destructive-text mt-1.5">
             {titleError}
           </p>
         )}
         {description && (
-          <p className="body-sm text-muted-foreground mt-1.5">{description}</p>
+          <p className="caption text-muted-foreground mt-1.5">{description}</p>
         )}
         {metaItems.length > 0 && (
           <div data-slot="meta" className="caption mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-muted-foreground">
@@ -169,7 +169,7 @@ export function PageHeader({
         <div
           data-slot="visual"
           aria-hidden
-          className={cn('hidden shrink-0 self-stretch sm:flex', bleed && '-my-4 -mr-4 border-l border-border md:-my-5 md:-mr-4.5')}
+          className={cn('hidden shrink-0 self-stretch sm:flex', bleed && '-my-4 -mr-4 border-l border-border md:-my-6 md:-mr-4')}
         >
           {visual}
         </div>
@@ -178,7 +178,7 @@ export function PageHeader({
   );
   if (hasStrip) {
     return (
-      <Card data-framed="" className={cn('mb-6 flex flex-col gap-4 p-4 md:px-4.5 md:py-5', className)} {...rest}>
+      <Card data-framed="" className={cn('mb-6 flex flex-col gap-4 p-4 md:px-4 md:py-6', className)} {...rest}>
         <div className={LAYOUT}>{content}</div>
         <div data-slot="header-strip" className="border-t border-border pt-4">
           {strip}
@@ -187,7 +187,7 @@ export function PageHeader({
     );
   }
   return framed ? (
-    <Card data-framed="" className={cn(LAYOUT, 'mb-6 p-4 md:px-4.5 md:py-5', bleed && 'overflow-hidden', className)} {...rest}>
+    <Card data-framed="" className={cn(LAYOUT, 'mb-6 p-4 md:px-4 md:py-6', bleed && 'overflow-hidden', className)} {...rest}>
       {content}
     </Card>
   ) : (

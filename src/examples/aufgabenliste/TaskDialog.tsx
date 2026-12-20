@@ -72,7 +72,7 @@ export function TaskDialog({task, onSave, handlers, onClose}: TaskDialogProps) {
             display={({value}) => (
               <>
                 {/* The glyph names the area for assistive technology. */}
-                <span aria-hidden className="body-sm">
+                <span aria-hidden className="caption">
                   {contextOf(value as ContextId).label}
                 </span>
                 <ContextGlyph context={value as ContextId} />

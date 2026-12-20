@@ -72,7 +72,7 @@ export function HeaderCell<Row extends object>({view, model, scroll}: HeaderCell
   const description = view.kind === 'field' ? field?.description : undefined
   const explained = field !== undefined && view.kind === 'field' && (description !== undefined || (field.shortLabel !== undefined && field.shortLabel !== field.label))
 
-  if (view.kind === 'filler') return <th aria-hidden className="sticky top-0 z-20 h-row-head border-b bg-card" />
+  if (view.kind === 'filler') return <th aria-hidden className="sticky top-0 z-20 h-row-head border-b surface-sunken" />
 
   let content
   if (view.kind === 'select') {
@@ -104,7 +104,7 @@ export function HeaderCell<Row extends object>({view, model, scroll}: HeaderCell
           >
             {sorted === 'desc' ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" />}
             {sorted !== false && model.sort.length > 1 && (
-              <span className={cn('absolute -top-1.5 text-[0.5625rem] leading-none tabular-nums', view.numeric ? '-left-1.5' : '-right-1.5')}>{view.sortIndex + 1}</span>
+              <span className={cn('absolute -top-1.5 nano tabular-nums', view.numeric ? '-left-1.5' : '-right-1.5')}>{view.sortIndex + 1}</span>
             )}
           </span>
         </span>
@@ -145,7 +145,7 @@ export function HeaderCell<Row extends object>({view, model, scroll}: HeaderCell
       data-column={view.id}
       data-emphasis={(view.kind === 'field' && view.field?.emphasis) || undefined}
       className={cn(
-        'group sticky top-0 h-row-head border-b bg-card align-middle font-medium text-muted-foreground',
+        'group sticky top-0 h-row-head border-b surface-sunken align-middle caption font-medium text-muted-foreground',
         view.numeric ? 'text-right' : 'text-left',
         cellPaddingClass(view),
         view.kind === 'select' && 'cursor-pointer',

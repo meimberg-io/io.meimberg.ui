@@ -68,7 +68,7 @@ export function RecordTagsArea<Row>({fields, tags}: {fields: readonly FieldDefin
         {standing.map(({field: id, ...placement}) => {
           const field = fields.find(candidate => candidate.id === id)
           return (
-            <div key={id} data-slot="record-tags-field" data-field={id} className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            <div key={id} data-slot="record-tags-field" data-field={id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
               <span aria-hidden className="caption shrink-0 text-muted-foreground">
                 {field?.label}
               </span>

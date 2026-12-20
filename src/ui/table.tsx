@@ -54,7 +54,7 @@ const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<
     <th
       ref={ref}
       className={cn(
-        "h-row-head px-cell-x text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0",
+        "h-row-head px-cell-x text-left align-middle caption font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0",
         className,
       )}
       {...props}

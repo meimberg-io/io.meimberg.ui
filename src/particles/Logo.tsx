@@ -11,7 +11,7 @@ export const LOGO_MARK: Record<LogoSize, string> = {
 }
 
 export const LOGO_WORDMARK: Record<LogoSize, string> = {
-  sm: 'body-sm font-semibold',
+  sm: 'caption font-semibold',
   md: 'body font-semibold',
   lg: 'heading-3',
 }

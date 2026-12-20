@@ -53,7 +53,7 @@ const FRAMED_BODY = cn(
   'min-w-0 flex-1 border-t',
   '[&_[data-slot=row-list]]:rounded-none [&_[data-slot=row-list]]:border-0 [&_[data-slot=row-list]]:bg-transparent [&_[data-slot=row-list]]:shadow-none',
   '[&_[data-slot=data-table]]:rounded-none [&_[data-slot=data-table]]:border-0 [&_[data-slot=data-table]]:shadow-none',
-  '[&_[data-slot=tiles]]:p-4 md:[&_[data-slot=tiles]]:p-5 [&_[data-slot=entry]]:shadow-none',
+  '[&_[data-slot=tiles]]:p-4 md:[&_[data-slot=tiles]]:p-6 [&_[data-slot=entry]]:shadow-none',
 )
 
 export interface CollectionSectionProps<Row> {
@@ -140,7 +140,7 @@ export function CollectionSection<Row>({
 
   const header = (
     // The actions stay at the top right however narrow the section is; title and description break beside them.
-    <header className={cn('flex items-start justify-between gap-x-4', framed && 'surface-card-head px-4 py-3 md:px-4.5')}>
+    <header className={cn('flex items-start justify-between gap-x-4', framed && 'surface-card-head px-4 py-3 md:px-4')}>
       <div data-slot="heading" className="min-w-0 flex-1 break-words">
         {framed ? (
           // A card titles itself as every section card of a record does.
@@ -152,7 +152,7 @@ export function CollectionSection<Row>({
             {title}
           </Heading>
         )}
-        {description != null && <p className={cn('body-sm text-muted-foreground', framed ? 'mt-0.5' : 'mt-1')}>{description}</p>}
+        {description != null && <p className={cn('caption text-muted-foreground', framed ? 'mt-0.5' : 'mt-1')}>{description}</p>}
       </div>
       {shown.length > 0 && (
         <div data-slot="actions" className="flex shrink-0 items-center gap-2">
@@ -166,7 +166,7 @@ export function CollectionSection<Row>({
   )
   const toolbarProps = typeof toolbar === 'object' ? toolbar : {}
   const toolbarZone = toolbar !== false && (
-    <div data-slot="toolbar-zone" className={cn('flex flex-col gap-2', framed && 'px-4 pb-3 md:px-5 [&_[data-slot=toolbar]]:shadow-none')}>
+    <div data-slot="toolbar-zone" className={cn('flex flex-col gap-2', framed && 'px-4 pb-3 md:px-6 [&_[data-slot=toolbar]]:shadow-none')}>
       <Toolbar
         linkComponent={linkComponent}
         viewTypes={viewTypes}
@@ -187,8 +187,8 @@ export function CollectionSection<Row>({
               <div data-slot="section-body" data-view-type={activeKey} className={FRAMED_BODY}>
                 {body}
               </div>
-              {bulkBar && <div className="px-4 has-[[data-slot=bulk-action-bar]]:pb-3 md:px-5">{bulkBar}</div>}
-              {showFooter && <ListFooter className="border-t px-4 py-2.5 md:px-5" />}
+              {bulkBar && <div className="px-4 has-[[data-slot=bulk-action-bar]]:pb-3 md:px-6">{bulkBar}</div>}
+              {showFooter && <ListFooter className="border-t px-4 py-3 md:px-6" />}
             </Card>
           </section>
         ) : (

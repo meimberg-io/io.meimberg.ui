@@ -68,7 +68,7 @@ export const MetaAndActions: Story = {
         {id: 'settings', label: 'Settings', href: '#settings'},
       ]}
     >
-      <p className="body-sm text-muted-foreground">Four lists of three tools.</p>
+      <p className="caption text-muted-foreground">Four lists of three tools.</p>
     </Dashlet>
   ),
 }

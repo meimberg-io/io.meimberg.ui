@@ -21,7 +21,7 @@ const Frame = ({children}: {children: ReactNode}) => (
 
 // Neutral placeholder below the header that makes the `mb-3` spacing visible.
 const PlaceholderBody = () => (
-  <p className="body-sm text-muted-foreground">Body content follows below …</p>
+  <p className="caption text-muted-foreground">Body content follows below …</p>
 )
 
 export const TitleOnly: Story = {

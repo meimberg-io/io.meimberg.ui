@@ -119,11 +119,11 @@ describe('RecordPage in the visual language', () => {
   })
 
   describe('surfaces', () => {
-    it('stands every section, the property column and the history in a card with a title of 15 px', () => {
+    it('stands every section, the property column and the history in a card with a title of 17 px', () => {
       render(<Harness save={explicit()} />)
       for (const name of ['Details', 'Properties', 'History']) {
         const heading = screen.getByRole('heading', {level: 2, name})
-        expect(heading).toHaveClass('body', 'font-semibold')
+        expect(heading).toHaveClass('heading-3')
         expect(heading.closest('.surface-card')).toHaveClass('surface-card')
       }
     })

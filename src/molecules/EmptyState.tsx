@@ -68,7 +68,7 @@ export function EmptyState({
       >
         {Icon && <Icon className="size-8 text-muted-foreground mb-3" />}
         <Title className="heading-3 text-foreground mb-1">{title}</Title>
-        <p className="body-sm text-muted-foreground max-w-sm">{description}</p>
+        <p className="caption text-muted-foreground max-w-sm">{description}</p>
         {resolvedAction && <div className="mt-3">{resolvedAction}</div>}
       </div>
     );

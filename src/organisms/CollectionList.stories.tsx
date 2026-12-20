@@ -181,7 +181,7 @@ function MovableList() {
           onRowGroupChange={onRowGroupChange}
         />
       </StoryCollection>
-      <ul aria-label="Saved moves" className="body-sm text-muted-foreground">
+      <ul aria-label="Saved moves" className="caption text-muted-foreground">
         {log.map(entry => (
           <li key={entry}>{entry}</li>
         ))}
@@ -203,9 +203,9 @@ export const NothingThere: Story = {
     <List
       collection={{rows: []}}
       emptyAll={
-        <div className="py-10 text-center">
+        <div className="py-12 text-center">
           <p className="font-medium">No requests yet</p>
-          <p className="body-sm text-muted-foreground">Requests arrive by mail to the service desk.</p>
+          <p className="caption text-muted-foreground">Requests arrive by mail to the service desk.</p>
         </div>
       }
     />

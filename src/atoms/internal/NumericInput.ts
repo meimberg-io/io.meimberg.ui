@@ -23,7 +23,7 @@ export const NumericInput = forwardRef<HTMLInputElement, NumericInputProps>(func
     type: 'text',
     className: cn('tabular-nums', className),
     style: trailing ? {paddingRight: `calc(${trailing.length}ch + 1.75rem)`, ...style} : style,
-    trailing: trailing ? createElement('span', {className: 'body-sm text-muted-foreground'}, trailing) : undefined,
+    trailing: trailing ? createElement('span', {className: 'caption text-muted-foreground'}, trailing) : undefined,
     ...rest,
   })
 })

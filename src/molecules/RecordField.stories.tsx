@@ -618,7 +618,7 @@ export const StoredValueOfLoadedOptions: Story = {
         return (
           <>
             <RecordFields fields={['line', 'cell']} />
-            <p className="body-sm text-muted-foreground" data-testid="cell-products">
+            <p className="caption text-muted-foreground" data-testid="cell-products">
               {cells.status === 'ready' ? `Builds: ${chosen?.products.join(', ') ?? '–'}` : 'Loading the cells…'}
             </p>
           </>

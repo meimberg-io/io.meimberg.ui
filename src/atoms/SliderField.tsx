@@ -131,7 +131,7 @@ export function SliderField({
         }}
       />
       {/* The thumb announces the value; the text is for the eye. */}
-      <span aria-hidden data-slot="slider-value" className={cn('body-sm min-w-12 shrink-0 text-right tabular-nums', empty && 'text-muted-foreground')}>
+      <span aria-hidden data-slot="slider-value" className={cn('caption min-w-12 shrink-0 text-right tabular-nums', empty && 'text-muted-foreground')}>
         {empty ? EMPTY_VALUE : formatValue(position)}
       </span>
     </div>

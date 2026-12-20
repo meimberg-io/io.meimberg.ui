@@ -91,7 +91,7 @@ function Bar<Row>({actions, linkComponent, className, collection, countText, lab
       )}
     >
       {/* The live region above announces the count; here it is read as part of the bar. */}
-      <span data-slot="count" className="shrink-0 body-sm font-medium tabular-nums text-foreground">
+      <span data-slot="count" className="shrink-0 body font-medium tabular-nums text-foreground">
         {countText}
       </span>
       <div ref={containerRef} data-slot="actions" className="flex min-w-0 flex-1 items-center gap-2">

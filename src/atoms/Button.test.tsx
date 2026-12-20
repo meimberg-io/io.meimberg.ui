@@ -9,7 +9,7 @@ describe('Button', () => {
   it('renders a button with md size and solid primary by default', () => {
     render(<Button>Save</Button>)
     const button = screen.getByRole('button', {name: 'Save'})
-    expect(button.className).toContain('h-7.5')
+    expect(button.className).toContain('h-8')
     expect(button.className).toContain('state-ink')
     expect(button.className).not.toContain('tint-primary')
   })
@@ -30,7 +30,7 @@ describe('Button', () => {
   })
 
   it('maps sizes to the control scale', () => {
-    const heights = [['sm', 'h-6.5'], ['md', 'h-7.5'], ['lg', 'h-10']] as const
+    const heights = [['sm', 'h-7'], ['md', 'h-8'], ['lg', 'h-10']] as const
     for (const [size, cls] of heights) {
       const {unmount} = render(<Button size={size}>Go</Button>)
       expect(screen.getByRole('button').className).toContain(cls)

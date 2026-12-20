@@ -43,7 +43,7 @@ export const Tones: Story = {
   render: () => (
     <div className="flex flex-col gap-3">
       {TONES.map(([tone, share]) => (
-        <div key={tone ?? 'none'} className="body-sm flex flex-col gap-1">
+        <div key={tone ?? 'none'} className="caption flex flex-col gap-1">
           <span className="caption text-muted-foreground">{tone ?? 'no tone'}</span>
           <PercentBar share={share} tone={tone}>
             {Math.round(share * 100)} %

@@ -9,7 +9,7 @@ describe('Count', () => {
     const count = screen.getByText('12')
     expect(count).toHaveAttribute('data-slot', 'count')
     expect(count).toHaveAttribute('data-form', 'free')
-    expect(count).toHaveClass('surface-count', 'tabular-nums', 'text-muted-foreground', 'h-[18px]', 'min-w-5', 'rounded-[4px]')
+    expect(count).toHaveClass('surface-count', 'tabular-nums', 'text-muted-foreground', 'h-5', 'min-w-5', 'rounded-sm')
   })
 
   it('takes the colour of its element with tone inherit', () => {

@@ -11,12 +11,12 @@ const meta: Meta<typeof ContextTile> = {
       description: {
         component:
           'The mark of a context: a square in its tint with its initials, or its logo (`imageUrl`) in the same square. One form in four sizes: 16 in running text, chip and ' +
-          'property, 22 in a row, a menu and a group head, 28 in a card and a page head, 40 for a page. `flush` fills the height ' +
+          'property, 24 in a row, a menu and a group head, 28 in a card and a page head, 40 for a page. `flush` fills the height ' +
           'of the control it leads. `decorative` beside the context\'s name.',
       },
     },
   },
-  args: {tint: 'teal', label: 'Agentur', initials: 'AG', size: 22},
+  args: {tint: 'teal', label: 'Agentur', initials: 'AG', size: 24},
 }
 
 export default meta
@@ -28,7 +28,7 @@ export const Default: Story = {}
 export const Sizes: Story = {
   render: () => (
     <div className="flex items-end gap-4">
-      {([16, 22, 28, 40] as const).map(size => (
+      {([16, 24, 28, 40] as const).map(size => (
         <figure key={size} className="m-0 flex flex-col items-center gap-1.5 caption text-muted-foreground">
           <ContextTile tint="teal" label="Agentur" initials="AG" size={size} />
           {size}
@@ -43,8 +43,8 @@ export const Tints: Story = {
   render: () => (
     <div className="flex flex-wrap gap-3">
       {CONTEXT_TINTS.map(tint => (
-        <span key={tint} className="inline-flex items-center gap-2 body-sm">
-          <ContextTile tint={tint} label={tint} size={22} decorative />
+        <span key={tint} className="inline-flex items-center gap-2 caption">
+          <ContextTile tint={tint} label={tint} size={24} decorative />
           {tint}
         </span>
       ))}
@@ -62,7 +62,7 @@ const LOGO =
 export const WithLogo: Story = {
   render: () => (
     <div className="flex items-end gap-4">
-      {([16, 22, 28, 40] as const).map(size => (
+      {([16, 24, 28, 40] as const).map(size => (
         <ContextTile key={size} tint="teal" label="Agentur" imageUrl={LOGO} size={size} />
       ))}
     </div>
@@ -72,9 +72,9 @@ export const WithLogo: Story = {
 /** At the start of a trigger the tile fills its height, square at the edge the trigger rounds. */
 export const Flush: Story = {
   render: () => (
-    <button type="button" className="inline-flex h-7 items-stretch overflow-hidden rounded-md border border-border bg-card body-sm text-foreground">
+    <button type="button" className="inline-flex h-7 items-stretch overflow-hidden rounded-md border border-border bg-card caption text-foreground">
       <ContextTile tint="teal" label="Agentur" initials="AG" size={28} flush decorative />
-      <span className="inline-flex items-center gap-1.5 px-2.5">
+      <span className="inline-flex items-center gap-1.5 px-3">
         Agentur
         <ChevronDown aria-hidden className="size-3 text-muted-foreground" />
       </span>
@@ -85,7 +85,7 @@ export const Flush: Story = {
 /** In running text the tile stands at 16 before the name. */
 export const InText: Story = {
   render: () => (
-    <p className="body-sm">
+    <p className="caption">
       Aus{' '}
       <span className="inline-flex items-center gap-1 align-[-3px]">
         <ContextTile tint="indigo" label="Beratung" size={16} decorative />

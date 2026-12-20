@@ -235,7 +235,7 @@ function selectOptionsOf<Row>(options: readonly FieldOption[], field: FieldDefin
   return options.map(option => ({
     value: option.value,
     label: option.label,
-    leading: optionLeading(option, field, 22),
+    leading: optionLeading(option, field, 24),
     description: option.description,
   }))
 }
@@ -250,7 +250,7 @@ function optionItemOf(option: FieldOption): OptionItem {
 }
 
 function OptionContent<Row>({option, field, sub = true}: {option: FieldOption; field?: FieldDefinition<Row>; sub?: boolean}) {
-  const leading = optionLeading(option, field, sub ? 22 : 16)
+  const leading = optionLeading(option, field, sub ? 24 : 16)
   return (
     <span className="flex min-w-0 items-center gap-2">
       {leading}
@@ -743,7 +743,7 @@ function FieldControl<Row>(props: ControlProps<Row>) {
       return multiSelectInputOf(field) === 'tags' ? (
         <TagInput
           {...a11y}
-          className={size === undefined ? undefined : 'min-h-7.5'}
+          className={size === undefined ? undefined : 'min-h-8'}
           value={asStrings(value)}
           options={withMissing(fieldOptionsFor(field, context), props.created)}
           onCreate={onCreate}
@@ -893,7 +893,7 @@ function SecretInput<Row>({value, change, size, disabled, invalid, placeholder, 
         type={shown ? 'text' : 'password'}
         autoComplete="new-password"
         spellCheck={false}
-        className={cn(inputHeight(size), 'pr-10')}
+        className={cn(inputHeight(size), 'pr-12')}
         value={typeof value === 'string' ? value : ''}
         placeholder={placeholder}
         disabled={disabled}
@@ -948,7 +948,7 @@ function ColorInput<Row>({field, value, change, commit, size, disabled, invalid,
         data-slot="color-swatch"
         title={l.pickColor}
         className={cn(
-          'relative inline-flex size-7.5 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border focus-within:ring-2 focus-within:ring-ring',
+          'relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border focus-within:ring-2 focus-within:ring-ring',
           disabled && 'cursor-not-allowed opacity-50',
         )}
         style={{backgroundColor: swatch ?? 'transparent'}}
@@ -1027,9 +1027,9 @@ function WithTrailing<Row>({field, trailing, children}: {field: FieldDefinition<
     )
   }
   return (
-    <div className="relative w-full [&_input]:pr-9">
+    <div className="relative w-full [&_input]:pr-8">
       {children}
-      <span data-slot="field-trailing" className="absolute inset-y-0 right-2.5 inline-flex items-center">
+      <span data-slot="field-trailing" className="absolute inset-y-0 right-3 inline-flex items-center">
         {trailing}
       </span>
     </div>
@@ -1379,11 +1379,11 @@ function OptionMenuChip<Row>(
               // The label names the item, the description describes it.
               aria-label={option.label}
               aria-describedby={option.description === undefined ? undefined : `${baseId}-${index}`}
-              className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 body-sm outline-none focus:bg-surface-hover focus:text-surface-hover-foreground"
+              className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 body outline-none focus:bg-surface-hover focus:text-surface-hover-foreground"
             >
               {leads && (
                 <span aria-hidden className="inline-flex min-w-3.5 shrink-0 justify-center">
-                  {optionLeading(option, field, 22)}
+                  {optionLeading(option, field, 24)}
                 </span>
               )}
               <span className="flex min-w-0 flex-1 flex-col">
@@ -1403,7 +1403,7 @@ function OptionMenuChip<Row>(
         {clear && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem disabled={selectedValue === null} className="gap-2 body-sm text-muted-foreground" onSelect={() => onChoose(emptyFieldValue(field))}>
+            <DropdownMenuItem disabled={selectedValue === null} className="gap-2 caption text-muted-foreground" onSelect={() => onChoose(emptyFieldValue(field))}>
               <CloseIcon aria-hidden className="size-3.5" />
               {l.clear}
             </DropdownMenuItem>
@@ -1423,7 +1423,7 @@ function MultiValueChips<Row>(props: ControlProps<Row> & ChipTexts) {
   const values = asStrings(value)
   const options = withMissing(fieldOptionsFor(field, context), props.created)
   return (
-    <span data-slot="field-chip-values" className="inline-flex max-w-full flex-wrap items-center gap-1.5">
+    <span data-slot="field-chip-values" className="inline-flex max-w-full flex-wrap items-center gap-2">
       {values.map(entry => {
         const option = options.find(candidate => candidate.value === entry)
         const label = option?.label ?? entry
@@ -1621,7 +1621,7 @@ function OptionChecklist({label, options, value, onChange}: {label: string; opti
             onChange={checked => onChange(checked ? [...value, option.value] : value.filter(entry => entry !== option.value))}
             aria-label={option.label}
           />
-          <span className="body-sm min-w-0">
+          <span className="body min-w-0">
             <OptionContent option={option} sub={false} />
           </span>
         </label>
@@ -1691,7 +1691,7 @@ export function FieldValueChips<Row>({field, value, display, placeholder, title,
   }
   if (field.type === 'multiSelect') {
     return (
-      <span {...common} data-slot="field-chip-values" className="inline-flex max-w-full flex-wrap items-center gap-1.5">
+      <span {...common} data-slot="field-chip-values" className="inline-flex max-w-full flex-wrap items-center gap-2">
         {asStrings(value).map(entry => {
           const option = field.options.find(candidate => candidate.value === entry)
           if (multiSelectInputOf(field) === 'tags') return <Tag key={entry} label={option?.label ?? entry} tint={option?.tint} />
@@ -1794,7 +1794,7 @@ const EDGE_BUTTON = cn(
   'pointer-coarse:min-h-tap [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
 )
 const EDGE_ICON_WIDTH = 'w-7 pointer-coarse:min-w-tap'
-const EDGE_TEXT_WIDTH = 'px-2 body-sm font-medium whitespace-nowrap'
+const EDGE_TEXT_WIDTH = 'px-2 body font-medium whitespace-nowrap'
 
 /** Container queries on the nearest `@container`: below 16rem the buttons beside the field collapse into one menu. */
 const FIELD_ACTIONS_WIDE = '@max-[16rem]:hidden'

@@ -112,22 +112,22 @@ const SEARCH_DEBOUNCE = 250
 const SEARCH_MIN_WIDTH = 160
 const FRAME_CLASS = 'surface-filter-bar transition-colors'
 /** A group beside the filters is as high as their row and centres its controls in it. */
-const FIRST_ROW_CLASS = 'flex h-6.5 shrink-0 items-center pointer-coarse:h-tap'
+const FIRST_ROW_CLASS = 'flex h-7 shrink-0 items-center pointer-coarse:h-tap'
 /** The row of the toolbar: always one row. */
 const ROW_CLASS = 'flex items-center'
 /** The row of the narrow form: its controls 10 px from every edge. */
-const NARROW_ROW = 'gap-x-3 p-2.5'
+const NARROW_ROW = 'gap-x-3 p-3'
 /**
  * The row of the wide form: 48 px, cells at the card's full height. A control of 26 px stands 10 px from the left edge,
  * and centred between the top and the bottom; the cells of the end (search, the changes to the view, actions) stand between
  * hairlines that run from edge to edge and keep the same 10 px around their controls.
  */
-const WIDE_ROW = 'min-h-12 gap-x-3 pl-2.5'
-const WIDE_ROW_END = 'pr-2.5'
+const WIDE_ROW = 'min-h-12 gap-x-3 pl-3'
+const WIDE_ROW_END = 'pr-3'
 /** A cell of the end of the wide row: the card's full height, a hairline before it, 10 px beside its controls. */
-const END_CELL = 'flex shrink-0 items-center border-l border-border px-2.5'
+const END_CELL = 'flex shrink-0 items-center border-l border-border px-3'
 /** Between the controls of a group of quick filters. */
-const GROUP_GAP = 'gap-[5px]'
+const GROUP_GAP = 'gap-1'
 
 export interface ToolbarProps {
   /** Secondary actions of the list; the first `maxActions` are buttons, the rest sits in a menu. */
@@ -389,7 +389,7 @@ function MatchCount({labels}: {labels: ToolbarLabels}) {
       ? fillLabel(labels.matchCountOf, {count: count(total), total: count(allRows.length)})
       : fillLabel(total === 1 ? labels.matchCountOne : labels.matchCount, {count: count(total)})
   return (
-    <span role="status" data-slot="match-count" className="shrink-0 whitespace-nowrap body-sm text-muted-foreground tabular-nums">
+    <span role="status" data-slot="match-count" className="shrink-0 whitespace-nowrap caption text-muted-foreground tabular-nums">
       {text}
     </span>
   )
@@ -542,7 +542,7 @@ function WideToolbar({
                           aria-hidden
                           data-slot="quick-filter-separator"
                           // In the middle of the gap before the unit, outside the flow.
-                          className="absolute top-1/2 -left-2 h-5.5 w-px -translate-x-1/2 -translate-y-1/2 bg-border"
+                          className="absolute top-1/2 -left-2 h-6 w-px -translate-x-1/2 -translate-y-1/2 bg-border"
                         />
                       )}
                       <QuickFilterUnitView unit={unit} presentation={presentation} />
@@ -777,7 +777,7 @@ function NarrowToolbar({
               {display && <SheetDescription>{l.sheetDescription}</SheetDescription>}
             </SheetHeader>
             <section className="flex flex-col gap-2">
-              <h2 className="body-sm font-medium text-foreground">{l.filterSection}</h2>
+              <h2 className="caption font-medium text-foreground">{l.filterSection}</h2>
               {(chipFields.length > 0 || toggleFields.length > 0) && (
                 <div data-slot="pinned-chips" className="flex flex-col gap-3 pb-1">
                   {chipFields.map(field => (
@@ -796,7 +796,7 @@ function NarrowToolbar({
             </section>
             {display && (
               <section className="flex flex-col gap-2">
-                <h2 className="body-sm font-medium text-foreground">{l.displaySection}</h2>
+                <h2 className="caption font-medium text-foreground">{l.displaySection}</h2>
                 <DisplayPanel viewTypes={viewTypes} options={displayOptions} />
               </section>
             )}

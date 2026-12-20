@@ -63,7 +63,7 @@ export function GroupingControl<Row>({className}: {className?: string}) {
               title={option.ariaLabel}
               tabIndex={on ? 0 : -1}
               data-value={option.value}
-              className={cn(SEGMENT_CLASS, 'px-2.5')}
+              className={cn(SEGMENT_CLASS, 'px-3')}
               onClick={() => choose(option.value)}
               onKeyDown={event => move(event, index)}
             >
@@ -77,7 +77,7 @@ export function GroupingControl<Row>({className}: {className?: string}) {
 }
 
 const SEGMENT_CLASS = cn(
-  'inline-flex h-6.5 shrink-0 cursor-pointer items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+  'inline-flex h-7 shrink-0 cursor-pointer items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
   SEGMENT_MD,
   'aria-checked:font-semibold aria-checked:text-foreground aria-checked:edge-chosen',
 )

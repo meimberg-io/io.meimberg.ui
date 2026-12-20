@@ -239,10 +239,10 @@ describe('ViewTabs', () => {
     it('is a row of tabs at 30 px without a track: the active tab semibold with a line in the primary colour at its foot, the number as plain text', () => {
       const {container} = renderZone(<ViewTabs />, {viewCounts: true})
       const track = container.querySelector<HTMLElement>('[role="tablist"] [data-slot="view-group"]')!
-      expect(track).toHaveClass('h-7.5', 'p-0.5')
+      expect(track).toHaveClass('h-8', 'p-0.5')
       expect(container.querySelector('[data-slot="view-tabs"]')).not.toHaveClass('border-b')
       const active = container.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')!
-      expect(active).toHaveClass('aria-selected:edge-chosen', 'aria-selected:font-semibold', 'body-sm')
+      expect(active).toHaveClass('aria-selected:edge-chosen', 'aria-selected:font-semibold', 'body')
       expect(active.querySelector('[data-slot="count"]')).toHaveAttribute('data-form', 'plain')
       expect(active.querySelector('svg.lucide-chevron-down')).toBeNull()
     })
@@ -295,7 +295,7 @@ describe('ViewTabs', () => {
         const onOverflow = vi.fn()
         renderZone(<ViewTabs onOverflow={onOverflow} />, {initialView: 'billable'})
         expect(onOverflow).toHaveBeenLastCalledWith(2)
-        expect(screen.getByRole('button', {name: 'More'})).toHaveClass('h-7.5', 'body-sm')
+        expect(screen.getByRole('button', {name: 'More'})).toHaveClass('h-8', 'body')
       } finally {
         restore()
       }

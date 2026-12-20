@@ -126,7 +126,7 @@ describe('Checkbox', () => {
   it('is square without a tint by default', () => {
     renderWithUi(<Checkbox checked={false} onChange={() => {}} aria-label="Done" />)
     const box = screen.getByRole('checkbox')
-    expect(box).toHaveClass('rounded-[4.5px]', 'border-[1.5px]', 'border-control-line', 'data-[state=checked]:bg-control-checked')
+    expect(box).toHaveClass('rounded-sm', 'border-[1.5px]', 'border-control-line', 'data-[state=checked]:bg-control-checked')
     expect(box).not.toHaveClass('rounded-full')
   })
 

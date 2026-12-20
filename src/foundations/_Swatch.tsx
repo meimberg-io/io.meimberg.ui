@@ -11,7 +11,7 @@ function subscribeToTheme(onChange: () => void): () => void {
 }
 
 /** Current value of a CSS custom property on the document root. */
-function useTokenValue(token: string): string {
+export function useTokenValue(token: string): string {
   return useSyncExternalStore(
     subscribeToTheme,
     () => getComputedStyle(document.documentElement).getPropertyValue(token).trim(),

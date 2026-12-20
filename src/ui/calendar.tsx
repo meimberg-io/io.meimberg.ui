@@ -63,7 +63,7 @@ function Calendar({ className, classNames, showOutsideDays = true, dayWords = de
         ),
         month_grid: "w-full border-collapse space-x-1",
         weekdays: "flex",
-        weekday: "text-muted-foreground rounded-md w-8 font-normal text-[0.8rem]",
+        weekday: "text-muted-foreground rounded-md w-8 font-normal caption",
         week: "flex w-full mt-2",
         day: cn(
           "relative p-0 text-center body focus-within:relative focus-within:z-20",

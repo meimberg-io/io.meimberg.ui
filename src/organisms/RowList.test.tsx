@@ -594,8 +594,8 @@ describe('RowList current entry', () => {
       expect(content.querySelector('[data-slot="row-description"]')).toHaveTextContent('About c')
       const meta = content.querySelector('[data-slot="row-meta"]')!
       expect(slots(meta)).toEqual(['meta-item', 'meta-item'])
-      expect(meta.children[0]).toHaveClass('h-6.5', '@md/entry:w-24', '@md/entry:justify-end')
-      expect(meta.children[1]).toHaveClass('h-6.5')
+      expect(meta.children[0]).toHaveClass('h-7', '@md/entry:w-24', '@md/entry:justify-end')
+      expect(meta.children[1]).toHaveClass('h-7')
       expect(within(row).getByRole('link', {hidden: true})).toHaveAccessibleName('Renew licence')
     })
 

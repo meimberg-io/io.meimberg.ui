@@ -92,7 +92,7 @@ function SectionView({section, linkComponent}: {section: FormPageSection; linkCo
           <h2 id={headingId} className={cn(SECTION_CARD_TITLE, hasActions && SECTION_CARD_TITLE_LINE)}>
             {section.title}
           </h2>
-          {section.description !== undefined && <p className="body-sm mt-0.5 text-muted-foreground">{section.description}</p>}
+          {section.description !== undefined && <p className="caption mt-0.5 text-muted-foreground">{section.description}</p>}
         </div>
         {hasActions && section.actions !== undefined && (
           <div data-slot="actions" className="flex shrink-0 items-center gap-2">

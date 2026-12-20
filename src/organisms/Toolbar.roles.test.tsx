@@ -94,7 +94,7 @@ describe('Toolbar by the roles of its fields', () => {
     const groups = [...document.querySelectorAll<HTMLElement>('[data-slot="quick-filter-group"]')]
     expect(groups.map(group => group.getAttribute('aria-label'))).toEqual(['When', 'Important'])
     expect(groups.map(group => group.querySelector('[data-slot="quick-filter-caption"]'))).toEqual([null, null])
-    expect(groups[0]).toHaveClass('gap-[5px]')
+    expect(groups[0]).toHaveClass('gap-1')
     expect(screen.queryByText('When')).toBeNull()
     // Context, When, Important and the toggle of no group: a hairline before each group and after the last one.
     const items = [...document.querySelectorAll<HTMLElement>('[data-overflow-item]')]
@@ -151,7 +151,7 @@ describe('Toolbar by the roles of its fields', () => {
     const chosen = filters().getByRole('button', {name: 'Context: Home'})
     expect(chosen.querySelector('[data-slot="context-tile"]')).toHaveAttribute('data-tint', 'plum')
     // Among the quiet chips of the row the tile stands before the name, not flush with the pill's edge.
-    expect(chosen.querySelector('[data-slot="context-tile"]')).toHaveClass('size-5.5', 'rounded-full')
+    expect(chosen.querySelector('[data-slot="context-tile"]')).toHaveClass('size-6', 'rounded-full')
     expect(chosen).toHaveClass('border-transparent', 'bg-transparent')
     expect(toolbar).toHaveClass('surface-card')
     expect(toolbar).not.toHaveClass('edge-tinted')

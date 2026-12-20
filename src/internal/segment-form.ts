@@ -6,19 +6,19 @@
 // Every class is a full literal, so Tailwind finds it in the source.
 
 /** The track: 26 px high including the 2 px inset. */
-export const SEGMENT_TRACK_SM = 'h-6.5 rounded-full bg-surface-2 p-0.5'
+export const SEGMENT_TRACK_SM = 'h-7 rounded-full bg-surface-2 p-0.5'
 
 /** A segment inside the track: 22 px high, caption type, 500 weight. */
-export const SEGMENT_SM = 'gap-1 rounded-full px-2.5 caption font-medium'
+export const SEGMENT_SM = 'gap-1 rounded-full px-3 caption font-medium'
 
 /** The sliding thumb of the chosen segment. */
 export const SEGMENT_THUMB = 'bg-card shadow-[var(--elev-card)]'
 
 /** The row of the views and the grouping above a list: 30 px high, no track. */
-export const SEGMENT_TRACK_MD = 'h-7.5 p-0.5'
+export const SEGMENT_TRACK_MD = 'h-8 p-0.5'
 
 /** A tab in that row: 26 px high, 13 px type, 500 weight. */
-export const SEGMENT_MD = 'gap-1.5 px-3 body-sm font-medium'
+export const SEGMENT_MD = 'gap-1.5 px-3 body font-medium'
 
 /** The chosen tab of that row: semibold, a line in the primary colour at its foot. */
 export const SEGMENT_MD_ON = 'aria-selected:font-semibold aria-selected:text-foreground aria-selected:edge-chosen'

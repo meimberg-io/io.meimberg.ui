@@ -68,7 +68,7 @@ export const BrokenImageFallback: Story = {
 export const BesideAName: Story = {
   name: 'Beside a name',
   render: () => (
-    <span className="inline-flex items-center gap-2 body-sm">
+    <span className="inline-flex items-center gap-2 caption">
       <Avatar size="xs" initials="AE" colorSeed="ada" decorative />
       Ada Example
     </span>

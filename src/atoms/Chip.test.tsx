@@ -39,9 +39,9 @@ describe('Chip — toggle', () => {
 
   it('maps sizes to 26/30 px', () => {
     const {rerender} = render(<Chip>x</Chip>)
-    expect(screen.getByRole('button').className).toContain('h-6.5')
+    expect(screen.getByRole('button').className).toContain('h-7')
     rerender(<Chip size="md">x</Chip>)
-    expect(screen.getByRole('button').className).toContain('h-7.5')
+    expect(screen.getByRole('button').className).toContain('h-8')
   })
 
   it('renders icon and count', () => {

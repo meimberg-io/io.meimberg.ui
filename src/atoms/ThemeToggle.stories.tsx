@@ -15,7 +15,7 @@ export const Default: Story = {}
 export const InTopbarRow: Story = {
   render: () => (
     <div className="flex items-center justify-between border border-border rounded-md px-4 py-2 max-w-md">
-      <span className="body-sm text-muted-foreground">Topbar mock</span>
+      <span className="caption text-muted-foreground">Topbar mock</span>
       <ThemeToggle className="w-32" />
     </div>
   ),

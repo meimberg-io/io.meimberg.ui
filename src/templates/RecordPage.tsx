@@ -155,7 +155,7 @@ type NavigationTarget = keyof typeof SHORTCUTS
 const OWN_KEYS = '[role="grid"], [role="treegrid"]'
 
 const TAB_CLASS =
-  'relative -mb-px inline-flex h-7.5 shrink-0 cursor-pointer items-center border-b-2 border-transparent px-3 body-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-selected:border-primary aria-selected:text-foreground'
+  'relative -mb-px inline-flex h-8 shrink-0 cursor-pointer items-center border-b-2 border-transparent px-3 caption font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-selected:border-primary aria-selected:text-foreground'
 
 type PageState = 'error' | 'not-found' | 'loading' | null
 
@@ -619,7 +619,7 @@ function RecordBody({sections, areas, tabs, activeTab, errorTabs, onSelectTab, p
   const isBelow = (id: string) => areas === undefined && byId.get(id)?.placement === 'below'
   const below = areas === undefined && sections.some(section => section.placement === 'below')
   const grid = (ids: readonly string[]) => (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {ids.map(id => {
         const section = byId.get(id) as RecordSection
         return <SectionView key={id} section={section} linkComponent={linkComponent} />
@@ -648,7 +648,7 @@ function RecordBody({sections, areas, tabs, activeTab, errorTabs, onSelectTab, p
         aside && 'lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]',
       )}
     >
-      <div data-slot="record-main" className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
+      <div data-slot="record-main" className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
         {tabs === null ? (
           mainView(
             sections.map(section => section.id),
@@ -674,7 +674,7 @@ function RecordBody({sections, areas, tabs, activeTab, errorTabs, onSelectTab, p
             </div>
             <PropertyFields fields={properties.fields} />
             {properties.content != null && properties.content !== false && (
-              <div data-slot="record-properties-content" className="border-t border-border px-4 pt-3 pb-4 md:px-4.5">
+              <div data-slot="record-properties-content" className="border-t border-border px-4 pt-3 pb-4 md:px-4">
                 {properties.content}
               </div>
             )}
@@ -734,10 +734,10 @@ function AreaView({area, sections, linkComponent}: AreaViewProps) {
         <h2 id={headingId} className="heading-3 text-foreground">
           {area.title}
         </h2>
-        {area.description !== undefined && <p className="body-sm mt-0.5 text-muted-foreground">{area.description}</p>}
+        {area.description !== undefined && <p className="caption mt-0.5 text-muted-foreground">{area.description}</p>}
       </div>
       {count === undefined ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {own.map(section => (
             <SectionView key={section.id} section={section} linkComponent={linkComponent} inArea />
           ))}
@@ -746,12 +746,12 @@ function AreaView({area, sections, linkComponent}: AreaViewProps) {
         <div
           data-slot="record-columns"
           style={{'--area-columns': areaTemplate(area, count)} as CSSProperties}
-          className="grid grid-cols-1 gap-4 [--record-side-width:22rem] xl:[--record-side-width:24rem] lg:grid-cols-(--area-columns)"
+          className="grid grid-cols-1 gap-6 [--record-side-width:22rem] xl:[--record-side-width:24rem] lg:grid-cols-(--area-columns)"
         >
           {Array.from({length: count}, (_, index) => {
             const column = own.filter(section => (section.column ?? 1) === index + 1)
             return (
-              <div key={index} data-slot="record-column" data-column={index + 1} className="flex min-w-0 flex-col gap-4 max-lg:contents">
+              <div key={index} data-slot="record-column" data-column={index + 1} className="flex min-w-0 flex-col gap-6 max-lg:contents">
                 {column.map((section, position) => (
                   <SectionView
                     key={section.id}
@@ -923,7 +923,7 @@ function SectionTags({section}: {section: RecordFieldsSection}) {
 function PropertyFields({fields}: {fields: readonly FieldEntry[]}) {
   const form = useRecordFormContext()
   const rows = form === null ? fields : splitTagEntries(form.fields, fields).rows
-  return <RecordFields fields={rows} layout="property" className="px-2 pt-1.5 pb-2.5" />
+  return <RecordFields fields={rows} layout="property" className="px-2 py-2" />
 }
 
 function PropertyTags({fields}: {fields: readonly FieldEntry[]}) {
@@ -1026,7 +1026,7 @@ function SectionFrame({section, width, place, linkComponent, secondary, children
             <Heading id={headingId} className={cn(SECTION_CARD_TITLE, shown.length > 0 && SECTION_CARD_TITLE_LINE)}>
               {section.title}
             </Heading>
-            {section.description !== undefined && <p className="body-sm mt-0.5 text-muted-foreground">{section.description}</p>}
+            {section.description !== undefined && <p className="caption mt-0.5 text-muted-foreground">{section.description}</p>}
           </div>
           {shown.length > 0 && (
             <div data-slot="actions" className="flex shrink-0 items-center gap-2">
@@ -1065,7 +1065,7 @@ function RecordState({state, error, hasProperties, labels: l}: RecordStateProps)
         className={cn('grid grid-cols-1 gap-6', hasProperties && 'lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]')}
       >
         <span className="sr-only">{l.loading}</span>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
           <Skeleton className="h-56 w-full rounded-lg" />
           <Skeleton className="h-40 w-full rounded-lg" />
         </div>

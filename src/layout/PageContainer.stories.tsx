@@ -16,7 +16,7 @@ function DemoBody() {
   return (
     <div className="rounded-md border border-dashed border-border surface-sunken p-4">
       <div className="heading-3 text-foreground mb-1">Demo page</div>
-      <p className="body-sm text-muted-foreground">
+      <p className="caption text-muted-foreground">
         This dashed card marks the content area. The space around it shows how
         much padding <code>PageContainer</code> adds — less on phones than on
         desktop.
@@ -35,7 +35,7 @@ export const Unpadded: Story = {
   args: {
     padded: false,
     children: (
-      <div className="px-8 py-7">
+      <div className="px-8 py-8">
         <DemoBody />
       </div>
     ),

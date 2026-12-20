@@ -154,8 +154,8 @@ function UebersichtPage({context, onContextChange}: UebersichtPageProps) {
       aboveHeader={<AreaSwitcher value={context} onChange={onContextChange} counts={counts} />}
       framedHeader
     >
-      <Stack gap="lg">
-        <Grid columns={{base: 2, md: 3, xl: 5}} gap="md">
+      <Stack gap="2xl">
+        <Grid columns={{base: 2, md: 3, xl: 5}} gap="lg">
           <KpiTile label="Offen" sublabel="Aufgaben" {...figure('open')} />
           <KpiTile label="Überfällig" tone={now.overdue > 0 ? 'destructive' : 'neutral'} {...figure('overdue')} />
           <KpiTile label="Heute fällig" tone={now.today > 0 ? 'warning' : 'neutral'} {...figure('today')} />
@@ -167,7 +167,7 @@ function UebersichtPage({context, onContextChange}: UebersichtPageProps) {
           title={
             <>
               Vorhaben{' '}
-              <Text as="span" variant="body-sm" tone="neutral" weight="regular" numeric>
+              <Text as="span" variant="caption" tone="neutral" weight="regular" numeric>
                 ({ownUndertakings.length})
               </Text>
             </>
@@ -179,8 +179,8 @@ function UebersichtPage({context, onContextChange}: UebersichtPageProps) {
           <CollectionTiles<Undertaking> aria-label="Vorhaben" minTileWidth="19rem" renderTile={undertaking => undertakingTile(undertaking, {showContext: false, showDescription: false})} />
         </CollectionSection>
 
-        <Grid columns={{base: 1, lg: 3}} gap="lg">
-          <Stack gap="lg" className="lg:col-span-2">
+        <Grid columns={{base: 1, lg: 3}} gap="xl">
+          <Stack gap="xl" className="lg:col-span-2">
             <TaskPanel id={`overview-today-${context}`} title="Heute fällig" tasks={panels.today} allHref="/aufgaben?view=today" empty="Heute ist nichts fällig." onToggleDone={toggleDone} />
             <TaskPanel
               id={`overview-week-${context}`}
@@ -193,7 +193,7 @@ function UebersichtPage({context, onContextChange}: UebersichtPageProps) {
               onToggleDone={toggleDone}
             />
           </Stack>
-          <Stack gap="lg">
+          <Stack gap="xl">
             <TaskPanel
               id={`overview-backlog-${context}`}
               title="Rückstand"

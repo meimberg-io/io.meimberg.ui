@@ -59,7 +59,7 @@ function SelectableList(props: ListProps) {
   const [selection, setSelection] = useState<string[]>(['SR-2002', 'SR-2005'])
   return (
     <div className="flex flex-col gap-3">
-      <p className="body-sm text-muted-foreground">{selection.length} selected. Shift+click selects a range; Space toggles the focused row.</p>
+      <p className="caption text-muted-foreground">{selection.length} selected. Shift+click selects a range; Space toggles the focused row.</p>
       <List selection={selection} onSelectionChange={setSelection} {...props} />
     </div>
   )

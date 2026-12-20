@@ -35,11 +35,11 @@ describe('Select', () => {
     const {rerender} = renderWithUi(
       <Select<Status> value="open" onChange={() => {}} options={OPTIONS} size="md" />,
     )
-    expect(screen.getByRole('combobox')).toHaveClass('h-7.5')
+    expect(screen.getByRole('combobox')).toHaveClass('h-8')
     rerender(<Select<Status> variant="pill" value="open" onChange={() => {}} options={OPTIONS} />)
-    expect(screen.getByRole('combobox')).toHaveClass('h-6.5')
+    expect(screen.getByRole('combobox')).toHaveClass('h-7')
     rerender(<Select<Status> variant="pill" size="md" value="open" onChange={() => {}} options={OPTIONS} />)
-    expect(screen.getByRole('combobox')).toHaveClass('h-7.5')
+    expect(screen.getByRole('combobox')).toHaveClass('h-8')
   })
 
   it('draws the sm pill in the chip form with a flush well that is 24 px square', () => {
@@ -53,7 +53,7 @@ describe('Select', () => {
         </Select.Content>
       </Select.Root>,
     )
-    expect(screen.getByRole('combobox')).toHaveClass('h-6.5', 'rounded-control', 'border', 'caption', 'font-medium', 'pl-0', 'overflow-hidden')
+    expect(screen.getByRole('combobox')).toHaveClass('h-7', 'rounded-control', 'border', 'caption', 'font-medium', 'pl-0', 'overflow-hidden')
     expect(document.querySelector('[data-slot="select-trigger-icon"]')).toHaveClass('size-6', 'aspect-square', 'shrink-0', 'surface-sunken')
   })
 
@@ -150,7 +150,7 @@ describe('Select', () => {
     const onClear = vi.fn()
     const {user, rerender} = renderWithUi(<Select<Status> value="open" onChange={() => {}} options={OPTIONS} aria-label="Status" onClear={onClear} clearButtonLabel="Clear" />)
     const frame = screen.getByRole('combobox', {name: 'Status'}).closest<HTMLElement>('[data-slot="select-frame"]')!
-    expect(screen.getByRole('combobox', {name: 'Status'})).toHaveClass('pr-9')
+    expect(screen.getByRole('combobox', {name: 'Status'})).toHaveClass('pr-8')
     await user.click(screen.getByRole('button', {name: 'Clear'}))
     expect(onClear).toHaveBeenCalledTimes(1)
     expect(frame).toContainElement(screen.getByRole('button', {name: 'Clear'}))

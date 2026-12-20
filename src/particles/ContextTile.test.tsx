@@ -24,10 +24,10 @@ describe('ContextTile', () => {
     expect(container.querySelector('[data-initials]')).toHaveAttribute('data-initials', 'AG')
   })
 
-  it('takes the size its place asks for, 22 by default', () => {
+  it('takes the size its place asks for, 24 by default', () => {
     const {container, rerender} = render(<ContextTile tint="sky" label="Beratung" />)
     const tile = () => container.firstElementChild as HTMLElement
-    expect(tile().className).toContain('size-5.5')
+    expect(tile().className).toContain('size-6')
     for (const [size, box] of [[16, 'size-4'], [28, 'size-7'], [40, 'size-10']] as const) {
       rerender(<ContextTile tint="sky" label="Beratung" size={size} />)
       expect(tile().className).toContain(box)

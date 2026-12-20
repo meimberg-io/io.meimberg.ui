@@ -17,7 +17,7 @@ export default meta
 
 type Story = StoryObj
 
-const CHIP = 'inline-flex h-7 items-center gap-[7px] rounded-control border px-2.5 caption font-medium'
+const CHIP = 'inline-flex h-7 items-center gap-1.5 rounded-control border px-3 caption font-medium'
 
 /**
  * `tint-harbour` is the app's own tint: `--role-c`, `--role-text` and `--role-on`, light and dark. Beside it a tint of
@@ -45,7 +45,7 @@ export const AppTint: Story = {
           </div>
         </div>
       ))}
-      <p className="body-sm mt-4 text-muted-foreground">
+      <p className="caption mt-4 text-muted-foreground">
         A tag takes the tints of <code>ContextTint</code> only: a vocabulary of the library stays inside its nine colours.
       </p>
       <div className="mt-2 flex gap-2">

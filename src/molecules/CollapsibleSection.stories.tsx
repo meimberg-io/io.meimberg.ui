@@ -37,8 +37,8 @@ type Story = StoryObj<typeof CollapsibleSection>
 
 const NOTES = (
   <Stack gap="sm">
-    <Text variant="body-sm">Bookings for April are closed; times can be booked from 1 May on.</Text>
-    <Text variant="body-sm">Tickets marked internal do not appear on the invoice.</Text>
+    <Text variant="caption">Bookings for April are closed; times can be booked from 1 May on.</Text>
+    <Text variant="caption">Tickets marked internal do not appear on the invoice.</Text>
   </Stack>
 )
 
@@ -61,7 +61,7 @@ export const InTheBannerPlace: Story = {
   render: () => (
     <InfoBanner tone="info" title="April is closed">
       <CollapsibleSection title="What this means" headingLevel={3} defaultOpen={false}>
-        <Text variant="body-sm">Times can be booked from 1 May on. Corrections to April go through the project lead.</Text>
+        <Text variant="caption">Times can be booked from 1 May on. Corrections to April go through the project lead.</Text>
       </CollapsibleSection>
     </InfoBanner>
   ),
@@ -81,7 +81,7 @@ export const OnAFreePage: Story = {
       <Stack gap="md">
         {sections.map(section => (
           <CollapsibleSection key={section.id} framed title={section.title} open={open === section.id} onOpenChange={next => setOpen(next ? section.id : null)}>
-            <Text variant="body-sm">{section.text}</Text>
+            <Text variant="caption">{section.text}</Text>
           </CollapsibleSection>
         ))}
       </Stack>

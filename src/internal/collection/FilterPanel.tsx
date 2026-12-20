@@ -61,7 +61,7 @@ export function FilterPanel<Row>({initialField, labels, className}: FilterPanelP
           >
             <ChevronLeft />
           </IconButton>
-          <span className="body-sm font-medium text-foreground">{chosen.label}</span>
+          <span className="body font-medium text-foreground">{chosen.label}</span>
         </div>
         <FilterEditor fieldId={chosen.id} />
       </div>
@@ -83,7 +83,7 @@ export function FilterPanel<Row>({initialField, labels, className}: FilterPanelP
     <div data-slot="filter-panel" className={cn('flex flex-col gap-2', className)}>
       {fields.length >= SEARCHABLE_FROM && (
         <TextField
-          className="h-7.5 body-sm"
+          className="h-8"
           aria-label={l.searchFields}
           placeholder={l.searchFields}
           value={query}
@@ -112,7 +112,7 @@ export function FilterPanel<Row>({initialField, labels, className}: FilterPanelP
                   if (waitsFor === null) setFieldId(field.id)
                 }}
                 className={cn(
-                  'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left body-sm text-foreground transition-colors',
+                  'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left body text-foreground transition-colors',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   waitsFor === null ? 'cursor-pointer state-hover' : 'cursor-not-allowed',
                 )}
@@ -133,7 +133,7 @@ export function FilterPanel<Row>({initialField, labels, className}: FilterPanelP
           )
         })}
       </ul>
-      {listed.length === 0 && <p className="body-sm text-muted-foreground">{l.noFields}</p>}
+      {listed.length === 0 && <p className="caption text-muted-foreground">{l.noFields}</p>}
       {baseFilters.length > 0 && activeView !== null && (
         <BaseFilters
           heading={fillLabel(l.ofView, {view: activeView.label})}
@@ -151,7 +151,7 @@ export function FilterPanel<Row>({initialField, labels, className}: FilterPanelP
 function BaseFilters({heading, texts}: {heading: string; texts: string[]}) {
   if (texts.length === 0) return null
   return (
-    <section data-slot="base-filters" aria-label={heading} className="-mx-3 -mb-3 mt-1 flex flex-col gap-1 border-t border-border px-3 py-2.5">
+    <section data-slot="base-filters" aria-label={heading} className="-mx-3 -mb-3 mt-1 flex flex-col gap-1 border-t border-border px-3 py-3">
       <h3 aria-hidden className="caption font-medium text-muted-foreground">
         {heading}
       </h3>

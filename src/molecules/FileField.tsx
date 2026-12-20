@@ -416,7 +416,7 @@ function FileFieldView({
                 <FileText className="size-4 shrink-0 text-destructive-text" aria-hidden="true" />
               )}
               <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span id={`${entry.key}-name`} className="body-sm truncate text-foreground">
+                <span id={`${entry.key}-name`} className="body truncate text-foreground">
                   {entry.file.name}
                 </span>
                 {entry.status === 'uploading' ? (
@@ -467,7 +467,7 @@ function FileFieldView({
           ))}
         </ul>
       ) : (
-        !canAdd && <p className="body-sm text-muted-foreground">{l.empty}</p>
+        !canAdd && <p className="caption text-muted-foreground">{l.empty}</p>
       )}
 
       {rejectedList}
@@ -532,7 +532,7 @@ function FileRow({file, link: Link, locale, thumbnail, children}: {file: ShownFi
   return (
     <li data-slot="file" data-held={file instanceof File || undefined} className="flex min-h-10 items-center gap-2 px-3 py-1.5">
       {thumbnail ? <Thumbnail file={file} /> : <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-      <span className="body-sm min-w-0 flex-1 truncate">
+      <span className="body min-w-0 flex-1 truncate">
         {url ? (
           <Link href={url} className="text-foreground underline-offset-2 hover:underline focus-ring rounded-sm" target="_blank" rel="noopener noreferrer">
             {file.name}

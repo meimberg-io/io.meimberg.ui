@@ -15,7 +15,7 @@ import {ActionMenu} from '../atoms/ActionMenu'
 
 const TITLE_CLASSES = {
   'heading-3': 'heading-3 text-foreground',
-  base: 'text-base font-semibold text-foreground',
+  base: 'body font-semibold text-foreground',
 } as const
 
 export interface SectionCardHeaderProps
@@ -30,7 +30,7 @@ export interface SectionCardHeaderProps
    * Title-Größen-Variante.
    * - `heading-3` (Default): `heading-3 text-foreground` — Standard für
    *   section headers in a card.
-   * - `base`: `text-base font-semibold text-foreground` — kompakter, für
+   * - `base`: `body font-semibold text-foreground` — kompakter, für
    *   eingebettete Sections ohne eigene Card.
    */
   titleSize?: keyof typeof TITLE_CLASSES

@@ -27,7 +27,7 @@ const defaultLabels: TagLabels = {
   add: 'Add tag',
 }
 
-const SHAPE = 'inline-flex h-5 max-w-full shrink-0 items-center gap-1 rounded-full px-2 text-[11px] leading-none font-medium whitespace-nowrap'
+const SHAPE = 'inline-flex h-5 max-w-full shrink-0 items-center gap-1 rounded-full px-2 caption leading-none font-medium whitespace-nowrap'
 
 export interface TagProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
   /** The text of the tag. */

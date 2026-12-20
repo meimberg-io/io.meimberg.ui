@@ -187,7 +187,7 @@ describe('MonthPicker', () => {
     const {rerender} = renderWithUi(<MonthPicker value={null} onChange={() => {}} data-testid="picker" />)
     expect(screen.getByTestId('picker')).toHaveClass('h-field', 'w-full')
     rerender(<MonthPicker value={null} onChange={() => {}} size="md" data-testid="picker" />)
-    expect(screen.getByTestId('picker')).toHaveClass('h-7.5', 'w-auto')
+    expect(screen.getByTestId('picker')).toHaveClass('h-8', 'w-auto')
   })
 
   it('opens on mount with defaultOpen', () => {
@@ -195,10 +195,10 @@ describe('MonthPicker', () => {
     expect(within(screen.getByRole('grid')).getAllByRole('gridcell')).toHaveLength(12)
   })
 
-  it('reads in the text step of the other field triggers (field-shell: body-sm)', () => {
+  it('reads in the text step of the other field triggers (field-shell: body)', () => {
     renderWithUi(<MonthPicker value={null} onChange={() => {}} aria-label="Period" />)
     const trigger = screen.getByRole('button', {name: /^Period/})
-    expect(trigger).toHaveClass('body-sm')
-    expect(trigger).not.toHaveClass('body')
+    expect(trigger).toHaveClass('body')
+    expect(trigger).not.toHaveClass('caption')
   })
 })

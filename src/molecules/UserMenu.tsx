@@ -81,7 +81,7 @@ const ITEM_TONE_CLS = {
 
 const TRIGGER_CLS: Record<UserMenuPlacement, string> = {
   sidebar: 'flex w-full items-center gap-3 rounded-md px-2 py-2 hover:bg-sidebar-accent',
-  header: 'inline-flex h-7.5 shrink-0 items-center gap-2 rounded-md px-1.5 hover:bg-surface-hover data-[state=open]:bg-surface-hover',
+  header: 'inline-flex h-8 shrink-0 items-center gap-2 rounded-md px-1.5 hover:bg-surface-hover data-[state=open]:bg-surface-hover',
 }
 
 function initials(name: string, fallback: string): string {
@@ -137,7 +137,7 @@ export function UserMenu({
         {collapsed ? (
           <span className="sr-only">{label}</span>
         ) : inHeader ? (
-          <span className="body-sm max-w-40 truncate font-medium text-foreground max-md:sr-only">{label}</span>
+          <span className="body max-w-40 truncate font-medium text-foreground max-md:sr-only">{label}</span>
         ) : (
           <span className="min-w-0 flex-1 text-left">
             <span className="body block truncate font-medium text-sidebar-accent-foreground">{label}</span>{' '}

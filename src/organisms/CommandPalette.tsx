@@ -129,10 +129,10 @@ interface SubPage {
 const NO_RECORDS: readonly CommandRecord[] = []
 
 const ITEM_CLASS =
-  'flex min-h-9 cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 body-sm text-foreground outline-none data-[selected=true]:bg-surface-hover data-[selected=true]:text-surface-hover-foreground data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground'
+  'flex min-h-9 cursor-pointer select-none items-center gap-2 rounded-md px-3 py-1.5 caption text-foreground outline-none data-[selected=true]:bg-surface-hover data-[selected=true]:text-surface-hover-foreground data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground'
 
 const GROUP_CLASS =
-  'py-1 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:caption [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground'
+  'py-1 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:caption [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground'
 
 /** Scores an entry by its keywords, what it is called; its value is an internal key and would match stray letters. */
 const filterByKeywords = (_value: string, search: string, keywords?: string[]) => defaultFilter('', search, keywords)
@@ -403,7 +403,7 @@ export function CommandPalette({search, recent, searchDelay = 200, shortcut = 'm
             <Command.List ref={list} label={l.title} className="min-h-0 flex-1 scroll-py-1.5 overflow-y-auto overscroll-contain p-1.5">
               {/* cmdk does not count the records the app found, which are always shown. */}
               {!(searching && records.status !== 'success') && found.length === 0 && (
-                <Command.Empty className="px-2.5 py-6 text-center body-sm text-muted-foreground">{l.empty}</Command.Empty>
+                <Command.Empty className="px-3 py-6 text-center caption text-muted-foreground">{l.empty}</Command.Empty>
               )}
               {body}
             </Command.List>

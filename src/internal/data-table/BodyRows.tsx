@@ -89,7 +89,7 @@ export function DataRow<Row extends object>({item, index, measureRef, active, ct
       aria-selected={model.selectable ? selected : undefined}
       aria-current={current || undefined}
       tabIndex={active && !ctx.edit ? 0 : -1}
-      className={cn('group hover:bg-surface-2 aria-selected:bg-surface-2 data-[current]:bg-surface-3', ROW_FOCUS)}
+      className={cn('group hover:bg-surface-hover aria-selected:bg-surface-selected data-[current]:bg-surface-selected', ROW_FOCUS)}
       onFocus={() => onActivate(item.key)}
     >
       {model.columnViews.map((view, position) => {
@@ -185,7 +185,8 @@ function summaryCellElement<Row extends object>(
     focusLines?: string
   },
 ): ReactNode {
-  const frame = 'border-b align-middle bg-surface-2'
+  // The footer of the table stands on the card's ground like its head; only a group row in the middle is filled.
+  const frame = cn('border-b align-middle', options.sticky === 'bottom' ? 'bg-card' : 'bg-surface-2')
   const base = cn('truncate', frame)
   const padded = cn(base, 'px-cell-x')
   const stickyClass = options.sticky === 'bottom' ? 'sticky bottom-0 z-20 border-t' : ''
@@ -347,7 +348,7 @@ export function GroupRow<Row extends object>({item, index, measureRef, active, c
               <Count value={group.count} atLeast={group.partial === true} aria-hidden />
               <span className="sr-only">{groupCountLabel(model.labels, group.count, group.partial)}</span>
               {description && (
-                <span id={descriptionId} data-slot="group-description" className="min-w-0 flex-1 truncate body-sm font-normal text-muted-foreground">
+                <span id={descriptionId} data-slot="group-description" className="min-w-0 flex-1 truncate caption font-normal text-muted-foreground">
                   {description}
                 </span>
               )}
@@ -382,7 +383,7 @@ export function HintRow<Row extends object>({item, index, measureRef, ctx}: Item
     <tr ref={measureRef} data-index={index} data-slot="group-empty" aria-rowindex={index + ROW_INDEX_OFFSET}>
       <td colSpan={model.columnViews.length} className="h-row border-b px-cell-x py-2 align-middle">
         {/* The hint stays at the start of the visible width while the columns scroll sideways. */}
-        <div className="body-sm sticky w-fit max-w-full text-muted-foreground" style={{left: 'var(--cell-padding-x)'}}>
+        <div className="caption sticky w-fit max-w-full text-muted-foreground" style={{left: 'var(--cell-padding-x)'}}>
           {content}
         </div>
       </td>

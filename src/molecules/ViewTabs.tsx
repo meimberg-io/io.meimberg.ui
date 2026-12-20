@@ -77,7 +77,7 @@ export function ViewTabs({className, labels, onOverflow}: ViewTabsProps) {
 }
 
 const TAB_CLASS = cn(
-  'relative inline-flex h-6.5 shrink-0 cursor-pointer items-center border-0 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+  'relative inline-flex h-7 shrink-0 cursor-pointer items-center border-0 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
   SEGMENT_MD,
   SEGMENT_MD_ON,
 )

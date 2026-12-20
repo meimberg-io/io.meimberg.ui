@@ -118,7 +118,7 @@ export function ListFooter<Row>({pageSize, totals, showAggregates, showCount = t
   return (
     <div
       data-slot="list-footer"
-      className={cn('flex flex-wrap items-center gap-x-6 gap-y-2 body-sm text-muted-foreground', className)}
+      className={cn('flex flex-wrap items-center gap-x-6 gap-y-2 caption text-muted-foreground', className)}
     >
       {showCount && (
         <span data-slot="count" className="tabular-nums">

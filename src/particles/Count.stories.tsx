@@ -47,17 +47,17 @@ export const Numbers: Story = {
 export const OnEveryGround: Story = {
   render: () => (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2 rounded-md bg-background p-3 body-sm">Open <Count value={12} /></div>
-      <div className="flex items-center gap-2 rounded-md surface-sunken p-3 body-sm">Open <Count value={12} /></div>
-      <div className="flex items-center gap-2 rounded-md state-soft tint-primary p-3 body-sm">Open <Count value={12} tone="inherit" /></div>
-      <div className="flex items-center gap-2 rounded-md bg-pressure-1-soft p-3 body-sm text-pressure-1-text">Late <Count value={4} tone="inherit" /></div>
+      <div className="flex items-center gap-2 rounded-md bg-background p-3 caption">Open <Count value={12} /></div>
+      <div className="flex items-center gap-2 rounded-md surface-sunken p-3 caption">Open <Count value={12} /></div>
+      <div className="flex items-center gap-2 rounded-md state-soft tint-primary p-3 caption">Open <Count value={12} tone="inherit" /></div>
+      <div className="flex items-center gap-2 rounded-md bg-pressure-1-soft p-3 caption text-pressure-1-text">Late <Count value={4} tone="inherit" /></div>
     </div>
   ),
 }
 
 export const Tones: Story = {
   render: () => (
-    <div className="flex flex-col gap-2 body-sm">
+    <div className="flex flex-col gap-2 caption">
       <div className="flex items-center gap-2 text-foreground">Muted <Count value={5} /></div>
       <div className="flex items-center gap-2 text-success-text">Inherit <Count value={5} tone="inherit" /></div>
       <div className="flex items-center gap-2 text-destructive-text">Inherit <Count value={5} tone="inherit" /></div>

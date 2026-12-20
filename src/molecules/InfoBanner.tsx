@@ -128,7 +128,7 @@ export function InfoBanner({
   const isItalic = italic ?? semantic === null
   const shown = visibleActions(actions)
   const rootClass = cn(
-    'rounded-md border px-4 py-3 text-sm',
+    'rounded-lg border px-4 py-3 body',
     semantic ? cn('text-foreground', TONE_SURFACE[semantic]) : cn('line-subtle text-muted-foreground', VARIANT_CLASSES[variant]),
     isItalic && 'italic',
   )
@@ -143,7 +143,7 @@ export function InfoBanner({
 
   return (
     <div role={role} data-tone={tone} className={cn(rootClass, 'flex items-start gap-3', className)} {...rest}>
-      {/* `mt-0.5` centres the 16 px icon on the 20 px first line of `text-sm`. */}
+      {/* `mt-0.5` centres the 16 px icon on the 20 px first line of `body`. */}
       {IconCmp && (
         <IconCmp
           aria-hidden

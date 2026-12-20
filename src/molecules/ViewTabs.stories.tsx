@@ -30,7 +30,7 @@ function Bar({width, ...options}: StoryCollectionOptions & {width?: number}) {
 export const SingleView: Story = {
   render: () => (
     <div className="flex flex-col gap-3">
-      <p className="body-sm text-muted-foreground">With a single view and an unchanged state the view bar renders nothing.</p>
+      <p className="caption text-muted-foreground">With a single view and an unchanged state the view bar renders nothing.</p>
       <Bar views={serviceRequestViews.slice(0, 1)} />
     </div>
   ),

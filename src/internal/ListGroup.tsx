@@ -20,7 +20,7 @@ export function ListGroup({group, className, children}: {group: ListGroupHead; c
         id={headId}
         role="presentation"
         data-slot="list-group-label"
-        className={cn('caption flex items-center gap-1.5 pt-2.5 pb-1 font-medium text-muted-foreground [&_svg]:size-3.5', className)}
+        className={cn('caption flex items-center gap-1.5 pt-3 pb-1 font-medium text-muted-foreground [&_svg]:size-3.5', className)}
       >
         {Icon && <Icon aria-hidden />}
         {group.label}

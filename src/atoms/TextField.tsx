@@ -7,7 +7,7 @@
 //
 // `leading` / `trailing` als Slots für beliebige Visuals (Icon, Spinner,
 // Glyph): das Padding-Adjustment wird inline gesetzt, damit der
-// CSS-Cascade-Fight gegen `pl-9` / `pr-9` nicht mehr stattfindet.
+// CSS-Cascade-Fight gegen `pl-8` / `pr-8` nicht mehr stattfindet.
 // Konsumenten geben nur den Inhalt, die Geometrie regelt der Primitive.
 
 import {forwardRef, useCallback, useLayoutEffect, useRef} from 'react'

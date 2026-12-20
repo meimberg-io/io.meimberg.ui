@@ -43,16 +43,16 @@ export const Mixed: Story = {
 /** In a history the marker stands beside the name it stands for. */
 export const InHistory: Story = {
   render: () => (
-    <div className="flex max-w-md flex-col gap-3.5">
+    <div className="flex max-w-md flex-col gap-3">
       <div className="grid grid-cols-[24px_minmax(0,1fr)] gap-3">
         <EventMarker person={{id: 'p-1', label: 'Ben Okafor'}} label="Ben Okafor" decorative />
-        <p className="body-sm text-muted-foreground">
+        <p className="caption text-muted-foreground">
           <b className="text-foreground">Ben Okafor</b> · vor 1 Std.
         </p>
       </div>
       <div className="grid grid-cols-[24px_minmax(0,1fr)] gap-3">
         <EventMarker icon={Mail} label="Mail" decorative />
-        <p className="body-sm text-muted-foreground">Aus einer Mail erstellt · vor 2 Tagen</p>
+        <p className="caption text-muted-foreground">Aus einer Mail erstellt · vor 2 Tagen</p>
       </div>
     </div>
   ),

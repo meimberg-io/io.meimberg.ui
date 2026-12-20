@@ -529,7 +529,7 @@ describe('FieldInput in the field form', () => {
     const {user} = renderWithUi(<Controlled field={fieldOf('billable')} placeholder="Charged to the customer" onChange={onChange} />)
     const box = screen.getByRole('checkbox', {name: 'Billable'})
     expect(screen.queryByRole('switch')).toBeNull()
-    expect(box).toHaveClass('size-4', 'rounded-[4.5px]', 'border-[1.5px]')
+    expect(box).toHaveClass('size-4', 'rounded-sm', 'border-[1.5px]')
     await user.click(screen.getByText('Charged to the customer'))
     expect(onChange).toHaveBeenLastCalledWith(true)
   })

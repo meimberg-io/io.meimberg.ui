@@ -80,7 +80,7 @@ export function TaskPanel({id, title, description, tasks, fields = taskFields, d
         rowForm={rowForm}
         groupDescription={weekday}
         empty={
-          <Text variant="body-sm" tone="neutral" className="px-4 py-6 text-center">
+          <Text variant="caption" tone="neutral" className="px-4 py-6 text-center">
             {empty}
           </Text>
         }

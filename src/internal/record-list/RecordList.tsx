@@ -108,7 +108,7 @@ const TONE_BAR: Record<Tone, string> = {
 }
 
 /** The type steps of an entry of a flow, from the lightest weight to the heaviest. */
-const WEIGHT_STEPS = ['caption', 'body-sm', 'body', 'heading-3', 'heading-2'] as const
+const WEIGHT_STEPS = ['caption', 'body', 'heading-3', 'heading-2'] as const
 /** The step of an entry of a flow without `weight`, or of a flow whose entries all weigh the same. */
 const DEFAULT_WEIGHT_STEP = 1
 
@@ -397,7 +397,7 @@ function Entry<Row>({
     const hasCheck = has(roles?.check)
     // The columns of the roles stand in every row of a wide list, empty where a record has no value; a narrow row shows only what it has.
     const roleColumn = (slot: string, content: ReactNode, width: string) => (
-      <span data-slot={slot} className={cn('inline-flex h-6.5 shrink-0 items-center', width, !has(content) && 'hidden @md/entry:inline-flex')}>
+      <span data-slot={slot} className={cn('inline-flex h-7 shrink-0 items-center', width, !has(content) && 'hidden @md/entry:inline-flex')}>
         {content}
       </span>
     )
@@ -424,7 +424,7 @@ function Entry<Row>({
                 <span
                   id={contentId}
                   data-slot="row-title"
-                  className={cn('line-clamp-2 min-w-0 body-sm [overflow-wrap:anywhere] @md/entry:line-clamp-1', done && 'text-muted-foreground line-through')}
+                  className={cn('line-clamp-2 min-w-0 caption [overflow-wrap:anywhere] @md/entry:line-clamp-1', done && 'text-muted-foreground line-through')}
                 >
                   {parts.title}
                 </span>
@@ -438,7 +438,7 @@ function Entry<Row>({
                 <div data-slot="row-meta" className="caption flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground @md/entry:justify-end">
                   {roles?.dueColumn === true && roleColumn('row-due', roles.due, '@md/entry:w-24 @md/entry:justify-end')}
                   <MetaItems items={meta} linkComponent={Link} columns />
-                  {roles?.contextColumn === true && roleColumn('row-context', roles.context, '@md/entry:w-5.5')}
+                  {roles?.contextColumn === true && roleColumn('row-context', roles.context, '@md/entry:w-6')}
                 </div>
               )}
             </div>
@@ -533,7 +533,7 @@ function Entry<Row>({
             {actionsAt(at(main + 1), cn('-mr-1 gap-0.5', !titleBelow && '-mt-[3px]'))}
           </div>
           {has(parts.body) && (
-            <div data-slot="tile-body" className="body-sm flex min-w-0 flex-col gap-3">
+            <div data-slot="tile-body" className="caption flex min-w-0 flex-col gap-3">
               {parts.body}
             </div>
           )}
@@ -614,7 +614,7 @@ function Entry<Row>({
         {...shared}
         data-tone={tone}
         className={cn(
-          'group @container/entry relative flex h-full flex-col gap-3 overflow-hidden p-4 data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
+          'group @container/entry relative flex h-full flex-col gap-3 overflow-hidden p-4 data-[selected]:border-primary data-[selected]:bg-surface-selected data-[current]:border-primary data-[current]:bg-surface-selected',
           TILE_HOVER,
           emphasisClass,
           ITEM_FOCUS,
@@ -631,7 +631,7 @@ function Entry<Row>({
         data-tone={tone}
         data-weight={weightStep(item.row)}
         className={cn(
-          'group relative inline-flex max-w-full items-center gap-1.5 rounded-control border bg-card px-3 py-1 transition-colors hover-card data-[selected]:border-primary data-[selected]:bg-surface-2 data-[current]:border-primary data-[current]:bg-surface-3',
+          'group relative inline-flex max-w-full items-center gap-1.5 rounded-control border bg-card px-3 py-1 transition-colors hover-card data-[selected]:border-primary data-[selected]:bg-surface-selected data-[current]:border-primary data-[current]:bg-surface-selected',
           WEIGHT_STEPS[weightStep(item.row)],
           emphasisClass,
           ITEM_FOCUS,
@@ -646,7 +646,7 @@ function Entry<Row>({
       <div
         {...shared}
         className={cn(
-          'group @container/entry relative flex min-h-row items-center gap-3 border-b px-cell-x py-1.5 hover:bg-surface-2 data-[selected]:bg-surface-2 data-[current]:bg-surface-3',
+          'group @container/entry relative flex min-h-row items-center gap-3 border-b px-cell-x py-1.5 hover:bg-surface-hover data-[selected]:bg-surface-selected data-[current]:bg-surface-selected',
           ITEM_FOCUS,
           (onRowOpen || linked) && 'cursor-pointer',
           busy && 'opacity-60',
@@ -763,7 +763,7 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
       <Count value={item.group.count} atLeast={item.group.partial === true} tone={group?.pressure === undefined ? 'muted' : 'inherit'} aria-hidden />
       <span className="sr-only">{groupCountLabel(labels, item.group.count, item.group.partial)}</span>
       {description && (
-        <span id={descriptionId} data-slot="group-description" className="min-w-0 truncate body-sm font-normal text-muted-foreground">
+        <span id={descriptionId} data-slot="group-description" className="min-w-0 truncate caption font-normal text-muted-foreground">
           {description}
         </span>
       )}
@@ -777,7 +777,7 @@ function GroupHeader<Row>({item, index, active, group, labelId, descriptionId, g
           {group?.aggregates?.map(aggregate => (
             <div key={aggregate.label} className="flex items-baseline gap-1">
               <dt className="caption font-normal text-muted-foreground">{aggregate.label}</dt>
-              <dd data-tone={aggregate.tone} className={cn('body-sm font-medium tabular-nums', aggregate.tone && TONE_TEXT[aggregate.tone])}>
+              <dd data-tone={aggregate.tone} className={cn('caption font-medium tabular-nums', aggregate.tone && TONE_TEXT[aggregate.tone])}>
                 {aggregate.value}
               </dd>
             </div>
@@ -800,14 +800,14 @@ function SkeletonEntries({layout, minTileWidth}: {layout: 'rows' | 'tiles' | 'fl
     return (
       <div aria-hidden className="flex flex-wrap gap-2">
         {SKELETON_FLOW_WIDTHS.map((width, index) => (
-          <Skeleton key={index} className={cn('h-6.5 rounded-full', width)} />
+          <Skeleton key={index} className={cn('h-7 rounded-full', width)} />
         ))}
       </div>
     )
   }
   if (layout === 'tiles') {
     return (
-      <Grid aria-hidden minItemWidth={minTileWidth} gap="md">
+      <Grid aria-hidden minItemWidth={minTileWidth} gap="lg">
         {entries.map(index => (
           <Card key={index} className="flex flex-col gap-2 p-4">
             <Skeleton className="h-4 w-1/2" />
@@ -1200,7 +1200,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   }
   const listOf = (block: Block<Row>, listName: {'aria-labelledby'?: string; 'aria-label'?: string}) =>
     layout === 'tiles' ? (
-      <Grid role="list" {...listName} minItemWidth={tileWidthOf(block.groupKey)} gap="md">
+      <Grid role="list" {...listName} minItemWidth={tileWidthOf(block.groupKey)} gap="lg">
         {renderRows(block)}
       </Grid>
     ) : layout === 'flow' ? (
@@ -1277,7 +1277,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
                 data-slot="group-empty"
                 data-index={hint.index}
                 style={virtualised && virtual.gapBefore.has(hint.index) ? {marginTop: virtual.gapBefore.get(hint.index)} : undefined}
-                className={cn('body-sm text-muted-foreground', layout === 'rows' ? 'border-b px-cell-x py-2.5' : 'px-1')}
+                className={cn('caption text-muted-foreground', layout === 'rows' ? 'border-b px-cell-x py-3' : 'px-1')}
               >
                 {props.groupEmpty({key: hint.item.groupKey, rows: [], label: hintGroup?.label ?? hint.item.groupKey})}
               </div>

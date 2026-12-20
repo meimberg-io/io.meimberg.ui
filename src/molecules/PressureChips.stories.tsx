@@ -32,7 +32,7 @@ export const Default: Story = {render: () => <Controlled initial={[1]} />}
 export const OnATile: Story = {
   render: () => (
     <Card className="w-80 p-4">
-      <p className="mb-2 body-sm font-medium">Relaunch of the supplier portal</p>
+      <p className="mb-2 caption font-medium">Relaunch of the supplier portal</p>
       <Controlled size="compact" extra={[{key: 'done', label: 'Done', count: 31, tone: 'success'}]} initial={[2]} />
     </Card>
   ),

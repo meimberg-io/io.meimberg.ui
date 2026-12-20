@@ -381,7 +381,7 @@ export function RecordHistory<Row>({
     if (entry.kind === 'message') {
       return article(
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="body-sm flex min-h-6 flex-wrap items-center gap-x-1.5">
+          <p className="caption flex min-h-6 flex-wrap items-center gap-x-1.5">
             <span className="font-semibold text-foreground">{author}</span>
             {timeNode}
           </p>
@@ -402,7 +402,7 @@ export function RecordHistory<Row>({
           ))
         : entry.text
     return article(
-      <p className="body-sm min-w-0 py-0.5 text-secondary-foreground">
+      <p className="body min-w-0 py-0.5 text-secondary-foreground">
         {who}
         {who !== null && ' '}
         {what}
@@ -425,8 +425,8 @@ export function RecordHistory<Row>({
       <div role="alert" className="flex flex-col items-center gap-3 px-4 py-6 text-center">
         <AlertTriangle aria-hidden className="size-6 text-destructive-text" />
         <div className="flex flex-col gap-1">
-          <p className="body-sm font-medium text-foreground">{error.title ?? l.errorTitle}</p>
-          {error.description && <p className="body-sm text-muted-foreground">{error.description}</p>}
+          <p className="body font-medium text-foreground">{error.title ?? l.errorTitle}</p>
+          {error.description && <p className="caption text-muted-foreground">{error.description}</p>}
         </div>
         {error.onRetry && (
           <Button variant="outline" size="md" onClick={error.onRetry}>
@@ -451,9 +451,9 @@ export function RecordHistory<Row>({
     )
   } else if (days.length === 0) {
     body = compact ? (
-      <p className="body-sm text-muted-foreground">{empty ? l.empty : l.emptyFiltered}</p>
+      <p className="caption text-muted-foreground">{empty ? l.empty : l.emptyFiltered}</p>
     ) : (
-      <p className="px-4 py-6 text-center body-sm text-muted-foreground">{empty ? l.empty : l.emptyFiltered}</p>
+      <p className="px-4 py-6 text-center caption text-muted-foreground">{empty ? l.empty : l.emptyFiltered}</p>
     )
   } else if (compact) {
     body = (
@@ -466,17 +466,17 @@ export function RecordHistory<Row>({
   } else {
     body = (
       // The hairline through the markers: at the centre of their 24 px column, behind them.
-      <div data-slot="record-history-timeline" className="relative flex flex-col gap-3.5 before:absolute before:top-2 before:bottom-2 before:left-[11.5px] before:w-px before:bg-border">
+      <div data-slot="record-history-timeline" className="relative flex flex-col gap-3 before:absolute before:top-2 before:bottom-2 before:left-[11.5px] before:w-px before:bg-border">
         {days.map(day => {
           const headingId = `${titleId}-${day.day}`
           return (
-            <div key={day.day} className="flex flex-col gap-3.5">
+            <div key={day.day} className="flex flex-col gap-3">
               {day.day !== '' && (
-                <h3 id={headingId} className="caption flex items-center gap-2.5 pl-9 font-semibold text-secondary-foreground after:h-px after:flex-1 after:bg-border">
+                <h3 id={headingId} className="caption flex items-center gap-2 pl-8 font-semibold text-secondary-foreground after:h-px after:flex-1 after:bg-border">
                   {dayHeading(day.day, today, l, locale)}
                 </h3>
               )}
-              <ul aria-labelledby={day.day === '' ? undefined : headingId} aria-busy={busy || undefined} className="flex flex-col gap-3.5">
+              <ul aria-labelledby={day.day === '' ? undefined : headingId} aria-busy={busy || undefined} className="flex flex-col gap-3">
                 {day.entries.map(entry => (
                   <li key={entry.id}>{renderEntry(entry)}</li>
                 ))}
@@ -492,7 +492,7 @@ export function RecordHistory<Row>({
   if (!empty && error !== null) {
     const retry = error.onRetry ?? (canLoadMore ? requestMore : undefined)
     more = (
-      <div role="alert" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 body-sm text-destructive-text">
+      <div role="alert" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 caption text-destructive-text">
         <AlertTriangle aria-hidden className="size-4" />
         <span>{error.title ?? l.errorTitle}</span>
         {retry && (
@@ -559,7 +559,7 @@ export function RecordHistory<Row>({
           ]}
         />
       </div>
-      <div data-slot="record-history-body" className={cn(SECTION_CARD_BODY, 'flex min-w-0 flex-col gap-4.5')}>
+      <div data-slot="record-history-body" className={cn(SECTION_CARD_BODY, 'flex min-w-0 flex-col gap-4')}>
         {order === 'newest' && composer}
         {order === 'oldest' && more}
         {body}
@@ -632,9 +632,9 @@ function HistoryComposer({compose, labels: l}: {compose: RecordHistoryCompose; l
   const marker = author === undefined ? null : <EventMarker person={author} label={author.label} decorative className="mt-px" />
 
   const bar = (
-    <div data-slot="record-history-compose-bar" className={cn('flex flex-wrap items-center gap-x-3 gap-y-2', richText ? (author === undefined ? '' : 'pl-8.5') : cn('pr-2 pb-2', author === undefined ? 'pl-3' : 'pl-11.5'))}>
+    <div data-slot="record-history-compose-bar" className={cn('flex flex-wrap items-center gap-x-3 gap-y-2', richText ? (author === undefined ? '' : 'pl-8') : cn('pr-2 pb-2', author === undefined ? 'pl-3' : 'pl-12'))}>
       {failure !== null ? (
-        <p id={errorId} role="alert" className="mr-auto body-sm text-destructive-text">
+        <p id={errorId} role="alert" className="mr-auto caption text-destructive-text">
           {failure}
         </p>
       ) : (
@@ -659,7 +659,7 @@ function HistoryComposer({compose, labels: l}: {compose: RecordHistoryCompose; l
     // The editor is a framed input of its own; the marker stands beside it and the bar under it.
     return (
       <div data-slot="record-history-compose" className="flex flex-col gap-2" onKeyDownCapture={onKeyDownCapture}>
-        <div className="flex gap-2.5">
+        <div className="flex gap-2">
           {marker}
           <div className="min-w-0 flex-1">
             <Suspense fallback={<Skeleton className="h-28 w-full rounded-md" />}>
@@ -693,7 +693,7 @@ function HistoryComposer({compose, labels: l}: {compose: RecordHistoryCompose; l
       )}
       onKeyDownCapture={onKeyDownCapture}
     >
-      <div className="flex gap-2.5 px-3 pt-2.5 pb-1">
+      <div className="flex gap-2 px-3 pt-3 pb-1">
         {marker}
         <textarea
           rows={2}
@@ -704,7 +704,7 @@ function HistoryComposer({compose, labels: l}: {compose: RecordHistoryCompose; l
           aria-label={l.compose}
           aria-invalid={failure !== null || undefined}
           aria-describedby={describedBy}
-          className="min-h-11 max-h-60 min-w-0 flex-1 resize-none border-0 bg-transparent p-0 text-[14px] leading-[22px] text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground"
+          className="min-h-11 max-h-60 min-w-0 flex-1 resize-none border-0 bg-transparent p-0 body text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground"
         />
       </div>
       {bar}

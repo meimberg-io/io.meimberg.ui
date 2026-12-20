@@ -7,7 +7,7 @@ export interface PageContainerProps extends HTMLAttributes<HTMLDivElement> {
    */
   children: ReactNode
   /**
-   * Setzt horizontales + vertikales Padding (`px-4 md:px-8 py-6 md:py-7`).
+   * Setzt horizontales + vertikales Padding (`px-4 md:px-8 py-6 md:py-8`).
    * Default `true`. Auf `false` setzen, wenn das Page-Body eigenes Padding
    * mitbringt (z. B. weil interne Sektionen die volle Breite ohne Innenrand
    * brauchen).
@@ -19,7 +19,7 @@ export interface PageContainerProps extends HTMLAttributes<HTMLDivElement> {
  * PageContainer-Atom — kanonischer Wrapper für jede Top-Level-Page.
  *
  * Kapselt die Default-Geometrie `max-w-[1440px] mx-auto w-full`, das
- * responsive Page-Padding (`px-4 md:px-8 py-6 md:py-7`) und den globalen
+ * responsive Page-Padding (`px-4 md:px-8 py-6 md:py-8`) und den globalen
  * `animate-fade-in`-Mount-Effekt. Mobile + Small-Tablet (`<md`) bekommen
  * 16 px Horizontal-Padding (passend zur AppShell-Top-Bar `px-4`), ab `md`
  * (≥768 px) gilt das volle Desktop-Padding mit 32 px.
@@ -51,7 +51,7 @@ export function PageContainer({
     <div
       className={cn(
         'max-w-[1440px] mx-auto w-full animate-fade-in',
-        padded && 'px-4 md:px-8 py-6 md:py-7',
+        padded && 'px-4 md:px-8 py-6 md:py-8',
         className,
       )}
       {...rest}

@@ -1077,7 +1077,7 @@ export interface ListDetailPageProps<Row> extends Omit<ListPageProps<Row>, 'onRo
   onOpenFull?: (row: Row) => void
   /** The work-through variant: after an action in the panel the next entry opens (`idAfter`). */
   workThrough?: boolean
-  /** Width of the panel in px from `lg` on. Default 420. */
+  /** Width of the panel in px from `lg` on. Without it the panel takes 38.2 % of the row (the golden section), between 360 and 560 px. */
   panelWidth?: number
   /**
    * The narrowest the list gets beside the panel, in px. Where the page cannot give the list this width beside the

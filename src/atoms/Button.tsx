@@ -25,7 +25,7 @@ const buttonCva = cva(
       variant: {solid: '', outline: 'border bg-card', ghost: '', link: 'underline-offset-4 hover:underline'},
       tone: {primary: '', neutral: '', success: '', destructive: '', ai: ''},
       size: {
-        sm: cn(CONTROL_SIZE.sm.height, CONTROL_SIZE.sm.text, CONTROL_SIZE.sm.iconClass, 'gap-1.5 px-2.5'),
+        sm: cn(CONTROL_SIZE.sm.height, CONTROL_SIZE.sm.text, CONTROL_SIZE.sm.iconClass, 'gap-1.5 px-3'),
         md: cn(CONTROL_SIZE.md.height, CONTROL_SIZE.md.text, CONTROL_SIZE.md.iconClass, 'px-3'),
         lg: cn(CONTROL_SIZE.lg.height, CONTROL_SIZE.lg.text, CONTROL_SIZE.lg.iconClass, 'px-4 py-2'),
       },

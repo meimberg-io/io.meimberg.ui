@@ -78,7 +78,7 @@ export function ShortcutOverview({shortcut = '?', open: givenOpen, onOpenChange,
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         data-slot="shortcut-overview"
-        className="max-h-[85dvh] gap-5 overflow-y-auto sm:max-w-md"
+        className="max-h-[85dvh] gap-4 overflow-y-auto sm:max-w-md"
         onCloseAutoFocus={event => {
           // Opened by a key, the overview has no trigger to return to: the focus goes back where it was.
           if (origin instanceof HTMLElement && origin.isConnected) {
@@ -92,7 +92,7 @@ export function ShortcutOverview({shortcut = '?', open: givenOpen, onOpenChange,
           <DialogDescription>{l.description}</DialogDescription>
         </DialogHeader>
         {groups.length === 0 ? (
-          <p className="body-sm text-muted-foreground">{l.empty}</p>
+          <p className="caption text-muted-foreground">{l.empty}</p>
         ) : (
           groups.map(({group, entries}) => (
             <section key={group} aria-labelledby={`${id}-${group}`} data-group={group} className="flex flex-col gap-1">
@@ -102,7 +102,7 @@ export function ShortcutOverview({shortcut = '?', open: givenOpen, onOpenChange,
               <dl className="flex flex-col">
                 {entries.map(entry => (
                   <div key={entry.id} className="flex min-h-9 items-center justify-between gap-4 border-b line-subtle last:border-b-0">
-                    <dt className="body-sm text-foreground">{entry.label}</dt>
+                    <dt className="body text-foreground">{entry.label}</dt>
                     <dd>
                       <Kbd shortcut={entry.shortcut} />
                     </dd>

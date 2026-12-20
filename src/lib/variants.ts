@@ -39,9 +39,9 @@ export interface ControlSizeSpec {
 }
 
 export const CONTROL_SIZE: Record<ControlSize, ControlSizeSpec> = {
-  sm: {px: 26, height: 'h-6.5', square: 'size-6.5', text: 'caption', icon: 'sm', iconClass: '[&_svg]:size-3.5'},
-  md: {px: 30, height: 'h-7.5', square: 'size-7.5', text: 'body-sm', icon: 'sm', iconClass: '[&_svg]:size-3.5'},
-  lg: {px: 40, height: 'h-10', square: 'size-10', text: 'body', icon: 'md', iconClass: '[&_svg]:size-4'},
+  sm: {px: 28, height: 'h-7', square: 'size-7', text: 'caption', icon: 'sm', iconClass: '[&_svg]:size-3.5'},
+  md: {px: 32, height: 'h-8', square: 'size-8', text: 'body', icon: 'md', iconClass: '[&_svg]:size-4'},
+  lg: {px: 40, height: 'h-10', square: 'size-10', text: 'body', icon: 'md', iconClass: '[&_svg]:size-5'},
 }
 
 /** Sichtbarkeit eines Labels mit `compactBelow`: unterhalb des Breakpoints ausgeblendet. */

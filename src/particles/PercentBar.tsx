@@ -93,7 +93,7 @@ export function PercentBar({
             {label}
           </span>
           {children != null && (
-            <span data-slot="percent-bar-value" className="body-sm shrink-0 font-semibold tabular-nums text-foreground">
+            <span data-slot="percent-bar-value" className="caption shrink-0 font-semibold tabular-nums text-foreground">
               {children}
             </span>
           )}

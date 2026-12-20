@@ -69,7 +69,7 @@ describe('Text particle', () => {
   })
 
   it('maps its lookup tables to literal class names', () => {
-    expect(TEXT_VARIANT).toEqual({body: 'body', 'body-sm': 'body-sm', caption: 'caption'})
+    expect(TEXT_VARIANT).toEqual({body: 'body', caption: 'caption'})
     expect(TEXT_TONE).toEqual({
       neutral: 'text-muted-foreground',
       primary: 'text-primary-text',
