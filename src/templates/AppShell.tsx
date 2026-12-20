@@ -24,7 +24,7 @@
 // and the actions of the page in front; `commandPalette` adds the records
 // search of the app, or `false` leaves palette and overview out.
 
-import {useEffect, useRef, type ReactNode, type RefObject} from 'react'
+import {useEffect, useRef, type CSSProperties, type ReactNode, type RefObject} from 'react'
 import {SidebarProvider, SidebarTrigger, useSidebar} from '../ui/sidebar'
 import {useActionShortcuts, useShortcuts} from '../hooks/use-shortcuts'
 import {visibleActions, type Action} from '../lib/actions'
@@ -51,6 +51,9 @@ const defaultLabels: AppShellLabels = {
   appActions: 'App',
 }
 
+/** The width of the sidebar with `sidebarWidth="wide"`. */
+const SIDEBAR_WIDTH_WIDE = '20rem'
+
 export interface AppShellProps {
   /** Configured <AppSidebar> (or a custom sidebar). */
   sidebar: ReactNode
@@ -68,6 +71,11 @@ export interface AppShellProps {
   children: ReactNode
   /** Extra classes for the frame (`flex h-svh w-full`). */
   className?: string
+  /**
+   * Width of the sidebar from `md` on: `default` (16rem), or `wide` (20rem) for a sidebar that holds more than the
+   * navigation, e.g. a folder tree whose names would be cut short. Below `md` the sidebar is a sheet of its own width.
+   */
+  sidebarWidth?: 'default' | 'wide'
   /**
    * The command palette of the app, e.g. `{search: searchRecords, recent}`; `false` mounts neither palette nor
    * shortcut overview, for an app that mounts its own. Default: the palette with navigation and page actions.
@@ -118,7 +126,7 @@ function SidebarKey() {
   return null
 }
 
-export function AppShell({sidebar, headerStart, headerActions, themeToggle = false, userMenu, children, className, commandPalette = {}, labels}: AppShellProps) {
+export function AppShell({sidebar, headerStart, headerActions, themeToggle = false, userMenu, children, className, sidebarWidth = 'default', commandPalette = {}, labels}: AppShellProps) {
   const l = useLabels('appShell', defaultLabels, labels)
   const mainRef = useRef<HTMLElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
@@ -127,7 +135,7 @@ export function AppShell({sidebar, headerStart, headerActions, themeToggle = fal
   useActionShortcuts(actions, {ref: endRef, id: 'app', label: l.appActions})
   const hasEnd = actions.length > 0 || themeToggle || userMenu !== undefined
   return (
-    <SidebarProvider keyboardShortcut={false}>
+    <SidebarProvider keyboardShortcut={false} style={sidebarWidth === 'wide' ? ({'--sidebar-width': SIDEBAR_WIDTH_WIDE} as CSSProperties) : undefined}>
       <SidebarKey />
       <div className={cn('flex h-svh w-full', className)}>
         <ChildSlot>{sidebar}</ChildSlot>

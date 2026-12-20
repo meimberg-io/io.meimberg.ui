@@ -42,6 +42,15 @@ describe('AppShell', () => {
     expect(within(end).getByRole('button', {name: /Ada Lovelace/})).toBeInTheDocument()
   })
 
+  it('gives the sidebar the default width, or the wide one with sidebarWidth="wide"', () => {
+    const {container, unmount} = renderWithUi(<AppShell sidebar={<aside>nav</aside>}><p>content</p></AppShell>)
+    const wrapper = () => container.querySelector<HTMLElement>('.group\\/sidebar-wrapper')!
+    expect(wrapper().style.getPropertyValue('--sidebar-width')).toBe('16rem')
+    unmount()
+    const wide = renderWithUi(<AppShell sidebarWidth="wide" sidebar={<aside>nav</aside>}><p>content</p></AppShell>)
+    expect(wide.container.querySelector<HTMLElement>('.group\\/sidebar-wrapper')!.style.getPropertyValue('--sidebar-width')).toBe('20rem')
+  })
+
   it('renders no end of the top bar without actions and exits', () => {
     renderWithUi(<AppShell sidebar={null}>content</AppShell>)
     expect(document.querySelector('[data-slot="top-bar-end"]')).toBeNull()
