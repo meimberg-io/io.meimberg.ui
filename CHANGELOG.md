@@ -1,5 +1,11 @@
 # @meimberg/ui
 
+## 9.2.1
+
+### Patch Changes
+
+- 4ec583f: Kachel: Der Körper (`body`) füllt den Platz, den die Kachel übrig hat. Was die App an sein Ende setzt (`mt-auto`), etwa Tags, steht so in allen Kacheln einer Reihe auf derselben Höhe über dem Fuß.
+
 ## 9.2.0
 
 ### Minor Changes
