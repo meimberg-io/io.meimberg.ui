@@ -115,7 +115,10 @@ export interface TileParts extends FlowEntryParts {
    * short date; it wraps entry by entry and never takes the title's room.
    */
   meta?: MetaParts
-  /** The content of the record under the head, e.g. a description, a progress bar or bound fields. */
+  /**
+   * The content of the record under the head, e.g. a description, a progress bar or bound fields. It fills the room
+   * the tile has left, so a part with `mt-auto` stands at its end, on the footer, in every tile of a row alike.
+   */
   body?: ReactNode
   /** A muted line at the bottom of the tile, e.g. counts; across a row of the grid the footers line up. */
   footer?: ReactNode

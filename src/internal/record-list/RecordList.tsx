@@ -539,7 +539,8 @@ function Entry<Row>({
             {actionsAt(at(main + 1), cn('-mr-1 gap-0.5', !titleBelow && '-mt-[3px]'))}
           </div>
           {has(parts.body) && (
-            <div data-slot="tile-body" className="caption flex min-w-0 flex-col gap-3">
+            // The body takes the room the tile has left, so what the app puts at its end (`mt-auto`) sits on the footer.
+            <div data-slot="tile-body" className="caption flex min-w-0 flex-1 flex-col gap-3">
               {parts.body}
             </div>
           )}

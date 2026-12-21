@@ -287,6 +287,7 @@ describe('CollectionTiles', () => {
       expect(within(head as HTMLElement).getByRole('button', {name: 'Open C'})).toBeInTheDocument()
       expect(within(head as HTMLElement).getByRole('button', {name: 'More actions'})).toBeInTheDocument()
       expect(card.querySelector('[data-slot="tile-footer"]')).toHaveTextContent('90 min')
+      expect(card.querySelector('[data-slot="tile-body"]')).toHaveClass('flex-1')
     })
 
     it('puts the media above the head, edge to edge', () => {
