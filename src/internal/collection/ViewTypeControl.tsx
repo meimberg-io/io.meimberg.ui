@@ -48,7 +48,7 @@ export function ViewTypeControl<Row>({viewTypes = [], className}: {viewTypes?: D
               title={option.label}
               tabIndex={on ? 0 : -1}
               data-value={option.value}
-              className={cn(SEGMENT_CLASS, 'px-3')}
+              className={cn(SEGMENT_CLASS, 'px-2 md:px-3')}
               onClick={() => collection.setViewType(option.value)}
               onKeyDown={event => move(event, index)}
             >

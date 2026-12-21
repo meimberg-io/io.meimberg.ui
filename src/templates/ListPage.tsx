@@ -64,7 +64,7 @@ import {Page, type PageProps} from './Page'
 export type {ListPageLabels}
 export type {SortOption} from '../internal/collection/SortControl'
 
-/** The views at the left, the grouping and the display menu at the right. */
+/** The views at the left, the grouping and the display menu at the right; on a narrow screen the settings wrap below. */
 interface ViewBarProps {
   viewTypes?: DisplayViewType[]
   displayOptions?: DisplayOption[]
@@ -75,9 +75,9 @@ interface ViewBarProps {
 
 function ViewBar({viewTypes, displayOptions, viewTypeControl, sortOptions, displayMenu}: ViewBarProps) {
   return (
-    <div data-slot="view-bar" className="flex items-center justify-between gap-3">
+    <div data-slot="view-bar" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
       <ViewTabs className="min-w-0 flex-1" />
-      <div data-slot="view-settings" className="ml-auto flex shrink-0 items-center gap-1.5">
+      <div data-slot="view-settings" className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
         {sortOptions !== undefined && sortOptions.length > 0 && <SortControl options={sortOptions} />}
         {viewTypeControl && <ViewTypeControl viewTypes={viewTypes} />}
         <GroupingControl />

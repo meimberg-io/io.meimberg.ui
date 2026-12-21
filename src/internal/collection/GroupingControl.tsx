@@ -63,7 +63,7 @@ export function GroupingControl<Row>({className}: {className?: string}) {
               title={option.ariaLabel}
               tabIndex={on ? 0 : -1}
               data-value={option.value}
-              className={cn(SEGMENT_CLASS, 'px-3')}
+              className={cn(SEGMENT_CLASS, 'px-2 md:px-3')}
               onClick={() => choose(option.value)}
               onKeyDown={event => move(event, index)}
             >
