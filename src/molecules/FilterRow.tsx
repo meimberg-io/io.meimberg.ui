@@ -22,6 +22,8 @@
 // neither do the tags of a pinned field of tags, which stand beside its pill.
 
 import {useState, type ReactNode} from 'react'
+import {AnimatePresence} from 'motion/react'
+import * as m from 'motion/react-m'
 import {Button} from '../atoms/Button'
 import {useCollectionContext} from '../hooks/collection-context'
 import {useLabels, useUiLocale} from '../i18n/context'
@@ -33,6 +35,7 @@ import {descriptionText, filterDescriber, filterWriter} from '../internal/collec
 import {useConditionsInToolbar, useShownFilterFields} from '../internal/collection/shown-filters'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, defaultFilterRowLabels, fillLabel, type FilterRowLabels} from '../internal/collection/labels'
 import {cn} from '../lib/cn'
+import {ENTER, EXIT, MotionScope, SETTLE} from '../internal/motion'
 import {useSortShown} from '../internal/collection/sort-shown'
 import {defaultFilterOperatorLabels, diffState, type FilterCondition, type FilterDescription} from '../lib/collection'
 import {CloseIcon} from '../particles/icons'
@@ -140,44 +143,56 @@ export function useFilterRowContent<Row>({labels, inToolbar = false, shown}: Fil
   if (entries.length === 0 && !sortDeviates && search === '') return {content: null, region: l.region}
 
   const clears = state.filters.length > 0 || (!inToolbar && search !== '')
+  const seen = new Map<string, number>()
+  const chips = entries.map(entry => {
+    // By field and its place among the chips of that field: the chip and its open editor stay while the editor
+    // changes the operator, and a chip that goes leaves as itself.
+    const occurrence = seen.get(entry.condition.field) ?? 0
+    seen.set(entry.condition.field, occurrence + 1)
+    return (
+      <RowChip
+        key={`${entry.condition.field}:${occurrence}`}
+        slot="filter-chip"
+        field={entry.condition.field}
+        removeLabel={fillLabel(l.remove, {filter: descriptionText(entry.description)})}
+        onRemove={() => writer.remove(entry.condition)}
+        editor={<FilterEditor fieldId={entry.condition.field} operator={entry.condition.operator} />}
+        editorLabel={entry.description.field}
+      >
+        <span className="text-muted-foreground">{entry.description.field}</span> {entry.description.operator}
+        {entry.description.value !== '' && (
+          <>
+            {' '}
+            <span className="font-medium">{entry.description.value}</span>
+          </>
+        )}
+      </RowChip>
+    )
+  })
+  // Chips come and go; the ones beside them and the button after them slide into place.
   const content = (
-    <>
-      {entries.map((entry, index) => (
-        <RowChip
-          // By position: the chip and its open editor stay while the editor changes the operator.
-          key={index}
-          slot="filter-chip"
-          field={entry.condition.field}
-          removeLabel={fillLabel(l.remove, {filter: descriptionText(entry.description)})}
-          onRemove={() => writer.remove(entry.condition)}
-          editor={<FilterEditor fieldId={entry.condition.field} operator={entry.condition.operator} />}
-          editorLabel={entry.description.field}
-        >
-          <span className="text-muted-foreground">{entry.description.field}</span> {entry.description.operator}
-          {entry.description.value !== '' && (
-            <>
-              {' '}
-              <span className="font-medium">{entry.description.value}</span>
-            </>
-          )}
-        </RowChip>
-      ))}
-      {sortDeviates && (
-        <RowChip slot="sort-chip" removeLabel={l.removeSort} onRemove={() => collection.setSort(baseState.sort)}>
-          <span className="text-muted-foreground">{l.sort}</span> <span className="font-medium">{sortText}</span>
-        </RowChip>
-      )}
-      {search !== '' && (
-        <RowChip slot="search-chip" removeLabel={l.removeSearch} onRemove={() => collection.setSearch('')}>
-          <span className="text-muted-foreground">{l.search}:</span> <span className="font-medium">{search}</span>
-        </RowChip>
-      )}
-      {clears && (
-        <Button variant="ghost" size="sm" onClick={clearAll}>
-          {l.clearAll}
-        </Button>
-      )}
-    </>
+    <MotionScope>
+      <AnimatePresence initial={false}>
+        {chips}
+        {sortDeviates && (
+          <RowChip key="sort" slot="sort-chip" removeLabel={l.removeSort} onRemove={() => collection.setSort(baseState.sort)}>
+            <span className="text-muted-foreground">{l.sort}</span> <span className="font-medium">{sortText}</span>
+          </RowChip>
+        )}
+        {search !== '' && (
+          <RowChip key="search" slot="search-chip" removeLabel={l.removeSearch} onRemove={() => collection.setSearch('')}>
+            <span className="text-muted-foreground">{l.search}:</span> <span className="font-medium">{search}</span>
+          </RowChip>
+        )}
+        {clears && (
+          <m.span key="clear-all" layout="position" transition={{layout: SETTLE}} className="inline-flex">
+            <Button variant="ghost" size="sm" onClick={clearAll}>
+              {l.clearAll}
+            </Button>
+          </m.span>
+        )}
+      </AnimatePresence>
+    </MotionScope>
   )
   return {content, region: l.region}
 }
@@ -219,7 +234,16 @@ function RowChip({slot, field, removeLabel, onRemove, editor, editorLabel, child
   const [open, setOpen] = useState(false)
   const text = <span className="truncate">{children}</span>
   return (
-    <span data-slot={slot} data-field={field} className={cn(CHIP_FORM, 'surface-control max-w-full pr-1 text-foreground')}>
+    <m.span
+      data-slot={slot}
+      data-field={field}
+      layout="position"
+      initial={{opacity: 0, scale: 0.92}}
+      animate={{opacity: 1, scale: 1, transition: ENTER}}
+      exit={{opacity: 0, scale: 0.92, transition: EXIT}}
+      transition={{layout: SETTLE}}
+      className={cn(CHIP_FORM, 'surface-control max-w-full pr-1 text-foreground')}
+    >
       {editor === undefined ? (
         <span className={CHIP_TEXT_CLASS}>{text}</span>
       ) : (
@@ -242,6 +266,6 @@ function RowChip({slot, field, removeLabel, onRemove, editor, editorLabel, child
       >
         <CloseIcon aria-hidden />
       </button>
-    </span>
+    </m.span>
   )
 }

@@ -405,7 +405,8 @@ describe('ListDetailPage', () => {
       const {user} = setup({defaultOpenId: 'Z'})
       expect(within(area()).getByText('This entry could not be found.')).toBeInTheDocument()
       await user.click(within(area()).getByRole('button', {name: 'Close'}))
-      expect(area()).toBeNull()
+      // The area leaves on the next frame, after its closing animation.
+      await waitFor(() => expect(area()).toBeNull())
     })
 
     it('shows the open entry the app hands in when it lies on another page in server mode', async () => {

@@ -4,6 +4,19 @@ import {renderWithUi} from '../testing'
 import {Count} from './Count'
 
 describe('Count', () => {
+  it('rolls a number that changes, up when it grows and down when it shrinks, and not the first one', () => {
+    const {rerender} = render(<Count value={12} />)
+    const count = () => document.querySelector<HTMLElement>('[data-slot="count"]')!
+    expect(count()).not.toHaveAttribute('data-roll')
+    expect(count()).toHaveClass('motion-roll')
+    rerender(<Count value={13} />)
+    expect(count()).toHaveAttribute('data-roll', 'up')
+    expect(count()).toHaveTextContent('13')
+    rerender(<Count value={4} />)
+    expect(count()).toHaveAttribute('data-roll', 'down')
+    expect(count()).toHaveTextContent('4')
+  })
+
   it('shows the number as a free surface of its own text colour, muted by default', () => {
     render(<Count value={12} />)
     const count = screen.getByText('12')

@@ -34,7 +34,6 @@
 // focus is on the page (see `internal/list-page/ListKeyboard`).
 
 import {
-  Fragment,
   useCallback,
   useLayoutEffect,
   useMemo,
@@ -46,11 +45,14 @@ import {
   type ReactNode,
 } from 'react'
 import * as SheetPrimitive from '@radix-ui/react-dialog'
+import {AnimatePresence} from 'motion/react'
+import * as m from 'motion/react-m'
 import {IconButton} from '../atoms/IconButton'
 import {ListDetailProvider, ListPageDetailProvider, type ListPageDetail} from '../hooks/list-detail-context'
 import type {Collection} from '../hooks/use-collection'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {fillLabel} from '../internal/collection/labels'
+import {ENTER, EXIT, MotionScope, SETTLE} from '../internal/motion'
 import {rowItemKey} from '../internal/data-table/list-model'
 import {arrangeRows} from '../lib/collection-rows'
 import {cn} from '../lib/cn'
@@ -114,15 +116,16 @@ function useWide(): boolean {
  * Whether the row of list and area is wide enough for the list's least width beside the area: measured on the row,
  * whose width does not change with the area beside the list or in a sheet. Without layout (no width) it is.
  */
-function useRoom(content: HTMLElement | null, panelWidth: number | undefined, minListWidth: number): boolean {
-  const [roomy, setRoomy] = useState(true)
+function useRoom(content: HTMLElement | null, panelWidth: number | undefined, minListWidth: number): {roomy: boolean; rowWidth: number} {
+  const [room, setRoom] = useState({roomy: true, rowWidth: 0})
   useLayoutEffect(() => {
     const row = content?.closest<HTMLElement>('[data-slot="list-detail"]')
     if (row == null) return
     const measure = () => {
       const width = row.clientWidth
       const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0
-      setRoomy(width === 0 || width >= minListWidth + gap + (panelWidth ?? goldenPanelWidth(width)))
+      const roomy = width === 0 || width >= minListWidth + gap + (panelWidth ?? goldenPanelWidth(width))
+      setRoom(current => (current.roomy === roomy && current.rowWidth === width ? current : {roomy, rowWidth: width}))
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
@@ -130,7 +133,7 @@ function useRoom(content: HTMLElement | null, panelWidth: number | undefined, mi
     observer.observe(row)
     return () => observer.disconnect()
   }, [content, panelWidth, minListWidth])
-  return roomy
+  return room
 }
 
 /**
@@ -183,7 +186,7 @@ export function ListDetailPage<Row>({
   const {collection} = list
   const fill = (list.layout ?? 'fill') === 'fill'
   const [contentElement, setContentElement] = useState<HTMLDivElement | null>(null)
-  const roomy = useRoom(contentElement, panelWidth, minListWidth)
+  const {roomy, rowWidth} = useRoom(contentElement, panelWidth, minListWidth)
   const wide = useWide() && roomy
   const locale = useUiLocale()
 
@@ -380,7 +383,11 @@ export function ListDetailPage<Row>({
     area = <AreaMessage icon={ListChecks} title={fillLabel(l.selected, {count: collection.selection.length})} description={l.selectedHint} />
   } else if (openRow !== undefined) {
     // Keyed by the entry: a form in the detail starts over for every entry.
-    area = <Fragment key={openId}>{detail(openRow)}</Fragment>
+    area = (
+      <m.div key={openId} data-slot="detail-entry" className="flex min-h-0 flex-1 flex-col" initial={{opacity: 0, y: 4}} animate={{opacity: 1, y: 0}} transition={ENTER}>
+        {detail(openRow)}
+      </m.div>
+    )
   } else if (collection.loading) {
     area = <AreaLoading />
   } else {
@@ -389,21 +396,35 @@ export function ListDetailPage<Row>({
 
   let panel: ReactNode = null
   if (wide) {
-    // Without an open entry there is no area: the list takes the whole width.
-    panel = openId !== null && (
-      <div
-        ref={panelRef}
-        data-slot="detail-area"
-        tabIndex={-1}
-        style={{width: panelWidth ?? GOLDEN_PANEL_WIDTH}}
-        className={cn(
-          'surface-card hidden shrink-0 flex-col overflow-hidden outline-none lg:flex',
-          fill ? 'lg:min-h-0' : 'lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]',
-        )}
-        onKeyDown={onPanelKeyDown}
-      >
-        {area}
-      </div>
+    // Without an open entry there is no area: the list takes the whole width. Measured, the area opens from no
+    // width to its own and closes back, the list giving way as it goes; its content keeps the final width meanwhile.
+    const width = panelWidth ?? (rowWidth > 0 ? goldenPanelWidth(rowWidth) : undefined)
+    panel = (
+      <MotionScope>
+        <AnimatePresence initial={false}>
+          {openId !== null && (
+            <m.div
+              key="detail-area"
+              ref={panelRef}
+              data-slot="detail-area"
+              tabIndex={-1}
+              style={{width: width ?? GOLDEN_PANEL_WIDTH}}
+              initial={width === undefined ? false : {width: 0, opacity: 0}}
+              animate={width === undefined ? undefined : {width, opacity: 1, transition: {width: SETTLE, opacity: ENTER}}}
+              exit={{width: 0, opacity: 0, transition: {width: EXIT, opacity: EXIT}}}
+              className={cn(
+                'surface-card hidden shrink-0 flex-col overflow-hidden outline-none lg:flex',
+                fill ? 'lg:min-h-0' : 'lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]',
+              )}
+              onKeyDown={onPanelKeyDown}
+            >
+              <div data-slot="detail-frame" className="flex min-h-0 flex-1 flex-col" style={width === undefined ? undefined : {width, flexShrink: 0}}>
+                {area}
+              </div>
+            </m.div>
+          )}
+        </AnimatePresence>
+      </MotionScope>
     )
   } else {
     // A sheet for the entry; a selection of several has the bulk action bar and needs no sheet.
@@ -433,7 +454,7 @@ export function ListDetailPage<Row>({
             }}
           >
             <SheetPrimitive.Title className="sr-only">{panelLabels.region}</SheetPrimitive.Title>
-            {area}
+            <MotionScope>{area}</MotionScope>
           </SheetPrimitive.Content>
         </SheetPortal>
       </SheetPrimitive.Root>

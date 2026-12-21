@@ -2,11 +2,15 @@
  * Motion — durations, curves and the roles built from them.
  *
  * Rules:
- *   1. Only opacity and position move (opacity, transform); colour changes are
- *      feedback and use the shortest duration.
+ *   1. Only opacity, position and the width of a panel move (opacity,
+ *      transform, width); colour changes are feedback and use the shortest
+ *      duration.
  *   2. Leaving is faster than entering.
- *   3. Nothing in the flow of work takes longer than 300 ms.
- *   4. Data appears without an effect: no stagger, no fade on rows that load.
+ *   3. No single movement takes longer than 300 ms; a stagger ends within
+ *      600 ms of its first entry.
+ *   4. A new set of entries rises in once, one after the other (a view, a
+ *      filter, a sort); entries that page, scroll or refresh in appear
+ *      without an effect.
  *
  * Components use the role utilities below, never raw `duration-*` or `ease-*`.
  * `prefers-reduced-motion` is handled once in system.css.
@@ -92,4 +96,51 @@
   transition-property: transform, translate, scale, opacity;
   transition-duration: var(--motion-duration-slow);
   transition-timing-function: var(--motion-ease-spring);
+}
+
+/* A tile that is pointed at rises a little and casts the shadow of what floats. */
+@utility motion-lift {
+  transition-property: translate, box-shadow, color, background-color, border-color;
+  transition-duration: var(--motion-duration-base);
+  transition-timing-function: var(--motion-ease-out);
+  @media (hover: hover) {
+    &:hover {
+      translate: 0 -2px;
+      box-shadow: var(--shadow-floating);
+    }
+  }
+}
+
+/* An entry of a new set: rises in, after the entries before it (`--enter-index`), the delay capped at the twelfth. */
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@utility motion-enter-stagger {
+  animation: motion-rise var(--motion-duration-slow) var(--motion-ease-out) backwards;
+  animation-delay: calc(min(var(--enter-index, 0), 11) * 24ms);
+}
+
+/* A number that changes: the new one comes in from below when it grows, from above when it shrinks. */
+@keyframes motion-roll-up {
+  from {
+    opacity: 0;
+    translate: 0 0.6em;
+  }
+}
+@keyframes motion-roll-down {
+  from {
+    opacity: 0;
+    translate: 0 -0.6em;
+  }
+}
+@utility motion-roll {
+  &[data-roll="up"] > * {
+    animation: motion-roll-up var(--motion-duration-base) var(--motion-ease-out);
+  }
+  &[data-roll="down"] > * {
+    animation: motion-roll-down var(--motion-duration-base) var(--motion-ease-out);
+  }
 }

@@ -14,7 +14,7 @@
 // `tone="muted"` takes the muted text colour; `tone="inherit"` takes the colour
 // of the element it stands in, e.g. a pressed red chip or a red group head.
 
-import type {HTMLAttributes} from 'react'
+import {useState, type HTMLAttributes} from 'react'
 import {useUiLocale} from '../i18n/context'
 import {cn} from '../lib/cn'
 import {formatNumber} from '../lib/format'
@@ -51,19 +51,24 @@ const TONE_CLASS: Record<CountTone, string> = {
 export function Count({value, max, atLeast = false, sign = false, form = 'free', tone = 'muted', className, ...rest}: CountProps) {
   const locale = useUiLocale()
   const text = max !== undefined && value > max ? `${formatNumber(max, {locale})}+` : `${sign ? '+' : ''}${formatNumber(value, {locale})}${atLeast ? '+' : ''}`
+  // The way the number went last; none on the first render, so a count that is simply there does not roll.
+  const [last, setLast] = useState({value, roll: undefined as 'up' | 'down' | undefined})
+  if (last.value !== value) setLast({value, roll: value > last.value ? 'up' : 'down'})
   return (
     <span
       data-slot="count"
       data-form={form}
+      data-roll={last.roll}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center leading-none tabular-nums',
+        'motion-roll inline-flex shrink-0 items-center justify-center overflow-hidden leading-none tabular-nums',
         FORM_CLASS[form],
         TONE_CLASS[tone],
         className,
       )}
       {...rest}
     >
-      {text}
+      {/* Once it has changed, keyed by the number, so the new one mounts and plays its roll; until then the bare text. */}
+      {last.roll === undefined ? text : <span key={text}>{text}</span>}
     </span>
   )
 }

@@ -36,6 +36,29 @@ const tile = (title: string) => screen.getByText(title).closest<HTMLElement>('[r
 const groupHeader = (label: string) => screen.getByText(label).closest<HTMLElement>('[data-slot="group-header"]')!
 
 describe('CollectionTiles', () => {
+  it('lets the tiles of a new set rise in one after the other, but not a tile that arrives later in the same set', async () => {
+    const {rerender} = render(
+      <TicketCollection>
+        <CollectionTiles<Ticket> renderTile={ticket => ({title: ticket.title})} />
+      </TicketCollection>,
+    )
+    expect(tiles()).toHaveLength(tickets.length)
+    tiles().forEach((item, index) => {
+      expect(item).toHaveClass('motion-enter-stagger', 'motion-lift')
+      expect(item.style.getPropertyValue('--enter-index')).toBe(String(index))
+    })
+    // The window closes right after the set arrived; a row paged in afterwards appears without an effect.
+    await act(() => new Promise(resolve => setTimeout(resolve, 300)))
+    const more = [...tickets, {id: 'Z', title: 'Order toner', status: 'new', estimate: 10, cost: 50} satisfies Ticket]
+    rerender(
+      <TicketCollection options={{rows: more}}>
+        <CollectionTiles<Ticket> renderTile={ticket => ({title: ticket.title})} />
+      </TicketCollection>,
+    )
+    expect(tile('Order toner')).not.toHaveClass('motion-enter-stagger')
+    expect(tile('Renew licence')).toHaveClass('motion-enter-stagger')
+  })
+
   it('shows the rows of the collection as tiles of a grid', () => {
     setup({'aria-label': 'Tickets', minTileWidth: '20rem'})
     const list = screen.getByRole('list', {name: 'Tickets'})

@@ -60,6 +60,9 @@ import {useVirtualRows} from '../data-table/virtual'
 import {DefaultRowLink, followRowLink, ROW_LINK_SLOT, rowLinkClick} from '../row-link'
 import {GroupMarkView} from '../collection/group-mark'
 import {TILE_HOVER} from '../tile-link'
+
+/** How long after a new set of entries arrives an entry that mounts still rises in. */
+const ENTRANCE_WINDOW_MS = 250
 import {toggleOnGroupHeadClick} from '../group-head-toggle'
 import {MetaItems, shownMetaItems} from '../../organisms/MetaRow'
 import {PRESSURE_BAND} from '../../lib/visual-language'
@@ -266,6 +269,8 @@ interface EntryShared<Row> {
   moving: ReadonlySet<string>
   /** The row being dragged. */
   draggedRow: Row | null
+  /** A new set of entries is arriving: an entry that mounts now rises in, one after the other by its index. */
+  entering: boolean
   /** The drag of an entry; `undefined` while no entry can be dragged. */
   drag?: {
     canDrag: (row: Row) => boolean
@@ -324,8 +329,11 @@ function Entry<Row>({
   moving,
   draggedRow,
   drag,
+  entering,
   props,
 }: EntryProps<Row>) {
+  // Taken once, when the entry mounts: an entry that scrolls or pages in later appears without an effect.
+  const [rises] = useState(entering)
   const {rowActions, onRowOpen, renderRow, renderTile, rowForm, linkComponent: Link = DefaultRowLink} = props
   const tone = layout === 'rows' ? undefined : props.tileTone?.(item.row)
   const emphasis = layout !== 'rows' && props.tileEmphasis?.(item.row) === true
@@ -592,7 +600,10 @@ function Entry<Row>({
     'aria-busy': busy || undefined,
     'data-dragging': (draggedRow !== null && draggedRow === item.row) || undefined,
     tabIndex: active ? 0 : -1,
-    style: gapBefore === undefined ? undefined : {marginTop: gapBefore},
+    style: {
+      ...(gapBefore === undefined ? {} : {marginTop: gapBefore}),
+      ...(rises ? {'--enter-index': index} : {}),
+    } as CSSProperties,
     draggable: draggable || undefined,
     onDragStart: draggable
       ? (event: DragEvent<HTMLElement>) => {
@@ -623,6 +634,8 @@ function Entry<Row>({
         className={cn(
           'group @container/entry relative flex h-full flex-col gap-3 overflow-hidden p-4 data-[selected]:border-primary data-[selected]:bg-surface-selected data-[current]:border-primary data-[current]:bg-surface-selected',
           TILE_HOVER,
+          'motion-lift',
+          rises && 'motion-enter-stagger',
           emphasisClass,
           ITEM_FOCUS,
           (onRowOpen || linked) && 'cursor-pointer',
@@ -639,6 +652,7 @@ function Entry<Row>({
         data-weight={weightStep(item.row)}
         className={cn(
           'group relative inline-flex max-w-full items-center gap-1.5 rounded-control border bg-card px-3 py-1 transition-colors hover-card data-[selected]:border-primary data-[selected]:bg-surface-selected data-[current]:border-primary data-[current]:bg-surface-selected',
+          rises && 'motion-enter-stagger',
           WEIGHT_STEPS[weightStep(item.row)],
           emphasisClass,
           ITEM_FOCUS,
@@ -654,6 +668,7 @@ function Entry<Row>({
         {...shared}
         className={cn(
           'group @container/entry relative flex min-h-row items-center gap-3 border-b px-cell-x py-1.5 hover:bg-surface-hover data-[selected]:bg-surface-selected data-[current]:bg-surface-selected',
+          rises && 'motion-enter-stagger',
           ITEM_FOCUS,
           (onRowOpen || linked) && 'cursor-pointer',
           busy && 'opacity-60',
@@ -881,6 +896,16 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   const collapsedSet = useMemo(() => new Set(collapsed), [collapsed])
   const hints = props.groupEmpty !== undefined
   const items = useMemo(() => flattenItems(rows, groupModels, getRowId, collapsedSet, hints), [rows, groupModels, getRowId, collapsedSet, hints])
+  // A new set of entries, another first entry or another layout, rises in; more of the same set, paged or scrolled
+  // in, does not. The window is open for the commit that brings the set, and closes right after it.
+  const entranceSignature = `${layout}|${items.find(item => item.kind !== 'hint')?.key ?? ''}`
+  const [entrance, setEntrance] = useState({signature: entranceSignature, open: true})
+  if (entrance.signature !== entranceSignature) setEntrance({signature: entranceSignature, open: true})
+  useEffect(() => {
+    if (!entrance.open) return
+    const timer = setTimeout(() => setEntrance(current => (current === entrance ? {...current, open: false} : current)), ENTRANCE_WINDOW_MS)
+    return () => clearTimeout(timer)
+  }, [entrance])
   const indexByKey = useMemo(() => indexItemsByKey(items), [items])
 
   const {weight} = props
@@ -1186,6 +1211,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
     moving,
     draggedRow,
     drag,
+    entering: entrance.open,
     props: listProps,
   }
 

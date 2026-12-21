@@ -12,6 +12,10 @@
 //   import '@meimberg/ui/testing/setup'
 
 import '@testing-library/jest-dom/vitest'
+import {MotionGlobalConfig} from 'motion/react'
+
+// Elements that leave go at once, so a test sees the state after an action, not an animation on its way there.
+MotionGlobalConfig.skipAnimations = true
 
 if (typeof window !== 'undefined') {
   if (!window.matchMedia) {
