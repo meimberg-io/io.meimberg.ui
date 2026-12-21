@@ -1,5 +1,14 @@
 # @meimberg/ui
 
+## 9.2.0
+
+### Minor Changes
+
+- c0ca1ec: DetailPanel: `actionsAlign="split"` stellt die als `primary` markierten Aktionen links in der Akzentfarbe und die übrigen rechts in Grau, etwa Downloads links und Verweise nach außen rechts. Ein Knopf mit eigenem Icon zeigt bei einer `external`-Aktion kein zweites Icon für den neuen Tab mehr; die Worte für Screenreader bleiben.
+- 0948221: DetailPanel: Die Nebenaktionen neben der ersten sind graue gefüllte Knöpfe statt Umrissknöpfe, und die Leiste hat oben und unten 12 statt 8 px, im Rhythmus der Tafel. `ActionButton` nimmt dafür einen `tone`, der gilt, wo die Aktion keinen eigenen hat.
+- bb586c1: ListDetailPage: `detailBeside="content"` stellt das Detail unter die Ansichten und die Werkzeugleiste, nur neben den Inhalt und seinen Fuß. Die Leiste behält ihre Breite und bricht nicht neu um, wenn ein Eintrag aufgeht oder schließt. `page` (Standard) bleibt wie bisher.
+- 76b8d43: Kachel und Facettenspalte für Dokumentansichten: Eine Kachel kann ein Bild über ihrem Kopf tragen (`media` in `TileParts`), randlos, etwa die Vorschau der ersten Seite unter einem Band mit Art und Datum; die Kachel schneidet es an ihren Ecken ab. `ListPage facetsSurface="panel"` stellt die Facetten als eine weiße Fläche an den rechten Rand der Seite, so hoch wie die Seite und schmaler (16 bis 19 rem), die Abschnitte ohne eigene Karte und durch Haarlinien getrennt; `open` (Standard) bleibt wie bisher.
+
 ## 9.1.1
 
 ### Patch Changes
