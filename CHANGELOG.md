@@ -1,5 +1,11 @@
 # @meimberg/ui
 
+## 9.3.1
+
+### Patch Changes
+
+- 73cc876: Kachel: Unter dem Zeiger hebt sie sich nicht mehr an, sie bekommt nur noch den Schatten des Schwebenden (`motion-lift`).
+
 ## 9.3.0
 
 ### Minor Changes
