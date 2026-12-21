@@ -491,6 +491,12 @@ function Entry<Row>({
       const at = (column: number | string, row = 1): CSSProperties => ({gridColumn: column, gridRow: row})
       body = withRowForm(
         <>
+          {has(parts.media) && (
+            // Edge to edge: the media takes back the tile's padding; the tile's overflow clips it at the corners.
+            <div data-slot="tile-media" className="-mx-4 -mt-4 flex min-w-0 flex-col">
+              {parts.media}
+            </div>
+          )}
           <div
             data-slot="tile-head"
             className={cn('grid gap-x-3 gap-y-2', titleBelow ? 'items-center' : 'items-start')}

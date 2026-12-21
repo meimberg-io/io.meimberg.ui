@@ -289,6 +289,15 @@ describe('CollectionTiles', () => {
       expect(card.querySelector('[data-slot="tile-footer"]')).toHaveTextContent('90 min')
     })
 
+    it('puts the media above the head, edge to edge', () => {
+      setup({renderTile: ticket => ({...parts(ticket), media: <img alt={`Preview of ${ticket.id}`} />})})
+      const card = tile('Check backup')
+      expect(slots(card)).toEqual(['tile-media', 'tile-head', 'tile-body', 'tile-footer'])
+      const media = card.querySelector('[data-slot="tile-media"]')!
+      expect(media).toHaveClass('-mx-4', '-mt-4')
+      expect(within(media as HTMLElement).getByRole('img', {name: 'Preview of C'})).toBeInTheDocument()
+    })
+
     it('puts leading, meta and actions in the first line of the head and the title of up to two lines under them, as wide as the tile', () => {
       setup({renderTile: parts}, {page: {rowActions}})
       const head = tile('Check backup').querySelector<HTMLElement>('[data-slot="tile-head"]')!

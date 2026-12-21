@@ -117,6 +117,34 @@ export const TilesByGroup: Story = {
   ),
 }
 
+// A tile with media: a band with the kind and the date over a preview of the first page, edge to edge above the head.
+export const TilesWithMedia: Story = {
+  render: () => (
+    <Tiles
+      minTileWidth="15rem"
+      renderTile={request => ({
+        ...requestTile(request),
+        media: (
+          <>
+            <div className="caption flex h-10 items-center gap-3 border-b bg-surface-2 px-4 text-muted-foreground">
+              <FileText aria-hidden className="size-4" />
+              Request
+              <span className="ml-auto tabular-nums">{request.id}</span>
+            </div>
+            <div className="aspect-[16/10] border-b bg-card p-4">
+              <div className="caption flex flex-col gap-1.5 text-muted-foreground" aria-hidden>
+                <span className="h-2 w-2/3 rounded-full bg-surface-2" />
+                <span className="h-2 w-1/2 rounded-full bg-surface-2" />
+                <span className="h-2 w-3/4 rounded-full bg-surface-2" />
+              </div>
+            </div>
+          </>
+        ),
+      })}
+    />
+  ),
+}
+
 // The tiles stay and stay operable while the collection reloads; a thin line at the top says so.
 export const LoadingMore: Story = {
   render: () => <Tiles collection={{loading: true}} />,

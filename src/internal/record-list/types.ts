@@ -94,12 +94,18 @@ export interface FlowEntryParts {
 }
 
 /**
- * The parts of one tile (E-08). The tile lays them out the same in every grid: the head holds checkbox, leading
+ * The parts of one tile (E-08). The tile lays them out the same in every grid: an optional media edge to edge on
+ * top, then the head with checkbox, leading
  * square, meta and the row actions in its first line and the title of up to two lines, as wide as the tile, under
  * them; a tile without leading and meta carries the title in the first line. Under the head the body, at the bottom
  * the footer. Size, type and spacing of each part are the tile's; what a part shows is the app's (R-30).
  */
 export interface TileParts extends FlowEntryParts {
+  /**
+   * A picture of the record above the head, edge to edge, e.g. a preview of a document's first page under a band
+   * with its kind and date; the tile clips it at its corners. Its height is the app's.
+   */
+  media?: ReactNode
   /** The name of the record, at most two lines; it names the tile's link and its heading. */
   title: ReactNode
   /** A square of 40 px before the title, e.g. an icon of the kind, an avatar or a thumbnail; content is centred and clipped. */

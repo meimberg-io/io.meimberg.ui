@@ -149,6 +149,15 @@ describe('ListPage', () => {
       expect(screen.queryByRole('button', {name: 'Narrow down'})).toBeNull()
     })
 
+    it('stands the facets as a white panel on the edge of the page with facetsSurface="panel"', () => {
+      vi.spyOn(window, 'matchMedia').mockImplementation(query => ({matches: query === '(min-width: 1280px)', media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false}))
+      setup({facets: <p>Facet sections</p>, facetsTitle: 'Narrow down', facetsSurface: 'panel'})
+      const column = screen.getByRole('complementary', {name: 'Narrow down'})
+      expect(column).toHaveAttribute('data-surface', 'panel')
+      expect(column).toHaveClass('bg-card', 'border-l', 'self-stretch')
+      expect(column).not.toHaveClass('pr-8')
+    })
+
     it('opens the facets below xl as a sheet from an action of the toolbar', async () => {
       const user = userEvent.setup()
       vi.spyOn(window, 'matchMedia').mockImplementation(query => ({matches: false, media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false}))

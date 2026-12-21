@@ -5,7 +5,8 @@
 // collection and the row actions from the list page, like `CollectionList`
 // and the table; a group is a section with heading, count and sums (R-10).
 //
-// A tile has one anatomy (E-08): the head holds an optional leading square,
+// A tile has one anatomy (E-08): an optional media edge to edge on top, e.g. a
+// preview of a page; the head holds an optional leading square,
 // the title of up to two lines with a muted meta line under it, and the row
 // actions at its end; under the head the body, at the bottom the footer. The
 // app fills the parts through `renderTile`; size, type and spacing are the

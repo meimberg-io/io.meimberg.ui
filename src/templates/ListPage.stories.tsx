@@ -154,6 +154,27 @@ export const WithFacets: Story = {
   ),
 }
 
+/** Facets as one white panel on the page's right edge, narrower, the sections unframed and divided by hairlines. */
+export const WithFacetPanel: Story = {
+  render: () => (
+    <RequestsPage
+      layout="flow"
+      facetsSurface="panel"
+      facetsDescription="Status and team."
+      facets={
+        <>
+          <CollapsibleSection title="Status">
+            <CollectionBreakdown field="status" />
+          </CollapsibleSection>
+          <CollapsibleSection title="Team">
+            <CollectionBreakdown field="team" />
+          </CollapsibleSection>
+        </>
+      }
+    />
+  ),
+}
+
 /** View types as a segment group and named sortings as a menu above the list, in place of the display menu. */
 export const DisplayControls: Story = {
   render: () => (

@@ -44,7 +44,7 @@ import {useLabels} from '../i18n/context'
 import {GroupingControl} from '../internal/collection/GroupingControl'
 import {useSumsClaim} from '../internal/collection/use-sums-claim'
 import {defaultListPageLabels, type ListPageLabels} from '../internal/list-page/labels'
-import {FacetColumn, FacetSheet, useFacetColumnWide} from '../internal/list-page/FacetColumn'
+import {FacetColumn, FacetSheet, useFacetColumnWide, type FacetSurface} from '../internal/list-page/FacetColumn'
 import {ListKeyboard} from '../internal/list-page/ListKeyboard'
 import {isSearchableField} from '../lib/fields'
 import type {Action, RowActions} from '../lib/actions'
@@ -149,6 +149,12 @@ export interface ListPageProps<Row> extends Omit<PageProps, 'children' | 'conten
   facets?: ReactNode
   /** Name of the facet column, its sheet and the action that opens it. Default: the label `facets`. */
   facetsTitle?: string
+  /**
+   * How the facet column stands beside the page: `open` (default) on the page's ground, its sections e.g. framed
+   * cards; `panel` as one white panel on the page's right edge, as high as the page and narrower, its sections
+   * divided by hairlines, so they are passed unframed and side by side, not in a wrapper. The sheet below `xl` is the same.
+   */
+  facetsSurface?: FacetSurface
   /** What the facets offer, said under the title of their sheet. */
   facetsDescription?: string
   /**
@@ -203,6 +209,7 @@ export function ListPage<Row>({
   asideTitle,
   facets,
   facetsTitle,
+  facetsSurface,
   facetsDescription,
   overlay,
   layout = 'fill',
@@ -388,7 +395,7 @@ export function ListPage<Row>({
           <div data-slot="list-page-with-facets" className={cn('flex', fill ? 'items-stretch md:h-full' : 'items-start')}>
             {framed}
             {facetColumnWide ? (
-              <FacetColumn title={facetsName} fill={fill}>
+              <FacetColumn title={facetsName} fill={fill} surface={facetsSurface}>
                 {facets}
               </FacetColumn>
             ) : (
