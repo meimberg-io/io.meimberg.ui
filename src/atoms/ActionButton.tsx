@@ -114,6 +114,8 @@ export interface ActionButtonProps {
   size?: ControlSize
   /** Default `outline`, or `quiet` with `iconOnly`; an action with `link` and `href` is a text link. */
   variant?: ButtonVariant
+  /** The tone of the button where the action has none of its own, e.g. `neutral` for a grey `solid` beside the primary one. */
+  tone?: ButtonTone
   /**
    * Only the icon is shown; the label names the button and shows as its tooltip. Without an icon the label is shown.
    * Default: the action's `iconOnly`.
@@ -138,6 +140,7 @@ function ActionButtonView({
   action,
   size,
   variant,
+  tone: givenTone,
   iconOnly: iconOnlyProp,
   linkComponent: Link,
   menuAlign = 'start',
@@ -219,7 +222,7 @@ function ActionButtonView({
         />
       </>
     )
-    const tone = action.tone ? BUTTON_TONE[action.tone] : undefined
+    const tone = action.tone ? BUTTON_TONE[action.tone] : givenTone
     // With `iconOnly` and a count the label is read, not shown: the icon and the number stand for it.
     const label = iconOnly ? <span className="sr-only">{action.label}</span> : action.label
     const classes = cn(

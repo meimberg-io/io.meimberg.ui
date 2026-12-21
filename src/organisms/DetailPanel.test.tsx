@@ -181,6 +181,15 @@ describe('DetailPanel', () => {
       expect(screen.queryByRole('menuitem', {name: /Hidden/})).not.toBeInTheDocument()
     })
 
+    it('fills the primary button with the accent and the others in grey, in a bar with 12 px above and below', () => {
+      render(<ReadPanel actions={actions()} />)
+      const bar = region().querySelector<HTMLElement>('[data-slot="detail-actions"]')!
+      expect(bar).toHaveClass('py-3')
+      expect(within(bar).getByRole('button', {name: 'Accept'})).toHaveClass('state-ink')
+      expect(within(bar).getByRole('button', {name: 'Reject'})).toHaveClass('tint-secondary')
+      expect(within(bar).getByRole('button', {name: 'Reject'})).not.toHaveClass('border')
+    })
+
     it('runs an action on its shortcut, also one in the menu', async () => {
       const run = vi.fn()
       render(<ReadPanel actions={actions(run)} />)

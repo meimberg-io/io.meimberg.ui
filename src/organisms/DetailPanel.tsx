@@ -179,21 +179,24 @@ interface PanelActionsProps {
   linkComponent: ActionLinkComponent | undefined
 }
 
-/** The first action is the primary button, up to two more are outline buttons, the rest sits in a menu. */
+/**
+ * The first action is the primary button, up to two more are grey filled buttons, the rest sits in a menu. The bar
+ * gives the buttons as much room above and below as the rhythm of the panel (12 px), not only the gap between them.
+ */
 function PanelActions({actions, onDone, linkComponent}: PanelActionsProps) {
   const [primary, ...others] = actions
   const secondary = others.slice(0, MAX_SECONDARY_ACTIONS)
   const overflow = others.slice(MAX_SECONDARY_ACTIONS)
-  const slot = (action: Action, variant: 'solid' | 'outline') => (
+  const slot = (action: Action, primaryAction: boolean) => (
     <span key={action.id} data-action-id={action.id} className="inline-flex items-center gap-1">
-      <ActionButton action={action} variant={variant} size="md" linkComponent={linkComponent} onDone={onDone} />
+      <ActionButton action={action} variant="solid" tone={primaryAction ? undefined : 'neutral'} size="md" linkComponent={linkComponent} onDone={onDone} />
       {action.shortcut && <Kbd shortcut={action.shortcut} aria-hidden />}
     </span>
   )
   return (
-    <div data-slot="detail-actions" className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
-      {primary && slot(primary, 'solid')}
-      {secondary.map(action => slot(action, 'outline'))}
+    <div data-slot="detail-actions" className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+      {primary && slot(primary, true)}
+      {secondary.map(action => slot(action, false))}
       <ActionMenu actions={overflow} linkComponent={linkComponent} onDone={onDone} />
     </div>
   )
