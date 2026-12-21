@@ -6,8 +6,9 @@ import {fieldRoleOf, type FieldDefinition} from '../../lib/fields'
 import type {IconComponent} from '../../lib/variants'
 import {CalendarDays, Flag, LayoutGrid, Layers, User} from '../../particles/icons'
 
-/** The icon of a field: the grid of all contexts, a flag, a calendar, a person, else stacked layers. */
+/** The icon of a field: its own `icon`, else the grid of all contexts, a flag, a calendar, a person, else stacked layers. */
 export function fieldIconOf<Row>(field: FieldDefinition<Row>): IconComponent {
+  if (field.icon) return field.icon
   const role = fieldRoleOf(field)
   if (role === 'context') return LayoutGrid
   if (role === 'priority') return Flag

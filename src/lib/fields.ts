@@ -195,6 +195,11 @@ interface FieldBase<Row> {
   shortLabel?: string
   /** Explains the field; the column header shows it with the full label as a tooltip. */
   description?: string
+  /**
+   * The icon that stands for the field as a whole: its segment in the grouping above the list and the well of its
+   * quick filter. Default: by its role or type (a flag, a calendar, a person, else stacked layers).
+   */
+  icon?: IconComponent
   /** Reads the value from a row. Default: `row[id]`. */
   value?: (row: Row) => unknown
   /** Default true. */

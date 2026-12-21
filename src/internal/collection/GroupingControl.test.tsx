@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {act, screen, within} from '@testing-library/react'
+import {Folder} from '../../particles/icons'
 import {serviceRequestFields} from '../../organisms/collection-story-data'
 import {GroupingControl, groupingSegmentFields} from './GroupingControl'
 import {renderZone} from './test-harness'
@@ -22,6 +23,13 @@ describe('GroupingControl', () => {
       expect(radio).toHaveAttribute('title', radio.getAttribute('aria-label'))
     }
     expect(container.querySelector('[data-slot="grouping-caption"]')).toBeNull()
+  })
+
+  it('shows the icon a field brings instead of the one of its kind', () => {
+    const withIcon = fields.map(field => (field.id === 'team' ? {...field, icon: Folder} : field))
+    renderZone(<GroupingControl />, {fields: withIcon})
+    expect(screen.getByRole('radio', {name: 'By Team'}).querySelector('svg')).toHaveClass('lucide-folder')
+    expect(screen.getByRole('radio', {name: 'By Status'}).querySelector('svg')).not.toHaveClass('lucide-folder')
   })
 
   it('moves the grouping with the arrow keys', async () => {
