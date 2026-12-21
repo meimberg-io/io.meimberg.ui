@@ -9,6 +9,7 @@ import type {Action} from '../lib/actions'
 import {defineFields} from '../lib/fields'
 import {actionInput, type FormSaveResult} from '../lib/form'
 import type {RecordSave} from '../lib/record-components'
+import {FileText} from '../particles/icons'
 import {Page} from '../templates/Page'
 import {DetailPanel} from './DetailPanel'
 
@@ -188,6 +189,33 @@ describe('DetailPanel', () => {
       expect(within(bar).getByRole('button', {name: 'Accept'})).toHaveClass('state-ink')
       expect(within(bar).getByRole('button', {name: 'Reject'})).toHaveClass('tint-secondary')
       expect(within(bar).getByRole('button', {name: 'Reject'})).not.toHaveClass('border')
+    })
+
+    it('split: leads with the actions marked primary in the accent and puts the others at the right in grey', () => {
+      const run = vi.fn()
+      render(
+        <ReadPanel
+          actionsAlign="split"
+          actions={[
+            {id: 'original', label: 'Original', primary: true, run},
+            {id: 'pdf', label: 'PDF', primary: true, run},
+            {id: 'open', label: 'Open', icon: FileText, href: '/file', external: true},
+            {id: 'edit', label: 'Edit', run},
+          ]}
+        />,
+      )
+      const bar = region().querySelector<HTMLElement>('[data-slot="detail-actions"]')!
+      const end = bar.querySelector<HTMLElement>('[data-slot="detail-actions-end"]')!
+      expect(end).toHaveClass('ml-auto')
+      expect(within(bar).getByRole('button', {name: 'Original'})).toHaveClass('state-ink')
+      expect(within(bar).getByRole('button', {name: 'PDF'})).toHaveClass('state-ink')
+      expect(end).not.toContainElement(within(bar).getByRole('button', {name: 'PDF'}))
+      const open = within(end).getByRole('link', {name: /Open/})
+      expect(open).toHaveClass('tint-secondary')
+      // Its own icon says enough: no second mark, the words for a screen reader stay.
+      expect(open.querySelector('[data-slot="external-mark"]')).toBeNull()
+      expect(open).toHaveTextContent('opens in a new tab')
+      expect(within(end).getByRole('button', {name: 'Edit'})).toHaveClass('tint-secondary')
     })
 
     it('runs an action on its shortcut, also one in the menu', async () => {

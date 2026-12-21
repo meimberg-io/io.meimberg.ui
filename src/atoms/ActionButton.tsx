@@ -237,7 +237,7 @@ function ActionButtonView({
         <Link href={action.href as string} {...actionLinkTarget(action)}>
           {label}
           {countNode}
-          {action.external === true && <ExternalMark label={external.opensInNewTab} />}
+          {action.external === true && <ExternalMark label={external.opensInNewTab} iconHidden={Icon !== undefined} />}
         </Link>
       </Button>
     ) : (

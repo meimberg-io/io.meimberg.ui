@@ -1020,6 +1020,12 @@ interface DetailPanelBaseProps {
   layout?: Exclude<RecordFieldsLayout, 'chips'>
   /** Actions of the record. In the work-through variant each one moves to the next entry once it is done. */
   actions?: Action[]
+  /**
+   * How the bar lays the actions out: `start` (default) all from the left, the first one filled in the accent;
+   * `split` the actions marked `primary` (else the first) at the left in the accent, the others at the right in grey,
+   * e.g. downloads at the left and the links that lead elsewhere at the right.
+   */
+  actionsAlign?: 'start' | 'split'
   /** Domain content below the fields. */
   content?: ReactNode
   /** "Open fully" as a link; default from `ListDetailPage fullHref`. */

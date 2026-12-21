@@ -47,11 +47,14 @@ const defaultLabels: ActionMenuLabels = {
   opensInNewTab: 'opens in a new tab',
 }
 
-/** The mark of an `external` action: an icon, and the words for assistive technology. */
-export function ExternalMark({label, className}: {label: string; className?: string}) {
+/**
+ * The mark of an `external` action: an icon, and the words for assistive technology. `iconHidden` keeps only the
+ * words, for a button whose own icon already stands before its label: one icon per button.
+ */
+export function ExternalMark({label, className, iconHidden = false}: {label: string; className?: string; iconHidden?: boolean}) {
   return (
     <>
-      <OpenExternalIcon aria-hidden data-slot="external-mark" className={cn('size-3.5 shrink-0 text-muted-foreground', className)} />
+      {!iconHidden && <OpenExternalIcon aria-hidden data-slot="external-mark" className={cn('size-3.5 shrink-0 text-muted-foreground', className)} />}
       {' '}
       <span className="sr-only">({label})</span>
     </>

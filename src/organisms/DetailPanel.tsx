@@ -54,7 +54,7 @@ export const DEFAULT_DETAIL_PANEL_LABELS: DetailPanelLabels = {
 const MAX_SECONDARY_ACTIONS = 2
 
 export function DetailPanel<Row, Values extends FieldValues, Output>(props: DetailPanelProps<Row, Values, Output>) {
-  const {title, identifier, status, entries, layout = 'property', actions, content, loading = false, error = null, linkComponent, labels} = props
+  const {title, identifier, status, entries, layout = 'property', actions, actionsAlign = 'start', content, loading = false, error = null, linkComponent, labels} = props
   const l = useLabels('detailPanel', DEFAULT_DETAIL_PANEL_LABELS, labels)
   const errorLabels = useLabels('dataTable', tableLabels)
   const page = useListDetail()
@@ -101,7 +101,7 @@ export function DetailPanel<Row, Values extends FieldValues, Output>(props: Deta
       </div>
     </header>
   )
-  const actionBar = shown.length > 0 && !error && <PanelActions actions={shown} onDone={onDone} linkComponent={linkComponent} />
+  const actionBar = shown.length > 0 && !error && <PanelActions actions={shown} align={actionsAlign} onDone={onDone} linkComponent={linkComponent} />
   return (
     <section ref={regionRef} aria-label={l.region} data-slot="detail-panel" className="flex min-h-0 flex-1 flex-col">
       {header}
@@ -175,16 +175,20 @@ function BodySkeleton() {
 
 interface PanelActionsProps {
   actions: Action[]
+  align: 'start' | 'split'
   onDone: (() => void) | undefined
   linkComponent: ActionLinkComponent | undefined
 }
 
 /**
- * The first action is the primary button, up to two more are grey filled buttons, the rest sits in a menu. The bar
+ * The first action is the primary button, up to two more are grey filled buttons, the rest sits in a menu; split,
+ * the actions marked `primary` lead at the left and the others stand at the right. The bar
  * gives the buttons as much room above and below as the rhythm of the panel (12 px), not only the gap between them.
  */
-function PanelActions({actions, onDone, linkComponent}: PanelActionsProps) {
-  const [primary, ...others] = actions
+function PanelActions({actions, align, onDone, linkComponent}: PanelActionsProps) {
+  const marked = align === 'split' ? actions.filter(action => action.primary === true) : []
+  const leading = marked.length > 0 ? marked : actions.slice(0, 1)
+  const others = actions.filter(action => !leading.includes(action))
   const secondary = others.slice(0, MAX_SECONDARY_ACTIONS)
   const overflow = others.slice(MAX_SECONDARY_ACTIONS)
   const slot = (action: Action, primaryAction: boolean) => (
@@ -195,9 +199,18 @@ function PanelActions({actions, onDone, linkComponent}: PanelActionsProps) {
   )
   return (
     <div data-slot="detail-actions" className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
-      {primary && slot(primary, true)}
-      {secondary.map(action => slot(action, false))}
-      <ActionMenu actions={overflow} linkComponent={linkComponent} onDone={onDone} />
+      {leading.map(action => slot(action, true))}
+      {align === 'split' ? (
+        <div data-slot="detail-actions-end" className="ml-auto flex flex-wrap items-center gap-2">
+          {secondary.map(action => slot(action, false))}
+          <ActionMenu actions={overflow} linkComponent={linkComponent} onDone={onDone} />
+        </div>
+      ) : (
+        <>
+          {secondary.map(action => slot(action, false))}
+          <ActionMenu actions={overflow} linkComponent={linkComponent} onDone={onDone} />
+        </>
+      )}
     </div>
   )
 }
