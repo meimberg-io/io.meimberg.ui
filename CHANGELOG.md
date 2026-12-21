@@ -1,5 +1,11 @@
 # @meimberg/ui
 
+## 9.1.0
+
+### Minor Changes
+
+- 400f3c8: Ein Feld kann sein eigenes Icon mitbringen (`icon`): Es steht im Segment der Gruppierung über der Liste und in der Mulde seines Schnellfilters, statt des Icons seiner Art (sonst gestapelte Ebenen).
+
 ## 9.0.0
 
 ### Major Changes
