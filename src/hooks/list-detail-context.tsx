@@ -29,8 +29,10 @@ export function useListDetail(): ListDetailContextValue | null {
 
 /** What `ListDetailPage` gives the `ListPage` it renders. Not for apps: they use `ListDetailPage`. */
 export interface ListPageDetail {
-  /** Stands beside every zone of the list, below the page header. */
+  /** Stands below the page header, beside every zone of the list or, with `beside: 'content'`, beside its content. */
   panel: ReactNode
+  /** What the panel stands beside: every zone of the list, or its content under views and toolbar. */
+  beside: 'page' | 'content'
   /** The open entry; the content marks it and keeps it in view. */
   openRowId: string | null
   /** An entry is open in the area beside the list, not in a sheet: the table leaves out the columns with `hideBesideDetail`. */

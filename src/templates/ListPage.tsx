@@ -351,6 +351,7 @@ export function ListPage<Row>({
             {bulkActions && <BulkActionBar actions={bulkActions} linkComponent={linkComponent} returnFocus={returnFocus} />}
             <ListFooter pageSize={pageSize} totals={totals} showCount={countIn === 'footer'} />
           </div>
+          {detail?.beside === 'content' && detail.panel}
           {hasAside && (
             <ListAside title={title} open={asideOpen} onOpenChange={setAsideOpen} toggle="narrow" className={cn(fill && 'md:max-h-full md:overflow-y-auto')}>
               {aside}
@@ -369,7 +370,7 @@ export function ListPage<Row>({
           className={cn('flex flex-col gap-4 lg:flex-row', fill ? 'md:min-h-0 md:flex-1' : 'lg:items-start')}
         >
           {listElement}
-          {detail.panel}
+          {detail.beside === 'page' && detail.panel}
         </div>
       ) : (
         listElement

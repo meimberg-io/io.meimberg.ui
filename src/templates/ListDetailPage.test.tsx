@@ -117,6 +117,15 @@ describe('ListDetailPage', () => {
       expect(area()).toBeInTheDocument()
     })
 
+    it('puts the area under views and toolbar, beside the content only, with detailBeside="content"', () => {
+      setup({detailBeside: 'content', defaultOpenId: 'A'})
+      const body = document.querySelector<HTMLElement>('[data-slot="body"]')!
+      expect(body).toContainElement(area())
+      expect(area()!.previousElementSibling).toHaveAttribute('data-slot', 'main')
+      expect(document.querySelector('[data-slot="toolbar-zone"]')!.compareDocumentPosition(area()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(document.querySelector('[data-slot="list-detail"]')!.lastElementChild).toHaveAttribute('data-slot', 'list-page')
+    })
+
     it('takes the width of the panel from panelWidth', () => {
       setup({panelWidth: 360, defaultOpenId: 'A'})
       expect(area()).toHaveStyle({width: '360px'})

@@ -11,6 +11,9 @@
 // above `lg`, the entry opens as the sheet too. The page measures the width it
 // has, not the window's; it is the same whether the area is open or not.
 //
+// With `detailBeside="content"` the area stands under the views and the
+// toolbar, beside the content only, so they keep their width when it opens.
+//
 // The open entry is its own state, not part of the collection's (`?open=`
 // with `useUrlDetail`): controlled with `openId` and `onOpenIdChange`, or the
 // page's own; an entry the loaded rows do not hold, e.g. on another page in
@@ -171,6 +174,7 @@ export function ListDetailPage<Row>({
   workThrough = false,
   panelWidth,
   minListWidth = DEFAULT_MIN_LIST_WIDTH,
+  detailBeside = 'page',
   labels,
   ...list
 }: ListDetailPageProps<Row>) {
@@ -438,6 +442,7 @@ export function ListDetailPage<Row>({
 
   const pageDetail: ListPageDetail = {
     panel,
+    beside: detailBeside,
     openRowId: openId,
     besideOpen: wide && openId !== null,
     setContent,

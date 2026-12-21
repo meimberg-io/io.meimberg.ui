@@ -1084,6 +1084,12 @@ export interface ListDetailPageProps<Row> extends Omit<ListPageProps<Row>, 'onRo
    * panel, e.g. at 1040 px with the app's sidebar, the panel opens as a sheet, also from `lg` on. Default 480.
    */
   minListWidth?: number
+  /**
+   * What the panel stands beside from `lg` on: `page` (default) every zone of the list, views and toolbar included;
+   * `content` only the content and its footer, under the views and the toolbar, which then keep their width and do
+   * not wrap anew when an entry opens or closes.
+   */
+  detailBeside?: 'page' | 'content'
   labels?: Partial<ListPageLabels & ListDetailPageLabels>
 }
 

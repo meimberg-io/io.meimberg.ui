@@ -137,6 +137,11 @@ export const RowListWithDetail: Story = {
   render: () => <RequestsPage start={{defaults: {viewType: 'list'}}} defaultOpenId="SR-2005" />,
 }
 
+// The detail under views and toolbar, beside the content only: the toolbar keeps its width when an entry opens.
+export const DetailBesideContent: Story = {
+  render: () => <RequestsPage detailBeside="content" defaultOpenId="SR-2005" />,
+}
+
 // --- Explicit save ---------------------------------------------------------------
 
 const EDITABLE = new Set(['title', 'priority', 'due', 'estimate', 'billable'])
