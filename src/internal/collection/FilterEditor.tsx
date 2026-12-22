@@ -559,7 +559,7 @@ function OptionChecklist<Row>({field, values, labels, ...rest}: ChecklistProps &
     value: option.value,
     label: option.label,
     group: option.group,
-    leading: roleLeadingOf(field, option, 24) ?? <OptionMark icon={option.icon} tone={option.tone} tint={option.tint} />,
+    leading: roleLeadingOf(field, option, 24) ?? <OptionMark icon={option.icon} tone={option.tone} tint={option.tint} color={option.color} />,
   }))
   // Tags are chosen in the one picker of tags, in a filter as in a form.
   if (isTagField(field)) return <TagPicker options={options} groups={field.groups} value={values} onToggle={rest.onToggle} full={rest.full} />

@@ -505,6 +505,17 @@ describe('useUrlDetail', () => {
     expect(lastHref()).toBe('/tasks?view=open#list')
   })
 
+  it('answers with the entry chosen at once, before the address has caught up, and with the address once it moves', () => {
+    navigation.query = 'view=open'
+    const {result, rerender} = renderHook(() => useUrlDetail())
+    act(() => result.current.onOpenIdChange('T-7'))
+    expect(result.current.openId).toBe('T-7')
+    act(() => result.current.onOpenIdChange(null))
+    expect(result.current.openId).toBeNull()
+    arrive('/tasks?view=open&open=T-9', rerender)
+    expect(result.current.openId).toBe('T-9')
+  })
+
   it('writes with router.push and its own parameter when asked to', () => {
     const {result} = renderHook(() => useUrlDetail({param: 'detail', history: 'push'}))
     act(() => result.current.onOpenIdChange('T-7'))

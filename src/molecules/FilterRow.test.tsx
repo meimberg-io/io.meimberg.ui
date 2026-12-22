@@ -96,6 +96,22 @@ describe('FilterRow', () => {
     expect(screen.queryByRole('group', {name: 'Active filters'})).not.toBeInTheDocument()
   })
 
+  it('shows the chosen values alone in the form values, one chip each, the field named for assistive technology only', () => {
+    const {container} = renderZone(<FilterRow chipForm="values" />, {initialState: {filters: FILTERS.slice(0, 2)}})
+    const chips = [...container.querySelectorAll<HTMLElement>('[data-slot="filter-chip"]')]
+    expect(chips.map(chip => chip.dataset.field)).toEqual(['status', 'status', 'priority'])
+    expect(chips.map(chip => within(chip).getAllByRole('button')[0].textContent)).toEqual(['Status: New', 'Status: In progress', 'Priority is not Low'])
+    expect(chips.map(chip => chip.querySelector('.sr-only')?.textContent)).toEqual(['Status: ', 'Status: ', 'Priority '])
+  })
+
+  it('removes one value through its chip in the form values and keeps the others', async () => {
+    const {user, collection} = renderZone(<FilterRow chipForm="values" />, {initialState: {filters: FILTERS.slice(0, 1)}})
+    await user.click(screen.getByRole('button', {name: 'Remove filter: Status: New'}))
+    expect(collection().state.filters).toEqual([{field: 'status', operator: 'in', values: ['active']}])
+    await user.click(screen.getByRole('button', {name: 'Remove filter: Status: In progress'}))
+    expect(collection().state.filters).toEqual([])
+  })
+
   it('removes the filter that depends on a removed one', async () => {
     const {user, collection} = renderZone(<FilterRow />, {
       fields: dependentServiceRequestFields,

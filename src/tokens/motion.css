@@ -4,13 +4,14 @@
  * Rules:
  *   1. Only opacity, position and the width of a panel move (opacity,
  *      transform, width); colour changes are feedback and use the shortest
- *      duration.
+ *      duration. Entries of a grid whose places change with its width
+ *      glide there (FLIP); tiles that hold their width never change size.
  *   2. Leaving is faster than entering.
  *   3. No single movement takes longer than 300 ms; a stagger ends within
  *      600 ms of its first entry.
- *   4. A new set of entries rises in once, one after the other (a view, a
- *      filter, a sort); entries that page, scroll or refresh in appear
- *      without an effect.
+ *   4. A new set of entries fades in once, one after the other, in place (a
+ *      view, a filter, a folder); entries that page, scroll or refresh in
+ *      appear without an effect.
  *
  * Components use the role utilities below, never raw `duration-*` or `ease-*`.
  * `prefers-reduced-motion` is handled once in system.css.
@@ -21,6 +22,8 @@
   --motion-duration-fast: 120ms;
   --motion-duration-base: 180ms;
   --motion-duration-slow: 260ms;
+  /* The longest single movement: a picture that has arrived comes up out of its placeholder. */
+  --motion-duration-reveal: 300ms;
 
   --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -110,16 +113,27 @@
   }
 }
 
-/* An entry of a new set: rises in, after the entries before it (`--enter-index`), the delay capped at the twelfth. */
+/* An entry of a new set: fades in where it stands, after the entries before it (`--enter-index`), the delay capped
+ * at the twelfth. It does not move: an entry that rose into its place read as a hop. */
 @keyframes motion-rise {
   from {
     opacity: 0;
-    translate: 0 6px;
   }
 }
 @utility motion-enter-stagger {
   animation: motion-rise var(--motion-duration-slow) var(--motion-ease-out) backwards;
   animation-delay: calc(min(var(--enter-index, 0), 11) * 24ms);
+}
+
+/* A picture that has arrived, such as the preview of a page: it comes up out of its placeholder evenly, not in one
+ * bang as with the quick start of `ease-out`. Set it once the picture is ready to paint; it runs again when it mounts. */
+@keyframes motion-reveal {
+  from {
+    opacity: 0;
+  }
+}
+@utility motion-reveal {
+  animation: motion-reveal var(--motion-duration-reveal) var(--motion-ease-in-out) backwards;
 }
 
 /* A number that changes: the new one comes in from below when it grows, from above when it shrinks. */

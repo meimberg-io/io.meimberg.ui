@@ -164,7 +164,7 @@ export function AppShell({sidebar, headerStart, headerActions, themeToggle = fal
           {/* `relative`: what is positioned inside a page (visually hidden inputs and texts) scrolls with the main area and does not grow the document. */}
           <main
             ref={mainRef}
-            className="relative min-h-0 flex-1 overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="relative min-h-0 flex-1 overflow-auto [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             <ChildSlot>{children}</ChildSlot>
           </main>

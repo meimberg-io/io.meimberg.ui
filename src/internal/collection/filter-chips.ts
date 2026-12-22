@@ -27,6 +27,8 @@ export interface FilterChipModel {
   tone?: Tone
   /** The tint of the option the chip stands for: its dot, which wins over the dot of `tone`. */
   tint?: ContextTint
+  /** A colour from the option's data (`FieldOption.color`). */
+  color?: string
   /** The icon of the option the chip stands for; wins over the dot of `tone`. */
   icon?: IconComponent
   /**
@@ -152,6 +154,7 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
           label: option.label,
           tone: option.tone,
           tint: option.tint,
+          color: option.color,
           icon: option.icon,
           ...(priority && option.pressure !== undefined ? {pressure: option.pressure} : {}),
           condition: {field: field.id, operator: 'in', values: [option.value]},

@@ -5,7 +5,10 @@
 // a `FilterRow` of a collection with such a toolbar renders nothing, so no
 // condition stands twice. On its own, beside controls of the app, it is the
 // row of chips below them. One removable chip per filter condition ("Status is one
-// of Open, In progress"; its text reopens the editor), one for a sorting that
+// of Open, In progress"; its text reopens the editor), or in the form `values`
+// one per chosen value of a field with options, its mark and its label alone
+// ("● Open", "● In progress"), the field named for assistive technology only;
+// a condition of another kind there shows the field's icon in place of its name, one for a sorting that
 // deviates from the view's (R-09), one for the search term, and "Clear all".
 // The row shows the collection's state and keeps none of its own.
 //
@@ -39,6 +42,9 @@ import {ENTER, EXIT, MotionScope, SETTLE} from '../internal/motion'
 import {useSortShown} from '../internal/collection/sort-shown'
 import {defaultFilterOperatorLabels, diffState, type FilterCondition, type FilterDescription} from '../lib/collection'
 import {CloseIcon} from '../particles/icons'
+import {OptionMark} from '../internal/collection/option-mark'
+import {FieldIcon} from '../internal/collection/field-icon'
+import type {FieldOption} from '../lib/fields'
 import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 
 export type {FilterRowLabels}
@@ -46,6 +52,8 @@ export type {FilterRowLabels}
 export interface FilterRowProps {
   className?: string
   labels?: Partial<FilterRowLabels>
+  /** How a chip reads: the condition in words (default) or the chosen values alone (`FilterRowOptions.chipForm`). */
+  chipForm?: FilterChipForm
 }
 
 /** A condition the row shows, as a chip in words. */
@@ -75,10 +83,22 @@ export interface FilterRowOptions {
    * does, so the server and the first render of the client agree. Default: what a toolbar reported to the collection.
    */
   shown?: ReadonlySet<string>
+  /**
+   * `sentence` (default): a chip per condition in words, "Tags contains Urgent, Paid". `values`: a chip per chosen
+   * value of a field with options, its mark (the option's icon or dot, else the field's icon) and its label; where
+   * the app marks its fields apart, e.g. by colour (`data-field`), the name of the field need not stand.
+   */
+  chipForm?: FilterChipForm
 }
 
+/** How a chip of the filter row reads: the condition in words, or the chosen values alone. */
+export type FilterChipForm = 'sentence' | 'values'
+
+/** The operators whose chosen values the form `values` shows one by one. */
+const VALUE_OPERATORS: ReadonlySet<string> = new Set(['in', 'all'])
+
 /** The content of the filter row. The toolbar takes it for its secondary area; `FilterRow` stands it on its own. */
-export function useFilterRowContent<Row>({labels, inToolbar = false, shown}: FilterRowOptions = {}): FilterRowContent {
+export function useFilterRowContent<Row>({labels, inToolbar = false, shown, chipForm = 'sentence'}: FilterRowOptions = {}): FilterRowContent {
   const collection = useCollectionContext<Row>()
   const l = useLabels('filterRow', defaultFilterRowLabels, labels)
   const operatorLabels = useLabels('filterOperators', defaultFilterOperatorLabels)
@@ -144,19 +164,73 @@ export function useFilterRowContent<Row>({labels, inToolbar = false, shown}: Fil
 
   const clears = state.filters.length > 0 || (!inToolbar && search !== '')
   const seen = new Map<string, number>()
-  const chips = entries.map(entry => {
+  const chips = entries.flatMap(entry => {
     // By field and its place among the chips of that field: the chip and its open editor stay while the editor
     // changes the operator, and a chip that goes leaves as itself.
     const occurrence = seen.get(entry.condition.field) ?? 0
     seen.set(entry.condition.field, occurrence + 1)
-    return (
+    const field = fields.find(candidate => candidate.id === entry.condition.field)
+    const editor = <FilterEditor fieldId={entry.condition.field} operator={entry.condition.operator} />
+    if (chipForm === 'values' && field !== undefined) {
+      const options = 'options' in field && Array.isArray(field.options) ? (field.options as readonly FieldOption[]) : undefined
+      if (options !== undefined && VALUE_OPERATORS.has(entry.condition.operator) && entry.condition.values.length > 0) {
+        return entry.condition.values.map(value => {
+          const option = options.find(candidate => candidate.value === value)
+          const label = option?.label ?? collection.referenceLabel(field.id, value) ?? value
+          const marked = option !== undefined && (option.icon ?? option.color ?? option.tint ?? option.tone) !== undefined
+          return (
+            <RowChip
+              key={`${entry.condition.field}:${entry.condition.operator}:${value}`}
+              slot="filter-chip"
+              field={entry.condition.field}
+              removeLabel={fillLabel(l.remove, {filter: `${entry.description.field}: ${label}`})}
+              onRemove={() => writer.toggle(entry.condition.field, value, entry.condition.operator)}
+              editor={editor}
+              editorLabel={entry.description.field}
+              leading={
+                marked ? (
+                  <OptionMark icon={option.icon} tone={option.tone} tint={option.tint} color={option.color} />
+                ) : (
+                  <FieldIcon field={field} className="size-3.5 shrink-0 text-muted-foreground" />
+                )
+              }
+            >
+              <span className="sr-only">{entry.description.field}: </span>
+              <span className="font-medium">{label}</span>
+            </RowChip>
+          )
+        })
+      }
+      return [
+        <RowChip
+          key={`${entry.condition.field}:${occurrence}`}
+          slot="filter-chip"
+          field={entry.condition.field}
+          removeLabel={fillLabel(l.remove, {filter: descriptionText(entry.description)})}
+          onRemove={() => writer.remove(entry.condition)}
+          editor={editor}
+          editorLabel={entry.description.field}
+          leading={<FieldIcon field={field} className="size-3.5 shrink-0 text-muted-foreground" />}
+        >
+          <span className="sr-only">{entry.description.field} </span>
+          {entry.description.operator}
+          {entry.description.value !== '' && (
+            <>
+              {' '}
+              <span className="font-medium">{entry.description.value}</span>
+            </>
+          )}
+        </RowChip>,
+      ]
+    }
+    return [
       <RowChip
         key={`${entry.condition.field}:${occurrence}`}
         slot="filter-chip"
         field={entry.condition.field}
         removeLabel={fillLabel(l.remove, {filter: descriptionText(entry.description)})}
         onRemove={() => writer.remove(entry.condition)}
-        editor={<FilterEditor fieldId={entry.condition.field} operator={entry.condition.operator} />}
+        editor={editor}
         editorLabel={entry.description.field}
       >
         <span className="text-muted-foreground">{entry.description.field}</span> {entry.description.operator}
@@ -166,8 +240,8 @@ export function useFilterRowContent<Row>({labels, inToolbar = false, shown}: Fil
             <span className="font-medium">{entry.description.value}</span>
           </>
         )}
-      </RowChip>
-    )
+      </RowChip>,
+    ]
   })
   // Chips come and go; the ones beside them and the button after them slide into place.
   const content = (
@@ -197,9 +271,9 @@ export function useFilterRowContent<Row>({labels, inToolbar = false, shown}: Fil
   return {content, region: l.region}
 }
 
-export function FilterRow<Row>({className, labels}: FilterRowProps) {
+export function FilterRow<Row>({className, labels, chipForm}: FilterRowProps) {
   const inToolbar = useConditionsInToolbar()
-  const {content, region} = useFilterRowContent<Row>({labels})
+  const {content, region} = useFilterRowContent<Row>({labels, chipForm})
   if (inToolbar || content === null) return null
   return (
     <div
@@ -223,16 +297,23 @@ interface RowChipProps {
   editor?: ReactNode
   /** Accessible name of the editor's popover. */
   editorLabel?: string
+  /** A mark before the text, e.g. the icon or dot of a value; decorative. */
+  leading?: ReactNode
   /** The text of the chip: one sentence, its parts separated by real spaces so that it reads as shown. */
   children: ReactNode
 }
 
-const CHIP_TEXT_CLASS = 'inline-flex min-w-0 items-center rounded-sm'
+const CHIP_TEXT_CLASS = 'inline-flex min-w-0 items-center gap-1.5 rounded-sm'
 
 /** One thing that is set, in words, with a cross that removes it. */
-function RowChip({slot, field, removeLabel, onRemove, editor, editorLabel, children}: RowChipProps) {
+function RowChip({slot, field, removeLabel, onRemove, editor, editorLabel, leading, children}: RowChipProps) {
   const [open, setOpen] = useState(false)
-  const text = <span className="truncate">{children}</span>
+  const text = (
+    <>
+      {leading}
+      <span className="truncate">{children}</span>
+    </>
+  )
   return (
     <m.span
       data-slot={slot}

@@ -101,7 +101,7 @@ import {Popover, PopoverContent, PopoverTrigger} from '../ui/popover'
 import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger} from '../ui/sheet'
 import {DisplayMenu, type DisplayOption, type DisplayViewType} from './DisplayMenu'
 import {FilterChips} from '../molecules/FilterChips'
-import {useFilterRowContent} from '../molecules/FilterRow'
+import {useFilterRowContent, type FilterChipForm} from '../molecules/FilterRow'
 import {Card, CardSecondary} from '../ui/card'
 import {FilterControl, FilterMenu} from '../molecules/FilterMenu'
 
@@ -115,8 +115,8 @@ const FRAME_CLASS = 'surface-filter-bar transition-colors'
 const FIRST_ROW_CLASS = 'flex h-7 shrink-0 items-center pointer-coarse:h-tap'
 /** The row of the toolbar: always one row. */
 const ROW_CLASS = 'flex items-center'
-/** The row of the narrow form: its controls 10 px from every edge. */
-const NARROW_ROW = 'gap-x-3 p-3'
+/** The row of the narrow form: its controls 10 px from every edge, closer together on a phone, where the search needs the room. */
+const NARROW_ROW = 'gap-x-2 p-3 sm:gap-x-3'
 /**
  * The row of the wide form: 48 px, cells at the card's full height. A control of 26 px stands 10 px from the left edge,
  * and centred between the top and the bottom; the cells of the end (search, the changes to the view, actions) stand between
@@ -170,6 +170,8 @@ export interface ToolbarProps {
    * group when the row is too narrow. For a list without quick filters, whose row has room. Default false.
    */
   conditionsInRow?: boolean
+  /** How a chip of the set conditions reads: the condition in words (default) or the chosen values alone. */
+  filterChips?: FilterChipForm
   /** Renders `href` actions; default a plain anchor. */
   linkComponent?: ActionLinkComponent
   /**
@@ -431,6 +433,7 @@ function WideToolbar({
   search = true,
   showCount = false,
   conditionsInRow = false,
+  filterChips,
   linkComponent,
   className,
   labels,
@@ -581,7 +584,7 @@ function WideToolbar({
                 <DisplayMenu viewTypes={viewTypes} options={displayOptions} />
               </div>
             )}
-            {conditionsInRow && <RowConditions shown={new Set(pinned)} />}
+            {conditionsInRow && <RowConditions shown={new Set(pinned)} chipForm={filterChips} />}
             {hasEnd && (
               <div data-slot="end" className={cn('ml-auto flex shrink-0 items-stretch self-stretch', search && fit.searchField && 'flex-1')}>
                 {showCount && (
@@ -610,7 +613,7 @@ function WideToolbar({
               </div>
             )}
           </div>
-          {!conditionsInRow && <ConditionsArea shown={new Set(pinned)} />}
+          {!conditionsInRow && <ConditionsArea shown={new Set(pinned)} chipForm={filterChips} />}
         </QuietChipsContext.Provider>
       </InToolbar>
     </Card>
@@ -618,9 +621,9 @@ function WideToolbar({
 }
 
 /** The secondary area of the toolbar's card: the set conditions that no control of the row shows. */
-function ConditionsArea({shown}: {shown: ReadonlySet<string>}) {
+function ConditionsArea({shown, chipForm}: {shown: ReadonlySet<string>; chipForm?: FilterChipForm}) {
   useReportConditionsInToolbar()
-  const {content, region} = useFilterRowContent({inToolbar: true, shown})
+  const {content, region} = useFilterRowContent({inToolbar: true, shown, chipForm})
   return (
     <CardSecondary>
       {content !== null && (
@@ -638,9 +641,9 @@ function ConditionsArea({shown}: {shown: ReadonlySet<string>}) {
 }
 
 /** The set conditions in the row itself (`conditionsInRow`): they take what the search leaves and wrap within the group. */
-function RowConditions({shown}: {shown: ReadonlySet<string>}) {
+function RowConditions({shown, chipForm}: {shown: ReadonlySet<string>; chipForm?: FilterChipForm}) {
   useReportConditionsInToolbar()
-  const {content, region} = useFilterRowContent({inToolbar: true, shown})
+  const {content, region} = useFilterRowContent({inToolbar: true, shown, chipForm})
   if (content === null) return null
   return (
     <div role="group" aria-label={region} data-slot="filter-row" className={cn('flex min-w-0 flex-wrap items-center gap-1.5 py-2', LEAD_INSET_FIRST)}>
@@ -754,6 +757,7 @@ function NarrowToolbar({
   searchPlaceholder,
   search = true,
   showCount = false,
+  filterChips,
   linkComponent,
   className,
   labels,
@@ -835,7 +839,7 @@ function NarrowToolbar({
         <ViewActions />
         <ActionMenu actions={actions ?? []} size="sm" linkComponent={linkComponent} />
       </div>
-      <ConditionsArea shown={NO_FIELDS} />
+      <ConditionsArea shown={NO_FIELDS} chipForm={filterChips} />
     </Card>
   )
 }

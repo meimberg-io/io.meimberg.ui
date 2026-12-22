@@ -117,7 +117,7 @@ export interface FilterControlProps {
 function valueMark<Row>(field: FieldDefinition<Row>, value: string | undefined) {
   if (value === undefined || (field.type !== 'select' && field.type !== 'multiSelect')) return null
   const option = field.options.find(candidate => candidate.value === value)
-  return option === undefined ? null : (roleLeadingOf(field, option) ?? <OptionMark icon={option.icon} tone={option.tone} tint={option.tint} className="size-3.5" />)
+  return option === undefined ? null : (roleLeadingOf(field, option) ?? <OptionMark icon={option.icon} tone={option.tone} tint={option.tint} color={option.color} className="size-3.5" />)
 }
 
 /** Whether the options of a choice carry icons, so its pill shows an icon in a well. */

@@ -231,13 +231,19 @@ export function useGuardedRouter(): GuardedRouter {
  * collection of the page. It builds on the address a collection sent last, so opening an entry while a filter
  * change is on its way keeps both. It does not ask the leave guards; the page decides whether closing the
  * detail asks.
+ *
+ * The entry chosen counts at once, before the address has caught up: the router waits for the server to render the
+ * new address, and the chosen entry would stay unmarked until then. Once the address moves, it alone counts again.
  */
 export function useUrlDetail(options: UseUrlDetailOptions = {}): UrlDetail {
   const {param = 'open', history = 'replace'} = options
   const router = useRouter()
   const pathname = usePathname() ?? ''
   const query = useSearchParams()?.toString() ?? ''
-  const openId = new URLSearchParams(query).get(param)
+  const addressed = new URLSearchParams(query).get(param)
+  // The id chosen last and the query the address had then; it stands for the address until the address moves.
+  const [chosen, setChosen] = useState<{id: string | null; while: string} | null>(null)
+  const openId = chosen !== null && chosen.while === query ? chosen.id : addressed
 
   const latest = useRef({router, pathname, query, param, history})
   useLayoutEffect(() => {
@@ -260,6 +266,7 @@ export function useUrlDetail(options: UseUrlDetailOptions = {}): UrlDetail {
     else params.set(current.param, id)
     const target = params.toString()
     if (target === base) return
+    setChosen({id: id === '' ? null : id, while: current.query})
     dispatched = {pathname: current.pathname, from: live?.from ?? current.query, targets: [...(live?.targets ?? []), target]}
     const text = stringifyCollectionParams(params)
     const hash = typeof window === 'undefined' ? '' : window.location.hash

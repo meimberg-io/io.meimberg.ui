@@ -48,6 +48,11 @@ export interface FieldOption {
    * colour of the tag; on any other choice: a dot in the tint wherever the option shows, which wins over the dot of `tone`.
    */
   tint?: ContextTint
+  /**
+   * A colour the option brings from its data, e.g. a tag's colour in the system it comes from: a dot in it wherever
+   * the option's mark shows, which wins over `tint` and `tone`, not over `icon`. Any CSS colour.
+   */
+  color?: string
   /** On a field with `role: 'context'`: the letters on the tile. Default: derived from `label`. */
   initials?: string
   /** On a field with `role: 'context'`: the context's logo, drawn on the tile instead of tint and initials. */

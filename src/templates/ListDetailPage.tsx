@@ -34,6 +34,7 @@
 // focus is on the page (see `internal/list-page/ListKeyboard`).
 
 import {
+  Fragment,
   useCallback,
   useLayoutEffect,
   useMemo,
@@ -48,11 +49,11 @@ import * as SheetPrimitive from '@radix-ui/react-dialog'
 import {AnimatePresence} from 'motion/react'
 import * as m from 'motion/react-m'
 import {IconButton} from '../atoms/IconButton'
-import {ListDetailProvider, ListPageDetailProvider, type ListPageDetail} from '../hooks/list-detail-context'
+import {ListDetailProvider, ListPageDetailProvider, type ListPageDetail, type TileFit} from '../hooks/list-detail-context'
 import type {Collection} from '../hooks/use-collection'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {fillLabel} from '../internal/collection/labels'
-import {ENTER, EXIT, MotionScope, SETTLE} from '../internal/motion'
+import {MOTION_DURATION, MOTION_EASE, MotionScope, SETTLE} from '../internal/motion'
 import {rowItemKey} from '../internal/data-table/list-model'
 import {arrangeRows} from '../lib/collection-rows'
 import {cn} from '../lib/cn'
@@ -88,6 +89,25 @@ function goldenPanelWidth(rowWidth: number): number {
 }
 
 /**
+ * Beside tiles that hold their width, the area takes the width that leaves the list room for whole columns at their
+ * usual gap, so the row beside it is spaced as without it: of the column counts that leave the area its least width,
+ * the one whose area is nearest the golden width. A column is wider than the span between least and largest width,
+ * so the area may grow past the largest. `inset`: what of the list's width its grid does not take. Rounded down, so
+ * the columns always fit.
+ */
+export function fittedPanelWidth(rowWidth: number, rowGap: number, fit: TileFit, inset: number): number {
+  const golden = goldenPanelWidth(rowWidth)
+  const room = rowWidth - rowGap - inset
+  let best: number | null = null
+  for (let columns = 1; ; columns++) {
+    const width = Math.floor(room - (columns * fit.tile + (columns - 1) * fit.gap))
+    if (width < PANEL_MIN) break
+    if (best === null || Math.abs(width - golden) < Math.abs(best - golden)) best = width
+  }
+  return best ?? golden
+}
+
+/**
  * The least width of the list beside the area: the toolbar keeps search, filter, display and an action in one line,
  * and a row keeps its title beside two or three properties.
  */
@@ -116,8 +136,8 @@ function useWide(): boolean {
  * Whether the row of list and area is wide enough for the list's least width beside the area: measured on the row,
  * whose width does not change with the area beside the list or in a sheet. Without layout (no width) it is.
  */
-function useRoom(content: HTMLElement | null, panelWidth: number | undefined, minListWidth: number): {roomy: boolean; rowWidth: number} {
-  const [room, setRoom] = useState({roomy: true, rowWidth: 0})
+function useRoom(content: HTMLElement | null, panelWidth: number | undefined, minListWidth: number): {roomy: boolean; rowWidth: number; rowGap: number} {
+  const [room, setRoom] = useState({roomy: true, rowWidth: 0, rowGap: 0})
   useLayoutEffect(() => {
     const row = content?.closest<HTMLElement>('[data-slot="list-detail"]')
     if (row == null) return
@@ -125,7 +145,7 @@ function useRoom(content: HTMLElement | null, panelWidth: number | undefined, mi
       const width = row.clientWidth
       const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0
       const roomy = width === 0 || width >= minListWidth + gap + (panelWidth ?? goldenPanelWidth(width))
-      setRoom(current => (current.roomy === roomy && current.rowWidth === width ? current : {roomy, rowWidth: width}))
+      setRoom(current => (current.roomy === roomy && current.rowWidth === width && current.rowGap === gap ? current : {roomy, rowWidth: width, rowGap: gap}))
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
@@ -186,7 +206,14 @@ export function ListDetailPage<Row>({
   const {collection} = list
   const fill = (list.layout ?? 'fill') === 'fill'
   const [contentElement, setContentElement] = useState<HTMLDivElement | null>(null)
-  const {roomy, rowWidth} = useRoom(contentElement, panelWidth, minListWidth)
+  const {roomy, rowWidth, rowGap} = useRoom(contentElement, panelWidth, minListWidth)
+  // Tiles that hold their width, with what of the list's width their grid did not take as they reported it.
+  const [tileFit, setTileFit] = useState<{fit: TileFit; inset: number} | null>(null)
+  const rowWidthNow = useRef(rowWidth)
+  useLayoutEffect(() => {
+    rowWidthNow.current = rowWidth
+  })
+  const fitTiles = useCallback((fit: TileFit | null) => setTileFit(fit === null ? null : {fit, inset: Math.max(0, rowWidthNow.current - fit.grid)}), [])
   const wide = useWide() && roomy
   const locale = useUiLocale()
 
@@ -382,12 +409,9 @@ export function ListDetailPage<Row>({
   if (several) {
     area = <AreaMessage icon={ListChecks} title={fillLabel(l.selected, {count: collection.selection.length})} description={l.selectedHint} />
   } else if (openRow !== undefined) {
-    // Keyed by the entry: a form in the detail starts over for every entry.
-    area = (
-      <m.div key={openId} data-slot="detail-entry" className="flex min-h-0 flex-1 flex-col" initial={{opacity: 0, y: 4}} animate={{opacity: 1, y: 0}} transition={ENTER}>
-        {detail(openRow)}
-      </m.div>
-    )
+    // Keyed by the entry: a form in the detail starts over for every entry. It changes in place, without a fade: a
+    // header that blinks between two entries reads as flicker.
+    area = <Fragment key={openId}>{detail(openRow)}</Fragment>
   } else if (collection.loading) {
     area = <AreaLoading />
   } else {
@@ -396,9 +420,11 @@ export function ListDetailPage<Row>({
 
   let panel: ReactNode = null
   if (wide) {
-    // Without an open entry there is no area: the list takes the whole width. Measured, the area opens from no
-    // width to its own and closes back, the list giving way as it goes; its content keeps the final width meanwhile.
-    const width = panelWidth ?? (rowWidth > 0 ? goldenPanelWidth(rowWidth) : undefined)
+    // Without an open entry there is no area: the list takes the whole width. The area grows from no width to its own
+    // and the list narrows with it; its content keeps the final width and stands at the right edge, so it drives in
+    // from the right. Closing runs the other way. Tiles beside it glide when their places change (`useGlideOnResize`).
+    const width =
+      panelWidth ?? (rowWidth > 0 ? (tileFit === null ? goldenPanelWidth(rowWidth) : fittedPanelWidth(rowWidth, rowGap, tileFit.fit, tileFit.inset)) : undefined)
     panel = (
       <MotionScope>
         <AnimatePresence initial={false}>
@@ -409,16 +435,16 @@ export function ListDetailPage<Row>({
               data-slot="detail-area"
               tabIndex={-1}
               style={{width: width ?? GOLDEN_PANEL_WIDTH}}
-              initial={width === undefined ? false : {width: 0, opacity: 0}}
-              animate={width === undefined ? undefined : {width, opacity: 1, transition: {width: SETTLE, opacity: ENTER}}}
-              exit={{width: 0, opacity: 0, transition: {width: EXIT, opacity: EXIT}}}
+              initial={width === undefined ? false : {width: 0}}
+              animate={width === undefined ? undefined : {width, transition: SETTLE}}
+              exit={{width: 0, transition: {duration: MOTION_DURATION.base, ease: MOTION_EASE.in}}}
               className={cn(
                 'surface-card hidden shrink-0 flex-col overflow-hidden outline-none lg:flex',
                 fill ? 'lg:min-h-0' : 'lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]',
               )}
               onKeyDown={onPanelKeyDown}
             >
-              <div data-slot="detail-frame" className="flex min-h-0 flex-1 flex-col" style={width === undefined ? undefined : {width, flexShrink: 0}}>
+              <div data-slot="detail-frame" className="flex min-h-0 flex-1 flex-col self-end" style={width === undefined ? undefined : {width, flexShrink: 0}}>
                 {area}
               </div>
             </m.div>
@@ -473,6 +499,7 @@ export function ListDetailPage<Row>({
     step,
     closeOpen,
     opensFully: fullHref !== undefined || onOpenFull !== undefined,
+    fitTiles,
   }
 
   const onRowOpen = useCallback((row: Row) => open(getRowId(row)), [open, getRowId])

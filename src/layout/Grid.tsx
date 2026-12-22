@@ -89,6 +89,7 @@ interface GridColumnsProps extends GridBaseProps {
   columns?: GridColumns | GridResponsiveColumns
   minItemWidth?: never
   fill?: never
+  stretch?: never
 }
 
 interface GridAutoProps extends GridBaseProps {
@@ -97,6 +98,13 @@ interface GridAutoProps extends GridBaseProps {
   minItemWidth: string
   /** Default `auto-fill`; `auto-fit` lets fewer items than fit fill the row, e.g. a row of five KPI tiles. */
   fill?: GridFill
+  /**
+   * `false`: from `lg` on every column is exactly `minItemWidth` wide and the columns spread over the row, the room
+   * left over widening the gaps, so the row is flush at both ends and an item keeps its size when the grid gets wider
+   * or narrower, e.g. beside a detail area, and only moves; below `lg` the columns share the width. Default `true`:
+   * the columns always share the whole width.
+   */
+  stretch?: boolean
 }
 
 export type GridProps = GridColumnsProps | GridAutoProps
@@ -112,18 +120,27 @@ export type GridProps = GridColumnsProps | GridAutoProps
  *   <Grid minItemWidth="9.5rem" fill="auto-fit">…</Grid>
  */
 export const Grid = forwardRef<HTMLElement, GridProps>(function Grid(
-  {as = 'div', columns, minItemWidth, fill = 'auto-fill', gap = 'md', className, style, ...rest},
+  {as = 'div', columns, minItemWidth, fill = 'auto-fill', stretch = true, gap = 'md', className, style, ...rest},
   ref,
 ) {
-  // The one inline style: the track size is a runtime value Tailwind cannot scan.
+  // The one inline style: the track size is a runtime value Tailwind cannot scan. A grid that does not stretch
+  // carries it as a variable, and its classes switch the tracks at `lg`.
   const autoStyle: CSSProperties | undefined =
     minItemWidth === undefined
       ? undefined
-      : {gridTemplateColumns: `repeat(${fill}, minmax(min(${minItemWidth}, 100%), 1fr))`}
+      : stretch
+        ? {gridTemplateColumns: `repeat(${fill}, minmax(min(${minItemWidth}, 100%), 1fr))`}
+        : ({'--grid-item': minItemWidth} as CSSProperties)
+  const fixedClass =
+    minItemWidth !== undefined &&
+    !stretch &&
+    (fill === 'auto-fit'
+      ? 'grid-cols-[repeat(auto-fit,minmax(min(var(--grid-item),100%),1fr))] lg:grid-cols-[repeat(auto-fit,min(var(--grid-item),100%))] lg:justify-between'
+      : 'grid-cols-[repeat(auto-fill,minmax(min(var(--grid-item),100%),1fr))] lg:grid-cols-[repeat(auto-fill,min(var(--grid-item),100%))] lg:justify-between')
   return createElement(as, {
     ref,
     'data-slot': 'grid',
-    className: cn('grid', columnClasses(columns), STACK_GAP[gap], className),
+    className: cn('grid', columnClasses(columns), fixedClass, STACK_GAP[gap], className),
     style: autoStyle ? {...autoStyle, ...style} : style,
     ...rest,
   })

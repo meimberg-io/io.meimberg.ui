@@ -7,8 +7,8 @@
 //
 // Größen: `lg` 40 px (Default, Formulare, volle Breite) · `md` 30 px ·
 // `sm` 26 px (Filterleisten, inhaltsbreit). Die Segmente sind gleich breit
-// (`auto-cols-fr`), damit der Thumb über `--seg-count`/`--seg-index` per
-// calc() positioniert werden kann — ohne JS-Maße.
+// (`auto-cols-fr`): der Thumb ist per calc() eine Segmentbreite breit
+// (`--seg-count`) und gleitet um ganze Breiten (`--seg-index`) — ohne JS-Maße.
 //
 // An option may carry a `count`, shown as a `Count` after its label.
 //
@@ -23,6 +23,8 @@
 // tab stop and an arrow key chooses the first or the last segment.
 
 import {useRef, type CSSProperties, type KeyboardEvent, type ReactNode} from 'react'
+import * as m from 'motion/react-m'
+import {MotionScope, SETTLE} from '../internal/motion'
 import {SEGMENT_THUMB, SEGMENT_TRACK_SM, SEGMENT_SM} from '../internal/segment-form'
 import {cn} from '../lib/cn'
 import {PRESSURE_FILL, type Pressure} from '../lib/visual-language'
@@ -178,16 +180,19 @@ export function SegmentedControl<T extends string>({
       className={cn('relative grid-flow-col auto-cols-fr aria-invalid:ring-1 aria-invalid:ring-destructive', look === 'field' ? FIELD_TRACK : 'bg-surface-2', s.root, className)}
       style={style}
     >
-      <span
-        aria-hidden
-        hidden={selected < 0}
-        data-slot="thumb"
-        className={cn(
-          'absolute translate-x-[calc(var(--seg-index)*100%)] motion-move',
-          s.thumb,
-          thumbClass(look, chosenPressure),
-        )}
-      />
+      {/* Moved by Motion, not by a CSS transition: a theme switch turns every transition off for a moment, and the thumb of
+          the theme toggle would jump instead of glide. */}
+      <MotionScope>
+        <m.span
+          aria-hidden
+          hidden={selected < 0}
+          data-slot="thumb"
+          initial={false}
+          animate={{x: `${index * 100}%`}}
+          transition={SETTLE}
+          className={cn('absolute', s.thumb, thumbClass(look, chosenPressure))}
+        />
+      </MotionScope>
       {options.map((opt, i) => {
         const on = i === selected
         const tabbable = i === index

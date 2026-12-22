@@ -55,6 +55,7 @@ import {DisplayMenu, type DisplayOption, type DisplayViewType} from '../organism
 import {ListAside} from '../organisms/ListAside'
 import {ListFooter} from '../molecules/ListFooter'
 import {Toolbar} from '../organisms/Toolbar'
+import type {FilterChipForm} from '../molecules/FilterRow'
 import {ViewTabs} from '../molecules/ViewTabs'
 import {ViewTypeControl} from '../internal/collection/ViewTypeControl'
 import {SortControl, type SortOption} from '../internal/collection/SortControl'
@@ -64,7 +65,7 @@ import {Page, type PageProps} from './Page'
 export type {ListPageLabels}
 export type {SortOption} from '../internal/collection/SortControl'
 
-/** The views at the left, the grouping and the display menu at the right; on a narrow screen the settings wrap below. */
+/** The views at the left, the sorting, the view types, the grouping and the display menu at the right; on a narrow screen the settings wrap below. */
 interface ViewBarProps {
   viewTypes?: DisplayViewType[]
   displayOptions?: DisplayOption[]
@@ -181,6 +182,8 @@ export interface ListPageProps<Row> extends Omit<PageProps, 'children' | 'conten
   searchOpen?: boolean
   /** The set conditions stand in the toolbar's row before the search, not below it (`Toolbar conditionsInRow`). Default false. */
   conditionsInRow?: boolean
+  /** How a chip of the set conditions reads: the condition in words (default) or the chosen values alone (`Toolbar filterChips`). */
+  filterChips?: FilterChipForm
   /** Offers the filter menu ("Filter") in the toolbar for the fields the view does not pin. Default true. */
   filterMenu?: boolean
   /**
@@ -219,6 +222,7 @@ export function ListPage<Row>({
   search,
   searchOpen,
   conditionsInRow,
+  filterChips,
   filterMenu,
   countIn = 'footer',
   labels,
@@ -315,6 +319,7 @@ export function ListPage<Row>({
             search={search}
             searchOpen={searchOpen}
             conditionsInRow={conditionsInRow}
+            filterChips={filterChips}
             showCount={countIn === 'toolbar'}
             linkComponent={linkComponent}
           />

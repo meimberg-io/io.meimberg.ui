@@ -167,7 +167,7 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
         className={cn(empty && '[&_[data-slot=option-icon]]:opacity-40')}
         tone={set.kind === 'either' ? 'neutral' : undefined}
         active={active}
-        leading={<OptionMark icon={chip.icon} tone={chip.tone} tint={chip.tint} className="size-3" />}
+        leading={<OptionMark icon={chip.icon} tone={chip.tone} tint={chip.tint} color={chip.color} className="size-3" />}
         title={marksOnly ? chip.label : undefined}
         aria-label={marksOnly ? (countLabel === undefined ? chip.label : `${chip.label}, ${countLabel}`) : undefined}
       >

@@ -16,9 +16,9 @@
 
 /* Gegenstück zu pointer-fine — greift auf
  * Touch-Geräten (grober Zeiger, kein Hover). Heimat des 44-px-Tap-Target-Standards:
- * interaktive Atoms heben ihre Trefferfläche NUR hier an (z. B.
- * `pointer-coarse:min-h-tap pointer-coarse:min-w-tap`), damit die Desktop-Maße
- * (Maus/Trackpad) unverändert bleiben. */
+ * interaktive Atoms heben ihre Trefferfläche NUR hier an, bevorzugt unsichtbar
+ * mit `tap-area`, sonst mit `pointer-coarse:min-h-tap pointer-coarse:min-w-tap`,
+ * damit die Desktop-Maße (Maus/Trackpad) unverändert bleiben. */
 @custom-variant pointer-coarse (@media (pointer: coarse));
 
 /* Type scale: a modular scale of ratio 1.2 on 14 px (size = 14 × 1.2^n, rounded), line heights on the 4 px grid,
@@ -272,7 +272,27 @@
  * Element selbst, falls es keinen `group`-Vorfahren gibt.
  *
  * Nur die Sichtbarkeit — Trefferfläche bleibt Sache des Buttons
- * (`IconButton`/`Button` tragen `pointer-coarse:min-h-tap`). */
+ * (`IconButton`/`Button` tragen `tap-area`). */
+/* Die Trefferfläche eines Bedienelements auf Touch-Geräten: mindestens 44 px
+ * (`--spacing-tap`) in beide Richtungen, um das Element zentriert, ohne dass es
+ * sichtbar wächst. Ein Pseudo-Element trägt sie, das Element wird `relative`.
+ * Ein Vorfahr mit `overflow: hidden` beschneidet sie. */
+@utility tap-area {
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, var(--spacing-tap));
+      height: max(100%, var(--spacing-tap));
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
 @utility hover-reveal {
   opacity: 0;
   transition: opacity var(--motion-duration-base) var(--motion-ease-in-out);
@@ -461,16 +481,17 @@
   &:hover { background-image: linear-gradient(var(--role-hover-veil), var(--role-hover-veil)); }
 }
 
-/* Loading-Shimmer-Sweep für Skeletons. */
+/*
+ * The placeholder of what is loading: a grey ground that breathes, evenly and without a pause, so it never looks
+ * stuck. Only its colour changes, never its opacity, so a picture fading in over it is not touched. A light running
+ * across placeholders read as flicker, and a pause between two runs as a hang.
+ */
+@keyframes skeleton-breathe {
+  50% { background-color: var(--surface-3); }
+}
 @utility skeleton-shimmer {
-  background-image: linear-gradient(
-    90deg,
-    var(--muted) 0%,
-    var(--surface-3) 50%,
-    var(--muted) 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.6s ease-in-out infinite;
+  background-color: var(--muted);
+  animation: skeleton-breathe 2s var(--motion-ease-in-out) infinite;
 }
 
 /* Keyframes für form-dialog-overlay/-shell. */

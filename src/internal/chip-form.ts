@@ -26,7 +26,9 @@ export const CHIP_GAP = 'gap-1.5'
 
 /** The geometry of every chip: height with border, padding, gap, type, icon, rounding. */
 export const CHIP_FORM = cn(
-  'inline-flex h-7 min-w-0 max-w-64 shrink-0 items-center rounded-control border px-3 caption font-medium whitespace-nowrap align-middle pointer-coarse:min-h-tap [&_svg]:size-3.5 [&_svg]:shrink-0',
+  'inline-flex h-7 min-w-0 max-w-64 shrink-0 items-center rounded-control border px-3 caption font-medium whitespace-nowrap align-middle [&:is(button,a)]:tap-area [&_:is(button,a)]:tap-area [&_svg]:size-3.5 [&_svg]:shrink-0',
+  // The count's compartment reaches over the whole padding, to the border, with no light gap before it.
+  '[--count-bleed:12px]',
   CHIP_GAP,
 )
 
@@ -35,7 +37,7 @@ export const CHIP_FORM = cn(
  * (12 px) and with less padding, since no border frames it.
  */
 export const CHIP_FORM_QUIET = cn(
-  'inline-flex h-7 min-w-0 max-w-64 shrink-0 items-center rounded-control border px-2 caption font-medium whitespace-nowrap align-middle pointer-coarse:min-h-tap [&_svg]:size-3.5 [&_svg]:shrink-0',
+  'inline-flex h-7 min-w-0 max-w-64 shrink-0 items-center rounded-control border px-2 caption font-medium whitespace-nowrap align-middle [&:is(button,a)]:tap-area [&_:is(button,a)]:tap-area [&_svg]:size-3.5 [&_svg]:shrink-0',
   'gap-1.5',
 )
 

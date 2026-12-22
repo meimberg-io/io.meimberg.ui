@@ -17,9 +17,9 @@ export type ButtonTone = Extract<Tone, 'primary' | 'neutral' | 'success' | 'dest
 export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'link'
 
 const buttonCva = cva(
-  // `pointer-coarse:min-h-tap` (44px) hebt die Trefferfläche NUR auf
-  // Touch-Geräten an — Desktop-Dichte (pointer:fine) bleibt unverändert.
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium ring-offset-background transition-colors cursor-pointer pointer-coarse:min-h-tap disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+  // `tap-area` gibt auf Touch-Geräten eine Trefferfläche von 44 px, ohne dass
+  // der Button sichtbar wächst; Desktop-Dichte (pointer:fine) bleibt unverändert.
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium ring-offset-background transition-colors cursor-pointer tap-area disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
       variant: {solid: '', outline: 'border bg-card', ghost: '', link: 'underline-offset-4 hover:underline'},

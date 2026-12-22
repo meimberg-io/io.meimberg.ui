@@ -62,11 +62,13 @@ export function ThemeToggle({size, labels, className}: ThemeToggleProps = {}) {
   useEffect(() => setMounted(true), [])
 
   if (!mounted) {
-    return <SegmentedControl value="system" options={options} onChange={() => {}} disabled size={size} className={className} />
+    // Keyed apart from the live control: the thumb stands where the setting is once it is known, it does not glide there.
+    return <SegmentedControl key="pending" value="system" options={options} onChange={() => {}} disabled size={size} className={className} />
   }
 
   return (
     <SegmentedControl<ThemeChoice>
+      key="ready"
       value={(theme as ThemeChoice | undefined) ?? 'system'}
       options={options}
       onChange={setTheme}

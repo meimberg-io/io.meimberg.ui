@@ -30,6 +30,16 @@ describe('Grid particle', () => {
     expect(getByTestId('g')).toHaveClass(STACK_GAP.xl)
   })
 
+  it('keeps columns at minItemWidth from lg on when it does not stretch, and lets them share the width below', () => {
+    const {getByTestId} = renderWithUi(<Grid minItemWidth="16rem" stretch={false} data-testid="g" />)
+    const el = getByTestId('g')
+    expect(el.style.getPropertyValue('--grid-item')).toBe('16rem')
+    expect(el.style.gridTemplateColumns).toBe('')
+    expect(el.className).toContain('grid-cols-[repeat(auto-fill,minmax(min(var(--grid-item),100%),1fr))]')
+    expect(el.className).toContain('lg:grid-cols-[repeat(auto-fill,min(var(--grid-item),100%))]')
+    expect(el).toHaveClass('lg:justify-between')
+  })
+
   it('sets auto-fill columns inline for minItemWidth and adds no column class', () => {
     const {getByTestId} = renderWithUi(<Grid minItemWidth="12rem" data-testid="g" />)
     const el = getByTestId('g')

@@ -10,9 +10,13 @@
 // that the list is loading, is a client component. The placeholders are
 // hidden from assistive technology; the status line stands for them.
 //
-// A table shows below `md` as cards, as `CollectionTable` does there.
+// A table shows below `md` as cards, as `CollectionTable` does there. A list
+// page with facets gets their column beside it (`facets`), from `xl` on as
+// `ListPage` shows it, and tiles of an own form take their placeholder (`tile`).
 
+import type {ReactNode} from 'react'
 import {cn} from '../lib/cn'
+import {FacetColumn, type FacetSurface} from '../internal/list-page/FacetColumn'
 import {LoadingStatus} from '../internal/list-page/LoadingStatus'
 import {SEGMENT_TRACK_MD} from '../internal/segment-form'
 import type {ListPageLabels} from '../internal/list-page/labels'
@@ -46,6 +50,15 @@ export interface ListPageSkeletonProps extends Omit<PageProps, 'children'> {
   columns?: number
   /** The narrowest a tile gets, as at `CollectionTiles`. Default `16rem`. */
   minTileWidth?: string
+  /**
+   * The placeholder of one tile, for tiles of an own form such as a page preview over the facts; it stands in the
+   * grid as it is. Default a card with three lines.
+   */
+  tile?: ReactNode
+  /** The facet column beside the page, in the surface `ListPage` gives it (`facetsSurface`); none by default. */
+  facets?: FacetSurface
+  /** Placeholder sections of the facet column. Default 3. */
+  facetSections?: number
   /** A placeholder of the footer under the content. Default true. */
   footer?: boolean
   /** As at `ListPage`: `fill` (default) takes the height of the container, `flow` grows with the placeholders. */
@@ -104,17 +117,37 @@ function ListContent({rows}: {rows: number}) {
   )
 }
 
-function TilesContent({rows, minTileWidth}: {rows: number; minTileWidth: string}) {
+function TilesContent({rows, minTileWidth, tile}: {rows: number; minTileWidth: string; tile?: ReactNode}) {
   return (
-    <Grid minItemWidth={minTileWidth} gap="md">
-      {repeat(rows).map(tile => (
-        <Card key={tile} data-slot="tile" className="flex flex-col gap-2 p-4">
-          <Skeleton className="h-4 w-1/2" />
-          <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-4 w-1/3" />
-        </Card>
-      ))}
+    <Grid minItemWidth={minTileWidth} gap="lg">
+      {repeat(rows).map(entry =>
+        tile === undefined ? (
+          <Card key={entry} data-slot="tile" className="flex flex-col gap-2 p-4">
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-1/3" />
+          </Card>
+        ) : (
+          <div key={entry} data-slot="tile" className="contents">
+            {tile}
+          </div>
+        ),
+      )}
     </Grid>
+  )
+}
+
+/** A section of the facet column: its title, then a few values of different widths. */
+function FacetSectionSkeleton({index}: {index: number}) {
+  return (
+    <div data-slot="facet-section-skeleton" className="flex flex-col gap-3">
+      <Skeleton className="h-4 w-24" />
+      <div className="flex flex-wrap gap-1.5">
+        {repeat(4 + (index % 3) * 2).map(value => (
+          <Skeleton key={value} className={cn('h-7 rounded-control', FLOW_WIDTHS[(value + index) % FLOW_WIDTHS.length])} />
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -137,6 +170,9 @@ export function ListPageSkeleton({
   minTileWidth = '16rem',
   footer = true,
   layout = 'fill',
+  tile,
+  facets,
+  facetSections = 3,
   labels,
   className,
   ...page
@@ -147,7 +183,7 @@ export function ListPageSkeleton({
     viewType === 'list' ? (
       <ListContent rows={count} />
     ) : viewType === 'tiles' ? (
-      <TilesContent rows={count} minTileWidth={minTileWidth} />
+      <TilesContent rows={count} minTileWidth={minTileWidth} tile={tile} />
     ) : viewType === 'flow' ? (
       <FlowContent rows={count} />
     ) : (
@@ -198,11 +234,27 @@ export function ListPageSkeleton({
     </Page>
   )
   // As `ListPage`: the page is exactly as high as its container.
-  return fill ? (
-    <div data-slot="list-page-frame" className="md:h-full md:overflow-hidden">
+  const framed = fill ? (
+    <div data-slot="list-page-frame" className={cn('md:h-full md:overflow-hidden', facets && 'min-w-0 flex-1')}>
       {pageElement}
     </div>
+  ) : facets ? (
+    <div className="min-w-0 flex-1">{pageElement}</div>
   ) : (
     pageElement
+  )
+  if (!facets) return framed
+  return (
+    <div data-slot="list-page-with-facets" className={cn('flex', fill ? 'items-stretch md:h-full' : 'items-start')}>
+      {framed}
+      {/* `contents`: the column stays a flex item of the row; the status line of the page stands for its placeholders. */}
+      <div aria-hidden className="contents">
+        <FacetColumn title="" fill={fill} surface={facets}>
+          {repeat(facetSections).map(section => (
+            <FacetSectionSkeleton key={section} index={section} />
+          ))}
+        </FacetColumn>
+      </div>
+    </div>
   )
 }

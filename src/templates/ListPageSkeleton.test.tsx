@@ -63,6 +63,15 @@ describe('ListPageSkeleton', () => {
     expect(within(slot('list-page-skeleton')!).getByRole('status')).toHaveTextContent('Liste lädt')
   })
 
+  it('stands a facet column beside the page and a tile of its own form in the grid', () => {
+    render(<ListPageSkeleton title="Documents" viewType="tiles" rows={2} tile={<div data-testid="own-tile" />} facets="panel" />)
+    expect(screen.getAllByTestId('own-tile')).toHaveLength(2)
+    const column = slot('facet-column')
+    expect(column).toHaveAttribute('data-surface', 'panel')
+    expect(column?.querySelectorAll('[data-slot="facet-section-skeleton"]')).toHaveLength(3)
+    expect(column?.parentElement).toHaveAttribute('aria-hidden', 'true')
+  })
+
   it('is no client module of its own, so a server component such as loading.tsx renders it', () => {
     const source = readFileSync(path.resolve(process.cwd(), 'src/templates/ListPageSkeleton.tsx'), 'utf8')
     expect(source).not.toMatch(/^\s*['"]use client['"]/m)
