@@ -69,8 +69,7 @@ import {PRESSURE_BAND} from '../../lib/visual-language'
 import type {RowListLabels} from './labels'
 import type {EntryRoleParts, EntryRoles} from './role-parts'
 import {RowFormScope} from './RowFormScope'
-import {useGlideOnResize} from '../glide'
-import {useHeldTileWidth} from '../held-tile-width'
+import {useTileMetrics} from '../tile-metrics'
 import {useListPageDetail} from '../../hooks/list-detail-context'
 import {ROW_DRAG_TYPE, type RecordListBaseProps, type RowListGroup, type RowListGroupLabelContext, type RowListItemContext, type RowParts, type TileParts} from './types'
 
@@ -158,8 +157,6 @@ export interface RecordListProps<Row> extends RecordListBaseProps<Row> {
   maxHeight?: number | string
   /** Tiles only: the narrowest a tile gets, as a CSS length. */
   minTileWidth?: string
-  /** Tiles only: `hold` keeps the width of the tiles while a detail area stands beside the list (`useHeldTileWidth`). */
-  tileWidth?: 'fill' | 'hold'
   /** Tiles only: the narrowest a tile of one group gets; `undefined` keeps `minTileWidth`. */
   groupTileWidth?: (group: RowListGroup<Row>) => string | undefined
   /** Tiles only: the tone of a tile, shown as a bar on its leading edge; in a flow as a dot before the content. */
@@ -1085,24 +1082,9 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
     setAdoptedKey(currentKey)
     if (currentKey !== null) setActiveKey(currentKey)
   }
-  // Tiles glide when the grid's width moves them to new places, e.g. as a detail area opens beside the list, and with
-  // `tileWidth="hold"` keep their width meanwhile.
-  const glide = useGlideOnResize<HTMLElement>()
+  // Tiles tell the detail page their width, so its area leaves the list whole columns.
   const pageDetail = useListPageDetail()
-  const {held, width: heldWidth, ref: holdRef} = useHeldTileWidth<HTMLElement>(props.tileWidth === 'hold', pageDetail?.besideOpen ?? false)
-  const fitTiles = pageDetail?.fitTiles
-  useLayoutEffect(() => fitTiles?.(held), [fitTiles, held])
-  const gridRef = useCallback(
-    (grid: HTMLElement | null) => {
-      const unglide = glide(grid)
-      const unhold = holdRef(grid)
-      return () => {
-        unglide?.()
-        unhold?.()
-      }
-    },
-    [glide, holdRef],
-  )
+  const gridRef = useTileMetrics<HTMLElement>(pageDetail?.fitTiles, pageDetail?.besideOpen ?? false)
   const virtual = useVirtualRows({
     enabled: virtualised && showItems,
     count: items.length,
@@ -1256,7 +1238,7 @@ export function RecordList<Row>(props: RecordListProps<Row>) {
   }
   const listOf = (block: Block<Row>, listName: {'aria-labelledby'?: string; 'aria-label'?: string}) =>
     layout === 'tiles' ? (
-      <Grid ref={gridRef} role="list" {...listName} minItemWidth={heldWidth ?? tileWidthOf(block.groupKey)} stretch={heldWidth === null} gap="lg" className="relative">
+      <Grid ref={gridRef} role="list" {...listName} minItemWidth={tileWidthOf(block.groupKey)} gap="lg">
         {renderRows(block)}
       </Grid>
     ) : layout === 'flow' ? (

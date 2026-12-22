@@ -73,12 +73,6 @@ export interface CollectionTilesBaseProps<Row> extends RowDragProps<Row> {
   /** The narrowest a tile gets, as a CSS length; as many columns as fit. Default `18rem`. */
   minTileWidth?: string
   /**
-   * `hold`: the tiles fill the row, and while a detail area stands beside the list they keep the width they had as it
-   * opened, so they move to new places instead of narrowing with it, the row spread to both ends. Default `fill`: the
-   * tiles always share the whole width.
-   */
-  tileWidth?: 'fill' | 'hold'
-  /**
    * The narrowest a tile of one group gets, e.g. wider tiles and fewer columns for the group in focus; `undefined`
    * keeps `minTileWidth` for that group.
    */
@@ -144,7 +138,6 @@ export function CollectionTiles<Row>({
   layout = 'grid',
   weight,
   minTileWidth,
-  tileWidth,
   groupTileWidth,
   tileTone,
   tileEmphasis,
@@ -202,7 +195,6 @@ export function CollectionTiles<Row>({
         labels={l}
         renderTile={renderTile}
         minTileWidth={minTileWidth}
-        tileWidth={tileWidth}
         groupTileWidth={tileWidthOf}
         tileTone={tileTone}
         tileEmphasis={tileEmphasis}

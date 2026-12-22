@@ -232,8 +232,10 @@ export function useGuardedRouter(): GuardedRouter {
  * change is on its way keeps both. It does not ask the leave guards; the page decides whether closing the
  * detail asks.
  *
- * The entry chosen counts at once, before the address has caught up: the router waits for the server to render the
- * new address, and the chosen entry would stay unmarked until then. Once the address moves, it alone counts again.
+ * Opening an entry is the client's own state: the address is written through the browser's history, which Next takes
+ * into its router, so no server request is made and the page does not render anew. Only while a collection change
+ * is on its way does it go through the router, whose navigation would otherwise overwrite it. The entry chosen
+ * counts at once, before the address has caught up; once the address moves, it alone counts again.
  */
 export function useUrlDetail(options: UseUrlDetailOptions = {}): UrlDetail {
   const {param = 'open', history = 'replace'} = options
@@ -260,17 +262,25 @@ export function useUrlDetail(options: UseUrlDetailOptions = {}): UrlDetail {
   const onOpenIdChange = useCallback((id: string | null) => {
     const current = latest.current
     const live = settle(dispatched, current.pathname, current.query)
-    const base = live?.targets.at(-1) ?? current.query
+    // Without a collection change on its way the history takes the address; it is ahead of the query, which follows
+    // in a transition.
+    const native = live === null && typeof window !== 'undefined'
+    const base = live?.targets.at(-1) ?? (native ? new URLSearchParams(window.location.search).toString() : current.query)
     const params = new URLSearchParams(base)
     if (id === null || id === '') params.delete(current.param)
     else params.set(current.param, id)
     const target = params.toString()
     if (target === base) return
     setChosen({id: id === '' ? null : id, while: current.query})
-    dispatched = {pathname: current.pathname, from: live?.from ?? current.query, targets: [...(live?.targets ?? []), target]}
     const text = stringifyCollectionParams(params)
     const hash = typeof window === 'undefined' ? '' : window.location.hash
-    current.router[current.history](`${current.pathname}${text === '' ? '' : `?${text}`}${hash}`, {scroll: false})
+    const href = `${current.pathname}${text === '' ? '' : `?${text}`}${hash}`
+    if (native) {
+      window.history[current.history === 'push' ? 'pushState' : 'replaceState'](window.history.state, '', href)
+      return
+    }
+    dispatched = {pathname: current.pathname, from: live?.from ?? current.query, targets: [...(live?.targets ?? []), target]}
+    current.router[current.history](href, {scroll: false})
   }, [])
 
   return useMemo(() => ({openId, onOpenIdChange}), [openId, onOpenIdChange])

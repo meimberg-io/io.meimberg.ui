@@ -99,10 +99,9 @@ interface GridAutoProps extends GridBaseProps {
   /** Default `auto-fill`; `auto-fit` lets fewer items than fit fill the row, e.g. a row of five KPI tiles. */
   fill?: GridFill
   /**
-   * `false`: from `lg` on every column is exactly `minItemWidth` wide and the columns spread over the row, the room
-   * left over widening the gaps, so the row is flush at both ends and an item keeps its size when the grid gets wider
-   * or narrower, e.g. beside a detail area, and only moves; below `lg` the columns share the width. Default `true`:
-   * the columns always share the whole width.
+   * `false`: from `lg` on every column is exactly `minItemWidth` wide, from the start of the row, so an item keeps its
+   * size and its place while the grid gets wider or narrower, e.g. beside a detail area, and moves only when a column
+   * comes or goes; below `lg` the columns share the width. Default `true`: the columns always share the whole width.
    */
   stretch?: boolean
 }
@@ -135,8 +134,8 @@ export const Grid = forwardRef<HTMLElement, GridProps>(function Grid(
     minItemWidth !== undefined &&
     !stretch &&
     (fill === 'auto-fit'
-      ? 'grid-cols-[repeat(auto-fit,minmax(min(var(--grid-item),100%),1fr))] lg:grid-cols-[repeat(auto-fit,min(var(--grid-item),100%))] lg:justify-between'
-      : 'grid-cols-[repeat(auto-fill,minmax(min(var(--grid-item),100%),1fr))] lg:grid-cols-[repeat(auto-fill,min(var(--grid-item),100%))] lg:justify-between')
+      ? 'grid-cols-[repeat(auto-fit,minmax(min(var(--grid-item),100%),1fr))] lg:grid-cols-[repeat(auto-fit,min(var(--grid-item),100%))]'
+      : 'grid-cols-[repeat(auto-fill,minmax(min(var(--grid-item),100%),1fr))] lg:grid-cols-[repeat(auto-fill,min(var(--grid-item),100%))]')
   return createElement(as, {
     ref,
     'data-slot': 'grid',

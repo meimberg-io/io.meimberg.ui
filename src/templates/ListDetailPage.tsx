@@ -53,7 +53,7 @@ import {ListDetailProvider, ListPageDetailProvider, type ListPageDetail, type Ti
 import type {Collection} from '../hooks/use-collection'
 import {useLabels, useUiLocale} from '../i18n/context'
 import {fillLabel} from '../internal/collection/labels'
-import {MOTION_DURATION, MOTION_EASE, MotionScope, SETTLE} from '../internal/motion'
+import {MOTION_DURATION, MOTION_EASE, MotionScope} from '../internal/motion'
 import {rowItemKey} from '../internal/data-table/list-model'
 import {arrangeRows} from '../lib/collection-rows'
 import {cn} from '../lib/cn'
@@ -207,19 +207,32 @@ export function ListDetailPage<Row>({
   const fill = (list.layout ?? 'fill') === 'fill'
   const [contentElement, setContentElement] = useState<HTMLDivElement | null>(null)
   const {roomy, rowWidth, rowGap} = useRoom(contentElement, panelWidth, minListWidth)
-  // Tiles that hold their width, with what of the list's width their grid did not take as they reported it.
+  // The tiles of the list as they fill the row, with what of the list's width their grid did not take.
   const [tileFit, setTileFit] = useState<{fit: TileFit; inset: number} | null>(null)
   const rowWidthNow = useRef(rowWidth)
   useLayoutEffect(() => {
     rowWidthNow.current = rowWidth
   })
-  const fitTiles = useCallback((fit: TileFit | null) => setTileFit(fit === null ? null : {fit, inset: Math.max(0, rowWidthNow.current - fit.grid)}), [])
+  const fitTiles = useCallback((fit: TileFit) => {
+    const inset = Math.max(0, rowWidthNow.current - fit.grid)
+    setTileFit(current =>
+      current !== null && current.inset === inset && current.fit.tile === fit.tile && current.fit.gap === fit.gap && current.fit.grid === fit.grid ? current : {fit, inset},
+    )
+  }, [])
   const wide = useWide() && roomy
+  // The area stands beside the list until it has driven out, not only while an entry is open: the list keeps its
+  // layout meanwhile and changes it once the area is gone.
+  const [leaving, setLeaving] = useState(false)
   const locale = useUiLocale()
 
   const [ownOpenId, setOwnOpenId] = useState<string | null>(defaultOpenId)
   const controlled = givenOpenId !== undefined
   const openId = controlled ? givenOpenId : ownOpenId
+  const [shownId, setShownId] = useState(openId)
+  if (openId !== shownId) {
+    setShownId(openId)
+    if (openId === null && wide) setLeaving(true)
+  }
   const {allRows, getRowId} = collection
   const openRow = useMemo(() => {
     if (openId === null) return undefined
@@ -420,14 +433,16 @@ export function ListDetailPage<Row>({
 
   let panel: ReactNode = null
   if (wide) {
-    // Without an open entry there is no area: the list takes the whole width. The area grows from no width to its own
-    // and the list narrows with it; its content keeps the final width and stands at the right edge, so it drives in
-    // from the right. Closing runs the other way. Tiles beside it glide when their places change (`useGlideOnResize`).
+    // Without an open entry there is no area: the list takes the whole width. The layout changes once, to its final
+    // state, and only the area moves, by transform: it drives in from the right, and the list takes its columns at
+    // once. Closing runs the other way, the layout changing once the area is out. An animated width would lay out the
+    // whole page in every frame. A Bézier curve, not a spring (which becomes a `linear()` curve): every browser hands
+    // it to the compositor, so the slide stays even while opening the entry keeps the main thread busy.
     const width =
       panelWidth ?? (rowWidth > 0 ? (tileFit === null ? goldenPanelWidth(rowWidth) : fittedPanelWidth(rowWidth, rowGap, tileFit.fit, tileFit.inset)) : undefined)
     panel = (
       <MotionScope>
-        <AnimatePresence initial={false}>
+        <AnimatePresence initial={false} onExitComplete={() => setLeaving(false)}>
           {openId !== null && (
             <m.div
               key="detail-area"
@@ -435,16 +450,16 @@ export function ListDetailPage<Row>({
               data-slot="detail-area"
               tabIndex={-1}
               style={{width: width ?? GOLDEN_PANEL_WIDTH}}
-              initial={width === undefined ? false : {width: 0}}
-              animate={width === undefined ? undefined : {width, transition: SETTLE}}
-              exit={{width: 0, transition: {duration: MOTION_DURATION.base, ease: MOTION_EASE.in}}}
+              initial={{transform: 'translateX(100%)', opacity: 0}}
+              animate={{transform: 'translateX(0%)', opacity: 1, transition: {duration: MOTION_DURATION.slow, ease: MOTION_EASE.out}}}
+              exit={{transform: 'translateX(100%)', opacity: 0, transition: {duration: MOTION_DURATION.base, ease: MOTION_EASE.in}}}
               className={cn(
                 'surface-card hidden shrink-0 flex-col overflow-hidden outline-none lg:flex',
                 fill ? 'lg:min-h-0' : 'lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]',
               )}
               onKeyDown={onPanelKeyDown}
             >
-              <div data-slot="detail-frame" className="flex min-h-0 flex-1 flex-col self-end" style={width === undefined ? undefined : {width, flexShrink: 0}}>
+              <div data-slot="detail-frame" className="flex min-h-0 flex-1 flex-col">
                 {area}
               </div>
             </m.div>
@@ -491,7 +506,7 @@ export function ListDetailPage<Row>({
     panel,
     beside: detailBeside,
     openRowId: openId,
-    besideOpen: wide && openId !== null,
+    besideOpen: wide && (openId !== null || leaving),
     setContent,
     onContentClick,
     onContentKeyDown,

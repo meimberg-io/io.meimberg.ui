@@ -27,7 +27,7 @@ export function useListDetail(): ListDetailContextValue | null {
   return useContext(ListDetailContext)
 }
 
-/** Tiles that hold their width beside the area: the width of a tile and the gap between two, and the width of their grid at the moment it was taken, in px. */
+/** The tiles of the list as they fill the row with no area beside it: the width of a tile, the gap between two and the width of their grid, in px. */
 export interface TileFit {
   tile: number
   gap: number
@@ -55,11 +55,8 @@ export interface ListPageDetail {
   closeOpen: () => boolean
   /** Whether an entry opens fully, through `fullHref` or `onOpenFull`. */
   opensFully: boolean
-  /**
-   * Tiles that hold their width report it here (`null` once they let it go); the area then takes the width that
-   * leaves the list room for whole columns at their usual gap.
-   */
-  fitTiles: (fit: TileFit | null) => void
+  /** The tiles of the list report their measure here; the area then takes the width that leaves the list whole columns at it. */
+  fitTiles: (fit: TileFit) => void
 }
 
 const ListPageDetailContext = createContext<ListPageDetail | null>(null)

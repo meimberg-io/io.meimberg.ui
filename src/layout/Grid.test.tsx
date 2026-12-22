@@ -37,7 +37,7 @@ describe('Grid particle', () => {
     expect(el.style.gridTemplateColumns).toBe('')
     expect(el.className).toContain('grid-cols-[repeat(auto-fill,minmax(min(var(--grid-item),100%),1fr))]')
     expect(el.className).toContain('lg:grid-cols-[repeat(auto-fill,min(var(--grid-item),100%))]')
-    expect(el).toHaveClass('lg:justify-between')
+    expect(el.className).not.toContain('justify-between')
   })
 
   it('sets auto-fill columns inline for minItemWidth and adds no column class', () => {

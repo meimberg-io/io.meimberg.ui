@@ -59,7 +59,13 @@ function arrive(href: string, rerender: () => void) {
   const [pathname, query = ''] = href.split('#')[0].split('?')
   navigation.pathname = pathname
   navigation.query = query
+  window.history.replaceState(null, '', `${pathname}${query === '' ? '' : `?${query}`}${window.location.hash}`)
   rerender()
+}
+
+/** The address in the browser: what the history was last given. */
+function location(): string {
+  return `${window.location.pathname}${window.location.search}${window.location.hash}`
 }
 
 beforeEach(() => {
@@ -69,7 +75,7 @@ beforeEach(() => {
   navigation.router.forward.mockClear()
   navigation.pathname = '/tasks'
   navigation.query = ''
-  window.location.hash = ''
+  window.history.replaceState(null, '', '/tasks')
 })
 
 describe('useUrlCollection', () => {
@@ -490,19 +496,21 @@ describe('useUrlDetail', () => {
     expect(result.current.openId).toBe('T-1042')
   })
 
-  it('opens and closes an entry with router.replace, keeping every other parameter and the fragment', () => {
+  it('opens and closes an entry through the history, without the router, keeping every other parameter and the fragment', () => {
     navigation.query = 'view=open'
-    window.location.hash = '#list'
+    window.history.replaceState(null, '', '/tasks?view=open#list')
+    const length = window.history.length
     const {result, rerender} = renderHook(() => useUrlDetail())
     expect(result.current.openId).toBeNull()
     act(() => result.current.onOpenIdChange('T-7'))
-    expect(lastHref()).toBe('/tasks?view=open&open=T-7#list')
-    expect(navigation.router.replace.mock.lastCall![1]).toEqual({scroll: false})
-    arrive(lastHref(), rerender)
+    expect(location()).toBe('/tasks?view=open&open=T-7#list')
+    expect(window.history.length).toBe(length)
+    expect(navigation.router.replace).not.toHaveBeenCalled()
+    arrive(location(), rerender)
     expect(result.current.openId).toBe('T-7')
 
     act(() => result.current.onOpenIdChange(null))
-    expect(lastHref()).toBe('/tasks?view=open#list')
+    expect(location()).toBe('/tasks?view=open#list')
   })
 
   it('answers with the entry chosen at once, before the address has caught up, and with the address once it moves', () => {
@@ -516,18 +524,23 @@ describe('useUrlDetail', () => {
     expect(result.current.openId).toBe('T-9')
   })
 
-  it('writes with router.push and its own parameter when asked to', () => {
+  it('adds an entry to the history and writes its own parameter when asked to', () => {
+    const length = window.history.length
     const {result} = renderHook(() => useUrlDetail({param: 'detail', history: 'push'}))
     act(() => result.current.onOpenIdChange('T-7'))
-    expect(lastHref('push')).toBe('/tasks?detail=T-7')
-    expect(navigation.router.replace).not.toHaveBeenCalled()
+    expect(location()).toBe('/tasks?detail=T-7')
+    expect(window.history.length).toBe(length + 1)
+    expect(navigation.router.push).not.toHaveBeenCalled()
   })
 
-  it('does not navigate when the address already says it', () => {
+  it('does not write when the address already says it', () => {
     navigation.query = 'open=T-7'
+    window.history.replaceState(null, '', '/tasks?open=T-7')
+    const replace = vi.spyOn(window.history, 'replaceState')
     const {result} = renderHook(() => useUrlDetail())
     act(() => result.current.onOpenIdChange('T-7'))
-    expect(navigation.router.replace).not.toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
+    replace.mockRestore()
   })
 
   it('builds on a change of a collection on the page that is still on its way, and the other way round', () => {
