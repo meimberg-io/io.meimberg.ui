@@ -1,5 +1,11 @@
 # @meimberg/ui
 
+## 9.5.2
+
+### Patch Changes
+
+- 93b5705: `Dashlet`: Auf schmalen Karten, etwa auf dem Handy, rücken die Aktionen im Kopf unter den Titel, sobald neben ihnen weniger als 160 px für ihn bleiben. Bisher brach der Titel neben den Knöpfen Wort für Wort um.
+
 ## 9.5.1
 
 ### Patch Changes
