@@ -79,6 +79,12 @@ export interface DashletProps {
 /** Actions shown as controls of their own in the head; the rest moves into the menu. */
 const MAX_HEAD_ACTIONS = 2
 
+/**
+ * The title block fills the head, yet asks for 160 px beside the actions; with less room the actions take the line
+ * under it, at the start of the head.
+ */
+const HEAD_TEXT = 'min-w-0 shrink grow basis-40'
+
 const HEADING_ELEMENT = {2: 'h2', 3: 'h3'} as const
 
 /** A list in a flush body gives up its own frame and runs to the card's edges, under the hairline of the head. */
@@ -149,7 +155,7 @@ export function Dashlet({
       className={cn('flex min-w-0 flex-col overflow-hidden', className)}
     >
       <div data-slot="dashlet-head" className={SECTION_CARD_HEAD}>
-        <div className="min-w-0 flex-1">
+        <div className={HEAD_TEXT}>
           <div className={cn('flex min-w-0 items-center gap-2', hasHeadActions && SECTION_CARD_TITLE_LINE)}>
             <HeadingTag id={headingId} data-slot="heading" className={cn(SECTION_CARD_TITLE, 'min-w-0 break-words')}>
               {title}
@@ -162,7 +168,7 @@ export function Dashlet({
           <MetaRow items={meta} linkComponent={linkComponent} className="mt-1" />
         </div>
         {hasHeadActions && (
-          <div data-slot="dashlet-actions" className="flex shrink-0 items-center gap-1">
+          <div data-slot="dashlet-actions" className="flex max-w-full shrink-0 flex-wrap items-center gap-1">
             {shown.slice(0, MAX_HEAD_ACTIONS).map(action => (
               <ActionButton key={action.id} action={action} variant="ghost" size="md" linkComponent={linkComponent} />
             ))}

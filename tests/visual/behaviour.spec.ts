@@ -399,6 +399,26 @@ test.describe('layout', () => {
     const filler = page.locator('thead th[aria-hidden="true"]')
     expect(await filler.evaluate(cell => cell.getBoundingClientRect().width)).toBeGreaterThan(100)
   })
+
+  test('Dashlet: the actions stand under the title in a narrow card and beside it in a wide one', async ({page}) => {
+    const title = page.locator('[data-slot="dashlet-head"] [data-slot="heading"]')
+    const actions = page.locator('[data-slot="dashlet-actions"]')
+
+    await openStory(page, 'NarrowHead', '06 Organisms/Dashlet')
+    await expect(actions).toBeVisible()
+    const narrowTitle = (await title.boundingBox())!
+    const narrowActions = (await actions.boundingBox())!
+    expect(narrowTitle.height).toBeLessThan(30)
+    expect(narrowActions.y).toBeGreaterThanOrEqual(narrowTitle.y + narrowTitle.height)
+    expect(Math.abs(narrowActions.x - narrowTitle.x)).toBeLessThan(1)
+
+    await openStory(page, 'MetaAndActions', '06 Organisms/Dashlet')
+    await expect(actions).toBeVisible()
+    const wideTitle = (await title.boundingBox())!
+    const wideActions = (await actions.boundingBox())!
+    expect(wideActions.y).toBeLessThan(wideTitle.y + wideTitle.height)
+    expect(wideActions.x).toBeGreaterThan(wideTitle.x + wideTitle.width)
+  })
 })
 
 test.describe('app frame', () => {

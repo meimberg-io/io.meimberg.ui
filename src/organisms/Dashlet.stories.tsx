@@ -4,7 +4,7 @@
 import type {Meta, StoryObj} from '@storybook/react-vite'
 import {requestRow, requestRowActions} from '../internal/record-list/story-parts'
 import {Grid} from '../layout/Grid'
-import {Inbox, ListPlus, Plus, RefreshCw} from '../particles/icons'
+import {Inbox, ListPlus, PenLine, Plus, RefreshCw, Sparkles} from '../particles/icons'
 import {KpiTile} from '../molecules/KpiTile'
 import {Dashlet} from './Dashlet'
 import {RowList} from './RowList'
@@ -69,6 +69,29 @@ export const MetaAndActions: Story = {
       ]}
     >
       <p className="caption text-muted-foreground">Four lists of three tools.</p>
+    </Dashlet>
+  ),
+}
+
+/** In a narrow card, e.g. on a phone, the actions take the line under the title instead of squeezing it. */
+export const NarrowHead: Story = {
+  name: 'Narrow head',
+  decorators: [
+    Story => (
+      <div className="w-[340px]">
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <Dashlet
+      title="Seed / Intake"
+      actions={[
+        {id: 'sharpen', label: 'Sharpen', icon: Sparkles, tone: 'ai', run: () => {}},
+        {id: 'revise', label: 'Revise the text', icon: PenLine, tone: 'ai', run: () => {}},
+      ]}
+    >
+      <p className="caption text-muted-foreground">The raw idea in a few words.</p>
     </Dashlet>
   ),
 }
