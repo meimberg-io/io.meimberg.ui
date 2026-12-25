@@ -246,6 +246,8 @@ export function useUrlDetail(options: UseUrlDetailOptions = {}): UrlDetail {
   // The id chosen last and the query the address had then; it stands for the address until the address moves.
   const [chosen, setChosen] = useState<{id: string | null; while: string} | null>(null)
   const openId = chosen !== null && chosen.while === query ? chosen.id : addressed
+  // A choice the address has moved past is over: kept, it would count again once back or forward returns to its query.
+  if (chosen !== null && chosen.while !== query) setChosen(null)
 
   const latest = useRef({router, pathname, query, param, history})
   useLayoutEffect(() => {
@@ -276,7 +278,10 @@ export function useUrlDetail(options: UseUrlDetailOptions = {}): UrlDetail {
     const hash = typeof window === 'undefined' ? '' : window.location.hash
     const href = `${current.pathname}${text === '' ? '' : `?${text}`}${hash}`
     if (native) {
-      window.history[current.history === 'push' ? 'pushState' : 'replaceState'](window.history.state, '', href)
+      // Without a state of its own: Next takes an address into its router, and adds the router's state to the entry,
+      // only when the state does not carry the router's mark. With `window.history.state` the router would keep the
+      // old address and return to it with the next refresh.
+      window.history[current.history === 'push' ? 'pushState' : 'replaceState'](null, '', href)
       return
     }
     dispatched = {pathname: current.pathname, from: live?.from ?? current.query, targets: [...(live?.targets ?? []), target]}

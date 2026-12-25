@@ -63,6 +63,32 @@ function arrive(href: string, rerender: () => void) {
   rerender()
 }
 
+/**
+ * The history as Next patches it: an address written from outside is taken into the router and gets the router's own
+ * state, a write whose state carries `__NA` counts as the router's own and is passed through unseen.
+ */
+function patchHistoryLikeNext(rerender: () => void): () => void {
+  const {history} = window
+  history.replaceState({__NA: true}, '', location())
+  const read = () => {
+    navigation.query = window.location.search.slice(1)
+    rerender()
+  }
+  const spies = (['pushState', 'replaceState'] as const).map((method) => {
+    const original = history[method].bind(history)
+    return vi.spyOn(history, method).mockImplementation((data: {__NA?: boolean} | null, unused, url) => {
+      if (data?.__NA) return original(data, unused, url)
+      original({...data, __NA: true}, unused, url)
+      read()
+    })
+  })
+  window.addEventListener('popstate', read)
+  return () => {
+    spies.forEach((spy) => spy.mockRestore())
+    window.removeEventListener('popstate', read)
+  }
+}
+
 /** The address in the browser: what the history was last given. */
 function location(): string {
   return `${window.location.pathname}${window.location.search}${window.location.hash}`
@@ -531,6 +557,43 @@ describe('useUrlDetail', () => {
     expect(location()).toBe('/tasks?detail=T-7')
     expect(window.history.length).toBe(length + 1)
     expect(navigation.router.push).not.toHaveBeenCalled()
+  })
+
+  it.each(['replace', 'push'] as const)('hands the address to the router of Next with history %s', (history) => {
+    const {result, rerender} = renderHook(() => useUrlDetail({history}))
+    const restore = patchHistoryLikeNext(rerender)
+    try {
+      act(() => result.current.onOpenIdChange('T-7'))
+      expect(navigation.query).toBe('open=T-7')
+      act(() => result.current.onOpenIdChange('T-9'))
+      expect(navigation.query).toBe('open=T-9')
+      expect(window.history.state).toEqual({__NA: true})
+      expect(navigation.router[history]).not.toHaveBeenCalled()
+    } finally {
+      restore()
+    }
+  })
+
+  it('follows the address back and forward through the entries it added', async () => {
+    const {result, rerender} = renderHook(() => useUrlDetail({history: 'push'}))
+    const restore = patchHistoryLikeNext(rerender)
+    const travel = (method: 'back' | 'forward', query: string) =>
+      act(async () => {
+        window.history[method]()
+        await vi.waitFor(() => expect(navigation.query).toBe(query))
+      })
+    try {
+      act(() => result.current.onOpenIdChange('T-7'))
+      act(() => result.current.onOpenIdChange('T-9'))
+      await travel('back', 'open=T-7')
+      expect(result.current.openId).toBe('T-7')
+      await travel('back', '')
+      expect(result.current.openId).toBeNull()
+      await travel('forward', 'open=T-7')
+      expect(result.current.openId).toBe('T-7')
+    } finally {
+      restore()
+    }
   })
 
   it('does not write when the address already says it', () => {
