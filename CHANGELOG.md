@@ -1,5 +1,13 @@
 # @meimberg/ui
 
+## 9.5.3
+
+### Patch Changes
+
+- 7c7a967: `TagPicker`: Bringt ein Schlagwort eine eigene Farbe mit (`color` der Option), steht sie in der Auswahl als Punkt vor dem Namen, wie bisher schon in den Filtern.
+
+  Die Umrandung eines gewählten Schlagworts wird am oberen Rand der Liste nicht mehr abgeschnitten.
+
 ## 9.5.2
 
 ### Patch Changes
