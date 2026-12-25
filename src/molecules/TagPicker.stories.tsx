@@ -36,8 +36,15 @@ const meta: Meta<typeof TagPicker> = {
 export default meta
 type Story = StoryObj<typeof TagPicker>
 
-function Picker({create = false}: {create?: boolean}) {
-  const [options, setOptions] = useState(TAGS)
+const COLOURED: FieldOption[] = [
+  {value: 'critical', label: 'Critical', color: '#e31a1c'},
+  {value: 'paid', label: 'Paid', color: '#33a02c'},
+  {value: 'unpaid', label: 'Unpaid', color: '#ff7f00'},
+  {value: 'plain', label: 'Without a colour'},
+]
+
+function Picker({create = false, tags = TAGS}: {create?: boolean; tags?: FieldOption[]}) {
+  const [options, setOptions] = useState(tags)
   const [value, setValue] = useState<string[]>(['critical'])
   return (
     <div className="w-72 rounded-card border border-border bg-popover p-2">
@@ -62,6 +69,9 @@ function Picker({create = false}: {create?: boolean}) {
 }
 
 export const Default: Story = {render: () => <Picker />}
+
+/** Tags that bring a `color` from the system they come from show it as a dot. */
+export const WithColours: Story = {render: () => <Picker tags={COLOURED} />}
 
 /** With `onCreate`: type a name no tag has, pick its group and add it. */
 export const WithCreate: Story = {render: () => <Picker create />}

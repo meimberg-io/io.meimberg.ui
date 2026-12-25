@@ -23,6 +23,15 @@ describe('TagPicker', () => {
     expect(within(groups[1]!).getByRole('button', {name: 'Mission Critical'})).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('shows the colour a tag brings from its data as a dot, chosen or not, and none without one', () => {
+    const options: FieldOption[] = [{value: 'paid', label: 'Paid', color: '#33a02c'}, {value: 'open', label: 'Open', color: '#ff7f00'}, {value: 'plain', label: 'Plain'}]
+    render(<TagPicker options={options} value={['open']} onToggle={() => {}} />)
+    const dotOf = (name: string) => screen.getByRole('button', {name}).querySelector('[data-slot="option-dot"]')
+    expect(dotOf('Paid')).toHaveStyle({backgroundColor: '#33a02c'})
+    expect(dotOf('Open')).toHaveStyle({backgroundColor: '#ff7f00'})
+    expect(dotOf('Plain')).toBeNull()
+  })
+
   it('toggles a tag on a click and takes the first one found on Enter', async () => {
     const user = userEvent.setup()
     const onToggle = vi.fn()

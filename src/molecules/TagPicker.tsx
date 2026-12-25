@@ -2,8 +2,8 @@
 
 // TagPicker — the one way to choose tags, in a form and in a filter: a search
 // field, then the tags of each group under its head (the vocabularies of the
-// tags, `groups`), side by side as tags in their tints, a chosen one marked by
-// a check. A click chooses or drops a tag. While the search finds no tag of that
+// tags, `groups`), side by side as tags in their tints, a tag with a `color`
+// from its data with a dot in it, a chosen one marked by a check. A click chooses or drops a tag. While the search finds no tag of that
 // name, a row at the foot adds one: the groups a new tag may join (`createIn`)
 // as tags to pick from, then the button that adds the typed name. Enter takes
 // the first tag found, else adds the name.
@@ -12,6 +12,7 @@ import {useMemo, useState, type KeyboardEvent} from 'react'
 import {TextField} from '../atoms/TextField'
 import {groupItems} from '../atoms/internal/itemList'
 import {ListGroup} from '../internal/ListGroup'
+import {OptionMark} from '../internal/collection/option-mark'
 import {useLabels} from '../i18n/context'
 import {cn} from '../lib/cn'
 import type {FieldOption, FieldReferenceGroup} from '../lib/fields'
@@ -113,6 +114,7 @@ export function TagPicker({options, groups, value, onToggle, onCreate, createIn,
         onClick={() => onToggle(option.value)}
       >
         {on && <Check aria-hidden strokeWidth={3} />}
+        {option.color !== undefined && <OptionMark color={option.color} />}
         <span className="truncate">{option.label}</span>
       </button>
     )
@@ -129,7 +131,8 @@ export function TagPicker({options, groups, value, onToggle, onCreate, createIn,
         onChange={event => setQuery(event.target.value)}
         onKeyDown={onKeyDown}
       />
-      <div className="-mx-1 flex max-h-72 flex-col overflow-y-auto px-1">
+      {/* The padding leaves room for the ring of a chosen tag, which the scrolling would cut off. */}
+      <div className="-m-1 flex max-h-72 flex-col overflow-y-auto p-1">
         {runs.map(run =>
           run.group === null ? (
             <div key="" className="flex flex-wrap gap-1.5 pb-1">
