@@ -1,7 +1,6 @@
 {
   "name": "@meimberg/ui",
   "version": "9.7.0",
-  "private": true,
   "type": "module",
   "license": "UNLICENSED",
   "engines": {
@@ -12,6 +11,9 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/meimberg-io/io.meimberg.ui.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
   },
   "files": [
     "src",
@@ -51,6 +53,7 @@
     "check:stories": "node bin/check-stories.mjs",
     "storybook": "storybook dev -p 6007",
     "build-storybook": "storybook build -o storybook-static",
+    "dev:app": "node scripts/dev-in-app.mjs",
     "changeset": "changeset",
     "release:version": "changeset version"
   },

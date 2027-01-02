@@ -49,7 +49,7 @@ Voraussetzungen: Next.js (App Router), React 19, Tailwind CSS v4. Eine lauffähi
 ```jsonc
 // package.json der App
 "dependencies": {
-  "@meimberg/ui": "github:meimberg-io/io.meimberg.ui#vX.Y.Z", // Tag eines Release
+  "@meimberg/ui": "npm:@meimberg-io/ui@X.Y.Z", // Version eines Release
   "next-themes": "^0.4.6",
   "sonner": "^1.7.4",
   "react-hook-form": "^7.61",
@@ -64,7 +64,17 @@ Voraussetzungen: Next.js (App Router), React 19, Tailwind CSS v4. Eine lauffähi
 }
 ```
 
-`next-themes`, `sonner` und `react-hook-form` sind Peers: Die App installiert sie selbst, damit es genau eine Instanz von Theme-Context, Toast-Store und Formularzustand gibt. Alle drei sind Pflicht; an `react-hook-form` binden `useRecordForm` und die Bausteine aus „Datensatz und Formular". Optional sind `zod` (3.25 oder 4) für Schemas, die die Bibliothek über Standard Schema prüft, und `@hookform/resolvers`, wenn die App einen eigenen Resolver wie `zodResolver` übergibt. Das Tag immer auf ein Release pinnen, siehe [CHANGELOG](CHANGELOG.md).
+`next-themes`, `sonner` und `react-hook-form` sind Peers: Die App installiert sie selbst, damit es genau eine Instanz von Theme-Context, Toast-Store und Formularzustand gibt. Alle drei sind Pflicht; an `react-hook-form` binden `useRecordForm` und die Bausteine aus „Datensatz und Formular". Optional sind `zod` (3.25 oder 4) für Schemas, die die Bibliothek über Standard Schema prüft, und `@hookform/resolvers`, wenn die App einen eigenen Resolver wie `zodResolver` übergibt. Die Version immer fest auf ein Release setzen, siehe [CHANGELOG](CHANGELOG.md).
+
+Das Paket heißt auf GitHub Packages `@meimberg-io/ui`, weil GitHub das Konto als Scope verlangt; der Alias `npm:` hält im Code den Namen `@meimberg/ui`. Die `.npmrc` der App nennt die Registry:
+
+```ini
+@meimberg-io:registry=https://npm.pkg.github.com
+```
+
+GitHub verlangt zum Installieren immer eine Anmeldung, auch bei öffentlichen Paketen. In GitHub Actions genügt das `GITHUB_TOKEN` des Laufs mit `packages: read`; lokal steht ein Token mit `read:packages` in der eigenen `~/.npmrc`, nie im Repository.
+
+**Bibliothek und App zugleich ändern.** `pnpm dev:app ../<app>` in diesem Repository lässt eine installierte App mit dem Arbeitsstand der Bibliothek laufen: Jede Änderung erscheint sofort in ihrem Dev-Server, ohne neue Version. Strg+C stellt das installierte Release wieder her. Gewinnt die Bibliothek eine Abhängigkeit, braucht die App sie bis zum Release selbst.
 
 ### 2. Next- und PostCSS-Konfiguration
 

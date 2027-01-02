@@ -13,4 +13,4 @@ validity: living
 
 **Reihenfolge:** Wer eine Anwendung baut, liest den Katalog unter `patterns/` und das README des Repositorys; wer eine Anwendung von v3 umstellt, die Migration; wer an der Bibliothek arbeitet, zuerst das Konzept; wer etwas gestaltet, zuerst die Gestaltungsrichtlinie.
 
-Einbau, Import-Pfade und API-Konventionen stehen im [README](../README.md) des Repositorys. Die Ordner unter `src/`, `eslint/`, `bin/`, `tests/` und `examples/` haben je ein `README.md`, das sagt, was der Ordner hält und wie man ihn ändert.
+Einbau, Import-Pfade und API-Konventionen stehen im [README](../README.md) des Repositorys. Die Ordner unter `src/`, `eslint/`, `bin/`, `scripts/`, `tests/` und `examples/` haben je ein `README.md`, das sagt, was der Ordner hält und wie man ihn ändert.
