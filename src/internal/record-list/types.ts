@@ -75,7 +75,8 @@ export interface RowParts {
   /**
    * Facts at the end of a wide row and under the title of a narrow one, as entries of a `MetaRow` (E-08), e.g. due
    * date, list and area, or bound fields as chips: one height, one type; an entry that does not fit wraps as a whole.
-   * `width` gives an entry a column in a wide row.
+   * `width` gives an entry a column in a wide row; the entries without one stand before the columns, the due date of
+   * the collection included.
    */
   meta?: MetaParts
 }

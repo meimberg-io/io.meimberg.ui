@@ -147,6 +147,18 @@ describe('MetaRow', () => {
     expect(entries()[0]).toHaveClass('@md/entry:w-24', '@md/entry:justify-end')
   })
 
+  it('puts an entry without `width` before the columns of a wide row of a list, and only there', () => {
+    const items: MetaItem[] = [
+      {kind: 'text', text: 'Inbox', width: 'md'},
+      {kind: 'tags', tags: [{label: 'Alpha'}]},
+    ]
+    const {rerender} = renderWithUi(<MetaItems items={items} columns />)
+    expect(entries()[0]).not.toHaveClass('@md/entry:-order-1')
+    expect(entries()[1]).toHaveClass('@md/entry:-order-1')
+    rerender(<MetaItems items={items} />)
+    expect(entries()[1]).not.toHaveClass('@md/entry:-order-1')
+  })
+
   describe('tags', () => {
     const labelled = defineFields<{id: string; labels: string[]; kind: string}>([
       {

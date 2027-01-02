@@ -38,7 +38,8 @@ interface MetaItemBase {
   id?: string
   /**
    * In a wide row of a list: a fixed width (4, 6, 8 or 10 rem), so the entry stands in a column with those of the
-   * other rows. Elsewhere, and in a narrow row, the entry is as wide as its content.
+   * other rows; the entries without one, e.g. tags, stand before all columns, so their length moves none of them.
+   * Elsewhere, and in a narrow row, the entry is as wide as its content.
    */
   width?: MetaItemWidth
   /** With `width`: the content at the end of its column, e.g. a date. Default `start`. */
@@ -189,6 +190,9 @@ const WIDTH: Record<MetaItemWidth, string> = {
   lg: '@md/entry:w-40 @md/entry:shrink-0',
 }
 
+/** An entry as wide as its content stands before the columns of a wide row, the due date of the list included. */
+const BEFORE_COLUMNS = '@md/entry:-order-1'
+
 /** The width of an open input, wherever the row stands. */
 const CONTROL_WIDTH: Record<MetaItemWidth, string> = {xs: 'w-16', sm: 'w-24', md: 'w-32', lg: 'w-40'}
 
@@ -251,7 +255,7 @@ export function MetaItems({items, linkComponent, columns = false, height = 'chip
           className={cn(
             ITEM,
             HEIGHT[height],
-            isOpenControl(item) ? cn('shrink-0', CONTROL_WIDTH[item.width ?? 'lg']) : columns && item.width !== undefined && WIDTH[item.width],
+            isOpenControl(item) ? cn('shrink-0', CONTROL_WIDTH[item.width ?? 'lg']) : columns && (item.width !== undefined ? WIDTH[item.width] : BEFORE_COLUMNS),
             columns && item.align === 'end' && '@md/entry:justify-end',
           )}
         >
