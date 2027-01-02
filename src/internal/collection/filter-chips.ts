@@ -177,7 +177,7 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
     case 'boolean': {
       const allowed = allowedFilterValues(field)
       const values = (['true', 'false'] as const).filter(value => allowed === null || allowed.has(value))
-      if (fieldRoleOf(field) === 'done' && filterPresentationOf(field) === 'toggle' && values.includes('true') && values.includes('false')) {
+      if (fieldRoleOf(field) === 'done' && filterPresentationOf(field) !== 'chips' && values.includes('true') && values.includes('false')) {
         // "Done": off hides the finished rows (`is false`), on shows them.
         set = {
           kind: 'either',
@@ -185,7 +185,7 @@ export function filterChipSet<Row>(field: FieldDefinition<Row>, context: FilterC
         }
         break
       }
-      if (filterPresentationOf(field) === 'toggle' || values.length === 1) {
+      if (filterPresentationOf(field) !== 'chips' || values.length === 1) {
         // One chip for the first value the field offers: "true" is named by the field, "false" by its label for it.
         set = {
           kind: 'either',

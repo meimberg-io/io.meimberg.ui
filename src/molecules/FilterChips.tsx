@@ -6,7 +6,8 @@
 // it with `filterAs: 'chips'`; the toolbar then shows the chips where it would
 // show the pill of `FilterControl`. A yes/no field without `filterAs: 'chips'`
 // is one toggle named by the field (`filterAs: 'toggle'`, its default), and so
-// is a yes/no field whose `filterValues` offer one value.
+// is a yes/no field whose `filterValues` offer one value. With `filterAs: 'icon'` that toggle shows the field's icon
+// alone; the name is its tooltip and accessible name.
 //
 // Every chip is a filter chip of the one chip form (`internal/chip-form.ts`),
 // the form of the pills beside it. An option's icon stands before its label.
@@ -43,6 +44,7 @@ import {useLabels, useUiLocale} from '../i18n/context'
 import {filterChipSet, isChipActive, isChipBlocked, toggleChip} from '../internal/collection/filter-chips'
 import {countChips, isFixedByView} from '../internal/collection/filter-when'
 import {filterWriter, lockingField} from '../internal/collection/filters'
+import {fieldIconOf} from '../internal/collection/field-icon'
 import {defaultDatePresetLabels, defaultFilterMenuLabels, fillLabel, type FilterMenuLabels} from '../internal/collection/labels'
 import {OptionMark} from '../internal/collection/option-mark'
 import {PressureChip} from '../internal/pressure-chip'
@@ -120,10 +122,11 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
 
   const presentation = filterPresentationOf(field)
   const dated = fieldRoleOf(field) === 'due'
-  const marksOnly = fieldRoleOf(field) === 'priority' && !wrap
+  const iconOnly = presentation === 'icon'
+  const marksOnly = iconOnly || (fieldRoleOf(field) === 'priority' && !wrap)
   // One chip of a yes/no field is named by the field itself.
   const single = set.kind === 'either' && set.chips.length === 1
-  const labelled = presentation === 'toggle' || single ? false : showLabel || set.kind === 'either'
+  const labelled = presentation === 'toggle' || iconOnly || single ? false : showLabel || set.kind === 'either'
   const writer = filterWriter(collection)
   const offered = set.chips.filter(chip => !matchesOnly || known?.[chip.key] !== 0 || isChipActive(set, chip, filters, me))
   if (offered.length === 0) return null
@@ -167,7 +170,7 @@ export function FilterChips<Row>({field: fieldId, counts: givenCounts, wrap = fa
         className={cn(empty && '[&_[data-slot=option-icon]]:opacity-40')}
         tone={set.kind === 'either' ? 'neutral' : undefined}
         active={active}
-        leading={<OptionMark icon={chip.icon} tone={chip.tone} tint={chip.tint} color={chip.color} className="size-3" />}
+        leading={<OptionMark icon={iconOnly ? fieldIconOf(field) : chip.icon} tone={chip.tone} tint={chip.tint} color={chip.color} className="size-3" />}
         title={marksOnly ? chip.label : undefined}
         aria-label={marksOnly ? (countLabel === undefined ? chip.label : `${chip.label}, ${countLabel}`) : undefined}
       >

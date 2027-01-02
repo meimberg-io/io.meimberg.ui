@@ -5,7 +5,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite'
 import {UiI18nProvider} from '../i18n/context'
 import {de} from '../i18n/de'
 import type {FieldDefinition} from '../lib/fields'
-import {CircleCheck, CircleDashed, CircleDot, CirclePause, CirclePlay} from '../particles/icons'
+import {CircleCheck, Star, CircleDashed, CircleDot, CirclePause, CirclePlay} from '../particles/icons'
 import {chipServiceRequestFields, serviceRequestFields, StoryCollection, type ServiceRequest, type StoryCollectionOptions} from '../organisms/collection-story-data'
 import {FilterChips, type FilterChipsProps} from './FilterChips'
 import {FilterRow} from './FilterRow'
@@ -67,6 +67,17 @@ export const YesNo: Story = {
 /** A yes/no field without `filterAs: 'chips'` is one toggle named by the field: pressed, it keeps the billable requests. */
 export const Toggle: Story = {
   render: () => <Chips fields={serviceRequestFields} views={[]} filterCounts chips={[{field: 'billable'}]} />,
+}
+
+/** `filterAs: 'icon'`: the same toggle as the icon of the field alone; its label is the tooltip and the accessible name. */
+export const IconToggle: Story = {
+  render: () => (
+    <Chips
+      fields={serviceRequestFields.map(field => (field.id === 'billable' && field.type === 'boolean' ? {...field, icon: Star, filterAs: 'icon' as const} : field))}
+      views={[]}
+      chips={[{field: 'billable'}]}
+    />
+  ),
 }
 
 /** The status with an icon per option: the icon stands before the label of each chip, in the tone of its option. */

@@ -170,9 +170,10 @@ export type FieldFilterPresentation = 'menu' | 'chips'
 
 /**
  * How a pinned filter of a yes/no field stands in the toolbar: `toggle` (default) is one chip that keeps the rows
- * that are true while it is pressed, `chips` a yes and a no chip that exclude each other.
+ * that are true while it is pressed, `icon` the same switch showing the field's `icon` alone, with its label as tooltip
+ * and accessible name, `chips` a yes and a no chip that exclude each other.
  */
-export type BooleanFilterPresentation = 'toggle' | 'chips'
+export type BooleanFilterPresentation = 'toggle' | 'icon' | 'chips'
 
 /**
  * One chip of a date field's filter: a date preset (`today`, `thisWeek`, …),
@@ -558,7 +559,7 @@ export interface BooleanFieldDefinition<Row> extends FieldBase<Row> {
   labels?: {true: string; false: string}
   /**
    * How a pinned filter stands: `toggle` (default) one chip named by the field that keeps the rows that are true
-   * while it is pressed; `chips` a yes and a no chip. A field whose `filterValues` offer only `false` toggles that
+   * while it is pressed; `icon` that chip with the field's `icon` in place of the name; `chips` a yes and a no chip. A field whose `filterValues` offer only `false` toggles that
    * value, named `labels.false`.
    */
   filterAs?: BooleanFilterPresentation

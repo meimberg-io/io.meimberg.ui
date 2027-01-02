@@ -148,6 +148,19 @@ describe('FilterChips', () => {
       expect(collection().state.filters).toEqual([])
     })
 
+    it('shows the icon of the field alone with `filterAs: "icon"`, named and titled by its label', async () => {
+      const Glyph = ({className}: {className?: string}) => <svg data-testid="glyph" className={className} />
+      const fields = serviceRequestFields.map(field => (field.id === 'billable' && field.type === 'boolean' ? {...field, icon: Glyph, filterAs: 'icon' as const} : field))
+      const {user, collection} = renderZone(<FilterChips field="billable" />, {fields, views: []})
+      const toggle = chip('Billable')
+      expect(toggle).toHaveTextContent('')
+      expect(toggle).toHaveAttribute('title', 'Billable')
+      expect(within(toggle).getByTestId('glyph')).toBeInTheDocument()
+      await user.click(toggle)
+      expect(collection().state.filters).toEqual([{field: 'billable', operator: 'is', values: ['true']}])
+      expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    })
+
     it('toggles "false" for a field that offers only that value, named by its label for it', async () => {
       const fields = serviceRequestFields.map(field => (field.id === 'billable' ? {...field, filterValues: ['false'], labels: {true: 'Billable', false: 'Not billable'}} : field))
       const {user, collection} = renderZone(<FilterChips field="billable" />, {fields, views: []})

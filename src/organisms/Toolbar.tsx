@@ -776,7 +776,7 @@ function NarrowToolbar({
     return field !== undefined && isFilterOffered(field, collection) ? [field] : []
   })
   const chipFields = offered.filter(field => filterPresentationOf(field) === 'chips')
-  const toggleFields = offered.filter(field => filterPresentationOf(field) === 'toggle')
+  const toggleFields = offered.filter(field => ['toggle', 'icon'].includes(filterPresentationOf(field)))
   return (
     <Card data-slot="toolbar" className={cn(FRAME_CLASS, className)}>
       <div ref={frameRef} data-slot="toolbar-row" className={cn(ROW_CLASS, NARROW_ROW)}>
