@@ -54,3 +54,40 @@ jobs:
       - run: pnpm check:hydration
       # Walks the record page and the form of the build: answers of the server actions reach their fields.
       - run: pnpm check:record
+
+  publish:
+    name: Publish to GitHub Packages
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [check, starter]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          registry-url: 'https://npm.pkg.github.com'
+          package-manager-cache: false
+      # GitHub Packages accepts only the account name as scope. The repository keeps the name
+      # @meimberg/ui, which every import and the local link of an app rely on.
+      - name: Publish the tagged version
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match version $version in package.json"
+            exit 1
+          fi
+          npm pkg set name=@meimberg-io/ui
+          if npm view "@meimberg-io/ui@$version" version >/dev/null 2>&1; then
+            echo "@meimberg-io/ui@$version is already published"
+            exit 0
+          fi
+          case "$version" in
+            *-*) tag=next ;;
+            *) tag=latest ;;
+          esac
+          npm publish --tag "$tag"
