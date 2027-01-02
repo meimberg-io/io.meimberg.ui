@@ -100,6 +100,13 @@ jobs:
             *) tag=latest ;;
           esac
           npm publish --tag "$tag"
+      - name: Show what an app's lockfile records
+        if: steps.release.outputs.publish == 'true'
+        # The registry may still be taking the version in; it is published either way.
+        continue-on-error: true
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm view "@meimberg-io/ui@$(node -p "require('./package.json').version")" dist.tarball dist.integrity bin
       # A push with the token of a run starts no workflow, so the Storybook of the release is asked for here.
       - name: Deploy the Storybook of the release
         if: steps.release.outputs.publish == 'true' && github.ref == 'refs/heads/main'
