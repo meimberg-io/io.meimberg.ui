@@ -1,5 +1,11 @@
 # @meimberg/ui
 
+## 9.7.0
+
+### Minor Changes
+
+- ee4ae0b: Filter: Ein Ja/Nein-Feld mit `filterAs: 'icon'` steht in der Werkzeugleiste als Schalter, der nur das Icon des Feldes zeigt. Die Beschriftung des Feldes ist sein Tooltip und sein zugänglicher Name.
+
 ## 9.6.0
 
 ### Minor Changes
